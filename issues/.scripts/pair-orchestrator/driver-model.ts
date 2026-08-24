@@ -435,6 +435,7 @@ export interface DiagnosticsRunFilesystem {
   mkdirSync(targetPath: string, options: { recursive: true }): void;
   readdirSync(targetPath: string, options: { withFileTypes: true }): readonly DiagnosticsDirectoryEntry[];
   renameSync(oldPath: string, newPath: string): void;
+  existsSync(targetPath: string): boolean;
   openSync(targetPath: string, flags: string): number;
   closeSync(fd: number): void;
 }

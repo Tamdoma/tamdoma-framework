@@ -14,12 +14,14 @@ import {
   MERGE_FINALIZE_STAGES,
   MergeFinalizeStageError,
   type MergeFinalizeContext,
+  type MergeFinalizeArchive,
   type MergeFinalizeRequest,
   type MergeFinalizeResult,
   type MergeFinalizeStage,
   type MergeFinalizeStageResult,
   type MergeFinalizeStageRunner
 } from './merge-finalize-model';
+import { readMergeFinalizeGit } from './merge-finalize-effects';
 import {
   cleanControlRootArtifacts,
   clearTargetChildRegistry,
@@ -60,6 +62,7 @@ interface MergeFinalizeReceipt {
   readonly worktreeName: string;
   readonly ownership: IssueArtifactOwnership;
   readonly worktree: WorktreeArtifactRecord | null;
+  readonly archive?: MergeFinalizeArchive;
   readonly completedStages: readonly MergeFinalizeStage[];
 }
 
@@ -128,6 +131,17 @@ function parseWorktree(value: unknown, field: string): WorktreeArtifactRecord | 
   return { kind: 'worktree', path: stringField(record, 'path', field), branch: stringField(record, 'branch', field) };
 }
 
+function parseArchive(value: unknown, field: string): MergeFinalizeArchive {
+  const record = jsonRecord(value, field);
+  exactKeys(record, ['closedAt', 'destination', 'mergedHead', 'targetBranch'], field);
+  return {
+    closedAt: stringField(record, 'closedAt', field),
+    destination: stringField(record, 'destination', field),
+    mergedHead: stringField(record, 'mergedHead', field),
+    targetBranch: stringField(record, 'targetBranch', field)
+  };
+}
+
 function parseCompletedStages(value: unknown, field: string): readonly MergeFinalizeStage[] {
   if (!Array.isArray(value)) throw new Error(`Expected ${field} to be an array`);
   const stages: MergeFinalizeStage[] = value.map((entry) => {
@@ -144,7 +158,8 @@ function parseCompletedStages(value: unknown, field: string): readonly MergeFina
 function parseReceipt(raw: string, filePath: string): MergeFinalizeReceipt {
   const record = jsonRecord(JSON.parse(raw), filePath);
   const keys = ['protocol', 'targetKey', 'worktreeName', 'ownership', 'worktree'];
-  exactKeys(record, 'completedStages' in record ? [...keys, 'completedStages'] : keys, filePath);
+  const receiptKeys = 'archive' in record ? [...keys, 'archive'] : keys;
+  exactKeys(record, 'completedStages' in record ? [...receiptKeys, 'completedStages'] : receiptKeys, filePath);
   if (stringField(record, 'protocol', filePath) !== MERGE_FINALIZE_RECEIPT_PROTOCOL)
     throw new Error(`Expected ${filePath}.protocol to be ${MERGE_FINALIZE_RECEIPT_PROTOCOL}`);
   return {
@@ -153,6 +168,7 @@ function parseReceipt(raw: string, filePath: string): MergeFinalizeReceipt {
     worktreeName: stringField(record, 'worktreeName', filePath),
     ownership: parseOwnership(record.ownership, `${filePath}.ownership`),
     worktree: parseWorktree(record.worktree, `${filePath}.worktree`),
+    ...('archive' in record ? { archive: parseArchive(record.archive, `${filePath}.archive`) } : {}),
     completedStages:
       'completedStages' in record ? parseCompletedStages(record.completedStages, `${filePath}.completedStages`) : []
   };
@@ -198,7 +214,35 @@ function contextFromReceipt(
     targetKey,
     worktreeName: request.worktreeName,
     ownership: receipt.ownership,
+    archive: receipt.archive,
     worktree: receipt.worktree ?? undefined
+  };
+}
+
+function gitValue(controlRoot: string, args: readonly string[]): string {
+  const result = readMergeFinalizeGit(controlRoot, args);
+  if (result.status !== 0)
+    throw new Error(
+      `git archive identity read failed ${JSON.stringify({ args, status: result.status, stdout: result.stdout, stderr: result.stderr })}`
+    );
+  const value = result.stdout.trim();
+  if (value.length === 0)
+    throw new Error(`git archive identity read returned empty output ${JSON.stringify({ args })}`);
+  return value;
+}
+
+function archiveIdentity(
+  controlRoot: string,
+  ownership: IssueArtifactOwnership,
+  closedAt: string = new Date().toISOString().replace(/[-:.]/gu, '')
+): MergeFinalizeArchive {
+  const issuesRoot = readConfig(controlRoot).issues_root;
+  const identity = ownership.kind === 'standalone' ? ownership.slug : ownership.series;
+  return {
+    closedAt,
+    destination: normalizeRepoPath(path.join(issuesRoot, 'closed', identity, closedAt)),
+    mergedHead: gitValue(controlRoot, ['rev-parse', 'HEAD']),
+    targetBranch: gitValue(controlRoot, ['branch', '--show-current'])
   };
 }
 
@@ -225,6 +269,7 @@ function createReceipt(request: MergeFinalizeRequest, filePath: string): MergeFi
     worktreeName,
     ownership,
     worktree: worktree ?? null,
+    archive: archiveIdentity(controlRoot, ownership),
     completedStages: []
   };
   writeReceipt(filePath, receipt);

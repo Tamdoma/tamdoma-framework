@@ -14,13 +14,16 @@ import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
 import { judgeRunStatus } from '../../run-status-store';
 import { writeRunStatusNextStep } from '../../run-status-transitions';
 import type { PresentRunStatusRead } from '../../run-status-model';
+import type { RunStatusBlockEnvironmentalProbe } from '../../lifecycle-model';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining } from '../../self-test-support';
 import { advanceIssueToReady } from '../../run-status-self-test-support';
 import {
+  ENVIRONMENTAL_PROBE_CUTOFF_SECONDS,
   ENVIRONMENTAL_PROBE_CUTOFF_VARIABLE,
   environmentalProbeCutoffSeconds,
   environmentalProbeObservationPath,
+  environmentalProbeRefusal,
   parseEnvironmentalProbeReading
 } from '../../run-status-blocks/environmental-probe';
 
@@ -41,18 +44,40 @@ function readyIssue(fixture: FixtureRepo, slug: string): void {
   });
 }
 
+function probedBlockParams(failingCheck: string): string {
+  return JSON.stringify({
+    source_step: 'implementation.execute',
+    slot: 'b',
+    blocking_clause: 'The pass is walled by state no plan text can change.',
+    evidence: WALL,
+    route: { kind: 'environmental', wall: WALL, failing_check: failingCheck }
+  });
+}
+
 function openProbedBlock(fixture: FixtureRepo, slug: string, failingCheck: string): PresentRunStatusRead {
   return asPresentRunStatusRead(
     openRunStatusBlock({
       execRoot: fixture.root,
       locator: { target: 'issue', slug },
-      params: JSON.stringify({
-        source_step: 'implementation.execute',
-        slot: 'b',
-        blocking_clause: 'The pass is walled by state no plan text can change.',
-        evidence: WALL,
-        route: { kind: 'environmental', wall: WALL, failing_check: failingCheck }
-      })
+      params: probedBlockParams(failingCheck)
+    })
+  );
+}
+
+// The floor is out of reach of any fixture, so a reading measured against it is supplied the way
+// `preflight-ready` replays one rather than run for real.
+function openMeasuredBlock(
+  fixture: FixtureRepo,
+  slug: string,
+  failingCheck: string,
+  probe: RunStatusBlockEnvironmentalProbe
+): PresentRunStatusRead {
+  return asPresentRunStatusRead(
+    openRunStatusBlock({
+      execRoot: fixture.root,
+      locator: { target: 'issue', slug },
+      routeEvidence: { kind: 'measured', probe },
+      params: probedBlockParams(failingCheck)
     })
   );
 }
@@ -67,19 +92,43 @@ function observations(fixture: FixtureRepo): Record<string, unknown>[] {
     .map((line) => JSON.parse(line) as Record<string, unknown>);
 }
 
-// A check that never answers is admissible, and the route it opens states the measurement instead
-// of the claim: the duration it ran and the cutoff it ran against, both as numbers.
+// A check that outran a SHORTENED cutoff has been proved slow and nothing else, so the claim is
+// refused. The observation is still written, and it records the refusal.
+function runProbeRefusesShortenedCutoffSelfTest(fixture: FixtureRepo): void {
+  const slug = 'probe-shortened';
+  readyIssue(fixture, slug);
+  const before = observations(fixture).length;
+  assertThrowsContaining(
+    () => openProbedBlock(fixture, slug, UNANSWERABLE_CHECK),
+    ['outran a shortened cutoff', ENVIRONMENTAL_PROBE_CUTOFF_VARIABLE]
+  );
+  const recorded = observations(fixture).slice(before);
+  assert(
+    recorded.length === 1 &&
+      recorded[0].outcome === 'unterminated' &&
+      recorded[0].admitted === false &&
+      recorded[0].cutoff_seconds === Number(PROBE_CUTOFF_SECONDS),
+    `expected the shortened run to be recorded as refused, got ${JSON.stringify(recorded)}`
+  );
+}
+
+// A check that never answers AGAINST THE FLOOR is admissible, and the route it opens states the
+// measurement instead of the claim: the duration it ran and the cutoff it ran against, both as
+// numbers.
 function runProbeAdmitsUnansweredCheckSelfTest(fixture: FixtureRepo): void {
   const slug = 'probe-unanswered';
   readyIssue(fixture, slug);
-  const opened = openProbedBlock(fixture, slug, UNANSWERABLE_CHECK);
+  const opened = openMeasuredBlock(fixture, slug, UNANSWERABLE_CHECK, {
+    duration_seconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS,
+    cutoff_seconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS
+  });
   assert(opened.status.next_step === 'block.resolve', 'expected an unanswered check to park the lane as before');
   const event = runStatusBlockedLedger(opened.status)?.events[0];
   assert(
     event?.event === 'opened' &&
       event.route.kind === 'environmental' &&
-      event.route.probe?.cutoff_seconds === Number(PROBE_CUTOFF_SECONDS) &&
-      typeof event.route.probe.duration_seconds === 'number',
+      event.route.probe?.cutoff_seconds === ENVIRONMENTAL_PROBE_CUTOFF_SECONDS &&
+      event.route.probe.duration_seconds === ENVIRONMENTAL_PROBE_CUTOFF_SECONDS,
     `expected the opened route to carry a measured probe, got ${JSON.stringify(event)}`
   );
   const raw = fs.readFileSync(`${fixture.root}/${opened.runStatusFilePath}`, 'utf8');
@@ -90,10 +139,30 @@ function runProbeAdmitsUnansweredCheckSelfTest(fixture: FixtureRepo): void {
     }).verdict === 'current',
     'expected a route carrying a probe to read back as current'
   );
-  const admitted = observations(fixture).filter((line) => line.target === opened.runStatusFilePath);
+}
+
+// The decision is pure logic and no fixture can afford a real floor-length hang, so the admit is
+// proved directly on the predicate: at the floor it admits, one second under it refuses.
+function runProbeAdmissionFloorSelfTests(): void {
+  const atFloor = environmentalProbeRefusal({
+    outcome: 'unterminated',
+    exitStatus: null,
+    durationSeconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS,
+    cutoffSeconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS
+  });
   assert(
-    admitted.length === 1 && admitted[0].outcome === 'unterminated' && admitted[0].admitted === true,
-    `expected one admitted observation for the parked block, got ${JSON.stringify(admitted)}`
+    atFloor === undefined,
+    `expected an unanswered run at the floor to be admitted, got ${JSON.stringify(atFloor)}`
+  );
+  const belowFloor = environmentalProbeRefusal({
+    outcome: 'unterminated',
+    exitStatus: null,
+    durationSeconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS,
+    cutoffSeconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS - 1
+  });
+  assert(
+    belowFloor !== undefined && belowFloor.message.includes('shortened cutoff'),
+    `expected an unanswered run below the floor to be refused, got ${JSON.stringify(belowFloor)}`
   );
 }
 
@@ -109,20 +178,10 @@ function runProbeRefusesReproducibleCheckSelfTest(fixture: FixtureRepo): void {
   );
   assert(
     runStatusBlockedLedger(
-      asPresentRunStatusRead(
-        openRunStatusBlock({
-          execRoot: fixture.root,
-          locator: { target: 'issue', slug },
-          routeEvidence: { kind: 'measured', probe: { duration_seconds: 1, cutoff_seconds: 600 } },
-          params: JSON.stringify({
-            source_step: 'implementation.execute',
-            slot: 'b',
-            blocking_clause: 'The pass is walled by state no plan text can change.',
-            evidence: WALL,
-            route: { kind: 'environmental', wall: WALL, failing_check: 'exit 1' }
-          })
-        })
-      ).status
+      openMeasuredBlock(fixture, slug, 'exit 1', {
+        duration_seconds: 1,
+        cutoff_seconds: ENVIRONMENTAL_PROBE_CUTOFF_SECONDS
+      }).status
     )?.events.length === 1,
     'expected the refused open to have written nothing, leaving the ledger free for the measured open'
   );
@@ -161,6 +220,8 @@ export function runEnvironmentalProbeSelfTests(createFixture: FixtureRepoFactory
   try {
     const fixture = createFixture();
     runProbeReadingSelfTests();
+    runProbeAdmissionFloorSelfTests();
+    runProbeRefusesShortenedCutoffSelfTest(fixture);
     runProbeAdmitsUnansweredCheckSelfTest(fixture);
     runProbeRefusesReproducibleCheckSelfTest(fixture);
     runProbeRecordsFlakeBeforeRefusingSelfTest(fixture);

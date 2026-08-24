@@ -1,6 +1,7 @@
 import {
   ISSUESYNC_BEGIN_MARKER,
   ISSUESYNC_END_MARKER,
+  renderFixerBashManagedBlock,
   renderFixerManagedBlock,
   renderIssueMasterManagedBlock,
   renderIssuesyncBashBlock,
@@ -157,8 +158,8 @@ function runIssuesyncCompositionSelfTest(): void {
   assert(!lfPowerShell.includes('command -v bun'), 'expected the bun PATH guard to stay bash-only');
 
   assert(
-    renderAllManagedBlocks('\n', 'bash') === lfBash,
-    'expected the bash target to receive the issuesync block alone'
+    renderAllManagedBlocks('\n', 'bash') === `${lfBash}${renderFixerBashManagedBlock('\n')}`,
+    'expected the bash target to receive its managed blocks in registry order'
   );
   assert(
     renderAllManagedBlocks('\n', 'powershell') ===
@@ -181,8 +182,8 @@ async function runBashProfileInstallSelfTest(): Promise<void> {
   await installProfiles(createContext.effects);
   assertBytesEqual(
     readFixtureFile(createContext, bashTarget.path),
-    encodeProfileText(renderIssuesyncBashBlock('\n'), 'utf8'),
-    'expected a missing .bashrc to be created utf8/LF with the bash issuesync block'
+    encodeProfileText(renderAllManagedBlocks('\n', 'bash'), 'utf8'),
+    'expected a missing .bashrc to be created utf8/LF with its bash managed blocks'
   );
 
   const existingText = '# user bashrc\nexport PATH="$PATH:/usr/local/bin"\n';
@@ -192,7 +193,7 @@ async function runBashProfileInstallSelfTest(): Promise<void> {
   await installProfiles(appendContext.effects);
   assertBytesEqual(
     readFixtureFile(appendContext, bashTarget.path),
-    encodeProfileText(`${existingText}${renderIssuesyncBashBlock('\n')}`, 'utf8'),
+    encodeProfileText(`${existingText}${renderAllManagedBlocks('\n', 'bash')}`, 'utf8'),
     'expected append to preserve unrelated .bashrc content'
   );
 
@@ -210,7 +211,10 @@ async function runBashProfileInstallSelfTest(): Promise<void> {
   await installProfiles(upsertContext.effects);
   assertBytesEqual(
     readFixtureFile(upsertContext, bashTarget.path),
-    encodeProfileText(`${existingText}${renderIssuesyncBashBlock('\n')}# preserved tail\n`, 'utf8'),
+    encodeProfileText(
+      `${existingText}${renderIssuesyncBashBlock('\n')}# preserved tail\n${renderFixerBashManagedBlock('\n')}`,
+      'utf8'
+    ),
     'expected upsert to replace the stale block in place and preserve the tail'
   );
   clearOperations(upsertContext);

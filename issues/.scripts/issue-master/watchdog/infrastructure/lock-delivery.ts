@@ -380,7 +380,7 @@ function agentPromptResultFailure(
   const reason = workingAgentPromptResultFailure(stdout, `herdr agent prompt ${request.session.paneId}`);
   return reason === null
     ? null
-    : new CommandExecutionError(herdrRequest(request.scope.controlRoot, args), 0, stdout, '', reason);
+    : new CommandExecutionError(herdrRequest(request.scope.controlRoot, args), 0, stdout, '', reason, null);
 }
 
 export function deliverRotationPrompt(
@@ -419,7 +419,7 @@ function readClearObservationSnapshot(
     return parseSnapshotEnvelope(stdout, 'herdr api snapshot');
   } catch (error) {
     if (!(error instanceof OrchestratorRefusalError) || error.reason !== 'snapshot-envelope') throw error;
-    throw new CommandExecutionError(herdrRequest(request.scope.controlRoot, args), 0, stdout, '', error.message);
+    throw new CommandExecutionError(herdrRequest(request.scope.controlRoot, args), 0, stdout, '', error.message, null);
   }
 }
 
@@ -457,7 +457,8 @@ export async function deliverRotationCommand(
       0,
       stdout,
       '',
-      `session replacement was not observed within ${START_TIMEOUT_MS}ms`
+      `session replacement was not observed within ${START_TIMEOUT_MS}ms`,
+      null
     );
   } catch (error) {
     if (!(error instanceof CommandExecutionError)) throw error;

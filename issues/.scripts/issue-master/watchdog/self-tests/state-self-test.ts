@@ -29,13 +29,12 @@ import {
   assert,
   herdrRequest,
   processStartedAtRequest,
-  runCommand,
   runCommandWithRetry
 } from '../watchdog-contract';
 import { createSerializedStateUpdater, updateCheckpointState } from '../watchdog-infrastructure';
 import { pollWatchdogOnce } from '../poll-cycle-api';
 import { checkpointTestTarget, emptyCheckpointHostDependencies } from './checkpoint/poll-cycle-fixtures';
-import type { WatchdogSelfTestContext } from './self-test-context';
+import { fixtureGit, type WatchdogSelfTestContext } from './self-test-context';
 
 const CONTAINED_EXTENSION: JsonValue = {
   protocol: 'issue-master-containment/v1',
@@ -197,7 +196,7 @@ function assertRetrySuccess(root: string): void {
     },
     (request: CommandRequest): string => {
       attempts += 1;
-      if (attempts === 1) throw new CommandExecutionError(request, null, 'partial', 'timed out', 'timed out');
+      if (attempts === 1) throw new CommandExecutionError(request, null, 'partial', 'timed out', 'timed out', null);
       return 'ok';
     }
   );
@@ -221,7 +220,7 @@ function assertRetryFailure(): void {
       },
       (request: CommandRequest): string => {
         attempts += 1;
-        throw new CommandExecutionError(request, 7, 'stdout-fixture', 'stderr-fixture', 'non-zero exit');
+        throw new CommandExecutionError(request, 7, 'stdout-fixture', 'stderr-fixture', 'non-zero exit', null);
       }
     );
   } catch (error) {
@@ -323,17 +322,17 @@ function stopSnapshotRaw(root: string): string {
 
 function initializeStopObservationRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-stop-observation-'));
-  runCommand({ args: ['init', '-b', 'main'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['config', 'user.email', 'stop@example.com'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['config', 'user.name', 'Stop Fixture'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['init', '-b', 'main']);
+  fixtureGit(root, ['config', 'user.email', 'stop@example.com']);
+  fixtureGit(root, ['config', 'user.name', 'Stop Fixture']);
   fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'issues', 'config.yaml'),
     'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n',
     'utf8'
   );
-  runCommand({ args: ['add', 'issues/config.yaml'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['commit', '-m', 'fixture'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['add', 'issues/config.yaml']);
+  fixtureGit(root, ['commit', '-m', 'fixture']);
   return root;
 }
 

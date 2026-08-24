@@ -3,6 +3,7 @@
 import type { EscalationKnobs } from '../issue-master/watchdog/escalation/escalation-model';
 import type { WatchdogPaneSurface } from '../issue-master/watchdog/watchdog-contract';
 import type { FixerConfig, FixerPaneRow, FixerTurnEndPolicy } from './config-model';
+import type { FixerIntakeObservation } from './host-io';
 import type {
   FixerHandoffRequest,
   FixerPaneState,
@@ -119,6 +120,7 @@ export interface FixerPaneObservation {
 export type FixerAction =
   | { kind: 'clear'; row: FixerPaneRow }
   | { kind: 'compact'; row: FixerPaneRow }
+  | { kind: 'intake'; row: FixerPaneRow; text: string }
   | { kind: 'notify'; text: string }
   | { kind: 'request-handoff'; row: FixerPaneRow; text: string }
   | { kind: 'restart'; row: FixerPaneRow; text: string };
@@ -131,8 +133,24 @@ export interface FixerCycleRequest {
   nowMs: number;
   currentHead: string;
   observedCommits: readonly FixerObservedCommit[];
+  intake: FixerIntakeObservation;
   stall: { fingerprint: string } | null;
   escalation: EscalationKnobs;
+}
+
+export function nextIntakeState(request: {
+  readonly currentFingerprint: string | null;
+  readonly observation: FixerIntakeObservation;
+  readonly safeToDeliver: boolean;
+}): { readonly fingerprint: string | null; readonly text: string | null } {
+  if (request.observation.fingerprint === null) return { fingerprint: null, text: null };
+  if (request.currentFingerprint === request.observation.fingerprint || !request.safeToDeliver)
+    return { fingerprint: request.currentFingerprint, text: null };
+  if (request.observation.nextPath === null) throw new Error('FIXER intake fingerprint requires a next path');
+  return {
+    fingerprint: request.observation.fingerprint,
+    text: `[fixer-seed] Read ${request.observation.nextPath} and begin or resume its first incomplete chunk.`
+  };
 }
 
 export interface FixerCycleResult {
@@ -389,6 +407,18 @@ export function runFixerCycle(request: FixerCycleRequest): FixerCycleResult {
     stallAgeMs: request.config.stallAgeMs,
     knobs: request.escalation
   });
+  const orchestrator = orchestratorRow(request.config);
+  const orchestratorObservation = observationFor(request.observations, orchestrator.paneId);
+  const intake = nextIntakeState({
+    currentFingerprint: request.state.intakeFingerprint,
+    observation: request.intake,
+    safeToDeliver:
+      request.intake.handoffClear &&
+      request.state.handoffRequest === null &&
+      request.state.restartStage.kind === 'idle' &&
+      orchestratorObservation.status === 'idle' &&
+      orchestratorObservation.surface.kind === 'empty-input'
+  });
   const notices = [...paneDecisions.map((decision) => decision.notice), stall.notice].filter(
     (notice): notice is string => notice !== null
   );
@@ -397,7 +427,11 @@ export function runFixerCycle(request: FixerCycleRequest): FixerCycleResult {
   return {
     actions: [
       ...presentActions(paneDecisions.map((decision) => decision.action)),
-      ...presentActions([restart.action, notification.action])
+      ...presentActions([
+        restart.action,
+        intake.text === null ? null : { kind: 'intake', row: orchestrator, text: intake.text },
+        notification.action
+      ])
     ],
     state: {
       ...request.state,
@@ -405,7 +439,8 @@ export function runFixerCycle(request: FixerCycleRequest): FixerCycleResult {
       queuedNotification: notification.queued,
       handoffRequest: restart.handoffRequest,
       restartStage: restart.restartStage,
-      unchangedStall: stall.state
+      unchangedStall: stall.state,
+      intakeFingerprint: intake.fingerprint
     }
   };
 }

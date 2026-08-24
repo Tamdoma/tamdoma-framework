@@ -24,6 +24,7 @@ import {
   UnsupportedEncodingError,
   UnsupportedPlatformError,
   parseCliMode,
+  renderFixerBashManagedBlock,
   renderFixerManagedBlock,
   renderHelp,
   renderIssueMasterManagedBlock,
@@ -68,7 +69,7 @@ export const MANAGED_BLOCKS: readonly ManagedBlockDefinition[] = [
     label: 'fixer',
     beginMarker: FIXER_BEGIN_MARKER,
     endMarker: FIXER_END_MARKER,
-    renderers: { powershell: renderFixerManagedBlock }
+    renderers: { powershell: renderFixerManagedBlock, bash: renderFixerBashManagedBlock }
   }
 ];
 

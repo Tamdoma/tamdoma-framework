@@ -15,3 +15,10 @@ export function deleteMergeFinalizeBranch(root: string, branch: string): SpawnSy
     stdio: ['ignore', 'pipe', 'pipe']
   });
 }
+
+export function readMergeFinalizeGit(root: string, args: readonly string[]): SpawnSyncReturns<string> {
+  return runSpawnSync('git', ['-C', root, ...args], {
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe']
+  });
+}

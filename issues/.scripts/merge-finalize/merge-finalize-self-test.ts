@@ -174,6 +174,13 @@ function assertStatuses(
   );
 }
 
+function archivedRun(root: string, identity: string): string {
+  const identityRoot = path.join(root, 'issues', 'closed', identity);
+  const runs = fs.readdirSync(identityRoot);
+  assert(runs.length === 1 && runs[0] !== undefined, `expected one closed run for ${identity}`);
+  return path.join(identityRoot, runs[0]);
+}
+
 function cleanedStatuses(
   overrides: Partial<Record<MergeFinalizeStage, MergeFinalizeStageStatus>>
 ): Readonly<Record<MergeFinalizeStage, MergeFinalizeStageStatus>> {
@@ -205,11 +212,21 @@ function runIssueCleanChainSelfTest(): void {
   assert(result.outcome === 'finalized', `expected a finalized chain, received ${result.outcome}`);
   assertStageOrder(result);
   assertStatuses(result, cleanedStatuses({}));
-  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/sample')), 'expected the issue root removed');
-  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/sample.md')), 'expected the recorded seed removed');
+  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/sample')), 'expected the issue root archived');
+  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/sample.md')), 'expected the recorded seed archived');
+  const archive = archivedRun(fixture.root, 'sample');
   assert(
-    fs.readFileSync(path.join(fixture.root, 'issues/closed/sample.md'), 'utf8') === '# sample seed\n',
-    'expected the recorded seed archived to issues/closed with its content intact'
+    fs.readFileSync(path.join(archive, 'seed.md'), 'utf8') === '# sample seed\n',
+    'expected the recorded seed stored inside the closed run'
+  );
+  assert(fs.existsSync(path.join(archive, 'state.yaml')), 'expected lifecycle state retained in the closed run');
+  assert(fs.existsSync(path.join(archive, 'implementation/plan.md')), 'expected implementation history retained');
+  const archiveReceipt = fs.readFileSync(path.join(archive, 'archive.yaml'), 'utf8');
+  assert(
+    archiveReceipt.includes('protocol: issue-archive/v1') &&
+      archiveReceipt.includes('target_kind: standalone') &&
+      archiveReceipt.includes('seed_archived: true'),
+    'expected a complete standalone archive receipt'
   );
   assert(!fs.existsSync(path.join(fixture.root, 'issues/worktrees/sample')), 'expected the worktree removed');
   assert(!runStoresPresent(fixture.root, ISSUE_TARGET), 'expected every target run store cleared by the clean chain');
@@ -288,12 +305,75 @@ function runSeriesLastLeafSelfTest(): void {
       'verification-ledger-clear': 'absent'
     })
   );
-  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/series')), 'expected the last leaf to remove the series');
-  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/series.md')), 'expected the parent seed removed');
+  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/series')), 'expected the last leaf to archive the series');
+  assert(!fs.existsSync(path.join(fixture.root, 'issues/open/series.md')), 'expected the parent seed archived');
+  const archive = archivedRun(fixture.root, 'series');
   assert(
-    fs.existsSync(path.join(fixture.root, 'issues/closed/series.md')),
-    'expected the parent seed archived to issues/closed'
+    fs.existsSync(path.join(archive, 'seed.md')) &&
+      fs.existsSync(path.join(archive, 'SERIES.md')) &&
+      fs.existsSync(path.join(archive, '01-leaf/01p-leaf/implementation/plan.md')) &&
+      fs.existsSync(path.join(archive, '02-sibling/02p-sibling/implementation/plan.md')),
+    'expected the parent seed and complete series history in one closed run'
   );
+  assert(
+    fs.readFileSync(path.join(archive, 'archive.yaml'), 'utf8').includes('target_kind: series'),
+    'expected a series archive receipt'
+  );
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
+function runDirectConsultArchiveSelfTest(): void {
+  const fixture = createFixtureRepo('I-ready');
+  fs.unlinkSync(path.join(fixture.root, 'issues', 'open', 'sample.md'));
+  writeFixtureFile(
+    fixture.root,
+    'issues/open/sample/state.yaml',
+    `slug: sample\nphase: D-merge\ncreated: '2026-08-19T08:17:17+02:00'\n`
+  );
+  execGit(fixture.root, ['add', '-A']);
+  execGit(fixture.root, ['commit', '-m', 'direct consult fixture'], fixture.env);
+  addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
+  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  assert(result.outcome === 'finalized', 'expected direct consult issue without a seed to archive');
+  const archive = archivedRun(fixture.root, 'sample');
+  assert(!fs.existsSync(path.join(archive, 'seed.md')), 'expected no invented seed for direct consult work');
+  assert(
+    fs.readFileSync(path.join(archive, 'archive.yaml'), 'utf8').includes('seed_archived: false'),
+    'expected the receipt to record absent seed input'
+  );
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
+function runSlugReuseArchiveSelfTest(): void {
+  const fixture = createFixtureRepo('I-ready');
+  writeFixtureFile(fixture.root, 'issues/closed/sample/20260801T000000000Z/archive.yaml', 'legacy run\n');
+  execGit(fixture.root, ['add', '.']);
+  execGit(fixture.root, ['commit', '-m', 'prior closed run'], fixture.env);
+  addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
+  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  assert(result.outcome === 'finalized', 'expected slug reuse to create another closed run');
+  const runs = fs.readdirSync(path.join(fixture.root, 'issues', 'closed', 'sample'));
+  assert(runs.length === 2, `expected two timestamped runs for a reused slug, received ${runs.join(', ')}`);
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
+function runUnexpectedUntrackedRefusalSelfTest(): void {
+  const fixture = createFixtureRepo('I-ready');
+  addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
+  writeFixtureFile(fixture.root, 'issues/open/sample/operator-note.txt', 'untracked decision\n');
+  try {
+    runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+    throw new Error('Expected an unexpected untracked issue file to stop archival');
+  } catch (error) {
+    assert(error instanceof MergeFinalizeStageError, `expected a typed archive failure, received ${String(error)}`);
+    assert(error.stage === 'control-root-cleanup', `expected control-root cleanup failure, received ${error.stage}`);
+    assert(
+      error.cause.message.includes('issues/open/sample/operator-note.txt'),
+      `expected the exact untracked path, received ${error.cause.message}`
+    );
+  }
+  assert(fs.existsSync(path.join(fixture.root, 'issues/open/sample')), 'expected the source issue preserved');
+  assert(!fs.existsSync(path.join(fixture.root, 'issues/closed/sample')), 'expected no partial archive destination');
   fs.rmSync(fixture.root, { recursive: true, force: true });
 }
 
@@ -464,6 +544,9 @@ export function runMergeFinalizeSelfTest(): void {
   runIssueCleanChainSelfTest();
   runSeriesLeafRerunSelfTest();
   runSeriesLastLeafSelfTest();
+  runDirectConsultArchiveSelfTest();
+  runSlugReuseArchiveSelfTest();
+  runUnexpectedUntrackedRefusalSelfTest();
   runUnreachableBranchStopSelfTest();
   runFailingStageSelfTest();
   runForeignWorktreeRefusalSelfTest();

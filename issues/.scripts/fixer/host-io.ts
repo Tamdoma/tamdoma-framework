@@ -1,4 +1,5 @@
 import { renameAtomicSync } from '../atomic-rename';
+import { createHash } from 'node:crypto';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import type { SessionSnapshot } from '../pair-orchestrator/command-boundaries';
@@ -30,8 +31,86 @@ function initialFixerState(config: FixerConfig): FixerState {
     handoffRequest: null,
     restartStage: { kind: 'idle' },
     unchangedStall: null,
+    intakeFingerprint: null,
     lastClearedSessionId: null
   };
+}
+
+export interface FixerIntakeObservation {
+  readonly fingerprint: string | null;
+  readonly handoffClear: boolean;
+  readonly nextPath: string | null;
+}
+
+type FixerPendingEntry = {
+  readonly arrival: string;
+  readonly priority: 'normal' | 'urgent';
+  readonly repoRelativePath: string;
+};
+
+function pendingSeed(fixerRoot: string, fileName: string): FixerPendingEntry | null {
+  const match: RegExpExecArray | null = /^(urgent|normal)--(\d{8}T\d{9}Z)--.+\.md$/u.exec(fileName);
+  if (match === null || match[1] === undefined || match[2] === undefined) return null;
+  const text: string = fs.readFileSync(path.join(fixerRoot, fileName), 'utf8');
+  if (/^## FIXER Status\r?\nwaiting$/mu.test(text)) return null;
+  return {
+    arrival: match[2],
+    priority: match[1] === 'urgent' ? 'urgent' : 'normal',
+    repoRelativePath: path.posix.join('issues', 'open', 'fixer', fileName)
+  };
+}
+
+function pendingSeries(fixerRoot: string, directoryName: string): FixerPendingEntry | null {
+  const match: RegExpExecArray | null = /^series--(\d{8}T\d{9}Z)--.+$/u.exec(directoryName);
+  if (match === null || match[1] === undefined) return null;
+  const seriesText: string = fs.readFileSync(path.join(fixerRoot, directoryName, 'SERIES.md'), 'utf8');
+  if (/^## FIXER Status\r?\nwaiting$/mu.test(seriesText)) return null;
+  const priorityMatch: RegExpExecArray | null = /^Priority: (urgent|normal)$/mu.exec(seriesText);
+  if (priorityMatch === null || priorityMatch[1] === undefined)
+    throw new Error(`Expected FIXER series priority in ${path.join(fixerRoot, directoryName, 'SERIES.md')}`);
+  return {
+    arrival: match[1],
+    priority: priorityMatch[1] === 'urgent' ? 'urgent' : 'normal',
+    repoRelativePath: path.posix.join('issues', 'open', 'fixer', directoryName)
+  };
+}
+
+function comparePending(left: FixerPendingEntry, right: FixerPendingEntry): number {
+  if (left.priority !== right.priority) return left.priority === 'urgent' ? -1 : 1;
+  const arrivalOrder: number = left.arrival.localeCompare(right.arrival);
+  return arrivalOrder === 0 ? left.repoRelativePath.localeCompare(right.repoRelativePath) : arrivalOrder;
+}
+
+export function observeFixerIntake(controlRoot: string, handoffPath: string): FixerIntakeObservation {
+  const fixerRoot: string = path.join(controlRoot, 'issues', 'open', 'fixer');
+  const handoffText: string = fs.readFileSync(path.join(controlRoot, handoffPath), 'utf8');
+  const handoffClear: boolean = /^Active path: none$/mu.test(handoffText);
+  if (!fs.existsSync(fixerRoot)) return { fingerprint: null, handoffClear, nextPath: null };
+  const pending: readonly FixerPendingEntry[] = fs
+    .readdirSync(fixerRoot, { withFileTypes: true })
+    .flatMap((entry: fs.Dirent): readonly FixerPendingEntry[] => {
+      const pendingEntry: FixerPendingEntry | null = entry.isFile()
+        ? pendingSeed(fixerRoot, entry.name)
+        : entry.isDirectory()
+          ? pendingSeries(fixerRoot, entry.name)
+          : null;
+      return pendingEntry === null ? [] : [pendingEntry];
+    })
+    .sort(comparePending);
+  const next: FixerPendingEntry | undefined = pending[0];
+  return next === undefined
+    ? { fingerprint: null, handoffClear, nextPath: null }
+    : {
+        fingerprint: createHash('sha256')
+          .update(pending.map((entry: FixerPendingEntry): string => entry.repoRelativePath).join('\u0000'))
+          .digest('hex'),
+        handoffClear,
+        nextPath: next.repoRelativePath
+      };
+}
+
+export function fixerIntakeFingerprint(controlRoot: string): string | null {
+  return observeFixerIntake(controlRoot, 'issues/continuity/FIXER-HANDOFF.md').fingerprint;
 }
 
 function statusFor(value: string): FixerTurnStatus {

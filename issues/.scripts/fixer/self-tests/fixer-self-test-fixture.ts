@@ -53,6 +53,7 @@ export const state: FixerState = {
   handoffRequest: null,
   restartStage: { kind: 'idle' },
   unchangedStall: null,
+  intakeFingerprint: null,
   lastClearedSessionId: null
 };
 

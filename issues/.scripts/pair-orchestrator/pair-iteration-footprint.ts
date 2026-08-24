@@ -21,9 +21,9 @@ import type { PairIterationRuntime } from './pair-iteration-runtime';
 // whether the dispatch it is about to make would collide with another issue's active footprint.
 //
 // It reads the plan and never the worktree. The observed footprint is written by the pass that owns
-// the worktree, through `pair-orchestrator.ts footprint refresh`, which reads the same changed-file
-// inventory the child registry and the recovery packets already define — so no second diff reader
-// exists and an observed footprint is never overwritten by a prediction.
+// the worktree, through `pair-orchestrator.ts footprint refresh`, which reads the same base-relative
+// inventory the verification revision and the context packets already define — so no second diff
+// reader exists and an observed footprint is never overwritten by a prediction.
 
 const PLAN_RELATIVE_PATH = path.join('implementation', 'plan.md');
 

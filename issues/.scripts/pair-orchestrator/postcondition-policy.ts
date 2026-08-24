@@ -255,6 +255,10 @@ export interface BenchRecord {
   // costs a settle window per pass, so it stops at `OWNED_BENCH_REOBSERVE_LIMIT` and the hold is
   // reported once instead of re-read forever.
   ownerReobservations?: number;
+  // How many verification logs the target had recorded at the last reading. A lane that is running
+  // writes one per check, so a changed count is positive evidence the dispatched pass is alive and
+  // an unchanged one is evidence it is not. Absent until the first reading records a baseline.
+  ownerHeartbeat?: number;
   blockCap?: true;
   // The target whose active implementation footprint this pass is queued behind. Its release, not a
   // state change of this pair, is the resume condition — the same shape as `owner`, one issue up.

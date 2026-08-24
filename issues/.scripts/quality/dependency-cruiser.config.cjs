@@ -63,6 +63,7 @@ module.exports = {
           '(?:^|/)(?:issues/)?\\.scripts/merge-finalize/merge-finalize-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/merge-replay-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/merged-issue-root-effects\\.ts$',
+          '(?:^|/)(?:issues/)?\\.scripts/submit-fixer-seed-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/pair-orchestrator/merge-collision-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/task-recovery/recovery-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/verification/verification-effects\\.ts$',
@@ -141,7 +142,7 @@ module.exports = {
   ],
   options: {
     doNotFollow: { path: 'node_modules' },
-    exclude: ['issues/worktrees', 'issues/run/quality', 'node_modules'],
+    exclude: ['issues/worktrees', 'issues/run/quality', 'issues/\\.scripts/\\.build-check', 'node_modules'],
     tsConfig: { fileName: process.env.ISSUES_QUALITY_TSCONFIG },
     tsPreCompilationDeps: true
   }

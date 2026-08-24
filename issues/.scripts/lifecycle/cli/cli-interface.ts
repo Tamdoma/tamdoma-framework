@@ -25,7 +25,7 @@ export const STATUS_MIGRATE_USAGE =
   'Usage: lifecycle.ts status-migrate <slug> OR lifecycle.ts status-migrate issue <slug> OR lifecycle.ts status-migrate series <series> <leaf>';
 
 export const STATUS_RECONCILE_MERGE_USAGE =
-  'Usage: lifecycle.ts reconcile-merge <slug> OR lifecycle.ts reconcile-merge issue <slug> OR lifecycle.ts reconcile-merge series <series> <leaf>';
+  'Usage: lifecycle.ts reconcile-merge <slug> [--candidate <full-commit>] OR lifecycle.ts reconcile-merge issue <slug> [--candidate <full-commit>] OR lifecycle.ts reconcile-merge series <series> <leaf> [--candidate <full-commit>]';
 
 export const STATUS_WRITE_USAGE =
   'Usage: lifecycle.ts status-write <slug> <next-step> OR lifecycle.ts status-write issue <slug> <next-step> OR lifecycle.ts status-write series <series> <leaf> <next-step>';

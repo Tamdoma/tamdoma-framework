@@ -69,7 +69,8 @@ async function assertCommittedBoundary(context: WatchdogSelfTestContext): Promis
           1,
           '',
           '{"code":"agent_prompt_stalled"}',
-          'agent prompt stalled'
+          'agent prompt stalled',
+          null
         );
       throw new Error(`unexpected command ${args.join(' ')}`);
     }
@@ -151,7 +152,8 @@ async function assertAgentPromptFailure(context: WatchdogSelfTestContext): Promi
           124,
           'stdout timeout',
           'stderr timeout',
-          'timed out'
+          'timed out',
+          null
         );
       throw new Error(`unexpected command ${args.join(' ')}`);
     }

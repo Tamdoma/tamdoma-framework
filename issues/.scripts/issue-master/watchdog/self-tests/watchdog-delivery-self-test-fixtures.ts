@@ -16,12 +16,12 @@ import { runSessionStart, type SessionStartDependencies } from '../../../issue-m
 import { type ContextMetric } from '../../../issue-master-session-rotation';
 import { readSessionDeclarations, writeSessionDeclaration } from '../../session-registry-persistence';
 import type { ClaimantProcess } from '../../session-registry-model';
-import { assert, runCommand } from '../watchdog-contract';
+import { assert } from '../watchdog-contract';
 import { parseRunStatusRead } from '../../liveness-boundaries';
 import { observeBoard } from '../../liveness-observation';
 import { nextState } from '../../liveness-policy';
 import { parseReconcileState } from '../../reconcile';
-import type { WatchdogSelfTestContext } from './self-test-context';
+import { fixtureGit, type WatchdogSelfTestContext } from './self-test-context';
 
 export type ObservationEffects = NonNullable<Parameters<typeof observeBoard>[3]>;
 export type TargetStatusRead = ReturnType<ObservationEffects['readTargetStatus']>;
@@ -236,7 +236,7 @@ function writeObservationTarget(root: string, slug: string): void {
 
 export function initializeObservationRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-containment-'));
-  runCommand({ args: ['init'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['init']);
   fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'issues', 'config.yaml'),

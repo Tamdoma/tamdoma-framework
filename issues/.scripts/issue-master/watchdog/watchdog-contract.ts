@@ -64,6 +64,8 @@ export const START_TIMEOUT_MS = 15_000;
 
 export const START_POLL_MS = 500;
 
+export const FIXTURE_GIT_TIMEOUT_MS = 120_000;
+
 export interface CommandRequest {
   args: readonly string[];
   command: string;
@@ -76,6 +78,7 @@ export interface WarningRecord {
   boundary: 'context-sidecar' | 'git' | 'herdr' | 'process';
   command: string;
   cwd: string;
+  spawnErrorCode?: string | null;
   status: number | null;
   stderr: string;
   stdout: string;
@@ -257,9 +260,10 @@ export class CommandExecutionError extends Error {
   readonly status: number | null;
   readonly stdout: string;
   readonly stderr: string;
+  readonly spawnErrorCode: string | null;
 
-  constructor(...args: [CommandRequest, number | null, string, string, string]) {
-    const [request, status, stdout, stderr, message] = args;
+  constructor(...args: [CommandRequest, number | null, string, string, string, string | null]) {
+    const [request, status, stdout, stderr, message, spawnErrorCode] = args;
     super(
       `${message}: ${JSON.stringify({ command: request.command, args: request.args, cwd: request.cwd, timeoutMs: request.timeoutMs, status, stdout, stderr })}`
     );
@@ -268,6 +272,7 @@ export class CommandExecutionError extends Error {
     this.status = status;
     this.stdout = stdout;
     this.stderr = stderr;
+    this.spawnErrorCode = spawnErrorCode;
   }
 }
 
@@ -300,10 +305,18 @@ export function runCommand(request: CommandRequest): string {
       result.status,
       result.stdout ?? '',
       result.stderr ?? '',
-      result.error.message
+      result.error.message,
+      (result.error as NodeJS.ErrnoException).code ?? null
     );
   if (result.status !== 0)
-    throw new CommandExecutionError(request, result.status, result.stdout ?? '', result.stderr ?? '', 'non-zero exit');
+    throw new CommandExecutionError(
+      request,
+      result.status,
+      result.stdout ?? '',
+      result.stderr ?? '',
+      'non-zero exit',
+      null
+    );
   return result.stdout ?? '';
 }
 
@@ -326,6 +339,30 @@ export function runCommandWithRetry(
       status: error.status,
       stdout: error.stdout,
       stderr: error.stderr
+    });
+    return execute(request);
+  }
+}
+
+export function runFixtureGitCommand(
+  request: CommandRequest,
+  warn: (record: WarningRecord) => void,
+  execute: (request: CommandRequest) => string = runCommand
+): string {
+  try {
+    return execute(request);
+  } catch (error) {
+    if (!(error instanceof CommandExecutionError) || error.spawnErrorCode !== 'ETIMEDOUT') throw error;
+    warn({
+      boundary: 'git',
+      command: request.command,
+      args: request.args,
+      cwd: request.cwd,
+      timeoutMs: request.timeoutMs,
+      status: error.status,
+      stdout: error.stdout,
+      stderr: error.stderr,
+      spawnErrorCode: error.spawnErrorCode
     });
     return execute(request);
   }

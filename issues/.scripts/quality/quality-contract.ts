@@ -233,6 +233,7 @@ export const QUALITY_BUILD_DISCOVERY_FIXTURE = [
   'issues/.scripts/task-recovery.ts',
   'issues/.scripts/verification.ts',
   'skills/consolidate-issues/scripts/cluster-open-work.ts',
+  'skills/consolidate-issues/scripts/materialize-fixer-series.ts',
   'skills/consult-issue/scripts/derive-series-markers.ts',
   'skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts'
 ] as const;
@@ -280,6 +281,8 @@ export const QUALITY_BUILD_FILES = [
 ] as const;
 
 export const QUALITY_MAINTAINER_FORMAT_PATHS = ['docs', 'issues/config.yaml', 'README.md'] as const;
+
+export const QUALITY_MAINTAINER_DOCS_PATHS = ['skills/init-issues/scripts/doc-budget-lint.ts'] as const;
 
 export const QUALITY_MAINTAINER_SELF_TEST_PATHS = [
   'issues/.scripts/assert-dependency-cruiser-analysis.ts',

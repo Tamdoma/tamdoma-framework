@@ -23,11 +23,13 @@ export const SUPPRESSION_REPEAT_LIMIT = 2;
 
 // Suppressions whose repetition is the healthy signature of waiting on a named owner, not a storm.
 // `owned-pending` re-confirms on every pass that the step's action is owned by an in-flight
-// dispatch; a dead owner never sustains it — the attempt runtime settles the failure and the next
-// pass re-dispatches. `wip-queued` waits on another lane's footprint whose owner's own health is
-// where a wedge would surface. `cycle-pending` is named loudly once via the footprint-cycle
-// notification and then pends by design until the operator releases a D-merge gate. None of these
-// carry wedge evidence, so their repeats never escalate.
+// dispatch, and it only stays that class while the owned bench still has re-observation budget to
+// spend. A spent budget takes no further reading, so that hold can never end on its own — it
+// reports `owned-unresolved`, deliberately absent from this list, and escalates on repeat.
+// `wip-queued` waits on another lane's footprint whose owner's own health is where a wedge would
+// surface. `cycle-pending` is named loudly once via the footprint-cycle notification and then pends
+// by design until the operator releases a D-merge gate. None of these carry wedge evidence, so
+// their repeats never escalate.
 export const BENIGN_REPEAT_EXIT_CLASSES: readonly string[] = ['owned-pending', 'wip-queued', 'cycle-pending'];
 
 export type DriverCoverageRequest = {

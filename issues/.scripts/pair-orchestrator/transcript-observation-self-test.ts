@@ -215,7 +215,11 @@ async function runTranscriptStartExpirySelfTest(root: string): Promise<void> {
 // starts — the prompt pushing context over the compaction threshold is the proven case. The busy
 // render must extend the start observation instead of expiring: expiry fed an undelivered verdict
 // whose retry stacked a duplicate prompt in the pane's queue.
-async function runBusyPiRenderStartExtensionSelfTest(root: string): Promise<void> {
+// Both busy renders are exercised because they are different strings: the turn spinner, and the
+// compaction spinner a threshold-crossing pane actually shows. Asserting the compaction case with
+// the turn spinner is what let the real render go unmatched — the start window expired against a
+// prompt pi had queued as steering, benching both live lanes on a delivery that had succeeded.
+async function runBusyPiRenderStartExtensionSelfTest(root: string, busyRender: string): Promise<void> {
   const workingPane = snapshotFixture();
   asObject(
     asArray(required(fixtureSnapshotRecord(workingPane), 'agents', 'snapshot'), 'agents')[1],
@@ -243,7 +247,7 @@ async function runBusyPiRenderStartExtensionSelfTest(root: string): Promise<void
           if (request.args[1] === 'read') {
             if (!promptSubmitted) return { exitStatus: 0, stdout: '──────────\n❯\n──────────', stderr: '' };
             busyReads += 1;
-            return { exitStatus: 0, stdout: '⠋ Working...\n──────────\n❯\n──────────', stderr: '' };
+            return { exitStatus: 0, stdout: `${busyRender}\n──────────\n❯\n──────────`, stderr: '' };
           }
           throw new Error(`Unexpected busy-render command ${request.args.join(' ')}`);
         }),
@@ -259,7 +263,7 @@ async function runBusyPiRenderStartExtensionSelfTest(root: string): Promise<void
   const started = await connector.observeStart(pending);
   assert(
     started.kind === 'started' && started.started.startEvidence.kind === 'pane-working',
-    `expected busy pi render to extend the start window until the turn starts, got ${started.kind}`
+    `expected busy pi render ${JSON.stringify(busyRender)} to extend the start window until the turn starts, got ${started.kind}`
   );
   assert(busyReads > 0, 'expected the extension decision to consult the pane render');
 }
@@ -313,7 +317,9 @@ export async function runTranscriptObservationSelfTests(root: string): Promise<v
   await runTranscriptStartConnectorSelfTests(root);
   runTranscriptMatchingSelfTests();
   await runTranscriptStartExpirySelfTest(root);
-  await runBusyPiRenderStartExtensionSelfTest(root);
+  await runBusyPiRenderStartExtensionSelfTest(root, '⠋ Working...');
+  await runBusyPiRenderStartExtensionSelfTest(root, '⠋ Compacting context... (escape to cancel)');
+  await runBusyPiRenderStartExtensionSelfTest(root, '⠋ Compacting context... (esc to cancel)');
   await runBusyPiRenderStartExpiryReleaseSelfTest(root);
 }
 

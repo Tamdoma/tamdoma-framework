@@ -12,9 +12,11 @@ import {
   type AuthorizationEvent,
   type AuthorizationScope
 } from './authorization-scope';
+import { nodeRecoveryEvidenceEffects, observeBaseChangedFiles } from '../task-recovery';
 import type { ImplementationFootprint } from './implementation-footprint';
 import {
   IMPLEMENTATION_FOOTPRINT_DIRECTORY,
+  deriveDiffFootprint,
   implementationFootprint,
   parseImplementationFootprint,
   renderImplementationFootprint
@@ -275,8 +277,12 @@ export function writeImplementationFootprint(request: {
   });
 }
 
+// `previous` is carried out of the lock because only the pre-release record can answer which lanes
+// this release actually freed: rebuilding it from the released one cannot tell a footprint that
+// owned its clusters from one that was already released.
 export type ImplementationFootprintReleaseResult =
-  { outcome: 'released'; footprint: ImplementationFootprint } | { outcome: 'absent'; targetKey: string };
+  | { outcome: 'released'; footprint: ImplementationFootprint; previous: ImplementationFootprint }
+  | { outcome: 'absent'; targetKey: string };
 
 // The operator override is recorded on the footprint rather than deleting it, so the board still
 // shows what the issue holds while nothing queues behind it. Refresh spends `once`, carries active
@@ -300,7 +306,7 @@ export function releaseImplementationFootprint(request: {
       recordedAt: request.now
     });
     persistImplementationFootprint(filePath, footprint);
-    return { outcome: 'released', footprint };
+    return { outcome: 'released', footprint, previous: existing };
   });
 }
 
@@ -342,4 +348,24 @@ export function revokeImplementationFootprint(request: {
     });
     return { outcome: 'revoked', footprint: next };
   });
+}
+
+// The write set an observed footprint records: everything this lane will land, taken against its
+// merge base rather than its own HEAD.
+//
+// A HEAD-relative diff names only what is still uncommitted, so a lane that committed its work
+// dropped those files out of its footprint and stopped contesting them while still owning every one
+// of them at merge. Two live lanes reached committed, conflicting edits of
+// `issue-master/session-registry-model.ts` that way with neither queued behind the other. The base
+// is what the verification revision and the context packets already measure against, so this reads
+// their inventory rather than introducing a second one.
+export function observeFootprintPaths(request: { controlRoot: string; worktreePath: string }): readonly string[] {
+  const { controlRoot, worktreePath } = request;
+  return deriveDiffFootprint(
+    observeBaseChangedFiles({
+      controlRoot,
+      worktreePath,
+      headCommit: nodeRecoveryEvidenceEffects.headCommit(worktreePath)
+    }).digests.map((digest) => digest.path)
+  );
 }

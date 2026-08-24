@@ -13,11 +13,11 @@ import {
   type LivenessState
 } from '../../../issue-master-liveness';
 import { readSessionDeclarations, writeSessionDeclaration } from '../../session-registry-persistence';
-import { assert, runCommand } from '../watchdog-contract';
+import { assert } from '../watchdog-contract';
 import { parseRunStatusRead } from '../../liveness-boundaries';
 import { observeTarget } from '../../liveness-observation';
 import { pollWatchdogOnce } from '../poll-cycle-api';
-import type { WatchdogSelfTestContext } from './self-test-context';
+import { fixtureGit, type WatchdogSelfTestContext } from './self-test-context';
 import { listActivePairTargets, type IssuesOrchestrator } from '../../../lifecycle';
 
 type ObservationEffects = NonNullable<Parameters<typeof observeBoard>[3]>;
@@ -45,7 +45,7 @@ function writeObservationTarget(root: string, slug: string, runtime = 'pi'): voi
 
 function initializeObservationRoot(): string {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'watchdog-containment-'));
-  runCommand({ args: ['init'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['init']);
   fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
   fs.writeFileSync(
     path.join(root, 'issues', 'config.yaml'),

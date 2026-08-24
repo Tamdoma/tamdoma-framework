@@ -4,6 +4,7 @@ import {
   runProfileIntegrationSelfTests
 } from './profile-installer-integration-self-test';
 import { runIssuesyncSelfTests } from './profile-installer-issuesync-self-test';
+import { runFixerProfileSelfTests } from './profile-installer-fixer-self-test';
 
 export async function runSelfTest(): Promise<void> {
   await runManagedBlockSelfTest();
@@ -11,5 +12,6 @@ export async function runSelfTest(): Promise<void> {
   await runCoreProfileSelfTests();
   await runIssuesyncSelfTests();
   await runProfileIntegrationSelfTests();
+  runFixerProfileSelfTests();
   console.log('install-nudge-profile: self-test ok');
 }

@@ -8,7 +8,7 @@ import { DiagnosticsOperationError } from '../../diagnostics-boundaries';
 import { diagnosticsRunDirectory, diagnosticsRunStartedAtMs } from '../../diagnostics-rendering';
 import { passBoundaryRecordFixture } from '../../diagnostics-self-test-fixtures';
 import { DIAGNOSTICS_RUN_FILE_LIMIT } from '../../driver-model';
-import type { DiagnosticsRunExemption } from '../../node-runtime';
+import type { DiagnosticsRetentionPosture, DiagnosticsRunExemption } from '../../node-runtime';
 import {
   exemptFromDiagnosticsPruning,
   initializeDiagnosticsRun,
@@ -32,13 +32,24 @@ export function runRetentionDiagnosticsSelfTests(root: string): Promise<void> {
   });
 }
 
-function runRetentionSuiteBody(root: string): void {
+// Every fixture below mints run ids from invented pids, and some of them are real: pid 0 is the
+// idle process and pid 4 is System, so the production liveness probe answers `live` for them and
+// would skip exactly the files these cases expect to move. A fixture pid says nothing about a
+// process, so the writer probe is pinned dead wherever a case asserts archiving happens, and the
+// production default is proved separately against this process's own pid.
+const fixtureWriterIsDead = (): boolean => false;
+const prunePosture: DiagnosticsRetentionPosture = {
+  kind: 'prune',
+  exemption: null,
+  writerIsLive: fixtureWriterIsDead
+};
+
+// Archiving is best-effort, but the directory the run file itself needs is not: a root that cannot
+// hold one still fails startup, and it fails with the operation and path that name what went wrong.
+function assertUncreatableDirectoryFailsStartup(root: string): void {
   const blockedRoot = path.join(root, 'blocked-root');
-
   fs.mkdirSync(root, { recursive: true });
-
   fs.writeFileSync(blockedRoot, 'not a directory', 'utf8');
-
   try {
     initializeDiagnosticsRun(path.join(blockedRoot, 'child'), 'workspace-1');
     throw new Error('Expected diagnostics directory creation failure');
@@ -53,6 +64,10 @@ function runRetentionSuiteBody(root: string): void {
       `expected startup operation/path context, got ${startupError.message}`
     );
   }
+}
+
+function runRetentionSuiteBody(root: string): void {
+  assertUncreatableDirectoryFailsStartup(root);
 
   const retentionRoot = path.join(root, 'retention');
 
@@ -75,7 +90,7 @@ function runRetentionSuiteBody(root: string): void {
   fs.writeFileSync(path.join(retentionDirectory, `${retentionTimestamp}-0000000000.stderr.log`), 'boom', 'utf8');
   fs.writeFileSync(path.join(retentionDirectory, `${retentionTimestamp}-0000000005.stderr.log`), '', 'utf8');
 
-  const initialized = initializeDiagnosticsRun(retentionRoot, 'workspace-1');
+  const initialized = initializeDiagnosticsRunWithFilesystem(retentionRoot, 'workspace-1', fs, prunePosture);
 
   const retained = fs.readdirSync(retentionDirectory).sort();
 
@@ -130,11 +145,122 @@ function runRetentionSuiteBody(root: string): void {
   assertExemptionResolution(root, retentionTimestamp);
   assertWorkspaceDisjointRetention(root, retentionTimestamp);
   assertConcurrentArchiveTolerance(root, retentionTimestamp);
+  assertLiveWriterRunIsNeverArchived(root, retentionTimestamp);
+  assertProductionProbeReadsRealProcesses(root, retentionTimestamp);
+  assertArchiveNeverOverwritesAnExistingRun(root, retentionTimestamp);
+}
+
+// The lock exemption covers one run — the session lock owner's. Every other host writing into this
+// shared directory is invisible to it, and moving a run its writer still holds is what made the EPERM
+// permanent: on Windows the rename SUCCEEDS, the open handle follows the file into archive/, and the
+// original path is then re-created by the next writer so every later startup renames onto a
+// destination the first writer still owns. The run id carries its writer's pid, so a live pid is the
+// evidence that stops it.
+function assertLiveWriterRunIsNeverArchived(root: string, retentionTimestamp: string): void {
+  const liveRoot = path.join(root, 'retention-live-writer');
+  const liveDirectory = diagnosticsRunDirectory(liveRoot, 'workspace-1');
+  fs.mkdirSync(liveDirectory, { recursive: true });
+  // The live run sits between two dead ones past the limit, so an implementation that skipped the
+  // whole tail rather than this one file would keep all three.
+  for (let index = 0; index < DIAGNOSTICS_RUN_FILE_LIMIT + 3; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(930000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(liveDirectory, fileName), '', 'utf8');
+  }
+  const livePid = 930001;
+  const liveName = `${retentionTimestamp}-0000930001.jsonl`;
+  const liveStderrName = `${retentionTimestamp}-0000930001.stderr.log`;
+  fs.writeFileSync(path.join(liveDirectory, liveStderrName), 'still writing', 'utf8');
+  const warnings = captureWarnings(() => {
+    initializeDiagnosticsRunWithFilesystem(liveRoot, 'workspace-1', fs, {
+      kind: 'prune',
+      exemption: null,
+      writerIsLive: (pid) => pid === livePid
+    });
+  });
+  const remaining = fs.readdirSync(liveDirectory);
+  assert(
+    remaining.includes(liveName),
+    `expected a run whose writer is still alive to stay out of archive/, got ${remaining.join('|')}`
+  );
+  // The handle that follows a renamed file is just as likely to be the stderr stream's, and the pair
+  // is what makes a dead host's death readable: moving half of it loses the other half's context.
+  assert(
+    remaining.includes(liveStderrName),
+    `expected a live writer's stderr log to stay beside its journal, got ${remaining.join('|')}`
+  );
+  assert(
+    !remaining.includes(`${retentionTimestamp}-0000930000.jsonl`) &&
+      !remaining.includes(`${retentionTimestamp}-0000930002.jsonl`),
+    `expected one live writer not to strand the dead runs around it, got ${remaining.join('|')}`
+  );
+  // Silent by design: the live host's own run is skipped on every pass, so reporting it would bury
+  // the archive failures this channel exists to surface.
+  assert(warnings.length === 0, `expected skipping a live writer's run to be silent, got ${warnings.join('|')}`);
+}
+
+// A fixture pid says nothing about a process, and the cases above pin the probe precisely because
+// some invented pids are real. That pinning is also what would hide a default wired to nothing, so
+// the production entrypoint is proved against the one pid this suite can prove is alive: its own.
+function assertProductionProbeReadsRealProcesses(root: string, retentionTimestamp: string): void {
+  const probeRoot = path.join(root, 'retention-real-probe');
+  const probeDirectory = diagnosticsRunDirectory(probeRoot, 'workspace-1');
+  fs.mkdirSync(probeDirectory, { recursive: true });
+  const selfName = `${retentionTimestamp}-${String(process.pid).padStart(10, '0')}.jsonl`;
+  fs.writeFileSync(path.join(probeDirectory, selfName), '', 'utf8');
+  for (let index = 0; index < DIAGNOSTICS_RUN_FILE_LIMIT + 2; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(940000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(probeDirectory, fileName), '', 'utf8');
+  }
+  initializeDiagnosticsRun(probeRoot, 'workspace-1');
+  assert(
+    fs.readdirSync(probeDirectory).includes(selfName),
+    `expected the production default probe to read a real live pid, got ${fs.readdirSync(probeDirectory).join('|')}`
+  );
+}
+
+// Second-order half of the same defect: once a mis-archived run's writer exits, the stub left at the
+// original path renames straight over the full journal already in archive/ and destroys it. Measured
+// live at 396 B over 121,775 B. renameSync clobbers silently, and the archive is the only surviving
+// evidence of why a dead host died, so an occupied destination must refuse rather than complete.
+function assertArchiveNeverOverwritesAnExistingRun(root: string, retentionTimestamp: string): void {
+  const clobberRoot = path.join(root, 'retention-clobber');
+  const clobberDirectory = diagnosticsRunDirectory(clobberRoot, 'workspace-1');
+  fs.mkdirSync(path.join(clobberDirectory, 'archive'), { recursive: true });
+  for (let index = 0; index < DIAGNOSTICS_RUN_FILE_LIMIT + 3; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(950000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(clobberDirectory, fileName), '', 'utf8');
+  }
+  const occupiedName = `${retentionTimestamp}-0000950001.jsonl`;
+  const preservedBytes = `${JSON.stringify(passBoundaryRecordFixture('watch'))}\n`;
+  fs.writeFileSync(path.join(clobberDirectory, 'archive', occupiedName), preservedBytes, 'utf8');
+  fs.writeFileSync(path.join(clobberDirectory, occupiedName), 'stub', 'utf8');
+  const warnings = captureWarnings(() => {
+    initializeDiagnosticsRunWithFilesystem(clobberRoot, 'workspace-1', fs, prunePosture);
+  });
+  assert(
+    fs.readFileSync(path.join(clobberDirectory, 'archive', occupiedName), 'utf8') === preservedBytes,
+    'expected an occupied archive destination to keep its own bytes rather than take the stub that succeeded it'
+  );
+  const remaining = fs.readdirSync(clobberDirectory);
+  assert(
+    remaining.includes(occupiedName),
+    `expected the refused source to stay in place instead of vanishing, got ${remaining.join('|')}`
+  );
+  assert(
+    !remaining.includes(`${retentionTimestamp}-0000950000.jsonl`) &&
+      !remaining.includes(`${retentionTimestamp}-0000950002.jsonl`),
+    `expected one occupied destination not to strand the rest of the tail, got ${remaining.join('|')}`
+  );
+  assert(
+    warnings.some((message) => message.includes('archive diagnostics file') && message.includes(occupiedName)),
+    `expected the refused archive to be reported with its path, got ${warnings.join('|')}`
+  );
 }
 
 // Concurrent initializers compute the same aged-out tail and race the renames; the losers must
-// treat a vanished source as already archived instead of dying, while a real rename failure still
-// surfaces with its operation context.
+// treat a vanished source as already archived instead of dying, and must do it silently — a
+// vanished source is completion, so warning about it would train the operator to ignore the
+// channel that reports real archive failures.
 function assertConcurrentArchiveTolerance(root: string, retentionTimestamp: string): void {
   const raceRoot = path.join(root, 'retention-race');
   const raceDirectory = diagnosticsRunDirectory(raceRoot, 'workspace-1');
@@ -153,31 +279,116 @@ function assertConcurrentArchiveTolerance(root: string, retentionTimestamp: stri
       throw error;
     }
   };
-  initializeDiagnosticsRunWithFilesystem(raceRoot, 'workspace-1', { ...fs, renameSync: racedRename });
+  const raceWarnings = captureWarnings(() => {
+    initializeDiagnosticsRunWithFilesystem(raceRoot, 'workspace-1', { ...fs, renameSync: racedRename }, prunePosture);
+  });
   const survivors = fs.readdirSync(raceDirectory);
   assert(
     !survivors.includes(`${retentionTimestamp}-0000900000.jsonl`) &&
       !survivors.includes(`${retentionTimestamp}-0000900001.jsonl`),
     `expected the rename-race loser to continue archiving the rest of the tail, got ${survivors.join('|')}`
   );
-  for (let index = 0; index < 2; index += 1) {
-    const fileName = `${retentionTimestamp}-${String(910000 + index).padStart(10, '0')}.jsonl`;
-    fs.writeFileSync(path.join(raceDirectory, fileName), '', 'utf8');
+  assert(
+    raceWarnings.length === 0,
+    `expected a vanished source to archive silently as completion, got ${raceWarnings.join('|')}`
+  );
+  assertArchiveFailureNeverKillsStartup(root, retentionTimestamp);
+  assertUnlistableDirectoryNeverKillsStartup(root);
+}
+
+// A rename that cannot succeed must cost one file, never the host. This is the defect that killed
+// 1,197 supervision hosts in 24.6 hours: Windows raises EPERM whenever a writer still holds the
+// archived destination open, the catch tolerated only ENOENT, and the throw escaped through
+// startup initialization on both the watch-supervisor and wake paths. Nothing cleared it, because
+// the code that would have moved the source is the code that threw.
+function assertArchiveFailureNeverKillsStartup(root: string, retentionTimestamp: string): void {
+  const poisonRoot = path.join(root, 'archive-poison');
+  const poisonDirectory = diagnosticsRunDirectory(poisonRoot, 'workspace-1');
+  fs.mkdirSync(poisonDirectory, { recursive: true });
+  // Three files past the retention limit, so the poisoned one sits between two that must still
+  // move: an implementation that gave up on the whole tail would keep all three.
+  for (let index = 0; index < DIAGNOSTICS_RUN_FILE_LIMIT + 3; index += 1) {
+    const fileName = `${retentionTimestamp}-${String(920000 + index).padStart(10, '0')}.jsonl`;
+    fs.writeFileSync(path.join(poisonDirectory, fileName), '', 'utf8');
   }
-  const brokenRename = (): void => {
-    const error = new Error('EPERM: rename fixture') as NodeJS.ErrnoException;
+  const poisonedName = `${retentionTimestamp}-0000920001.jsonl`;
+  const poisonedRename = (oldPath: string, newPath: string): void => {
+    if (path.basename(oldPath) !== poisonedName) {
+      fs.renameSync(oldPath, newPath);
+      return;
+    }
+    const error = new Error('EPERM: operation not permitted, rename') as NodeJS.ErrnoException;
     error.code = 'EPERM';
     throw error;
   };
-  try {
-    initializeDiagnosticsRunWithFilesystem(raceRoot, 'workspace-1', { ...fs, renameSync: brokenRename });
-    throw new Error('Expected a non-ENOENT archive rename failure to surface');
-  } catch (error) {
-    assert(
-      error instanceof DiagnosticsOperationError && error.operation === 'archive diagnostics file',
-      `expected a contextual archive failure for a non-ENOENT rename error, got ${error instanceof Error ? error.message : typeof error}`
+  const warnings = captureWarnings(() => {
+    const run = initializeDiagnosticsRunWithFilesystem(
+      poisonRoot,
+      'workspace-1',
+      { ...fs, renameSync: poisonedRename },
+      prunePosture
     );
+    assert(
+      fs.existsSync(run.filePath),
+      `expected an unarchivable file to still yield a usable diagnostics run, got ${run.filePath}`
+    );
+  });
+  const remaining = fs.readdirSync(poisonDirectory);
+  assert(
+    remaining.includes(poisonedName),
+    `expected the unarchivable source to stay in place, got ${remaining.join('|')}`
+  );
+  assert(
+    !remaining.includes(`${retentionTimestamp}-0000920000.jsonl`) &&
+      !remaining.includes(`${retentionTimestamp}-0000920002.jsonl`),
+    `expected one unarchivable file not to strand the rest of the tail, got ${remaining.join('|')}`
+  );
+  assert(
+    warnings.some((message) => message.includes('archive diagnostics file') && message.includes(poisonedName)),
+    `expected the unarchived run to be reported with its operation and path, got ${warnings.join('|')}`
+  );
+}
+
+// The listing is housekeeping too, so it carries the same contract: startup survives it. Writing
+// the new run file stays fatal, which is what still surfaces a genuinely unusable directory.
+function assertUnlistableDirectoryNeverKillsStartup(root: string): void {
+  const unlistableRoot = path.join(root, 'archive-unlistable');
+  fs.mkdirSync(diagnosticsRunDirectory(unlistableRoot, 'workspace-1'), { recursive: true });
+  const unlistableReaddir = (): never => {
+    const error = new Error('EBUSY: resource busy or locked, scandir') as NodeJS.ErrnoException;
+    error.code = 'EBUSY';
+    throw error;
+  };
+  const warnings = captureWarnings(() => {
+    const run = initializeDiagnosticsRunWithFilesystem(
+      unlistableRoot,
+      'workspace-1',
+      { ...fs, readdirSync: unlistableReaddir },
+      prunePosture
+    );
+    assert(
+      fs.existsSync(run.filePath),
+      `expected an unlistable directory to still yield a usable diagnostics run, got ${run.filePath}`
+    );
+  });
+  assert(
+    warnings.some((message) => message.includes('list diagnostics directory')),
+    `expected the unlistable directory to be reported, got ${warnings.join('|')}`
+  );
+}
+
+function captureWarnings(body: () => void): readonly string[] {
+  const warnings: string[] = [];
+  const previousWarn = console.warn;
+  console.warn = (...args: readonly unknown[]): void => {
+    warnings.push(args.map((arg) => String(arg)).join(' '));
+  };
+  try {
+    body();
+  } finally {
+    console.warn = previousWarn;
   }
+  return warnings;
 }
 
 // Diagnostics runs are a per-workspace world: runs for workspaces A and B land in disjoint
@@ -204,7 +415,8 @@ function assertWorkspaceDisjointRetention(root: string, retentionTimestamp: stri
   }
   initializeDiagnosticsRunWithFilesystem(disjointRoot, 'workspace-a', fs, {
     kind: 'prune',
-    exemption: { runId: foreignRunId, pid: 808080, startedAtMs: diagnosticsRunStartedAtMs(foreignRunId) }
+    exemption: { runId: foreignRunId, pid: 808080, startedAtMs: diagnosticsRunStartedAtMs(foreignRunId) },
+    writerIsLive: fixtureWriterIsDead
   });
   assert(
     fs.readdirSync(directoryB).includes(`${foreignRunId}.jsonl`),
@@ -243,7 +455,11 @@ function assertLiveHostExemption(root: string): void {
   for (let cycle = 0; cycle < 300; cycle += 1) {
     const workerName = `20260730T0000000${String(cycle % 10).padStart(2, '0')}Z-${String(500000 + cycle).padStart(10, '0')}.jsonl`;
     fs.writeFileSync(path.join(hostDirectory, workerName), '', 'utf8');
-    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: hostExemption });
+    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, {
+      kind: 'prune',
+      exemption: hostExemption,
+      writerIsLive: fixtureWriterIsDead
+    });
   }
 
   const hostRetained = fs.readdirSync(hostDirectory);
@@ -258,7 +474,11 @@ function assertLiveHostExemption(root: string): void {
   );
 
   for (let cycle = 0; cycle < 30; cycle += 1) {
-    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: splitExemption });
+    initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, {
+      kind: 'prune',
+      exemption: splitExemption,
+      writerIsLive: fixtureWriterIsDead
+    });
   }
   assert(
     fs.readdirSync(hostDirectory).includes(hostFileName),
@@ -271,7 +491,7 @@ function assertLiveHostExemption(root: string): void {
     'expected a deferred retention posture to leave aged-out run files untouched'
   );
 
-  initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, { kind: 'prune', exemption: null });
+  initializeDiagnosticsRunWithFilesystem(hostRoot, 'workspace-1', fs, prunePosture);
   assert(
     !fs.readdirSync(hostDirectory).includes(hostFileName),
     'expected a dead owner run file to become prunable once the exemption stops applying'

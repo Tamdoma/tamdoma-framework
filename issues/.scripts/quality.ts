@@ -1,10 +1,21 @@
 #!/usr/bin/env bun
 
+/* eslint-disable max-lines -- the quality runner keeps step orchestration and its self-tests in one boundary. */
+
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { getFileInfo } from 'prettier';
-import { decodeDependencyCruiserModuleCount } from './assert-dependency-cruiser-analysis.ts';
+import {
+  assertDependencyCruiserBaselineIdentities,
+  assertDependencyCruiserNoErrors,
+  assertDependencyCruiserSoftenedEdgeCensus,
+  decodeDependencyCruiserArchitectureOutcome,
+  DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH,
+  readDependencyCruiserBaselineEntries,
+  readDependencyCruiserSoftenedEdgeCensus,
+  decodeDependencyCruiserModuleCount
+} from './assert-dependency-cruiser-analysis.ts';
 import { decodeJscpdSourceCount } from './assert-jscpd-analysis.ts';
 import { readConfig } from './lifecycle.ts';
 import {
@@ -15,9 +26,10 @@ import {
   type QualityReport,
   type QualityStep
 } from './quality/quality-contract.ts';
-import { type JsonValue, jsonObject, objectValue } from './quality/json-values.ts';
+import { type JsonValue } from './quality/json-values.ts';
 import { resolvedKnipFiles } from './quality/knip-files.ts';
-import { countFixtureWorld, fixtureContext } from './quality/quality-count-fixtures.ts';
+import { countFixtureWorld } from './quality/quality-count-fixtures.ts';
+import { runEffectiveConfigSelfTest, writeEffectiveConfigs } from './quality/quality-effective-config.ts';
 import { assertNoSelfTestRecursion, runRecursionAuditFixtureSelfTest } from './quality/quality-recursion-audit.ts';
 import {
   assertDiscoveryFixture,
@@ -52,8 +64,14 @@ import {
   runLaneScopedLint
 } from './quality/quality-lane-scope.ts';
 import { runGateMemoSelfTest, withGateMemo } from './quality/gate-memo.ts';
-import { resolveInitializedRepoRoot, runMaintainerGateCli } from './quality/maintainer-gate.ts';
-import { effectiveTsconfigContent, runDiffScopeSelfTest } from './quality/diff-scope.ts';
+import {
+  MAINTAINER_STEP_NAMES,
+  resolveInitializedRepoRoot,
+  runMaintainerGateCli,
+  runMaintainerStepCli,
+  runMaintainerStepSelfTest
+} from './quality/maintainer-gate.ts';
+import { runDiffScopeSelfTest } from './quality/diff-scope.ts';
 import { runDiffGateCli, runDiffGateSelfTest } from './quality/diff-gate.ts';
 import { memoizedSelfTestRunner, runSelfTestMemoSelfTest } from './quality/self-test-memo.ts';
 
@@ -84,58 +102,14 @@ function lintResultCount(content: string): number {
   return Array.isArray(reports) ? reports.length : 0;
 }
 
-function dependencyCruiserCount(report: string): number {
-  return decodeDependencyCruiserModuleCount(fs.readFileSync(report, 'utf8'), report);
-}
-
 function jscpdCount(report: string): number {
   return decodeJscpdSourceCount(fs.readFileSync(report, 'utf8'), report);
-}
-
-function relativeFromRun(context: QualityContext, target: string): string {
-  return path.relative(context.runDir, target).replace(/\\/g, '/');
 }
 
 // Each writing step owns a directory allocated before any step starts, so overlapping analyzers
 // never share an output path and never create one under each other.
 function stepDir(context: QualityContext, step: QualityStep): string {
   return path.join(context.runDir, step === 'duplication' ? 'jscpd' : step);
-}
-
-function writeEffectiveConfigs(context: QualityContext): void {
-  fs.mkdirSync(context.runDir, { recursive: true });
-  fs.writeFileSync(
-    context.effectiveTsconfig,
-    effectiveTsconfigContent({
-      raw: fs.readFileSync(path.join(context.scriptsDir, 'quality', 'tsconfig.json'), 'utf8'),
-      repoRoot: context.repoRoot,
-      scriptsDir: context.scriptsDir,
-      selection: { kind: 'include', absoluteScopes: context.absoluteScopes }
-    })
-  );
-  const knip = jsonObject(fs.readFileSync(path.join(context.scriptsDir, 'quality', 'knip.json'), 'utf8'), 'knip');
-  const patterns = context.absoluteScopes.map((scope) => {
-    const relative = path.relative(context.scriptsDir, scope).replace(/\\/g, '/');
-    return `${relative === '' ? '.' : relative}/**/*.ts`;
-  });
-  fs.writeFileSync(
-    context.effectiveKnip,
-    `${JSON.stringify(
-      {
-        ...knip,
-        entry: patterns,
-        project: patterns,
-        ignoreDependencies: [
-          ...(Array.isArray(knip.ignoreDependencies) ? knip.ignoreDependencies : []),
-          'dependency-cruiser',
-          'eslint',
-          'jscpd'
-        ]
-      },
-      null,
-      2
-    )}\n`
-  );
 }
 
 // Resolution is pure so a self-test child can build the same run description the gate uses without
@@ -222,13 +196,27 @@ async function runArchitecture(context: QualityContext): Promise<void> {
       '--output-type',
       'json',
       '--output-to',
-      relativeFromRun(context, report),
+      path.relative(context.repoRoot, report).replace(/\\/g, '/'),
+      '--ignore-known',
+      '.dependency-cruiser-known-violations.json',
       ...context.absoluteScopes
     ],
-    cwd: context.runDir,
+    cwd: context.repoRoot,
     env: { ...process.env, ISSUES_QUALITY_TSCONFIG: context.effectiveTsconfig }
   });
-  assertPositive(context, 'architecture', 'totalCruised', dependencyCruiserCount(report));
+  const outcome = decodeDependencyCruiserArchitectureOutcome(fs.readFileSync(report, 'utf8'), report);
+  assertPositive(context, 'architecture', 'totalCruised', outcome.totalCruised);
+  assertDependencyCruiserNoErrors(outcome, report);
+  assertDependencyCruiserBaselineIdentities(
+    outcome,
+    readDependencyCruiserBaselineEntries(path.join(context.repoRoot, '.dependency-cruiser-known-violations.json')),
+    report
+  );
+  assertDependencyCruiserSoftenedEdgeCensus(
+    outcome,
+    readDependencyCruiserSoftenedEdgeCensus(path.join(context.repoRoot, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH)),
+    report
+  );
 }
 
 // Coverage tier decides membership; measured effective size decides nothing about which command an
@@ -346,41 +334,6 @@ function assertCountFixture(
   }
 }
 
-function runEffectiveConfigSelfTest(): void {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-self-test-'));
-  try {
-    const scriptsDir = path.join(root, 'issues', '.scripts');
-    const runDir = path.join(root, 'issues', 'run', 'quality');
-    fs.mkdirSync(path.join(scriptsDir, 'quality'), { recursive: true });
-    fs.writeFileSync(
-      path.join(scriptsDir, 'quality', 'tsconfig.json'),
-      '{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"],"fixture":["./src/fixture"]}},"include":[]}\n'
-    );
-    fs.writeFileSync(path.join(scriptsDir, 'quality', 'knip.json'), '{"entry":[],"project":[]}\n');
-    const context = fixtureContext(root, [scriptsDir, path.join(root, 'src')]);
-    writeEffectiveConfigs(context);
-    const files = walkFiles(runDir).map((file) => path.basename(file));
-    if (files.join('|') !== 'knip.json|tsconfig.json') throw new Error('quality self-test: effective config outputs');
-    const effectiveTsconfig = jsonObject(fs.readFileSync(context.effectiveTsconfig, 'utf8'), 'effective tsconfig');
-    const effectiveKnip = jsonObject(fs.readFileSync(context.effectiveKnip, 'utf8'), 'effective knip');
-    if (
-      JSON.stringify(effectiveTsconfig.include) !==
-        JSON.stringify(context.absoluteScopes.map((scope) => `${scope.replace(/\\/g, '/')}/**/*.ts`)) ||
-      JSON.stringify(objectValue(effectiveTsconfig.compilerOptions, 'effective compilerOptions').paths) !==
-        JSON.stringify({
-          'js-yaml': [path.resolve(root, './issues/.scripts/node_modules/js-yaml')],
-          fixture: [path.resolve(root, './src/fixture')]
-        }) ||
-      JSON.stringify(effectiveKnip.entry) !== JSON.stringify(['./**/*.ts', '../../src/**/*.ts']) ||
-      JSON.stringify(effectiveKnip.project) !== JSON.stringify(['./**/*.ts', '../../src/**/*.ts'])
-    ) {
-      throw new Error('quality self-test: effective config file-set matrix');
-    }
-  } finally {
-    fs.rmSync(root, { recursive: true, force: true });
-  }
-}
-
 async function countFixtures(
   world: ReturnType<typeof countFixtureWorld>
 ): Promise<readonly [QualityStep, string, [number, number]][]> {
@@ -392,7 +345,10 @@ async function countFixtures(
     [
       'architecture',
       'totalCruised',
-      [dependencyCruiserCount(world.dependencyPositive), dependencyCruiserCount(world.dependencyZero)]
+      [
+        decodeDependencyCruiserModuleCount(fs.readFileSync(world.dependencyPositive, 'utf8'), world.dependencyPositive),
+        decodeDependencyCruiserModuleCount(fs.readFileSync(world.dependencyZero, 'utf8'), world.dependencyZero)
+      ]
     ],
     ['test-self-unit', 'entrypoints', [selfTestPlan(positive).unit.length, selfTestPlan(absent).unit.length]],
     ['test-self-full', 'entrypoints', [selfTestPlan(positive).full.length, selfTestPlan(absent).full.length]],
@@ -473,6 +429,7 @@ async function runSelfTestChecks(): Promise<void> {
   runQualitySizeAuditSelfTest();
   runDiffScopeSelfTest();
   runDiffGateSelfTest();
+  runMaintainerStepSelfTest();
   runHangRetrySelfTest();
   await runGateMemoSelfTest();
   await runSelfTestMemoSelfTest();
@@ -508,11 +465,16 @@ function cliCommand(step: string | undefined): (() => Promise<void>) | undefined
 
 async function runCli(): Promise<void> {
   const [step, extra] = process.argv.slice(2);
+  // Handled ahead of the arity check below, which rejects a second argv token: this is the one verb
+  // that takes an operand.
+  if (step === 'maintainer-step') return runMaintainerStepCli(extra ?? '');
   const command = cliCommand(step);
   if (command !== undefined && extra === undefined) return await command();
   if (!QUALITY_STEPS.includes(step as QualityStep) || extra !== undefined) {
     throw new Error(
-      `Usage: quality.ts <gate|maintainer-gate|maintainer-diff|${QUALITY_STEPS.join('|')}> | --self-test`
+      `Usage: quality.ts <gate|maintainer-gate|maintainer-diff|maintainer-step <${MAINTAINER_STEP_NAMES.join(
+        '|'
+      )}>|${QUALITY_STEPS.join('|')}> | --self-test`
     );
   }
   const sink = createReportSink();

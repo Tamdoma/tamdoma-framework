@@ -6,7 +6,7 @@ import {
   pendingAction
 } from './iteration-context';
 import { notifyOnce } from './adoption-evidence';
-import { reobserveOwnedBench } from './bench-owner-reobservation';
+import { OWNED_BENCH_REOBSERVE_LIMIT, reobserveOwnedBench } from './bench-owner-reobservation';
 import { persistOwnedBenches } from './bench-owner-store';
 import { TRANSPORT_REPROBE_LIMIT } from './driver-model';
 import { targetKey } from './lifecycle-boundary-codec';
@@ -258,7 +258,12 @@ function resumeQueuedBench(
 ): Promise<ResumeOutcome> {
   return resumeExternallyOwnedBench(controller, previous, {
     stillHeld: wip.kind === 'queue' && wip.owner === previous.wipOwner,
-    heldOutcome: wip.kind === 'queue' && wip.wait.kind === 'cycle' ? 'cycle-pending' : 'owned-pending',
+    // A queue holds under the class it was benched under. Reporting the repeat as `owned-pending`
+    // spent the only distinguishing evidence there was: an owned-dispatch hold reports the same
+    // class through the same resumePolicy, so a queue that held a lane for hours was legible only
+    // as its single `wip-queued` bench record, and a reader who counted classes concluded the
+    // queue had released seconds after opening.
+    heldOutcome: wip.kind === 'queue' && wip.wait.kind === 'cycle' ? 'cycle-pending' : 'wip-queued',
     resumeReason: `${previous.wipOwner} released its footprint; resuming`
   });
 }
@@ -286,9 +291,18 @@ async function resumeOwnedBench(
   // pass, so the hold would never end. Re-observing the dispatch's own end is what separates them.
   const reobserved = await reobserveOwnedBench(controller.runtime, previous, pane);
   return resumeExternallyOwnedBench(controller, reobserved.record, {
-    stillHeld: reobserved.verdict !== 'ended',
-    heldOutcome: 'owned-pending',
-    resumeReason: `${previous.owner.id} ended without recording; resuming`
+    // `abandoned` releases for the opposite reason `ended` does: not because the pass was seen to
+    // finish, but because the target recorded no verification across the whole budget while its end
+    // stayed unobservable. That is evidence the dispatch is not running, which is the one thing that
+    // makes re-dispatching safe.
+    stillHeld: reobserved.verdict !== 'ended' && reobserved.verdict !== 'abandoned',
+    // A spent budget takes no further reading, so this hold can only end by hand. Reporting it as
+    // ordinary `owned-pending` is what let it repeat unbounded without ever escalating.
+    heldOutcome: reobserved.verdict === 'exhausted' ? 'owned-unresolved' : 'owned-pending',
+    resumeReason:
+      reobserved.verdict === 'abandoned'
+        ? `${previous.owner.id} recorded no verification across ${OWNED_BENCH_REOBSERVE_LIMIT} readings; resuming`
+        : `${previous.owner.id} ended without recording; resuming`
   });
 }
 

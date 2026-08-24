@@ -24,7 +24,7 @@ import {
 import { controlRootMergerTabs } from '../merge-drain/herdr-boundaries';
 import { retryHerdr } from '../merge-drain/herdr-retry';
 import { mergerOwnershipSnapshot, resolveMergerOwnership } from '../issue-master-liveness';
-import type { ClaimantProcess } from '../issue-master/session-registry-model';
+import type { ClaimantProcess } from '../lifecycle/session-registry-contract';
 import { observeProcessTable } from '../issue-master/session-registry-process';
 import type { ReleaseLaunch } from './adoption-lock-policy';
 import type { DedicatedMergerOwnershipResult, HostEffects } from './connector-contract';

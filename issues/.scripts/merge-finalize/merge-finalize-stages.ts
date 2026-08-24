@@ -20,7 +20,7 @@ import { clearTaskRecoveryPackets } from '../task-recovery';
 import { clearVerificationLedger } from '../verification';
 import { removeManagedWorktree } from '../prune-worktree';
 import type { MergeFinalizeContext, MergeFinalizeStageOutcome } from './merge-finalize-model';
-import { deleteMergeFinalizeBranch, readMergeFinalizeBranchTip } from './merge-finalize-effects';
+import { deleteMergeFinalizeBranch, readMergeFinalizeBranchTip, readMergeFinalizeGit } from './merge-finalize-effects';
 
 // Every clear this chain drives reports the same shape, and reporting exactly what the underlying
 // command reported is what keeps a rerun after a partial cleanup honest: `absent` stays `absent`.
@@ -115,53 +115,193 @@ export function clearTargetVerificationLedger(context: MergeFinalizeContext): Me
   );
 }
 
-// The consumed seed is archived beside its active home — `<issues-root>/closed/<name>` — rather
-// than deleted, so the closed-archive convention holds without a manual restore per landing and the
-// seed's original observation stays reachable outside git history.
-function archiveRecordedSeed(controlRoot: string, seedPath: string | undefined): readonly string[] {
-  if (seedPath === undefined) return [];
-  const absolute = path.join(controlRoot, seedPath);
-  if (!fs.existsSync(absolute)) return [];
-  const closedDirectory = path.join(path.dirname(path.dirname(absolute)), 'closed');
-  fs.mkdirSync(closedDirectory, { recursive: true });
-  renameAtomicSync(absolute, path.join(closedDirectory, path.basename(absolute)));
-  return [normalizeRepoPath(seedPath)];
+function gitPathLines(controlRoot: string, args: readonly string[]): readonly string[] {
+  const result = readMergeFinalizeGit(controlRoot, args);
+  if (result.status !== 0)
+    throw new Error(
+      `git archive source inspection failed ${JSON.stringify({ args, status: result.status, stdout: result.stdout, stderr: result.stderr })}`
+    );
+  return result.stdout.split(/\r?\n/gu).filter((line: string): boolean => line.length > 0);
 }
 
-// Removing the issue root consumes the tracked phase artifacts with it, including each phase's
-// evicted `history.md`, so no history file is left orphaned.
-function cleanStandaloneIssueRoot(context: MergeFinalizeContext): MergeFinalizeStageOutcome {
-  const issueRoot = context.ownership.artifactRoot;
-  const absolute = path.join(context.controlRoot, issueRoot);
-  if (!fs.existsSync(absolute)) return { status: 'absent', detail: `${issueRoot} is already removed`, removed: [] };
-  const statePath = `${issueRoot}/state.yaml`;
-  const seedPath = parseIssueState(
-    fs.readFileSync(path.join(context.controlRoot, statePath), 'utf8'),
-    statePath
-  ).seed_path;
-  fs.rmSync(absolute, { recursive: true, force: true });
+function prepareArchiveSource(context: MergeFinalizeContext, sourcePath: string): void {
+  const untracked: readonly string[] = [
+    ...new Set([
+      ...gitPathLines(context.controlRoot, ['ls-files', '--others', '--exclude-standard', '--', sourcePath]),
+      ...gitPathLines(context.controlRoot, [
+        'ls-files',
+        '--others',
+        '--ignored',
+        '--exclude-standard',
+        '--',
+        sourcePath
+      ])
+    ])
+  ];
+  const rolledUpLedger = `${context.ownership.artifactRoot}/token-ledger.yaml`;
+  const unexpected = untracked.filter((repoPath: string): boolean => repoPath !== rolledUpLedger);
+  if (unexpected.length > 0)
+    throw new Error(
+      `Issue archive source contains unexpected untracked files ${JSON.stringify({ sourcePath, untracked: unexpected })}`
+    );
+  const ledgerPath = path.join(context.controlRoot, rolledUpLedger);
+  if (untracked.includes(rolledUpLedger) && fs.existsSync(ledgerPath)) fs.unlinkSync(ledgerPath);
+}
+
+function quoted(value: string): string {
+  return JSON.stringify(value);
+}
+
+function archiveYaml(request: {
+  context: MergeFinalizeContext;
+  finalState: string;
+  identity: string;
+  originalOpenPath: string;
+  seedArchived: boolean;
+  targetKind: 'standalone' | 'series';
+}): string {
+  const archive = request.context.archive;
+  if (archive === undefined) throw new Error('Merge finalize receipt has no archive identity');
+  return [
+    'protocol: issue-archive/v1',
+    `target_kind: ${request.targetKind}`,
+    `identity: ${quoted(request.identity)}`,
+    `closed_at: ${quoted(archive.closedAt)}`,
+    `merged_head: ${quoted(archive.mergedHead)}`,
+    `target_branch: ${quoted(archive.targetBranch)}`,
+    `original_open_path: ${quoted(request.originalOpenPath)}`,
+    `seed_archived: ${request.seedArchived}`,
+    `final_lifecycle_state: ${quoted(request.finalState)}`,
+    ''
+  ].join('\n');
+}
+
+function moveArchiveRoot(
+  context: MergeFinalizeContext,
+  sourcePath: string,
+  destinationPath: string
+): 'ready' | 'absent' {
+  const sourceExists = fs.existsSync(sourcePath);
+  const destinationExists = fs.existsSync(destinationPath);
+  if (sourceExists && destinationExists)
+    throw new Error(
+      `Issue archive source and destination both exist ${JSON.stringify({ source: normalizeRepoPath(path.relative(context.controlRoot, sourcePath)), destination: normalizeRepoPath(path.relative(context.controlRoot, destinationPath)) })}`
+    );
+  if (!sourceExists) return destinationExists ? 'ready' : 'absent';
+  const repoSource = normalizeRepoPath(path.relative(context.controlRoot, sourcePath));
+  prepareArchiveSource(context, repoSource);
+  fs.mkdirSync(path.dirname(destinationPath), { recursive: true });
+  renameAtomicSync(sourcePath, destinationPath);
+  return 'ready';
+}
+
+function moveArchiveSeed(context: MergeFinalizeContext, seedPath: string | undefined, destination: string): boolean {
+  const seedDestination = path.join(destination, 'seed.md');
+  if (seedPath === undefined) return fs.existsSync(seedDestination);
+  const seedSource = path.join(context.controlRoot, seedPath);
+  const sourceExists = fs.existsSync(seedSource);
+  const destinationExists = fs.existsSync(seedDestination);
+  if (sourceExists && destinationExists)
+    throw new Error(
+      `Issue archive seed source and destination both exist ${JSON.stringify({ source: seedPath, destination: normalizeRepoPath(path.relative(context.controlRoot, seedDestination)) })}`
+    );
+  if (sourceExists) renameAtomicSync(seedSource, seedDestination);
+  return fs.existsSync(seedDestination);
+}
+
+function writeArchiveReceipt(destination: string, receipt: string): void {
+  const receiptPath = path.join(destination, 'archive.yaml');
+  if (fs.existsSync(receiptPath)) {
+    const current = fs.readFileSync(receiptPath, 'utf8');
+    if (current !== receipt)
+      throw new Error(`Issue archive receipt conflicts with the finalize receipt ${JSON.stringify({ receiptPath })}`);
+    return;
+  }
+  const temporary = `${receiptPath}.write-${process.pid}`;
+  fs.writeFileSync(temporary, receipt, 'utf8');
+  renameAtomicSync(temporary, receiptPath);
+}
+
+function archiveIssueArtifacts(request: {
+  context: MergeFinalizeContext;
+  finalState: string;
+  identity: string;
+  seedPath: string | undefined;
+  sourcePath: string;
+  targetKind: 'standalone' | 'series';
+}): MergeFinalizeStageOutcome {
+  const archive = request.context.archive;
+  if (archive === undefined) throw new Error('Merge finalize receipt has no archive identity');
+  const source = path.join(request.context.controlRoot, request.sourcePath);
+  const destination = path.join(request.context.controlRoot, archive.destination);
+  if (moveArchiveRoot(request.context, source, destination) === 'absent')
+    return { status: 'absent', detail: `${request.sourcePath} is already absent`, removed: [] };
+  const seedArchived = moveArchiveSeed(request.context, request.seedPath, destination);
+  writeArchiveReceipt(
+    destination,
+    archiveYaml({
+      context: request.context,
+      finalState: request.finalState,
+      identity: request.identity,
+      originalOpenPath: request.sourcePath,
+      seedArchived,
+      targetKind: request.targetKind
+    })
+  );
   return {
     status: 'done',
-    detail: `removed the control-root issue root with its tracked phase artifacts`,
-    removed: [issueRoot, ...archiveRecordedSeed(context.controlRoot, seedPath)]
+    detail: `archived ${request.sourcePath} at ${archive.destination}`,
+    removed: [request.sourcePath, ...(request.seedPath === undefined ? [] : [request.seedPath])]
   };
+}
+
+function cleanStandaloneIssueRoot(context: MergeFinalizeContext): MergeFinalizeStageOutcome {
+  const issueRoot = context.ownership.artifactRoot;
+  const sourceStatePath = path.join(context.controlRoot, issueRoot, 'state.yaml');
+  const destinationStatePath =
+    context.archive === undefined ? '' : path.join(context.controlRoot, context.archive.destination, 'state.yaml');
+  const statePath = fs.existsSync(sourceStatePath) ? sourceStatePath : destinationStatePath;
+  if (!fs.existsSync(statePath)) return { status: 'absent', detail: `${issueRoot} is already absent`, removed: [] };
+  const state = parseIssueState(
+    fs.readFileSync(statePath, 'utf8'),
+    normalizeRepoPath(path.relative(context.controlRoot, statePath))
+  );
+  return archiveIssueArtifacts({
+    context,
+    finalState: state.phase,
+    identity: context.ownership.slug,
+    seedPath: state.seed_path,
+    sourcePath: issueRoot,
+    targetKind: 'standalone'
+  });
 }
 
 // A series leaf is reconciled by row key rather than removed: the leaf folder and its `SERIES.md`
 // row are retained until the last leaf is terminal, and only then does the whole container go. A
 // missing row is a reconciliation defect, never a reason to proceed.
-function cleanSeriesLeaf(context: MergeFinalizeContext, seriesRoot: string, leaf: string): MergeFinalizeStageOutcome {
+function cleanSeriesLeaf(
+  context: MergeFinalizeContext,
+  seriesRoot: string,
+  series: string,
+  leaf: string
+): MergeFinalizeStageOutcome {
   const absolute = path.join(context.controlRoot, seriesRoot);
-  if (!fs.existsSync(absolute)) return { status: 'absent', detail: `${seriesRoot} is already removed`, removed: [] };
-  const statePath = `${seriesRoot}/state.yaml`;
+  const destination = context.archive === undefined ? '' : path.join(context.controlRoot, context.archive.destination);
+  if (!fs.existsSync(absolute) && !fs.existsSync(destination))
+    return { status: 'absent', detail: `${seriesRoot} is already absent`, removed: [] };
+  const statePath = fs.existsSync(absolute)
+    ? `${seriesRoot}/state.yaml`
+    : normalizeRepoPath(path.join(context.archive?.destination ?? '', 'state.yaml'));
   const state = parseSeriesState(fs.readFileSync(path.join(context.controlRoot, statePath), 'utf8'), statePath);
   if (isSeriesContainerRetirementEligible(state)) {
-    fs.rmSync(absolute, { recursive: true, force: true });
-    return {
-      status: 'done',
-      detail: 'last terminal leaf: removed the series folder and its master state, archived the parent seed',
-      removed: [seriesRoot, ...archiveRecordedSeed(context.controlRoot, state.seed_path)]
-    };
+    return archiveIssueArtifacts({
+      context,
+      finalState: 'D-merge',
+      identity: series,
+      seedPath: state.seed_path,
+      sourcePath: seriesRoot,
+      targetKind: 'series'
+    });
   }
   const seriesFilePath = `${seriesRoot}/SERIES.md`;
   const row = parseSeriesRows(
@@ -186,7 +326,7 @@ export function cleanControlRootArtifacts(context: MergeFinalizeContext): MergeF
   const { ownership } = context;
   return ownership.kind === 'standalone'
     ? cleanStandaloneIssueRoot(context)
-    : cleanSeriesLeaf(context, ownership.seriesRoot, ownership.slug);
+    : cleanSeriesLeaf(context, ownership.seriesRoot, ownership.series, ownership.slug);
 }
 
 // Reachability is a proof gate, not a preference: an uncontained tip means the merge this cleanup

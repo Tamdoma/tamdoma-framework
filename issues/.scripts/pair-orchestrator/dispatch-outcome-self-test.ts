@@ -2,6 +2,7 @@
 
 import path from 'path';
 import type { IssuesOrchestrator } from '../lifecycle';
+import { VERIFICATION_DIRECTORY, verificationTargetSegment } from '../verification/verification-model';
 import type { DeliveredPendingStart, EndObservation, StartObservation } from './adoption-lock-policy';
 import { loadPersistedOwnedBenches, persistOwnedBenches } from './bench-owner-store';
 import type { AgentStatus, SessionSnapshot } from './command-boundaries';
@@ -16,6 +17,7 @@ import type { DeliveryFixtureState } from './pair-bind-self-test';
 import { deliveryFixtureEffects } from './pair-bind-self-test';
 import type { DiscoveredPair, PairPane } from './pair-discovery';
 import { parseSnapshotEnvelope } from './pair-discovery';
+import { targetKey } from './lifecycle-boundary-codec';
 import { runPairIteration } from './pair-iteration';
 import { OWNED_BENCH_REOBSERVE_LIMIT } from './bench-owner-reobservation';
 import type {
@@ -50,6 +52,7 @@ type DispatchReproductionFixture = {
   diagnostics: DiagnosticsRun;
   records: string[];
   files: Map<string, string>;
+  directories: Map<string, readonly string[]>;
   warnings: string[];
   notifications: string[];
   effects: HostEffects;
@@ -115,6 +118,10 @@ function dispatchReproductionFixture(
   const connector = dispatchReproductionConnector({ counters, notifications, observeDeliveryEnd });
   const baseEffects = deliveryFixtureEffects(state, config);
   const files = new Map<string, string>();
+  // The base fixture has no directory surface at all — every path is either an artifact file or
+  // absent — so a listing is always empty and always exists nowhere. The dispatch heartbeat reads a
+  // directory, so a fixture that cannot hold one can only ever reproduce the absent case.
+  const directories = new Map<string, readonly string[]>();
   const warnings: string[] = [];
   // The bench-owner store is written and re-read through these effects, so the fixture keeps a
   // file surface rather than discarding writes: a persisted store can be handed to the next
@@ -132,7 +139,11 @@ function dispatchReproductionFixture(
       return written === undefined ? baseEffects.readText(filePath) : Promise.resolve(written);
     },
     fileExists: (filePath: string): Promise<boolean> =>
-      files.has(filePath) ? Promise.resolve(true) : baseEffects.fileExists(filePath),
+      files.has(filePath) || directories.has(filePath) ? Promise.resolve(true) : baseEffects.fileExists(filePath),
+    listDirectory: (filePath: string): Promise<readonly string[]> => {
+      const entries = directories.get(filePath);
+      return entries === undefined ? baseEffects.listDirectory(filePath) : Promise.resolve(entries);
+    },
     writeTextAtomic: (filePath: string, content: string): Promise<void> =>
       Promise.resolve().then(() => {
         files.set(filePath, content);
@@ -157,6 +168,7 @@ function dispatchReproductionFixture(
     diagnostics,
     records,
     files,
+    directories,
     warnings,
     notifications,
     effects,
@@ -409,9 +421,24 @@ async function runReobservedEndReleasesCase(pair: DiscoveredPair, ownedBench: Ow
   );
 }
 
+// The exit class of every suppression emitted from `from` onward. A hold past the spent budget is
+// otherwise indistinguishable from one still spending it — both idle, both re-bench, both take no
+// reading — so the emitted rows are the only place the difference is observable.
+function suppressedExitClasses(fixture: DispatchReproductionFixture, from: number): string[] {
+  return fixture.records
+    .slice(from)
+    .map((raw) => parseDiagnosticsRecord(raw, fixture.diagnostics.filePath))
+    .flatMap((record) =>
+      'kind' in record && record.kind === 'decision-outcome' && record.outcome === 'suppressed'
+        ? [record.exitClass]
+        : []
+    );
+}
+
 // The fail-closed half. An end that re-reads as unobserved proves nothing, so the bench holds, the
 // attempt is spent, and the spent count reaches the store — a successor that restarted the budget
-// would re-observe forever.
+// would re-observe forever. Once the budget is spent the hold can no longer end on its own, so it
+// has to stop reporting as ordinary waiting: the watchdog treats `owned-pending` repeats as benign.
 async function runReobservedStallHoldsCase(pair: DiscoveredPair, ownedBench: OwnedBenchFixture): Promise<void> {
   const fixture = dispatchReproductionFixture(pair, (started) => ({
     kind: 'unobserved',
@@ -430,10 +457,21 @@ async function runReobservedStallHoldsCase(pair: DiscoveredPair, ownedBench: Own
   );
   for (let spent = 1; spent < OWNED_BENCH_REOBSERVE_LIMIT; spent += 1) await fixture.run();
   const exhausted = fixture.observeEndCount();
+  const spendingHolds = suppressedExitClasses(fixture, 0);
+  const spentRecords = fixture.records.length;
   await fixture.run();
   assert(
     fixture.observeEndCount() === exhausted && fixture.submitCount() === beforeSubmits,
     'expected the spent budget to stop re-observing without ever re-dispatching'
+  );
+  assert(
+    spendingHolds.length > 0 && spendingHolds.every((exitClass) => exitClass === 'owned-pending'),
+    `expected every budget-spending hold to report owned-pending, got ${spendingHolds.join('|')}`
+  );
+  const exhaustedHolds = suppressedExitClasses(fixture, spentRecords);
+  assert(
+    exhaustedHolds.length === 1 && exhaustedHolds[0] === 'owned-unresolved',
+    `expected the hold past the spent budget to report owned-unresolved, got ${exhaustedHolds.join('|')}`
   );
   assert(
     fixture.notifications.filter((entry) => entry.startsWith('Owned dispatch unresolved:')).length === 1,
@@ -445,6 +483,115 @@ async function runReobservedStallHoldsCase(pair: DiscoveredPair, ownedBench: Own
   assert(
     inherited.operational.benched.get(pair.tabId)?.ownerReobservations === OWNED_BENCH_REOBSERVE_LIMIT,
     'expected the spent re-observation budget to survive the run boundary'
+  );
+}
+
+// Composed from the same primitives the driver composes it from rather than shared with it: a test
+// that asks production where it looked cannot notice production looking in the wrong place.
+function verificationDirectoryPath(fixture: DispatchReproductionFixture): string {
+  return path.join(
+    fixture.options.execRoot,
+    ...VERIFICATION_DIRECTORY.split('/'),
+    verificationTargetSegment(targetKey(fixture.adopted.target))
+  );
+}
+
+// Every heartbeat case needs the same bench: dispatched, still pending, and an end observation that
+// re-reads as unobserved forever. Without that the reading would resolve on its own and the
+// heartbeat would never be consulted.
+function unresolvableOwnedBenchFixture(
+  pair: DiscoveredPair,
+  ownedBench: OwnedBenchFixture
+): DispatchReproductionFixture {
+  const fixture = dispatchReproductionFixture(pair, (started) => ({
+    kind: 'unobserved',
+    started,
+    settledStatus: 'idle'
+  }));
+  fixture.operational.benched.set(pair.tabId, {
+    ...ownedBench,
+    ownerDelivery: ownerDeliveryFixture(pair.slots.b, { kind: 'pane-working' })
+  });
+  return fixture;
+}
+
+// #32: a lane recording verifications is running, and the end observation cannot see that. t4K spent
+// 90 minutes reported `owned-unresolved` while its pane wrote V-171 through V-176 — the directory
+// listing the driver already takes was moving the whole time it was calling the dispatch dead.
+async function runBeatingHeartbeatHoldsCase(pair: DiscoveredPair, ownedBench: OwnedBenchFixture): Promise<void> {
+  const fixture = unresolvableOwnedBenchFixture(pair, ownedBench);
+  const directory = verificationDirectoryPath(fixture);
+  fixture.directories.set(directory, ['V-1.log']);
+  // The first reading has nothing to compare against, so it records a count and still pays for an
+  // end observation. That spent attempt is what makes the hold below mean something: an assertion
+  // that the budget did not climb proves nothing unless this same bench just proved it could.
+  assert((await fixture.run()) === 'idle', 'expected a baseline heartbeat reading to hold the bench');
+  const baselineEnds = fixture.observeEndCount();
+  const baseline = fixture.operational.benched.get(pair.tabId);
+  assert(
+    baseline?.ownerReobservations === 1 && baselineEnds > 0 && baseline.ownerHeartbeat === 1,
+    `expected the first reading to record a baseline count and still spend an attempt, got ${JSON.stringify(baseline)}`
+  );
+  fixture.directories.set(directory, ['V-1.log', 'V-2.log']);
+  assert((await fixture.run()) === 'idle', 'expected a beating heartbeat to hold the bench');
+  const held = fixture.operational.benched.get(pair.tabId);
+  assert(
+    held?.ownerReobservations === 1 && fixture.observeEndCount() === baselineEnds,
+    `expected a moved verification count to hold without spending a reading, got ${JSON.stringify(held)}`
+  );
+  assert(
+    held?.ownerHeartbeat === 2,
+    `expected the hold to carry the count it read into the store, got ${JSON.stringify(held)}`
+  );
+  // Movement, not growth. The journal reaper retires logs, so a shrinking directory is still the
+  // tree changing under a live lane; reading that as silence would spend the budget on a working
+  // pass, which is the failure this whole reading exists to stop.
+  fixture.directories.set(directory, ['V-2.log']);
+  assert((await fixture.run()) === 'idle', 'expected a shrinking verification directory to hold the bench');
+  const shrunk = fixture.operational.benched.get(pair.tabId);
+  assert(
+    shrunk?.ownerReobservations === 1 && fixture.observeEndCount() === baselineEnds,
+    `expected a shrinking verification count to count as beating, got ${JSON.stringify(shrunk)}`
+  );
+}
+
+// The release `exhausted` could never make. A target that recorded nothing across the whole budget
+// while its end stayed unobservable is not running, and that is positive evidence of death rather
+// than the absence of evidence the fail-closed hold stands on.
+async function runSilentHeartbeatReleasesCase(pair: DiscoveredPair, ownedBench: OwnedBenchFixture): Promise<void> {
+  const fixture = unresolvableOwnedBenchFixture(pair, ownedBench);
+  fixture.directories.set(verificationDirectoryPath(fixture), ['V-1.log']);
+  const beforeSubmits = fixture.submitCount();
+  for (let spent = 0; spent < OWNED_BENCH_REOBSERVE_LIMIT; spent += 1) await fixture.run();
+  assert(
+    fixture.submitCount() === beforeSubmits &&
+      fixture.operational.benched.get(pair.tabId)?.ownerReobservations === OWNED_BENCH_REOBSERVE_LIMIT,
+    'expected a silent heartbeat to spend the whole budget before releasing anything'
+  );
+  await fixture.run();
+  assert(
+    fixture.submitCount() > beforeSubmits,
+    'expected an unchanged verification count across the whole budget to release and re-dispatch'
+  );
+}
+
+// The contrast that makes the release safe: an absent directory is not a silent one. Reading "no
+// evidence of life" as "evidence of death" would re-dispatch over live work an operator cannot get
+// back, so the same run count with no directory at all must still reach the fail-closed hold.
+async function runUnreadableHeartbeatHoldsCase(pair: DiscoveredPair, ownedBench: OwnedBenchFixture): Promise<void> {
+  const fixture = unresolvableOwnedBenchFixture(pair, ownedBench);
+  const beforeSubmits = fixture.submitCount();
+  for (let spent = 0; spent < OWNED_BENCH_REOBSERVE_LIMIT; spent += 1) await fixture.run();
+  const spentRecords = fixture.records.length;
+  await fixture.run();
+  const exhaustedHolds = suppressedExitClasses(fixture, spentRecords);
+  assert(
+    fixture.submitCount() === beforeSubmits,
+    'expected an absent verification directory to hold rather than release on absence of evidence'
+  );
+  assert(
+    exhaustedHolds.length === 1 && exhaustedHolds[0] === 'owned-unresolved',
+    `expected the absent-directory hold past the budget to report owned-unresolved, got ${exhaustedHolds.join('|')}`
   );
 }
 
@@ -490,6 +637,9 @@ export async function runBenchOwnerStorePersistenceCase(pair: DiscoveredPair): P
   await runOwnerDeliveryRoundTripCase(pair, ownedBench);
   await runReobservedEndReleasesCase(pair, ownedBench);
   await runReobservedStallHoldsCase(pair, ownedBench);
+  await runBeatingHeartbeatHoldsCase(pair, ownedBench);
+  await runSilentHeartbeatReleasesCase(pair, ownedBench);
+  await runUnreadableHeartbeatHoldsCase(pair, ownedBench);
   await runReplacedDeliverySessionHoldsCase(pair, ownedBench);
 }
 

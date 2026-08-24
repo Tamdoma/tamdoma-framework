@@ -2,12 +2,7 @@
 
 import * as path from 'path';
 import { normalizeRepoPath, readConfig, resolveControlRoot } from '../lifecycle';
-import {
-  nodeRecoveryEvidenceEffects,
-  observeChangedFiles,
-  parseTaskRecoverySemanticStep,
-  parseTaskRecoveryTarget
-} from '../task-recovery';
+import { parseTaskRecoverySemanticStep, parseTaskRecoveryTarget } from '../task-recovery';
 import { DEFAULT_USAGE_GROUP_FIELDS, type UsageGroupField, USAGE_GROUP_FIELDS } from './action-telemetry-model';
 import { reportActionTelemetry } from './action-telemetry-store';
 import { parseLaunchOwnerBinding, type LaunchOwnerBinding } from './adoption-lock-policy';
@@ -25,7 +20,7 @@ import { assertOneOf, OrchestratorRefusalError, parseJson, selectSnapshotSession
 import { SETTLE_DEBOUNCE_MS, WATCH_WORKER_VERB } from './driver-model';
 import { createHerdrConnector } from './herdr-connector';
 import { installFatalEvidenceHooksForVerb } from './host-death-log';
-import { deriveDiffFootprint, implementationFootprint } from './implementation-footprint';
+import { implementationFootprint } from './implementation-footprint';
 import { authorizationLedgerPath } from './authorization-scope';
 import {
   BLOCK_CAP_USAGE,
@@ -40,6 +35,7 @@ import {
 import {
   clearImplementationFootprint,
   listImplementationFootprints,
+  observeFootprintPaths,
   readImplementationFootprint,
   writeImplementationFootprint
 } from './implementation-footprint-store';
@@ -441,20 +437,17 @@ async function requestBlockCapRelease(context: BlockCapRequestContext, rest: rea
   console.log(JSON.stringify({ outcome: 'released', targetKey, scope, ...(phase === undefined ? {} : { phase }) }));
 }
 
-// The observed footprint, taken from the same changed-file inventory the child registry and the
-// recovery packets already define. Run by the pass that owns the worktree, so the driver never reads
-// a diff of its own. It refuses a target the driver has not predicted yet: the prediction carries
-// the lifecycle fields, and inventing them here would let a footprint claim clusters at a phase
-// nobody had reached.
+// The observed footprint, taken from the same base-relative inventory the verification revision and
+// the context packets already define. Run by the pass that owns the worktree, so the driver never
+// reads a diff of its own. It refuses a target the driver has not predicted yet: the prediction
+// carries the lifecycle fields, and inventing them here would let a footprint claim clusters at a
+// phase nobody had reached.
 function runFootprintRefresh(argv: readonly string[], controlRoot: string, worktreePath: string): void {
   const { targetKey, rest } = parseTaskRecoveryTarget(argv);
   if (rest.length !== 0) throw new Error(`refresh takes a target only\n${FOOTPRINT_USAGE}`);
   const existing = readImplementationFootprint({ controlRoot, targetKey });
   if (existing === undefined)
     throw new Error(`No implementation footprint is recorded for ${targetKey}\n${FOOTPRINT_USAGE}`);
-  const changed = observeChangedFiles({ worktreePath, effects: nodeRecoveryEvidenceEffects }).map(
-    (digest) => digest.path
-  );
   console.log(
     JSON.stringify(
       writeImplementationFootprint({
@@ -462,7 +455,7 @@ function runFootprintRefresh(argv: readonly string[], controlRoot: string, workt
         footprint: implementationFootprint({
           ...existing,
           origin: 'worktree-diff',
-          paths: deriveDiffFootprint(changed),
+          paths: observeFootprintPaths({ controlRoot, worktreePath }),
           recordedAt: new Date().toISOString()
         })
       })

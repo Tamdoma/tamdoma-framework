@@ -25,6 +25,7 @@ import {
 } from './implementation-footprint-store';
 import { detectMergeWriteCollisions, readControlRootUncommittedPaths } from './merge-collision';
 import { parseTaskRecoveryTarget } from '../task-recovery';
+import { wipReleaseEffects } from './wip-policy';
 
 export const BLOCK_CAP_USAGE =
   'Usage: pair-orchestrator.ts block-cap release <issue <slug>|series <series> <leaf>> [--scope once|phase|standing] OR pair-orchestrator.ts block-cap revoke <target> (default once: spent by the first action it permits, then the cap re-arms)';
@@ -72,18 +73,30 @@ export function runFootprintRelease(argv: readonly string[], controlRoot: string
   const scope = parseGrantScope(rest, FOOTPRINT_USAGE);
   const now = new Date().toISOString();
   const result = releaseImplementationFootprint({ controlRoot, targetKey, scope, now });
-  if (result.outcome === 'released')
-    appendGrantedEventSync(
-      controlRoot,
-      renderGrantedEvent({
-        primitive: 'footprint-override',
-        targetKey,
-        scope,
-        ...(scope === 'phase' ? { phase: result.footprint.phase } : {}),
-        recordedAt: now
-      })
-    );
-  console.log(JSON.stringify({ ...result, scope }));
+  if (result.outcome !== 'released') {
+    console.log(JSON.stringify({ ...result, scope }));
+    return;
+  }
+  appendGrantedEventSync(
+    controlRoot,
+    renderGrantedEvent({
+      primitive: 'footprint-override',
+      targetKey,
+      scope,
+      ...(scope === 'phase' ? { phase: result.footprint.phase } : {}),
+      recordedAt: now
+    })
+  );
+  console.log(
+    JSON.stringify({
+      outcome: result.outcome,
+      footprint: result.footprint,
+      scope,
+      // Fired at a queued lane this verb clears that lane's own claim and reports `released` while
+      // the queue has not moved. An empty `unblocked` is what tells the operator that happened.
+      unblocked: wipReleaseEffects({ previous: result.previous, board: listImplementationFootprints(controlRoot) })
+    })
+  );
 }
 
 export function runFootprintRevoke(argv: readonly string[], controlRoot: string): void {

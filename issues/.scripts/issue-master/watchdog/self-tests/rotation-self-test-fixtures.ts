@@ -29,7 +29,8 @@ export function stalledPrompt(context: WatchdogSelfTestContext, args: readonly s
     1,
     '',
     '{"error":{"code":"agent_prompt_stalled"}}',
-    'agent prompt stalled'
+    'agent prompt stalled',
+    null
   );
 }
 
@@ -46,7 +47,8 @@ export async function assertNonStalledClearReplacement(
           1,
           '',
           '{"error":{"code":"transport_failed"}}',
-          'agent prompt failed'
+          'agent prompt failed',
+          null
         );
       if (args.join(' ') === 'api snapshot')
         return context.snapshotRaw({ cwd: context.root, sessionId: 'session-new', status: 'idle' });

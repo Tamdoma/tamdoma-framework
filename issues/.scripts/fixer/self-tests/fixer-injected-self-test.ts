@@ -8,6 +8,7 @@ export async function observedStallFixture(): Promise<void> {
   const dependencies = {
     currentHead: (): string => 'head-1',
     handoffCommits: (): readonly [] => [],
+    intake: () => ({ fingerprint: null, handoffClear: true, nextPath: null }) as const,
     notificationSurface: () => ({ kind: 'empty-input' }) as const,
     nowMs: (): number => 0,
     observations: (): readonly FixerPaneObservation[] => observations(),
@@ -37,6 +38,7 @@ export async function injectedRestartFixture(): Promise<void> {
   const dependencies = {
     currentHead: (): string => 'bbb',
     handoffCommits: (): readonly [] => [],
+    intake: () => ({ fingerprint: null, handoffClear: true, nextPath: null }) as const,
     notificationSurface: () => ({ kind: 'empty-input' }) as const,
     nowMs: (): number => 2,
     observations: (): readonly FixerPaneObservation[] => paneObservations,
@@ -97,6 +99,7 @@ export async function injectedCompactionFixture(): Promise<void> {
     dependencies: {
       currentHead: (): string => 'head-1',
       handoffCommits: (): readonly [] => [],
+      intake: () => ({ fingerprint: null, handoffClear: true, nextPath: null }) as const,
       notificationSurface: () => ({ kind: 'empty-input' }) as const,
       nowMs: (): number => 1,
       observations,

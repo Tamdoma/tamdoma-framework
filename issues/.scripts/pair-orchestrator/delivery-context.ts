@@ -149,7 +149,14 @@ export type ClearSlotSessionResult =
 // status-based settle gate cannot see a working pi turn. The pane render is the authoritative
 // working signal for pi: a spinner or interrupt hint means a live turn that a clear or prompt
 // would destroy.
-const PI_RENDER_WORKING_PATTERN = /Working\.\.\.|esc to interrupt/;
+// A compacting pane is occupied on the same terms. pi refuses the submit outright — `Cannot submit
+// a prompt while compaction is in progress` — and keeps the prompt queued as steering, so reading
+// that pane as quiet expires the start window against a submission the host still holds and will
+// run. Only the spinner line is matched: it is transient statusline text that leaves the visible
+// read once the state moves on, while the refusal line persists in scrollback and would report a
+// settled pane as occupied long after compaction ended. The suffix varies across pi builds
+// (`(esc to cancel)` and `(escape to cancel)` are both observed), so the stable prefix is the match.
+const PI_RENDER_WORKING_PATTERN = /Working\.\.\.|esc to interrupt|Compacting context/;
 
 export function piRenderWorking(rendered: string): boolean {
   return PI_RENDER_WORKING_PATTERN.test(rendered);

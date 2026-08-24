@@ -5,7 +5,7 @@ import * as path from 'path';
 import type { RunStatusBlockedLedger } from '../lifecycle-model';
 import { RUN_STATUS_PROTOCOL_V3 } from '../lifecycle-model';
 import { branchForSlug } from '../run-status-protocol';
-import { parseIssueState } from '../config-state-codec';
+import { parseIssueState, parseSeriesState } from '../config-state-codec';
 import { assert, createIssueState } from '../repository-discovery';
 import { runStatusBlockedLedger } from '../run-status-boundaries';
 import { createVersionedRunStatus, readRunStatus, readRunStatusByTargetRequest } from '../run-status-store';
@@ -27,6 +27,7 @@ export function runMergeReconciliationSelfTests(createFixture: FixtureRepoFactor
   runNotContainedReconciliationSelfTest(fixture);
   runUnverifiableReconciliationSelfTests(fixture);
   runSeriesReconciliationSelfTests(fixture);
+  runCandidateOverrideReconciliationSelfTests(fixture);
 }
 
 function runContainedMergeReconciliationSelfTest(fixture: FixtureRepo): void {
@@ -277,5 +278,108 @@ function runSeriesReconciliationSelfTests(fixture: FixtureRepo): void {
   assertThrows(
     () => runReconcileMergeCliFixture(fixture.root, ['issue', 'reconcile-wrong-phase']),
     'Merge reconciliation requires D-merge'
+  );
+}
+
+// The override is the recovery verb for a leaf whose recorded candidate was rewritten by the merge's
+// own rebase. It replaces the evidence `establishMergeCandidateEvidence` short-circuits on, so these
+// cases pin both halves of that trade: it must correct the stale record once the commit it names is
+// proven in HEAD, and it must refuse exactly as hard as the ordinary path when the commit is not.
+function runCandidateOverrideReconciliationSelfTests(fixture: FixtureRepo): void {
+  const head = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  const tree = execGitText(fixture.root, ['write-tree']);
+  const stale = execGitText(fixture.root, ['commit-tree', tree, '-m', 'pre-rebase candidate']);
+  runOverrideCorrectsStaleSeriesCandidateSelfTest(fixture, head, stale);
+  runOverrideStillProvesContainmentSelfTest(fixture, tree, stale);
+  runOverrideRejectsUnusableCommitSelfTests(fixture);
+}
+
+function runOverrideCorrectsStaleSeriesCandidateSelfTest(fixture: FixtureRepo, head: string, stale: string): void {
+  writeDMergeSeriesFixture(fixture.root, 'reconcile-override-series', 'leaf', fixture.created, {
+    status: 'recorded',
+    commit: stale
+  });
+  const stranded = runReconcileMergeCliFixture(fixture.root, ['series', 'reconcile-override-series', 'leaf']);
+  assert(
+    stranded.outcome === 'not-contained',
+    'expected the rewritten pre-rebase candidate to strand the leaf before the override runs'
+  );
+  const overridden = runReconcileMergeCliFixture(fixture.root, [
+    'series',
+    'reconcile-override-series',
+    'leaf',
+    '--candidate',
+    head
+  ]);
+  const overriddenState = parseSeriesState(
+    fs.readFileSync(path.join(fixture.root, 'issues/open/reconcile-override-series/state.yaml'), 'utf8'),
+    'issues/open/reconcile-override-series/state.yaml'
+  );
+  const overriddenCandidate = overriddenState.leaves.leaf.merge_candidate;
+  const overriddenStatus = asPresentRunStatusRead(
+    readRunStatusByTargetRequest(
+      { execRoot: fixture.root, locator: { target: 'series', series: 'reconcile-override-series', leaf: 'leaf' } },
+      true
+    )
+  );
+  assert(
+    overridden.outcome === 'recorded' &&
+      overriddenCandidate?.status === 'recorded' &&
+      overriddenCandidate.commit === head &&
+      overriddenStatus.status.records['merge.landed'] === 'detected',
+    'expected the override to record landed status and rewrite the stale series candidate to the merged commit'
+  );
+}
+
+function runOverrideStillProvesContainmentSelfTest(fixture: FixtureRepo, tree: string, stale: string): void {
+  const uncontained = execGitText(fixture.root, ['commit-tree', tree, '-m', 'uncontained override']);
+  writeDMergeIssueFixture(fixture.root, 'reconcile-override-uncontained', fixture.created, {
+    status: 'recorded',
+    commit: stale
+  });
+  const statePath = path.join(fixture.root, 'issues/open/reconcile-override-uncontained/state.yaml');
+  const statusPath = path.join(fixture.root, 'issues/open/reconcile-override-uncontained/run-status.yaml');
+  const stateBytes = fs.readFileSync(statePath, 'utf8');
+  const statusBytes = fs.readFileSync(statusPath, 'utf8');
+  const refused = runReconcileMergeCliFixture(fixture.root, [
+    'issue',
+    'reconcile-override-uncontained',
+    '--candidate',
+    uncontained
+  ]);
+  assert(
+    refused.outcome === 'not-contained' &&
+      fs.readFileSync(statePath, 'utf8') === stateBytes &&
+      fs.readFileSync(statusPath, 'utf8') === statusBytes,
+    'expected an override naming an uncontained commit to refuse without touching state or run status'
+  );
+}
+
+// The abbreviation case is the one that cost two sessions: `--candidate 2e3f070e` reads as a missing
+// feature rather than a rejected argument, so the usage text has to be what an operator sees.
+function runOverrideRejectsUnusableCommitSelfTests(fixture: FixtureRepo): void {
+  const head = execGitText(fixture.root, ['rev-parse', 'HEAD']);
+  writeDMergeIssueFixture(fixture.root, 'reconcile-override-usage', fixture.created, {
+    status: 'recorded',
+    commit: head
+  });
+  assertThrows(
+    () =>
+      runReconcileMergeCliFixture(fixture.root, ['issue', 'reconcile-override-usage', '--candidate', head.slice(0, 8)]),
+    '--candidate <full-commit>'
+  );
+  assertThrows(
+    () =>
+      runReconcileMergeCliFixture(fixture.root, [
+        'issue',
+        'reconcile-override-usage',
+        '--candidate',
+        head.toUpperCase()
+      ]),
+    '--candidate <full-commit>'
+  );
+  assertThrows(
+    () => runReconcileMergeCliFixture(fixture.root, ['issue', 'reconcile-override-usage', '--commit', head]),
+    '--candidate <full-commit>'
   );
 }

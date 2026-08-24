@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-export const FIXER_STATE_PROTOCOL = 'fixer-state/v1' as const;
+export const FIXER_STATE_PROTOCOL = 'fixer-state/v2' as const;
 
 export interface FixerPaneState {
   paneId: string;
@@ -38,6 +38,7 @@ export interface FixerState {
   handoffRequest: FixerHandoffRequest | null;
   restartStage: FixerRestartStage;
   unchangedStall: FixerStallState | null;
+  intakeFingerprint: string | null;
   // The session id the last successful restart cleared. Immediately after a /clear the cleared
   // session's declaration is still a live claimant with the freshest sidecar (the successor has not
   // written one yet), so pane resolution keeps returning the ghost and its frozen token reading. The

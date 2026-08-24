@@ -190,6 +190,20 @@ function assertFailureEvidence(): void {
       `expected repeated ${exitClass} against a named owner to stay an ordinary suppression`
     );
   }
+  // An owned bench that has spent its re-observation budget holds forever and takes no further
+  // reading, so its repeats are the one owner-shaped suppression that must not read as benign.
+  assert(
+    classifyDriverCoverage(
+      request(
+        outcomeDriver({
+          exitClass: 'owned-unresolved',
+          reason: 'owned-unresolved',
+          repeatCount: SUPPRESSION_REPEAT_LIMIT + 2
+        })
+      )
+    ) === 'failing',
+    'expected an owned bench past its re-observation budget to escalate instead of repeating benignly'
+  );
   assert(
     driverAcknowledgedStep(
       request({

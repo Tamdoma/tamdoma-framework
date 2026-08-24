@@ -245,12 +245,16 @@ export function parseFixerState(raw: string, label: string): FixerState {
       'handoffRequest',
       'restartStage',
       'unchangedStall',
+      'intakeFingerprint',
       'lastClearedSessionId'
     ],
     { label, field: 'the fixer state' }
   );
-  if (record.protocol !== FIXER_STATE_PROTOCOL)
-    throw new FixerStateError(label, `protocol to be ${FIXER_STATE_PROTOCOL}, got ${JSON.stringify(record.protocol)}`);
+  if (record.protocol !== FIXER_STATE_PROTOCOL && record.protocol !== 'fixer-state/v1')
+    throw new FixerStateError(
+      label,
+      `protocol to be fixer-state/v1 or ${FIXER_STATE_PROTOCOL}, got ${JSON.stringify(record.protocol)}`
+    );
   const panesValue = required(record, { field: 'panes', label, parent: 'the fixer state' });
   if (!Array.isArray(panesValue)) throw new FixerStateError(label, 'panes to be a list');
   const panes = panesValue.map((pane, index) => parsePane(pane, label, index));
@@ -278,6 +282,7 @@ export function parseFixerState(raw: string, label: string): FixerState {
       required(record, { field: 'unchangedStall', label, parent: 'the fixer state' }),
       label
     ),
+    intakeFingerprint: asOptionalNullableString(record.intakeFingerprint, label, 'intakeFingerprint'),
     lastClearedSessionId: asOptionalNullableString(record.lastClearedSessionId, label, 'lastClearedSessionId')
   };
 }
@@ -327,6 +332,7 @@ export function renderFixerState(state: FixerState): string {
             firstSeenAtMs: state.unchangedStall.firstSeenAtMs,
             lastNotifiedAtMs: state.unchangedStall.lastNotifiedAtMs
           },
+    intakeFingerprint: state.intakeFingerprint,
     lastClearedSessionId: state.lastClearedSessionId
   };
   return `${JSON.stringify(rendered, null, 2)}\n`;

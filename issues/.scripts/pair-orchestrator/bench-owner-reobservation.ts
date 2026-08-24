@@ -1,5 +1,7 @@
 #!/usr/bin/env bun
 
+import * as path from 'path';
+import { VERIFICATION_DIRECTORY, verificationTargetSegment } from '../verification/verification-model';
 import { notifyOnce } from './adoption-evidence';
 import { persistOwnedBenches } from './bench-owner-store';
 import { CommandExecutionError } from './command-boundaries';
@@ -29,7 +31,41 @@ type OwnedBench = BenchRecord & { owner: BenchActionRef };
 
 type EndReading = { kind: 'ended' } | { kind: 'inconclusive'; reason: string };
 
-export type OwnedBenchReobservation = { verdict: 'ended' | 'held'; record: OwnedBench };
+// `exhausted` is `held` that can no longer end on its own: the budget is spent, so no further
+// reading will ever be taken and only an operator can break the hold. The caller reports it under a
+// distinct exit class so a stall that is by construction permanent stops rendering as ordinary
+// waiting.
+// `abandoned` is the release `exhausted` could never make: the budget is spent AND the target
+// recorded no verification across every reading, so the dispatch is not running rather than merely
+// unobservable. That distinction is the whole point — a hold that stands on absence of evidence is
+// the stall an operator has to break by hand, and one that stands on evidence of death can resume
+// itself.
+export type OwnedBenchReobservation = { verdict: 'ended' | 'held' | 'exhausted' | 'abandoned'; record: OwnedBench };
+
+// A lane writes one `V-NNN.log` per check it runs, so the size of the target's verification
+// directory only moves while a pass is doing work. Read from the control root the driver already
+// holds, through the directory listing it already has: no worktree path, no file timestamps, and
+// nothing emitted by the agent — a heartbeat that costs neither a token nor a process.
+//
+// `baseline` decides nothing. Without a recorded count there is no comparison to make, so the first
+// reading records one and still pays for an end observation rather than inventing a verdict.
+type HeartbeatReading = { kind: 'beating' | 'silent' | 'baseline'; count: number } | { kind: 'unreadable' };
+
+async function readDispatchHeartbeat(runtime: PairIterationRuntime, record: OwnedBench): Promise<HeartbeatReading> {
+  const directory = path.join(
+    runtime.options.execRoot,
+    ...VERIFICATION_DIRECTORY.split('/'),
+    verificationTargetSegment(targetKey(runtime.adopted.target))
+  );
+  if (!(await runtime.effects.fileExists(directory))) return { kind: 'unreadable' };
+  const count = (await runtime.effects.listDirectory(directory)).length;
+  const previous = record.ownerHeartbeat;
+  if (previous === undefined) return { kind: 'baseline', count };
+  // Any movement counts, not growth alone: the journal reaper can retire logs, and a shrinking
+  // directory is still the tree changing under a live lane. Reading that as silence would spend the
+  // budget on a working pass, and a false hold costs an operator far less than a false re-dispatch.
+  return { kind: count === previous ? 'silent' : 'beating', count };
+}
 
 async function readOwnedBenchEnd(
   runtime: PairIterationRuntime,
@@ -70,6 +106,12 @@ function notifyStalledOwnedBench(runtime: PairIterationRuntime, record: OwnedBen
   });
 }
 
+async function persistHeldBench(runtime: PairIterationRuntime, held: OwnedBench): Promise<OwnedBenchReobservation> {
+  runtime.operational.benched.set(runtime.adopted.pair.tabId, held);
+  await persistOwnedBenches(runtime.options.execRoot, runtime.effects, runtime.operational);
+  return { verdict: 'held', record: held };
+}
+
 // Returns the record to resume against as well as the verdict: an inconclusive reading spends one
 // of the bounded attempts, and that count has to reach the store or a fresh run would restart the
 // budget on a bench it inherited mid-way through.
@@ -78,13 +120,23 @@ export async function reobserveOwnedBench(
   record: OwnedBench,
   pane: PairPane
 ): Promise<OwnedBenchReobservation> {
+  const heartbeat = await readDispatchHeartbeat(runtime, record);
+  // A lane that is recording verifications is running, and there is nothing for an end observation
+  // to settle. Holding without spending a reading is what stops a working pass from being escalated
+  // as unresolved: t4K spent 90 minutes reported `owned-unresolved` while its pane wrote V-171
+  // through V-176.
+  if (heartbeat.kind === 'beating') return persistHeldBench(runtime, { ...record, ownerHeartbeat: heartbeat.count });
   const spent = record.ownerReobservations ?? 0;
-  if (spent >= OWNED_BENCH_REOBSERVE_LIMIT) return { verdict: 'held', record };
+  if (spent >= OWNED_BENCH_REOBSERVE_LIMIT)
+    return { verdict: heartbeat.kind === 'silent' ? 'abandoned' : 'exhausted', record };
   const reading = await readOwnedBenchEnd(runtime, record, pane);
   if (reading.kind === 'ended') return { verdict: 'ended', record };
-  const held: OwnedBench = { ...record, ownerReobservations: spent + 1 };
-  runtime.operational.benched.set(runtime.adopted.pair.tabId, held);
-  await persistOwnedBenches(runtime.options.execRoot, runtime.effects, runtime.operational);
+  const held: OwnedBench = {
+    ...record,
+    ownerReobservations: spent + 1,
+    ...(heartbeat.kind === 'unreadable' ? {} : { ownerHeartbeat: heartbeat.count })
+  };
+  const outcome = await persistHeldBench(runtime, held);
   if (spent + 1 === OWNED_BENCH_REOBSERVE_LIMIT) await notifyStalledOwnedBench(runtime, held, reading.reason);
-  return { verdict: 'held', record: held };
+  return outcome;
 }

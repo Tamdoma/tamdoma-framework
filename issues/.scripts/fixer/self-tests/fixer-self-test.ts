@@ -1,11 +1,14 @@
 #!/usr/bin/env bun
 
+import * as fs from 'node:fs';
+import * as os from 'node:os';
 import * as path from 'node:path';
 import type { SessionSnapshot } from '../../pair-orchestrator/command-boundaries';
 import {
   FIXER_MAX_CONSECUTIVE_OBSERVATION_FAILURES,
   acquireFixerLock,
   fixerCycleDisposition,
+  fixerIntakeFingerprint,
   parseGitHandoffCommits,
   releaseFixerLock,
   resolveClearCommand,
@@ -21,11 +24,13 @@ import {
   decideRestartStage,
   decideStallNotice,
   decideTurnEnd,
+  nextIntakeState,
   runFixerCycle
 } from '../cycle';
 import type { FixerConfig } from '../config-model';
 import { resolveFixerConfigPath } from '../run-paths';
 import type { FixerState } from '../state-model';
+import { parseFixerState, renderFixerState } from '../state-codec';
 import { injectedCompactionFixture, injectedRestartFixture, observedStallFixture } from './fixer-injected-self-test';
 import { assert, config, observations, state } from './fixer-self-test-fixture';
 
@@ -127,6 +132,7 @@ function queuedNotificationFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   });
@@ -166,6 +172,7 @@ function ghostSessionSuppressionFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   } as const;
@@ -317,6 +324,7 @@ function cycleFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: { fingerprint: 'board-1' },
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   } as const;
@@ -356,6 +364,7 @@ function observerCompactionFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   });
@@ -380,6 +389,7 @@ function turnBoundaryFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   });
@@ -393,6 +403,7 @@ function turnBoundaryFixture(): void {
     nowMs: 2_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   });
@@ -416,6 +427,7 @@ function selfNoticeFixture(): void {
     nowMs: 1_000,
     currentHead: 'head-1',
     observedCommits: [],
+    intake: { fingerprint: null, handoffClear: true, nextPath: null },
     stall: null,
     escalation: { holdMs: 60_000, repeatMs: 900_000 }
   });
@@ -426,6 +438,103 @@ function selfNoticeFixture(): void {
   );
   const worker = cycle.state.panes.find((pane) => pane.paneId === 'worker-pane');
   assert(worker?.lastRevision === 2, 'a suppressed self notice still consumes the turn-end revision');
+}
+
+function intakeFixture(): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fixer-intake-'));
+  try {
+    const fixerRoot = path.join(root, 'issues', 'open', 'fixer');
+    fs.mkdirSync(fixerRoot, { recursive: true });
+    fs.mkdirSync(path.join(root, 'issues', 'continuity'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'issues', 'continuity', 'FIXER-HANDOFF.md'), 'Active path: none\n');
+    assert(fixerIntakeFingerprint(root) === null, 'empty FIXER intake has no fingerprint');
+    fs.writeFileSync(path.join(fixerRoot, '.staging-ignored.md'), 'ignored');
+    assert(fixerIntakeFingerprint(root) === null, 'staging files do not enter FIXER intake');
+    fs.writeFileSync(path.join(fixerRoot, 'normal--20260824T010000000Z--w--p--one.md'), 'one');
+    const first = fixerIntakeFingerprint(root);
+    assert(first !== null, 'a pending FIXER seed produces a fingerprint');
+    fs.writeFileSync(path.join(fixerRoot, 'notes.txt'), 'ignored');
+    assert(fixerIntakeFingerprint(root) === first, 'unrecognized files do not change FIXER intake');
+    const seriesRoot = path.join(fixerRoot, 'series--20260824T020000000Z--group');
+    fs.mkdirSync(seriesRoot);
+    fs.writeFileSync(path.join(seriesRoot, 'SERIES.md'), '# Group\n\nPriority: urgent\n');
+    const second = fixerIntakeFingerprint(root);
+    assert(second !== null && second !== first, 'a pending FIXER series changes the fingerprint');
+    const observation = {
+      fingerprint: second,
+      handoffClear: true,
+      nextPath: 'issues/open/fixer/series--20260824T020000000Z--group'
+    } as const;
+    const arrival = nextIntakeState({ currentFingerprint: null, observation, safeToDeliver: true });
+    assert(arrival.text?.includes('Read issues/open/fixer/') === true, 'new intake emits one path-only notice');
+    assert(arrival.text?.includes('# Group') !== true, 'intake notice never includes report contents');
+    assert(
+      nextIntakeState({ currentFingerprint: second, observation, safeToDeliver: true }).text === null,
+      'unchanged intake emits no notice'
+    );
+    assert(
+      nextIntakeState({
+        currentFingerprint: second,
+        observation: { fingerprint: null, handoffClear: true, nextPath: null },
+        safeToDeliver: true
+      }).text === null,
+      'draining intake emits no notice'
+    );
+    assert(
+      nextIntakeState({ currentFingerprint: null, observation, safeToDeliver: false }).text === null,
+      'unsafe intake delivery waits without consuming the fingerprint'
+    );
+
+    const legacy = renderFixerState(state)
+      .replace('fixer-state/v2', 'fixer-state/v1')
+      .replace('  "intakeFingerprint": null,\n', '');
+    const migrated = parseFixerState(legacy, 'legacy-fixer-state.json');
+    assert(migrated.intakeFingerprint === null, 'v1 FIXER state migrates with an empty intake fingerprint');
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+function intakeCycleFixture(): void {
+  const request = {
+    config,
+    state,
+    observations: observations().map((observation) =>
+      observation.row.mode === 'orchestrator' ? { ...observation, status: 'idle' as const } : observation
+    ),
+    notificationSurface: { kind: 'empty-input' } as const,
+    nowMs: 1_000,
+    currentHead: 'head-1',
+    observedCommits: [],
+    intake: {
+      fingerprint: 'pending-one',
+      handoffClear: true,
+      nextPath: 'issues/open/fixer/urgent--20260824T010000000Z--w--p--one.md'
+    },
+    stall: null,
+    escalation: { holdMs: 60_000, repeatMs: 900_000 }
+  } as const;
+  const ready = runFixerCycle(request);
+  assert(
+    ready.actions.some(
+      (action) => action.kind === 'intake' && action.text.startsWith('[fixer-seed] Read issues/open/fixer/')
+    ),
+    'idle FIXER receives one path-only intake action'
+  );
+  assert(ready.state.intakeFingerprint === 'pending-one', 'delivered intake consumes its fingerprint');
+  const active = runFixerCycle({
+    ...request,
+    intake: { ...request.intake, handoffClear: false }
+  });
+  assert(!active.actions.some((action) => action.kind === 'intake'), 'active handoff blocks intake delivery');
+  assert(active.state.intakeFingerprint === null, 'blocked intake remains ready for a later cycle');
+  const working = runFixerCycle({
+    ...request,
+    observations: request.observations.map((observation) =>
+      observation.row.mode === 'orchestrator' ? { ...observation, status: 'working' as const } : observation
+    )
+  });
+  assert(!working.actions.some((action) => action.kind === 'intake'), 'working FIXER blocks intake delivery');
 }
 
 function statuslineFixture(): void {
@@ -481,6 +590,8 @@ export async function runSelfTest(): Promise<void> {
   observerCompactionFixture();
   turnBoundaryFixture();
   selfNoticeFixture();
+  intakeFixture();
+  intakeCycleFixture();
   statuslineFixture();
   gitFixture();
   await observedStallFixture();

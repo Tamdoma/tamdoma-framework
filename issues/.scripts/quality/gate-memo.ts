@@ -113,12 +113,27 @@ function memoTrackedEntries(repoRoot: string, scopes: readonly string[]): Map<st
 // the index does, so a dirty or untracked file digests identically before and after it is committed.
 // Paths travel over stdin because an overlay can exceed the Windows 32767-character command line
 // (a consumer checkout without ignore rules overlays its whole node_modules tree).
+const HASH_OBJECT_PATH_CHUNK_SIZE = 10_000;
+
+function hashObjectPathChunks(paths: readonly string[]): readonly (readonly string[])[] {
+  const chunks: string[][] = [];
+  for (let start = 0; start < paths.length; start += HASH_OBJECT_PATH_CHUNK_SIZE) {
+    chunks.push(paths.slice(start, start + HASH_OBJECT_PATH_CHUNK_SIZE));
+  }
+  return chunks;
+}
+
 function memoWorkingBlobs(repoRoot: string, paths: readonly string[]): ReadonlyMap<string, string> {
   const present = paths.filter((relativePath) => fs.existsSync(path.join(repoRoot, ...relativePath.split('/'))));
   if (present.length === 0) return new Map();
-  const hashes = memoGitText(repoRoot, ['hash-object', '--stdin-paths'], `${present.join('\n')}\n`)
-    .trim()
-    .split('\n');
+  const hashes: string[] = [];
+  for (const chunk of hashObjectPathChunks(present)) {
+    hashes.push(
+      ...memoGitText(repoRoot, ['hash-object', '--stdin-paths'], `${chunk.join('\n')}\n`)
+        .trim()
+        .split('\n')
+    );
+  }
   return new Map(present.map((relativePath, index) => [relativePath, hashes[index]]));
 }
 
@@ -306,6 +321,13 @@ function runMemoWidePathSelfTest(root: string): void {
   assertMemo(
     gateInputDigest({ repoRoot: root, scopes: perFile }) === initial,
     'a per-file scope list longer than one command line digests identically to its directory'
+  );
+  const outputChunks = hashObjectPathChunks(
+    Array.from({ length: HASH_OBJECT_PATH_CHUNK_SIZE * 2 + 1 }, (_, index) => `wide/output-${index}.ts`)
+  );
+  assertMemo(
+    outputChunks.length === 3 && outputChunks[0].length === HASH_OBJECT_PATH_CHUNK_SIZE && outputChunks[2].length === 1,
+    'hash-object paths chunk before stdout can exceed the synchronous process buffer'
   );
 }
 

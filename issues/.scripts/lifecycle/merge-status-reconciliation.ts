@@ -106,13 +106,21 @@ export function assertDMergeReconciliationTarget(target: RunStatusTarget): void 
   );
 }
 
-export function reconcileMergeTarget(target: RunStatusTarget): MergeReconciliationResult {
+// `candidateOverride` exists because a merge that rebases before it merges rewrites the commit
+// `establishMergeCandidateEvidence` recorded, and that function short-circuits on any already-recorded
+// evidence, so the stale hash is re-verified forever and the leaf can never leave D-merge. The
+// override supplies the evidence in place of the short-circuit; it never weakens the proof, because
+// the containment check below still has to place the commit in HEAD before anything is recorded.
+export function reconcileMergeTarget(target: RunStatusTarget, candidateOverride?: string): MergeReconciliationResult {
   const lockedTarget = refreshRunStatusTargetPhase(target);
   assertDMergeReconciliationTarget(lockedTarget);
   const currentStatus = asPresentCurrentRunStatus(lockedTarget);
   if (isMergeLanded(currentStatus.status))
     return { outcome: 'already-recorded', target: runStatusTargetKey(lockedTarget), status: currentStatus };
-  const established = establishMergeCandidateEvidence(lockedTarget);
+  const established: MergeCandidateEstablishmentResult =
+    candidateOverride === undefined
+      ? establishMergeCandidateEvidence(lockedTarget)
+      : { outcome: 'evidence', evidence: { status: 'recorded', commit: candidateOverride } };
   if (established.outcome === 'command-error')
     return { outcome: 'command-error', stage: 'candidate-capture', ...established.diagnostic };
   const candidate = established.evidence;
@@ -125,6 +133,9 @@ export function reconcileMergeTarget(target: RunStatusTarget): MergeReconciliati
     descendant: 'HEAD'
   });
   if (containment.outcome === 'contained') {
+    // Correct the stale record only once the override's commit is proven contained, so state.yaml
+    // ends up naming the commit that actually landed rather than the pre-rebase one.
+    if (candidateOverride !== undefined) writeDMergeCandidate(lockedTarget, candidate);
     return {
       outcome: 'recorded',
       target: runStatusTargetKey(lockedTarget),

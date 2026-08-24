@@ -16,9 +16,10 @@ export const ENVIRONMENTAL_PROBE_CUTOFF_SECONDS = 600;
 
 export const ENVIRONMENTAL_PROBE_CUTOFF_VARIABLE = 'LIFECYCLE_ENVIRONMENTAL_PROBE_CUTOFF_SECONDS';
 
-// Fixtures need a cutoff they can reach in seconds. The override is safe to expose because the
-// cutoff it sets is recorded on the route next to the measured duration: a run shortened to make an
-// environmental claim admissible says so in the record it produces.
+// Fixtures need a cutoff they can reach in seconds. How long the probe RUNS is caller-settable; how
+// long a run must have been for `unterminated` to mean anything is not, and is the constant above.
+// Admission is clamped to that floor in `environmentalProbeRefusal`, so a shortened cutoff can only
+// refuse the caller's own block.
 export function environmentalProbeCutoffSeconds(): number {
   const configured = process.env[ENVIRONMENTAL_PROBE_CUTOFF_VARIABLE];
   if (configured === undefined) return ENVIRONMENTAL_PROBE_CUTOFF_SECONDS;
@@ -127,8 +128,18 @@ export interface EnvironmentalProbeVerdict {
   refusal?: { message: string; allowed: readonly string[] };
 }
 
-function refusalFor(reading: EnvironmentalProbeReading): EnvironmentalProbeVerdict['refusal'] {
-  if (reading.outcome === 'unterminated') return undefined;
+// The asymmetry is the whole rule. A check that TERMINATES has produced a verdict and is conclusive
+// at any cutoff. A check that does NOT terminate against a SHORTENED cutoff has been proved slower
+// than that cutoff and nothing else, so a lowered cutoff may refuse an environmental claim and must
+// never admit one.
+export function environmentalProbeRefusal(reading: EnvironmentalProbeReading): EnvironmentalProbeVerdict['refusal'] {
+  if (reading.outcome === 'unterminated') {
+    if (reading.cutoffSeconds >= ENVIRONMENTAL_PROBE_CUTOFF_SECONDS) return undefined;
+    return {
+      message: 'check outran a shortened cutoff, which proves it slow rather than unanswerable',
+      allowed: [`re-open with ${ENVIRONMENTAL_PROBE_CUTOFF_VARIABLE} unset`, 'open no block']
+    };
+  }
   // Both messages stay short on purpose: the refusal clips at
   // RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS and `allowed` renders after `message`, so prose
   // spent here is taken directly from the corrective the executor has to act on.
@@ -154,7 +165,7 @@ export function judgeEnvironmentalOpen(target: RunStatusTarget, failingCheck: st
     `open-block: probing ${JSON.stringify(failingCheck)} in ${originRoot} against a ${cutoffSeconds}s cutoff`
   );
   const reading = probeEnvironmentalWall(failingCheck, originRoot, cutoffSeconds);
-  const refusal = refusalFor(reading);
+  const refusal = environmentalProbeRefusal(reading);
   const durationSeconds = Math.round(reading.durationSeconds);
   console.log(
     `open-block: probe ${reading.outcome} after ${durationSeconds}s against a ${reading.cutoffSeconds}s cutoff (exit ${reading.exitStatus})`

@@ -17,6 +17,7 @@ import {
   implementationFootprintPath,
   implementationFootprintTargetDirectory,
   listImplementationFootprints,
+  observeFootprintPaths,
   readImplementationFootprint,
   reconcileImplementationFootprints,
   releaseImplementationFootprint,
@@ -519,6 +520,63 @@ function runOverrideScopeSelfTests(root: string): void {
   );
 }
 
+function runFixtureGit(cwd: string, args: readonly string[]): void {
+  const result = Bun.spawnSync({
+    cmd: [
+      'git',
+      '-c',
+      'user.email=fixture@example.com',
+      '-c',
+      'user.name=Fixture',
+      '-c',
+      'commit.gpgsign=false',
+      ...args
+    ],
+    cwd,
+    windowsHide: true
+  });
+  assert(result.exitCode === 0, `expected git ${args.join(' ')} to succeed, got ${String(result.stderr)}`);
+}
+
+// Every other footprint case in this suite hands `paths` in by hand and never touches git, so the
+// one reader that decides whether two lanes collide had no test at all — and it was wrong. The write
+// set came from a HEAD-relative diff, which names only what is still UNCOMMITTED, so a lane that
+// committed its work dropped those files out of its own footprint and stopped contesting them while
+// still owning every one of them at merge. Two live lanes reached committed, conflicting edits of
+// `issue-master/session-registry-model.ts` that way with neither queued behind the other.
+function runObservedFootprintPathsSelfTests(root: string): void {
+  const controlRoot = path.join(root, 'observed-paths');
+  const worktreePath = path.join(root, 'observed-paths-lane');
+  fs.mkdirSync(controlRoot, { recursive: true });
+  runFixtureGit(controlRoot, ['init']);
+  fs.writeFileSync(path.join(controlRoot, 'base.txt'), 'base\n', 'utf8');
+  runFixtureGit(controlRoot, ['add', '--all']);
+  runFixtureGit(controlRoot, ['commit', '-m', 'base']);
+  runFixtureGit(controlRoot, ['worktree', 'add', '-b', 'lane', worktreePath, 'HEAD']);
+  // The half the HEAD-relative reader dropped: work this lane has already committed to its branch.
+  fs.mkdirSync(path.join(worktreePath, 'issues', '.scripts'), { recursive: true });
+  fs.writeFileSync(path.join(worktreePath, 'issues', '.scripts', 'committed.ts'), 'export const a = 1;\n', 'utf8');
+  runFixtureGit(worktreePath, ['add', '--all']);
+  runFixtureGit(worktreePath, ['commit', '-m', 'lane work']);
+  // The two halves it kept: a tracked file edited without committing, and an untracked new file.
+  fs.writeFileSync(path.join(worktreePath, 'base.txt'), 'edited\n', 'utf8');
+  fs.writeFileSync(path.join(worktreePath, 'issues', '.scripts', 'untracked.ts'), 'export const b = 2;\n', 'utf8');
+  // Driver-written run state is not lane work, and the untracked file above is the proof this
+  // fixture would have reported it: both are untracked, only one belongs in a write set.
+  fs.mkdirSync(path.join(worktreePath, 'issues', 'run'), { recursive: true });
+  fs.writeFileSync(path.join(worktreePath, 'issues', 'run', 'journal.jsonl'), '{}\n', 'utf8');
+  const observed = observeFootprintPaths({ controlRoot, worktreePath });
+  assert(
+    !observed.includes('issues/run/journal.jsonl'),
+    `expected driver-written run state to stay out of the write set, got ${observed.join('|')}`
+  );
+  assert(
+    JSON.stringify(observed) ===
+      JSON.stringify(['base.txt', 'issues/.scripts/committed.ts', 'issues/.scripts/untracked.ts']),
+    `expected the write set to name committed, modified and untracked lane work alike, got ${observed.join('|')}`
+  );
+}
+
 export function runImplementationFootprintSelfTests(root: string): void {
   runMergeCollisionSelfTests();
   runOverrideScopeSelfTests(root);
@@ -527,6 +585,7 @@ export function runImplementationFootprintSelfTests(root: string): void {
   runClusterSelfTests();
   runCodecSelfTests();
   runStoreSelfTests(root);
+  runObservedFootprintPathsSelfTests(root);
   runReconciliationSelfTests(root);
   runImplementationFootprintWipSelfTests();
 }

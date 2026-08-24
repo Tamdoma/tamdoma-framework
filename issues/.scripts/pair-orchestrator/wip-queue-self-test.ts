@@ -203,7 +203,7 @@ async function assertCycleQueue(fixture: WipIterationFixture, pair: DiscoveredPa
   assert(
     fixture.logs.some((message) =>
       message.includes(
-        `implementation cycle-pending: shared pair-orchestrator footprint is active in ${OWNER_TARGET}; cycle members:`
+        `implementation cycle-pending: shared pair-orchestrator footprint is active in ${OWNER_TARGET} on ${CONTESTED_PATH}; cycle members:`
       )
     ),
     `expected cycle narration naming the owner and members, got ${fixture.logs.join('|')}`
@@ -252,8 +252,8 @@ async function assertOrdinaryQueueHold(root: string, pair: DiscoveredPair): Prom
     outcomes.length === 2 &&
       outcomes[0]?.exitClass === 'wip-queued' &&
       outcomes[0].reason.includes('shared pair-orchestrator footprint is active') &&
-      outcomes[1]?.exitClass === 'owned-pending' &&
-      outcomes[1].reason === 'owned-pending',
-    `expected an ordinary WIP queue to retain owned-pending on its repeat poll, got ${fixture.records.join('|')}`
+      outcomes[1]?.exitClass === 'wip-queued' &&
+      outcomes[1].reason === 'wip-queued',
+    `expected an ordinary WIP queue to keep reporting wip-queued on its repeat poll, got ${fixture.records.join('|')}`
   );
 }

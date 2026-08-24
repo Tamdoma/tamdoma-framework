@@ -377,10 +377,23 @@ export function runStatusMigrateAllCli(args: string[], context: CliContext): Cli
   return handledCliOutcome();
 }
 
+// The override must name the merged commit exactly: reconciliation records only a commit it has proven
+// contained in HEAD, so an abbreviation or ref name would record an identity the state file cannot be
+// audited against later.
+export function parseMergeCandidateOverride(tail: string[]): string {
+  const [flag, commit] = tail;
+  if (flag !== '--candidate' || !/^[0-9a-f]{40}$/.test(commit)) throw new Error(STATUS_RECONCILE_MERGE_USAGE);
+  return commit;
+}
+
 export function runReconcileMergeCli(args: string[], context: CliContext): CliOutcome {
   if (args[0] !== 'reconcile-merge') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, STATUS_RECONCILE_MERGE_USAGE);
-  context.log(JSON.stringify(reconcileMergeTarget(resolveRunStatusTarget({ execRoot: context.execRoot, locator }))));
+  const rest = args.slice(1);
+  const overridden = hasRunStatusLocatorWithTail(rest, 2);
+  const { locator, tail } = parseRunStatusLocatorWithTail(rest, overridden ? 2 : 0, STATUS_RECONCILE_MERGE_USAGE);
+  const target = resolveRunStatusTarget({ execRoot: context.execRoot, locator });
+  const override = overridden ? parseMergeCandidateOverride(tail) : undefined;
+  context.log(JSON.stringify(reconcileMergeTarget(target, override)));
   return handledCliOutcome();
 }
 

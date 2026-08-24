@@ -28,7 +28,7 @@ import type {
   WatchdogScope,
   WatchdogWarningRecord
 } from '../watchdog-contract';
-import { runCommand } from '../watchdog-contract';
+import { FIXTURE_GIT_TIMEOUT_MS, runFixtureGitCommand, structuredWarning } from '../watchdog-contract';
 import type {
   EscalationDeliveryRequest,
   EscalationDeliveryResult,
@@ -83,11 +83,15 @@ interface PollFixtureState {
   sendTextCount: number;
 }
 
+export function fixtureGit(cwd: string, args: readonly string[]): string {
+  return runFixtureGitCommand({ args, command: 'git', cwd, timeoutMs: FIXTURE_GIT_TIMEOUT_MS }, structuredWarning);
+}
+
 function initializeRepository(): { root: string; subdirectoryRoot: string; worktreeRoot: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issue-master-watchdog-'));
-  runCommand({ args: ['init'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['config', 'user.email', 'watchdog@example.com'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['config', 'user.name', 'Issue Master Watchdog'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['init']);
+  fixtureGit(root, ['config', 'user.email', 'watchdog@example.com']);
+  fixtureGit(root, ['config', 'user.name', 'Issue Master Watchdog']);
   fs.writeFileSync(path.join(root, 'README.md'), 'fixture\n', 'utf8');
   fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
   fs.writeFileSync(
@@ -95,19 +99,14 @@ function initializeRepository(): { root: string; subdirectoryRoot: string; workt
     'issues_root: issues\nscripts_dir: issues/.scripts\nworktree_root: issues/worktrees\nbranch_prefix: worktree-\ngrounding: none\n',
     'utf8'
   );
-  runCommand({ args: ['add', 'README.md'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['add', 'issues/config.yaml'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['commit', '-m', 'fixture'], command: 'git', cwd: root, timeoutMs: 10_000 });
-  runCommand({ args: ['branch', 'issue-master-linked'], command: 'git', cwd: root, timeoutMs: 10_000 });
+  fixtureGit(root, ['add', 'README.md']);
+  fixtureGit(root, ['add', 'issues/config.yaml']);
+  fixtureGit(root, ['commit', '-m', 'fixture']);
+  fixtureGit(root, ['branch', 'issue-master-linked']);
   const subdirectoryRoot = path.join(root, 'nested', 'inside');
   fs.mkdirSync(subdirectoryRoot, { recursive: true });
   const worktreeRoot = `${root}-worktree`;
-  runCommand({
-    args: ['worktree', 'add', worktreeRoot, 'issue-master-linked'],
-    command: 'git',
-    cwd: root,
-    timeoutMs: 10_000
-  });
+  fixtureGit(root, ['worktree', 'add', worktreeRoot, 'issue-master-linked']);
   return { root, subdirectoryRoot, worktreeRoot };
 }
 

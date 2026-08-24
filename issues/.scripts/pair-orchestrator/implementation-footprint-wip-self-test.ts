@@ -1,7 +1,8 @@
 import type { ImplementationFootprint } from './implementation-footprint';
 import { REGISTRY_DOC_PATHS, implementationFootprint } from './implementation-footprint';
 import { assert } from './test-harness';
-import { decideWipQueue, footprintOwnsClusters, renderWipQueueNarration } from './wip-policy';
+import type { WipReleaseEffect } from './wip-policy';
+import { decideWipQueue, footprintOwnsClusters, renderWipQueueNarration, wipReleaseEffects } from './wip-policy';
 import { renderWipBoard } from './wip-board';
 
 export function footprintFixture(request: {
@@ -33,6 +34,42 @@ const OWNER = footprintFixture({
   paths: ['issues/.scripts/pair-orchestrator/dispatch.ts', 'issues/.scripts/pair-orchestrator/session-lock.ts']
 });
 
+// Three separable guarantees about the queue record: it names the files that actually contest, it
+// names only those, and a footprint wide enough to elide says how many it hid. The self fixture
+// lists its paths in reverse because the elision is only stable if the sort at footprint
+// construction reaches the render — an order-dependent five would restart the suppression repeat
+// count every pass.
+function assertContestedPathsAreNarrated(): void {
+  const wide = Array.from({ length: 8 }, (_, index) => `issues/.scripts/pair-orchestrator/w${index}.ts`);
+  const owner = footprintFixture({
+    targetKey: 'issue:alpha',
+    phase: 'C-fix',
+    nextStep: 'fidelity.audit',
+    paths: wide
+  });
+  const self = footprintFixture({
+    targetKey: 'issue:beta',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    paths: [...[...wide].reverse(), 'issues/.scripts/pair-orchestrator/private.ts']
+  });
+  const decision = decideWipQueue({ semanticKey: 'implementation_execute', self, others: [owner] });
+  assert(decision.kind === 'queue', 'expected the wide overlap to queue');
+  const narration = renderWipQueueNarration('implementation_execute', decision);
+  assert(
+    !narration.includes('private.ts'),
+    `expected a file only this lane touches to stay out of the queue record, got ${narration}`
+  );
+  assert(
+    narration.includes('w0.ts') && narration.includes('w4.ts'),
+    `expected the narration to name the contested files, got ${narration}`
+  );
+  assert(
+    narration.endsWith('+3 more') && !narration.includes('w5.ts'),
+    `expected the render to cap at five contested files and count the rest, got ${narration}`
+  );
+}
+
 function runWipPolicySelfTests(): void {
   const progressingOwner = { ...OWNER, nextStep: 'fidelity.audit' as const };
   const overlapping = footprintFixture({
@@ -47,9 +84,10 @@ function runWipPolicySelfTests(): void {
   assert(
     queued.kind === 'queue' &&
       renderWipQueueNarration('implementation_execute', queued) ===
-        'implementation queued: shared pair-orchestrator footprint is active in issue:alpha',
+        'implementation queued: shared pair-orchestrator footprint is active in issue:alpha on issues/.scripts/pair-orchestrator/dispatch.ts',
     'expected the narration the plan states'
   );
+  assertContestedPathsAreNarrated();
   assert(
     decide('repair_execute').kind === 'queue' && decide('check_review').kind === 'queue',
     'expected repair and final review to queue on the same overlap'
@@ -240,6 +278,46 @@ function runContentionAndReleaseSelfTests(): void {
   assert(footprintOwnsClusters(OWNER), 'expected an executing target to own its clusters');
 }
 
+// `footprint release` clears the NAMED target's own claim, so an operator can fire it at the queued
+// lane, read `released`, and have moved nothing. These pin what the verb reports instead — including
+// that a lane freed onto a second owner is not reported as freed.
+function runWipReleaseEffectsSelfTests(): void {
+  const render = (effects: readonly WipReleaseEffect[]): string =>
+    effects
+      .map((effect) => `${effect.targetKey}=${effect.outcome === 'requeued' ? effect.owner : 'unblocked'}`)
+      .join('|');
+  const owner = { ...OWNER, nextStep: 'fidelity.audit' as const };
+  const waiter = footprintFixture({
+    targetKey: 'issue:beta',
+    phase: 'I-ready',
+    nextStep: 'implementation.execute',
+    paths: OWNER.paths
+  });
+  const releasedOwner = { ...owner, released: 'operator-override' as const };
+  assert(
+    render(wipReleaseEffects({ previous: owner, board: [releasedOwner, waiter] })) === 'issue:beta=unblocked',
+    'expected releasing the owner to name the lane it freed'
+  );
+  // The misfire the operator actually made. A second waiter is on the board deliberately: without a
+  // lane that is guarded and queued behind someone else, an empty result proves only that nobody was
+  // eligible to be reported.
+  const otherWaiter = { ...waiter, targetKey: 'issue:delta' };
+  assert(
+    render(
+      wipReleaseEffects({
+        previous: waiter,
+        board: [owner, { ...waiter, released: 'operator-override' as const }, otherWaiter]
+      })
+    ) === '',
+    'expected releasing the queued lane itself to free nobody'
+  );
+  const second = { ...owner, targetKey: 'issue:gamma' };
+  assert(
+    render(wipReleaseEffects({ previous: owner, board: [releasedOwner, second, waiter] })) === 'issue:beta=issue:gamma',
+    'expected a lane freed onto a second owner to report where it waits now'
+  );
+}
+
 // The guard locks what a footprint names and nothing else: an empty footprint blocks nobody, and no
 // cluster stands for the repository.
 function runNoRepositoryLockSelfTest(): void {
@@ -384,6 +462,7 @@ export function runImplementationFootprintWipSelfTests(): void {
   runWipDeadlockSelfTests();
   runWipBoardSelfTests();
   runContentionAndReleaseSelfTests();
+  runWipReleaseEffectsSelfTests();
   runNoRepositoryLockSelfTest();
   runRegistryDocSelfTests();
   runBaselineBoardSelfTest();

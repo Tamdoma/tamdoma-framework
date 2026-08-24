@@ -72,42 +72,139 @@ function imwatch {
 
 export const EXPECTED_FIXER_BLOCK_LF = `${FIXER_BEGIN_MARKER}
 # WARNING: edits inside this block are replaced by install-nudge-profile.ts.
-function fx {
-    if ($env:HERDR_ENV -ne '1') { Write-Error 'fx: HERDR_ENV=1 is required.'; return }
-    if (-not $env:HERDR_WORKSPACE_ID -or -not $env:HERDR_TAB_ID -or -not $env:HERDR_PANE_ID) { Write-Error 'fx: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required.'; return }
-    $tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID
-    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: herdr tab list failed to resolve the caller tab.'; return }
-    $tabLabel = $tabList | bun -e '${TAB_LABEL_COMMAND}' -- $env:HERDR_TAB_ID
-    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: failed to parse herdr tab list output.'; return }
-    if ($tabLabel -cne 'FIXER') { Write-Error 'fx: current Herdr tab must be labeled FIXER.'; return }
+function fixer {
+    if ($env:HERDR_ENV -ne '1') { Write-Error 'fixer: HERDR_ENV=1 is required.'; return }
+    if (-not $env:HERDR_WORKSPACE_ID -or -not $env:HERDR_TAB_ID -or -not $env:HERDR_PANE_ID) { Write-Error 'fixer: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required.'; return }
     $currentRoot = git rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fx: git rev-parse --show-toplevel failed; run fx from the root of an initialized repo.'; return }
+    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fixer: git rev-parse --show-toplevel failed; run fixer from the root of the canonical repository.'; return }
     $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fx: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
+    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fixer: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
     $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
     $repoRoot = (Resolve-Path $currentRoot).Path
-    if ($repoRoot -ne $controlRoot) { Write-Error "fx: run fx from the initialized control-root checkout ($controlRoot), not a worktree."; return }
-    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fx: no issues\\config.yaml under $controlRoot; run fx from the root of an initialized repo."; return }
-    claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args
+    if ($repoRoot -ne $controlRoot) { Write-Error "fixer: run fixer from the initialized control-root checkout ($controlRoot), not a worktree."; return }
+    $remoteLines = @(git remote get-url origin 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $remoteLines.Count -ne 1) { Write-Error 'fixer: git remote get-url origin failed; canonical origin is Tamdoma/tamdoma-issue-lifecycle.'; return }
+    $remote = ([string]$remoteLines[0]).Trim().TrimEnd('/')
+    if ($remote -match '(?i)\\.git$') { $remote = $remote.Substring(0, $remote.Length - 4) }
+    if ($remote -notmatch '(?i)^(?:https://github\\.com/Tamdoma/tamdoma-issue-lifecycle|git@github\\.com:Tamdoma/tamdoma-issue-lifecycle|ssh://git@github\\.com/Tamdoma/tamdoma-issue-lifecycle)$') { Write-Error "fixer: origin must be Tamdoma/tamdoma-issue-lifecycle (normal HTTPS or SSH); got $remote."; return }
+    $skillPath = Join-Path $controlRoot '.claude\\skills\\issue-lifecycle-fixer\\SKILL.md'
+    if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) { Write-Error "fixer: repo skill missing at $skillPath."; return }
+    $validator = Join-Path $controlRoot 'issues\\.scripts\\submit-fixer-seed.ts'
+    if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) { Write-Error "fixer: owner validator missing at $validator."; return }
+    bun $validator --validate-owner | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Error 'fixer: fresh Herdr snapshot did not validate this pane as the canonical FIXER owner.'; return }
+    $watchdogScript = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\fixer-watchdog.ts') -ErrorAction SilentlyContinue)[0]
+    if (-not $watchdogScript) { Write-Error "fixer: fixer-watchdog.ts missing under $controlRoot\\issues\\.scripts."; return }
+    $fixerConfig = Join-Path $controlRoot 'issues\\run\\fixer\\self\\config.yaml'
+    if (-not (Test-Path -LiteralPath $fixerConfig -PathType Leaf)) { Write-Error "fixer: FIXER config missing at $fixerConfig."; return }
+    $watchdogRoot = Split-Path -Parent $fixerConfig
+    $watchdogLock = Join-Path $watchdogRoot 'fixer.lock'
+    $ownerCheck = 'const fs=require("node:fs");const file=process.argv[1];if(!fs.existsSync(file))process.exit(1);const owner=JSON.parse(fs.readFileSync(file,"utf8"));process.kill(owner.pid,0)'
+    $ownerIsLive = {
+        bun -e $ownerCheck $watchdogLock 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    if (-not (& $ownerIsLive)) {
+        $stdoutLog = Join-Path $watchdogRoot 'watchdog.stdout.log'
+        $stderrLog = Join-Path $watchdogRoot 'watchdog.stderr.log'
+        Start-Process -FilePath 'bun' -ArgumentList @($watchdogScript.FullName, '--config', $fixerConfig) -WorkingDirectory $controlRoot -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog | Out-Null
+        for ($attempt = 0; $attempt -lt 50 -and -not (& $ownerIsLive); $attempt += 1) { Start-Sleep -Milliseconds 100 }
+    }
+    if (-not (& $ownerIsLive)) { Write-Error "fixer: failed to establish the FIXER watchdog owner; inspect $stderrLog."; return }
+    claude --model claude-fable-5 --effort medium '/issue-lifecycle-fixer' @args
 }
 
-function fxwatch {
-    $currentRoot = git rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fxwatch: git rev-parse --show-toplevel failed; run fxwatch from the root of an initialized repo.'; return }
-    $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fxwatch: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
-    $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
-    $repoRoot = (Resolve-Path $currentRoot).Path
-    if ($repoRoot -ne $controlRoot) { Write-Error "fxwatch: run fxwatch from the initialized control-root checkout ($controlRoot), not a worktree."; return }
-    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fxwatch: no issues\\config.yaml under $controlRoot; run fxwatch from the root of an initialized repo."; return }
-    $script = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\fixer-watchdog.ts') -ErrorAction SilentlyContinue)[0]
-    if (-not $script) { Write-Error "No fixer-watchdog.ts found under $controlRoot\\issues\\.scripts; run fxwatch from the root of a repo with an initialized issues folder."; return }
-    $fixerConfig = Join-Path $controlRoot 'issues\\run\\fixer\\self\\config.yaml'
-    if (-not (Test-Path $fixerConfig)) { Write-Error "fxwatch: no FIXER pane config at $fixerConfig; author the pane list there (see issues/.scripts/fixer/config-codec.ts) before arming the watchdog."; return }
-    bun $script.FullName --config $fixerConfig
-}
 # <<< fixer (managed by install-nudge-profile.ts) <<<
 `;
+
+export const EXPECTED_FIXER_BASH_BLOCK_LF = [
+  FIXER_BEGIN_MARKER,
+  WARNING_LINE,
+  'fixer() {',
+  '    if [ "${HERDR_ENV:-}" != "1" ]; then',
+  '        echo "fixer: HERDR_ENV=1 is required." >&2',
+  '        return 1',
+  '    fi',
+  '    if [ -z "${HERDR_WORKSPACE_ID:-}" ] || [ -z "${HERDR_TAB_ID:-}" ] || [ -z "${HERDR_PANE_ID:-}" ]; then',
+  '        echo "fixer: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required." >&2',
+  '        return 1',
+  '    fi',
+  '    local currentRoot',
+  '    if ! currentRoot="$(git rev-parse --show-toplevel 2>/dev/null)"; then',
+  '        echo "fixer: git rev-parse --show-toplevel failed; run fixer from the root of the canonical repository." >&2',
+  '        return 1',
+  '    fi',
+  '    local commonDir',
+  '    if ! commonDir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then',
+  '        echo "fixer: git rev-parse --path-format=absolute --git-common-dir failed." >&2',
+  '        return 1',
+  '    fi',
+  '    currentRoot="$(cd "$currentRoot" && pwd)"',
+  '    local controlRoot',
+  '    controlRoot="$(cd "$(dirname "$commonDir")" && pwd)"',
+  '    if [ "$currentRoot" != "$controlRoot" ]; then',
+  '        echo "fixer: run fixer from the initialized control-root checkout ($controlRoot), not a worktree." >&2',
+  '        return 1',
+  '    fi',
+  '    local remote',
+  '    if ! remote="$(git remote get-url origin 2>/dev/null)"; then',
+  '        echo "fixer: git remote get-url origin failed; canonical origin is Tamdoma/tamdoma-issue-lifecycle." >&2',
+  '        return 1',
+  '    fi',
+  '    remote="${remote%/}"',
+  '    remote="${remote%.git}"',
+  '    case "$remote" in',
+  '        https://github.com/Tamdoma/tamdoma-issue-lifecycle|git@github.com:Tamdoma/tamdoma-issue-lifecycle|ssh://git@github.com/Tamdoma/tamdoma-issue-lifecycle) ;;',
+  '        *)',
+  '            echo "fixer: origin must be Tamdoma/tamdoma-issue-lifecycle (normal HTTPS or SSH); got $remote." >&2',
+  '            return 1',
+  '            ;;',
+  '    esac',
+  '    local skillPath="$controlRoot/.claude/skills/issue-lifecycle-fixer/SKILL.md"',
+  '    if [ ! -f "$skillPath" ]; then',
+  '        echo "fixer: repo skill missing at $skillPath." >&2',
+  '        return 1',
+  '    fi',
+  '    local validator="$controlRoot/issues/.scripts/submit-fixer-seed.ts"',
+  '    if [ ! -f "$validator" ]; then',
+  '        echo "fixer: owner validator missing at $validator." >&2',
+  '        return 1',
+  '    fi',
+  '    if ! bun "$validator" --validate-owner >/dev/null; then',
+  '        echo "fixer: fresh Herdr snapshot did not validate this pane as the canonical FIXER owner." >&2',
+  '        return 1',
+  '    fi',
+  '    local watchdogScript="$controlRoot/issues/.scripts/fixer-watchdog.ts"',
+  '    if [ ! -f "$watchdogScript" ]; then',
+  '        echo "fixer: fixer-watchdog.ts missing under $controlRoot/issues/.scripts." >&2',
+  '        return 1',
+  '    fi',
+  '    local fixerConfig="$controlRoot/issues/run/fixer/self/config.yaml"',
+  '    if [ ! -f "$fixerConfig" ]; then',
+  '        echo "fixer: FIXER config missing at $fixerConfig." >&2',
+  '        return 1',
+  '    fi',
+  '    local watchdogLock="$(dirname "$fixerConfig")/fixer.lock"',
+  '    local ownerCheck=\'const fs=require("node:fs");const file=process.argv[1];if(!fs.existsSync(file))process.exit(1);const owner=JSON.parse(fs.readFileSync(file,"utf8"));process.kill(owner.pid,0)\'',
+  '    if ! bun -e "$ownerCheck" "$watchdogLock"; then',
+  '        local watchdogRoot="$(dirname "$fixerConfig")"',
+  '        bun "$watchdogScript" --config "$fixerConfig" >"$watchdogRoot/watchdog.stdout.log" 2>"$watchdogRoot/watchdog.stderr.log" &',
+  '        local ownerReady=0',
+  '        local attempt',
+  '        for ((attempt = 0; attempt < 50; attempt += 1)); do',
+  '            if bun -e "$ownerCheck" "$watchdogLock"; then ownerReady=1; break; fi',
+  '            sleep 0.1',
+  '        done',
+  '        if [ "$ownerReady" -ne 1 ]; then',
+  '            echo "fixer: failed to establish the FIXER watchdog owner; inspect $watchdogRoot/watchdog.stderr.log." >&2',
+  '            return 1',
+  '        fi',
+  '    fi',
+  '    claude --model claude-fable-5 --effort medium "/issue-lifecycle-fixer" "$@"',
+  '}',
+  '# <<< fixer (managed by install-nudge-profile.ts) <<<',
+  ''
+].join('\n');
 
 export const CURRENT_PROFILE_BODY = `function orch {
     $script = @(Get-Item 'issues\\.scripts\\pair-orchestrator.ts' -ErrorAction SilentlyContinue)[0]
@@ -310,12 +407,12 @@ export function renderHelp(): string {
     'Install the managed shell blocks into:',
     '  ~/Documents/PowerShell/profile.ps1        (nudge, issue-master, issuesync, fixer)',
     '  ~/Documents/WindowsPowerShell/profile.ps1 (nudge, issue-master, issuesync, fixer)',
-    '  ~/.bashrc                                 (issuesync)',
+    '  ~/.bashrc                                 (issuesync, fixer)',
     '',
     'The managed blocks resolve issues\\.scripts\\nudge-pane.ts,',
     'issues\\.scripts\\issue-master-watchdog.ts, and issues\\.scripts\\fixer-watchdog.ts',
     'from the repo control root, install nudge plus the issue-master im/imwatch',
-    'and fixer fx/fxwatch wrappers, and install issuesync,',
+    'and the fixer wrapper, and install issuesync,',
     "which refreshes the control root's stamped issues\\.scripts from the deployed",
     '~/.claude payload. They replace only their marker-bounded blocks, preserve',
     'UTF-8/UTF-16LE BOM and LF/CRLF when a profile already exists, and never',
@@ -369,6 +466,10 @@ export function renderIssueMasterManagedBlock(newline: NewlineStyle): string {
 
 export function renderFixerManagedBlock(newline: NewlineStyle): string {
   return EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, newline);
+}
+
+export function renderFixerBashManagedBlock(newline: NewlineStyle): string {
+  return EXPECTED_FIXER_BASH_BLOCK_LF.replace(/\n/g, newline);
 }
 
 export function renderIssuesyncPowerShellBlock(newline: NewlineStyle): string {

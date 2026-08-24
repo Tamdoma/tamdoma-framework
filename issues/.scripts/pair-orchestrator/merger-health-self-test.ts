@@ -5,7 +5,7 @@ import { createMergeLockOwner } from '../merge-drain';
 import { fakeDrainEffects } from '../merge-drain/merge-drain-fixtures';
 import { FakeConnector } from '../merge-drain/pure-self-tests';
 import { writeSessionDeclaration } from '../issue-master/session-registry-persistence';
-import type { ClaimantProcess, SessionDeclaration } from '../issue-master/session-registry-model';
+import type { ClaimantProcess, SessionDeclaration } from '../lifecycle/session-registry-contract';
 import type { ReleaseLaunch } from './adoption-lock-policy';
 import type { DedicatedMergerOwnershipResult, HostEffects } from './connector-contract';
 import type { RepositoryReconciliationRequest } from './reconciliation-contract';

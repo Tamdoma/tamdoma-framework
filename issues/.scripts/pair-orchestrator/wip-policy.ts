@@ -174,15 +174,77 @@ export function decideWipQueue(request: {
   };
 }
 
+// `footprint release` clears the NAMED target's own claim, so fired at a queued lane it reports
+// `released` and moves nothing — indistinguishable, in its own output, from a release that freed the
+// board. This answers what the outcome cannot: which lanes were waiting behind this target, and,
+// because a lane freed onto another owner is not free, what each of them waits behind now. An empty
+// result is the operator's signal that the release named the wrong target.
+export type WipReleaseEffect = { targetKey: string } & (
+  { outcome: 'unblocked' } | { outcome: 'requeued'; owner: string }
+);
+
+// Asked through the live policy rather than a second rule: a footprint's own recorded next step
+// names the guarded key it would spend, which is the same derivation the cycle check already makes.
+function wipDecisionFor(
+  self: ImplementationFootprint,
+  board: readonly ImplementationFootprint[]
+): WipDecision | undefined {
+  const semanticKey = WIP_GUARDED_STEPS[self.nextStep];
+  return semanticKey === undefined ? undefined : decideWipQueue({ semanticKey, self, others: board });
+}
+
+function queuedBehind(decision: WipDecision | undefined, owner: string): boolean {
+  return decision?.kind === 'queue' && decision.owner === owner;
+}
+
+export function wipReleaseEffects(request: {
+  previous: ImplementationFootprint;
+  board: readonly ImplementationFootprint[];
+}): readonly WipReleaseEffect[] {
+  const before = request.board.map((entry) =>
+    entry.targetKey === request.previous.targetKey ? request.previous : entry
+  );
+  return request.board.flatMap((self): readonly WipReleaseEffect[] => {
+    if (self.targetKey === request.previous.targetKey) return [];
+    if (!queuedBehind(wipDecisionFor(self, before), request.previous.targetKey)) return [];
+    const now = wipDecisionFor(self, request.board);
+    return [
+      now?.kind === 'queue'
+        ? { targetKey: self.targetKey, outcome: 'requeued', owner: now.owner }
+        : { targetKey: self.targetKey, outcome: 'unblocked' }
+    ];
+  });
+}
+
+// How many contested files a queue record names before it elides. A wide footprint would otherwise
+// push the record past the length anyone reads; the trailing count keeps the elision honest.
+const NARRATED_CONTESTED_PATH_LIMIT = 5;
+
+// Footprint paths are sorted at construction and `contested` filters without reordering, so an
+// unchanged queue edge renders the same sentence on every pass. That stability is what the record
+// depends on: suppression repeats are counted by their reason, and a rendering that reordered would
+// restart the count each pass and report one long hold as a run of first observations.
+function renderContestedPaths(paths: readonly string[]): string {
+  const shown = paths.slice(0, NARRATED_CONTESTED_PATH_LIMIT);
+  const elided = paths.length - shown.length;
+  return elided === 0 ? shown.join(', ') : `${shown.join(', ')} +${elided} more`;
+}
+
 // Existing narration vocabulary, with the action family named so a queued review does not report
 // itself as a queued implementation. No new operator-facing concept and nothing to release by hand:
 // the owner's own progress is what clears it.
+//
+// The contested files are named, not just the clusters they derive. A cluster is a directory-level
+// name like `issue-master`, which cannot be searched for: a journal archive holding thousands of
+// queue records answered "which lanes contest session-registry-model.ts" with nothing, because the
+// only searchable term was never written down. `paths` is already carried for exactly this.
 export function renderWipQueueNarration(
   semanticKey: SemanticPromptKey,
   reason: Extract<WipDecision, { kind: 'queue' }>
 ): string {
   const family = WIP_ACTION_FAMILIES[semanticKey] ?? 'implementation';
+  const contestedPaths = renderContestedPaths(reason.paths);
   if (reason.wait.kind === 'cycle')
-    return `${family} cycle-pending: shared ${reason.clusters.join(', ')} footprint is active in ${reason.owner}; cycle members: ${reason.wait.members.join(', ')}`;
-  return `${family} queued: shared ${reason.clusters.join(', ')} footprint is active in ${reason.owner}`;
+    return `${family} cycle-pending: shared ${reason.clusters.join(', ')} footprint is active in ${reason.owner} on ${contestedPaths}; cycle members: ${reason.wait.members.join(', ')}`;
+  return `${family} queued: shared ${reason.clusters.join(', ')} footprint is active in ${reason.owner} on ${contestedPaths}`;
 }

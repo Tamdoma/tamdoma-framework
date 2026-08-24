@@ -319,7 +319,8 @@ async function assertAmbiguousTransport(
           1,
           '',
           'ambiguous rotation fixture',
-          'ambiguous rotation fixture'
+          'ambiguous rotation fixture',
+          null
         );
       throw new Error(`unexpected ambiguous rotation command ${args.join(' ')}`);
     }

@@ -46,7 +46,8 @@ const RECORD_KEYS = [
   'owner',
   'ownerSessionId',
   'ownerDelivery',
-  'ownerReobservations'
+  'ownerReobservations',
+  'ownerHeartbeat'
 ] as const;
 
 const RESUME_KINDS = ['adopted-state', 'pair-context', 'postcondition-surface'] as const;
@@ -165,6 +166,7 @@ function parsePersistedOwnedBench(value: JsonValue, field: string): PersistedOwn
   const ownerSessionId = optional(record, 'ownerSessionId');
   const ownerDelivery = optional(record, 'ownerDelivery');
   const ownerReobservations = optional(record, 'ownerReobservations');
+  const ownerHeartbeat = optional(record, 'ownerHeartbeat');
   return {
     tabId: asString(required(record, 'tabId', field), `${field}.tabId`),
     record: {
@@ -183,7 +185,8 @@ function parsePersistedOwnedBench(value: JsonValue, field: string): PersistedOwn
         : { ownerDelivery: parseOwnerDelivery(ownerDelivery, `${field}.ownerDelivery`) }),
       ...(ownerReobservations === undefined
         ? {}
-        : { ownerReobservations: asNumber(ownerReobservations, `${field}.ownerReobservations`) })
+        : { ownerReobservations: asNumber(ownerReobservations, `${field}.ownerReobservations`) }),
+      ...(ownerHeartbeat === undefined ? {} : { ownerHeartbeat: asNumber(ownerHeartbeat, `${field}.ownerHeartbeat`) })
     }
   };
 }
@@ -210,6 +213,7 @@ type SerializedOwnedBench = Pick<
   ownerSessionId?: string;
   ownerDelivery?: BenchOwnerDelivery;
   ownerReobservations?: number;
+  ownerHeartbeat?: number;
 };
 
 function ownedBenches(operational: OperationalState): readonly SerializedOwnedBench[] {
@@ -228,7 +232,8 @@ function ownedBenches(operational: OperationalState): readonly SerializedOwnedBe
       owner: record.owner,
       ...(record.ownerSessionId === undefined ? {} : { ownerSessionId: record.ownerSessionId }),
       ...(record.ownerDelivery === undefined ? {} : { ownerDelivery: record.ownerDelivery }),
-      ...(record.ownerReobservations === undefined ? {} : { ownerReobservations: record.ownerReobservations })
+      ...(record.ownerReobservations === undefined ? {} : { ownerReobservations: record.ownerReobservations }),
+      ...(record.ownerHeartbeat === undefined ? {} : { ownerHeartbeat: record.ownerHeartbeat })
     }));
 }
 

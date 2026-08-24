@@ -37,13 +37,14 @@ import {
 import type { RunStatusTarget } from '../repository-discovery';
 import { copyRunStatusBlockRoute, runStatusBlockedLedger } from '../run-status-boundaries';
 import { assertLegalRunStatusSuccessorForStatus, reduceRunStatusBlockLedger } from '../run-status-verdict';
-import { createVersionedRunStatus, resolveRunStatusTarget } from '../run-status-store';
+import { createVersionedRunStatus, resolveRunStatusTarget, runStatusTargetKey } from '../run-status-store';
 import { copyRunStatusRecords } from '../run-status-boundaries';
 import { mutateRunStatus } from '../merge-status-reconciliation';
 import { invalidateRunStatusRecord, withoutRunStatusRecordKeys } from '../run-status-transitions';
 import { houseRuleForBlockRoute } from '../creation-gate-policy';
 import { readConfig } from '../config-state-codec';
 import { judgeEnvironmentalOpen } from './environmental-probe';
+import { QUALITY_FAILURE_UNVERIFIED_NOTICE, qualityFailureEvidence } from './quality-failure-evidence';
 import type {
   OpenRunStatusBlockInput,
   OpenRunStatusBlockRequest,
@@ -60,7 +61,11 @@ import {
 export function parseOpenRunStatusBlockInput(target: RunStatusTarget, params: string): OpenRunStatusBlockInput {
   const record = parseRunStatusBlockCommandMap('open-block', target, params);
   try {
-    assertExactKeys(record, ['source_step', 'slot', 'blocking_clause', 'evidence', 'route'], 'open-block.params');
+    assertExactKeys(
+      record,
+      ['source_step', 'slot', 'blocking_clause', 'evidence', 'route', 'verification_entry'],
+      'open-block.params'
+    );
   } catch (error) {
     if (error instanceof YamlContentError) {
       return throwRunStatusBlockCommandError(
@@ -101,7 +106,18 @@ export function parseOpenRunStatusBlockInput(target: RunStatusTarget, params: st
       'open-block.params.blocking_clause'
     ),
     evidence: blockCommandText('open-block', target, params, record.evidence, 'open-block.params.evidence'),
-    route
+    route,
+    ...(record.verification_entry === undefined
+      ? {}
+      : {
+          verification_entry: blockCommandText(
+            'open-block',
+            target,
+            params,
+            record.verification_entry,
+            'open-block.params.verification_entry'
+          )
+        })
   };
 }
 
@@ -363,9 +379,59 @@ function probedOpenRunStatusBlockInput(
   return { ...input, route: { ...input.route, probe: verdict.probe } };
 }
 
+// The same shape as the probe above and for the same reason: a route that states a machine fact has
+// that fact established here, between parsing and the mutation, rather than taken from the prose the
+// pass wrote. The probe RUNS the check; this one reads the run the pass already recorded.
+function qualityEvidenceOpenRunStatusBlockInput(
+  target: RunStatusTarget,
+  params: string,
+  input: OpenRunStatusBlockInput
+): OpenRunStatusBlockInput {
+  const { verification_entry: entryId, ...rest } = input;
+  if (rest.route.kind !== 'pre-existing-quality-failure') {
+    if (entryId === undefined) return rest;
+    return throwRunStatusBlockCommandError(
+      'open-block',
+      target,
+      params,
+      'open-block.params.verification_entry',
+      'only a pre-existing-quality-failure route stands on a recorded run',
+      entryId,
+      ['pre-existing-quality-failure']
+    );
+  }
+  const verdict = qualityFailureEvidence({
+    controlRoot: target.controlRoot,
+    targetKey: runStatusTargetKey(target),
+    entryId,
+    evidence: rest.evidence
+  });
+  if (verdict.outcome === 'refused') {
+    return throwRunStatusBlockCommandError(
+      'open-block',
+      target,
+      params,
+      'open-block.params.verification_entry',
+      verdict.message,
+      entryId,
+      verdict.allowed
+    );
+  }
+  // An uncited block still opens. Lanes are writing this surface live and a hard refusal would park
+  // every pass still on the old shape, so the notice records that nothing confirms the cause and the
+  // refusal waits for a board cycle with no notices.
+  if (verdict.outcome === 'unverified') console.log(`open-block: ${QUALITY_FAILURE_UNVERIFIED_NOTICE}`);
+  return { ...rest, evidence: verdict.evidence };
+}
+
 export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentRunStatusRead {
   const target = resolveRunStatusTarget(request);
-  const input = probedOpenRunStatusBlockInput(target, request, parseOpenRunStatusBlockInput(target, request.params));
+  const parsed = parseOpenRunStatusBlockInput(target, request.params);
+  const input = probedOpenRunStatusBlockInput(
+    target,
+    request,
+    qualityEvidenceOpenRunStatusBlockInput(target, request.params, parsed)
+  );
   const config = readConfig(target.controlRoot);
   return mutateRunStatus({
     target,

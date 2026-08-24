@@ -404,7 +404,17 @@ function readLockOwnerFileSync(ownerPath: string): string | null {
 // when no live owner exists for this root), while 'defer' means the lock read proved nothing and
 // this pass must leave the directory alone.
 export type DiagnosticsRetentionPosture =
-  { kind: 'prune'; exemption: DiagnosticsRunExemption | null } | { kind: 'defer' };
+  | { kind: 'prune'; exemption: DiagnosticsRunExemption | null; writerIsLive: (pid: number) => boolean }
+  | { kind: 'defer' };
+
+// Pruning cannot be expressed without a way to ask whether a run's writer is still alive, so the
+// probe rides on the posture that pruning is declared with rather than on a separate argument that
+// could go missing. `defer` prunes nothing and therefore carries none.
+const PRUNE_WITHOUT_EXEMPTION: DiagnosticsRetentionPosture = {
+  kind: 'prune',
+  exemption: null,
+  writerIsLive: processIsLive
+};
 
 // Resolved once per initialization and passed into the prune loop: the liveness probe spawns a
 // subprocess, so it must never run per deletion candidate.
@@ -417,7 +427,7 @@ export function resolveDiagnosticsRetentionPosture(
   }
 ): DiagnosticsRetentionPosture {
   const socketPath = process.env.HERDR_SOCKET_PATH;
-  if (socketPath === undefined || socketPath.length === 0) return { kind: 'prune', exemption: null };
+  if (socketPath === undefined || socketPath.length === 0) return PRUNE_WITHOUT_EXEMPTION;
   const evidence = resolveSessionLockEvidence({
     socketPath,
     temporaryDirectory: probe.temporaryDirectory,
@@ -429,8 +439,8 @@ export function resolveDiagnosticsRetentionPosture(
   // the owner file before atomically rewriting it, so an initializer reading inside that window
   // must defer pruning rather than archive the live driver chain's journal out from under it.
   if (evidence.kind === 'absent' || evidence.kind === 'unreadable') return { kind: 'defer' };
-  if (evidence.kind !== 'live' && evidence.kind !== 'stale') return { kind: 'prune', exemption: null };
-  return { kind: 'prune', exemption: ownerRetentionExemption(evidence, execRoot) };
+  if (evidence.kind !== 'live' && evidence.kind !== 'stale') return PRUNE_WITHOUT_EXEMPTION;
+  return { kind: 'prune', exemption: ownerRetentionExemption(evidence, execRoot), writerIsLive: processIsLive };
 }
 
 function ownerRetentionExemption(
@@ -450,10 +460,15 @@ function ownerRetentionExemption(
 
 // Aged-out runs move to archive/ instead of being deleted: a dead run's journal and stderr log
 // are the only evidence of why its host died, and host-rotation churn must not destroy them.
+//
+// BEST-EFFORT BY CONTRACT — this function never throws. It runs inside host startup, so a failure
+// it raises does not degrade diagnostics, it stops supervision from running at all. Failing to
+// archive costs one stale file in the directory; failing to start costs the host. Writing the new
+// run file is the step that must still be fatal, and it has its own catch in the caller.
 function archiveAgedOutDiagnosticsRuns(request: {
   directory: string;
   activeFilePath: string;
-  exemption: DiagnosticsRunExemption | null;
+  retention: Extract<DiagnosticsRetentionPosture, { kind: 'prune' }>;
   filesystem: DiagnosticsRunFilesystem;
 }): void {
   const { directory, filesystem } = request;
@@ -461,8 +476,8 @@ function archiveAgedOutDiagnosticsRuns(request: {
   try {
     entries = filesystem.readdirSync(directory, { withFileTypes: true });
   } catch (error) {
-    if (error instanceof Error) throw new DiagnosticsOperationError('list diagnostics directory', directory, error);
-    throw error;
+    reportUnarchivedDiagnosticsRun('list diagnostics directory', directory, error);
+    return;
   }
   const completedFiles = entries
     .filter(
@@ -473,7 +488,8 @@ function archiveAgedOutDiagnosticsRuns(request: {
     )
     // A long-running watch host outlives the short-lived processes that churn this directory, so its
     // own run file must not age out of the newest-N window its workers keep refilling.
-    .filter((entry) => !exemptFromDiagnosticsPruning(path.join(directory, entry.name), request.exemption))
+    .filter((entry) => !exemptFromDiagnosticsPruning(path.join(directory, entry.name), request.retention.exemption))
+    .filter((entry) => !runIsStillBeingWritten(path.join(directory, entry.name), request.retention.writerIsLive))
     .map((entry) => entry.name)
     .sort((left, right) => (left < right ? 1 : left > right ? -1 : 0));
   const fileNames = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
@@ -484,24 +500,62 @@ function archiveAgedOutDiagnosticsRuns(request: {
   });
   archivedFiles.forEach((entry) => {
     const entryPath = path.join(directory, entry);
+    const archivedPath = path.join(archiveDirectory, entry);
     try {
       filesystem.mkdirSync(archiveDirectory, { recursive: true });
-      filesystem.renameSync(entryPath, path.join(archiveDirectory, entry));
+      // renameSync overwrites its destination silently on every platform this runs on, and the
+      // archive is the only surviving evidence of why a dead host died. A source sharing a name with
+      // an existing archive entry is the mis-archive shape — a run moved while its writer still held
+      // it, then re-created at its original path by the next writer — so completing the rename would
+      // replace a full journal with the stub that succeeded it. Refuse through the same catch that
+      // reports every other unarchivable source: keep both files, cost the tail nothing.
+      if (filesystem.existsSync(archivedPath)) throw new Error(`archive already holds ${archivedPath}`);
+      filesystem.renameSync(entryPath, archivedPath);
     } catch (error) {
       // Concurrent initializers race to archive the same aged-out tail; the loser's source is
       // already in archive/, so a vanished source is completion, not failure.
       if (error instanceof Error && errnoCode(error) === 'ENOENT') return;
-      if (error instanceof Error) throw new DiagnosticsOperationError('archive diagnostics file', entryPath, error);
-      throw error;
+      // Every other failure leaves this one source in place and moves on to the rest of the tail.
+      // A single unmovable file must not cost the whole tail, and it must not cost the host:
+      // Windows raises EPERM here for as long as any writer holds the archived destination open,
+      // which is a condition no retry and no later startup clears.
+      reportUnarchivedDiagnosticsRun('archive diagnostics file', entryPath, error);
     }
   });
+}
+
+// The exemption above covers one run: the session lock owner's. Every other host writing into this
+// shared directory is invisible to it, and archiving a run its writer is still appending to is what
+// made the EPERM permanent — on Windows a rename of an open file SUCCEEDS and the writer's handle
+// follows the file into archive/, so the run keeps growing at its archived path while a fresh source
+// re-appears at the original one, and every later startup then renames onto a destination that
+// writer still holds. The run id carries its writer's pid, and asking whether that pid is alive
+// costs a signal-free `process.kill` rather than a spawn.
+//
+// A recycled pid reads as live and leaves one dead run in place for another pass, which is the
+// failure direction to prefer: retaining a dead run costs one file, moving a live one costs the
+// host. Silent by design — the live host's own run is skipped on every pass, so reporting it would
+// bury the archive failures this channel exists to surface.
+function runIsStillBeingWritten(filePath: string, processIsLiveProbe: (pid: number) => boolean): boolean {
+  const candidate = diagnosticsRunCandidateFromFilePath(filePath);
+  return candidate === null ? false : processIsLiveProbe(candidate.pid);
+}
+
+// Surfaced rather than thrown: the caller cannot act on it, but a directory that stops archiving
+// is a real condition and must not vanish silently.
+function reportUnarchivedDiagnosticsRun(operation: string, targetPath: string, error: unknown): void {
+  console.warn(
+    error instanceof Error
+      ? new DiagnosticsOperationError(operation, targetPath, error).message
+      : `Diagnostics ${operation} failed at ${targetPath}: ${String(error)}`
+  );
 }
 
 export function initializeDiagnosticsRunWithFilesystem(
   execRoot: string,
   workspaceId: string,
   filesystem: DiagnosticsRunFilesystem,
-  retention: DiagnosticsRetentionPosture = { kind: 'prune', exemption: null }
+  retention: DiagnosticsRetentionPosture = PRUNE_WITHOUT_EXEMPTION
 ): DiagnosticsRun {
   const directory = diagnosticsRunDirectory(execRoot, workspaceId);
   try {
@@ -513,7 +567,7 @@ export function initializeDiagnosticsRunWithFilesystem(
   const runId = diagnosticsRunIdFromNow(new Date(), process.pid);
   const filePath = path.join(directory, diagnosticsRunFileName(runId));
   if (retention.kind === 'prune')
-    archiveAgedOutDiagnosticsRuns({ directory, activeFilePath: filePath, exemption: retention.exemption, filesystem });
+    archiveAgedOutDiagnosticsRuns({ directory, activeFilePath: filePath, retention, filesystem });
   try {
     filesystem.closeSync(filesystem.openSync(filePath, 'a'));
   } catch (error) {

@@ -1,6 +1,10 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
+import {
+  DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH,
+  readDependencyCruiserSoftenedEdgeCensus
+} from '../assert-dependency-cruiser-analysis.ts';
 import { QUALITY_STEPS, type QualityContext, type QualityReport, type QualityStep } from './quality-contract.ts';
 import { buildEntries, repoPath, selfTestPlan } from './quality-discovery.ts';
 import { countFixtureWorld } from './quality-count-fixtures.ts';
@@ -65,7 +69,20 @@ function writeSimulatedArtifact(request: CommandRequest): void {
   };
   const valueAfter = (flag: string): string => request.args[request.args.indexOf(flag) + 1];
   if (request.step === 'architecture') {
-    write(path.resolve(request.cwd, valueAfter('--output-to')), '{"summary":{"totalCruised":1}}');
+    write(path.join(request.cwd, '.dependency-cruiser-known-violations.json'), '[]');
+    write(path.join(request.cwd, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH), '1\n');
+    const softenedEdgeCount = readDependencyCruiserSoftenedEdgeCensus(
+      path.join(request.cwd, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH)
+    );
+    write(
+      path.resolve(request.cwd, valueAfter('--output-to')),
+      JSON.stringify({
+        summary: { totalCruised: 1, error: 0, ignore: 0, violations: [] },
+        modules: Array.from({ length: softenedEdgeCount }, () => ({
+          dependencies: [{ rules: [{ name: 'fixture-softened-edge', severity: 'ignore' }] }]
+        }))
+      })
+    );
   }
   if (request.step === 'duplication') {
     write(path.join(valueAfter('--output'), 'jscpd-report.json'), '{"statistics":{"total":{"sources":1}}}');

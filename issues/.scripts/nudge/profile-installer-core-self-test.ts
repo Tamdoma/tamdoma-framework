@@ -3,6 +3,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import {
   CURRENT_PROFILE_BODY,
+  EXPECTED_FIXER_BASH_BLOCK_LF,
   EXPECTED_FIXER_BLOCK_LF,
   EXPECTED_ISSUE_MASTER_BLOCK_LF,
   EXPECTED_NUDGE_BLOCK_LF,
@@ -10,10 +11,10 @@ import {
   ISSUE_MASTER_END_MARKER,
   NUDGE_BEGIN_MARKER,
   NUDGE_END_MARKER,
+  renderFixerBashManagedBlock,
   renderFixerManagedBlock,
   renderHelp,
   renderIssueMasterManagedBlock,
-  renderIssuesyncBashBlock,
   renderIssuesyncPowerShellBlock,
   renderNudgeManagedBlock,
   usageText
@@ -37,80 +38,103 @@ import {
 } from './profile-installer-fixtures';
 import { encodeProfileText, formatResult, installProfiles } from './profile-installer-runtime';
 
+function assertNudgeAndIssueMasterBlocks(): void {
+  assert(renderNudgeManagedBlock('\n') === EXPECTED_NUDGE_BLOCK_LF, 'expected exact LF nudge block');
+  assert(
+    renderNudgeManagedBlock('\r\n') === EXPECTED_NUDGE_BLOCK_LF.replace(/\n/g, '\r\n'),
+    'expected exact CRLF nudge block'
+  );
+  assertIncludes(renderNudgeManagedBlock('\n'), 'bun $script.FullName @args', 'expected help forwarding through @args');
+  assertIncludes(renderNudgeManagedBlock('\n'), 'No nudge-pane.ts found under $PWD', 'expected repo-root guidance');
+  assert(
+    renderIssueMasterManagedBlock('\n') === EXPECTED_ISSUE_MASTER_BLOCK_LF,
+    'expected exact LF issue-master block'
+  );
+  assert(
+    renderIssueMasterManagedBlock('\r\n') === EXPECTED_ISSUE_MASTER_BLOCK_LF.replace(/\n/g, '\r\n'),
+    'expected exact CRLF issue-master block'
+  );
+  assertIncludes(renderIssueMasterManagedBlock('\n'), 'function im {', 'expected im wrapper');
+  assertIncludes(renderIssueMasterManagedBlock('\n'), 'function imwatch {', 'expected imwatch wrapper');
+  assertIncludes(
+    renderIssueMasterManagedBlock('\n'),
+    '$tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID',
+    'expected native herdr capture before bun parsing'
+  );
+  assertIncludes(
+    renderIssueMasterManagedBlock('\n'),
+    'claude --model claude-fable-5 --effort medium @args',
+    'expected im to launch claude-fable-5 at medium effort forwarding arguments'
+  );
+  assert(
+    !renderIssueMasterManagedBlock('\n').includes(['TAMDOMA', 'ISSUE_MASTER'].join('_')),
+    'expected control-root activation'
+  );
+  assertIncludes(
+    renderIssueMasterManagedBlock('\n'),
+    'issue-master-watchdog.ts',
+    'expected imwatch to invoke the stamped watchdog'
+  );
+  assertIncludes(
+    renderIssueMasterManagedBlock('\n'),
+    'bun $script.FullName --operator-shell-owner',
+    'expected imwatch to declare operator-shell ownership'
+  );
+}
+
+function assertFixerBlocks(): void {
+  assert(renderFixerManagedBlock('\n') === EXPECTED_FIXER_BLOCK_LF, 'expected exact LF fixer block');
+  assert(
+    renderFixerManagedBlock('\r\n') === EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, '\r\n'),
+    'expected exact CRLF fixer block'
+  );
+  assertIncludes(renderFixerManagedBlock('\n'), 'function fixer {', 'expected fixer wrapper');
+  assert(
+    !renderFixerManagedBlock('\n').includes('function fx {') && !renderFixerManagedBlock('\n').includes('fixerwatch'),
+    'expected retired fixer wrappers to be absent'
+  );
+  assertIncludes(
+    renderFixerManagedBlock('\n'),
+    'submit-fixer-seed.ts',
+    'expected fixer to use fresh canonical owner discovery'
+  );
+  assertIncludes(
+    renderFixerManagedBlock('\n'),
+    "claude --model claude-fable-5 --effort medium '/issue-lifecycle-fixer' @args",
+    'expected fixer to launch the pinned model with the skill first'
+  );
+  assertIncludes(
+    renderFixerManagedBlock('\n'),
+    'Tamdoma/tamdoma-issue-lifecycle',
+    'expected fixer to require the canonical origin'
+  );
+  assertIncludes(
+    renderFixerManagedBlock('\n'),
+    '.claude\\skills\\issue-lifecycle-fixer\\SKILL.md',
+    'expected fixer to require the repo skill'
+  );
+  assertIncludes(renderFixerManagedBlock('\n'), 'Start-Process', 'expected fixer to own watchdog startup');
+  assert(renderFixerBashManagedBlock('\n') === EXPECTED_FIXER_BASH_BLOCK_LF, 'expected exact LF bash fixer block');
+  assert(
+    renderFixerBashManagedBlock('\r\n') === EXPECTED_FIXER_BASH_BLOCK_LF.replace(/\n/g, '\r\n'),
+    'expected exact CRLF bash fixer block'
+  );
+  assertIncludes(renderFixerBashManagedBlock('\n'), 'fixer() {', 'expected bash fixer wrapper');
+  assert(
+    !renderFixerBashManagedBlock('\n').includes('fixerwatch') && !renderFixerBashManagedBlock('\n').includes('fx()'),
+    'expected bash fixer block to omit retired wrappers'
+  );
+  assertIncludes(
+    renderFixerBashManagedBlock('\n'),
+    'claude --model claude-fable-5 --effort medium "/issue-lifecycle-fixer" "$@"',
+    'expected bash fixer to launch the pinned model with the skill first'
+  );
+}
+
 export function runManagedBlockSelfTest(): Promise<void> {
   return Promise.resolve().then(() => {
-    assert(renderNudgeManagedBlock('\n') === EXPECTED_NUDGE_BLOCK_LF, 'expected exact LF nudge block');
-    assert(
-      renderNudgeManagedBlock('\r\n') === EXPECTED_NUDGE_BLOCK_LF.replace(/\n/g, '\r\n'),
-      'expected exact CRLF nudge block'
-    );
-    assertIncludes(
-      renderNudgeManagedBlock('\n'),
-      'bun $script.FullName @args',
-      'expected help forwarding through @args'
-    );
-    assertIncludes(renderNudgeManagedBlock('\n'), 'No nudge-pane.ts found under $PWD', 'expected repo-root guidance');
-    assert(
-      renderIssueMasterManagedBlock('\n') === EXPECTED_ISSUE_MASTER_BLOCK_LF,
-      'expected exact LF issue-master block'
-    );
-    assert(
-      renderIssueMasterManagedBlock('\r\n') === EXPECTED_ISSUE_MASTER_BLOCK_LF.replace(/\n/g, '\r\n'),
-      'expected exact CRLF issue-master block'
-    );
-    assertIncludes(renderIssueMasterManagedBlock('\n'), 'function im {', 'expected im wrapper');
-    assertIncludes(renderIssueMasterManagedBlock('\n'), 'function imwatch {', 'expected imwatch wrapper');
-    assertIncludes(
-      renderIssueMasterManagedBlock('\n'),
-      '$tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID',
-      'expected native herdr capture before bun parsing'
-    );
-    assertIncludes(
-      renderIssueMasterManagedBlock('\n'),
-      'claude --model claude-fable-5 --effort medium @args',
-      'expected im to launch claude-fable-5 at medium effort forwarding arguments'
-    );
-    assert(
-      !renderIssueMasterManagedBlock('\n').includes(['TAMDOMA', 'ISSUE_MASTER'].join('_')),
-      'expected control-root activation'
-    );
-    assertIncludes(
-      renderIssueMasterManagedBlock('\n'),
-      'issue-master-watchdog.ts',
-      'expected imwatch to invoke the stamped watchdog'
-    );
-    assertIncludes(
-      renderIssueMasterManagedBlock('\n'),
-      'bun $script.FullName --operator-shell-owner',
-      'expected imwatch to declare operator-shell ownership'
-    );
-    assert(renderFixerManagedBlock('\n') === EXPECTED_FIXER_BLOCK_LF, 'expected exact LF fixer block');
-    assert(
-      renderFixerManagedBlock('\r\n') === EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, '\r\n'),
-      'expected exact CRLF fixer block'
-    );
-    assertIncludes(renderFixerManagedBlock('\n'), 'function fx {', 'expected fx wrapper');
-    assertIncludes(renderFixerManagedBlock('\n'), 'function fxwatch {', 'expected fxwatch wrapper');
-    assertIncludes(
-      renderFixerManagedBlock('\n'),
-      "if ($tabLabel -cne 'FIXER')",
-      'expected fx to require the FIXER tab label'
-    );
-    assertIncludes(
-      renderFixerManagedBlock('\n'),
-      "claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args",
-      'expected fx to launch the pinned model keyed to the permanent handoff'
-    );
-    assertIncludes(
-      renderFixerManagedBlock('\n'),
-      'fixer-watchdog.ts',
-      'expected fxwatch to invoke the stamped fixer watchdog'
-    );
-    assertIncludes(
-      renderFixerManagedBlock('\n'),
-      'bun $script.FullName --config $fixerConfig',
-      'expected fxwatch to arm the watchdog with the operator pane config'
-    );
+    assertNudgeAndIssueMasterBlocks();
+    assertFixerBlocks();
   });
 }
 
@@ -178,8 +202,8 @@ async function runMissingProfileInstallSelfTest(): Promise<void> {
   assertBytesEqual(readFixtureFile(context, targets[1].path), expectedBytes, 'expected WinPS managed block bytes');
   assertBytesEqual(
     readFixtureFile(context, targets[2].path),
-    encodeProfileText(renderIssuesyncBashBlock('\n'), 'utf8'),
-    'expected Git Bash to receive only the bash issuesync block'
+    encodeProfileText(renderAllManagedBlocks('\n', 'bash'), 'utf8'),
+    'expected Git Bash to receive its bash managed blocks'
   );
   assert(
     context.operations.map((operation) => operation.kind).join(',') ===

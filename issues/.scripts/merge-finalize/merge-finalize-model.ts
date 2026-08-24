@@ -56,6 +56,13 @@ export interface MergeFinalizeRequest {
   readonly worktreeName: string;
 }
 
+export interface MergeFinalizeArchive {
+  readonly closedAt: string;
+  readonly destination: string;
+  readonly mergedHead: string;
+  readonly targetBranch: string;
+}
+
 export interface MergeFinalizeContext {
   readonly controlRoot: string;
   readonly receiptPath: string;
@@ -64,6 +71,7 @@ export interface MergeFinalizeContext {
   readonly targetKey: string;
   readonly worktreeName: string;
   readonly ownership: IssueArtifactOwnership;
+  readonly archive: MergeFinalizeArchive | undefined;
   // Read once, before any stage mutates the registry: prune retires this record, so every later
   // stage that needs the exact recorded path or branch must read it from here rather than re-query.
   readonly worktree: WorktreeArtifactRecord | undefined;

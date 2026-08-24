@@ -6,13 +6,15 @@ import { runSupervisionSelfHealingSelfTests } from './supervision-self-healing-s
 import { runWatchdogDeliverySelfTests } from './delivery-self-test';
 import { runWatchdogEscalationSelfTests } from './escalation-self-test';
 import { assertDriverGiveUpEscalates } from './driver-give-up-escalation-self-test';
+import { runWatchdogFixtureCommandSelfTests } from './fixture-command-self-test';
 import { runWatchdogLockSelfTests } from './lock-self-test';
 import { runWatchdogRotationSelfTests } from './rotation-self-test';
-import { createWatchdogSelfTestContext } from './self-test-context';
+import { createWatchdogSelfTestContext, fixtureGit } from './self-test-context';
 import { runWatchdogStateSelfTests } from './state-self-test';
 import { runWatchdogTransportSelfTests } from './transport-self-test';
 import { runWakeOwnerLanePresenceSelfTests } from './wake-owner-lane-presence-self-test';
 export async function runSelfTest(): Promise<void> {
+  runWatchdogFixtureCommandSelfTests(fixtureGit);
   await runGitMatrixSelfTest();
 
   await runMovingHeadSelfTest();

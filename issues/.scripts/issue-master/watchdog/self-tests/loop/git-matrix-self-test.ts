@@ -11,8 +11,9 @@ import {
   type PathObservationResult,
   type RotationEffects
 } from '../../../../issue-master-session-rotation';
-import { assert, observePathAtRevision, runCommand } from '../../watchdog-contract';
+import { FIXTURE_GIT_TIMEOUT_MS, assert, observePathAtRevision, runCommand } from '../../watchdog-contract';
 import { defaultDependencies } from '../../watchdog-infrastructure';
+import { fixtureGit } from '../self-test-context';
 
 export interface GitMatrixScenario {
   // The genuine successor chain ends 'resume-requested': the clear and resume deliver, and
@@ -23,8 +24,8 @@ export interface GitMatrixScenario {
 }
 
 export function commitFixture(repository: string, message: string): void {
-  runCommand({ args: ['add', '-A'], command: 'git', cwd: repository, timeoutMs: 10_000 });
-  runCommand({ args: ['commit', '-m', message], command: 'git', cwd: repository, timeoutMs: 10_000 });
+  fixtureGit(repository, ['add', '-A']);
+  fixtureGit(repository, ['commit', '-m', message]);
 }
 
 function addFile(repository: string, relativePath: string, message: string): void {
@@ -106,8 +107,8 @@ function failureScenarios(): readonly GitMatrixScenario[] {
     {
       expected: 'failed',
       mutate: (repository) => {
-        runCommand({ args: ['checkout', '--orphan', 'divergent'], command: 'git', cwd: repository, timeoutMs: 10_000 });
-        runCommand({ args: ['rm', '-rf', '.'], command: 'git', cwd: repository, timeoutMs: 10_000 });
+        fixtureGit(repository, ['checkout', '--orphan', 'divergent']);
+        fixtureGit(repository, ['rm', '-rf', '.']);
         addFile(repository, 'divergent.md', 'divergent');
       },
       name: 'non-descendant HEAD'
@@ -117,19 +118,9 @@ function failureScenarios(): readonly GitMatrixScenario[] {
 
 function initializeRepository(prefix: string): string {
   const repository = fs.mkdtempSync(path.join(os.tmpdir(), prefix));
-  runCommand({ args: ['init'], command: 'git', cwd: repository, timeoutMs: 10_000 });
-  runCommand({
-    args: ['config', 'user.email', 'watchdog@example.com'],
-    command: 'git',
-    cwd: repository,
-    timeoutMs: 10_000
-  });
-  runCommand({
-    args: ['config', 'user.name', 'Issue Master Watchdog'],
-    command: 'git',
-    cwd: repository,
-    timeoutMs: 10_000
-  });
+  fixtureGit(repository, ['init']);
+  fixtureGit(repository, ['config', 'user.email', 'watchdog@example.com']);
+  fixtureGit(repository, ['config', 'user.name', 'Issue Master Watchdog']);
   return repository;
 }
 
@@ -201,7 +192,7 @@ async function runScenario(scenario: GitMatrixScenario): Promise<void> {
       args: ['rev-parse', 'HEAD'],
       command: 'git',
       cwd: repository,
-      timeoutMs: 10_000
+      timeoutMs: FIXTURE_GIT_TIMEOUT_MS
     }).trim();
     scenario.mutate(repository, expectedPath, predecessorPath);
     const commands: string[] = [];
@@ -250,7 +241,7 @@ function assertPathFailure(repository: string, expectedPath: string): void {
       args: ['ls-tree', '--name-only', 'missing-revision', '--', expectedPath],
       command: 'git',
       cwd: repository,
-      timeoutMs: 10_000
+      timeoutMs: FIXTURE_GIT_TIMEOUT_MS
     },
     expectedPath,
     () => {}
@@ -268,7 +259,7 @@ export async function runMovingHeadSelfTest(): Promise<void> {
       args: ['rev-parse', 'HEAD'],
       command: 'git',
       cwd: repository,
-      timeoutMs: 10_000
+      timeoutMs: FIXTURE_GIT_TIMEOUT_MS
     }).trim();
     const dependencies = defaultDependencies();
     const commands: string[] = [];
@@ -297,7 +288,7 @@ export async function runMovingHeadSelfTest(): Promise<void> {
       args: ['rev-parse', 'HEAD'],
       command: 'git',
       cwd: repository,
-      timeoutMs: 10_000
+      timeoutMs: FIXTURE_GIT_TIMEOUT_MS
     }).trim();
     assert(
       movedHead !== baselineHead && result.bridge.rotation.kind === 'handoff-requested' && commands.length === 0,

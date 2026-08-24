@@ -49,6 +49,7 @@ import type { FixerState } from './state-model';
 import {
   gitHandoffCommits,
   gitHead,
+  observeFixerIntake,
   nodeLockDependencies,
   readFixerState,
   resolveConfigPath,
@@ -68,7 +69,13 @@ export {
   type FixerLockOwner
 } from './run-paths';
 export { resolveClearCommand } from './config-model';
-export { parseGitHandoffCommits, snapshotObservation, statuslineTokens } from './host-io';
+export {
+  fixerIntakeFingerprint,
+  observeFixerIntake,
+  parseGitHandoffCommits,
+  snapshotObservation,
+  statuslineTokens
+} from './host-io';
 
 interface FixerPaneRuntime extends PairPane {
   runtime: RuntimeKind;
@@ -158,6 +165,7 @@ export interface ObservedFixerCycle {
 export interface FixerObservationDependencies {
   currentHead(): string;
   handoffCommits(baselineHead: string, handoffPath: string): readonly FixerObservedCommit[];
+  intake(): ReturnType<typeof observeFixerIntake>;
   notificationSurface(): WatchdogPaneSurface;
   nowMs(): number;
   observations(): Promise<readonly FixerPaneObservation[]> | readonly FixerPaneObservation[];
@@ -182,6 +190,7 @@ export async function observeFixerCycle(request: {
     nowMs: request.dependencies.nowMs(),
     currentHead: request.dependencies.currentHead(),
     observedCommits,
+    intake: request.dependencies.intake(),
     stall: request.dependencies.stall(),
     escalation: { holdMs: request.config.stallAgeMs, repeatMs: request.config.stallRepeatMs }
   });
@@ -231,6 +240,9 @@ function runtimeObservationDependencies(runtime: FixerRuntime): FixerObservation
     currentHead: (): string => gitHead(scope.controlRoot),
     handoffCommits: (baselineHead, handoffPath): readonly FixerObservedCommit[] => {
       return gitHandoffCommits(scope.controlRoot, baselineHead, handoffPath);
+    },
+    intake: (): ReturnType<typeof observeFixerIntake> => {
+      return observeFixerIntake(scope.controlRoot, runtime.config.handoffPath);
     },
     notificationSurface: (): WatchdogPaneSurface => {
       if (runtime.config.notificationPane === null) return { kind: 'empty-input' };
@@ -332,6 +344,9 @@ export async function applyFixerAction(request: ApplyFixerActionRequest): Promis
     case 'notify':
       if (request.config.notificationPane !== null)
         await request.effects.deliver(request.config.notificationPane, request.action.text);
+      return request.state;
+    case 'intake':
+      await request.effects.deliver(request.action.row.paneId, request.action.text);
       return request.state;
     case 'request-handoff':
       await request.effects.deliver(request.action.row.paneId, request.action.text);

@@ -198,6 +198,11 @@ export interface OpenRunStatusBlockInput {
   blocking_clause: string;
   evidence: string;
   route: RunStatusBlockRoute;
+  // The verification entry a `pre-existing-quality-failure` pass is standing on. Consumed at open
+  // time to write that run's own output into `evidence`, and deliberately never written to the
+  // ledger: the derived evidence quotes the entry, so recording the citation twice would widen a
+  // record that crosses the driver's codec to say nothing new.
+  verification_entry?: string;
 }
 
 export interface ResolveRunStatusBlockInput {

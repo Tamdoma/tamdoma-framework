@@ -175,7 +175,14 @@ function wakeResultFailure(request: WakeSubmissionRequest, stdout: string): Comm
   const reason = workingAgentPromptResultFailure(stdout, `herdr agent prompt ${request.paneId}`);
   return reason === null
     ? null
-    : new CommandExecutionError(herdrRequest(request.scope.controlRoot, request.promptArgs), 0, stdout, '', reason);
+    : new CommandExecutionError(
+        herdrRequest(request.scope.controlRoot, request.promptArgs),
+        0,
+        stdout,
+        '',
+        reason,
+        null
+      );
 }
 
 function submitWake(dependencies: TransportDependencies, request: WakeSubmissionRequest): boolean {
