@@ -334,7 +334,63 @@ Assessed files are `.claude/skills/dev-anonymize-dom/SKILL.md`, `.claude/skills/
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-24
+- Merge readiness: not yet merge-ready
+- Summary: Broad first check (inspector 1, in-pane; no tier-only spawn API, so no bounded-judgment children and no ledger row). The behavioral contract lands correctly — D1's `StylesheetRef` discrimination is file-local with one caller, D2's two-branch predicate is ordered unresolvable-then-styleless, D4's `<style>` scan reuses the single `walkHtml` pass rather than adding a traversal, D5's strings match, and D8 leaves exactly one canonical check list. Four required fixes are bookkeeping and coverage, not behavior. Evidence reproduced this pass: R-02 (`bun test ./.claude/skills/dev-anonymize-dom/test/`, 56 pass / 0 fail, behind V-07), R-03 (ten-key grep returns 3, behind V-11), the diff-scoped gate (`bun run quality:maintainer:diff`, green), `bun run hooks:typecheck` (clean), and the full merge gate `bun run quality:maintainer` (green, adopting the same 2026-08-24T08:16:01Z certificate V-12 stands on, inputs unchanged). Evidence reused rather than rerun: R-00 (V-12), R-01 (V-06), R-04 (V-08).
+
+#### Fix Checklist
+
+- [ ] P1 `#### Acceptance` carries a superseded verbatim test source and a byte-identity gate the landed file fails. The QA repair recorded in `## Addendum Log` (2026-08-24) added `SECOND_DANGLING_LINK`, rewrote `danglingOnly` to strip `<style>` elements as well as links, added a separate `inlinePlusDangling` mutation, and upgraded five `toContain` assertions to exact `toBe` detail strings. Plan requirement: P1 checklist item "Create `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` with the verbatim source in `#### Acceptance`" plus its gate "passes only when the worktree file is byte-identical to the source below". Remedy: in `implementation/plan.md` P1 `#### Acceptance`, replace the fenced ```ts block with the landed content of `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts`, and add one `## Addendum Log` line naming the QA repair as the reason.
+  - [ ] Acceptance check: the fenced ```ts block in P1 `#### Acceptance` is byte-identical to `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` in the active worktree.
+  - [ ] P2 `#### Acceptance` and `## Verification` still declare a two-error `issues/.scripts/quality/gate-memo.ts` typecheck baseline (TS2339 at 183,48 and TS7006 at 184,6). `bun run hooks:typecheck` now exits clean with no output. Remedy: replace both baseline sentences with "clean, no output". Acceptance check: `bun run hooks:typecheck` produces no diagnostics and the plan says so.
+- [ ] `.claude/docs/reference-index.md` has no row for the added `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts`, while its two sibling suites are indexed at lines 98 (`inline-script-rewrite.test.ts`) and 99 (`structural-integrity.test.ts`). Requirement: `check-issue` `## Anchor Capture Format` — a missing `grounding.index` row for an indexed file the implementation added is a finding that routes the issue to `C-fix`; `## Non-Goals` fencing out index coverage does not exempt the lifecycle grounding contract. Remedy: insert one row after line 99 in the same three-column format, describing the eight-case stylesheet source-and-resolvability matrix and linking `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts` and `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts`.
+  - [ ] Acceptance check: `grep -c 'stylesheet-invariant.test.ts' .claude/docs/reference-index.md` returns 1.
+- [ ] `## Grounding Anchors` omits `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` although both `## Ground First` lists ground it and the landed `hasInlineStyle` expression depends directly on its `HtmlNode.value` / `.data` optional-field shape and on `walkHtml` visiting every node. A later pass told to trust recorded anchors would cite D4 with no anchor behind it. Requirement: `grounding-reference.md` `## Grounding` anchor-trust rule plus `check-issue` `## Anchor Capture Format`. Remedy: add one anchor row — `` `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` - `walkHtml`, `getAttr`, and the `HtmlNode.value` / `.data` text-child shape D4's `<style>` content test reads. ``
+  - [ ] Acceptance check: `## Grounding Anchors` lists `libraries/dom-utils.ts`.
+- [ ] D4's two decided clauses are locked by no test. D4 rules that "an empty or whitespace-only `<style>` does not count" — this is carried risk claim A1 `b-F1` — and that "the `<style>` scan is document-wide and therefore includes an SVG-nested `<style>`". The eight-case matrix in `stylesheet-invariant.test.ts` exercises neither in isolation: the styleless case strips both `<style>` elements, and the inline-only case leaves both, so the `.trim()` guard and the SVG clause are verified by inspection only. Requirement: D4, D6, and `## Review Standard` 3. Remedy: add two cases to `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts`, both post-`runPipeline` mutations of the shared fixture per the P1 constraint — (a) replace every `<style>` body with whitespace and strip all links, expecting the halt detail `no applied inline style or stylesheet link`; (b) strip the head `<style>` and all links, leaving only the SVG-nested `<style>`, expecting `verifyPostAnonymization` to resolve without throwing.
+  - [ ] Acceptance check: `bun test ./.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` reports 10 pass / 0 fail, and `bun test ./.claude/skills/dev-anonymize-dom/test/` stays green.
+
+#### Risk Claim Dispositions
+
+Every row of `planning/alignment.yaml` `## Risk Claims` is answered.
+
+- A1 `a-F1` (dangling href beside a resolving one ships undetected) — **verified and closed**. `stylesheetsResolvable` now collects every candidate with no filter and fails on any unresolvable member; `dangling link beside a resolving link still fails` asserts the exact two-href document-order detail.
+- A1 `b-F1` (empty `<style>` must not count) — **verified in code, unlocked by test**. The `.trim()` truthiness guard is correct; the missing regression case is required fix 4.
+- A2 `a-F2` (traversal guard silently retires) — **verified and closed**. `escapes-dist` fails without filesystem I/O; `local href escaping dist stays a failure naming the reference` asserts `unresolvable stylesheet hrefs: ../../outside.css`.
+- A2 `b-F2` (helper return-type change must stay local to its callers) — **verified**. `localStylesheetPath` has exactly one caller and `StylesheetRef` is file-local with no export; repo-wide grep finds no other reference.
+- A3 `a-F3` (a legitimately unstyled page halts the whole run) — **unresolved by design**. D3 accepted this cost and R1 records it. The condition is real and unguarded; it is residual risk, not a defect of this diff.
+- A3 `b-F4` (exact strings become regression contracts) — **realized and widened**. Both strings are now asserted in `stylesheet-invariant.test.ts` and quoted in `subroutines/validation/post-anonymization.md`, so the code, the suite, and the doc must move together. R2 covers it.
+- A4 `a-F4` (two canonical check lists drift) — **verified and closed**. `SKILL.md` gained one pointer sentence and no list; the subroutine file's `## Checks` table matches all ten keys in `verifyPostAnonymization`'s declaration order.
+- A4 `b-F7` (the linked subroutine keeps omitting this check) — **verified and closed** by the same table.
+- A5 `a-F5` (the suite asserts both directions and cannot go green) — **verified and closed**. The `post-anonymization-validation.test.ts` block was inverted to a non-throwing call and renamed; 56 tests pass.
+- A5 `b-F6` (fixture mutation order leaks between tests) — **verified**. Every case builds its own fixture through `prepare` with a unique name and seed; no shared mutable state.
+- A6 `b-F3` (remote availability unchecked) — **verified and documented**. Remote and protocol-relative hrefs satisfy source presence and are never filesystem-verified; the subroutine doc states it outright.
+- A7 `b-F5` (no risk beyond the predicate change) — **verified**, with one narrow exception recorded below.
+
+#### Blocked-Ledger Debt Re-Verification
+
+Two blocks were let through on a house rule and are re-priced here.
+
+- `e88d4c69` (`operator-decision`, sibling serial dependency) — **debt retired, routing justified**. The plan itself states the serial dependency, so `environmental` does not fit (its wall must be repo or host state, not something the plan says), and no automatic route can produce a sibling merge. `9504618b` is an ancestor of both this leaf's HEAD and `main`, and the tenth check key `svg_root_preserved` is present in the reviewed worktree.
+- `b0643acb` (`pre-existing-quality-failure`, red full gate) — **debt retired, routing justified**. The evidence showed the failure outside the issue's changed paths. The condition is gone: `bun run quality:maintainer` is green in the active worktree.
+
+#### Residual Risk
+
+- `localStylesheetPath` classifies an empty `cleanHref` as `{ kind: "remote" }`, so a page whose only stylesheet link is fragment- or query-only (`href="#x"`) now satisfies source presence and passes, where the previous predicate halted it. The P1 checklist directed this classification explicitly, so it is not a deviation; the input is not one Astro emits.
+- The diff-scoped maintainer gate reports "no gate-relevant changes" for every path in this diff, so its green result proves nothing about the changed surface. The only executed coverage over the change is `bun test ./.claude/skills/dev-anonymize-dom/test/`.
+- R1 (source-styleless pages halt) and R3 (upstream inline-`<style>`-loss blind spot, D9) stand as the plan records them.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `stylesheetsResolvable` measured cyclomatic complexity 14 against the advisory threshold of 10, recounted this pass and matching `### Quality Self-Check`: two `for` loops, five `if` statements, four `&&` conditions, and one `||` condition, starting from 1. The function body is 37 physical lines and peaks at nesting depth 3, both inside band. P1's own advisory constraint made the remedy conditional — "extract the per-page classification into one small helper rather than nesting it if either band is crossed" — and the band was crossed without the extraction. Remedy if promoted: lift the candidate-classification loop into a file-local `unresolvableRefs(candidates)` helper.
+- AQ-DRY-01 — low — DRY — the detail prefix `unresolvable stylesheet hrefs: ` is re-inlined in five assertions in `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` alongside its single sources in `verify-post-anonymization.ts` and `subroutines/validation/post-anonymization.md`, against P1's constraint that each detail string be written once. Remedy if promoted: hoist one `const UNRESOLVABLE_PREFIX` in the test file and compose the five expectations from it.
+
+The maintainer analyzers (`duplication`, `architecture`, `dead-code`) do not reach `.claude/skills/**`, so DRY, dependency shape, and dead code were hand-swept over the changed surface: no new export, `StylesheetRef` file-local with all three variants consumed, no new dependency, no orphan module.
 
 ## Addendum Log
 
@@ -345,3 +401,4 @@ None yet.
 - 2026-08-23 — Slot B block recovery for `implementation.synthesize`: reconciled P2 with the live ten-key `verifyPostAnonymization` inventory after the sibling merge. No decision, scope, or behavioral acceptance changed.
 - 2026-08-24 — Implementation execution: P1 acceptance passed with the 8-case stylesheet matrix and 56-test anonymizer suite; P2 acceptance passed with clean hook typecheck and a four-match ten-key contract check. The diff-scoped maintainer gate passed with no gate-relevant changes. One medium advisory complexity item remains recorded in `### Quality Self-Check`.
 - 2026-08-24 — Implementation resume: QA findings F1 and F2 were repaired in the stylesheet regression matrix, delta re-QA passed with no findings, and the rebased final full quality gate V-12 passed. All implementation checklist items are complete; AQ-COMPLEXITY-01 remains advisory and unpromoted.
+- 2026-08-24 — Contract review, slot A, inspector 1, broad first check, in-pane (no tier-only spawn API, so no bounded-judgment children and no ledger row). Not yet merge-ready: four required fixes, none behavioral — stale P1 verbatim source and typecheck baseline, missing `reference-index.md` row for the added suite, missing `dom-utils.ts` grounding anchor, and no test locking D4's whitespace-only and SVG-nested `<style>` clauses. All twelve risk-claim rows answered; both house-rule debts re-verified and retired with their routing judged necessary. Reproduced R-02, R-03, the diff-scoped gate, `hooks:typecheck`, and the full merge gate; reused R-00/V-12, R-01/V-06, R-04/V-08. Advisory pass: 2 items, highest medium; maintainer analyzers do not reach `.claude/skills/**`, so DRY, dependency shape, and dead code were hand-swept.
