@@ -1,0 +1,42 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "series",
+    "series": "satellite-render-fidelity",
+    "leaf": "mobile-render-verification"
+  },
+  "target_key": "series:satellite-render-fidelity:mobile-render-verification",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wS",
+      "tab_id": "wS:tN"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wS",
+      "tab_id": "wS:tN",
+      "pane_id": "wS:pV"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wS",
+      "tab_id": "wS:tN",
+      "pane_id": "wS:p0"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wS",
+      "tab_id": "wS:tN",
+      "pane_id": "wS:pV",
+      "agent_id": "mobile-render-verifica-a-05v10r3"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wS",
+      "tab_id": "wS:tN",
+      "pane_id": "wS:p0",
+      "agent_id": "mobile-render-verifica-b-0650mg2"
+    }
+  ]
+}

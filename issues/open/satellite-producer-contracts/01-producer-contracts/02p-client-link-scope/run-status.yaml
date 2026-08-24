@@ -1,3 +1,4 @@
-protocol: completion-records/v2
-next_step: unified.position.a
-records: {}
+protocol: completion-records/v5
+next_step: operator.answers.wait
+records:
+  unified.position.a: complete

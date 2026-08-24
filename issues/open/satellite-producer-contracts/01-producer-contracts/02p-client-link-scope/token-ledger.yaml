@@ -1,0 +1,10 @@
+protocol: token-ledger/v4
+rows:
+  - step: unified-position-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 143464
+    outcome: blocked
+    dispatched_at: '2026-08-24T20:02:55.115Z'
+    verified_at: '2026-08-24T20:07:25.481Z'

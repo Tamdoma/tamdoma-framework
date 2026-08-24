@@ -1,0 +1,3 @@
+{"protocol":"authorization-grant/v1","event":"granted","primitive":"block-cap-release","targetKey":"series:anonymizer-pipeline-integrity:anonymize-contrast-carrier-conflict","scope":"phase","phase":"I-ready","recordedAt":"2026-08-23T23:36:42.093Z"}
+{"protocol":"authorization-grant/v1","event":"granted","primitive":"block-cap-release","targetKey":"series:anonymizer-pipeline-integrity:anonymize-stylesheet-invariant","scope":"phase","phase":"I-ready","recordedAt":"2026-08-23T23:43:38.682Z"}
+{"protocol":"authorization-grant/v1","primitive":"block-cap-release","recordedAt":"2026-08-24T00:16:58.509Z","event":"expired","targetKey":"series:anonymizer-pipeline-integrity:anonymize-contrast-carrier-conflict","scope":"phase","phase":"C-ready","note":"phase moved to C-ready"}

@@ -1,0 +1,42 @@
+{
+  "protocol": "artifact-registry/v1",
+  "target": {
+    "target": "series",
+    "series": "satellite-render-fidelity",
+    "leaf": "satellite-layout-uniformity"
+  },
+  "target_key": "series:satellite-render-fidelity:satellite-layout-uniformity",
+  "artifacts": [
+    {
+      "kind": "tab",
+      "workspace_id": "wS",
+      "tab_id": "wS:tM"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wS",
+      "tab_id": "wS:tM",
+      "pane_id": "wS:pT"
+    },
+    {
+      "kind": "pane",
+      "workspace_id": "wS",
+      "tab_id": "wS:tM",
+      "pane_id": "wS:pZ"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wS",
+      "tab_id": "wS:tM",
+      "pane_id": "wS:pT",
+      "agent_id": "satellite-layout-unifo-a-1kdki2z"
+    },
+    {
+      "kind": "agent",
+      "workspace_id": "wS",
+      "tab_id": "wS:tM",
+      "pane_id": "wS:pZ",
+      "agent_id": "satellite-layout-unifo-b-1knk3ry"
+    }
+  ]
+}
