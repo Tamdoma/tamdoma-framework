@@ -12,10 +12,13 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 1
   anonymize-contrast-carrier-conflict:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: 8d2cc650fea4283f543a0b556b68f0302e742704
     packet_contract: execution-packets/v2
     review_rounds: 3
   anonymize-stylesheet-invariant:
@@ -25,6 +28,6 @@ leaves:
     merge_hold: 'no'
     merge_candidate:
       status: recorded
-      commit: 47e64e7d9d2ef68a22046e09253dc97c3ba55727
+      commit: b61ba9ebb3d7896b00cb2b6ff3fff636277ea0fb
     packet_contract: execution-packets/v2
     review_rounds: 2

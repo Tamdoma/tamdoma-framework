@@ -1,5 +1,5 @@
 protocol: completion-records/v8
-next_step: check.review
+next_step: merge.park
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -107,3 +107,6 @@ records:
         recorded_at: '2026-08-24T10:07:32.607Z'
         resolution_action: resume-source
         resume_step: check.review
+merge_verdicts:
+  a: merge-ready
+  b: merge-ready
