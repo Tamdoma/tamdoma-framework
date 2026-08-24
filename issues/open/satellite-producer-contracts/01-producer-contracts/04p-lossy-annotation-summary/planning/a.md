@@ -76,7 +76,15 @@ Markdown line only, no typed field. Rejected: the parsed object is what `design-
 
 ## Rebuttal Addendum
 
-Pending rebuttal responses.
+### Rebuttal Round 1
+
+**A2 (b-F1 vs my F2) — conceded.** My C2 typed one optional `replacementImage` on the evidence that `integrations/tests/lens.test.ts:replacementImageAnnotations` is the repo's only observed asset payload. That was a one-source read. `.claude/skills/design-create-mockup/subroutines/phases/whole-skill-mockup-refine.md` line 116 names both `target.replacement_image` and `target.replacement_images` as the keys the refine consumer normalizes, and its Step 2 internal record field is plural. Under the grounding truth split, key names are vocabulary and the configured doc wins; the plural key is documented producer contract, not invented producer data, so my C2's stated risk does not fire. C2 is amended: the typed field is b's required `assets: LensAnnotationAssetReference[]`, empty when absent. b-F1's own risk — plural payloads unrepresentable without lossy branching — is the live one.
+
+**A1 (b-F2 vs my F1) — adopted, with one grounding confirmation.** Once A2 concedes plural, my F1 and b-F2 decide the same thing and agree: derive the typed field from `target` and leave `target` byte-identical. My C5 stands unchanged as the reason (`integrations/lens/commands/resolve.ts` rebuilds `{comment, targetType, target}` and recomputes the fingerprint), and `whole-skill-mockup-refine.md`'s pinned fingerprint recipe states the same contract in prose, including that `replacement_image(s)` live inside `target` so image swaps need no special case. b's C2 names `parseAnnotationTarget` as the projection site; that symbol is live at `integrations/lens/shared.ts:67` and is already the single parse of `target_json`, so the projection reuses an existing seam rather than adding one. Adopted as written, including url-only projection with metadata left in `target` — that is the smaller change and still satisfies the brief's "count and asset references".
+
+**A7 (b `## Outside Frame`) — adopt.** OF3 is my F5/C7 reached independently: fixtures prove connector handling, a live credentialed pull is not CI-reachable. OF1's bound is now closed rather than open — `whole-skill-mockup-refine.md` line 116 is the authoritative documented key list, and it is exactly the two keys, so "broader attachment keys require producer evidence" holds as a scope fence. OF2 records a doc absence that bears on no fork here and changes nothing I contest.
+
+**Not contested.** My F3/F4/F5 and b-F3/b-F4 were matched `agree` or left unmatched by the matcher and are outside this round's scope.
 
 ## Grounding Anchors
 
