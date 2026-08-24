@@ -36,6 +36,7 @@ import {
   TOKEN_LEDGER_PROTOCOL_V3,
   TOKEN_LEDGER_PROTOCOL_V4,
   TOKEN_LEDGER_PROTOCOL_V5,
+  TOKEN_LEDGER_PROTOCOL_V6,
   isTokenLedgerChildRow,
   isTokenLedgerInfrastructureReason,
   isTokenLedgerPacketChildRow,
@@ -71,6 +72,7 @@ const ROW_KEYS: readonly string[] = [
 const CHILD_ROW_KEYS: readonly string[] = [
   'step',
   'packet',
+  'revision',
   'tier',
   'model',
   'attempt',
@@ -183,7 +185,9 @@ function rowToYaml(row: TokenLedgerRow): YamlMap {
 function childRowToYaml(row: TokenLedgerChildRow): YamlMap {
   return {
     step: row.step,
-    ...(isTokenLedgerPacketChildRow(row) ? { packet: row.packet } : { slot: row.slot }),
+    ...(isTokenLedgerPacketChildRow(row)
+      ? { packet: row.packet, ...(row.revision === undefined ? {} : { revision: row.revision }) }
+      : { slot: row.slot }),
     tier: row.tier,
     model: row.model,
     attempt: row.attempt,
@@ -237,6 +241,12 @@ function parseTokenLedgerQualityRow(record: YamlMap, field: string): TokenLedger
   };
 }
 
+// Absence is the first plan generation, so an explicit 1 would be a second spelling of it.
+function asPacketRevision(value: YamlNode, field: string): number {
+  if (typeof value === 'number' && Number.isInteger(value) && value >= 2) return value;
+  throw new Error(`Expected ${field} to be an integer of at least 2 — an unamended packet carries no revision`);
+}
+
 function asAttempt(value: YamlNode, field: string): TokenLedgerChildAttempt {
   if (typeof value === 'number' && TOKEN_LEDGER_CHILD_ATTEMPTS.includes(value as TokenLedgerChildAttempt))
     return value as TokenLedgerChildAttempt;
@@ -260,16 +270,23 @@ function asNonEmptyString(value: YamlNode, field: string): string {
   throw new Error(`Expected ${field} to be non-empty`);
 }
 
-function parseChildTimestamps(record: YamlMap, field: string): { spawnedAt: string; settledAt: string } {
-  const spawnedAt = asMatching(record.spawned_at, `${field}.spawned_at`, TIMESTAMP_PATTERN, 'an ISO-8601 UTC instant');
-  const settledAt = asMatching(record.settled_at, `${field}.settled_at`, TIMESTAMP_PATTERN, 'an ISO-8601 UTC instant');
-  const spawnedInstant = Date.parse(spawnedAt);
-  const settledInstant = Date.parse(settledAt);
-  if (!Number.isFinite(spawnedInstant) || !Number.isFinite(settledInstant))
-    throw new Error(`Expected ${field}.spawned_at and ${field}.settled_at to be valid UTC instants`);
-  if (settledInstant < spawnedInstant)
-    throw new Error(`Expected ${field}.settled_at to be at or after ${field}.spawned_at`);
-  return { spawnedAt, settledAt };
+// Every measured row is a closed interval, and both shapes are parsed through here so a latency
+// reading downstream can treat the pair as instants that parse and order. The pattern alone does not
+// settle that: two digits of month admit 2026-13-01T00:00:00Z, which matches and still parses NaN.
+function parseOrderedInstants(
+  record: YamlMap,
+  field: string,
+  startKey: string,
+  endKey: string
+): { start: string; end: string } {
+  const start = asMatching(record[startKey], `${field}.${startKey}`, TIMESTAMP_PATTERN, 'an ISO-8601 UTC instant');
+  const end = asMatching(record[endKey], `${field}.${endKey}`, TIMESTAMP_PATTERN, 'an ISO-8601 UTC instant');
+  const startInstant = Date.parse(start);
+  const endInstant = Date.parse(end);
+  if (!Number.isFinite(startInstant) || !Number.isFinite(endInstant))
+    throw new Error(`Expected ${field}.${startKey} and ${field}.${endKey} to be valid UTC instants`);
+  if (endInstant < startInstant) throw new Error(`Expected ${field}.${endKey} to be at or after ${field}.${startKey}`);
+  return { start, end };
 }
 
 // `accepted` closes any attempt and `retried` is only a funded one. `escalated` closes the ladder at
@@ -308,7 +325,7 @@ function parseChildRowBase(
   const reason = record.reason === undefined ? undefined : asNonEmptyString(record.reason, `${field}.reason`);
   if ((outcome === 'accepted') !== (reason === undefined))
     throw new Error(`Expected ${field}.reason to be present exactly when ${field}.outcome is not accepted`);
-  const { spawnedAt, settledAt } = parseChildTimestamps(record, field);
+  const { start: spawnedAt, end: settledAt } = parseOrderedInstants(record, field, 'spawned_at', 'settled_at');
   const attempt = asAttempt(record.attempt, `${field}.attempt`);
   assertChildOutcome(outcome, attempt, reason, field);
   return {
@@ -323,7 +340,11 @@ function parseChildRowBase(
   };
 }
 
-function parseTokenLedgerPacketChildRow(record: YamlMap, field: string): TokenLedgerPacketChildRow {
+function parseTokenLedgerPacketChildRow(
+  record: YamlMap,
+  field: string,
+  protocol: TokenLedgerProtocol
+): TokenLedgerPacketChildRow {
   assertExactKeys(record, CHILD_ROW_KEYS, field);
   const step = asString(record.step, `${field}.step`);
   if (step !== CHILD_ROW_STEP) throw new Error(`Expected ${field}.step to be ${CHILD_ROW_STEP}`);
@@ -335,7 +356,9 @@ function parseTokenLedgerPacketChildRow(record: YamlMap, field: string): TokenLe
     PACKET_ID_PATTERN,
     'a packet id of the form P<n>'
   ) as TokenLedgerPacketChildRow['packet'];
-  return { step, packet, tier, ...parseChildRowBase(record, field) };
+  if (record.revision !== undefined) assertEntryProtocol(protocol, TOKEN_LEDGER_PROTOCOL_V6, `${field}.revision`);
+  const revision = record.revision === undefined ? undefined : asPacketRevision(record.revision, `${field}.revision`);
+  return { step, packet, tier, ...(revision === undefined ? {} : { revision }), ...parseChildRowBase(record, field) };
 }
 
 function parseTokenLedgerJudgmentChildRow(record: YamlMap, field: string): TokenLedgerJudgmentChildRow {
@@ -358,7 +381,7 @@ export function parseTokenLedgerChildRowParams(params: string, label: string): T
   const record = loadYamlMap(params, label);
   return record.packet === undefined
     ? parseTokenLedgerJudgmentChildRow(record, label)
-    : parseTokenLedgerPacketChildRow(record, label);
+    : parseTokenLedgerPacketChildRow(record, label, TOKEN_LEDGER_PROTOCOL_V6);
 }
 
 // A hand-delivered pass enters through the CLI, so its row is validated by exactly the rules the
@@ -389,20 +412,41 @@ function assertRetrySuccessor(
     throw new Error(`Expected ${field}[${index}].spawned_at to be at or after the previous attempt's settled_at`);
 }
 
-// The packet ladder is per packet, not per file: packets run concurrently under a parallel plan, so
-// rows of different packets interleave and carry overlapping lifetimes. What stays total is the
-// numbering — each packet opens as the next id after the highest already opened — and what stays
-// serial is a packet's own retry chain, whose attempts cannot overlap by construction. Judgment
-// child rows carry no order at all: their steps legitimately recur across review cycles, so their
-// grammar is enforced per row and never as a sequence.
+const packetRevision = (row: TokenLedgerPacketChildRow): number => row.revision ?? 1;
+
+// A plan amendment re-cuts a packet's task under the same positional id, so a higher revision opens
+// a fresh ladder whatever state the superseded one was in — even a closed acceptance stays as the
+// record of paid work while the amended task starts its own chain at attempt 1.
+function assertRevisionSuccessor(
+  row: TokenLedgerPacketChildRow,
+  previous: TokenLedgerPacketChildRow,
+  index: number,
+  field: string
+): void {
+  if (row.attempt !== 1) throw new Error(`Expected ${field}[${index}].attempt to be 1 for an amended packet revision`);
+  if (Date.parse(row.spawnedAt) < Date.parse(previous.settledAt))
+    throw new Error(`Expected ${field}[${index}].spawned_at to be at or after the previous attempt's settled_at`);
+}
+
+// The packet ladder is per packet, not per file: packet ids are assigned by the plan, rows append
+// when a child settles, and an authorized parallel plan settles its packets in any order — so the
+// file asserts no cross-packet numbering, only that each packet opens at attempt 1 and that its own
+// retry chain stays serial, which cannot overlap by construction. Judgment child rows carry no
+// order at all: their steps legitimately recur across review cycles, so their grammar is enforced
+// per row and never as a sequence.
 export function assertTokenLedgerChildSequence(entries: readonly TokenLedgerEntry[], field: string): void {
   const chains = new Map<string, TokenLedgerPacketChildRow>();
   entries.filter(isTokenLedgerPacketChildRow).forEach((row, index) => {
     const previous = chains.get(row.packet);
-    if (previous !== undefined) assertRetrySuccessor(row, previous, index, field);
-    else if (BigInt(row.packet.slice(1)) !== BigInt(chains.size) + 1n)
-      throw new Error(`Expected ${field}[${index}].packet to open the next packet, P${chains.size + 1}`);
-    else if (row.attempt !== 1) throw new Error(`Expected ${field}[${index}].attempt to be 1 for a new packet`);
+    if (previous === undefined) {
+      if (row.attempt !== 1) throw new Error(`Expected ${field}[${index}].attempt to be 1 for a new packet`);
+    } else if (packetRevision(row) < packetRevision(previous)) {
+      throw new Error(`Expected ${field}[${index}].revision not to regress below the packet's last revision`);
+    } else if (packetRevision(row) > packetRevision(previous)) {
+      assertRevisionSuccessor(row, previous, index, field);
+    } else {
+      assertRetrySuccessor(row, previous, index, field);
+    }
     chains.set(row.packet, row);
   });
 }
@@ -426,6 +470,7 @@ function parseTokenLedgerRow(value: YamlNode, field: string, protocol: TokenLedg
   const record = asMap(value, field);
   assertExactKeys(record, ROW_KEYS, field);
   assertRowKeyProtocol(record, protocol, field);
+  const { start: dispatchedAt, end: verifiedAt } = parseOrderedInstants(record, field, 'dispatched_at', 'verified_at');
   return {
     step: asString(record.step, `${field}.step`),
     slot: asClosedString<RunStatusSlot>(record.slot, `${field}.slot`, RUN_STATUS_SLOTS),
@@ -451,8 +496,8 @@ function parseTokenLedgerRow(value: YamlNode, field: string, protocol: TokenLedg
             TOKEN_LEDGER_DISPATCH_OUTCOMES
           )
         }),
-    dispatchedAt: asString(record.dispatched_at, `${field}.dispatched_at`),
-    verifiedAt: asString(record.verified_at, `${field}.verified_at`)
+    dispatchedAt,
+    verifiedAt
   };
 }
 
@@ -477,7 +522,7 @@ function parseTokenLedgerEntry(value: YamlNode, field: string, protocol: TokenLe
   const record = asMap(value, field);
   if (record.packet !== undefined) {
     assertEntryProtocol(protocol, TOKEN_LEDGER_PROTOCOL_V2, `${field}.packet`);
-    return parseTokenLedgerPacketChildRow(record, field);
+    return parseTokenLedgerPacketChildRow(record, field, protocol);
   }
   if (record.check !== undefined) {
     assertEntryProtocol(protocol, TOKEN_LEDGER_PROTOCOL_V2, `${field}.check`);

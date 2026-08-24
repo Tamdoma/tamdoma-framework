@@ -183,7 +183,10 @@ function resolveRequirement(
   scope: VerificationRunScope
 ): VerificationRequirement | undefined {
   const match = matchVerificationRequirement({
-    requirements: verificationRequirements(ledger.requirements),
+    requirements: verificationRequirements(
+      ledger.requirements,
+      ledger.changedFiles.map((digest) => digest.path)
+    ),
     command: request.command,
     tier: scope.tier,
     ...(request.requirementId === undefined ? {} : { statedId: request.requirementId })

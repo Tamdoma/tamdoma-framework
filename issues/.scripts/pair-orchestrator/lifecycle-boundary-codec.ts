@@ -11,6 +11,7 @@ import {
   BoundaryParseError,
   asArray,
   asBoolean,
+  asNumber,
   asObject,
   asString,
   assertExactKeys,
@@ -32,6 +33,7 @@ import type {
   BlockOpenedEvent,
   BlockResolvedEvent,
   BlockRoute,
+  BlockRouteEnvironmentalProbe,
   NonCurrentRunStatusRead,
   ParsedBlockedLedger,
   ParsedRunStatus,
@@ -58,6 +60,15 @@ export function parseRunStatusScalarRecords(value: JsonValue, field: string): Ru
   );
 }
 
+function parseBlockRouteEnvironmentalProbe(value: JsonValue, field: string): BlockRouteEnvironmentalProbe {
+  const record = asObject(value, field);
+  assertExactKeys(record, ['duration_seconds', 'cutoff_seconds'], field);
+  return {
+    duration_seconds: asNumber(required(record, 'duration_seconds', field), `${field}.duration_seconds`),
+    cutoff_seconds: asNumber(required(record, 'cutoff_seconds', field), `${field}.cutoff_seconds`)
+  };
+}
+
 export function parseBlockOpenedRoute(value: JsonValue, field: string): BlockRoute {
   const record = asObject(value, field);
   const kind = asString(required(record, 'kind', field), `${field}.kind`);
@@ -81,11 +92,13 @@ export function parseBlockOpenedRoute(value: JsonValue, field: string): BlockRou
     return { kind };
   }
   if (kind === 'environmental') {
-    assertExactKeys(record, ['kind', 'wall', 'failing_check'], field);
+    assertExactKeys(record, ['kind', 'wall', 'failing_check', 'probe'], field);
+    const probe = optional(record, 'probe');
     return {
       kind,
       wall: asString(required(record, 'wall', field), `${field}.wall`),
-      failing_check: asString(required(record, 'failing_check', field), `${field}.failing_check`)
+      failing_check: asString(required(record, 'failing_check', field), `${field}.failing_check`),
+      ...(probe === undefined ? {} : { probe: parseBlockRouteEnvironmentalProbe(probe, `${field}.probe`) })
     };
   }
   throw new BoundaryParseError('lifecycle', field, `unknown block route ${JSON.stringify(kind)}`);

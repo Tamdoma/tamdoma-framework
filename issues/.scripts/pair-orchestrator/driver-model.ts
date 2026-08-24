@@ -29,7 +29,8 @@ export const BLOCK_RESOLUTION_ACTIONS = [
   'implementation-plan-amended-mechanical',
   'planning-plan-amended',
   'house-rule-debt',
-  'environmental-preflight-cleared'
+  'environmental-preflight-cleared',
+  'prior-packet-fence-exempted'
 ] as const;
 
 export const BLOCK_RESUME_STEPS = [

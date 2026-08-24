@@ -7,7 +7,8 @@ import { activateIssueMaster, type IssueMasterActivation } from './issue-master/
 import { selectDurableClaudeClaimant, observeProcessTable } from './issue-master/session-registry-process';
 import { SessionRegistryWriteError, writeSessionDeclaration } from './issue-master/session-registry-persistence';
 import type { ClaimantProcess, SessionTuple } from './issue-master/session-registry-model';
-import { highestRootHandoff, type RotationState } from './issue-master-session-rotation';
+import { highestRootHandoff, type OperatorClearMarker, type RotationState } from './issue-master-session-rotation';
+import { writeOperatorClearMarker } from './issue-master/operator-clear-marker';
 import { readPersistedLivenessState } from './issue-master-liveness';
 import { BoundaryParseError as RegistryBoundaryParseError, CommandExecutionError } from './issue-master/liveness-model';
 
@@ -29,6 +30,7 @@ export interface SessionStartDependencies {
   readonly now: () => number;
   readonly pathExists: (controlRoot: string, relativePath: string) => boolean;
   readonly readRotation: (controlRoot: string, tuple: SessionTuple) => RotationState;
+  readonly recordOperatorClear: (controlRoot: string, marker: OperatorClearMarker) => void;
   readonly warn: (record: Readonly<Record<string, string | number>>) => void;
   readonly writeDeclaration: (
     controlRoot: string,
@@ -132,6 +134,7 @@ function defaultDependencies(): SessionStartDependencies {
     listRootFiles: (controlRoot: string): readonly string[] => fs.readdirSync(controlRoot),
     now: (): number => Date.now(),
     pathExists: (controlRoot: string, relativePath: string): boolean => fs.existsSync(`${controlRoot}/${relativePath}`),
+    recordOperatorClear: writeOperatorClearMarker,
     readRotation: (controlRoot: string, tuple: SessionTuple): RotationState =>
       readPersistedLivenessState(controlRoot, tuple.workspaceId)?.lanes?.[tuple.workspaceId]?.rotation ?? {
         kind: 'monitoring',
@@ -244,8 +247,21 @@ export function runSessionStart(
   if (!dependencies.isIssueMasterTuple(activation.controlRoot, tuple)) return '';
   dependencies.reconcileLanes(activation.controlRoot);
   if (input.source !== 'clear') return '';
+  const rotation = dependencies.readRotation(activation.controlRoot, tuple);
+  // additionalContext is passive: it rides along with whatever turn the session eventually takes,
+  // and never creates one. A watchdog-driven clear is followed by a resume prompt that starts that
+  // turn, but an operator clear has nothing behind it, so the successor reads this text only if a
+  // human types something first. Recording the clear is what lets the next rotation pass deliver
+  // the prompt; this is the only point in the system that can tell the two clears apart.
+  if (verifiedClearStartState(rotation) === null)
+    dependencies.recordOperatorClear(activation.controlRoot, {
+      paneId: tuple.paneId,
+      recordedAt: new Date(dependencies.now()).toISOString(),
+      sessionId: input.sessionId,
+      workspaceId: tuple.workspaceId
+    });
   const context = clearContext(
-    dependencies.readRotation(activation.controlRoot, tuple),
+    rotation,
     dependencies.listRootFiles(activation.controlRoot),
     (relativePath: string): boolean => dependencies.pathExists(activation.controlRoot, relativePath)
   );

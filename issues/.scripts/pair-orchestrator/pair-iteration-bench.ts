@@ -6,10 +6,18 @@ import {
   pendingAction
 } from './iteration-context';
 import { notifyOnce } from './adoption-evidence';
+import { reobserveOwnedBench } from './bench-owner-reobservation';
+import { persistOwnedBenches } from './bench-owner-store';
 import { TRANSPORT_REPROBE_LIMIT } from './driver-model';
 import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
-import type { BenchRecord, BenchResumeFingerprint, FreshCapture } from './postcondition-policy';
+import type {
+  BenchActionRef,
+  BenchOwnerDelivery,
+  BenchRecord,
+  BenchResumeFingerprint,
+  FreshCapture
+} from './postcondition-policy';
 import {
   benchResumeFingerprintForRecord,
   benchResumeFingerprintFromCapture,
@@ -54,7 +62,9 @@ type BenchRequest = {
   readonly exitClass: string;
   readonly key: string;
   readonly retryable: boolean;
-  readonly owner?: DriveAction;
+  readonly owner?: BenchActionRef;
+  readonly ownerSessionId?: string;
+  readonly ownerDelivery?: BenchOwnerDelivery;
   readonly wipOwner?: string;
   readonly blockCap?: true;
   readonly resume?: BenchResumeFingerprint;
@@ -89,6 +99,8 @@ async function recordBench(
     key,
     retryable,
     owner,
+    ownerSessionId,
+    ownerDelivery,
     wipOwner,
     blockCap,
     resume = controller.stateResume,
@@ -110,6 +122,8 @@ async function recordBench(
     benchedAt: controller.nowMs,
     retries: prior !== undefined && prior.key === key ? prior.retries : 0,
     owner,
+    ownerSessionId,
+    ownerDelivery,
     wipOwner,
     blockCap,
     postconditionActions,
@@ -118,6 +132,7 @@ async function recordBench(
     retryTerminal
   };
   runtime.operational.benched.set(runtime.adopted.pair.tabId, nextRecord);
+  await persistOwnedBenches(runtime.options.execRoot, runtime.effects, runtime.operational);
   narrate(runtime, request);
   if (benchCoverageChanged(controller.coverageBaseline, nextRecord)) {
     await emitBenchCoverageDiagnostics(
@@ -226,6 +241,7 @@ async function resumeExternallyOwnedBench(
     return { kind: 'result', result: 'idle' };
   }
   runtime.operational.benched.delete(runtime.adopted.pair.tabId);
+  await persistOwnedBenches(runtime.options.execRoot, runtime.effects, runtime.operational);
   emitResumeNarration(runtime, request.resumeReason);
   await emitResumeCoverage(runtime, previous);
   controller.coverageBaseline = undefined;
@@ -247,15 +263,32 @@ function resumeQueuedBench(
   });
 }
 
-function resumeOwnedBench(
+async function resumeOwnedBench(
   controller: BenchController,
-  previous: BenchRecord & { owner: DriveAction },
+  previous: BenchRecord & { owner: BenchActionRef },
   decision: ReducerDecision
 ): Promise<ResumeOutcome> {
-  return resumeExternallyOwnedBench(controller, previous, {
-    stillHeld: pendingAction(decision, previous.owner),
+  // A slot whose current session no longer matches the dispatched one can never complete the owner
+  // action, so pendingAction would hold this bench forever: release and re-dispatch to the live session.
+  const pane = controller.capture.pair.slots[previous.owner.slot];
+  const ownerSessionLive = previous.ownerSessionId === undefined || previous.ownerSessionId === pane.sessionId;
+  if (!ownerSessionLive || !pendingAction(decision, previous.owner)) {
+    return resumeExternallyOwnedBench(controller, previous, {
+      stillHeld: false,
+      heldOutcome: 'owned-pending',
+      resumeReason: ownerSessionLive
+        ? 'benched action retired; resuming'
+        : `${previous.owner.id} owner session replaced; resuming`
+    });
+  }
+  // Still pending in a live session says nothing about whether the dispatched pass is running: a
+  // pass that ended without recording leaves exactly this state, and the host survives its own dead
+  // pass, so the hold would never end. Re-observing the dispatch's own end is what separates them.
+  const reobserved = await reobserveOwnedBench(controller.runtime, previous, pane);
+  return resumeExternallyOwnedBench(controller, reobserved.record, {
+    stillHeld: reobserved.verdict !== 'ended',
     heldOutcome: 'owned-pending',
-    resumeReason: 'benched action retired; resuming'
+    resumeReason: `${previous.owner.id} ended without recording; resuming`
   });
 }
 

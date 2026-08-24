@@ -477,6 +477,13 @@ export const RUN_STATUS_PROTOCOL_V7 = 'completion-records/v7';
 // `unsupported-future` (redeploy) rather than `malformed` (halt and escalate).
 export const RUN_STATUS_PROTOCOL_V8 = 'completion-records/v8';
 
+// v9 carries the accepted prior-packet fence-exemption vocabulary: the `prior-packet-fence-exempted`
+// resolution action, which closes a fence-class block where it opened — the packets' own exemption
+// line authorizes the gate-mandated repair, so nothing re-synthesizes and the pass resumes at its
+// source step. Same contract as v4-v8 — a feature marker, not a counter — and a v8 reader meeting
+// one must answer `unsupported-future` (redeploy) rather than `malformed` (halt and escalate).
+export const RUN_STATUS_PROTOCOL_V9 = 'completion-records/v9';
+
 export type RunStatusProtocol =
   | typeof RUN_STATUS_PROTOCOL_V2
   | typeof RUN_STATUS_PROTOCOL_V3
@@ -484,7 +491,8 @@ export type RunStatusProtocol =
   | typeof RUN_STATUS_PROTOCOL_V5
   | typeof RUN_STATUS_PROTOCOL_V6
   | typeof RUN_STATUS_PROTOCOL_V7
-  | typeof RUN_STATUS_PROTOCOL_V8;
+  | typeof RUN_STATUS_PROTOCOL_V8
+  | typeof RUN_STATUS_PROTOCOL_V9;
 
 export const RUN_STATUS_PROTOCOL = RUN_STATUS_PROTOCOL_V2;
 
@@ -524,7 +532,8 @@ export const RUN_STATUS_BLOCK_RESOLUTION_ACTIONS = [
   'implementation-plan-amended-mechanical',
   'planning-plan-amended',
   'house-rule-debt',
-  'environmental-preflight-cleared'
+  'environmental-preflight-cleared',
+  'prior-packet-fence-exempted'
 ] as const;
 
 // The blocked-ledger vocabulary W4 opens. Its presence is what lifts a status to v6, and its absence
@@ -544,8 +553,22 @@ export const RUN_STATUS_BLOCK_V7_ONLY_RESOLUTION_ACTIONS = ['environmental-prefl
 // the same terms the v6/v7-only lists lift one to v6/v7. It opens no route kinds of its own.
 export const RUN_STATUS_BLOCK_V8_ONLY_RESOLUTION_ACTIONS = ['implementation-plan-amended-mechanical'] as const;
 
-export const RUN_STATUS_BLOCK_PRE_V8_RESOLUTION_ACTIONS = RUN_STATUS_BLOCK_RESOLUTION_ACTIONS.filter(
-  (action): action is Exclude<RunStatusBlockResolutionAction, RunStatusBlockV8OnlyResolutionAction> =>
+// The blocked-ledger vocabulary the fence exemption opens. Its presence lifts a status to v9 on the
+// same terms the v6/v7/v8-only lists lift one to v6/v7/v8. It opens no route kinds of its own.
+export const RUN_STATUS_BLOCK_V9_ONLY_RESOLUTION_ACTIONS = ['prior-packet-fence-exempted'] as const;
+
+type PreV9ResolutionAction = Exclude<RunStatusBlockResolutionAction, RunStatusBlockV9OnlyResolutionAction>;
+type PreV8ResolutionAction = Exclude<PreV9ResolutionAction, RunStatusBlockV8OnlyResolutionAction>;
+type PreV7ResolutionAction = Exclude<PreV8ResolutionAction, RunStatusBlockV7OnlyResolutionAction>;
+type PreV6ResolutionAction = Exclude<PreV7ResolutionAction, RunStatusBlockV6OnlyResolutionAction>;
+
+export const RUN_STATUS_BLOCK_PRE_V9_RESOLUTION_ACTIONS = RUN_STATUS_BLOCK_RESOLUTION_ACTIONS.filter(
+  (action): action is PreV9ResolutionAction =>
+    !(RUN_STATUS_BLOCK_V9_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
+);
+
+export const RUN_STATUS_BLOCK_PRE_V8_RESOLUTION_ACTIONS = RUN_STATUS_BLOCK_PRE_V9_RESOLUTION_ACTIONS.filter(
+  (action): action is PreV8ResolutionAction =>
     !(RUN_STATUS_BLOCK_V8_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
 );
 
@@ -555,12 +578,8 @@ export const RUN_STATUS_BLOCK_PRE_V7_ROUTE_KINDS = RUN_STATUS_BLOCK_ROUTE_KINDS.
 );
 
 export const RUN_STATUS_BLOCK_PRE_V7_RESOLUTION_ACTIONS = RUN_STATUS_BLOCK_PRE_V8_RESOLUTION_ACTIONS.filter(
-  (
-    action
-  ): action is Exclude<
-    RunStatusBlockResolutionAction,
-    RunStatusBlockV7OnlyResolutionAction | RunStatusBlockV8OnlyResolutionAction
-  > => !(RUN_STATUS_BLOCK_V7_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
+  (action): action is PreV7ResolutionAction =>
+    !(RUN_STATUS_BLOCK_V7_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
 );
 
 export const RUN_STATUS_BLOCK_PRE_V6_ROUTE_KINDS = RUN_STATUS_BLOCK_PRE_V7_ROUTE_KINDS.filter(
@@ -569,12 +588,8 @@ export const RUN_STATUS_BLOCK_PRE_V6_ROUTE_KINDS = RUN_STATUS_BLOCK_PRE_V7_ROUTE
 );
 
 export const RUN_STATUS_BLOCK_PRE_V6_RESOLUTION_ACTIONS = RUN_STATUS_BLOCK_PRE_V7_RESOLUTION_ACTIONS.filter(
-  (
-    action
-  ): action is Exclude<
-    RunStatusBlockResolutionAction,
-    RunStatusBlockV6OnlyResolutionAction | RunStatusBlockV7OnlyResolutionAction | RunStatusBlockV8OnlyResolutionAction
-  > => !(RUN_STATUS_BLOCK_V6_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
+  (action): action is PreV6ResolutionAction =>
+    !(RUN_STATUS_BLOCK_V6_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(action)
 );
 
 export const RUN_STATUS_BLOCK_RECOVERY_STEPS = ['fidelity.audit', 'implementation.synthesize'] as const;
@@ -601,6 +616,8 @@ export type RunStatusBlockV7OnlyResolutionAction = (typeof RUN_STATUS_BLOCK_V7_O
 
 export type RunStatusBlockV8OnlyResolutionAction = (typeof RUN_STATUS_BLOCK_V8_ONLY_RESOLUTION_ACTIONS)[number];
 
+export type RunStatusBlockV9OnlyResolutionAction = (typeof RUN_STATUS_BLOCK_V9_ONLY_RESOLUTION_ACTIONS)[number];
+
 // Which blocked-ledger words a given protocol version may carry. Passed to the ledger parser the way
 // the record-key ladder is passed to the records parser, so a v6 word inside a v5 file is refused
 // rather than silently accepted.
@@ -609,9 +626,14 @@ export interface RunStatusBlockVocabulary {
   resolutionActions: readonly RunStatusBlockResolutionAction[];
 }
 
-export const RUN_STATUS_BLOCK_VOCABULARY_V8: RunStatusBlockVocabulary = {
+export const RUN_STATUS_BLOCK_VOCABULARY_V9: RunStatusBlockVocabulary = {
   routeKinds: RUN_STATUS_BLOCK_ROUTE_KINDS,
   resolutionActions: RUN_STATUS_BLOCK_RESOLUTION_ACTIONS
+};
+
+export const RUN_STATUS_BLOCK_VOCABULARY_V8: RunStatusBlockVocabulary = {
+  routeKinds: RUN_STATUS_BLOCK_ROUTE_KINDS,
+  resolutionActions: RUN_STATUS_BLOCK_PRE_V9_RESOLUTION_ACTIONS
 };
 
 export const RUN_STATUS_BLOCK_VOCABULARY_V7: RunStatusBlockVocabulary = {
@@ -653,6 +675,14 @@ export function carriesRunStatusBlockV8Vocabulary(blocked: RunStatusBlockedLedge
   );
 }
 
+export function carriesRunStatusBlockV9Vocabulary(blocked: RunStatusBlockedLedger | undefined): boolean {
+  return (blocked?.events ?? []).some(
+    (event) =>
+      event.event === 'resolved' &&
+      (RUN_STATUS_BLOCK_V9_ONLY_RESOLUTION_ACTIONS as readonly string[]).includes(event.resolution_action)
+  );
+}
+
 export type RunStatusBlockRouteTarget = (typeof RUN_STATUS_BLOCK_ROUTE_TARGETS)[number];
 
 export type RunStatusBlockResolutionAction = (typeof RUN_STATUS_BLOCK_RESOLUTION_ACTIONS)[number];
@@ -680,12 +710,20 @@ export type RunStatusBlockRoute =
       kind: 'pre-existing-quality-failure';
     }
   // `failing_check` is the exact command the preflight verb re-runs; `wall` names the environmental
-  // condition it proves gone.
+  // condition it proves gone. `probe` carries the open-time measurement that admitted the route:
+  // both figures are numbers so a reader can audit the claim instead of taking prose for it.
+  // Recorded on every route this machinery opens, absent on ledgers written before it existed.
   | {
       kind: 'environmental';
       wall: string;
       failing_check: string;
+      probe?: RunStatusBlockEnvironmentalProbe;
     };
+
+export interface RunStatusBlockEnvironmentalProbe {
+  duration_seconds: number;
+  cutoff_seconds: number;
+}
 
 export interface OpenedRunStatusBlockEvent {
   event: 'opened';

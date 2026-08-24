@@ -134,9 +134,18 @@ function collectDecisions(
   if (clearUnacknowledgedIndex >= 0) {
     return { kind: 'result', result: { kind: 'clear-unacknowledged', action: actions[clearUnacknowledgedIndex] } };
   }
-  const endUnobservedIndex = results.findIndex((result) => result.kind === 'end-unobserved');
-  if (endUnobservedIndex >= 0) {
-    return { kind: 'result', result: { kind: 'end-unobserved', action: actions[endUnobservedIndex] } };
+  const endUnobserved = results.find(
+    (result): result is Extract<DispatchActionResult, { kind: 'end-unobserved' }> => result.kind === 'end-unobserved'
+  );
+  if (endUnobserved !== undefined) {
+    return {
+      kind: 'result',
+      result: {
+        kind: 'end-unobserved',
+        action: actions[results.indexOf(endUnobserved)],
+        started: endUnobserved.started
+      }
+    };
   }
   return {
     kind: 'decisions',

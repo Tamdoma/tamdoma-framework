@@ -123,7 +123,7 @@ function runProtocolV5SelfTests(): void {
     },
     {
       label: 'successor-protocol-stops-a-stale-reader',
-      raw: 'protocol: completion-records/v9\nnext_step: planning.position.a\nrecords: {}\n',
+      raw: 'protocol: completion-records/v10\nnext_step: planning.position.a\nrecords: {}\n',
       context: statusContext,
       verdict: 'unsupported-future',
       remedy: 'restart-or-redeploy-stale-reader'
@@ -208,7 +208,7 @@ function runProtocolV6SelfTests(): void {
     // The current reader also stops at an unknown successor protocol before parsing its records.
     {
       label: 'successor-protocol-outranks-an-unparseable-record-set',
-      raw: 'protocol: completion-records/v9\nnext_step: unified.synthesize\nrecords:\n  unified.align: agree\n  unified.v9-only: whatever\n',
+      raw: 'protocol: completion-records/v10\nnext_step: unified.synthesize\nrecords:\n  unified.align: agree\n  unified.v10-only: whatever\n',
       context: statusContext,
       verdict: 'unsupported-future',
       remedy: 'restart-or-redeploy-stale-reader'

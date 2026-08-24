@@ -96,18 +96,26 @@ export type {
   VerificationStaleMark
 } from './verification/verification-freshness';
 export {
+  CRITICAL_GATE_PATHS,
   FULL_GATE_COMMAND,
   FULL_GATE_CONTAINING_COMMANDS,
   FULL_GATE_REQUIREMENT,
   FULL_GATE_REQUIREMENT_ID,
+  GATE_SCOPES,
+  ORDINARY_GATE_COMMAND,
+  PROTECTED_GATE_COMMAND,
+  PROTECTED_GATE_PATHS,
   VERIFICATION_RESET_VERB,
   certificateFor,
   containsFullGate,
   directoryScaleCoveredPaths,
+  fullGateRequirementFor,
+  gateScopeFor,
   matchVerificationRequirement,
   verificationRequirements
 } from './verification/verification-requirements';
 export type {
+  GateScope,
   VerificationRequirementDraft,
   VerificationRequirementMatch
 } from './verification/verification-requirements';
@@ -364,7 +372,10 @@ function runStatus(args: readonly string[]): void {
     ledgerPath: normalizeRepoPath(path.relative(controlRoot, verificationLedgerPath(controlRoot, targetKey))),
     recorded: evidence.recorded,
     observedFingerprint: evidence.revision.diffFingerprint,
-    requirements: verificationRequirements(evidence.ledger.requirements),
+    requirements: verificationRequirements(
+      evidence.ledger.requirements,
+      evidence.ledger.changedFiles.map((digest) => digest.path)
+    ),
     ...verificationEvidenceSummary({
       ledger: evidence.ledger,
       riskyPaths: riskyChangedPaths(controlRoot, evidence.revision)

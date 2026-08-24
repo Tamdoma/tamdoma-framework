@@ -75,6 +75,7 @@ function primaryIncidentSessionStartDependencies(root: string, claimant: Claiman
       verifiedAt: '2026-08-01T00:00:40.000Z'
     }),
     warn: () => {},
+    recordOperatorClear: (): void => {},
     writeDeclaration: writeSessionDeclaration
   };
 }

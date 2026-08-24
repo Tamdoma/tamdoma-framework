@@ -8,12 +8,12 @@ import { resolveBootstrapIdentity } from '../bootstrap-identity';
 import {
   assert,
   createIssueState,
-  createSeriesState,
   readIssuePhase,
   readSeriesLeafPhase,
   writeIssuePosture,
   writeSeriesLeafPosture
 } from '../repository-discovery';
+import { createSeriesState } from '../series-creation';
 import { resolveSlug } from '../run-status-boundaries';
 import { resolveIssueInspectorRole, resolveIssueMergeHold } from '../creation-gate-policy';
 import { isOwnedIssueArtifactPath, resolveIssueArtifactOwnership } from '../lifecycle-repository';
@@ -111,23 +111,7 @@ function runBootstrapResolverSelfTests(fixture: FixtureRepo): void {
     () => resolveBootstrapIdentity(fixture.root, fixture.root, config, 'series'),
     'Series root series is a consult container, not a pair target'
   );
-  writeFixtureFile(fixture.root, 'issues/open/bootstrap-answered.md', '# Seed\n');
-  createIssueState(fixture.root, 'bootstrap-answered', fixture.created, 'issues/open/bootstrap-answered.md', {
-    inspector_2: 'implementer',
-    merge_hold: 'yes'
-  });
-  const answeredStatePath = path.join(fixture.root, 'issues', 'open', 'bootstrap-answered', 'state.yaml');
-  const answeredState = parseIssueState(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
-  const answeredYaml = loadYamlMap(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
-  assert(
-    [
-      answeredYaml.inspector_2 === 'implementer',
-      answeredYaml.merge_hold === 'yes',
-      resolveIssueInspectorRole(answeredState.inspector_2) === 'implementer',
-      resolveIssueMergeHold(answeredState.merge_hold) === 'yes'
-    ].every(Boolean),
-    'expected a seeded standalone writer to round-trip answered posture values'
-  );
+  runAnsweredPostureSelfTests(fixture);
   const durableFields = `packet_contract: ${EXECUTION_PACKET_CONTRACT_CURRENT}\ndepends_on:\n  - prior-issue\n`;
   fs.appendFileSync(standaloneStatePath, durableFields, 'utf8');
   writeIssuePosture(fixture.root, 'bootstrap-only', { inspector_2: 'implementer', merge_hold: 'yes' });
@@ -147,8 +131,76 @@ function runBootstrapResolverSelfTests(fixture: FixtureRepo): void {
   );
 }
 
+function runAnsweredPostureSelfTests(fixture: FixtureRepo): void {
+  writeFixtureFile(fixture.root, 'issues/open/bootstrap-answered.md', '# Seed\n');
+  createIssueState(fixture.root, 'bootstrap-answered', fixture.created, 'issues/open/bootstrap-answered.md', {
+    inspector_2: 'implementer',
+    merge_hold: 'yes'
+  });
+  const answeredStatePath = path.join(fixture.root, 'issues', 'open', 'bootstrap-answered', 'state.yaml');
+  const answeredState = parseIssueState(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
+  const answeredYaml = loadYamlMap(fs.readFileSync(answeredStatePath, 'utf8'), 'bootstrap-answered/state.yaml');
+  assert(
+    [
+      answeredYaml.inspector_2 === 'implementer',
+      answeredYaml.merge_hold === 'yes',
+      resolveIssueInspectorRole(answeredState.inspector_2) === 'implementer',
+      resolveIssueMergeHold(answeredState.merge_hold) === 'yes'
+    ].every(Boolean),
+    'expected a seeded standalone writer to round-trip answered posture values'
+  );
+}
+
+function writeSeriesLeafScaffold(root: string, series: string, rows: { order: string; leaf: string }[]): void {
+  writeFixtureFile(
+    root,
+    `issues/open/${series}/SERIES.md`,
+    [
+      `# ${series} - Series Index`,
+      '',
+      '| Order | Mode | Leaf   | File                         |',
+      '|-------|------|--------|------------------------------|',
+      ...rows.map(
+        (row) => `| ${row.order}    | p    | ${row.leaf} | \`${row.order}-${row.leaf}/${row.order}p-${row.leaf}/\` |`
+      ),
+      ''
+    ].join('\n')
+  );
+  for (const row of rows) {
+    writeFixtureFile(
+      root,
+      `issues/open/${series}/${row.order}-${row.leaf}/${row.order}p-${row.leaf}/planning/plan.md`,
+      `# ${row.leaf}\n`
+    );
+  }
+}
+
+function assertLeafOpeningRunStatus(root: string, series: string, order: string, leaf: string): void {
+  const runStatusPath = path.join(
+    root,
+    'issues',
+    'open',
+    series,
+    `${order}-${leaf}`,
+    `${order}p-${leaf}`,
+    'run-status.yaml'
+  );
+  assert(fs.existsSync(runStatusPath), `expected createSeriesState to write ${series}:${leaf} opening run-status`);
+  assert(
+    loadYamlMap(fs.readFileSync(runStatusPath, 'utf8'), `${series}/${leaf}/run-status.yaml`).next_step ===
+      'unified.position.a',
+    `expected ${series}:${leaf} opening run-status next_step unified.position.a`
+  );
+}
+
 function runSeriesCreationSelfTests(fixture: FixtureRepo): void {
+  writeSeriesLeafScaffold(fixture.root, 'new-series', [
+    { order: '01', leaf: 'alpha' },
+    { order: '02', leaf: 'beta' }
+  ]);
   createSeriesState(fixture.root, 'new-series', ['alpha', 'beta'], fixture.created);
+  assertLeafOpeningRunStatus(fixture.root, 'new-series', '01', 'alpha');
+  assertLeafOpeningRunStatus(fixture.root, 'new-series', '02', 'beta');
   const createdSeries = parseSeriesState(
     fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'new-series', 'state.yaml'), 'utf8'),
     'issues/open/new-series/state.yaml'
@@ -220,7 +272,9 @@ function runSeriesCreationSelfTests(fixture: FixtureRepo): void {
 }
 
 function runSeededSeriesCreationSelfTests(fixture: FixtureRepo): void {
+  writeSeriesLeafScaffold(fixture.root, 'seeded-series', [{ order: '01', leaf: 'alpha' }]);
   createSeriesState(fixture.root, 'seeded-series', ['alpha'], fixture.created, 'issues/open/seeded-series.md');
+  assertLeafOpeningRunStatus(fixture.root, 'seeded-series', '01', 'alpha');
   const createdSeededSeries = parseSeriesState(
     fs.readFileSync(path.join(fixture.root, 'issues', 'open', 'seeded-series', 'state.yaml'), 'utf8'),
     'issues/open/seeded-series/state.yaml'

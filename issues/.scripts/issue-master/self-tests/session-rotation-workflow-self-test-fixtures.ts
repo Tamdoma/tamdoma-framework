@@ -4,6 +4,7 @@ import {
   type GitObservationRequest,
   type HandoffBridgeState,
   type ObservationResult,
+  type OperatorClearMarker,
   type PathObservationResult,
   type PromptSurface,
   type RotationEffects,
@@ -32,6 +33,7 @@ export interface WorkflowHarness {
   commands: string[];
   effects: RotationEffects;
   oldSession: RotationSession;
+  operatorClear: { consumed: number; marker: OperatorClearMarker | null };
   prompts: string[];
   warnings: RotationWarning[];
   writes: HandoffBridgeState[];
@@ -42,11 +44,16 @@ export function createHarness(): WorkflowHarness {
   const prompts: string[] = [];
   const commands: string[] = [];
   const warnings: RotationWarning[] = [];
+  const operatorClear: { consumed: number; marker: OperatorClearMarker | null } = { consumed: 0, marker: null };
   const effects: RotationEffects = {
     addLog: (request: GitObservationRequest): ObservationResult => ({
       kind: 'ok',
       value: `commit:add\nA\t${request.expectedPath}\n`
     }),
+    consumeOperatorClear: (): void => {
+      operatorClear.consumed += 1;
+      operatorClear.marker = null;
+    },
     deliverCommand: (_session: RotationSession, command: string): Promise<ClearDeliveryResult> => {
       commands.push(command);
       return Promise.resolve({ kind: 'cleared', replacementSessionId: 'session-2' });
@@ -68,6 +75,7 @@ export function createHarness(): WorkflowHarness {
         writes.some((entry) => entry.rotation.kind === 'handoff-requested'),
       kind: 'ok'
     }),
+    readOperatorClear: (): OperatorClearMarker | null => operatorClear.marker,
     readSurface: (): PromptSurface => ({ kind: 'empty-input' }),
     warn: (record: RotationWarning): void => {
       warnings.push(record);
@@ -87,6 +95,7 @@ export function createHarness(): WorkflowHarness {
       status: 'idle',
       workspaceId: 'workspace-a'
     },
+    operatorClear,
     prompts,
     warnings,
     writes
@@ -95,7 +104,7 @@ export function createHarness(): WorkflowHarness {
 
 export function rotationRequest(
   bridge: HandoffBridgeState,
-  session: RotationSession,
+  session: RotationSession | null,
   metric: SelfTestBridge['metric'] | null = null
 ) {
   return { bridge, clearCommand: '/configured-clear', metric, session, threshold: 150_000 };

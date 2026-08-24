@@ -27,15 +27,25 @@ import {
   decodeSessionRegistrySegment,
   encodeSessionRegistrySegment,
   parseSessionDeclaration,
-  renderSessionDeclaration
+  parseSessionRegistrationJournalEntry,
+  renderSessionDeclaration,
+  renderSessionRegistrationJournalEntry
 } from './session-registry-codec';
 import {
+  appendSessionRegistrationJournalEntry,
   claimantMatchesProcess,
   classifySessionDeclarations,
   classifyWithRecognitionFallback,
-  readSessionDeclarations
+  readSessionDeclarations,
+  readSessionRegistrationJournal,
+  writeSessionDeclaration
 } from './session-registry-persistence';
-import { SESSION_REGISTRY_PROTOCOL, type SessionDeclaration } from './session-registry-model';
+import {
+  SESSION_REGISTRATION_JOURNAL_PROTOCOL,
+  SESSION_REGISTRY_PROTOCOL,
+  type SessionDeclaration,
+  type SessionRegistrationJournalEntry
+} from './session-registry-model';
 import {
   observeProcessTable,
   PROCESS_OBSERVATION_ATTEMPTS,
@@ -76,6 +86,117 @@ function assertCodecAndPathBoundaries(successor: SessionDeclaration): void {
     () => decodeSessionRegistrySegment('../workspace'),
     'expected unchecked traversal segment refusal'
   );
+}
+
+function registrationJournalEntry(sessionId: string, attemptedAt: string): SessionRegistrationJournalEntry {
+  return {
+    protocol: SESSION_REGISTRATION_JOURNAL_PROTOCOL,
+    source: 'session-start',
+    sessionId,
+    workspaceId: 'workspace-a',
+    paneId: 'pane-a',
+    attemptedAt,
+    result: 'registered',
+    failureCategory: null,
+    message: null
+  };
+}
+
+async function assertConcurrentJournalAppends(): Promise<void> {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'session-registration-journal-'));
+  const moduleUrl = pathToFileURL(path.resolve(import.meta.dir, 'session-registry-persistence.ts')).href;
+  const entries = [
+    registrationJournalEntry('journal-concurrent-a', '2026-08-01T00:00:02.000Z'),
+    registrationJournalEntry('journal-concurrent-b', '2026-08-01T00:00:03.000Z')
+  ];
+  try {
+    const children = entries.map((entry) => {
+      const request = { controlRoot: root, entry, timeoutMs: 2_000 };
+      const source = `import { appendSessionRegistrationJournalEntry } from ${JSON.stringify(moduleUrl)}; appendSessionRegistrationJournalEntry(${JSON.stringify(request)});`;
+      return Bun.spawn({ cmd: [process.execPath, '-e', source], stdout: 'pipe', stderr: 'pipe', windowsHide: true });
+    });
+    const statuses = await Promise.all(children.map((child) => child.exited));
+    const errors = await Promise.all(children.map((child) => new Response(child.stderr).text()));
+    assert(
+      statuses.every((status) => status === 0),
+      `expected concurrent journal appends to succeed: ${errors.join('|')}`
+    );
+    const written = readSessionRegistrationJournal({ controlRoot: root, tuple: entries[0] });
+    assert(
+      written.length === 2 &&
+        written
+          .map((entry) => entry.sessionId)
+          .sort()
+          .join('|') === 'journal-concurrent-a|journal-concurrent-b',
+      'expected both concurrent journal appends to survive'
+    );
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+}
+
+async function assertRegistrationJournalBoundaries(): Promise<void> {
+  const entry = registrationJournalEntry('journal-round-trip', '2026-08-01T00:00:01.000Z');
+  const rendered = renderSessionRegistrationJournalEntry(entry);
+  assert(!rendered.endsWith('\n'), 'expected journal render without a trailing newline');
+  assert(
+    JSON.stringify(parseSessionRegistrationJournalEntry(rendered, 'round-trip')) === JSON.stringify(entry),
+    'expected registration journal round trip'
+  );
+  assertBoundaryFailure(
+    () => parseSessionRegistrationJournalEntry(JSON.stringify({ ...entry, extra: true }), 'extra-journal-field'),
+    'expected extra registration journal field refusal'
+  );
+  assertBoundaryFailure(
+    () =>
+      parseSessionRegistrationJournalEntry(JSON.stringify({ ...entry, message: undefined }), 'missing-journal-field'),
+    'expected missing registration journal field refusal'
+  );
+
+  const boundedRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'session-registration-journal-bound-'));
+  try {
+    for (let index = 0; index < 51; index += 1) {
+      appendSessionRegistrationJournalEntry({
+        controlRoot: boundedRoot,
+        entry: registrationJournalEntry(`journal-${index}`, `2026-08-01T00:00:${String(index).padStart(2, '0')}.000Z`),
+        timeoutMs: 2_000
+      });
+    }
+    const retained = readSessionRegistrationJournal({ controlRoot: boundedRoot, tuple: entry });
+    const expected = Array.from({ length: 50 }, (_, index) => `journal-${index + 1}`);
+    assert(
+      retained.length === 50 && retained.map((item) => item.sessionId).join('|') === expected.join('|'),
+      'expected the registration journal to retain the newest 50 entries in order'
+    );
+  } finally {
+    fs.rmSync(boundedRoot, { recursive: true, force: true });
+  }
+
+  const coexistRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'session-registration-journal-coexist-'));
+  const first = declaration('journal-declaration-a', '2026-08-01T00:00:01.000Z');
+  const second = declaration('journal-declaration-b', '2026-08-01T00:00:02.000Z');
+  try {
+    writeSessionDeclaration(coexistRoot, first, 2_000);
+    writeSessionDeclaration(coexistRoot, second, 2_000);
+    appendSessionRegistrationJournalEntry({
+      controlRoot: coexistRoot,
+      entry,
+      timeoutMs: 2_000
+    });
+    const declarations = readSessionDeclarations(coexistRoot, first);
+    assert(
+      declarations.length === 2 &&
+        declarations
+          .map((item) => item.sessionId)
+          .sort()
+          .join('|') === 'journal-declaration-a|journal-declaration-b',
+      'expected the journal file to be ignored by declaration reads'
+    );
+  } finally {
+    fs.rmSync(coexistRoot, { recursive: true, force: true });
+  }
+
+  await assertConcurrentJournalAppends();
 }
 
 function assertSelectionRules(predecessor: SessionDeclaration, successor: SessionDeclaration): void {
@@ -520,6 +641,7 @@ export async function runLivenessRegistrySelfTests(): Promise<void> {
   const predecessor = declaration('predecessor', '2026-08-01T00:00:00.000Z');
   const successor = declaration('successor', '2026-08-01T00:00:01.000Z');
   assertCodecAndPathBoundaries(successor);
+  await assertRegistrationJournalBoundaries();
   assertSelectionRules(predecessor, successor);
   assertProcessBoundaries(predecessor);
   assertProcessTableParsing();

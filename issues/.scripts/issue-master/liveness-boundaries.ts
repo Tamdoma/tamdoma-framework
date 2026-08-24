@@ -1,4 +1,4 @@
-import { runSpawnSync } from '../child-process';
+import { processIsLive, runSpawnSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -117,6 +117,7 @@ export function executeProcessStartedAt(
 }
 
 export function processStartedAt(pid: number): string | undefined {
+  if (!processIsLive(pid)) return undefined;
   const value = commandResultWithRetry(processStartedAtCommand(pid), 'process', executeProcessStartedAt).trim();
   return value.length === 0 ? undefined : value;
 }

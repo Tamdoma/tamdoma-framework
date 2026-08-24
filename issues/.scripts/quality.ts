@@ -502,7 +502,7 @@ function cliCommand(step: string | undefined): (() => Promise<void>) | undefined
   if (step === '--self-test') return runSelfTestChecks;
   if (step === 'gate') return runGateCli;
   if (step === 'maintainer-gate') return runMaintainerGateCli;
-  if (step === 'maintainer-diff') return () => Promise.resolve(runDiffGateCli());
+  if (step === 'maintainer-diff') return runDiffGateCli;
   return undefined;
 }
 

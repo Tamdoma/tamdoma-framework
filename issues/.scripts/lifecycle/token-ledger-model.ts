@@ -26,19 +26,28 @@ export const TOKEN_LEDGER_PROTOCOL_V4 = 'token-ledger/v4' as const;
 // packet — so every v1–v4 file still parses unchanged; a ledger reaches v5 only by carrying one.
 export const TOKEN_LEDGER_PROTOCOL_V5 = 'token-ledger/v5' as const;
 
+// v6 carries the additive packet-child revision marker. Plan packet ids are positional
+// (`execution-packet-codec.ts` validates P<n> by position), so an amended plan reuses the ids of
+// packets it re-cuts; the revision is what tells the amended packet's ladder apart from the closed
+// one it supersedes. The key is optional and no earlier row shape carries it, so every v1–v5 file
+// still parses unchanged; a ledger reaches v6 only by carrying one.
+export const TOKEN_LEDGER_PROTOCOL_V6 = 'token-ledger/v6' as const;
+
 export type TokenLedgerProtocol =
   | typeof TOKEN_LEDGER_PROTOCOL_V1
   | typeof TOKEN_LEDGER_PROTOCOL_V2
   | typeof TOKEN_LEDGER_PROTOCOL_V3
   | typeof TOKEN_LEDGER_PROTOCOL_V4
-  | typeof TOKEN_LEDGER_PROTOCOL_V5;
+  | typeof TOKEN_LEDGER_PROTOCOL_V5
+  | typeof TOKEN_LEDGER_PROTOCOL_V6;
 
 export const TOKEN_LEDGER_PROTOCOLS = [
   TOKEN_LEDGER_PROTOCOL_V1,
   TOKEN_LEDGER_PROTOCOL_V2,
   TOKEN_LEDGER_PROTOCOL_V3,
   TOKEN_LEDGER_PROTOCOL_V4,
-  TOKEN_LEDGER_PROTOCOL_V5
+  TOKEN_LEDGER_PROTOCOL_V5,
+  TOKEN_LEDGER_PROTOCOL_V6
 ] as const;
 
 // A ledger written by a newer protocol is a stale reader, not a corrupt store: the remedy is to
@@ -145,6 +154,11 @@ export interface TokenLedgerPacketChildRow extends TokenLedgerChildRowBase {
   step: 'implementation-execute';
   packet: `P${number}`;
   tier: 'implementer';
+  // Which plan generation cut this packet's task (v6). Absent means the plan as first executed, so
+  // an explicit 1 is refused — one spelling per state. A row whose revision exceeds the packet's
+  // last recorded one opens a fresh ladder at attempt 1: the amended packet is a different task
+  // under the same positional id, and its predecessor's rows stay as the record of paid work.
+  revision?: number;
 }
 
 // The steps that may spawn a bounded judgment child: the decision passes whose policy budget funds
@@ -231,6 +245,8 @@ export function tokenLedgerDispatchRows(entries: readonly TokenLedgerEntry[]): r
 // rather than counted up, so a writer that knows only about child rows cannot demote a file that has
 // already recorded a v3 dispatch field.
 export function tokenLedgerProtocolFor(entries: readonly TokenLedgerEntry[]): TokenLedgerProtocol {
+  if (entries.some((entry) => isTokenLedgerPacketChildRow(entry) && entry.revision !== undefined))
+    return TOKEN_LEDGER_PROTOCOL_V6;
   if (entries.some(isTokenLedgerJudgmentChildRow)) return TOKEN_LEDGER_PROTOCOL_V5;
   const rows = tokenLedgerDispatchRows(entries);
   if (rows.some((row) => row.outcome !== undefined)) return TOKEN_LEDGER_PROTOCOL_V4;
@@ -259,6 +275,89 @@ export function tokenLedgerChildRollUp(entries: readonly TokenLedgerEntry[]): To
     children: children.length,
     costUsd: children.reduce((sum, child) => sum + child.costUsd, 0),
     escalations: children.filter((child) => child.outcome === 'escalated').length
+  };
+}
+
+// The closed interval one entry measured. A quality row carries a single recording instant rather
+// than a worked span, so it names no interval and takes no part in the latency reading.
+interface TokenLedgerInterval {
+  step: string;
+  startedAt: string;
+  endedAt: string;
+}
+
+function tokenLedgerIntervals(entries: readonly TokenLedgerEntry[]): readonly TokenLedgerInterval[] {
+  return entries.flatMap((entry): readonly TokenLedgerInterval[] => {
+    if (isTokenLedgerQualityRow(entry)) return [];
+    return isTokenLedgerChildRow(entry)
+      ? [{ step: entry.step, startedAt: entry.spawnedAt, endedAt: entry.settledAt }]
+      : [{ step: entry.step, startedAt: entry.dispatchedAt, endedAt: entry.verifiedAt }];
+  });
+}
+
+// One stretch of a target's life with no pass running. This is the lane's dispatch latency: the
+// step that finished, the step that eventually started, and the wall clock nobody was working.
+export interface TokenLedgerIdleGap {
+  // Named rather than indexed because rows are appended in settle order, not dispatch order, and a
+  // gap's bounding passes are whichever ones the union frontier put on either side of it.
+  after: string;
+  before: string;
+  startedAt: string;
+  endedAt: string;
+  seconds: number;
+}
+
+export interface TokenLedgerLatency {
+  startedAt: string;
+  endedAt: string;
+  wallClockSeconds: number;
+  // Wall clock covered by at least one interval. A union rather than a sum of row durations, so two
+  // packet children running side by side count once instead of twice.
+  workingSeconds: number;
+  idleSeconds: number;
+  gaps: readonly TokenLedgerIdleGap[];
+}
+
+// Absent for a ledger that measured no interval at all, because such a target has no span to report
+// and a zero one would read as an instant lane rather than an unmeasured one.
+export function tokenLedgerLatency(entries: readonly TokenLedgerEntry[]): TokenLedgerLatency | undefined {
+  const ordered = [...tokenLedgerIntervals(entries)].sort(
+    (left, right) => Date.parse(left.startedAt) - Date.parse(right.startedAt)
+  );
+  const first = ordered[0];
+  if (first === undefined) return undefined;
+  const gaps: TokenLedgerIdleGap[] = [];
+  let frontier = first;
+  let blockOpenedAt = Date.parse(first.startedAt);
+  let workingMs = 0;
+  for (const interval of ordered.slice(1)) {
+    const startedAt = Date.parse(interval.startedAt);
+    const frontierEndsAt = Date.parse(frontier.endedAt);
+    if (startedAt <= frontierEndsAt) {
+      if (Date.parse(interval.endedAt) > frontierEndsAt) frontier = interval;
+      continue;
+    }
+    workingMs += frontierEndsAt - blockOpenedAt;
+    gaps.push({
+      after: frontier.step,
+      before: interval.step,
+      startedAt: frontier.endedAt,
+      endedAt: interval.startedAt,
+      seconds: (startedAt - frontierEndsAt) / 1000
+    });
+    blockOpenedAt = startedAt;
+    frontier = interval;
+  }
+  const endsAt = Date.parse(frontier.endedAt);
+  const totalWorkingMs = workingMs + (endsAt - blockOpenedAt);
+  const wallClockMs = endsAt - Date.parse(first.startedAt);
+  return {
+    startedAt: first.startedAt,
+    endedAt: frontier.endedAt,
+    wallClockSeconds: wallClockMs / 1000,
+    workingSeconds: totalWorkingMs / 1000,
+    idleSeconds: (wallClockMs - totalWorkingMs) / 1000,
+    gaps
   };
 }
 

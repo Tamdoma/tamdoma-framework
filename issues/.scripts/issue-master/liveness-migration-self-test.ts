@@ -1,15 +1,17 @@
 import { parseLivenessState } from './liveness-codec';
-import type { LivenessState } from './liveness-model';
+import type { BoardObservation, LivenessState } from './liveness-model';
 import { renderLivenessState } from './liveness-persistence';
 import { assert, nextState, withDeliveredTransport } from './liveness-policy';
 import {
   actionFixture,
   assertThrows,
   baseObservation,
+  emptyContainmentExtensions,
   FIXTURE_WORKSPACE_ID,
   knownV1Fixture,
   withoutOutcomes
 } from './liveness-self-test-fixtures';
+import { withEventSourceState } from './watchdog/event-source-observation';
 
 export function assertKnownProtocolConversions(): void {
   const current = nextState(null, baseObservation([actionFixture()]));
@@ -131,5 +133,82 @@ function assertKnownV5Conversion(current: LivenessState): void {
   assert(
     converted.protocol === 'issue-master-liveness/v6' && converted.extensions.issue_master_reconcile !== undefined,
     'expected v5 to retag onto the current protocol with its reconcile extension intact'
+  );
+}
+
+function deadLaneObservation(): BoardObservation {
+  return {
+    currentObservationExtensions: emptyContainmentExtensions(),
+    driver: {
+      kind: 'absent',
+      coverage: [],
+      outcomes: [],
+      cursor: null,
+      pid: null,
+      reason: 'watch-process-missing',
+      runId: null
+    },
+    health: { kind: 'ok', reasons: [] },
+    lanes: {
+      ws: {
+        issueMaster: {
+          selection: 'absent',
+          paneId: null,
+          revision: null,
+          rootRefusal: null,
+          sessionId: null,
+          stateChangeSeq: null,
+          status: null,
+          tabId: null
+        },
+        identity: { kind: 'absent' },
+        degradedReasons: ['absent'],
+        health: { kind: 'dead', reasons: ['absent'] }
+      }
+    },
+    observedAt: '2026-08-01T00:00:00.000Z',
+    targets: []
+  };
+}
+
+// A pre-fix writer persisted dead/ambiguous lanes whose health missed transient reasons
+// that degradedReasons unioned in, and derived the aggregate from that stale health.
+// Current files must round trip; legacy bad files must heal; anything else still throws.
+export function assertDeadLaneTransientReasonHealing(): void {
+  const transient = 'herdr-event-source:reconnecting';
+  const observation = withEventSourceState(deadLaneObservation(), 'reconnecting');
+  const observedLane = observation.lanes.ws;
+  assert(
+    observedLane.health.kind === 'dead' &&
+      observedLane.health.reasons.join('|') === observedLane.degradedReasons.join('|'),
+    'expected event-source union to keep dead lane health aligned with degraded reasons'
+  );
+  const good = nextState(null, observation);
+  const roundTrip = parseLivenessState(renderLivenessState(good), 'event-source dead lane').lanes.ws.health;
+  assert(
+    roundTrip.kind === 'dead' && roundTrip.reasons.includes(transient),
+    'expected dead lane with transient event-source reason to round trip'
+  );
+  const bad: LivenessState = {
+    ...good,
+    health: { kind: 'dead', reasons: good.health.reasons.filter((reason) => reason !== `ws:${transient}`) },
+    lanes: { ws: { ...good.lanes.ws, health: { kind: 'dead', reasons: ['absent'] } } }
+  };
+  const healed = parseLivenessState(renderLivenessState(bad), 'legacy dead lane heal');
+  assert(
+    healed.lanes.ws.health.kind === 'dead' && healed.lanes.ws.health.reasons.join('|') === `absent|${transient}`,
+    'expected persisted dead lane health to heal to the degraded reason union'
+  );
+  assert(
+    healed.health.kind === 'dead' && healed.health.reasons.includes(`ws:${transient}`),
+    'expected healed aggregate health to regain the lane-qualified transient reason'
+  );
+  const disjoint: LivenessState = {
+    ...good,
+    lanes: { ws: { ...good.lanes.ws, health: { kind: 'dead', reasons: ['unrelated-reason'] } } }
+  };
+  assertThrows(
+    () => parseLivenessState(renderLivenessState(disjoint), 'disjoint dead lane'),
+    'lane health reasons must match degraded reasons'
   );
 }

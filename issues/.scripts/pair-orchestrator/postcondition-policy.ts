@@ -4,7 +4,7 @@ import { createHash } from 'crypto';
 import type { IssuePhase, ModelEffort } from '../lifecycle';
 import type { AgentStatus } from './command-boundaries';
 import { asString, optional, refuse, required } from './command-boundaries';
-import type { JsonObject, RuntimeKind } from './driver-model';
+import type { JsonObject, RuntimeKind, Slot } from './driver-model';
 import { BENCH_RETRY_COOLDOWN_MS, TRANSPORT_REPROBE_LIMIT } from './driver-model';
 import type { PresentVersionedStatusRead } from './lifecycle-boundary-codec';
 import { targetKey } from './lifecycle-boundary-codec';
@@ -126,6 +126,20 @@ export type BenchResumeFingerprint =
   | { kind: 'pair-context'; value: string }
   | { kind: 'postcondition-surface'; value: string };
 
+// The identity of a dispatched action and nothing else. A bench recognizes the action it waits on;
+// it never re-sends one, so it holds exactly what `pendingAction` compares. Keeping this narrower
+// than `DriveAction` is what lets an owned bench outlive the driver run that recorded it: every
+// field here is a plain string, so the record round-trips through a durable store without a codec
+// that has to track the action union's fields.
+export type BenchActionRef =
+  { kind: 'standard'; id: string; slot: Slot } | { kind: 'recovery'; id: string; slot: Slot; blockId: string };
+
+export function benchActionRef(action: DriveAction): BenchActionRef {
+  return isRecoveryDriveAction(action)
+    ? { kind: 'recovery', id: action.id, slot: action.slot, blockId: action.blockId }
+    : { kind: 'standard', id: action.id, slot: action.slot };
+}
+
 // The exact surface a step failed to produce: the run-status successor it did not reach plus, per
 // dispatched action, the artifact digest and completion records its own postcondition reads. Nothing
 // else about the pair enters it, so a step benched on this key waits for its own inputs and is not
@@ -218,6 +232,9 @@ export function sameBenchResumeFingerprint(left: BenchResumeFingerprint, right: 
 export interface BenchRecord {
   key: string;
   recordReason: string;
+  // The tab label the bench was recorded against. A reaped record releases when the tab is later
+  // discovered under a different label: the terminal verdict belongs to the label, not the tab.
+  label?: string;
   resume: BenchResumeFingerprint;
   kind: 'state' | 'error' | 'bootstrap';
   headAtBench: string;
@@ -225,7 +242,19 @@ export interface BenchRecord {
   benchedAt: number;
   retries: number;
   retryTerminal?: 'retry-exhausted' | 'retry-unavailable';
-  owner?: DriveAction;
+  owner?: BenchActionRef;
+  // The session the owner action was dispatched to. A slot whose current session no longer matches
+  // can never complete the action, so the hold releases and the action re-dispatches.
+  ownerSessionId?: string;
+  // The dispatch this bench owns, kept so a later pass can re-observe its end through the same
+  // connector path the live dispatch used. Absent where the bench has no started delivery to
+  // re-observe — an undelivered submission, or a clear whose successor session was never seen —
+  // and an absent record is inconclusive, which holds the bench.
+  ownerDelivery?: BenchOwnerDelivery;
+  // How many re-observations of `ownerDelivery` have come back inconclusive. The re-observation
+  // costs a settle window per pass, so it stops at `OWNED_BENCH_REOBSERVE_LIMIT` and the hold is
+  // reported once instead of re-read forever.
+  ownerReobservations?: number;
   blockCap?: true;
   // The target whose active implementation footprint this pass is queued behind. Its release, not a
   // state change of this pair, is the resume condition — the same shape as `owner`, one issue up.
@@ -390,6 +419,48 @@ export type DeliveryState =
   | { kind: 'undelivered'; submission: SubmittedPrompt; reason: 'start-window-expired' };
 
 export type StartedDelivery = Extract<DeliveryState, { kind: 'started' }>;
+
+// Exactly what an owned bench needs to re-observe its own dispatch's end, in a later pass or in a
+// later driver run: the pane and session the prompt went to, the submission itself, and the start
+// evidence `observeEnd` dispatches on. Flat and plain-valued so it round-trips through
+// `benched-owners.json` without a `PairPane` codec; the live pane is supplied at re-observation and
+// is used only once its identity still matches the one dispatched to.
+export interface BenchOwnerDelivery {
+  paneId: string;
+  sessionId: string;
+  text: string;
+  promptHead: string;
+  channel: SubmittedPrompt['channel'];
+  transcriptBaseline?: TranscriptBaseline;
+  startEvidence: StartEvidence;
+}
+
+export function benchOwnerDelivery(started: StartedDelivery): BenchOwnerDelivery {
+  const { submission } = started;
+  return {
+    paneId: submission.pane.paneId,
+    sessionId: submission.pane.sessionId,
+    text: submission.text,
+    promptHead: submission.promptHead,
+    channel: submission.channel,
+    ...(submission.transcriptBaseline === undefined ? {} : { transcriptBaseline: submission.transcriptBaseline }),
+    startEvidence: started.startEvidence
+  };
+}
+
+export function benchOwnerStartedDelivery(delivery: BenchOwnerDelivery, pane: PairPane): StartedDelivery {
+  return {
+    kind: 'started',
+    submission: {
+      pane,
+      text: delivery.text,
+      promptHead: delivery.promptHead,
+      transcriptBaseline: delivery.transcriptBaseline,
+      channel: delivery.channel
+    },
+    startEvidence: delivery.startEvidence
+  };
+}
 
 export interface ObservedEnd {
   started: StartedDelivery;

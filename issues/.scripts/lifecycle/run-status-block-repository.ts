@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import * as path from 'node:path';
-import { runSpawnSync } from '../child-process';
+import { runSpawnSync, type SpawnSyncReturns } from '../child-process';
 import type { GateMemoEntry } from '../quality/gate-memo';
 import { resolveGateMemo } from '../quality/gate-memo';
 import { maintainerGateOuterScopes } from '../quality/maintainer-gate';
@@ -9,6 +9,8 @@ import { readConfig } from './config-state-codec';
 import type { OpenedRunStatusBlockEvent, ResolvedRunStatusBlockEvent, RunStatusBlockedLedger } from './lifecycle-model';
 import type { PresentRunStatusRead, VersionedRunStatus } from './run-status-model';
 import type { RunStatusTarget, RunStatusTargetRequest } from './repository-discovery';
+import { resolveBlockReplayRoot } from './repository-discovery';
+export { resolveBlockReplayRoot } from './repository-discovery';
 import { assertRunStatusBlockResolution, runStatusBlockedLedger } from './run-status-boundaries';
 import {
   assertLegalRunStatusSuccessorForStatus,
@@ -169,13 +171,20 @@ function resolveRunStatusBlockMutation(
 // live exactly as before.
 const MAINTAINER_FAILING_CHECK = /^(?:cd\s+(\S+)\s*&&\s*)?bun(?:\s+--no-install)?\s+run\s+quality:maintainer$/;
 
-function adoptableMaintainerCertificate(execRoot: string, failingCheck: string): GateMemoEntry | undefined {
+export function adoptableMaintainerCertificate(execRoot: string, failingCheck: string): GateMemoEntry | undefined {
   const match = MAINTAINER_FAILING_CHECK.exec(failingCheck.trim());
   if (match === null) return undefined;
   const config = readConfig(execRoot);
   const scriptsDir = path.posix.normalize(config.scripts_dir.replace(/\\/g, '/'));
   if (match[1] !== undefined && path.posix.normalize(match[1].replace(/\\/g, '/')) !== scriptsDir) return undefined;
   return resolveGateMemo({ repoRoot: execRoot, check: 'maintainer', scopes: maintainerGateOuterScopes(config) })?.entry;
+}
+
+// Recorded failing checks carry POSIX quoting; `shell: true` would replay them under cmd.exe on
+// Windows, where a single-quoted check can never pass. Replaying under `bash -c` keeps recording
+// and replay in one quoting dialect on every platform.
+export function replayFailingCheck(failingCheck: string, execRoot: string): SpawnSyncReturns<string> {
+  return runSpawnSync('bash', ['-c', failingCheck], { cwd: execRoot, encoding: 'utf8' });
 }
 
 // The scripted, model-free re-dispatch gate for environmental blocks: re-runs the recorded failing
@@ -186,14 +195,13 @@ export function preflightRunStatusBlock(request: RunStatusTargetRequest): Presen
   return mutateRunStatus({
     target,
     requireExisting: true,
-    mutate: (lockedTarget, current) => preflightRunStatusBlockMutation(lockedTarget, current, request.execRoot)
+    mutate: (lockedTarget, current) => preflightRunStatusBlockMutation(lockedTarget, current)
   });
 }
 
 function preflightRunStatusBlockMutation(
   target: RunStatusTarget,
-  currentStatus: VersionedRunStatus | undefined,
-  execRoot: string
+  currentStatus: VersionedRunStatus | undefined
 ): VersionedRunStatus {
   const { opened } = requireOldestUnresolvedBlock({
     command: 'preflight-block',
@@ -212,9 +220,14 @@ function preflightRunStatusBlockMutation(
       ['environmental']
     );
   }
-  const certificate = adoptableMaintainerCertificate(execRoot, opened.route.failing_check);
+  const replayRoot = resolveBlockReplayRoot(target.controlRoot, target.slug);
+  // The refusal below clips at RUN_STATUS_BLOCK_NOTIFICATION_MAX_CODE_POINTS, where every code point
+  // spent naming the root is one taken from the check's own stdout, so the root is reported here
+  // instead of inside the message.
+  console.log(`preflight-block: replaying ${JSON.stringify(opened.route.failing_check)} in ${replayRoot}`);
+  const certificate = adoptableMaintainerCertificate(replayRoot, opened.route.failing_check);
   if (certificate === undefined) {
-    const check = runSpawnSync(opened.route.failing_check, { shell: true, cwd: execRoot, encoding: 'utf8' });
+    const check = replayFailingCheck(opened.route.failing_check, replayRoot);
     if (check.error !== undefined) throw check.error;
     if (check.status !== 0) {
       throwRunStatusBlockCommandError(

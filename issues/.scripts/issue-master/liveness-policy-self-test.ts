@@ -11,7 +11,7 @@ import type {
 import { emptyTargetReconcileFacts } from './liveness-model';
 import { renderLivenessState } from './liveness-persistence';
 import { runLivenessCoverageSelfTests } from './liveness-coverage-self-test';
-import { assertKnownProtocolConversions } from './liveness-migration-self-test';
+import { assertDeadLaneTransientReasonHealing, assertKnownProtocolConversions } from './liveness-migration-self-test';
 import { assertPaneStalenessPolicy } from './liveness-staleness-self-test';
 import {
   assert,
@@ -479,6 +479,7 @@ export async function runLivenessPolicySelfTests(): Promise<{ deliveredDeadman: 
   assertRoundTripAndStop();
   assertLegacyAbsentReasonNormalization();
   assertKnownProtocolConversions();
+  assertDeadLaneTransientReasonHealing();
   assertInputWaitPolicy();
   assertInputWaitPreservesDigestWake();
   assertPaneStalenessPolicy();

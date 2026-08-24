@@ -353,7 +353,19 @@ export function resolveSessionLockEvidence(inputs: SessionLockEvidenceInputs): S
     throw error;
   }
   if (owner.execRoot === null) return { kind: 'legacy' };
-  return inputs.processStartedAt(owner.pid) === owner.startedAt ? { kind: 'live', owner } : { kind: 'stale', owner };
+  // The probe is a subprocess, and on win32 it reaches WMI, which has exhausted under load and
+  // thrown `Out of memory` (HRESULT 0x80041006) — taking the wake host down with it at 00:44:55Z.
+  // A probe that cannot answer proves nothing about the owner, which is what `unreadable` already
+  // means here: both consumers read it as "do the safe thing" (defer pruning, degrade the driver
+  // read) rather than as evidence the process is gone. The warning keeps the failure visible.
+  let startedAt: string | undefined;
+  try {
+    startedAt = inputs.processStartedAt(owner.pid);
+  } catch (error) {
+    console.warn(`lock: process liveness probe failed for pid ${owner.pid}`, error);
+    return { kind: 'unreadable' };
+  }
+  return startedAt === owner.startedAt ? { kind: 'live', owner } : { kind: 'stale', owner };
 }
 
 // Pure decision core: given already-resolved lock evidence, decide whether this control root has a

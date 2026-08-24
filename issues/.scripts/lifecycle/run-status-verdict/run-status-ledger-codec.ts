@@ -16,7 +16,8 @@ import {
   RUN_STATUS_BLOCK_VOCABULARY_PRE_V6,
   RUN_STATUS_BLOCK_VOCABULARY_V6,
   RUN_STATUS_BLOCK_VOCABULARY_V7,
-  RUN_STATUS_BLOCK_VOCABULARY_V8
+  RUN_STATUS_BLOCK_VOCABULARY_V8,
+  RUN_STATUS_BLOCK_VOCABULARY_V9
 } from '../lifecycle-model';
 import type {
   JsonYamlValue,
@@ -29,8 +30,6 @@ import type {
   RunStatusV4Records,
   RunStatusV5Records,
   RunStatusV6Records,
-  RunStatusV7Records,
-  RunStatusV8Records,
   VersionedRunStatus
 } from '../run-status-model';
 import type { YamlMap, YamlNode } from '../run-status-protocol';
@@ -44,6 +43,7 @@ import {
 } from '../run-status-protocol';
 import type { RunStatusBlockLedgerReduction } from '../run-status-boundaries';
 import {
+  RUN_STATUS_BLOCK_SOURCE_RESUMING_ACTIONS,
   assertRunStatusBlockResolution,
   assertRunStatusExactKeys,
   runStatusAsMap,
@@ -60,6 +60,7 @@ import {
   runStatusToken,
   throwRunStatusContentError
 } from '../run-status-boundaries';
+import { parseRunStatusBlockProbe } from './run-status-block-probe-codec';
 
 export function reduceRunStatusBlockLedger(
   events: RunStatusBlockEvent[],
@@ -86,14 +87,9 @@ export function reduceRunStatusBlockLedger(
       onError(field, 'Resolved block event cannot resolve the same block twice', event.block_id);
     }
     unresolvedById.delete(event.block_id);
-    // Only the two plan amendments open a recovery fence. `resume-source`, the W4 house-rule debt,
-    // and the cleared environmental preflight close where they opened, so none of them invalidates a
-    // record or holds a successor.
-    if (
-      event.resolution_action !== 'resume-source' &&
-      event.resolution_action !== 'house-rule-debt' &&
-      event.resolution_action !== 'environmental-preflight-cleared'
-    ) {
+    // Only the two plan amendments open a recovery fence. The source-resuming actions close where
+    // they opened, so none of them invalidates a record or holds a successor.
+    if (!(RUN_STATUS_BLOCK_SOURCE_RESUMING_ACTIONS as readonly string[]).includes(event.resolution_action)) {
       latestAmendmentRecovery = { opened, resolved: event };
     }
   }
@@ -132,11 +128,15 @@ export function parseRunStatusBlockRouteForJudge(
     return { kind };
   }
   if (kind === 'environmental') {
-    assertRunStatusExactKeys(record, ['kind', 'wall', 'failing_check'], field, runStatusFilePath, context);
+    assertRunStatusExactKeys(record, ['kind', 'wall', 'failing_check', 'probe'], field, runStatusFilePath, context);
     return {
       kind,
       wall: runStatusBlockText(record.wall, `${field}.wall`, runStatusFilePath, context),
-      failing_check: runStatusBlockText(record.failing_check, `${field}.failing_check`, runStatusFilePath, context)
+      failing_check: runStatusBlockText(record.failing_check, `${field}.failing_check`, runStatusFilePath, context),
+      // Absent on every ledger written before the open-time probe existed; those replay untouched.
+      ...(record.probe === undefined
+        ? {}
+        : { probe: parseRunStatusBlockProbe(record.probe, `${field}.probe`, runStatusFilePath, context) })
     };
   }
   assertRunStatusExactKeys(record, ['kind', 'route_target'], field, runStatusFilePath, context);
@@ -442,38 +442,30 @@ export function parseRunStatusV6RecordsForJudge(
   );
 }
 
-// v7 shares v6's record vocabulary in full; only the blocked-ledger vocabulary widens.
-export function parseRunStatusV7RecordsForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
-): RunStatusV7Records {
-  return parseRunStatusOptionallyBlockedRecordsForJudge(
-    value,
-    field,
-    { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_V7 },
-    runStatusFilePath,
-    context
-  );
+// v7, v8, and v9 all share v6's record vocabulary in full; each only widens the blocked-ledger
+// vocabulary — v7 with the environmental words, v8 with the mechanical-amendment resolution action,
+// v9 with the prior-packet fence-exemption resolution action.
+function widenedRunStatusRecordsParserForJudge(blockVocabulary: RunStatusBlockVocabulary) {
+  return (
+    value: YamlNode,
+    field: string,
+    runStatusFilePath: string,
+    context: RunStatusJudgeContext
+  ): RunStatusV6Records =>
+    parseRunStatusOptionallyBlockedRecordsForJudge(
+      value,
+      field,
+      { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary },
+      runStatusFilePath,
+      context
+    );
 }
 
-// v8 likewise: the record vocabulary is v6's, and only the blocked-ledger vocabulary widens with
-// the mechanical-amendment resolution action.
-export function parseRunStatusV8RecordsForJudge(
-  value: YamlNode,
-  field: string,
-  runStatusFilePath: string,
-  context: RunStatusJudgeContext
-): RunStatusV8Records {
-  return parseRunStatusOptionallyBlockedRecordsForJudge(
-    value,
-    field,
-    { keys: RUN_STATUS_RECORD_KEYS, blockVocabulary: RUN_STATUS_BLOCK_VOCABULARY_V8 },
-    runStatusFilePath,
-    context
-  );
-}
+export const parseRunStatusV7RecordsForJudge = widenedRunStatusRecordsParserForJudge(RUN_STATUS_BLOCK_VOCABULARY_V7);
+
+export const parseRunStatusV8RecordsForJudge = widenedRunStatusRecordsParserForJudge(RUN_STATUS_BLOCK_VOCABULARY_V8);
+
+export const parseRunStatusV9RecordsForJudge = widenedRunStatusRecordsParserForJudge(RUN_STATUS_BLOCK_VOCABULARY_V9);
 
 export function parseLegacyRunStatusForJudge(
   record: YamlMap,

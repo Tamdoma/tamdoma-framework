@@ -260,18 +260,66 @@ export function spawnSyncCommand(request: SyncCommandRequest): SyncCommandOutcom
   return { status: result.status, signal: result.signal, stdout: result.stdout ?? '', hung };
 }
 
+// A ceiling is what makes a hang distinguishable from a red, so a command that can hang must
+// declare one. `SyncCommandRequest` leaves it optional for callers that only spawn.
+export type HangRetryRequest = SyncCommandRequest & { timeoutMs: number };
+
+export interface QualityGateHang {
+  label: string;
+  ceilingMs: number;
+}
+
+// A gate killed by its own ceiling produced no verdict, so it is not evidence that the tree is red.
+// That distinction has to survive the process boundary: a caller reading only the exit status sees
+// a hang and a real red as the same nonzero. The marker line carries the termination cause out as
+// numbers, so the reader classifies on a parsed record rather than on the shape of a message.
+export const QUALITY_GATE_HANG_MARKER = 'quality: gate-hang ';
+
+export class QualityGateHangError extends Error {
+  readonly label: string;
+  readonly ceilingMs: number;
+
+  constructor(request: HangRetryRequest) {
+    super(
+      `Gate command hung twice at its ${request.timeoutMs}ms ceiling; open an environmental block: ${JSON.stringify({
+        label: request.label,
+        operation: request.operation,
+        args: request.args
+      })}`
+    );
+    this.label = request.label;
+    this.ceilingMs = request.timeoutMs;
+  }
+}
+
+export function formatQualityGateHangLine(error: QualityGateHangError): string {
+  return `${QUALITY_GATE_HANG_MARKER}${JSON.stringify({ label: error.label, ceiling_ms: error.ceilingMs })}`;
+}
+
+// Absent marker means the gate terminated on its own verdict; a malformed one means the protocol
+// broke and is raised rather than read as "no hang".
+export function parseQualityGateHangLine(output: string): QualityGateHang | undefined {
+  const line = output.split('\n').find((candidate) => candidate.trimStart().startsWith(QUALITY_GATE_HANG_MARKER));
+  if (line === undefined) return undefined;
+  const record = JSON.parse(line.trim().slice(QUALITY_GATE_HANG_MARKER.length)) as {
+    label: unknown;
+    ceiling_ms: unknown;
+  };
+  if (typeof record.label !== 'string' || typeof record.ceiling_ms !== 'number' || !Number.isFinite(record.ceiling_ms))
+    throw new Error(`Gate hang marker is malformed: ${line.trim()}`);
+  return { label: record.label, ceilingMs: record.ceiling_ms };
+}
+
 // A hung gate command is killed and retried exactly once; a second hang raises for the caller to
 // open an environmental block instead of the run sitting silent past its ceiling.
-export function runWithHangRetry(request: SyncCommandRequest, spawner: SyncCommandSpawner = spawnSyncCommand): string {
+export function runWithHangRetry(request: HangRetryRequest, spawner: SyncCommandSpawner = spawnSyncCommand): string {
   for (const attempt of [1, 2] as const) {
     const outcome = spawner(request);
     if (outcome.hung) {
       if (attempt === 2) {
-        throw new Error(
-          `Gate command hung twice at its ${request.timeoutMs}ms ceiling; open an environmental block: ${JSON.stringify(
-            { label: request.label, operation: request.operation, args: request.args }
-          )}`
-        );
+        const hang = new QualityGateHangError(request);
+        console.log(formatQualityGateHangLine(hang));
+        throw hang;
       }
       console.error(`gate: ${request.label} hung at ${request.timeoutMs}ms; killed, retrying once`);
       continue;
@@ -304,7 +352,7 @@ export function runHangRetrySelfTest(): void {
       calls: () => index
     };
   };
-  const request: SyncCommandRequest = { label: 'fixture', operation: 'fixture', args: [], cwd: '.', timeoutMs: 5 };
+  const request: HangRetryRequest = { label: 'fixture', operation: 'fixture', args: [], cwd: '.', timeoutMs: 5 };
   const green: SyncCommandOutcome = { status: 0, signal: null, stdout: 'ok', hung: false };
   const hung: SyncCommandOutcome = { status: null, signal: 'SIGKILL', stdout: '', hung: true };
   const recovered = outcomes([hung, green]);
@@ -322,6 +370,28 @@ export function runHangRetrySelfTest(): void {
   };
   expectFailure([hung, hung], 'hung twice', 'a second hang raises for an environmental block');
   expectFailure([{ status: 3, signal: null, stdout: '', hung: false }], 'Gate command failed', 'a red raises');
+  runGateHangMarkerSelfTest(request);
+}
+
+// The reader across the process boundary classifies on these two answers alone, so both have to
+// hold: a ceiling-killed run yields the ceiling as a number, and a verdict-produced red yields
+// nothing at all rather than a hang with a fabricated ceiling.
+function runGateHangMarkerSelfTest(request: HangRetryRequest): void {
+  const marker = formatQualityGateHangLine(new QualityGateHangError(request));
+  const parsed = parseQualityGateHangLine(`gate: step one ok\n${marker}\nGate command hung twice`);
+  if (parsed?.label !== 'fixture' || parsed.ceilingMs !== 5) {
+    throw new Error(`quality self-test: the hang marker must carry the label and ceiling: ${JSON.stringify(parsed)}`);
+  }
+  if (parseQualityGateHangLine('quality: step=lint scope=x\nGate command failed: {"status":1}') !== undefined) {
+    throw new Error('quality self-test: a verdict-produced red must read as no hang');
+  }
+  try {
+    parseQualityGateHangLine(`${QUALITY_GATE_HANG_MARKER}{"label":"fixture","ceiling_ms":"600000"}`);
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('malformed')) return;
+    throw error;
+  }
+  throw new Error('quality self-test: a non-number ceiling must refuse rather than read as no hang');
 }
 
 export async function runSubprocessGuardSelfTest(): Promise<void> {

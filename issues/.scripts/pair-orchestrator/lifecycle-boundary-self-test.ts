@@ -8,7 +8,7 @@ import type { ArtifactAction, LifecycleFailureClass } from './diagnostics-bounda
 import { classifyLifecycleFailure } from './diagnostics-boundaries';
 import type { CommandResult } from './diagnostics-rendering';
 import { isNonCurrentStatusRead, parseLifecycleStatusJson } from './lifecycle-boundary-codec';
-import type { VersionedParsedRunStatus } from './lifecycle-boundary-model';
+import type { BlockRoute, VersionedParsedRunStatus } from './lifecycle-boundary-model';
 import {
   parseLifecyclePairTargetsJson,
   parseLifecycleBootstrapJson,
@@ -249,6 +249,86 @@ function runHouseRuleDebtLifecycleStatusReadSelfTest(): void {
       houseRuleDebt.status.blocked.unresolved.length === 0 &&
       houseRuleDebt.status.blocked.resolutions.get('block-debt')?.resolution_action === 'house-rule-debt',
     'expected a house-rule-debt resolved block ledger to parse as current'
+  );
+}
+
+function environmentalStatusJson(route: unknown): string {
+  return JSON.stringify({
+    slug: 'sample',
+    phase: 'I-ready',
+    runStatusFilePath: 'issues/open/sample/run-status.yaml',
+    statusState: 'present',
+    status: {
+      next_step: 'block.resolve',
+      protocol: RUN_STATUS_PROTOCOL_V3,
+      records: {
+        blocked: {
+          events: [{ ...openedBlockFixture('block-env', { kind: 'pre-existing-quality-failure' }), route }]
+        }
+      }
+    },
+    terminalSentence: 'Next step: Run implement-issue to execute the implementation plan.'
+  });
+}
+
+function parsedEnvironmentalRoute(route: unknown): Extract<BlockRoute, { kind: 'environmental' }> {
+  const read = parseLifecycleStatusJson(environmentalStatusJson(route));
+  if (isNonCurrentStatusRead(read) || read.statusState !== 'present' || read.status.kind !== 'versioned-v3') {
+    throw new Error('expected the environmental fixture to parse as a current v3 present read');
+  }
+  const parsed = read.status.blocked.unresolved[0]?.route;
+  if (parsed?.kind !== 'environmental') throw new Error('expected the fixture route to parse as environmental');
+  return parsed;
+}
+
+// R4 records the open-time probe measurement on every environmental route the lifecycle CLI admits.
+// The boundary must accept it, or one such ledger kills the watchdog and driver until redeploy — the
+// failure this suite exists to catch, and the one a `probe`-blind consumer shipped live.
+function runEnvironmentalProbeRouteSelfTests(): void {
+  const probed = parsedEnvironmentalRoute({
+    kind: 'environmental',
+    wall: 'the host cannot reach the package registry',
+    failing_check: 'bun install --frozen-lockfile',
+    probe: { duration_seconds: 601, cutoff_seconds: 600 }
+  });
+  assert(
+    probed.probe?.duration_seconds === 601 && probed.probe.cutoff_seconds === 600,
+    'expected a probed environmental route to parse with both measurements intact'
+  );
+
+  const unprobed = parsedEnvironmentalRoute({
+    kind: 'environmental',
+    wall: 'the host cannot reach the package registry',
+    failing_check: 'bun install --frozen-lockfile'
+  });
+  assert(
+    unprobed.probe === undefined,
+    'expected an environmental route written before the probe existed to keep parsing'
+  );
+
+  assertThrows(
+    () =>
+      parseLifecycleStatusJson(
+        environmentalStatusJson({
+          kind: 'environmental',
+          wall: 'wall',
+          failing_check: 'exit 1',
+          probe: { duration_seconds: 601, cutoff_seconds: 600, observed: 'terminated' }
+        })
+      ),
+    'unexpected key(s): observed'
+  );
+  assertThrows(
+    () =>
+      parseLifecycleStatusJson(
+        environmentalStatusJson({
+          kind: 'environmental',
+          wall: 'wall',
+          failing_check: 'exit 1',
+          probe: { duration_seconds: '601', cutoff_seconds: 600 }
+        })
+      ),
+    'expected a finite number'
   );
 }
 
@@ -535,6 +615,7 @@ export async function runLifecycleBoundarySelfTests(covered: Set<RefusalClass>):
   runCurrentLifecycleStatusReadSelfTests();
   runLifecycleV2StatusRefusalSelfTests();
   runLifecycleV3StatusRefusalSelfTests();
+  runEnvironmentalProbeRouteSelfTests();
   runNonCurrentLifecycleStatusSelfTests();
   await assertStatusReadBoundarySelfTests();
   await runLifecycleFailureSelfTests(covered);

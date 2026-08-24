@@ -145,7 +145,6 @@ export {
   assertSeriesMatchesPhysical,
   collectPhysicalArtifacts,
   createIssueState,
-  createSeriesState,
   discoverSeriesStates,
   findSeriesLeavesByPhase,
   findSeriesLeavesByPhaseResult,
@@ -163,6 +162,7 @@ export {
   writeSeriesLeafMergeHold,
   writeSeriesLeafPosture
 } from './lifecycle/repository-discovery';
+export { createSeriesState } from './lifecycle/series-creation';
 export { writeIssueDependencies } from './lifecycle/issue-state-fields-store';
 export type {
   CommitContainmentRequest,

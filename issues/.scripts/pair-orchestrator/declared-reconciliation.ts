@@ -6,7 +6,7 @@ import type { PaneListEntry } from './command-boundaries';
 import { CommandExecutionError, OrchestratorRefusalError } from './command-boundaries';
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { targetLabel } from './diagnostics-rendering';
-import { benchOnError, runDeclaredPairIteration } from './failure-recovery';
+import { benchOnError, errorBenchHolds, runDeclaredPairIteration } from './failure-recovery';
 import type { PairIterationResult, ReconciliationOptions } from './iteration-context';
 import {
   combinePairIterationResults,
@@ -52,14 +52,24 @@ async function benchReadFailures(
     reads.flatMap((entry) =>
       entry.kind === 'error'
         ? [
-            benchOnError(
+            errorBenchHolds(
               entry.target.pairFilePath,
-              targetLabel(activePairTargetRef(entry.target)),
-              entry.error,
               entry.target.controlRoot,
-              request.connector,
               request.effects,
-              request.operational
+              request.operational,
+              targetLabel(activePairTargetRef(entry.target))
+            ).then((holds): Promise<PairIterationResult> =>
+              holds
+                ? Promise.resolve('idle' as const)
+                : benchOnError(
+                    entry.target.pairFilePath,
+                    targetLabel(activePairTargetRef(entry.target)),
+                    entry.error,
+                    entry.target.controlRoot,
+                    request.connector,
+                    request.effects,
+                    request.operational
+                  )
             )
           ]
         : []
@@ -174,19 +184,29 @@ export async function runDeclaredPairTargets(request: DeclaredPairTargetsRequest
   });
   const layouts = successfulLayouts(outcomes);
   const results = await Promise.all(
-    recovery.entries.map((entry) =>
-      runDeclaredPairIteration({
-        target: entry.target,
-        pairPath: entry.pairPath,
-        pairFile: entry.pairFile,
-        panes: paneLoad.panes,
-        layouts,
-        config: request.config,
-        options: request.options,
-        connector: request.connector,
-        effects: request.effects,
-        operational: request.operational
-      })
+    // The declared tier benches on the pair-file path; without this hold check a persistent
+    // failure re-resolved and re-benched the same target on every reconciliation pass.
+    recovery.entries.map(async (entry) =>
+      (await errorBenchHolds(
+        entry.target.pairFilePath,
+        entry.target.controlRoot,
+        request.effects,
+        request.operational,
+        targetLabel(activePairTargetRef(entry.target))
+      ))
+        ? ('idle' as const)
+        : runDeclaredPairIteration({
+            target: entry.target,
+            pairPath: entry.pairPath,
+            pairFile: entry.pairFile,
+            panes: paneLoad.panes,
+            layouts,
+            config: request.config,
+            options: request.options,
+            connector: request.connector,
+            effects: request.effects,
+            operational: request.operational
+          })
     )
   );
   return {

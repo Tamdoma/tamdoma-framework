@@ -69,7 +69,7 @@ async function resolveUnobservedEnd(
 ): Promise<DispatchAttemptResult> {
   const after = await refreshCapture(runtime);
   const progress = evaluateLifecycleProgress(runtime.action, before, after);
-  if (progress === undefined) return { kind: 'end-unobserved' };
+  if (progress === undefined) return { kind: 'end-unobserved', started: unobserved.started };
   const decision = evaluatePostcondition(runtime.action, before, after, {
     started: unobserved.started,
     settledStatus: unobserved.settledStatus,
@@ -180,7 +180,9 @@ async function clearContext(runtime: AttemptRuntime, before: FreshCapture, reaso
       result: { kind: 'decision', decision: { kind: 'stop', reason: 'settled-without-progress' } }
     };
   }
-  if (cleared.kind === 'unobserved') return { kind: 'result', result: { kind: 'end-unobserved' } };
+  // The clear's own successor session was never observed, so there is no started delivery to hand
+  // the bench: the action itself was never submitted.
+  if (cleared.kind === 'unobserved') return { kind: 'result', result: { kind: 'end-unobserved', started: undefined } };
   if (cleared.kind === 'blocked') {
     return { kind: 'result', result: { kind: 'decision', decision: { kind: 'stop', reason: 'blocked' } } };
   }

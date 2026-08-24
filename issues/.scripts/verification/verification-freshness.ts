@@ -120,9 +120,18 @@ export function verificationStaleReason(request: VerificationStaleRequest): Veri
   return rules.find(([, triggered]) => triggered)?.[0];
 }
 
+// How many triggering paths an expiry mark names before truncating: enough to attribute a wave to a
+// lane's edit batch or a base advance without copying a whole inventory into the audit sidecar.
+export const EXPIRY_AUDIT_PATH_LIMIT = 8;
+
 export interface VerificationStaleMark {
   entryId: string;
   reason: VerificationStaleReason;
+  // The covered paths whose change triggered a `diff-fingerprint-changed` expiry, capped at
+  // EXPIRY_AUDIT_PATH_LIMIT. 2026-08-23 measured 161 expiries across three lanes with no way to say
+  // which path expired which certificate; this is that attribution. Empty for every other reason,
+  // whose trigger is a stated fact rather than a path.
+  changedPaths: readonly string[];
 }
 
 export interface VerificationRevisionResult {
@@ -146,7 +155,12 @@ export function reviseVerificationLedger(request: {
   const staled = request.ledger.certificates.flatMap((entry) => {
     if (entry.freshness === 'stale') return [];
     const reason = verificationStaleReason({ entry, ledger: request.ledger, revision: request.revision, changedPaths });
-    return reason === undefined ? [] : [{ entryId: entry.id, reason }];
+    if (reason === undefined) return [];
+    const triggering =
+      reason === 'diff-fingerprint-changed'
+        ? changedPaths.filter((changedPath) => verificationCovers(entry, changedPath)).slice(0, EXPIRY_AUDIT_PATH_LIMIT)
+        : [];
+    return [{ entryId: entry.id, reason, changedPaths: triggering }];
   });
   const reasonById = new Map(staled.map((mark) => [mark.entryId, mark.reason]));
   const certificates = request.ledger.certificates.map((entry) => {
@@ -317,6 +331,12 @@ export interface VerificationObligation {
   // The certificate that failed to satisfy the requirement, when one exists — what a consumer cites
   // when it disputes the classification.
   certificateId?: string;
+  // Reproduce once at the QA/acceptance boundary, not at every repair pass. Set exactly when the
+  // expired certificate was green and its command is slow: the evidence has to be reproduced before
+  // acceptance, but re-buying a multi-minute run per edit batch was 2026-08-23's dominant
+  // verification cost (34 diff-gate re-runs, ~102 minutes). Never set on a risk-critical
+  // requirement, a recorded failure, or an absent certificate — those stay immediate.
+  settleOnly?: true;
 }
 
 // One requirement's standing, in the declared order. An absent certificate and an expired one are
@@ -351,6 +371,25 @@ function obligationReason(request: {
   return certificate.revisionFingerprint === request.revisionFingerprint ? undefined : 'risk-critical-surface';
 }
 
+// A command is slow when one run costs more than an edit loop can casually re-buy. The threshold
+// separates the second-scale self-tests, which re-run harmlessly at any boundary, from the
+// minute-scale diff gates whose per-edit reproduction was the measured churn.
+export const SLOW_CERTIFICATE_SETTLE_SECONDS = 120;
+
+// Whether a stale-evidence obligation defers to the acceptance boundary: the prior run passed, and
+// re-running it costs minutes. A failing prior run must re-run immediately — the repair loop needs
+// the verdict — and a risk-critical requirement owes its reproduction per revision by contract.
+function settlesAtAcceptance(request: {
+  requirement: VerificationRequirement;
+  certificate: VerificationEntry;
+}): boolean {
+  if (request.requirement.riskCritical === true) return false;
+  if (request.certificate.exitCode !== 0) return false;
+  const elapsedSeconds =
+    (Date.parse(request.certificate.completedAt) - Date.parse(request.certificate.startedAt)) / 1000;
+  return elapsedSeconds >= SLOW_CERTIFICATE_SETTLE_SECONDS;
+}
+
 export interface VerificationEvidenceSummary {
   // Requirement ids whose certificate stands for this revision. The obligation list is the
   // complement, so the two together are the whole requirement set and nothing else.
@@ -366,7 +405,10 @@ export function verificationEvidenceSummary(request: {
   ledger: VerificationLedger;
   riskyPaths: readonly string[];
 }): VerificationEvidenceSummary {
-  const standings = verificationRequirements(request.ledger.requirements).map((requirement) => {
+  const standings = verificationRequirements(
+    request.ledger.requirements,
+    request.ledger.changedFiles.map((digest) => digest.path)
+  ).map((requirement) => {
     const certificate = certificateFor({
       certificates: request.ledger.certificates,
       requirementId: requirement.id
@@ -395,7 +437,12 @@ export function verificationEvidenceSummary(request: {
               tier: standing.requirement.tier,
               state: standing.reason === 'coverage-challenged' ? ('disputed' as const) : ('open' as const),
               reason: standing.reason,
-              ...(standing.certificate === undefined ? {} : { certificateId: standing.certificate.id })
+              ...(standing.certificate === undefined ? {} : { certificateId: standing.certificate.id }),
+              ...(standing.reason === 'stale-evidence' &&
+              standing.certificate !== undefined &&
+              settlesAtAcceptance({ requirement: standing.requirement, certificate: standing.certificate })
+                ? { settleOnly: true as const }
+                : {})
             }
           ]
     ),

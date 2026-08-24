@@ -235,6 +235,30 @@ function runUncoveredBlockParksSelfTest(fixture: FixtureRepo): void {
   assert(ledger.events.length === 1, 'expected a parked block to leave exactly one unresolved opening');
 }
 
+// A debt route opened behind an unresolved block records its debt but does not un-park the target.
+// `record-debt-and-proceed` proceeds past its own block, never past someone else's: resuming here
+// would return the lane to a source step the earlier opening still contradicts.
+function runDebtBehindOpenBlockParksSelfTest(fixture: FixtureRepo): void {
+  readyIssue(fixture, 'house-rule-debt-parked');
+  openBlock(fixture, 'house-rule-debt-parked', {
+    kind: 'operator-decision',
+    necessity: 'The surviving choice changes operator scope.'
+  });
+  const opened = openBlock(fixture, 'house-rule-debt-parked', { kind: 'pre-existing-quality-failure' });
+  assert(
+    opened.status.next_step === 'block.resolve',
+    'expected a debt opened behind an unresolved block to hold at block.resolve'
+  );
+  const ledger = runStatusBlockedLedger(opened.status);
+  if (ledger === undefined) throw new Error('expected a blocked ledger after open-block');
+  assert(
+    ledger.events.length === 3 &&
+      ledger.events[2].event === 'resolved' &&
+      ledger.events[2].resolution_action === 'house-rule-debt',
+    'expected the debt recorded in the same write even though the target stays parked'
+  );
+}
+
 // The cross-issue ordering declaration, on the same fail-closed terms as the posture keys: absent
 // parses exactly as before, present parses as a slug list, a malformed value refuses by name, and a
 // phase transition carries it forward — a declaration lost at the first transition would stop being
@@ -293,4 +317,5 @@ export function runCreationGateSelfTests(createFixture: FixtureRepoFactory): voi
   runHouseRuleConfigSelfTests();
   runDebtRecordedSelfTest(fixture);
   runUncoveredBlockParksSelfTest(fixture);
+  runDebtBehindOpenBlockParksSelfTest(fixture);
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { runSpawn, runSpawnSync } from '../child-process';
+import { processIsLive, runSpawn, runSpawnSync } from '../child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
@@ -31,7 +31,8 @@ import {
   diagnosticsRunCandidateFromFilePath,
   diagnosticsRunDirectory,
   diagnosticsRunFileName,
-  diagnosticsRunIdFromNow
+  diagnosticsRunIdFromNow,
+  emitNarration
 } from './diagnostics-rendering';
 import type { DiagnosticsDirectoryEntry, DiagnosticsRun, DiagnosticsRunFilesystem, RuntimeKind } from './driver-model';
 import {
@@ -52,8 +53,15 @@ export async function runWatchWorker(options: WatchWorkerOptions, effects: HostE
   try {
     outcome = await runWatchHost(options, effects);
   } catch (error) {
-    // A refused duplicate launch is success evidence against a live owner, not a failure.
+    // A refused duplicate launch is success evidence against a live owner, not a failure — but the
+    // supervisor reads the zero exit as clean, so this is the only place the yield gets narrated.
     if (!(error instanceof SessionLockRefusalError)) throw error;
+    emitNarration(effects, {
+      channel: 'log',
+      kind: 'driver',
+      target: 'watch',
+      reason: `contended exit: live ${error.owner.pairHostKind ?? 'unattributed'} host pid ${error.owner.pid} owns the session lock`
+    });
     effects.warn(error.message);
     return 0;
   }
@@ -235,6 +243,7 @@ export function processTableCommand(
 }
 
 export async function queryProcessStartedAt(pid: number): Promise<string | undefined> {
+  if (!processIsLive(pid)) return undefined;
   const request = processStartedAtCommand(pid);
   try {
     const result = await executeCommand(request);
@@ -347,6 +356,7 @@ export function subscribeControls(controls: WatchControls): () => void {
 }
 
 function queryProcessStartedAtSync(pid: number): string | undefined {
+  if (!processIsLive(pid)) return undefined;
   const request = processStartedAtCommand(pid);
   const result = runSpawnSync(request.command, [...request.args], {
     cwd: request.cwd,

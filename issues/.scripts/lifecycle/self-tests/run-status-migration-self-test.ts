@@ -267,7 +267,7 @@ function runMigrationRefusalSelfTests(fixture: FixtureRepo): void {
   writeFixtureFile(
     fixture.root,
     'issues/open/migrate-future/run-status.yaml',
-    'protocol: completion-records/v9\nnext_step: planning.position.a\n'
+    'protocol: completion-records/v10\nnext_step: planning.position.a\n'
   );
   const futureBytes = fs.readFileSync(path.join(fixture.root, 'issues/open/migrate-future/run-status.yaml'), 'utf8');
   let futureReadOutput = '';
@@ -359,7 +359,7 @@ function prepareMigrationAllFixture(fixture: FixtureRepo): void {
   writeFixtureFile(
     fixture.root,
     'issues/open/migrate-all-future/run-status.yaml',
-    'protocol: completion-records/v9\nnext_step: planning.position.a\nfuture: true\n'
+    'protocol: completion-records/v10\nnext_step: planning.position.a\nfuture: true\n'
   );
   writeFixtureFile(
     fixture.root,

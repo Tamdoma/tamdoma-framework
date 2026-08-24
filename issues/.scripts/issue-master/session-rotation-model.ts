@@ -93,8 +93,24 @@ export interface GitObservationRequest {
   observedHead: string;
 }
 
+// The evidence that an operator, not the watchdog, cleared the pane. The monitoring latch cannot
+// derive this: it acts only on the context metric, and a freshly cleared session sits far under
+// threshold, so it returns no-action on every pass while the successor waits at an empty composer.
+// Nor can a session-id comparison stand in — monitoring routinely names a session other than the
+// live one during wake-starvation recovery, so inequality alone proves nothing. Only the
+// SessionStart hook can tell the two apart, because it observes `source: 'clear'` at the moment the
+// replacement session is born while the rotation latch shows no clear was ever requested. It writes
+// that observation here for the next rotation pass to consume.
+export interface OperatorClearMarker {
+  paneId: string;
+  recordedAt: string;
+  sessionId: string;
+  workspaceId: string;
+}
+
 export interface RotationEffects {
   addLog(request: GitObservationRequest): ObservationResult;
+  consumeOperatorClear(): void;
   deliverCommand(session: RotationSession, command: string): Promise<ClearDeliveryResult>;
   deliverPrompt(session: RotationSession, prompt: string): Promise<DeliveryResult>;
   head(): ObservationResult;
@@ -102,6 +118,7 @@ export interface RotationEffects {
   localDate(): string;
   mergeBase(request: GitObservationRequest): ObservationResult;
   now(): string;
+  readOperatorClear(): OperatorClearMarker | null;
   pathExists(relativePath: string): boolean;
   pathExistsAtHead(request: GitObservationRequest): PathObservationResult;
   readSurface(paneId: string): PromptSurface;

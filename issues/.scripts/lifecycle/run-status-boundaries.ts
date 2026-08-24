@@ -28,6 +28,7 @@ import {
   RUN_STATUS_PROTOCOL_V6,
   RUN_STATUS_PROTOCOL_V7,
   RUN_STATUS_PROTOCOL_V8,
+  RUN_STATUS_PROTOCOL_V9,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RUN_STATUS_TOKENS
 } from './lifecycle-model';
@@ -37,8 +38,10 @@ import type {
   RunStatusDiagnosticBase,
   RunStatusJudgeContext,
   RunStatusMalformedDiagnostic,
+  RunStatusMergeVerdicts,
   RunStatusRecordKey,
   RunStatusRecordValue,
+  RunStatusRecords,
   RunStatusStatusOnlyToken,
   UnsupportedRunStatus,
   BlockedCarryingRunStatus,
@@ -49,6 +52,7 @@ import { RUN_STATUS_RECORD_VALUE_OPTIONS } from './run-status-model';
 import type { YamlMap, YamlNode } from './run-status-protocol';
 import {
   RUN_STATUS_MERGE_VERDICTS,
+  RUN_STATUS_RECORD_KEYS,
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
   YamlContentError,
   asClosedString,
@@ -121,7 +125,8 @@ export function isVersionedRunStatus(status: RunStatus | UnsupportedRunStatus): 
       status.protocol === RUN_STATUS_PROTOCOL_V5 ||
       status.protocol === RUN_STATUS_PROTOCOL_V6 ||
       status.protocol === RUN_STATUS_PROTOCOL_V7 ||
-      status.protocol === RUN_STATUS_PROTOCOL_V8)
+      status.protocol === RUN_STATUS_PROTOCOL_V8 ||
+      status.protocol === RUN_STATUS_PROTOCOL_V9)
   );
 }
 
@@ -375,7 +380,12 @@ export function copyRunStatusBlockRoute(route: RunStatusBlockRoute): RunStatusBl
   if (route.kind === 'operator-decision') return { kind: route.kind, necessity: route.necessity };
   if (route.kind === 'pre-existing-quality-failure') return { kind: route.kind };
   if (route.kind === 'environmental') {
-    return { kind: route.kind, wall: route.wall, failing_check: route.failing_check };
+    return {
+      kind: route.kind,
+      wall: route.wall,
+      failing_check: route.failing_check,
+      ...(route.probe === undefined ? {} : { probe: { ...route.probe } })
+    };
   }
   return { kind: route.kind, route_target: route.route_target };
 }
@@ -419,6 +429,24 @@ export function runStatusBlockedLedger(status: VersionedRunStatus | undefined): 
     : copyRunStatusBlockedLedger(status.records.blocked);
 }
 
+export function copyRunStatusRecords(records: RunStatusRecords | undefined): RunStatusRecords {
+  return RUN_STATUS_RECORD_KEYS.reduce<RunStatusRecords>((nextRecords, key) => {
+    const value = records?.[key];
+    return value === undefined ? nextRecords : { ...nextRecords, [key]: value };
+  }, {});
+}
+
+export function copyRunStatusMergeVerdicts(
+  mergeVerdicts: RunStatusMergeVerdicts | undefined
+): RunStatusMergeVerdicts | undefined {
+  return mergeVerdicts === undefined
+    ? undefined
+    : {
+        ...(mergeVerdicts.a === undefined ? {} : { a: mergeVerdicts.a }),
+        ...(mergeVerdicts.b === undefined ? {} : { b: mergeVerdicts.b })
+      };
+}
+
 export interface RunStatusBlockLedgerReduction {
   openedById: Map<string, OpenedRunStatusBlockEvent>;
   unresolvedOpenedEvents: OpenedRunStatusBlockEvent[];
@@ -432,6 +460,15 @@ export interface RunStatusBlockLedgerReduction {
 // ledger, where retired vocabulary recorded under an earlier matrix must keep parsing.
 export type RunStatusBlockResolutionValidationMode = 'record' | 'replay';
 
+// The resolution actions that close a block where it opened: the pass resumes at the source step,
+// no record is invalidated, and no recovery fence is held.
+export const RUN_STATUS_BLOCK_SOURCE_RESUMING_ACTIONS = [
+  'resume-source',
+  'house-rule-debt',
+  'environmental-preflight-cleared',
+  'prior-packet-fence-exempted'
+] as const satisfies readonly RunStatusBlockResolutionAction[];
+
 export function runStatusBlockResumeStepsForAction(
   opened: OpenedRunStatusBlockEvent,
   resolutionAction: RunStatusBlockResolutionAction,
@@ -444,12 +481,10 @@ export function runStatusBlockResumeStepsForAction(
   // vocabulary so ledgers that already record it keep parsing — accepted on replay, refused on record.
   // A house rule that records debt proceeds: the block closes where it opened, exactly as if the
   // source step had never stopped (W4). A cleared environmental preflight likewise resumes at the
-  // source step — the wall is gone, so the pass re-runs as if it had never hit it.
-  if (
-    resolutionAction === 'resume-source' ||
-    resolutionAction === 'house-rule-debt' ||
-    resolutionAction === 'environmental-preflight-cleared'
-  ) {
+  // source step — the wall is gone, so the pass re-runs as if it had never hit it. A fence exemption
+  // resumes at the source step too: the gate-mandated prior-packet repair is now in scope, so the
+  // fenced pass re-runs with the exemption in force.
+  if ((RUN_STATUS_BLOCK_SOURCE_RESUMING_ACTIONS as readonly string[]).includes(resolutionAction)) {
     return [opened.source_step];
   }
   if (resolutionAction === 'implementation-plan-amended' && mode === 'replay') {

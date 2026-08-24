@@ -9,15 +9,18 @@ import { CommandAbortedError } from './diagnostics-boundaries';
 import { summarizeCommandFailure } from './diagnostics-rendering';
 import type { CommandFailureNarrationContext } from './driver-model';
 import { configuredPromptKey } from './prompt-templates';
-import type { PairIterationResult } from './iteration-context';
+import type { DispatchActionsResult, PairIterationResult } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import {
+  benchActionRef,
+  benchOwnerDelivery,
   benchPostconditionSurfaceKey,
   benchResumeFingerprintFromCapture,
   benchResumeFingerprintFromPostcondition,
   benchStateKey
 } from './postcondition-policy';
+import type { BenchOwnerDelivery } from './postcondition-policy';
 import { NO_PROGRESS_DISPATCH_CAP } from './driver-model';
 import type { DriveAction, ReducerDecision } from './reducer-model';
 import { semanticStepToken } from './step-tokens';
@@ -122,6 +125,16 @@ async function blockNoProgressCap(request: {
   });
 }
 
+// Only an end that went unobserved has a started delivery to re-observe. An undelivered submission
+// never started, and a clear whose successor session was never seen never evidenced a start, so
+// neither carries a delivery and neither can later claim its pass ended.
+function ownedDeliveryEvidence(
+  result: Extract<DispatchActionsResult, { kind: 'undelivered' } | { kind: 'end-unobserved' }>
+): { ownerDelivery?: BenchOwnerDelivery } {
+  if (result.kind !== 'end-unobserved' || result.started === undefined) return {};
+  return { ownerDelivery: benchOwnerDelivery(result.started) };
+}
+
 async function handleDispatchResult(request: {
   readonly runtime: PairIterationRuntime;
   readonly controller: BenchController;
@@ -156,7 +169,9 @@ async function handleDispatchResult(request: {
       exitClass: result.kind,
       key: benchStateKey(postDispatch),
       retryable: false,
-      owner: result.action,
+      owner: benchActionRef(result.action),
+      ownerSessionId: runtime.adopted.pair.slots[result.action.slot].sessionId,
+      ...ownedDeliveryEvidence(result),
       resume: benchResumeFingerprintFromCapture(postDispatch)
     });
   }

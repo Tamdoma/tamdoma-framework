@@ -418,4 +418,13 @@ export async function runSeriesRootReferenceReapSelfTest(): Promise<void> {
     await errorBenchHolds('tab-series', 'D:\\repo', effects, operational),
     'expected a reaped series-root reference to hold across head advances even with its series state on disk'
   );
+  assert(
+    await errorBenchHolds('tab-series', 'D:\\repo', effects, operational, 'im-watchdog-supervision'),
+    'expected a reaped series-root reference to keep holding while the tab label is unchanged'
+  );
+  assert(
+    !(await errorBenchHolds('tab-series', 'D:\\repo', effects, operational, '01p-watchdog-fixture-etimedout')) &&
+      operational.benched.get('tab-series') === undefined,
+    'expected retargeting a reaped series-root tab to a new label to release the bench'
+  );
 }

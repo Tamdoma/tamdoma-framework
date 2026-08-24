@@ -57,15 +57,28 @@ export function parseOrchestratorSteps(value: YamlNode, field: string): Record<s
   );
 }
 
+// Operator staple: gpt-5.6-luna runs at effort max, always. The refusal lives at binding parse so a
+// weaker effort — or one left to the per-role default table — never reaches a launch or a routed
+// dispatch. The model is named here rather than in model-role-validation.ts, which is
+// vendor-neutral by self-test.
+const MAX_ONLY_MODEL = 'gpt-5.6-luna';
+
+function maxOnlyModel(model: string): boolean {
+  return model === MAX_ONLY_MODEL || model.endsWith(`/${MAX_ONLY_MODEL}`);
+}
+
 // `effort` is optional because the in-code per-role default table is its fallback; `model` is not,
 // because a role with no model is a role a routed dispatch cannot staff.
 function parseModelRoleBinding(value: YamlNode, field: string): IssuesOrchestratorModelRoleBinding {
   const record = asMap(value, field);
   assertExactKeys(record, ['model', 'effort'], field);
-  return {
+  const binding = {
     model: asString(record.model, `${field}.model`),
     ...(record.effort === undefined ? {} : { effort: asClosedString(record.effort, `${field}.effort`, MODEL_EFFORTS) })
   };
+  if (maxOnlyModel(binding.model) && binding.effort !== 'max')
+    throw new Error(`Expected ${field}.effort to be max: ${binding.model} runs at effort max only`);
+  return binding;
 }
 
 // The child seats are optional per seat: a seat left absent binds nothing, and the children it

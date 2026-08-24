@@ -301,10 +301,12 @@ function inFlightSuccessorState(context: WatchdogSelfTestContext): LivenessState
             clearRequestedAt: '2026-08-01T00:00:50.000Z',
             deadlineAt: '2026-08-01T00:20:00.000Z',
             expectedPath: 'HANDOFF-2026-08-01-session1.md',
-            kind: 'clear-requested',
+            kind: 'resume-requested',
             observedHead: 'head',
             predecessorPath: null,
+            replacementSessionId: 'session-successor',
             requestedAt: '2026-08-01T00:00:00.000Z',
+            resumeRequestedAt: '2026-08-01T00:00:55.000Z',
             sourcePaneId: 'pane-im',
             sourceSessionId: 'session-im',
             verifiedAt: '2026-08-01T00:00:40.000Z'

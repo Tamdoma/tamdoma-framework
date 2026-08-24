@@ -82,13 +82,33 @@ export interface BlockRecoveryPacketRequest {
 // (`issues/closed/block-recovery-packet-economy.md`).
 export function buildBlockRecoveryContextPacket(request: BlockRecoveryPacketRequest): ContextPacket {
   const target = resolveRunStatusTarget({ execRoot: request.execRoot, locator: request.locator });
-  const opened = requireOldestUnresolvedOpening(target, request.blockId);
+  const openings = requireUnresolvedOpenings(target, request.blockId);
+  const opened = openings[0];
   const route = opened.route;
   if (route.kind !== 'consult-round' && route.kind !== 'plan-amendment')
     throw new Error(
       `Block ${opened.block_id} for ${target.repoPath} routes as ${JSON.stringify(route.kind)}, which dispatches no recovery pass; house-rule and environmental routes resolve through park or preflight-block`
     );
   const semanticKey = BLOCK_RECOVERY_SEMANTIC_KEYS[`${route.kind}:${route.route_target}`];
+  // The rest of the oldest block's route family rides the same packet: one recovery pass closes the
+  // whole family instead of surfacing its members one amendment cycle at a time.
+  const siblings = openings.slice(1).flatMap((event) => {
+    const candidate = event.route;
+    return (candidate.kind === 'consult-round' || candidate.kind === 'plan-amendment') &&
+      candidate.kind === route.kind &&
+      candidate.route_target === route.route_target
+      ? [
+          {
+            blockId: event.block_id,
+            sourceStep: event.source_step,
+            slot: event.slot,
+            openedAt: event.recorded_at,
+            blockingClause: event.blocking_clause,
+            evidence: event.evidence
+          }
+        ]
+      : [];
+  });
   const blockRecovery: ContextPacketBlockRecovery = {
     blockId: opened.block_id,
     sourceStep: opened.source_step,
@@ -96,23 +116,27 @@ export function buildBlockRecoveryContextPacket(request: BlockRecoveryPacketRequ
     openedAt: opened.recorded_at,
     blockingClause: opened.blocking_clause,
     evidence: opened.evidence,
-    route: { kind: route.kind, routeTarget: route.route_target }
+    route: { kind: route.kind, routeTarget: route.route_target },
+    ...(siblings.length === 0 ? {} : { sameRouteSiblings: siblings })
   };
   return assembleContextPacket(target, {
     actionKey: 'block.resolve',
     semanticKey,
     slot: opened.slot,
     owner: opened.slot,
-    expectedPostconditions: blockRecoveryPostconditions(route.kind, opened.block_id),
+    expectedPostconditions: blockRecoveryPostconditions(route.kind, [
+      opened.block_id,
+      ...siblings.map((sibling) => sibling.blockId)
+    ]),
     rule: resolveBlockRecoveryReadRule(CONTEXT_PACKET_READ_RULES[semanticKey]),
     blockRecovery
   });
 }
 
-function requireOldestUnresolvedOpening(
+function requireUnresolvedOpenings(
   target: RunStatusTarget,
   blockId: string | undefined
-): OpenedRunStatusBlockEvent {
+): readonly OpenedRunStatusBlockEvent[] {
   const status = requireCurrentRunStatus(target);
   if (status.next_step !== 'block.resolve')
     throw new Error(
@@ -133,14 +157,23 @@ function requireOldestUnresolvedOpening(
     throw new Error(
       `A recovery attaches only to the oldest unresolved block for ${target.repoPath}; observed ${JSON.stringify(blockId)}; allowed ${JSON.stringify([opened.block_id])}`
     );
-  return opened;
+  return reduction.unresolvedOpenedEvents;
 }
 
-function blockRecoveryPostconditions(kind: RunStatusBlockRecoveryRouteKind, blockId: string): readonly string[] {
+function blockRecoveryPostconditions(
+  kind: RunStatusBlockRecoveryRouteKind,
+  blockIds: readonly string[]
+): readonly string[] {
   return [
     kind === 'consult-round'
       ? "The routed recovery round is recorded in the route target's phase artifacts."
       : "The routed amendment is recorded in the route target's `plan.md` and its `## Addendum Log`.",
-    `One \`resolve-block\` closes block ${blockId} with \`{block_id, slot, resolution_action, resume_step}\`.`
+    ...blockIds.map(
+      (blockId) =>
+        `One \`resolve-block\` closes block ${blockId} with \`{block_id, slot, resolution_action, resume_step}\`.`
+    ),
+    ...(blockIds.length > 1
+      ? ['Blocks close oldest first: `resolve-block` only accepts the oldest unresolved opening.']
+      : [])
   ];
 }

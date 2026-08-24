@@ -13,7 +13,7 @@ import { notifyOnce } from './adoption-evidence';
 import { emitOperationalNarration, persistHandoverDiagnostics } from './narration';
 import type { SharedSnapshotReader, WatchControlGeneration, WatchControlStore } from './pair-binding';
 import { createSharedSnapshotReader, logDetachedHandoffs } from './pair-binding';
-import { discoverPairOutcomes } from './pair-discovery';
+import { discoverPairOutcomes, discoveryOutcomeIdentity } from './pair-discovery';
 import { persistPassBoundary, persistWatchLockRefusal } from './pass-boundary-persistence';
 import { validateTemplates } from './prompt-templates';
 import type { WatchHostOutcome, WatchSourceSnapshot, WatchWorkerOptions } from './reconciliation-contract';
@@ -310,8 +310,8 @@ async function reconcileWatchPairs(runtime: WatchHostRuntime): Promise<void> {
       if (state.benched.get(outcome.pair.tabId)?.kind === 'error') state.benched.delete(outcome.pair.tabId);
       continue;
     }
-    const outcomeTabId = outcome.kind === 'pair' ? outcome.pair.tabId : outcome.tabId;
-    if (await errorBenchHolds(outcomeTabId, options.execRoot, effects, state)) continue;
+    const discovered = discoveryOutcomeIdentity(outcome);
+    if (await errorBenchHolds(discovered.tabId, options.execRoot, effects, state, discovered.label)) continue;
     if (outcome.kind === 'refusal') {
       await benchOnError(outcome.tabId, outcome.label, outcome.error, options.execRoot, connector, effects, state);
     } else {

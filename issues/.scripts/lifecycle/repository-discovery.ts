@@ -22,7 +22,7 @@ import type {
   WorkflowRunStatusRecordKey
 } from './run-status-model';
 import { isAllowedTransition, normalizeRepoPath } from './run-status-protocol';
-import type { WorktreePorcelainEntry } from './config-state-codec';
+import type { ManagedWorktree, WorktreePorcelainEntry } from './config-state-codec';
 import { issueStateTailYamlFields, reviewRoundsYamlField } from './issue-state-fields-codec';
 import { EXECUTION_PACKET_CONTRACT_CURRENT } from './lifecycle-model';
 import {
@@ -217,49 +217,6 @@ export function writeIssueMergeHold(execRoot: string, slug: string, mergeHold: I
     inspector_2: resolveIssueInspectorRole(current.inspector_2),
     merge_hold: mergeHold
   });
-}
-
-export function createSeriesState(
-  execRoot: string,
-  series: string,
-  leaves: string[],
-  ...options: [created: string, seedPath?: string]
-): void {
-  const [created, seedPath] = options;
-  const config = readConfig(execRoot);
-  const seriesRoot = normalizeRepoPath(seriesDir(config, series));
-  const stateFilePath = path.join(execRoot, seriesRoot, 'state.yaml');
-  if (fs.existsSync(stateFilePath))
-    throw new Error(
-      `Refusing to overwrite existing series state ${normalizeRepoPath(path.relative(execRoot, stateFilePath))}`
-    );
-  fs.mkdirSync(path.dirname(stateFilePath), { recursive: true });
-  writeYaml(
-    stateFilePath,
-    seriesStateToYamlMap({
-      series,
-      created,
-      ...(seedPath === undefined ? {} : { seed_path: seedPath }),
-      leaves: Object.fromEntries(
-        leaves.map((leaf) => [leaf, { phase: 'P-draft', created, ...issuePostureYamlFields(DEFAULT_ISSUE_POSTURE) }])
-      )
-    })
-  );
-  const written = parseSeriesState(
-    fs.readFileSync(stateFilePath, 'utf8'),
-    normalizeRepoPath(path.relative(execRoot, stateFilePath))
-  );
-  assert(
-    written.series === series &&
-      written.seed_path === seedPath &&
-      Object.keys(written.leaves).join('\n') === leaves.join('\n') &&
-      Object.values(written.leaves).every(
-        (leafState) =>
-          leafState.inspector_2 === DEFAULT_ISSUE_POSTURE.inspector_2 &&
-          leafState.merge_hold === DEFAULT_ISSUE_POSTURE.merge_hold
-      ),
-    `Series state write drifted for ${series}`
-  );
 }
 
 export function writeSeriesLeafPosture(
@@ -468,6 +425,44 @@ export function resolveManagedRoot(execRoot: string, config: IssuesConfig): stri
   const markerIndex = `${execPath}/`.lastIndexOf(worktreeMarker);
   if (markerIndex === -1) return normalizeAbsolutePath(path.resolve(execRoot, config.worktree_root));
   return execPath.slice(0, markerIndex + worktreeMarker.length - 1);
+}
+
+export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
+  const managedRoot = resolveManagedRoot(execRoot, config);
+  return parseWorktreePorcelain(execRoot)
+    .filter((entry) =>
+      comparableAbsolutePath(path.resolve(entry.path)).startsWith(`${comparableAbsolutePath(managedRoot)}/`)
+    )
+    .filter((entry) => entry.branch.replace('refs/heads/', '').startsWith(config.branch_prefix))
+    .map((entry) => ({
+      name: path.basename(normalizeAbsolutePath(entry.path)),
+      path: normalizeRepoPath(path.relative(execRoot, entry.path)),
+      branch: entry.branch.replace('refs/heads/', '')
+    }));
+}
+
+export function resolveManagedWorktree(
+  execRoot: string,
+  config: IssuesConfig,
+  name: string
+): ManagedWorktree | undefined {
+  return listManagedWorktrees(execRoot, config).find((candidate) => candidate.name === name);
+}
+
+// An environmental block is opened by an executor running in the lane's worktree, so its recorded
+// failing check is a statement about that tree. Running it at the CLI exec root — which for the
+// operator-run verb is the control root — makes any check that reads the lane's own unmerged work
+// structurally unpassable, and because `environmental` pairs only with
+// `environmental-preflight-cleared` the lane then has no route out at all. The origin root is
+// therefore the lane's managed worktree whenever one exists for this target, falling back to the
+// exec root for targets that own no worktree. The maintainer certificate resolves from the same
+// root: the memo store is shared across a repository's worktrees, but its digest is a fact about
+// the tree it was taken in, so adopting one earned at the control root would clear a lane block on
+// evidence from a different tree.
+export function resolveBlockReplayRoot(execRoot: string, slug: string): string {
+  const config = readConfig(execRoot);
+  const managed = resolveManagedWorktree(execRoot, config, slug);
+  return managed === undefined ? execRoot : path.resolve(execRoot, managed.path);
 }
 
 export function assert(condition: boolean, message: string): asserts condition {

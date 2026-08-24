@@ -12,7 +12,7 @@ import {
 } from './issue-master-activation';
 import { SessionRegistryWriteError } from './session-registry-persistence';
 import type { ClaimantProcess, SessionTuple } from './session-registry-model';
-import type { RotationState } from './session-rotation-model';
+import type { OperatorClearMarker, RotationState } from './session-rotation-model';
 import type { SessionSnapshot } from '../pair-orchestrator';
 
 export function fixtureRotation(): RotationState {
@@ -258,6 +258,44 @@ function assertActivationReconcilesLanes(topologyReads: number, laneReconciliati
   );
 }
 
+// A clear with no root handoff at all still produces context rather than an empty string, and an
+// operator clear is recorded for the watchdog even when there is nothing to point the successor at.
+function assertNoPointerClearOutput(dependencies: SessionStartDependencies): void {
+  const noPointer = runSessionStart(
+    fixtureInput('clear'),
+    { HERDR_WORKSPACE_ID: 'workspace-a', HERDR_PANE_ID: 'pane-a' },
+    {
+      ...dependencies,
+      listRootFiles: (): readonly string[] => [],
+      readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor', heldEvaluations: 0 })
+    }
+  );
+  assert(noPointer.includes('No handoff pointer'), 'expected no-pointer handoff output');
+}
+
+// The watchdog can only resume an operator-cleared pane if the hook left evidence the clear
+// happened. A watchdog-driven clear must NOT leave one: that rotation already delivers its own
+// resume, and a marker would make the successor receive two prompts for one clear. The fixture's
+// default rotation is `clear-requested`, i.e. a clear the watchdog asked for.
+function assertOperatorClearRecording(
+  dependencies: SessionStartDependencies,
+  recorded: readonly OperatorClearMarker[]
+): void {
+  const env = { HERDR_WORKSPACE_ID: 'workspace-a', HERDR_PANE_ID: 'pane-a' };
+  const before = recorded.length;
+  runSessionStart(fixtureInput('clear'), env, dependencies);
+  assert(recorded.length === before, 'expected a watchdog-driven clear to record no operator marker');
+  runSessionStart(fixtureInput('clear'), env, {
+    ...dependencies,
+    readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor', heldEvaluations: 0 })
+  });
+  const marker = recorded[before];
+  assert(
+    recorded.length === before + 1 && marker.paneId === 'pane-a' && marker.workspaceId === 'workspace-a',
+    'expected an operator clear to record a marker naming the cleared pane'
+  );
+}
+
 export function runSessionStartSelfTest(): void {
   runIssueMasterActivationSelfTest();
   assertWorkspaceScopedTupleConfirmation();
@@ -265,8 +303,10 @@ export function runSessionStartSelfTest(): void {
   const warnings: Readonly<Record<string, string | number>>[] = [];
   let topologyReads = 0;
   const laneReconciliations: string[] = [];
+  const operatorClears: OperatorClearMarker[] = [];
   const writeCount = (): number => writes.length;
   const dependencies: SessionStartDependencies = {
+    recordOperatorClear: (_root: string, marker: OperatorClearMarker): void => void operatorClears.push(marker),
     activate: (): IssueMasterActivation => ({
       kind: 'active',
       controlRoot: 'D:/repo',
@@ -320,21 +360,13 @@ export function runSessionStartSelfTest(): void {
     }
   );
   assert(unverified.includes('Unverified newest root handoff'), 'expected unverified handoff output');
-  const noPointer = runSessionStart(
-    fixtureInput('clear'),
-    { HERDR_WORKSPACE_ID: 'workspace-a', HERDR_PANE_ID: 'pane-a' },
-    {
-      ...dependencies,
-      listRootFiles: (): readonly string[] => [],
-      readRotation: (): RotationState => ({ kind: 'monitoring', sessionId: 'successor', heldEvaluations: 0 })
-    }
-  );
-  assert(noPointer.includes('No handoff pointer'), 'expected no-pointer handoff output');
+  assertNoPointerClearOutput(dependencies);
   assertWorkspaceLocalClearEvidence(dependencies);
   assertRegistrationFailureOutputs(dependencies, writeCount);
   assert(warnings.length > 0, 'expected claimant failure warning');
   assertRegistrationTiming(dependencies);
   assertCallerBoundaries(dependencies);
+  assertOperatorClearRecording(dependencies, operatorClears);
   assertRegistrationBeforeTopologyFailure(fixtureInput, dependencies, writeCount);
   console.log('issue-master-session-start: self-test passed');
 }

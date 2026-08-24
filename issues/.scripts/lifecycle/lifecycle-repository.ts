@@ -15,10 +15,8 @@ import { isAllowedTransition, loadYamlMap, normalizeRepoPath } from './run-statu
 import { issuePostureYamlFields } from './creation-gate-policy';
 import { reviewRoundsYamlField } from './issue-state-fields-codec';
 import { EXECUTION_PACKET_CONTRACT_CURRENT } from './lifecycle-model';
-import type { ManagedWorktree } from './config-state-codec';
 import {
   activeIssuesRoot,
-  comparableAbsolutePath,
   issueDir,
   normalizeAbsolutePath,
   parseIssueState,
@@ -33,9 +31,7 @@ import {
   assertSeriesMatchesPhysical,
   discoverSeriesStates,
   nextReviewRounds,
-  parseWorktreePorcelain,
   resolveControlRoot,
-  resolveManagedRoot,
   resolvePhysicalArtifact,
   resolveSeriesLeafArtifactResult,
   reportSeriesInconsistencies,
@@ -45,7 +41,10 @@ import {
 import type { SeriesInconsistency } from './repository-discovery';
 import { resolveSlug } from './run-status-boundaries';
 
+export { listManagedWorktrees, resolveManagedWorktree } from './repository-discovery';
 export { preflightRunStatusBlock, resolveRunStatusBlock } from './run-status-block-repository';
+export { preflightReady } from './preflight-ready';
+export type { PreflightReadyReport } from './preflight-ready';
 
 export function resolveIssueArtifactOwnership(execRoot: string, slug: string): IssueArtifactOwnership {
   const resolved = resolveSlug(execRoot, slug);
@@ -217,28 +216,6 @@ export function transitionSeriesLeaf(
     config,
     parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath)
   );
-}
-
-export function listManagedWorktrees(execRoot: string, config: IssuesConfig): ManagedWorktree[] {
-  const managedRoot = resolveManagedRoot(execRoot, config);
-  return parseWorktreePorcelain(execRoot)
-    .filter((entry) =>
-      comparableAbsolutePath(path.resolve(entry.path)).startsWith(`${comparableAbsolutePath(managedRoot)}/`)
-    )
-    .filter((entry) => entry.branch.replace('refs/heads/', '').startsWith(config.branch_prefix))
-    .map((entry) => ({
-      name: path.basename(normalizeAbsolutePath(entry.path)),
-      path: normalizeRepoPath(path.relative(execRoot, entry.path)),
-      branch: entry.branch.replace('refs/heads/', '')
-    }));
-}
-
-export function resolveManagedWorktree(
-  execRoot: string,
-  config: IssuesConfig,
-  name: string
-): ManagedWorktree | undefined {
-  return listManagedWorktrees(execRoot, config).find((candidate) => candidate.name === name);
 }
 
 export const ISSUE_MASTER_SCRIPTS_DIR = '${CLAUDE_PROJECT_DIR}/issues/.scripts';

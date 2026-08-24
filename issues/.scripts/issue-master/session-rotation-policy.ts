@@ -9,8 +9,8 @@ import {
   type RotationState
 } from './session-rotation-codec';
 import { evaluateGitEvidence, expectedSuccessorPath, highestRootHandoff } from './session-rotation-git-policy';
+import { resumeOperatorClearedSession, resumeReplacementSession } from './session-rotation-resume';
 import {
-  adoptSelfResumedReplacement,
   failInitialRotation,
   failRotation,
   handoffPrompt,
@@ -25,7 +25,7 @@ import {
   sessionSettled,
   stageDeliveryHold,
   surfaceEscalation,
-  warnRotationHold,
+  verifyResume,
   type ClearRequestedState,
   type HandoffRequestedState,
   type HandoffVerifiedState,
@@ -283,11 +283,9 @@ async function requestClear(
     );
   if (delivery.kind === 'blocked') return { bridge: clearRequested, blocksLivenessWake: true };
   // A 'cleared' delivery already observed the replacement session on the pane, so the
-  // resume prompt chains immediately instead of waiting for the next poll cycle. The
-  // freshly cleared composer is not re-read: the only text it can hold this instant is
-  // autosuggest ghost text, which the prompt submission overrides. A crash between the
-  // clear and the resume leaves 'clear-requested' persisted, which the next poll
-  // recovers through requestResume.
+  // resume prompt chains immediately instead of waiting for the next poll cycle. A crash
+  // between the clear and the resume leaves 'clear-requested' persisted, which the next
+  // poll recovers through requestResume.
   return deliverResume(
     {
       bridge: clearRequested,
@@ -322,6 +320,9 @@ async function deliverResume(
   const resumeRequestedRotation: ResumeRequestedState = {
     ...request.rotation,
     kind: 'resume-requested',
+    // A fresh redelivery budget: any holds accumulated by earlier stages measured a
+    // different starvation than the resume-verification loop this state now gates.
+    heldEvaluations: 0,
     replacementSessionId: request.replacementSessionId,
     resumeRequestedAt: effects.now()
   };
@@ -341,12 +342,10 @@ async function deliverResume(
       },
       effects
     );
-  const monitoring: HandoffBridgeState = {
-    ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: request.replacementSessionId, heldEvaluations: 0 }
-  };
-  effects.writeBridge(monitoring);
-  return { bridge: monitoring, blocksLivenessWake: true };
+  // 'delivered' is transport truth only — a prompt delivered into a just-cleared composer
+  // can vanish before submission — so the rotation holds resume-requested until verifyResume
+  // observes the replacement actually running.
+  return { bridge: resumeRequested, blocksLivenessWake: true };
 }
 
 async function requestResume(
@@ -355,8 +354,6 @@ async function requestResume(
   effects: RotationEffects
 ): Promise<AdvanceRotationResult> {
   const session = request.session;
-  const adopted = adoptSelfResumedReplacement(request, state, effects);
-  if (adopted !== null) return adopted;
   if (Date.parse(effects.now()) > Date.parse(state.deadlineAt))
     return failRotation(
       {
@@ -368,24 +365,26 @@ async function requestResume(
       },
       effects
     );
-  // A not-yet-observed or unsettled replacement never escalates: a blocked replacement is a
-  // permission prompt typed input must not reach, and adoption already handles a working one.
-  // Only the surface gate escalates, covering the snapshot-race misread of an idle pane.
-  if (session === null || session.sessionId === state.sourceSessionId || !sessionSettled(session)) {
-    if (session === null) return { bridge: request.bridge, blocksLivenessWake: true };
+  if (session === null) return { bridge: request.bridge, blocksLivenessWake: true };
+  if (session.sessionId === state.sourceSessionId)
+    return holdHandoffStage(
+      { bridge: request.bridge, session, state, reason: 'resume held: replacement session not observed' },
+      effects
+    );
+  // An unsettled replacement is never adopted on status alone — background tasks hold panes
+  // 'working' with the resume prompt undelivered, which stranded successors. It holds until
+  // the escalation limit, then the surface gate decides: a composer that queues typed input
+  // receives the prompt at the next turn boundary, a composer-less surface keeps holding.
+  if (!sessionSettled(session) && !handoffStageEscalated(state))
     return holdHandoffStage(
       {
         bridge: request.bridge,
         session,
         state,
-        reason:
-          session.sessionId === state.sourceSessionId
-            ? 'resume held: replacement session not observed'
-            : `resume held: replacement session unsettled (${session.status})`
+        reason: `resume held: replacement session unsettled (${session.status})`
       },
       effects
     );
-  }
   const resumeHold = stageDeliveryHold({ bridge: request.bridge, session, stage: 'resume', state }, effects);
   if (resumeHold !== null) return resumeHold;
   return deliverResume(
@@ -403,45 +402,6 @@ async function advanceFailedRotation(
   if (request.session.sessionId === state.sourceSessionId)
     return recoverCommittedHandoff(request, state, request.session, effects);
   return resumeReplacementSession(request, request.session, effects);
-}
-
-// A rotation that failed because the operator cleared the pane mid-flight leaves a fresh
-// replacement session sitting idle with no resume prompt; silently adopting it strands the
-// successor until the operator types the resume invocation manually. A settled replacement
-// with an empty composer therefore receives the same resume prompt the automatic clear
-// path delivers; a working replacement already resumed on its own and is only adopted.
-async function resumeReplacementSession(
-  request: AdvanceRotationRequest,
-  session: RotationSession,
-  effects: RotationEffects
-): Promise<AdvanceRotationResult> {
-  const monitoring: HandoffBridgeState = {
-    ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: session.sessionId, heldEvaluations: 0 }
-  };
-  const latestHandoff = highestRootHandoff(effects.listRootFiles());
-  if (!sessionSettled(session) || latestHandoff === null) {
-    effects.writeBridge(monitoring);
-    return { bridge: monitoring, blocksLivenessWake: false };
-  }
-  const surface = effects.readSurface(session.paneId);
-  if (surface.kind !== 'empty-input') {
-    warnRotationHold(
-      { session, rotationState: 'failed', reason: `replacement resume held: surface ${renderSurfaceHold(surface)}` },
-      effects
-    );
-    return { bridge: request.bridge, blocksLivenessWake: true };
-  }
-  const delivery = await effects.deliverPrompt(session, resumePrompt(latestHandoff.name));
-  if (delivery.kind === 'failed-delivery') {
-    warnRotationHold(
-      { session, rotationState: 'failed', reason: `replacement resume delivery failed: ${JSON.stringify(delivery)}` },
-      effects
-    );
-    return { bridge: request.bridge, blocksLivenessWake: true };
-  }
-  effects.writeBridge(monitoring);
-  return { bridge: monitoring, blocksLivenessWake: true };
 }
 
 // A delivery-probe timeout can classify a prompt as failed-delivery while the pane is
@@ -504,17 +464,7 @@ export async function advanceSessionRotation(
 ): Promise<AdvanceRotationResult> {
   const state = request.bridge.rotation;
   if (state.kind === 'failed') return advanceFailedRotation(request, state, effects);
-  if (state.kind === 'resume-requested')
-    return failRotation(
-      {
-        state: request.bridge,
-        source: state,
-        session: request.session,
-        observedHead: state.observedHead,
-        reason: 'resume delivery outcome is ambiguous after restart'
-      },
-      effects
-    );
+  if (state.kind === 'resume-requested') return verifyResume(request, state, effects);
   if (state.kind === 'handoff-requested') return verifyHandoff(request, state, effects);
   if (state.kind === 'handoff-verified') return requestClear(request, state, effects);
   if (state.kind === 'clear-requested') return requestResume(request, state, effects);
@@ -528,6 +478,18 @@ async function monitorThreshold(
 ): Promise<AdvanceRotationResult> {
   const session = request.session;
   if (session === null) return { bridge: request.bridge, blocksLivenessWake: false };
+  // Matched on pane alone, deliberately, even though the marker also carries a session id. Two
+  // identity sources describe a pane and they routinely disagree: the registry declaration this
+  // hook writes, and the agent_session Herdr publishes once when the pane's process starts. A
+  // `/clear` mints a new harness session inside that same long-lived process, so Herdr keeps
+  // serving the pre-clear id while the declaration moves on. Requiring the two to agree would make
+  // the resume fail closed on exactly the disagreement it exists to repair, and failing closed here
+  // means a stranded successor — the outcome this whole path is for. Failing open is safe because
+  // the delivery below still refuses an unsettled session or an occupied composer, and because the
+  // marker is one-shot: it is consumed the moment a resume is adopted.
+  const operatorClear = effects.readOperatorClear();
+  if (operatorClear !== null && operatorClear.paneId === session.paneId)
+    return resumeOperatorClearedSession(request, session, effects);
   const triggers = metricTriggersRotation({
     metric: request.metric ?? null,
     sessionId: session.sessionId,

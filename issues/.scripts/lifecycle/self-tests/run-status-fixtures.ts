@@ -11,7 +11,9 @@ import {
   RUN_STATUS_PROTOCOL_V3,
   RUN_STATUS_PROTOCOL_V4,
   RUN_STATUS_PROTOCOL_V5,
-  RUN_STATUS_PROTOCOL_V6
+  RUN_STATUS_PROTOCOL_V6,
+  RUN_STATUS_PROTOCOL_V7,
+  RUN_STATUS_PROTOCOL_V8
 } from '../lifecycle-model';
 import type { JsonYamlMap, RunStatusMergeVerdicts, RunStatusRecords, VersionedRunStatus } from '../run-status-model';
 import { RUN_STATUS_SENTENCES } from '../run-status-model';
@@ -19,14 +21,14 @@ import { loadYamlMap } from '../run-status-protocol';
 import { writeYaml } from '../config-state-codec';
 import type { RunStatusMigrateResult } from '../repository-discovery';
 import { assert, createIssueState, writeIssuePhase } from '../repository-discovery';
-import { copyRunStatusBlockedLedger, isVersionedRunStatus, runStatusBlockedLedger } from '../run-status-boundaries';
 import {
+  copyRunStatusBlockedLedger,
   copyRunStatusMergeVerdicts,
   copyRunStatusRecords,
-  createVersionedRunStatus,
-  issueStateToYamlMap,
-  readRunStatus
-} from '../run-status-store';
+  isVersionedRunStatus,
+  runStatusBlockedLedger
+} from '../run-status-boundaries';
+import { createVersionedRunStatus, issueStateToYamlMap, readRunStatus } from '../run-status-store';
 import { asPresentRunStatusRead, classifyCommitContainment } from '../merge-status-reconciliation';
 import { writeRunStatusNextStep } from '../run-status-transitions';
 import { execGit } from '../run-status-blocks';
@@ -119,6 +121,18 @@ export function frozenV6ReaderVerdict(
 ): 'current-or-legacy' | 'unsupported-future' {
   const protocol = loadYamlMap(raw, runStatusFilePath).protocol;
   return typeof protocol === 'string' && !FROZEN_V6_PROTOCOLS.includes(protocol)
+    ? 'unsupported-future'
+    : 'current-or-legacy';
+}
+
+const FROZEN_V8_PROTOCOLS: readonly string[] = [...FROZEN_V6_PROTOCOLS, RUN_STATUS_PROTOCOL_V7, RUN_STATUS_PROTOCOL_V8];
+
+export function frozenV8ReaderVerdict(
+  raw: string,
+  runStatusFilePath: string
+): 'current-or-legacy' | 'unsupported-future' {
+  const protocol = loadYamlMap(raw, runStatusFilePath).protocol;
+  return typeof protocol === 'string' && !FROZEN_V8_PROTOCOLS.includes(protocol)
     ? 'unsupported-future'
     : 'current-or-legacy';
 }

@@ -5,13 +5,18 @@ import { renameAtomicSync } from '../atomic-rename';
 import {
   encodeSessionRegistrySegment,
   parseSessionDeclaration,
-  renderSessionDeclaration
+  parseSessionRegistrationJournalEntry,
+  renderSessionDeclaration,
+  renderSessionRegistrationJournalEntry
 } from './session-registry-codec';
 import { BoundaryParseError } from './liveness-model';
 import {
+  SESSION_REGISTRATION_JOURNAL_FILENAME,
+  SESSION_REGISTRATION_JOURNAL_MAX_ENTRIES,
   SESSION_REGISTRY_DIRECTORY,
   type ClaimantProcess,
   type SessionDeclaration,
+  type SessionRegistrationJournalEntry,
   type SessionRegistryVerdict,
   type SessionTuple
 } from './session-registry-model';
@@ -28,6 +33,26 @@ export interface RegistryFileSystem {
   readonly removeDirectory: (directory: string) => void;
   readonly sleep: (milliseconds: number) => void;
   readonly writeText: (filePath: string, raw: string) => void;
+}
+
+export interface AppendSessionRegistrationJournalEntryRequest {
+  readonly controlRoot: string;
+  readonly entry: SessionRegistrationJournalEntry;
+  readonly timeoutMs: number;
+  readonly filesystem?: RegistryFileSystem;
+}
+
+export interface ReadSessionRegistrationJournalRequest {
+  readonly controlRoot: string;
+  readonly tuple: SessionTuple;
+  readonly filesystem?: RegistryFileSystem;
+}
+
+interface ReleaseSessionRegistrationJournalLockRequest {
+  readonly directory: string;
+  readonly tuple: SessionTuple;
+  readonly filesystem: RegistryFileSystem;
+  readonly journalPath: string;
 }
 
 function defaultFileSystem(): RegistryFileSystem {
@@ -65,6 +90,16 @@ export class SessionRegistryWriteError extends Error {
   }
 }
 
+export class SessionRegistrationJournalError extends Error {
+  readonly path: string;
+
+  constructor(journalPath: string, message: string, cause?: Error) {
+    super(`Session registration journal failed for ${journalPath}: ${message}`, { cause });
+    this.name = 'SessionRegistrationJournalError';
+    this.path = journalPath;
+  }
+}
+
 export function sessionRegistryRoot(controlRoot: string): string {
   return path.join(controlRoot, SESSION_REGISTRY_DIRECTORY);
 }
@@ -75,6 +110,10 @@ export function sessionTupleDirectory(controlRoot: string, tuple: SessionTuple):
     encodeSessionRegistrySegment(tuple.workspaceId),
     encodeSessionRegistrySegment(tuple.paneId)
   );
+}
+
+export function sessionRegistrationJournalPath(controlRoot: string, tuple: SessionTuple): string {
+  return path.join(sessionTupleDirectory(controlRoot, tuple), SESSION_REGISTRATION_JOURNAL_FILENAME);
 }
 
 function declarationPath(directory: string, declaration: SessionDeclaration): string {
@@ -126,6 +165,15 @@ function releaseTupleLock(directory: string, tuple: SessionTuple, filesystem: Re
   }
 }
 
+function releaseSessionRegistrationJournalLock(request: ReleaseSessionRegistrationJournalLockRequest): void {
+  try {
+    releaseTupleLock(request.directory, request.tuple, request.filesystem);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new SessionRegistrationJournalError(request.journalPath, error.message, error);
+  }
+}
+
 export function writeSessionDeclaration(
   controlRoot: string,
   declaration: SessionDeclaration,
@@ -152,6 +200,46 @@ export function writeSessionDeclaration(
   } finally {
     releaseTupleLock(directory, declaration, filesystem);
   }
+}
+
+export function appendSessionRegistrationJournalEntry(request: AppendSessionRegistrationJournalEntryRequest): void {
+  const filesystem = request.filesystem ?? defaultFileSystem();
+  const directory = sessionTupleDirectory(request.controlRoot, request.entry);
+  const target = sessionRegistrationJournalPath(request.controlRoot, request.entry);
+  try {
+    acquireTupleLock(directory, request.entry, filesystem.now() + request.timeoutMs, filesystem);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new SessionRegistrationJournalError(target, error.message, error);
+  }
+  try {
+    const existing = filesystem.directoryExists(target) ? filesystem.readText(target) : '';
+    const lines = existing.split(/\r?\n/).filter((line) => line.length > 0);
+    const bounded = [...lines, renderSessionRegistrationJournalEntry(request.entry)].slice(
+      -SESSION_REGISTRATION_JOURNAL_MAX_ENTRIES
+    );
+    const temporary = `${target}.tmp-${process.pid}-${filesystem.now()}`;
+    filesystem.writeText(temporary, bounded.join('\n'));
+    filesystem.rename(temporary, target);
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new SessionRegistrationJournalError(target, error.message, error);
+  } finally {
+    releaseSessionRegistrationJournalLock({ directory, tuple: request.entry, filesystem, journalPath: target });
+  }
+}
+
+export function readSessionRegistrationJournal(
+  request: ReadSessionRegistrationJournalRequest
+): readonly SessionRegistrationJournalEntry[] {
+  const filesystem = request.filesystem ?? defaultFileSystem();
+  const target = sessionRegistrationJournalPath(request.controlRoot, request.tuple);
+  if (!filesystem.directoryExists(target)) return [];
+  return filesystem
+    .readText(target)
+    .split(/\r?\n/)
+    .filter((line) => line.length > 0)
+    .map((line, index) => parseSessionRegistrationJournalEntry(line, `${target}:${index + 1}`));
 }
 
 export function readSessionDeclarations(

@@ -23,6 +23,7 @@ import type {
   TokenLedgerChildRow,
   TokenLedgerDocument,
   TokenLedgerEntry,
+  TokenLedgerLatency,
   TokenLedgerQualityRow,
   TokenLedgerRow,
   TokenLedgerStepTotals,
@@ -36,6 +37,7 @@ import {
   tokenLedgerAggregateEntry,
   tokenLedgerChildRollUp,
   tokenLedgerDispatchRows,
+  tokenLedgerLatency,
   tokenLedgerProtocolFor,
   tokenLedgerQualityRows,
   tokenLedgerStepTotals,
@@ -50,6 +52,8 @@ export interface TokenLedgerTargetReport {
   children: TokenLedgerChildRollUp;
   // The check phase's overlap estimates for this target, in the order they were recorded.
   quality: readonly TokenLedgerQualityRow[];
+  // Where this target's wall clock went. Absent for a ledger carrying no measured interval.
+  latency?: TokenLedgerLatency;
 }
 
 // `packet` names the W7 packet a packet child attempted; `slot` names the pane a judgment child was
@@ -225,6 +229,7 @@ export function reportTokenLedgerTarget(request: {
   const filePath = tokenLedgerPathForTarget(target);
   const entries = readTokenLedgerEntries(filePath);
   const rows = tokenLedgerDispatchRows(entries);
+  const latency = tokenLedgerLatency(entries);
   return {
     targetKey: runStatusTargetKey(target),
     repoPath: normalizeRepoPath(path.relative(target.controlRoot, filePath)),
@@ -232,7 +237,8 @@ export function reportTokenLedgerTarget(request: {
     totals: totalTokenLedgerUsage(rows),
     // The W7 arbitrage is only readable if the children's dollars sit beside the pane's tokens.
     children: tokenLedgerChildRollUp(entries),
-    quality: tokenLedgerQualityRows(entries)
+    quality: tokenLedgerQualityRows(entries),
+    ...(latency === undefined ? {} : { latency })
   };
 }
 

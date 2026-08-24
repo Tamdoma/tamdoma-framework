@@ -15,6 +15,7 @@ import type { WatchHostOutcome, WatchWorkerOptions } from './reconciliation-cont
 import { createOperationalState } from './reconciliation-scheduler';
 import { templateConfig } from './self-test-fixtures';
 import { acquireSessionLock, releaseSessionLock, SessionLockRefusalError } from './session-lock';
+import { runWatchWorker } from './node-runtime';
 import { assert, createTestConnector, watchSourceSnapshotFixture } from './test-harness';
 import { runWatchHost, runWatchHostWithConnector } from './watch-supervisor';
 
@@ -261,8 +262,33 @@ async function runRefusedWatchLockSelfTest(root: string): Promise<void> {
       record.blocker.sessionName === incumbent.owner.sessionName,
     `expected refused watch boundary to name incumbent, got ${JSON.stringify(record)}`
   );
+  await assertContendedWorkerNarration(root, store, incumbent.owner.pid);
   await assertRefusedWatchAppendFailure(root, store);
   await releaseSessionLock(incumbent, incumbentEffects);
+}
+
+// The supervisor treats a zero worker exit as clean, so the worker itself must narrate why it
+// yielded; otherwise a live incumbent makes the whole watch stack disappear without a trace.
+async function assertContendedWorkerNarration(
+  root: string,
+  store: MemoryLockStore,
+  incumbentPid: number
+): Promise<void> {
+  const workerEffects = memoryLockEffects(root, 903, store);
+  const diagnostics = workerEffects.initializeDiagnosticsRun(root);
+  const workerLogs: string[] = [];
+  const exitCode = await runWatchWorker(fixtureOptions(root, diagnostics.filePath), {
+    ...workerEffects,
+    readOrchestratorConfig: (): Promise<IssuesOrchestrator> => Promise.resolve(templateConfig()),
+    log: (message: string): void => {
+      workerLogs.push(message);
+    }
+  });
+  assert(exitCode === 0, `expected contended watch worker to exit 0, got ${exitCode}`);
+  assert(
+    workerLogs.some((line) => line.includes('driver watch') && line.includes(String(incumbentPid))),
+    `expected contended watch worker to narrate the live incumbent, got ${workerLogs.join('|')}`
+  );
 }
 
 export async function runWatchPassBoundarySelfTests(root: string): Promise<void> {

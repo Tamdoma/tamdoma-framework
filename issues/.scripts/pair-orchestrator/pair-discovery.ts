@@ -225,6 +225,12 @@ export type DiscoveryOutcome =
   | { kind: 'pair'; pair: DiscoveredPair }
   | { kind: 'refusal'; tabId: string; label: string; error: OrchestratorRefusalError };
 
+export function discoveryOutcomeIdentity(outcome: DiscoveryOutcome): { tabId: string; label: string } {
+  return outcome.kind === 'pair'
+    ? { tabId: outcome.pair.tabId, label: outcome.pair.label }
+    : { tabId: outcome.tabId, label: outcome.label };
+}
+
 export function discoverPairOutcomes(
   snapshot: SessionSnapshot,
   repoRoot: string,

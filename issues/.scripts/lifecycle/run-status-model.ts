@@ -10,6 +10,7 @@ import type {
   RUN_STATUS_PROTOCOL_V6,
   RUN_STATUS_PROTOCOL_V7,
   RUN_STATUS_PROTOCOL_V8,
+  RUN_STATUS_PROTOCOL_V9,
   RUN_STATUS_STATUS_ONLY_TOKENS,
   RunStatusBlockedLedger,
   RunStatusMergeVerdict,
@@ -124,6 +125,8 @@ export type RunStatusV7Records = RunStatusRecords & { blocked?: RunStatusBlocked
 // the blocked ledger, so its records shape is v7's.
 export type RunStatusV8Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
 
+export type RunStatusV9Records = RunStatusRecords & { blocked?: RunStatusBlockedLedger };
+
 export interface RunStatusMergeVerdicts {
   a?: RunStatusMergeVerdict;
   b?: RunStatusMergeVerdict;
@@ -190,6 +193,13 @@ export interface VersionedRunStatusV8 {
   merge_verdicts?: RunStatusMergeVerdicts;
 }
 
+export interface VersionedRunStatusV9 {
+  protocol: typeof RUN_STATUS_PROTOCOL_V9;
+  next_step: RunStatusToken;
+  records: RunStatusV9Records;
+  merge_verdicts?: RunStatusMergeVerdicts;
+}
+
 export type VersionedRunStatus =
   | VersionedRunStatusV2
   | VersionedRunStatusV3
@@ -197,7 +207,8 @@ export type VersionedRunStatus =
   | VersionedRunStatusV5
   | VersionedRunStatusV6
   | VersionedRunStatusV7
-  | VersionedRunStatusV8;
+  | VersionedRunStatusV8
+  | VersionedRunStatusV9;
 
 export type BlockedCarryingRunStatus =
   | VersionedRunStatusV3
@@ -205,7 +216,8 @@ export type BlockedCarryingRunStatus =
   | VersionedRunStatusV5
   | VersionedRunStatusV6
   | VersionedRunStatusV7
-  | VersionedRunStatusV8;
+  | VersionedRunStatusV8
+  | VersionedRunStatusV9;
 
 export interface UnsupportedRunStatus {
   protocol: string;

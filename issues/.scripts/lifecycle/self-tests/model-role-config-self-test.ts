@@ -291,6 +291,41 @@ function runBindingGuardSelfTests(): void {
       ),
     ['orchestrator.model_roles.pi']
   );
+  // Operator staple: gpt-5.6-luna binds at effort max only. A weaker effort, or one left to the
+  // per-role default table, is refused at parse; an explicit max parses through.
+  assertThrowsContaining(
+    () =>
+      parseIssuesConfig(
+        TWO_RUNTIME_CONFIG.replace(
+          '      implementer:\n        model: model-two-implementer\n        effort: xhigh\n',
+          '      implementer:\n        model: openai-codex/gpt-5.6-luna\n        effort: xhigh\n'
+        ),
+        'max-only-effort-config.yaml'
+      ),
+    ['orchestrator.model_roles.pi.implementer.effort', 'max only']
+  );
+  assertThrowsContaining(
+    () =>
+      parseIssuesConfig(
+        TWO_RUNTIME_CONFIG.replace(
+          '      implementer:\n        model: model-two-implementer\n        effort: xhigh\n',
+          '      implementer:\n        model: openai-codex/gpt-5.6-luna\n'
+        ),
+        'max-only-default-effort-config.yaml'
+      ),
+    ['orchestrator.model_roles.pi.implementer.effort', 'max only']
+  );
+  const maxOnlySatisfied = parseIssuesConfig(
+    TWO_RUNTIME_CONFIG.replace(
+      '      implementer:\n        model: model-two-implementer\n        effort: xhigh\n',
+      '      implementer:\n        model: openai-codex/gpt-5.6-luna\n        effort: max\n'
+    ),
+    'max-only-satisfied-config.yaml'
+  );
+  assert(
+    maxOnlySatisfied.orchestrator?.model_roles?.pi.implementer.effort === 'max',
+    'expected a max-only model bound at effort max to parse through the binding codec'
+  );
 }
 
 function runTierGuardSelfTests(): void {

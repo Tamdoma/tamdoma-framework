@@ -151,7 +151,7 @@ async function holdOrStepPair(
 ): Promise<'continue' | 'stop'> {
   if (
     generation.paused ||
-    (await errorBenchHolds(pair.tabId, runtime.options.execRoot, runtime.effects, runtime.operational))
+    (await errorBenchHolds(pair.tabId, runtime.options.execRoot, runtime.effects, runtime.operational, pair.label))
   ) {
     if (runtime.options.once) return 'stop';
     await waitForControlGeneration(runtime.control, generation.generation, runtime.stopSignal);

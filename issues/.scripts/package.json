@@ -22,6 +22,7 @@
     "test:self:maintainer": "cd ../.. && bun --no-install issues/.scripts/assert-dependency-cruiser-analysis.ts --self-test && bun --no-install issues/.scripts/assert-jscpd-analysis.ts --self-test && bun --no-install issues/.scripts/auto-commit-if-dirty.ts --self-test && bun --no-install issues/.scripts/format-staged-check.ts --self-test && bun --no-install issues/.scripts/merge-branch.ts --self-test && bun --no-install issues/.scripts/prune-worktree.ts --self-test && bun --no-install herdr/plugin.ts --self-test && bun --no-install skills/consult-issue/scripts/derive-series-markers.ts --self-test && bun --no-install skills/init-issues/scripts/sync-payload.ts --self-test && bun --no-install skills/init-issues/scripts/doc-budget-lint.ts --self-test",
     "build:maintainer": "cd ../.. && bun build herdr/plugin.ts skills/consult-issue/scripts/derive-series-markers.ts skills/init-issues/scripts/sync-payload.ts skills/init-issues/scripts/doc-budget-lint.ts --target bun --outdir issues/run/quality/maintainer-build",
     "quality": "bun --no-install quality.ts gate",
+    "quality:protected": "bun run quality:maintainer:diff && bun run architecture",
     "quality:maintainer": "bun --no-install quality.ts maintainer-gate",
     "quality:maintainer:diff": "bun --no-install quality.ts maintainer-diff"
   },

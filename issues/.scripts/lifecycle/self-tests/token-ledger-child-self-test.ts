@@ -29,6 +29,7 @@ import {
   throws
 } from './token-ledger-fixtures';
 import { runTokenLedgerJudgmentChildSelfTests } from './token-ledger-judgment-self-test';
+import { runTokenLedgerRevisionCodecSelfTests } from './token-ledger-revision-self-test';
 
 function runConcurrentPacketCodecSelfTests(): void {
   const overlapping = renderTokenLedgerDocument({
@@ -47,13 +48,33 @@ function runConcurrentPacketCodecSelfTests(): void {
     parseTokenLedgerDocument(interleaved, 'token-ledger.yaml').rows.length === 3,
     'expected a retry chain interleaved with a concurrent packet to parse'
   );
+  // Rows append at settle, so an authorized parallel plan opens packets in settle order, not id
+  // order: a later-numbered packet may open first and an earlier one after it.
+  const settleOrdered = renderTokenLedgerDocument({
+    protocol: TOKEN_LEDGER_PROTOCOL_V2,
+    rows: [CONCURRENT_ROW, CHILD_ROW]
+  });
+  assert(
+    parseTokenLedgerDocument(settleOrdered, 'token-ledger.yaml').rows.length === 2,
+    'expected packets opened in settle order rather than id order to parse'
+  );
+  assert(
+    parseTokenLedgerDocument(
+      renderTokenLedgerDocument({ protocol: TOKEN_LEDGER_PROTOCOL_V2, rows: [CONCURRENT_ROW] }),
+      'l.yaml'
+    ).rows.length === 1,
+    'expected a ledger whose first settled packet is not P1 to parse'
+  );
   throws(
     () =>
       parseTokenLedgerDocument(
-        renderTokenLedgerDocument({ protocol: TOKEN_LEDGER_PROTOCOL_V2, rows: [CONCURRENT_ROW] }),
+        renderTokenLedgerDocument({
+          protocol: TOKEN_LEDGER_PROTOCOL_V2,
+          rows: [CHILD_ROW, { ...CONCURRENT_ROW, attempt: 2 }]
+        }),
         'l.yaml'
       ),
-    'expected the first opened packet to be P1'
+    'expected a new packet opening past attempt 1 to be rejected'
   );
   throws(
     () =>
@@ -69,6 +90,7 @@ function runConcurrentPacketCodecSelfTests(): void {
 }
 
 export function runTokenLedgerChildCodecSelfTests(): void {
+  runTokenLedgerRevisionCodecSelfTests();
   const rendered = renderTokenLedgerDocument({
     protocol: TOKEN_LEDGER_PROTOCOL_V2,
     rows: [SPLIT_ROW, CHILD_ROW, RETRIED_ROW, RETRIED_ROW_TWO, ESCALATED_ROW]
@@ -371,7 +393,9 @@ function runFastEscalationCliSelfTests(root: string, log: (message: string) => v
 }
 
 // The parallel-plan shape at the CLI boundary: the next packet spawns before the previous packet
-// settled, and the locked append records it with its true timestamps.
+// settled, and the locked append records it with its true timestamps. Settle order also decides
+// which packet's row lands first, so a later-numbered packet may open while an earlier one is
+// still in flight.
 function runConcurrentPacketCliSelfTest(root: string, log: (message: string) => void): void {
   assert(
     runCliCore(
@@ -390,6 +414,44 @@ function runConcurrentPacketCliSelfTest(root: string, log: (message: string) => 
       log
     ) === 0,
     'expected a concurrent packet overlapping the previous lifetime to be recorded'
+  );
+  assert(
+    runCliCore(
+      [
+        'ledger-child-add',
+        'issue',
+        'sample',
+        childRowParams({
+          ...CHILD_ROW,
+          packet: 'P7',
+          spawnedAt: '2026-08-14T09:20:30.000Z',
+          settledAt: '2026-08-14T09:21:00.000Z'
+        })
+      ],
+      root,
+      log
+    ) === 0,
+    'expected a later-numbered packet to open while an earlier one is still in flight'
+  );
+  throws(
+    () =>
+      runCliCore(
+        [
+          'ledger-child-add',
+          'issue',
+          'sample',
+          childRowParams({
+            ...CHILD_ROW,
+            packet: 'P6',
+            attempt: 2,
+            spawnedAt: '2026-08-14T09:21:30.000Z',
+            settledAt: '2026-08-14T09:22:00.000Z'
+          })
+        ],
+        root,
+        log
+      ),
+    'expected a new packet opening past attempt 1 to be refused'
   );
 }
 
@@ -442,11 +504,6 @@ export function runTokenLedgerChildCliSelfTests(root: string): void {
   throws(
     () => runCliCore(['ledger-child-add', 'issue', 'sample', childRowParams(ESCALATED_ROW)], root, log),
     'expected a row after escalation to be refused'
-  );
-  throws(
-    () =>
-      runCliCore(['ledger-child-add', 'issue', 'sample', childRowParams({ ...CHILD_ROW, packet: 'P4' })], root, log),
-    'expected a skipped packet to be refused'
   );
   throws(
     () =>

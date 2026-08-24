@@ -6,7 +6,7 @@ import { runWithHangRetry, spawnSyncCommand, type SyncCommandSpawner } from './q
 import { QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_PRETTIER_ARGS } from './quality-contract.ts';
 import { selfTestPlan } from './quality-discovery.ts';
 import { staticClosure } from './quality-size-audit.ts';
-import { maintainerAnalyzedScopes, resolveInitializedRepoRoot } from './maintainer-gate.ts';
+import { maintainerAnalyzedScopes, resolveInitializedRepoRoot, runMaintainerGateCli } from './maintainer-gate.ts';
 import {
   directDependents,
   effectiveTsconfigContent,
@@ -24,6 +24,14 @@ import {
 
 const GIT_TIMEOUT_MS = 120_000;
 const DIFF_COMMAND_TIMEOUT_MS = 600_000;
+
+// One entrypoint's own self-test costs an order of magnitude more than every other step here, so it
+// gets its own ceiling rather than the default being raised for all of them. `runWithHangRetry`
+// spends the whole ceiling TWICE before it raises, so a blanket raise doubles what every real hang
+// costs. Measured green end to end at 1,295s on a quiet tree (issues/run/fixer/
+// w7-selftest-20260824T0214Z.log); config-preflight alone is ~995s of it and moved 15% between two
+// runs, so the ceiling is sized for that variance, not for the median.
+const SELF_TEST_CEILING_MS: Record<string, number> = { 'sync-payload.ts': 2_400_000 };
 
 function gitLines(request: { repoRoot: string; args: string[]; spawner: SyncCommandSpawner }): string[] {
   const stdout = runWithHangRetry(
@@ -194,14 +202,14 @@ function runOwnedSelfTests(context: DiffGateContext, partition: DiffPartition): 
         operation: process.execPath,
         args: ['--no-install', entry, '--self-test'],
         cwd: context.repoRoot,
-        timeoutMs: DIFF_COMMAND_TIMEOUT_MS
+        timeoutMs: SELF_TEST_CEILING_MS[path.basename(entry)] ?? DIFF_COMMAND_TIMEOUT_MS
       },
       context.spawner
     );
   }
 }
 
-export function runDiffGateCli(): void {
+export async function runDiffGateCli(): Promise<void> {
   const repoRoot = resolveInitializedRepoRoot(path.resolve(import.meta.dir, '..'));
   const config = readConfig(repoRoot);
   const context: DiffGateContext = {
@@ -219,9 +227,11 @@ export function runDiffGateCli(): void {
     isSourceFile: (repoPath) => fs.existsSync(absoluteRepoPath(context, repoPath))
   });
   if (partition.unattributable.length > 0) {
-    throw new Error(
-      `diff gate cannot attribute ${JSON.stringify(partition.unattributable)}; run the full maintainer gate instead`
+    console.log(
+      `diff gate: cannot attribute ${JSON.stringify(partition.unattributable)}; falling back to the full maintainer gate`
     );
+    await runMaintainerGateCli();
+    return;
   }
   if (partition.sources.length === 0 && partition.docs.length === 0) {
     console.log(`diff gate: no gate-relevant changes (ignored=${JSON.stringify(partition.ignored)})`);

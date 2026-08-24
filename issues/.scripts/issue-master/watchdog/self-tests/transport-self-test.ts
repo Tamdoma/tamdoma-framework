@@ -347,10 +347,9 @@ async function assertSuccessorWakeAfterPredecessorAdoption(
   );
 }
 
-async function assertPredecessorObservedSuccessorAdoptionCase(context: WatchdogSelfTestContext): Promise<void> {
-  const observation = context.wakeObservation();
+function predecessorObservedRotationState(observation: BoardObservation): LivenessState {
   const initial = nextState(null, observation);
-  const previous = bindLaneWakeMonitor(
+  return bindLaneWakeMonitor(
     {
       ...initial,
       lanes: {
@@ -381,6 +380,11 @@ async function assertPredecessorObservedSuccessorAdoptionCase(context: WatchdogS
       workspaceId: 'ws'
     }
   );
+}
+
+async function assertPredecessorObservedSuccessorAdoptionCase(context: WatchdogSelfTestContext): Promise<void> {
+  const observation = context.wakeObservation();
+  const previous = predecessorObservedRotationState(observation);
   const fixture = context.createPollFixture({
     observe: () => ({ ...observation, observedAt: '2026-08-01T00:01:00.000Z' }),
     previous,
@@ -392,7 +396,33 @@ async function assertPredecessorObservedSuccessorAdoptionCase(context: WatchdogS
       throw new Error(`unexpected predecessor-observed adoption command ${args.join(' ')}`);
     }
   });
-  const adopted = await pollWatchdogOnce(context.scope, fixture.dependencies);
+  const resumeRequested = await pollWatchdogOnce(context.scope, fixture.dependencies);
+  assert(
+    resumeRequested.lanes.ws.rotation.kind === 'resume-requested' &&
+      resumeRequested.lanes.ws.rotation.replacementSessionId === 'session-successor',
+    'expected the predecessor-observed clear to hold resume-requested pending verification'
+  );
+  const verificationFixture = context.createPollFixture({
+    observe: (): BoardObservation => {
+      const successor = successorWakeObservation(context);
+      return {
+        ...successor,
+        observedAt: '2026-08-01T00:01:30.000Z',
+        lanes: {
+          ws: {
+            ...successor.lanes.ws,
+            issueMaster: { ...successor.lanes.ws.issueMaster, status: 'working', stateChangeSeq: 2 }
+          }
+        }
+      };
+    },
+    previous: resumeRequested,
+    readContextSidecar: () => null,
+    runHerdr: (args: readonly string[]): string => {
+      throw new Error(`unexpected resume verification command ${args.join(' ')}`);
+    }
+  });
+  const adopted = await pollWatchdogOnce(context.scope, verificationFixture.dependencies);
   const epochs = parseIssueMasterMonitorEpochState(adopted.extensions);
   const binding = monitorBinding(epochs, laneBindingKey('ws'));
   assert(

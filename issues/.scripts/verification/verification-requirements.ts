@@ -23,10 +23,10 @@ const REQUIREMENT_ID_PATTERN = /^R-(\d{2,})$/;
 export const FULL_GATE_REQUIREMENT_ID = 'R-00';
 
 // The shipped repository-wide gate. The string is what `status` tells a consumer to run while the
-// requirement is open; it is never parsed, and a certificate matches this requirement by tier
-// rather than by command, because exactly one full-tier requirement exists. A host whose gate
-// command differs therefore satisfies the same requirement by recording its own full-tier run —
-// which is the merge gate's unchanged meaning, one fresh passing full-tier result.
+// requirement is open at critical scope; it is never parsed, and a certificate matches this
+// requirement by tier rather than by command, because exactly one full-tier requirement exists. A
+// host whose gate command differs therefore satisfies the same requirement by recording its own
+// full-tier run — which is the merge gate's unchanged meaning, one fresh passing full-tier result.
 export const FULL_GATE_COMMAND = 'bun run quality';
 
 export const FULL_GATE_CWD = 'issues/.scripts';
@@ -42,6 +42,62 @@ export const FULL_GATE_REQUIREMENT: VerificationRequirement = {
 
 export function isFullGateRequirement(requirement: VerificationRequirement): boolean {
   return requirement.source === 'full-gate';
+}
+
+// The operator's tiered gate (directive 2026-08-23): what R-00 tells a consumer to run is decided by
+// the surfaces the revision touched, so an isolated change stops owing the whole repository suite.
+// An ordinary change owes the diff-scoped gate; a change touching a protected surface adds the
+// architecture verdict on top of it; a change touching the payload surface or the lifecycle package
+// owes the full gate, because payload parity only runs there. Coverage is moved off the universal
+// critical path, never lost: the full gate still runs nightly and before a lifecycle package
+// release, a full-tier record of the stronger command always satisfies R-00, and every registered
+// plan or risk requirement is untouched by the scope.
+export const GATE_SCOPES = ['ordinary', 'protected', 'critical'] as const;
+
+export type GateScope = (typeof GATE_SCOPES)[number];
+
+// The protected surfaces: lifecycle reducer, run-status, verification, merge, the Herdr adapter,
+// and the shared script modules — everything under the framework's script tree plus the Herdr
+// plugin. Stated against the standard layout; a host that relocated its scripts directory
+// classifies those surfaces as ordinary and owes its own declaration.
+export const PROTECTED_GATE_PATHS: readonly string[] = ['issues/.scripts/', 'herdr/'];
+
+// The payload surface and the lifecycle package: the shipped skills tree (including the payload
+// mirror of the scripts), the gate's own definition, and the dependency manifest every command
+// resolves against. A directory entry ends with `/` and claims its subtree; a file entry matches
+// exactly.
+export const CRITICAL_GATE_PATHS: readonly string[] = [
+  'skills/',
+  'issues/.scripts/quality.ts',
+  'issues/.scripts/quality/',
+  'issues/.scripts/package.json'
+];
+
+export const ORDINARY_GATE_COMMAND = 'bun run quality:maintainer:diff';
+
+export const PROTECTED_GATE_COMMAND = 'bun run quality:protected';
+
+const GATE_COMMANDS: Readonly<Record<GateScope, string>> = {
+  ordinary: ORDINARY_GATE_COMMAND,
+  protected: PROTECTED_GATE_COMMAND,
+  critical: FULL_GATE_COMMAND
+};
+
+function touchesDeclaredSurface(declared: readonly string[], changedPath: string): boolean {
+  return declared.some((prefix) => (prefix.endsWith('/') ? changedPath.startsWith(prefix) : changedPath === prefix));
+}
+
+export function gateScopeFor(changedPaths: readonly string[]): GateScope {
+  if (changedPaths.some((changedPath) => touchesDeclaredSurface(CRITICAL_GATE_PATHS, changedPath))) return 'critical';
+  if (changedPaths.some((changedPath) => touchesDeclaredSurface(PROTECTED_GATE_PATHS, changedPath))) return 'protected';
+  return 'ordinary';
+}
+
+// R-00 at the scope this revision owes. Identity, tier, and source never vary — a certificate
+// answers the requirement by tier, so a scope change between record and read costs nothing a
+// revision write would not already have staled.
+export function fullGateRequirementFor(changedPaths: readonly string[]): VerificationRequirement {
+  return { ...FULL_GATE_REQUIREMENT, command: GATE_COMMANDS[gateScopeFor(changedPaths)] };
 }
 
 // Commands whose execution contains the full gate as a step. `quality:maintainer` delegates to the
@@ -75,13 +131,14 @@ export function directoryScaleCoveredPaths(coveredPaths: readonly string[]): rea
   });
 }
 
-// The requirement set a consumer reasons about: the implicit full gate first, then whatever the
-// plan registered. Stored requirements never carry a `full-gate` source, so the implicit one can
-// never be shadowed.
+// The requirement set a consumer reasons about: the implicit gate at the revision's scope first,
+// then whatever the plan registered. Stored requirements never carry a `full-gate` source, so the
+// implicit one can never be shadowed.
 export function verificationRequirements(
-  stored: readonly VerificationRequirement[]
+  stored: readonly VerificationRequirement[],
+  changedPaths: readonly string[]
 ): readonly VerificationRequirement[] {
-  return [FULL_GATE_REQUIREMENT, ...stored];
+  return [fullGateRequirementFor(changedPaths), ...stored];
 }
 
 export function nextVerificationRequirementId(stored: readonly VerificationRequirement[]): string {

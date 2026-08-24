@@ -75,7 +75,7 @@ function createRunStatusCliFixtures(fixture: FixtureRepo): void {
   writeFixtureFile(
     fixture.root,
     'issues/open/subprocess-future/run-status.yaml',
-    'protocol: completion-records/v9\nnext_step: planning.position.a\n'
+    'protocol: completion-records/v10\nnext_step: planning.position.a\n'
   );
   writeFixtureFile(
     fixture.root,

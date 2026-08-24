@@ -3,6 +3,7 @@
 import * as path from 'path';
 import type {
   MergeCandidateEvidence,
+  RunStatusBlockEnvironmentalProbe,
   RunStatusBlockResolutionAction,
   RunStatusBlockResumeStep,
   RunStatusBlockRoute,
@@ -179,6 +180,12 @@ export function writeRunStatusMergeVerdict(request: RunStatusMergeVerdictWriteRe
 
 export interface OpenRunStatusBlockRequest extends RunStatusTargetRequest {
   params: string;
+  // Present only for in-process machinery that has already run the recorded `failing_check` itself
+  // and would otherwise pay for the identical run twice. Absent — every executor-authored claim —
+  // means the environmental route is probed at open time before the block is written. Skipping the
+  // probe does not skip the evidence: the caller hands over the same two numbers the probe would
+  // have recorded, so a measured route is as auditable as a probed one.
+  routeEvidence?: { kind: 'measured'; probe: RunStatusBlockEnvironmentalProbe };
 }
 
 export interface ResolveRunStatusBlockRequest extends RunStatusTargetRequest {

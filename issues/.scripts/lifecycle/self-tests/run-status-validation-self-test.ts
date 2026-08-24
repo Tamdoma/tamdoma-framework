@@ -133,7 +133,7 @@ function runAdditionalJudgeVerdictSelfTests(runStatusFilePath: string): void {
     },
     {
       label: 'future-only-body',
-      raw: 'protocol: completion-records/v9\nfuture_only: yes\nnext_generation:\n  token: queued\n',
+      raw: 'protocol: completion-records/v10\nfuture_only: yes\nnext_generation:\n  token: queued\n',
       context: statusContext,
       verdict: 'unsupported-future',
       remedy: 'restart-or-redeploy-stale-reader'
@@ -147,7 +147,7 @@ function runAdditionalJudgeVerdictSelfTests(runStatusFilePath: string): void {
     },
     {
       label: 'recursive-yaml-alias',
-      raw: 'protocol: completion-records/v9\nrecursive: &value [*value]\n',
+      raw: 'protocol: completion-records/v10\nrecursive: &value [*value]\n',
       context: statusContext,
       verdict: 'malformed',
       remedy: 'halt-and-escalate'
@@ -378,9 +378,9 @@ function runLegacyStatusFloorSelfTests(fixture: FixtureRepo): void {
 function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
   createIssueState(fixture.root, 'unsupported-floor', fixture.created);
   const unsupportedContent: JsonYamlMap = {
-    protocol: 'completion-records/v9',
+    protocol: 'completion-records/v10',
     next_step: 'planning.position.a',
-    'v9.experimental': {
+    'v10.experimental': {
       status: 'queued',
       attempts: 2
     }
@@ -388,14 +388,14 @@ function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
   writeFixtureFile(
     fixture.root,
     'issues/open/unsupported-floor/run-status.yaml',
-    'protocol: completion-records/v9\nnext_step: planning.position.a\nv9.experimental:\n  status: queued\n  attempts: 2\n'
+    'protocol: completion-records/v10\nnext_step: planning.position.a\nv10.experimental:\n  status: queued\n  attempts: 2\n'
   );
   const unsupportedRead = asNonCurrentRunStatusRead(
     readRunStatus(fixture.root, 'unsupported-floor'),
     'unsupported-future'
   );
   assert(
-    unsupportedRead.status.protocol === 'completion-records/v9' &&
+    unsupportedRead.status.protocol === 'completion-records/v10' &&
       JSON.stringify(unsupportedRead.status.content) === JSON.stringify(unsupportedContent),
     'expected unsupported protocol read to preserve protocol-first content'
   );
@@ -407,7 +407,7 @@ function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
     'expected unsupported status-read to return a non-zero exit'
   );
   assert(
-    (JSON.parse(unsupportedCliOutput) as RunStatusUnsupportedFutureRead).status.protocol === 'completion-records/v9',
+    (JSON.parse(unsupportedCliOutput) as RunStatusUnsupportedFutureRead).status.protocol === 'completion-records/v10',
     'expected status-read CLI to emit unsupported protocol diagnostics as JSON'
   );
   assert(
@@ -422,7 +422,7 @@ function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
         locator: { target: 'issue', slug: 'unsupported-floor' },
         nextStep: 'planning.position.b'
       }),
-    ['current run status', 'restart-or-redeploy-stale-reader', '"observedProtocol":"completion-records/v9"']
+    ['current run status', 'restart-or-redeploy-stale-reader', '"observedProtocol":"completion-records/v10"']
   );
   assertThrowsContaining(
     () =>
@@ -433,7 +433,7 @@ function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
         recordValue: 'complete',
         nextStep: 'planning.position.b'
       }),
-    ['current run status', '"observedProtocol":"completion-records/v9"']
+    ['current run status', '"observedProtocol":"completion-records/v10"']
   );
   assertThrowsContaining(
     () =>
@@ -443,6 +443,6 @@ function runUnsupportedStatusFloorSelfTests(fixture: FixtureRepo): void {
         slot: 'a',
         verdict: 'merge-ready'
       }),
-    ['current run status', '"observedProtocol":"completion-records/v9"']
+    ['current run status', '"observedProtocol":"completion-records/v10"']
   );
 }

@@ -52,10 +52,10 @@ import {
   RUN_STATUS_LOCK_RETRY_MS,
   RUN_STATUS_LOCK_TIMEOUT_MS,
   runStatusBlockedLedger,
+  copyRunStatusRecords,
   isVersionedRunStatus
 } from './run-status-boundaries';
 import {
-  copyRunStatusRecords,
   createProtocolPreservingRunStatus,
   isMergeLanded,
   issueStateToYamlMap,
@@ -186,7 +186,14 @@ export function runStatusBlockRouteToYamlMap(route: RunStatusBlockRoute): YamlMa
   if (route.kind === 'operator-decision') return { kind: route.kind, necessity: route.necessity };
   if (route.kind === 'pre-existing-quality-failure') return { kind: route.kind };
   if (route.kind === 'environmental') {
-    return { kind: route.kind, wall: route.wall, failing_check: route.failing_check };
+    return {
+      kind: route.kind,
+      wall: route.wall,
+      failing_check: route.failing_check,
+      ...(route.probe === undefined
+        ? {}
+        : { probe: { duration_seconds: route.probe.duration_seconds, cutoff_seconds: route.probe.cutoff_seconds } })
+    };
   }
   return { kind: route.kind, route_target: route.route_target };
 }

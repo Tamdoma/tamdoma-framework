@@ -32,9 +32,10 @@ export function withEventSourceState(
         {
           ...lane,
           degradedReasons,
-          health: ['ambiguous', 'dead'].includes(lane.health.kind)
-            ? { ...lane.health, reasons: degradedReasons }
-            : { kind: 'degraded' as const, reasons: degradedReasons }
+          health:
+            lane.health.kind === 'ambiguous' || lane.health.kind === 'dead'
+              ? { kind: lane.health.kind, reasons: degradedReasons }
+              : { kind: 'degraded' as const, reasons: degradedReasons }
         }
       ];
     })

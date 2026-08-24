@@ -14,7 +14,7 @@ import {
   type RotationSession,
   type RotationWarning
 } from '../session-rotation-codec';
-import { advanceSessionRotation } from '../session-rotation-policy';
+import { advanceSessionRotation, ROTATION_HOLD_ESCALATION_EVALUATIONS } from '../session-rotation-policy';
 import type { SelfTestBridge } from './session-rotation-policy-self-test';
 import {
   createHarness,
@@ -156,7 +156,7 @@ async function assertDoneStatusVerifies(requested: HandoffBridgeState, harness: 
     effects
   );
   assert(
-    result.bridge.rotation.kind === 'monitoring' && commands.join('|') === '/configured-clear',
+    result.bridge.rotation.kind === 'resume-requested' && commands.join('|') === '/configured-clear',
     'expected a done-status source session to verify, clear, and chain resume'
   );
 }
@@ -171,14 +171,17 @@ async function clearVerifiedHandoff(
   const promptCount = harness.prompts.length;
   const cleared = await advanceSessionRotation(rotationRequest(requested, harness.oldSession), harness.effects);
   assert(
-    cleared.bridge.rotation.kind === 'monitoring' &&
-      cleared.bridge.rotation.sessionId === 'session-2' &&
+    cleared.bridge.rotation.kind === 'resume-requested' &&
+      cleared.bridge.rotation.replacementSessionId === 'session-2' &&
+      cleared.bridge.rotation.heldEvaluations === 0 &&
+      cleared.blocksLivenessWake &&
       harness.commands.join('|') === '/configured-clear' &&
       harness.prompts.length === promptCount + 1 &&
       harness.prompts.at(-1) ===
         '/issue-master Read the latest handoff HANDOFF-2026-08-01-session20.md before resuming control-root work.',
-    'expected a verified clear to chain the resume prompt in the same advance'
+    'expected a verified clear to chain the resume prompt and hold resume-requested pending verification'
   );
+  await assertChainedResumeVerification(cleared.bridge, harness);
   const verifiedWrite = harness.writes.find((entry) => entry.rotation.kind === 'handoff-verified');
   assert(
     verifiedWrite !== undefined && verifiedWrite.rotation.kind === 'handoff-verified',
@@ -190,6 +193,19 @@ async function clearVerifiedHandoff(
     'expected persisted clear-requested and resume-requested states around the chained deliveries'
   );
   return { clearRequestedWrite, verifiedWrite };
+}
+
+async function assertChainedResumeVerification(cleared: HandoffBridgeState, harness: WorkflowHarness): Promise<void> {
+  const verifiedResume = await advanceSessionRotation(
+    rotationRequest(cleared, { ...harness.oldSession, sessionId: 'session-2', status: 'working' }),
+    harness.effects
+  );
+  assert(
+    verifiedResume.bridge.rotation.kind === 'monitoring' &&
+      verifiedResume.bridge.rotation.sessionId === 'session-2' &&
+      !verifiedResume.blocksLivenessWake,
+    'expected a working replacement to complete resume verification into monitoring'
+  );
 }
 
 async function assertClearGuards(verified: HandoffBridgeState, harness: WorkflowHarness): Promise<void> {
@@ -249,16 +265,28 @@ async function assertSelfResumedCompletion(
     harness.effects
   );
   assert(
-    selfResumed.bridge.rotation.kind === 'monitoring' &&
-      selfResumed.bridge.rotation.sessionId === 'session-2' &&
-      !selfResumed.blocksLivenessWake &&
+    selfResumed.bridge.rotation.kind === 'clear-requested' &&
+      selfResumed.blocksLivenessWake &&
       harness.prompts.length === selfResumedPromptCount &&
-      harness.warnings.at(-1)?.reason === 'replacement session self-resumed before resume delivery',
-    'expected a working replacement session to complete rotation without resume delivery'
+      harness.warnings.at(-1)?.reason === 'resume held: replacement session unsettled (working)',
+    'expected a working replacement session to hold the clear-requested rotation instead of silent adoption'
+  );
+  assert(cleared.rotation.kind === 'clear-requested', 'expected clear-requested rotation fixture');
+  const escalatedBridge: HandoffBridgeState = {
+    ...cleared,
+    rotation: { ...cleared.rotation, heldEvaluations: ROTATION_HOLD_ESCALATION_EVALUATIONS }
+  };
+  const escalated = await advanceSessionRotation(
+    rotationRequest(escalatedBridge, { ...newSession, status: 'working' }),
+    harness.effects
+  );
+  assert(
+    escalated.bridge.rotation.kind === 'resume-requested' && harness.prompts.length === selfResumedPromptCount + 1,
+    'expected an escalated unsettled replacement to receive the resume prompt into the queueing composer'
   );
 }
 
-async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarness): Promise<void> {
+async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarness): Promise<HandoffBridgeState> {
   const newSession: RotationSession = { ...harness.oldSession, sessionId: 'session-2' };
   const surfaces: readonly PromptSurface[] = [
     { body: 'busy', kind: 'occupied-input' },
@@ -288,10 +316,91 @@ async function assertResume(cleared: HandoffBridgeState, harness: WorkflowHarnes
   );
   const resumed = await advanceSessionRotation(rotationRequest(cleared, newSession), harness.effects);
   assert(
-    resumed.bridge.rotation.kind === 'monitoring' &&
+    resumed.bridge.rotation.kind === 'resume-requested' &&
+      resumed.blocksLivenessWake &&
       harness.prompts.at(-1) ===
         '/issue-master Read the latest handoff HANDOFF-2026-08-01-session20.md before resuming control-root work.',
     'expected one fresh-session resume referencing the latest root handoff'
+  );
+  return resumed.bridge;
+}
+
+async function assertResumeVerificationHolds(
+  resumeRequested: HandoffBridgeState,
+  newSession: RotationSession,
+  harness: WorkflowHarness
+): Promise<void> {
+  const promptCount = harness.prompts.length;
+  const nullHold = await advanceSessionRotation(rotationRequest(resumeRequested, null), harness.effects);
+  assert(
+    nullHold.bridge.rotation.kind === 'resume-requested' &&
+      nullHold.blocksLivenessWake &&
+      harness.prompts.length === promptCount,
+    'expected an unobserved replacement to hold resume-requested unchanged'
+  );
+  const sourceHold = await advanceSessionRotation(
+    rotationRequest(resumeRequested, harness.oldSession),
+    harness.effects
+  );
+  assert(
+    sourceHold.bridge.rotation.kind === 'resume-requested' && harness.prompts.length === promptCount,
+    'expected a still-reported source session to hold resume-requested unchanged'
+  );
+  const redelivered = await advanceSessionRotation(rotationRequest(resumeRequested, newSession), harness.effects);
+  assert(
+    redelivered.bridge.rotation.kind === 'resume-requested' &&
+      redelivered.bridge.rotation.heldEvaluations === 1 &&
+      harness.prompts.length === promptCount + 1 &&
+      harness.prompts.at(-1) ===
+        '/issue-master Read the latest handoff HANDOFF-2026-08-01-session20.md before resuming control-root work.',
+    'expected an idle empty-composer replacement to receive one resume redelivery with an advanced budget'
+  );
+}
+
+async function assertResumeVerificationOutcomes(
+  resumeRequested: HandoffBridgeState,
+  newSession: RotationSession,
+  harness: WorkflowHarness
+): Promise<void> {
+  assert(resumeRequested.rotation.kind === 'resume-requested', 'expected resume-requested rotation fixture');
+  const exhaustedBridge: HandoffBridgeState = {
+    ...resumeRequested,
+    rotation: { ...resumeRequested.rotation, heldEvaluations: ROTATION_HOLD_ESCALATION_EVALUATIONS }
+  };
+  const exhausted = await advanceSessionRotation(rotationRequest(exhaustedBridge, newSession), harness.effects);
+  assert(
+    exhausted.bridge.rotation.kind === 'failed' &&
+      harness.warnings.at(-1)?.reason === 'resume redelivery budget exhausted',
+    'expected the resume redelivery budget to exhaust into a failed latch'
+  );
+  const staged = await advanceSessionRotation(rotationRequest(resumeRequested, newSession), {
+    ...harness.effects,
+    readSurface: (): PromptSurface => ({ body: 'staged', kind: 'occupied-input' })
+  });
+  assert(
+    staged.bridge.rotation.kind === 'failed' &&
+      harness.warnings.at(-1)?.reason === 'resume prompt staged but never submitted',
+    'expected an idle occupied composer to fail resume verification'
+  );
+  const running = await advanceSessionRotation(
+    rotationRequest(resumeRequested, { ...newSession, status: 'working' }),
+    harness.effects
+  );
+  assert(
+    running.bridge.rotation.kind === 'monitoring' &&
+      running.bridge.rotation.sessionId === 'session-2' &&
+      !running.blocksLivenessWake,
+    'expected a running replacement to complete resume verification into monitoring'
+  );
+  const expiredBridge: HandoffBridgeState = {
+    ...resumeRequested,
+    rotation: { ...resumeRequested.rotation, deadlineAt: '2026-08-01T00:00:00.000Z' }
+  };
+  const expired = await advanceSessionRotation(rotationRequest(expiredBridge, newSession), harness.effects);
+  assert(
+    expired.bridge.rotation.kind === 'failed' &&
+      harness.warnings.at(-1)?.reason === 'resume verification deadline exceeded',
+    'expected an expired resume verification to fail'
   );
 }
 
@@ -303,8 +412,8 @@ async function assertCommittedHandoffRecovery(bridge: SelfTestBridge): Promise<v
     pathExistsAtHead: (): PathObservationResult => ({ exists: true, kind: 'ok' })
   });
   assert(
-    recovered.bridge.rotation.kind === 'monitoring' &&
-      recovered.bridge.rotation.sessionId === 'session-2' &&
+    recovered.bridge.rotation.kind === 'resume-requested' &&
+      recovered.bridge.rotation.replacementSessionId === 'session-2' &&
       harness.commands.join('|') === '/configured-clear',
     'expected a committed-handoff failed rotation to advance through the clear on the same session'
   );
@@ -398,10 +507,11 @@ async function assertReplacementResumeDelivery(
     harness.effects
   );
   assert(
-    !workingReplacement.blocksLivenessWake &&
-      workingReplacement.bridge.rotation.kind === 'monitoring' &&
-      harness.prompts.length === adoptionPromptCount,
-    'expected a working replacement session to be adopted without resume delivery'
+    workingReplacement.blocksLivenessWake &&
+      workingReplacement.bridge.rotation.kind === 'failed' &&
+      harness.prompts.length === adoptionPromptCount &&
+      harness.warnings.at(-1)?.reason === 'replacement resume held: session unsettled (working)',
+    'expected a working replacement session to hold the failed latch instead of silent adoption'
   );
   const heldReplacement = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), {
     ...harness.effects,
@@ -469,7 +579,10 @@ export async function runSessionRotationWorkflowSelfTests(bridge: SelfTestBridge
   await assertDoneStatusVerifies(requested.bridge, harness);
   const { clearRequestedWrite, verifiedWrite } = await clearVerifiedHandoff(requested.bridge, harness);
   await assertClearGuards(verifiedWrite, harness);
-  await assertResume(clearRequestedWrite, harness);
+  const resumeRequested = await assertResume(clearRequestedWrite, harness);
+  const newSession: RotationSession = { ...harness.oldSession, sessionId: 'session-2' };
+  await assertResumeVerificationHolds(resumeRequested, newSession, harness);
+  await assertResumeVerificationOutcomes(resumeRequested, newSession, harness);
   const failedBridge = await assertFailureLatch(bridge, harness);
   await assertCommittedHandoffRecovery(bridge);
   await assertUncommittedFailureHolds(bridge);

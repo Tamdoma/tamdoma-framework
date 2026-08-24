@@ -42,10 +42,9 @@ import type {
   RunStatusTarget
 } from './repository-discovery';
 import type { BranchCommitResult } from './run-status-boundaries';
-import { isRunStatusStatusOnlyToken } from './run-status-boundaries';
+import { copyRunStatusRecords, isRunStatusStatusOnlyToken } from './run-status-boundaries';
 import { assertLegalRunStatusSuccessorForStatus, latestResolvedBlockRecovery } from './run-status-verdict';
 import {
-  copyRunStatusRecords,
   createProtocolPreservingRunStatus,
   resolveManagedBranchCommit,
   resolveRunStatusTarget

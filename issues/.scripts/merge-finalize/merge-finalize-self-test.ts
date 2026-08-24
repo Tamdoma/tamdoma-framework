@@ -423,6 +423,8 @@ function seedParkedDependent(fixture: Fixture, slug: string, failingCheck: strin
   openRunStatusBlock({
     execRoot: fixture.root,
     locator: { target: 'issue', slug },
+    // The finalize cases need a parked block to exist, not an open-time probe of its wall.
+    routeEvidence: { kind: 'measured', probe: { duration_seconds: 1, cutoff_seconds: 600 } },
     params: JSON.stringify({
       source_step: 'implementation.execute',
       slot: 'b',

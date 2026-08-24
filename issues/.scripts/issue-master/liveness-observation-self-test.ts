@@ -278,9 +278,10 @@ function assertMisconfiguredObserver(driverRoot: string): void {
 }
 
 function assertDeadOwnerProbe(): void {
-  // Lock owners are routinely dead (crash/kill restart), and this path runs the real platform probe
-  // rather than a stub: a probe that errors instead of reporting "gone" would take the whole watchdog
-  // cycle down here.
+  // Lock owners are routinely dead (crash/kill restart), and a probe that errors instead of
+  // reporting "gone" would take the whole watchdog cycle down here. A gone pid is now answered by
+  // the free kernel existence check before any command is built, so this asserts the answer, not the
+  // spawn; the platform branches of the spawn path are pinned by the executor cases below.
   assert(
     processStartedAt(GONE_PID) === undefined,
     'expected the real started-at probe to report a dead pid as gone rather than throwing'

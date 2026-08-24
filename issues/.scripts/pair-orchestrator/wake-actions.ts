@@ -8,6 +8,7 @@ import { BoundaryParseError, CommandExecutionError, OrchestratorRefusalError, re
 import type { HerdrConnector, HostEffects, OperationalState } from './connector-contract';
 import { emitCommandFailureNarration, paneNarrationContext } from './connector-contract';
 import { refuseNonCurrentStatus, targetArguments } from './diagnostics-rendering';
+import { loadPersistedOwnedBenches } from './bench-owner-store';
 import { loadPersistedReapedBenches } from './failure-recovery';
 import type { DriverRunStatusToken, Slot } from './driver-model';
 import { PARK_RELEASE_FORM, SETTLE_DEBOUNCE_MS, WAKE_SETTLE_BUDGET_MS } from './driver-model';
@@ -172,7 +173,10 @@ async function reconcileEligibleRoot(
   }
   const knownRoot = runtimes.has(entry.root);
   const runtime = wakeRootRuntime(entry.root, runtimes, request.wakeOperational);
-  if (!knownRoot) await loadPersistedReapedBenches(entry.root, request.effects, runtime.operational);
+  if (!knownRoot) {
+    await loadPersistedReapedBenches(entry.root, request.effects, runtime.operational);
+    await loadPersistedOwnedBenches(entry.root, request.effects, runtime.operational);
+  }
   if (!request.migratedRoots.has(entry.root)) {
     await runStatusMigrateAll(entry.root, request.effects);
     request.migratedRoots.add(entry.root);

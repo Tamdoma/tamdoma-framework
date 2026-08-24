@@ -6,7 +6,7 @@ import type { ArtifactTarget } from './artifact-registry-model';
 import { activeIssuesRoot, parseIssueState, parseSeriesState, readConfig } from './config-state-codec';
 import { resolveIssueMergeHold } from './creation-gate-policy';
 import type { IssuesConfig } from './lifecycle-model';
-import { normalizeRepoPath } from './run-status-protocol';
+import { loadYamlMap, normalizeRepoPath } from './run-status-protocol';
 
 export class DrillTargetError extends Error {}
 
@@ -38,7 +38,15 @@ export function isDrillTargetIfPresent(
 ): boolean {
   const filePath = statePath(controlRoot, target, config);
   if (!fs.existsSync(filePath)) return false;
-  return isDrillTarget(controlRoot, target, config);
+  // A recorded registry target can outlive an issue-to-series conversion of its state file, so a
+  // state form that no longer matches the target form, or a leaf the series no longer carries,
+  // counts as absent rather than surfacing as a parse failure of the other form.
+  const repoPath = normalizeRepoPath(path.relative(controlRoot, filePath));
+  const raw = fs.readFileSync(filePath, 'utf8');
+  const seriesForm = typeof loadYamlMap(raw, repoPath).series === 'string';
+  if (target.target === 'issue') return !seriesForm && parseIssueState(raw, repoPath).drill === true;
+  if (!seriesForm) return false;
+  return parseSeriesState(raw, repoPath).leaves[target.leaf]?.drill === true;
 }
 
 export function isMergeHeldTarget(

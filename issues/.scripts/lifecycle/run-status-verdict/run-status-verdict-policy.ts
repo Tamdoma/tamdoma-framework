@@ -9,7 +9,8 @@ import {
   RUN_STATUS_PROTOCOL_V5,
   RUN_STATUS_PROTOCOL_V6,
   RUN_STATUS_PROTOCOL_V7,
-  RUN_STATUS_PROTOCOL_V8
+  RUN_STATUS_PROTOCOL_V8,
+  RUN_STATUS_PROTOCOL_V9
 } from '../lifecycle-model';
 import type {
   JsonYamlMap,
@@ -30,7 +31,8 @@ import type {
   VersionedRunStatusV5,
   VersionedRunStatusV6,
   VersionedRunStatusV7,
-  VersionedRunStatusV8
+  VersionedRunStatusV8,
+  VersionedRunStatusV9
 } from '../run-status-model';
 import type { YamlMap } from '../run-status-protocol';
 import {
@@ -57,6 +59,7 @@ import {
   parseRunStatusV7RecordsForJudge,
   latestResolvedBlockRecovery,
   parseRunStatusV8RecordsForJudge,
+  parseRunStatusV9RecordsForJudge,
   pendingResolvedBlockRecovery,
   reduceRunStatusBlockLedger
 } from './run-status-ledger-codec';
@@ -82,30 +85,14 @@ export function parseVersionedRunStatusForJudge(
     );
   }
   const protocol = runStatusString(record.protocol, `${runStatusFilePath}.protocol`, runStatusFilePath, context);
-  if (
-    protocol !== RUN_STATUS_PROTOCOL_V2 &&
-    protocol !== RUN_STATUS_PROTOCOL_V3 &&
-    protocol !== RUN_STATUS_PROTOCOL_V4 &&
-    protocol !== RUN_STATUS_PROTOCOL_V5 &&
-    protocol !== RUN_STATUS_PROTOCOL_V6 &&
-    protocol !== RUN_STATUS_PROTOCOL_V7 &&
-    protocol !== RUN_STATUS_PROTOCOL_V8
-  ) {
+  if (!isSupportedRunStatusProtocolForJudge(protocol)) {
     throwRunStatusContentError(
       runStatusFilePath,
       context,
       `${runStatusFilePath}.protocol`,
-      `Expected ${runStatusFilePath}.protocol to be one of ${RUN_STATUS_PROTOCOL_V2}, ${RUN_STATUS_PROTOCOL_V3}, ${RUN_STATUS_PROTOCOL_V4}, ${RUN_STATUS_PROTOCOL_V5}, ${RUN_STATUS_PROTOCOL_V6}, ${RUN_STATUS_PROTOCOL_V7}, ${RUN_STATUS_PROTOCOL_V8}`,
+      `Expected ${runStatusFilePath}.protocol to be one of ${SUPPORTED_RUN_STATUS_PROTOCOLS.join(', ')}`,
       protocol,
-      [
-        RUN_STATUS_PROTOCOL_V2,
-        RUN_STATUS_PROTOCOL_V3,
-        RUN_STATUS_PROTOCOL_V4,
-        RUN_STATUS_PROTOCOL_V5,
-        RUN_STATUS_PROTOCOL_V6,
-        RUN_STATUS_PROTOCOL_V7,
-        RUN_STATUS_PROTOCOL_V8
-      ]
+      SUPPORTED_RUN_STATUS_PROTOCOLS
     );
   }
   if (record.records === undefined) {
@@ -122,14 +109,22 @@ export function parseVersionedRunStatusForJudge(
   return status;
 }
 
-type SupportedRunStatusProtocol =
-  | typeof RUN_STATUS_PROTOCOL_V2
-  | typeof RUN_STATUS_PROTOCOL_V3
-  | typeof RUN_STATUS_PROTOCOL_V4
-  | typeof RUN_STATUS_PROTOCOL_V5
-  | typeof RUN_STATUS_PROTOCOL_V6
-  | typeof RUN_STATUS_PROTOCOL_V7
-  | typeof RUN_STATUS_PROTOCOL_V8;
+const SUPPORTED_RUN_STATUS_PROTOCOLS = [
+  RUN_STATUS_PROTOCOL_V2,
+  RUN_STATUS_PROTOCOL_V3,
+  RUN_STATUS_PROTOCOL_V4,
+  RUN_STATUS_PROTOCOL_V5,
+  RUN_STATUS_PROTOCOL_V6,
+  RUN_STATUS_PROTOCOL_V7,
+  RUN_STATUS_PROTOCOL_V8,
+  RUN_STATUS_PROTOCOL_V9
+] as const;
+
+type SupportedRunStatusProtocol = (typeof SUPPORTED_RUN_STATUS_PROTOCOLS)[number];
+
+function isSupportedRunStatusProtocolForJudge(protocol: string): protocol is SupportedRunStatusProtocol {
+  return (SUPPORTED_RUN_STATUS_PROTOCOLS as readonly string[]).includes(protocol);
+}
 
 function parseJudgedMergeVerdicts(
   ...[record, runStatusFilePath, context]: [YamlMap, string, RunStatusJudgeContext]
@@ -159,6 +154,14 @@ function buildVersionedStatus(
   // Field order is part of the emitted JSON contract the driver boundary asserts on, so every branch
   // writes protocol, next_step, records, merge_verdicts in that order.
   const verdicts = parseJudgedMergeVerdicts(record, runStatusFilePath, context);
+  if (protocol === RUN_STATUS_PROTOCOL_V9) {
+    return {
+      protocol,
+      next_step: nextStep,
+      records: parseRunStatusV9RecordsForJudge(record.records, field, runStatusFilePath, context),
+      ...verdicts
+    } satisfies VersionedRunStatusV9;
+  }
   if (protocol === RUN_STATUS_PROTOCOL_V8) {
     return {
       protocol,

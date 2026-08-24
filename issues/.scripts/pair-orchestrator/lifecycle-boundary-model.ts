@@ -355,7 +355,15 @@ export type BlockRoute =
   | BlockRouteBase
   | { kind: 'operator-decision'; necessity: string }
   | { kind: 'pre-existing-quality-failure' }
-  | { kind: 'environmental'; wall: string; failing_check: string };
+  | { kind: 'environmental'; wall: string; failing_check: string; probe?: BlockRouteEnvironmentalProbe };
+
+// The open-time measurement the lifecycle side records when it admits an environmental route. The
+// driver reads no decision from it; it parses so a ledger carrying the field stays readable here.
+// Absent on ledgers written before the probe existed.
+export interface BlockRouteEnvironmentalProbe {
+  duration_seconds: number;
+  cutoff_seconds: number;
+}
 
 export interface BlockOpenedEvent {
   event: 'opened';

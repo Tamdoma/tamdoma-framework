@@ -36,6 +36,7 @@ import { writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-tran
 import { commitCheckpoint, openRunStatusBlock, writeRunStatusMergeVerdict } from '../run-status-blocks';
 import {
   listActivePairTargets,
+  preflightReady,
   preflightRunStatusBlock,
   resolveManagedWorktree,
   resolveRunStatusBlock,
@@ -95,6 +96,9 @@ export const RESOLVE_BLOCK_USAGE =
 
 export const PREFLIGHT_BLOCK_USAGE =
   'Usage: lifecycle.ts preflight-block <slug> OR lifecycle.ts preflight-block issue <slug> OR lifecycle.ts preflight-block series <series> <leaf>';
+
+export const PREFLIGHT_READY_USAGE =
+  'Usage: lifecycle.ts preflight-ready <slug> OR lifecycle.ts preflight-ready issue <slug> OR lifecycle.ts preflight-ready series <series> <leaf>';
 
 export const PAIR_TARGETS_USAGE = 'Usage: lifecycle.ts pair-targets';
 
@@ -466,6 +470,16 @@ export function runPreflightBlockCli(args: string[], context: CliContext): CliOu
   return handledCliOutcome();
 }
 
+// The I-ready dispatch gate (P6 D3): blocked answers exit 1 the way packet-restore-and-verify
+// answers mismatch, so a driver can gate the dispatch on the exit code alone.
+export function runPreflightReadyCli(args: string[], context: CliContext): CliOutcome {
+  if (args[0] !== 'preflight-ready') return UNHANDLED_CLI_OUTCOME;
+  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PREFLIGHT_READY_USAGE);
+  const report = preflightReady({ execRoot: context.execRoot, locator });
+  context.log(JSON.stringify(report));
+  return handledCliOutcome(report.verdict === 'clear' ? 0 : 1);
+}
+
 export function firstHandledCliOutcome(...outcomes: CliOutcome[]): CliOutcome {
   return outcomes.find((outcome) => outcome.handled) ?? UNHANDLED_CLI_OUTCOME;
 }
@@ -481,7 +495,8 @@ export function runStatusCli(args: string[], context: CliContext): CliOutcome {
     runStatusVerdictCli(args, context),
     runOpenBlockCli(args, context),
     runResolveBlockCli(args, context),
-    runPreflightBlockCli(args, context)
+    runPreflightBlockCli(args, context),
+    runPreflightReadyCli(args, context)
   );
 }
 

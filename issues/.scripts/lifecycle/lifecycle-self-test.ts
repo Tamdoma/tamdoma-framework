@@ -3,11 +3,17 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { parseIssueState, parseSeriesState } from './config-state-codec';
-import { isMergeHeldTarget } from './drill-marker';
+import { isDrillTargetIfPresent, isMergeHeldTarget } from './drill-marker';
 import { execGit } from './run-status-blocks';
 import { assert, createIssueState } from './repository-discovery';
 import { runCliCore, runSelfTest as runExistingSelfTest } from './self-tests/run-lifecycle-self-tests';
-import { assertThrows, createFixtureRepoFactory, execGitText, writeFixtureFile } from './self-tests/fixture-repository';
+import {
+  assertThrows,
+  clonedFixtureRepo,
+  createFixtureRepoFactory,
+  execGitText,
+  writeFixtureFile
+} from './self-tests/fixture-repository';
 
 export {
   runApprovalSelfTests,
@@ -193,7 +199,42 @@ function runMergeHoldSelfTests(): void {
   runSeriesMergeHoldSelfTests(fixture);
 }
 
+function runDrillTargetFormSelfTests(): void {
+  const fixture = clonedFixtureRepo();
+  assert(
+    !isDrillTargetIfPresent(fixture.root, { target: 'issue', slug: 'series' }),
+    'expected issue target over a series-form state to read as absent'
+  );
+  assert(
+    !isDrillTargetIfPresent(fixture.root, { target: 'series', series: 'sample', leaf: 'sample' }),
+    'expected series target over an issue-form state to read as absent'
+  );
+  assert(
+    !isDrillTargetIfPresent(fixture.root, { target: 'series', series: 'series', leaf: 'retired' }),
+    'expected series target with a dropped leaf to read as absent'
+  );
+  writeFixtureFile(
+    fixture.root,
+    'issues/open/drilled/state.yaml',
+    `slug: drilled\nphase: I-ready\ncreated: '${fixture.created}'\ndrill: true\n`
+  );
+  assert(
+    isDrillTargetIfPresent(fixture.root, { target: 'issue', slug: 'drilled' }),
+    'expected matching-form issue drill marker to read as drill'
+  );
+  writeFixtureFile(
+    fixture.root,
+    'issues/open/drill-series/state.yaml',
+    `series: drill-series\ncreated: '${fixture.created}'\nleaves:\n  leafy: { phase: I-ready, created: '${fixture.created}', drill: true }\n`
+  );
+  assert(
+    isDrillTargetIfPresent(fixture.root, { target: 'series', series: 'drill-series', leaf: 'leafy' }),
+    'expected matching-form series drill marker to read as drill'
+  );
+}
+
 export function runSelfTest(): void {
   runMergeHoldSelfTests();
+  runDrillTargetFormSelfTests();
   runExistingSelfTest();
 }

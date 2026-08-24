@@ -11,7 +11,12 @@ import type {
   ExecutionPacketGrade,
   ExecutionPacketId
 } from './execution-packet-codec';
-import { ExecutionPacketError, executionPacketWarnings, parseExecutionPackets } from './execution-packet-codec';
+import {
+  ExecutionPacketError,
+  executionPacketEditPaths,
+  executionPacketWarnings,
+  parseExecutionPackets
+} from './execution-packet-codec';
 import type { ExecutionPacketContractGeneration } from './lifecycle-model';
 import type { PacketParallelPlan } from './packet-parallel-policy';
 import {
@@ -59,6 +64,7 @@ export const IMPLEMENTER_CHILD_TASK_HEADER = [
   '- Edit, create, or delete only canonical paths that the packet Checklist explicitly instructs you to modify. Ground first and Acceptance paths are read/execute context, not edit authority; Constraints only narrow or forbid. `issues/config.yaml` and `docs/` are legal only when the Checklist explicitly requires modifying them; unnamed paths are forbidden.',
   '- Never edit generated `skills/init-issues/payload/`, `issues/worktrees/`, `node_modules/`, dependency manifests or lockfiles, or dependency directories. Add no dependency.',
   '- Do nothing outside this packet, and never revert a previous packet’s accepted work.',
+  '- Exception: paths this packet lists as `Fence-exempt prior-packet paths` may be edited when a required gate or Acceptance command mandates repairing them; repair only — reverting or removing accepted work remains forbidden.',
   '- Do not stage or commit. Staging or committing is a scope failure.',
   '- On any ambiguity, stop and report it. Never guess.',
   '- Your diff is the only evidence that counts. Your summary is not read as proof of anything.'
@@ -73,6 +79,9 @@ export function executionPacketTaskText(request: {
   title: string;
   grade: ExecutionPacketGrade;
   basis: readonly string[];
+  // The union of every earlier packet's edit-authorized paths (D4a): gate-mandated repair of these is
+  // authorized without a plan amendment, so a later packet's fence never contradicts a required gate.
+  fenceExemptPaths: readonly string[];
   body: string;
 }): string {
   return [
@@ -82,6 +91,13 @@ export function executionPacketTaskText(request: {
     '',
     `grade: ${request.grade}`,
     `Basis: ${request.basis.join(', ')}`,
+    ...(request.fenceExemptPaths.length === 0
+      ? []
+      : [
+          `Fence-exempt prior-packet paths (gate-mandated repair only): ${request.fenceExemptPaths
+            .map((repoPath) => `\`${repoPath}\``)
+            .join(', ')}`
+        ]),
     '',
     request.body
   ].join('\n');
@@ -154,12 +170,13 @@ export function reportExecutionPackets(request: {
     planRepoPath,
     contractGeneration,
     present: parsed.present,
-    packets: parsed.packets.map((packet) => {
+    packets: parsed.packets.map((packet, index) => {
       const task = executionPacketTaskText({
         id: packet.id,
         title: packet.title,
         grade: packet.grade,
         basis: packet.basis,
+        fenceExemptPaths: [...new Set(parsed.packets.slice(0, index).flatMap(executionPacketEditPaths))].sort(),
         body: packet.sections.map((section) => `#### ${section.name}\n\n${section.body}`).join('\n\n')
       });
       return {

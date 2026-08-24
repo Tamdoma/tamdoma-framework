@@ -308,17 +308,7 @@ export function releaseMergeLock(handle: MergeLockHandle): void {
 
 export type PidLivenessProbe = (pid: number) => boolean;
 
-export function processIsLive(pid: number): boolean {
-  try {
-    process.kill(pid, 0);
-    return true;
-  } catch (error) {
-    const processError = error as NodeJS.ErrnoException;
-    if (processError.code === 'ESRCH') return false;
-    if (processError.code === 'EPERM') return true;
-    throw error;
-  }
-}
+export { processIsLive } from '../child-process';
 
 export function manuallyReleaseMergeLock(
   lockPath: string,

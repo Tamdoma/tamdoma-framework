@@ -81,7 +81,7 @@ export function runCliCore(
   );
   if (outcome.handled) return outcome.exitCode;
   log(
-    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, pause-flag-path, resolve, resolve-bootstrap, pair-targets, pass-context, qa-packet, delta-verifier-packet, grounding-manifest, record-artifact, retire-artifact, token-report, token-rollup, packets, ledger-child-add, ledger-dispatch-add, debt-add, delegation-add, continuity-commit, continuity-normalize, dependency-set, packet-snapshot, packet-restore-and-verify, packet-parallel-plan, packet-scratch, budget-check, decisions-merge, merge-hold, seed-deferred, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, preflight-block, or transition'
+    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, pause-flag-path, resolve, resolve-bootstrap, pair-targets, pass-context, qa-packet, delta-verifier-packet, grounding-manifest, record-artifact, retire-artifact, token-report, token-rollup, packets, ledger-child-add, ledger-dispatch-add, debt-add, delegation-add, continuity-commit, continuity-normalize, dependency-set, packet-snapshot, packet-restore-and-verify, packet-parallel-plan, packet-scratch, budget-check, decisions-merge, merge-hold, seed-deferred, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, preflight-block, preflight-ready, or transition'
   );
   return 0;
 }

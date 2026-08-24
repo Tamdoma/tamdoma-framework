@@ -11,7 +11,7 @@ import { RUN_STATUS_PROTOCOL_V6, RUN_STATUS_PROTOCOL_V7 } from '../../lifecycle-
 import { parseIssuesConfig } from '../../config-state-codec';
 import { assert, createIssueState } from '../../repository-discovery';
 import { runStatusBlockedLedger } from '../../run-status-boundaries';
-import { invalidatedRecordsForResolvedBlock, openRunStatusBlock } from '../../run-status-blocks';
+import { execGit, invalidatedRecordsForResolvedBlock, openRunStatusBlock } from '../../run-status-blocks';
 import { preflightRunStatusBlock, resolveRunStatusBlock } from '../../lifecycle-repository';
 import { judgeRunStatus, readRunStatus } from '../../run-status-store';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
@@ -55,6 +55,10 @@ function openEnvironmentalBlock(
     openRunStatusBlock({
       execRoot: fixture.root,
       locator: { target: 'issue', slug },
+      // These cases are about what happens to a block once it exists — parking, preflight, replay
+      // root, certificate adoption — so they state the wall rather than pay to have it probed.
+      // The open-time probe itself is covered by environmental-probe-self-test.
+      routeEvidence: { kind: 'measured', probe: { duration_seconds: 1, cutoff_seconds: 600 } },
       params: JSON.stringify({
         source_step: 'implementation.execute',
         slot: 'b',
@@ -225,6 +229,40 @@ function runPreflightVerbSelfTests(fixture: FixtureRepo): void {
   );
 }
 
+// POSIX quoting survives replay: a recorded check that only passes when a POSIX shell strips its
+// quotes clears on every platform, because the preflight replays under bash rather than the
+// platform default shell (cmd.exe on Windows, where such a check could never pass).
+function runPreflightPosixQuotingSelfTest(fixture: FixtureRepo): void {
+  readyIssue(fixture, 'env-posix-quoting');
+  openEnvironmentalBlock(fixture, 'env-posix-quoting', OVERNIGHT_WALLS[3], `test 'quoted' = "quoted"`);
+  const cleared = preflightRunStatusBlock({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'env-posix-quoting' }
+  });
+  assert(
+    cleared.status.next_step === 'implementation.execute',
+    'expected a single-quoted POSIX check to clear under the bash replay'
+  );
+}
+
+// A bare `bun run` failing check is refused at open time: the preflight replays from the repo
+// root, which has no package.json, so such a check could never pass and the block could never
+// close. The same check with an explicit working-directory prefix opens normally.
+function runBareBunRunRefusalSelfTest(fixture: FixtureRepo): void {
+  readyIssue(fixture, 'env-bare-bun');
+  assertThrowsContaining(
+    () => openEnvironmentalBlock(fixture, 'env-bare-bun', OVERNIGHT_WALLS[0], 'bun run quality:protected'),
+    ['bare `bun run` check cannot replay', 'cd issues/.scripts && <check>']
+  );
+  const prefixed = 'cd issues/.scripts && bun run quality:protected';
+  const opened = openEnvironmentalBlock(fixture, 'env-bare-bun', OVERNIGHT_WALLS[0], prefixed);
+  const event = runStatusBlockedLedger(opened.status)?.events[0];
+  assert(
+    event?.event === 'opened' && event.route.kind === 'environmental' && event.route.failing_check === prefixed,
+    'expected a working-directory-prefixed bun run check to open normally'
+  );
+}
+
 // Replay adoption: a preflight whose failing check is the maintainer gate adopts a green
 // certificate for the current tree instead of re-executing, and a tree that moved since the
 // certificate was recorded replays live and stays parked when the live run fails.
@@ -269,6 +307,44 @@ function runPreflightCertificateAdoptionBody(fixture: FixtureRepo): void {
   assertThrowsContaining(
     () => preflightRunStatusBlock({ execRoot: fixture.root, locator: { target: 'issue', slug: 'env-adopt-stale' } }),
     ['Preflight check still fails']
+  );
+}
+
+// The replay runs at the lane's worktree, not at the CLI exec root. An environmental block is
+// opened by an executor working in the lane's worktree, so its recorded check is a statement about
+// that tree; a check reading the lane's own unmerged work can never pass at the control root, and
+// because the environmental kind admits no resolution but the preflight, replaying at the wrong
+// root parks the lane with no route out at all.
+function runPreflightLaneWorktreeRootSelfTest(fixture: FixtureRepo): void {
+  const slug = 'env-worktree-root';
+  readyIssue(fixture, slug);
+  execGit(fixture.root, ['worktree', 'add', '-b', `worktree-${slug}`, `issues/worktrees/${slug}`, 'HEAD']);
+  const laneOnlyPath = 'lane-only-evidence.txt';
+  fs.writeFileSync(path.join(fixture.root, 'issues', 'worktrees', slug, laneOnlyPath), 'lane work\n');
+  assert(
+    !fs.existsSync(path.join(fixture.root, laneOnlyPath)),
+    'expected the lane-only evidence to be absent from the control root'
+  );
+  openEnvironmentalBlock(fixture, slug, OVERNIGHT_WALLS[2], `test -f ${laneOnlyPath}`);
+  const cleared = preflightRunStatusBlock({ execRoot: fixture.root, locator: { target: 'issue', slug } });
+  assert(
+    cleared.status.next_step === 'implementation.execute',
+    'expected a check reading the lane worktree to clear when replayed at the lane root'
+  );
+}
+
+// A target owning no managed worktree still replays at the exec root, so the lane-root resolution
+// adds no dependency on a worktree existing.
+function runPreflightWorktreelessRootSelfTest(fixture: FixtureRepo): void {
+  const slug = 'env-no-worktree';
+  readyIssue(fixture, slug);
+  const controlOnlyPath = 'control-only-evidence.txt';
+  writeFixtureFile(fixture.root, controlOnlyPath, 'control work\n');
+  openEnvironmentalBlock(fixture, slug, OVERNIGHT_WALLS[2], `test -f ${controlOnlyPath}`);
+  const cleared = preflightRunStatusBlock({ execRoot: fixture.root, locator: { target: 'issue', slug } });
+  assert(
+    cleared.status.next_step === 'implementation.execute',
+    'expected a worktreeless target to replay at the exec root'
   );
 }
 
@@ -335,6 +411,10 @@ export function runEnvironmentalBlockSelfTests(createFixture: FixtureRepoFactory
   runEnvironmentalHouseRuleRefusalSelfTest();
   runResolutionPairingSelfTests(fixture);
   runPreflightVerbSelfTests(fixture);
+  runPreflightPosixQuotingSelfTest(fixture);
+  runBareBunRunRefusalSelfTest(fixture);
   runPreflightCertificateAdoptionSelfTests(fixture);
+  runPreflightLaneWorktreeRootSelfTest(createFixture());
+  runPreflightWorktreelessRootSelfTest(fixture);
   runOvernightReplaySelfTest(fixture);
 }

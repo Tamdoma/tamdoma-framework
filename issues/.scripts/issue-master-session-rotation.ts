@@ -9,6 +9,7 @@ export type {
   GitObservationRequest,
   HandoffBridgeState,
   ObservationResult,
+  OperatorClearMarker,
   PathObservationResult,
   RotationEffects,
   RotationSession,

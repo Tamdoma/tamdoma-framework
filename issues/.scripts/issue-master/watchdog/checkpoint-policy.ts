@@ -11,11 +11,13 @@ import type { WorkspaceIssueMasterLane } from '../liveness-model';
 import {
   type GitObservationRequest,
   type ObservationResult,
+  type OperatorClearMarker,
   type PathObservationResult,
   type RotationEffects,
   type RotationSession,
   type RotationWarning
 } from '../../issue-master-session-rotation';
+import { clearOperatorClearMarker, readOperatorClearMarker } from '../operator-clear-marker';
 import { type ActivePairTarget } from '../../lifecycle';
 import type { reduceDispatch } from '../../pair-orchestrator';
 import {
@@ -81,6 +83,7 @@ export function rotationSession(request: {
 export function rotationEffects(scope: WatchdogScope, dependencies: TransportDependencies): RotationEffects {
   return {
     addLog: (request: GitObservationRequest): ObservationResult => dependencies.addLog(scope, request),
+    consumeOperatorClear: (): void => clearOperatorClearMarker(scope.controlRoot, scope.workspaceId),
     deliverCommand: (session: RotationSession, command: string) =>
       deliverRotationCommand(dependencies, { scope, session, text: command }),
     deliverPrompt: (session: RotationSession, prompt: string) =>
@@ -91,6 +94,7 @@ export function rotationEffects(scope: WatchdogScope, dependencies: TransportDep
     mergeBase: (request: GitObservationRequest): ObservationResult => dependencies.mergeBase(scope, request),
     now: (): string => dependencies.now(),
     pathExists: (relativePath: string): boolean => dependencies.pathExists(scope, relativePath),
+    readOperatorClear: (): OperatorClearMarker | null => readOperatorClearMarker(scope.controlRoot, scope.workspaceId),
     pathExistsAtHead: (request: GitObservationRequest): PathObservationResult =>
       dependencies.pathExistsAtHead(scope, request),
     readSurface: (paneId: string) => dependencies.readSurface(scope, paneId),

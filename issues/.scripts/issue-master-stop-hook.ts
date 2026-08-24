@@ -150,7 +150,6 @@ function run(raw: string, env: NodeJS.ProcessEnv, dependencies: StopDependencies
 function assert(condition: boolean, message: string): asserts condition {
   if (!condition) throw new Error(message);
 }
-
 function emptyStopState(): StopState {
   return {
     protocol: 'issue-master-liveness/v6',
@@ -174,7 +173,6 @@ function emptyStopState(): StopState {
     extensions: {}
   };
 }
-
 function emptyReconcileResult(): ReconcileResult {
   return {
     decision: {

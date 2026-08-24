@@ -85,6 +85,23 @@ export function runSpawnSync(
   return nodeSpawnSync(command, withWindowsHide(argsOrOptions ?? options));
 }
 
+// The one process question that costs nothing to ask. `process.kill(pid, 0)` sends no signal and is
+// answered by the kernel, so it belongs beside the spawn wrappers rather than inside any one caller:
+// every start-time query in this tree is preceded by it, and a gone pid — the routine lock-owner and
+// dead-driver case — is then answered without spawning anything. ESRCH is the only definitive gone;
+// EPERM means the process exists under an owner this one cannot signal, which is still alive.
+export function processIsLive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (error) {
+    const processError = error as NodeJS.ErrnoException;
+    if (processError.code === 'ESRCH') return false;
+    if (processError.code === 'EPERM') return true;
+    throw error;
+  }
+}
+
 export const runSpawn = ((
   command: string,
   argsOrOptions?: readonly string[] | SpawnOptions,

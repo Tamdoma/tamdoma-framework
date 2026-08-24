@@ -255,6 +255,7 @@ interface PersistedReapedReference {
   tabId: string;
   key: string;
   recordReason: string;
+  label?: string;
   referencePaths: readonly string[];
 }
 
@@ -272,6 +273,7 @@ function parsePersistedReapedReferences(raw: string, storePath: string): readonl
       typeof entry.tabId !== 'string' ||
       typeof entry.key !== 'string' ||
       typeof entry.recordReason !== 'string' ||
+      (entry.label !== undefined && typeof entry.label !== 'string') ||
       !Array.isArray(entry.referencePaths) ||
       entry.referencePaths.some((candidate) => typeof candidate !== 'string')
     )
@@ -280,6 +282,7 @@ function parsePersistedReapedReferences(raw: string, storePath: string): readonl
       tabId: entry.tabId,
       key: entry.key,
       recordReason: entry.recordReason,
+      ...(entry.label === undefined ? {} : { label: entry.label }),
       referencePaths: entry.referencePaths
     };
   });
@@ -305,6 +308,7 @@ export async function loadPersistedReapedBenches(
     operational.benched.set(record.tabId, {
       key: record.key,
       recordReason: record.recordReason,
+      ...(record.label === undefined ? {} : { label: record.label }),
       resume: { kind: 'pair-context', value: `error|${record.key}` },
       kind: 'error',
       headAtBench: 'persisted-reap',
@@ -328,6 +332,7 @@ async function persistReapedBenches(
       tabId,
       key: record.key,
       recordReason: record.recordReason,
+      ...(record.label === undefined ? {} : { label: record.label }),
       referencePaths: record.referencePaths ?? []
     }));
   await effects.writeTextAtomic(
@@ -363,6 +368,7 @@ export async function benchOnError(
   operational.benched.set(tabId, {
     key,
     recordReason: reason,
+    label,
     resume: { kind: 'pair-context', value: `error|${key}` },
     kind: 'error',
     headAtBench,
@@ -407,21 +413,46 @@ export function nextErrorBenchRetryDeadline(
   return earliest;
 }
 
+async function reapedBenchHolds(
+  ...[tabId, record, roots, effects, operational, currentLabel]: [
+    string,
+    BenchRecord,
+    { execRoot: string; controlRoot: string },
+    Pick<HostEffects, 'fileExists' | 'writeTextAtomic'>,
+    OperationalState,
+    string?
+  ]
+): Promise<boolean> {
+  // A reap's terminal verdict belongs to the label that refused to resolve, not to the tab: a tab
+  // retargeted to a different label is a fresh reference and must not inherit the dead one's hold.
+  const retargeted = currentLabel !== undefined && record.label !== undefined && currentLabel !== record.label;
+  if (!retargeted && !(await reapedReferenceMaterialized(record, roots.controlRoot, effects))) return true;
+  operational.benched.delete(tabId);
+  await persistReapedBenches(roots.execRoot, effects, operational);
+  return false;
+}
+
 export async function errorBenchHolds(
-  tabId: string,
-  execRoot: string,
-  effects: Pick<HostEffects, 'execute' | 'fileExists' | 'now' | 'writeTextAtomic'>,
-  operational: OperationalState
+  ...[tabId, execRoot, effects, operational, currentLabel]: [
+    string,
+    string,
+    Pick<HostEffects, 'execute' | 'fileExists' | 'now' | 'writeTextAtomic'>,
+    OperationalState,
+    string?
+  ]
 ): Promise<boolean> {
   const record = operational.benched.get(tabId);
   if (record === undefined || record.kind !== 'error') return false;
   const controlHead = await readControlHead(execRoot, effects);
-  if (record.reaped === true) {
-    if (!(await reapedReferenceMaterialized(record, controlHead.root, effects))) return true;
-    operational.benched.delete(tabId);
-    await persistReapedBenches(execRoot, effects, operational);
-    return false;
-  }
+  if (record.reaped === true)
+    return reapedBenchHolds(
+      tabId,
+      record,
+      { execRoot, controlRoot: controlHead.root },
+      effects,
+      operational,
+      currentLabel
+    );
   const head = controlHead.head;
   if (head !== record.headAtBench) {
     // A dead lifecycle reference is re-resolved once, in case the head advance is the very commit

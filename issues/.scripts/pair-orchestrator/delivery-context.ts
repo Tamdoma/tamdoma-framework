@@ -16,7 +16,7 @@ import type { DispatchContext, InFlightEndpoint } from './iteration-context';
 import { descriptorEndpoint, inFlightKey, renderInFlightEndpoint } from './iteration-context';
 import { acceptClearedSlotSession } from './lifecycle-boundary-model';
 import type { DiscoveredPair, PairPane } from './pair-discovery';
-import type { AdoptedPair } from './postcondition-policy';
+import type { AdoptedPair, StartedDelivery } from './postcondition-policy';
 import { pairRecordSessionId } from './postcondition-policy';
 import type { DriveAction } from './reducer-model';
 import { isRecoveryDriveAction } from './reducer-model';
@@ -27,7 +27,10 @@ export type DispatchAttemptResult =
   | { kind: 'cancelled'; reason: string }
   | { kind: 'clear-unacknowledged' }
   | { kind: 'undelivered'; delivery: UndeliveredDelivery; adopted: AdoptedPair }
-  | { kind: 'end-unobserved' }
+  // `started` is the delivery whose end went unobserved, held so the bench that owns it can
+  // re-observe that same end later. It is `undefined` for the clear path alone, where the clear was
+  // submitted and its successor session never seen, so no start was ever evidenced.
+  | { kind: 'end-unobserved'; started: StartedDelivery | undefined }
   | { kind: 'detached' };
 
 export type DispatchActionResult = DispatchAttemptResult | { kind: 'undelivered-final'; action: DriveAction };

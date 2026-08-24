@@ -23,9 +23,11 @@ import {
   RUN_STATUS_PROTOCOL_V6,
   RUN_STATUS_PROTOCOL_V7,
   RUN_STATUS_PROTOCOL_V8,
+  RUN_STATUS_PROTOCOL_V9,
   carriesRunStatusBlockV6Vocabulary,
   carriesRunStatusBlockV7Vocabulary,
-  carriesRunStatusBlockV8Vocabulary
+  carriesRunStatusBlockV8Vocabulary,
+  carriesRunStatusBlockV9Vocabulary
 } from './lifecycle-model';
 import type {
   AbsentRunStatusRead,
@@ -53,7 +55,6 @@ import type { YamlMap, YamlNode } from './run-status-protocol';
 import {
   RUN_STATUS_FILE_NAME,
   RUN_STATUS_MERGE_VERDICTS,
-  RUN_STATUS_RECORD_KEYS,
   RUN_STATUS_SLOTS,
   RUN_STATUS_WORKFLOW_RECORD_KEYS,
   asClosedString,
@@ -77,6 +78,8 @@ import type { BranchCommitResult } from './run-status-boundaries';
 import {
   RunStatusContentError,
   copyRunStatusBlockedLedger,
+  copyRunStatusMergeVerdicts,
+  copyRunStatusRecords,
   isWorkflowRunStatusRecordKey,
   loadRunStatusYamlMap,
   resolveRunStatusPhase,
@@ -103,7 +106,8 @@ export function isSupportedRunStatusProtocol(protocol: string): protocol is RunS
     protocol === RUN_STATUS_PROTOCOL_V5 ||
     protocol === RUN_STATUS_PROTOCOL_V6 ||
     protocol === RUN_STATUS_PROTOCOL_V7 ||
-    protocol === RUN_STATUS_PROTOCOL_V8
+    protocol === RUN_STATUS_PROTOCOL_V8 ||
+    protocol === RUN_STATUS_PROTOCOL_V9
   );
 }
 
@@ -189,26 +193,9 @@ export function runStatusReadTerminalSentence(status: VersionedRunStatus): strin
     : runStatusTerminalSentence(status.next_step);
 }
 
-export function copyRunStatusRecords(records: RunStatusRecords | undefined): RunStatusRecords {
-  return RUN_STATUS_RECORD_KEYS.reduce<RunStatusRecords>((nextRecords, key) => {
-    const value = records?.[key];
-    return value === undefined ? nextRecords : { ...nextRecords, [key]: value };
-  }, {});
-}
-
-export function copyRunStatusMergeVerdicts(
-  mergeVerdicts: RunStatusMergeVerdicts | undefined
-): RunStatusMergeVerdicts | undefined {
-  return mergeVerdicts === undefined
-    ? undefined
-    : {
-        ...(mergeVerdicts.a === undefined ? {} : { a: mergeVerdicts.a }),
-        ...(mergeVerdicts.b === undefined ? {} : { b: mergeVerdicts.b })
-      };
-}
-
-// The written protocol is the lowest version that can express the status: v8 once a mechanical-
-// amendment blocked-ledger word is present, v7 once an environmental blocked-ledger word is, v6 once
+// The written protocol is the lowest version that can express the status: v9 once a fence-exemption
+// blocked-ledger word is present, v8 once a mechanical-amendment blocked-ledger word is, v7 once an
+// environmental blocked-ledger word is, v6 once
 // an alignment key or a W4 house-rule blocked-ledger word is, v5 once a unified-lane key is, v4 once
 // a v4-only record key is, v3 for a blocked ledger without any of them, v2 otherwise. A target
 // therefore only ever moves up a version when it records something the older vocabulary has no word
@@ -229,6 +216,9 @@ export function createVersionedRunStatus(
   const copiedRecords = copyRunStatusRecords(records);
   const verdicts = mergeVerdicts === undefined ? {} : { merge_verdicts: copyRunStatusMergeVerdicts(mergeVerdicts) };
   const carried = versionedRunStatusRecords(copiedRecords, blocked);
+  if (carriesRunStatusBlockV9Vocabulary(blocked)) {
+    return { protocol: RUN_STATUS_PROTOCOL_V9, next_step: nextStep, records: carried, ...verdicts };
+  }
   if (carriesRunStatusBlockV8Vocabulary(blocked)) {
     return { protocol: RUN_STATUS_PROTOCOL_V8, next_step: nextStep, records: carried, ...verdicts };
   }

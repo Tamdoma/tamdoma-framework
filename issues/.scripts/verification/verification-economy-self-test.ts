@@ -13,7 +13,13 @@ import {
   verificationMemoVerdict,
   verificationMergeGate
 } from './verification-freshness';
-import type { VerificationLedger, VerificationRequirement, VerificationRevision } from './verification-model';
+import type { VerificationObligation } from './verification-freshness';
+import type {
+  VerificationEntry,
+  VerificationLedger,
+  VerificationRequirement,
+  VerificationRevision
+} from './verification-model';
 import { VERIFICATION_LEDGER_PROTOCOL, VERIFICATION_MEMO_LEDGER_PROTOCOL } from './verification-model';
 import { MAINTAINER_CHAIN } from '../quality/maintainer-gate';
 import { FULL_GATE_COMMAND, FULL_GATE_CONTAINING_COMMANDS } from './verification-requirements';
@@ -214,6 +220,69 @@ function runRiskRevisionSelfTests(): void {
   );
 }
 
+// A stale green slow certificate defers its reproduction to the acceptance boundary; every other
+// obligation stays immediate. This is the tolerance half of the churn fix: the immediate half —
+// what expired and why — is the attribution the stale marks now carry.
+function runSettleDeferralSelfTests(): void {
+  const SLOW_COMPLETED_AT = '2026-08-09T10:02:30.000Z';
+  const reproduce = (
+    entryOverrides: Partial<Omit<VerificationEntry, 'id'>>,
+    requirement: VerificationRequirement = PLAN_REQUIREMENT
+  ): readonly VerificationObligation[] =>
+    verificationEvidenceSummary({
+      ledger: seeded(
+        [
+          {
+            requirementId: requirement.id,
+            freshness: 'stale',
+            staleReason: 'diff-fingerprint-changed',
+            ...entryOverrides
+          }
+        ],
+        [requirement]
+      ),
+      riskyPaths: []
+    }).reproduce.filter((obligation) => obligation.requirementId === requirement.id);
+
+  const deferred = reproduce({ completedAt: SLOW_COMPLETED_AT });
+  assert(
+    deferred.length === 1 && deferred[0].reason === 'stale-evidence' && deferred[0].settleOnly === true,
+    'expected a stale green slow certificate to defer its reproduction to the acceptance boundary'
+  );
+  assert(
+    reproduce({})[0].settleOnly === undefined,
+    'expected a stale fast certificate to stay an immediate obligation'
+  );
+  assert(
+    reproduce({ completedAt: SLOW_COMPLETED_AT, exitCode: 1 })[0].settleOnly === undefined,
+    'expected a stale failing certificate to stay immediate however slow its command is'
+  );
+  assert(
+    reproduce({ completedAt: SLOW_COMPLETED_AT }, { ...PLAN_REQUIREMENT, source: 'risk', riskCritical: true })[0]
+      .settleOnly === undefined,
+    'expected a risk-critical requirement never to defer its reproduction'
+  );
+
+  // Attribution: a diff-triggered mark names the covered paths that expired it; a stated-fact
+  // trigger names none.
+  const diffMarks = reviseVerificationLedger({
+    ledger: staleLedger(),
+    revision: revision({ changedFiles: edited(LIFECYCLE_FILE) })
+  }).staled;
+  assert(
+    diffMarks.length > 0 && diffMarks.every((mark) => mark.changedPaths.join(',') === LIFECYCLE_FILE),
+    'expected a diff-triggered expiry mark to name the covered path that expired it'
+  );
+  const statedMarks = reviseVerificationLedger({
+    ledger: staleLedger(),
+    revision: revision({ planRequirementsChanged: true })
+  }).staled;
+  assert(
+    statedMarks.length > 0 && statedMarks.every((mark) => mark.changedPaths.length === 0),
+    'expected a stated-fact expiry mark to name no triggering paths'
+  );
+}
+
 // The protocol range, which is what keeps the two new certificate keys from turning a stale reader's
 // read into a corruption report.
 function runProtocolRangeSelfTests(): void {
@@ -278,6 +347,7 @@ export function runVerificationEconomySelfTests(): void {
   runMemoizationSelfTests();
   runProportionalInventorySelfTests();
   runRiskRevisionSelfTests();
+  runSettleDeferralSelfTests();
   runProtocolRangeSelfTests();
   runContainmentDriftSelfTests();
 }

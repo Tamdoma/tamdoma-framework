@@ -18,7 +18,7 @@ export function nonCurrentStatusRaw(verdict: NonCurrentRunStatusRead['verdict'])
     verdict === 'legacy'
       ? { protocol: 'completion-records/v1', next_step: 'implementation.execute', records: {} }
       : verdict === 'unsupported-future'
-        ? { protocol: 'completion-records/v9', content: { future: true } }
+        ? { protocol: 'completion-records/v10', content: { future: true } }
         : undefined;
   return JSON.stringify({
     slug: 'sample',

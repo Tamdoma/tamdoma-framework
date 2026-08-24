@@ -11,7 +11,7 @@ import {
   renderTokenLedgerRow
 } from '../token-ledger-codec';
 import { parseTokenLedgerAggregateDocument, renderTokenLedgerAggregateDocument } from '../token-ledger-aggregate-codec';
-import type { TokenLedgerQualityRow } from '../token-ledger-model';
+import type { TokenLedgerQualityRow, TokenLedgerRow } from '../token-ledger-model';
 import {
   TOKEN_LEDGER_AGGREGATE_PROTOCOL,
   TOKEN_LEDGER_PROTOCOL_V1,
@@ -19,6 +19,7 @@ import {
   rollUpTokenLedgerAggregate,
   tokenLedgerAggregateEntry,
   tokenLedgerDispatchRows,
+  tokenLedgerLatency,
   tokenLedgerStepTotals,
   totalTokenLedgerUsage
 } from '../token-ledger-model';
@@ -32,7 +33,15 @@ import { resolveRunStatusTarget } from '../run-status-store';
 import { runTokenLedgerChildCliSelfTests, runTokenLedgerChildCodecSelfTests } from './token-ledger-child-self-test';
 import { runTokenLedgerDispatchAddCliSelfTests, runTokenLedgerV3SelfTests } from './token-ledger-v3-self-test';
 import { runTokenLedgerV4SelfTests } from './token-ledger-v4-self-test';
-import { AGGREGATE_ROW, SPLIT_ROW, assert, seedLedger, throws } from './token-ledger-fixtures';
+import {
+  AGGREGATE_ROW,
+  CHILD_ROW,
+  CONCURRENT_ROW,
+  SPLIT_ROW,
+  assert,
+  seedLedger,
+  throws
+} from './token-ledger-fixtures';
 
 const QUALITY_ROW: TokenLedgerQualityRow = {
   check: 'overlap',
@@ -209,6 +218,100 @@ function runReportSelfTests(root: string): void {
   throws(() => runCliCore(['token-rollup', '--all'], root, log), 'expected roll-up to reject --all');
 }
 
+// A5: where a target's wall clock went. The reading has to survive the two shapes a real ledger
+// carries — rows appended in settle rather than dispatch order, and passes whose lifetimes overlap.
+function runLatencySelfTests(): void {
+  const overlapping = tokenLedgerLatency([SPLIT_ROW, AGGREGATE_ROW]);
+  assert(overlapping !== undefined, 'expected a ledger with intervals to report latency');
+  assert(
+    overlapping.wallClockSeconds === 360 && overlapping.workingSeconds === 360 && overlapping.idleSeconds === 0,
+    `expected overlapping passes to leave no idle time: ${JSON.stringify(overlapping)}`
+  );
+  assert(overlapping.gaps.length === 0, 'expected overlapping passes to open no gap');
+
+  // Two concurrent packet children are one working stretch, not two. Summing row durations would
+  // report 780s of work inside a 480s span, which is the reading A5 exists to avoid.
+  const concurrent = tokenLedgerLatency([CHILD_ROW, CONCURRENT_ROW]);
+  assert(
+    concurrent !== undefined && concurrent.workingSeconds === 480 && concurrent.wallClockSeconds === 480,
+    `expected concurrent children to be counted once: ${JSON.stringify(concurrent)}`
+  );
+
+  // A quality row records a check result at an instant, not a worked span, so it can neither open a
+  // gap nor stand in for a measurement the ledger never took.
+  assert(
+    tokenLedgerLatency([QUALITY_ROW]) === undefined && tokenLedgerLatency([]) === undefined,
+    'expected a ledger with no measured interval to report no latency'
+  );
+}
+
+// The dispatch-latency shape: the later pass is appended first, so a reading that trusted row
+// order would name the wrong pair and miss the gap entirely.
+function runLatencyDispatchGapSelfTests(): void {
+  const late: TokenLedgerRow = {
+    ...AGGREGATE_ROW,
+    step: 'implementation.position.b',
+    dispatchedAt: '2026-08-07T10:10:00.000Z',
+    verifiedAt: '2026-08-07T10:12:00.000Z'
+  };
+  const idle = tokenLedgerLatency([late, SPLIT_ROW, QUALITY_ROW]);
+  assert(idle !== undefined, 'expected an out-of-order ledger to report latency');
+  assert(
+    idle.startedAt === '2026-08-07T10:00:00.000Z' && idle.endedAt === '2026-08-07T10:12:00.000Z',
+    `expected the span to bound every interval regardless of append order: ${JSON.stringify(idle)}`
+  );
+  assert(
+    idle.wallClockSeconds === 720 && idle.workingSeconds === 360 && idle.idleSeconds === 360,
+    `expected the dispatch gap to be attributed as idle: ${JSON.stringify(idle)}`
+  );
+  assert(
+    idle.gaps.length === 1 &&
+      idle.gaps[0].after === 'planning.position.a' &&
+      idle.gaps[0].before === 'implementation.position.b' &&
+      idle.gaps[0].seconds === 360,
+    `expected the gap to name the passes on either side of it: ${JSON.stringify(idle.gaps)}`
+  );
+  assert(
+    idle.gaps.reduce((sum, gap) => sum + gap.seconds, 0) === idle.idleSeconds,
+    'expected the gaps to account for the whole idle total'
+  );
+}
+
+function runLatencyCodecSelfTests(): void {
+  const rendered = renderTokenLedgerDocument({ protocol: 'token-ledger/v1', rows: [SPLIT_ROW] });
+  assert(
+    tokenLedgerDispatchRows(parseTokenLedgerDocument(rendered, 'l.yaml').rows)[0].dispatchedAt ===
+      SPLIT_ROW.dispatchedAt,
+    'expected a well-formed dispatch row to keep parsing'
+  );
+  throws(
+    () =>
+      parseTokenLedgerDocument(
+        rendered.replace("dispatched_at: '2026-08-07T10:00:00.000Z'", 'dispatched_at: today'),
+        'l.yaml'
+      ),
+    'expected a non-timestamp dispatched_at to be rejected'
+  );
+  // Two digits of month satisfy the pattern and still parse to NaN, which is the instant a latency
+  // reading would otherwise price as a silent NaN duration rather than refusing.
+  throws(
+    () =>
+      parseTokenLedgerDocument(
+        rendered.replace("dispatched_at: '2026-08-07T10:00:00.000Z'", "dispatched_at: '2026-13-07T10:00:00.000Z'"),
+        'l.yaml'
+      ),
+    'expected an out-of-range dispatched_at month to be rejected'
+  );
+  throws(
+    () =>
+      parseTokenLedgerDocument(
+        rendered.replace("verified_at: '2026-08-07T10:04:00.000Z'", "verified_at: '2026-08-07T09:59:00.000Z'"),
+        'l.yaml'
+      ),
+    'expected a verified_at before its dispatched_at to be rejected'
+  );
+}
+
 function runEmptyRepositorySelfTests(): void {
   const { root } = clonedFixtureRepo();
   try {
@@ -230,6 +333,9 @@ export function runTokenLedgerSelfTests(): void {
   runTokenLedgerChildCodecSelfTests();
   runTotalsSelfTests();
   runAggregateCodecSelfTests();
+  runLatencySelfTests();
+  runLatencyDispatchGapSelfTests();
+  runLatencyCodecSelfTests();
   const { root } = clonedFixtureRepo();
   try {
     [runRollUpSelfTests, runQualityRowStoreSelfTests].forEach((test) => test(root));

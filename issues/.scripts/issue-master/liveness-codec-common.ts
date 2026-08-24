@@ -9,7 +9,8 @@ import type {
   JsonObject,
   JsonValue,
   LastWakeState,
-  TransportState
+  TransportState,
+  WorkspaceIssueMasterLane
 } from './liveness-model';
 import { AGENT_STATUSES, BoundaryParseError, RESUME_POLICIES, WAKE_REASONS } from './liveness-model';
 import {
@@ -170,6 +171,32 @@ export function parseHealthState(value: JsonValue, field: string): HealthState {
   if ((kind === 'ok') !== (reasons.length === 0))
     throw new BoundaryParseError('liveness-state', field, `${kind} health has invalid reasons`);
   return kind === 'ok' ? { kind, reasons: [] } : { kind, reasons };
+}
+
+// A prior writer defect persisted dead/ambiguous lanes whose health kept only the
+// terminal reasons while degradedReasons unioned in transient ones. Heal such state
+// to the canonical union (health.reasons === degradedReasons) so existing files
+// parse; any other mismatch still fails the lane invariant.
+export function healPersistedLaneHealth(health: HealthState, degradedReasons: readonly string[]): HealthState {
+  const healable =
+    (health.kind === 'dead' || health.kind === 'ambiguous') &&
+    health.reasons.length < degradedReasons.length &&
+    health.reasons.every((reason) => degradedReasons.includes(reason));
+  return healable ? { kind: health.kind, reasons: [...degradedReasons] } : health;
+}
+
+// Companion to healPersistedLaneHealth: the same writer defect derived the aggregate
+// from the stale lane health, so a dead/ambiguous aggregate can omit lane-qualified
+// transient reasons. Union them back in; other aggregate mismatches still fail.
+export function healPersistedAggregateHealth(
+  health: HealthState,
+  lanes: Readonly<Record<string, Pick<WorkspaceIssueMasterLane, 'degradedReasons'>>>
+): HealthState {
+  if (health.kind !== 'dead' && health.kind !== 'ambiguous') return health;
+  const missing = Object.entries(lanes)
+    .flatMap(([workspaceId, lane]) => lane.degradedReasons.map((reason) => `${workspaceId}:${reason}`))
+    .filter((reason) => !health.reasons.includes(reason));
+  return missing.length === 0 ? health : { kind: health.kind, reasons: [...health.reasons, ...missing].sort() };
 }
 
 export function parseTransportState(value: JsonValue, field: string): TransportState {

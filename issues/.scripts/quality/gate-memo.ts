@@ -180,9 +180,11 @@ export function resolveGateMemo(request: {
   if (process.env.QUALITY_GATE_MEMO === 'off') return undefined;
   const storePath = gateMemoStorePath(request.repoRoot);
   const digest = gateInputDigest({ repoRoot: request.repoRoot, scopes: request.scopes, anchored: request.anchored });
-  const entry = readGateMemoEntries(storePath).findLast(
-    (candidate) => candidate.check === request.check && candidate.digest === digest
-  );
+  // Last match wins without Array.prototype.findLast: consumer repos type-check this stamped file
+  // under their own tsconfigs, which may sit below the ES2023 lib that method requires.
+  const entry = [...readGateMemoEntries(storePath)]
+    .reverse()
+    .find((candidate) => candidate.check === request.check && candidate.digest === digest);
   return { storePath, digest, entry };
 }
 

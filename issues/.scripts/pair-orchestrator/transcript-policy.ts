@@ -340,17 +340,21 @@ export interface PostconditionCapture {
   artifacts: ArtifactState;
 }
 
+// The success reasons as a runtime list, because a durable-outcome start evidence carries one of
+// them across a process boundary and its codec needs the values, not just the type.
+export const POSTCONDITION_SUCCESS_REASONS = [
+  'artifact-advance',
+  'record-advance',
+  'phase-progress',
+  'gate-or-terminal-successor',
+  'block-opened',
+  'block-resolved'
+] as const;
+
+export type PostconditionSuccessReason = (typeof POSTCONDITION_SUCCESS_REASONS)[number];
+
 export type PostconditionDecision =
-  | {
-      kind: 'success';
-      reason:
-        | 'artifact-advance'
-        | 'record-advance'
-        | 'phase-progress'
-        | 'gate-or-terminal-successor'
-        | 'block-opened'
-        | 'block-resolved';
-    }
+  | { kind: 'success'; reason: PostconditionSuccessReason }
   | { kind: 'stop'; reason: 'blocked' | 'settled-without-progress' };
 
 export function unresolvedBlockIds(status: VersionedParsedRunStatus): ReadonlySet<string> {
@@ -406,8 +410,6 @@ export function completionRecordsAdvanced(
   const keys = MULTI_RECORD_ADVANCE_KEYS[action.id];
   return keys !== undefined && keys.some((key) => before.records[key] !== after.records[key]);
 }
-
-export type PostconditionSuccessReason = Extract<PostconditionDecision, { kind: 'success' }>['reason'];
 
 export const PHASE_PROGRESS: Readonly<Record<IssuePhase, readonly IssuePhase[]>> = {
   'P-draft': ['P-synth'],

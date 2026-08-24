@@ -170,7 +170,10 @@ export function recordVerificationEntry(request: {
   const write = withRevisedLedger(request, (ledger) => {
     if (request.draft.requirementId !== undefined) {
       const matched = matchVerificationRequirement({
-        requirements: verificationRequirements(ledger.requirements),
+        requirements: verificationRequirements(
+          ledger.requirements,
+          ledger.changedFiles.map((digest) => digest.path)
+        ),
         command: request.draft.command,
         tier: request.draft.tier,
         statedId: request.draft.requirementId
@@ -259,10 +262,18 @@ function appendLedgerAudit(request: {
 
 function appendExpiryAuditLines(
   request: { controlRoot: string; targetKey: string },
-  staled: readonly { entryId: string; reason: string }[]
+  staled: readonly { entryId: string; reason: string; changedPaths: readonly string[] }[]
 ): void {
   for (const mark of staled)
-    appendLedgerAudit({ ...request, event: 'expiry', detail: { certificateId: mark.entryId, reason: mark.reason } });
+    appendLedgerAudit({
+      ...request,
+      event: 'expiry',
+      detail: {
+        certificateId: mark.entryId,
+        reason: mark.reason,
+        ...(mark.changedPaths.length === 0 ? {} : { changedPaths: mark.changedPaths })
+      }
+    });
 }
 
 export interface VerificationRequirementWrite extends VerificationLedgerWrite {

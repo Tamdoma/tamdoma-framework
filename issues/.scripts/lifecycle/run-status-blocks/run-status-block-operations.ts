@@ -36,12 +36,14 @@ import {
 } from '../run-status-protocol';
 import type { RunStatusTarget } from '../repository-discovery';
 import { copyRunStatusBlockRoute, runStatusBlockedLedger } from '../run-status-boundaries';
-import { assertLegalRunStatusSuccessorForStatus } from '../run-status-verdict';
-import { copyRunStatusRecords, createVersionedRunStatus, resolveRunStatusTarget } from '../run-status-store';
+import { assertLegalRunStatusSuccessorForStatus, reduceRunStatusBlockLedger } from '../run-status-verdict';
+import { createVersionedRunStatus, resolveRunStatusTarget } from '../run-status-store';
+import { copyRunStatusRecords } from '../run-status-boundaries';
 import { mutateRunStatus } from '../merge-status-reconciliation';
 import { invalidateRunStatusRecord, withoutRunStatusRecordKeys } from '../run-status-transitions';
 import { houseRuleForBlockRoute } from '../creation-gate-policy';
 import { readConfig } from '../config-state-codec';
+import { judgeEnvironmentalOpen } from './environmental-probe';
 import type {
   OpenRunStatusBlockInput,
   OpenRunStatusBlockRequest,
@@ -160,16 +162,28 @@ function parseOpenRunStatusBlockRoute(
   }
   if (routeKind === 'environmental') {
     assertOpenBlockRouteKeys(target, params, routeRecord, ['kind', 'wall', 'failing_check']);
-    return {
-      kind: 'environmental',
-      wall: blockCommandText('open-block', target, params, routeRecord.wall, 'open-block.params.route.wall'),
-      failing_check: blockCommandText(
+    const failingCheck = blockCommandText(
+      'open-block',
+      target,
+      params,
+      routeRecord.failing_check,
+      'open-block.params.route.failing_check'
+    );
+    if (/^bun(?:\s+--no-install)?\s+run\s/.test(failingCheck.trim())) {
+      throwRunStatusBlockCommandError(
         'open-block',
         target,
         params,
-        routeRecord.failing_check,
-        'open-block.params.route.failing_check'
-      )
+        'open-block.params.route.failing_check',
+        'a bare `bun run` check cannot replay from the repo root (no package.json)',
+        failingCheck,
+        [`cd ${readConfig(target.controlRoot).scripts_dir} && <check>`]
+      );
+    }
+    return {
+      kind: 'environmental',
+      wall: blockCommandText('open-block', target, params, routeRecord.wall, 'open-block.params.route.wall'),
+      failing_check: failingCheck
     };
   }
   assertOpenBlockRouteKeys(target, params, routeRecord, ['kind', 'route_target']);
@@ -321,9 +335,37 @@ function houseRuleClosure(
   };
 }
 
+// The probe runs here, between parsing and the mutation, for two reasons. `mutateRunStatus` holds
+// the run-status file lock for the whole callback, so a minutes-long probe inside it holds the lock
+// for minutes; and `parseOpenRunStatusBlockInput` must stay pure, since every other caller of it
+// only wants the input read.
+function probedOpenRunStatusBlockInput(
+  target: RunStatusTarget,
+  request: OpenRunStatusBlockRequest,
+  input: OpenRunStatusBlockInput
+): OpenRunStatusBlockInput {
+  if (input.route.kind !== 'environmental') return input;
+  if (request.routeEvidence !== undefined)
+    return { ...input, route: { ...input.route, probe: request.routeEvidence.probe } };
+  const params = request.params;
+  const verdict = judgeEnvironmentalOpen(target, input.route.failing_check);
+  if (verdict.refusal !== undefined) {
+    throwRunStatusBlockCommandError(
+      'open-block',
+      target,
+      params,
+      'open-block.params.route.kind',
+      verdict.refusal.message,
+      undefined,
+      verdict.refusal.allowed
+    );
+  }
+  return { ...input, route: { ...input.route, probe: verdict.probe } };
+}
+
 export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentRunStatusRead {
   const target = resolveRunStatusTarget(request);
-  const input = parseOpenRunStatusBlockInput(target, request.params);
+  const input = probedOpenRunStatusBlockInput(target, request, parseOpenRunStatusBlockInput(target, request.params));
   const config = readConfig(target.controlRoot);
   return mutateRunStatus({
     target,
@@ -342,11 +384,27 @@ export function openRunStatusBlock(request: OpenRunStatusBlockRequest): PresentR
         route: copyRunStatusBlockRoute(input.route)
       };
       const closure = houseRuleClosure(input.route, config, openedEvent);
+      const events = [...blocked.events, ...closure.events];
+      // A house rule that records debt proceeds only when its own block is the whole reason the lane
+      // stopped. An earlier unresolved block still parks the target, exactly as `resolve-block` holds
+      // `block.resolve` until the last one closes: otherwise a debt opened after two plan amendments
+      // would resume `implementation.execute` against a plan those amendments have not been applied to.
+      const remaining = reduceRunStatusBlockLedger(events, (field, message, observed, allowed) =>
+        throwRunStatusBlockCommandError(
+          'open-block',
+          lockedTarget,
+          request.params,
+          `open-block.params.${field}`,
+          message,
+          observed,
+          allowed
+        )
+      ).unresolvedOpenedEvents;
       const nextStatus = createVersionedRunStatus(
-        closure.nextStep,
+        remaining.length === 0 ? closure.nextStep : 'block.resolve',
         copyRunStatusRecords(current?.records),
         current?.merge_verdicts,
-        { events: [...blocked.events, ...closure.events] }
+        { events }
       );
       assertLegalRunStatusSuccessorForStatus(lockedTarget.phase, nextStatus, `${lockedTarget.repoPath}.next_step`);
       return nextStatus;
@@ -385,7 +443,11 @@ export function invalidatedRecordsForResolvedBlock(
     const invalidated = invalidateRunStatusRecord(copyRunStatusRecords(current.records), 'planning.synthesize');
     return { ...invalidated, records: withoutRunStatusRecordKeys(invalidated.records, ['planning.synthesize']) };
   }
-  if (resolutionAction === 'resume-source' || resolutionAction === 'environmental-preflight-cleared') {
+  if (
+    resolutionAction === 'resume-source' ||
+    resolutionAction === 'environmental-preflight-cleared' ||
+    resolutionAction === 'prior-packet-fence-exempted'
+  ) {
     const resumedExecutionKey = EXECUTION_RECORD_KEYS.find((key) => key === resumeStep);
     const records = copyRunStatusRecords(current.records);
     return {

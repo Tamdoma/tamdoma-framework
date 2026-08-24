@@ -44,7 +44,7 @@ const CODE_PACKET = packet({
   grade: 'code — run-status protocol edits are boundary-critical',
   basis: 'D2, D3',
   groundFirst: GROUND_FIRST,
-  checklist: CHECKLIST,
+  checklist: [...CHECKLIST, '- [ ] Extend `nudge/protocol.ts` with the new word.'],
   acceptance: ACCEPTANCE
 });
 
@@ -170,6 +170,31 @@ function assertCurrentPacketReport(raw: string): void {
     'expected the marker to stay a supervisor routing fact rather than child task text'
   );
   assertCurrentPacketTask(report.packets[0], report.warnings);
+  assertFenceExemptionLines(report.packets);
+}
+
+// The accepted prior-packet fence exemption: packet Pk's task text names the union of every earlier
+// packet's edit-authorized paths as repairable when a required gate demands it, so a gate red on
+// prior-packet paths is repaired in place rather than churning through a plan amendment.
+function assertFenceExemptionLines(packets: readonly { id: string; task: string }[]): void {
+  assert(
+    !packets[0].task.includes('Fence-exempt prior-packet paths (gate-mandated repair only):'),
+    'expected the first packet to carry no fence-exemption line'
+  );
+  assert(
+    packets[1].task.includes('Fence-exempt prior-packet paths (gate-mandated repair only): `nudge/pane-host.ts`'),
+    'expected the second packet to list the first packet edit paths as fence-exempt'
+  );
+  assert(
+    packets[2].task.includes(
+      'Fence-exempt prior-packet paths (gate-mandated repair only): `nudge/pane-host.ts`, `nudge/protocol.ts`'
+    ),
+    'expected the third packet to list the sorted union of prior-packet edit paths as fence-exempt'
+  );
+  assert(
+    packets.every((entry) => entry.task.includes('reverting or removing accepted work remains forbidden')),
+    'expected every task header to bound the exemption to gate-mandated repair'
+  );
 }
 
 function assertCurrentPacketTask(

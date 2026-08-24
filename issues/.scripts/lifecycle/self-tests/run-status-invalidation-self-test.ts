@@ -15,7 +15,8 @@ import {
   IMPLEMENTATION_AFTER_ROUND_TWO_KEYS,
   RUN_STATUS_RECORD_INVALIDATION_RULES
 } from '../run-status-protocol';
-import { copyRunStatusRecords, createVersionedRunStatus } from '../run-status-store';
+import { createVersionedRunStatus } from '../run-status-store';
+import { copyRunStatusRecords } from '../run-status-boundaries';
 import { asPresentRunStatusRead, mergeRunStatusRecord } from '../merge-status-reconciliation';
 import { withoutRunStatusRecordKeys, writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 import { transitionSeriesLeaf } from '../lifecycle-repository';

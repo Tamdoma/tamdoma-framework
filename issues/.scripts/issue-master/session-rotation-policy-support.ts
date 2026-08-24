@@ -9,7 +9,7 @@ import {
   type RotationSession,
   type RotationState
 } from './session-rotation-codec';
-import { evaluateGitEvidence } from './session-rotation-git-policy';
+import { evaluateGitEvidence, highestRootHandoff } from './session-rotation-git-policy';
 
 export function handoffPrompt(expectedPath: string, predecessorPath: string | null): string {
   const supersede = predecessorPath === null ? '' : `, delete the superseded ${predecessorPath} in that same commit,`;
@@ -216,7 +216,7 @@ export function holdHandoffStage(
     bridge: HandoffBridgeState;
     reason: string;
     session: RotationSession;
-    state: HandoffRequestedState | HandoffVerifiedState | ClearRequestedState;
+    state: HandoffRequestedState | HandoffVerifiedState | ClearRequestedState | ResumeRequestedState;
   },
   effects: RotationEffects
 ): AdvanceRotationResult {
@@ -308,27 +308,116 @@ export function surfaceEscalation(
   );
 }
 
-// A fresh post-clear session only runs a turn if something already prompted it
-// (an operator manual resume). Delivering the resume prompt would inject a
-// redundant command into live work, and holding would fail an already
-// successful rotation at the deadline — complete it instead.
-export function adoptSelfResumedReplacement(
+// A 'delivered' resume is transport truth only: the prompt can land in a just-cleared
+// composer and never submit (the observed stranding recurrence), so the rotation stays
+// resume-requested until the replacement is observed running. Working, done, or blocked
+// proves a turn ran after the clear — the resume or an operator prompt submitted; an idle
+// replacement with an empty composer proves the prompt vanished and it is redelivered
+// within the hold-escalation budget. An unobserved replacement (no session, or the
+// registry still reporting the cleared source id) holds silently: there is nothing to
+// redeliver into, and a registry mismatch surfaces loudly at the deadline.
+export async function verifyResume(
   request: AdvanceRotationRequest,
-  state: ClearRequestedState,
+  state: ResumeRequestedState,
   effects: RotationEffects
-): AdvanceRotationResult | null {
+): Promise<AdvanceRotationResult> {
   const session = request.session;
-  if (session === null || session.sessionId === state.sourceSessionId || session.status !== 'working') return null;
+  if (Date.parse(effects.now()) > Date.parse(state.deadlineAt))
+    return failRotation(
+      {
+        state: request.bridge,
+        source: state,
+        session,
+        observedHead: state.observedHead,
+        reason: 'resume verification deadline exceeded'
+      },
+      effects
+    );
+  if (session === null || session.sessionId === state.sourceSessionId)
+    return { bridge: request.bridge, blocksLivenessWake: true };
+  if (session.status === 'working' || session.status === 'done' || session.status === 'blocked') {
+    const monitoring: HandoffBridgeState = {
+      ...request.bridge,
+      rotation: { kind: 'monitoring', sessionId: session.sessionId, heldEvaluations: 0 }
+    };
+    effects.writeBridge(monitoring);
+    return { bridge: monitoring, blocksLivenessWake: false };
+  }
+  if (session.status !== 'idle')
+    return holdHandoffStage(
+      {
+        bridge: request.bridge,
+        session,
+        state,
+        reason: `resume verification held: replacement status ${session.status}`
+      },
+      effects
+    );
+  const surface = effects.readSurface(session.paneId);
+  if (surface.kind === 'occupied-input')
+    return failRotation(
+      {
+        state: request.bridge,
+        source: state,
+        session,
+        observedHead: state.observedHead,
+        reason: 'resume prompt staged but never submitted'
+      },
+      effects
+    );
+  if (surface.kind !== 'empty-input')
+    return holdHandoffStage(
+      {
+        bridge: request.bridge,
+        session,
+        state,
+        reason: `resume verification held: surface ${renderSurfaceHold(surface)}`
+      },
+      effects
+    );
+  return redeliverResume(request, state, session, effects);
+}
+
+async function redeliverResume(
+  request: AdvanceRotationRequest,
+  state: ResumeRequestedState,
+  session: RotationSession,
+  effects: RotationEffects
+): Promise<AdvanceRotationResult> {
+  if (handoffStageEscalated(state))
+    return failRotation(
+      {
+        state: request.bridge,
+        source: state,
+        session,
+        observedHead: state.observedHead,
+        reason: 'resume redelivery budget exhausted'
+      },
+      effects
+    );
+  const latestHandoff = highestRootHandoff(effects.listRootFiles());
+  if (latestHandoff === null)
+    return resumeFailure(
+      { bridge: request.bridge, rotation: state, session, reason: 'no root handoff found at resume redelivery' },
+      effects
+    );
   warnRotationHold(
-    { session, rotationState: state.kind, reason: 'replacement session self-resumed before resume delivery' },
+    {
+      session,
+      rotationState: state.kind,
+      baselineHead: state.baselineHead,
+      expectedPath: state.expectedPath,
+      reason: 'resume not observed: replacement idle with empty composer, redelivering resume prompt'
+    },
     effects
   );
-  const monitoring: HandoffBridgeState = {
-    ...request.bridge,
-    rotation: { kind: 'monitoring', sessionId: session.sessionId, heldEvaluations: 0 }
-  };
-  effects.writeBridge(monitoring);
-  return { bridge: monitoring, blocksLivenessWake: false };
+  const held: ResumeRequestedState = { ...state, heldEvaluations: state.heldEvaluations + 1 };
+  const bridge: HandoffBridgeState = { ...request.bridge, rotation: held };
+  effects.writeBridge(bridge);
+  const delivery = await effects.deliverPrompt(session, resumePrompt(latestHandoff.name));
+  if (delivery.kind === 'failed-delivery')
+    return resumeFailure({ bridge, rotation: held, session, reason: JSON.stringify(delivery) }, effects);
+  return { bridge, blocksLivenessWake: true };
 }
 
 export function resumeFailure(

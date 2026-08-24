@@ -15,7 +15,9 @@ import { assert, observePathAtRevision, runCommand } from '../../watchdog-contra
 import { defaultDependencies } from '../../watchdog-infrastructure';
 
 export interface GitMatrixScenario {
-  expected: 'failed' | 'handoff-requested' | 'monitoring';
+  // The genuine successor chain ends 'resume-requested': the clear and resume deliver, and
+  // the rotation holds until a later poll observes the replacement running.
+  expected: 'failed' | 'handoff-requested' | 'resume-requested';
   mutate(repository: string, expectedPath: string, predecessorPath: string): void;
   name: string;
 }
@@ -33,7 +35,7 @@ function addFile(repository: string, relativePath: string, message: string): voi
 function basicScenarios(): readonly GitMatrixScenario[] {
   return [
     {
-      expected: 'monitoring',
+      expected: 'resume-requested',
       mutate: (repository, expectedPath) => addFile(repository, expectedPath, 'genuine'),
       name: 'genuine successor'
     },
@@ -160,6 +162,7 @@ function rotationEffects(request: {
   const prompts = request.prompts;
   return {
     addLog: (observation: GitObservationRequest): ObservationResult => dependencies.addLog(scope, observation),
+    consumeOperatorClear: (): void => {},
     deliverCommand: (_session, command) => {
       request.commands.push(command);
       return Promise.resolve({ kind: 'cleared', replacementSessionId: 'replacement' });
@@ -179,6 +182,7 @@ function rotationEffects(request: {
     pathExists: (relativePath: string): boolean => dependencies.pathExists(scope, relativePath),
     pathExistsAtHead: (observation: GitObservationRequest): PathObservationResult =>
       dependencies.pathExistsAtHead(scope, observation),
+    readOperatorClear: () => null,
     readSurface: () => ({ kind: 'empty-input' }),
     warn: () => {},
     writeBridge: (bridge: HandoffBridgeState): void => {
@@ -201,7 +205,7 @@ async function runScenario(scenario: GitMatrixScenario): Promise<void> {
     }).trim();
     scenario.mutate(repository, expectedPath, predecessorPath);
     const commands: string[] = [];
-    const prompts: string[] | undefined = scenario.expected === 'monitoring' ? [] : undefined;
+    const prompts: string[] | undefined = scenario.expected === 'resume-requested' ? [] : undefined;
     const result = await advanceSessionRotation(
       {
         bridge: rotationState(baselineHead),
@@ -223,10 +227,10 @@ async function runScenario(scenario: GitMatrixScenario): Promise<void> {
       `expected ${scenario.name} git matrix result ${scenario.expected}`
     );
     assert(
-      commands.length === (scenario.expected === 'monitoring' ? 1 : 0),
+      commands.length === (scenario.expected === 'resume-requested' ? 1 : 0),
       `expected only genuine successor to authorize clear for ${scenario.name}`
     );
-    if (scenario.expected === 'monitoring')
+    if (scenario.expected === 'resume-requested')
       assert(
         prompts !== undefined && prompts.length === 1 && prompts[0].includes(expectedPath),
         `expected ${scenario.name} to chain one resume prompt naming the committed successor`

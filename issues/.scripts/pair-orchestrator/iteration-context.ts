@@ -25,7 +25,15 @@ import type { CompleteBoundDeclaredPair } from './pair-adoption';
 import { refreshPairRecordEvidence } from './pair-adoption';
 import type { LaunchOwnerBinding } from './adoption-lock-policy';
 import { pairFileReleased } from './pair-file-codec';
-import type { AdoptedPair, BenchRecord, BenchResumeFingerprint, FreshCapture, PairFile } from './postcondition-policy';
+import type {
+  AdoptedPair,
+  BenchActionRef,
+  BenchRecord,
+  BenchResumeFingerprint,
+  FreshCapture,
+  PairFile,
+  StartedDelivery
+} from './postcondition-policy';
 import { benchRetryBudget, fingerprintBenchStateKey, pairRecordLocation } from './postcondition-policy';
 import type { ArtifactState, DriveAction, ReducerDecision } from './reducer-model';
 import { isRecoveryDriveAction, parseArtifactState } from './reducer-model';
@@ -356,7 +364,7 @@ export type DispatchActionsResult =
   | 'no-progress'
   | 'blocked'
   | { kind: 'undelivered'; action: DriveAction }
-  | { kind: 'end-unobserved'; action: DriveAction }
+  | { kind: 'end-unobserved'; action: DriveAction; started: StartedDelivery | undefined }
   | { kind: 'clear-unacknowledged'; action: DriveAction };
 
 export interface PairIterationInvariantState {
@@ -404,14 +412,14 @@ export function reducerForCapture(capture: FreshCapture, config: IssuesOrchestra
   });
 }
 
-export function pendingAction(decision: ReducerDecision, action: DriveAction): boolean {
+export function pendingAction(decision: ReducerDecision, action: BenchActionRef): boolean {
   return (
     decision.kind === 'dispatch' &&
     decision.actions.some(
       (candidate) =>
         candidate.id === action.id &&
         candidate.slot === action.slot &&
-        (!isRecoveryDriveAction(candidate) || !isRecoveryDriveAction(action) || candidate.blockId === action.blockId)
+        (!isRecoveryDriveAction(candidate) || action.kind !== 'recovery' || candidate.blockId === action.blockId)
     )
   );
 }

@@ -56,7 +56,9 @@ function openBlock(root: string, slug: string, params: object): string {
   const open = asPresentRunStatusRead(
     openRunStatusBlock({ execRoot: root, locator: { target: 'issue', slug }, params: JSON.stringify(params) })
   );
-  const opened = runStatusBlockedLedger(open.status)?.events[0];
+  const opened = runStatusBlockedLedger(open.status)
+    ?.events.filter((event) => event.event === 'opened')
+    .at(-1);
   if (opened === undefined || opened.event !== 'opened') throw new Error('expected a recovery-packet fixture opening');
   return opened.block_id;
 }
@@ -111,6 +113,56 @@ function runAmendmentPacketSelfTests(fixture: FixtureRepo): void {
   assertThrowsContaining(
     () => buildBlockRecoveryContextPacket({ execRoot: fixture.root, locator, blockId: 'not-the-block' }),
     ['oldest unresolved block', blockId]
+  );
+  assert(
+    packet.blockRecovery?.sameRouteSiblings === undefined,
+    'expected a single-opening packet to omit the sibling family'
+  );
+  runAmendmentFamilySelfTests(fixture, slug, blockId);
+}
+
+// P6 D1: further unresolved openings on the oldest block's route ride the same packet, so one
+// recovery pass closes the whole family; a differently-routed opening stays out of it.
+function runAmendmentFamilySelfTests(fixture: FixtureRepo, slug: string, blockId: string): void {
+  const locator = { target: 'issue', slug } as const;
+  const siblingId = openBlock(fixture.root, slug, {
+    source_step: 'repair.execute',
+    slot: 'b',
+    blocking_clause: 'AMEND-SIBLING-CLAUSE',
+    evidence: 'SIBLING-EVIDENCE',
+    route: { kind: 'plan-amendment', route_target: 'implementation' }
+  });
+  openBlock(fixture.root, slug, {
+    source_step: 'repair.execute',
+    slot: 'b',
+    blocking_clause: 'CONSULT-COUSIN-CLAUSE',
+    evidence: 'COUSIN-EVIDENCE',
+    route: { kind: 'consult-round', route_target: 'implementation' }
+  });
+  const familyPacket = buildBlockRecoveryContextPacket({ execRoot: fixture.root, locator, blockId });
+  assert(
+    JSON.stringify(familyPacket.blockRecovery?.sameRouteSiblings) ===
+      JSON.stringify([
+        {
+          blockId: siblingId,
+          sourceStep: 'repair.execute',
+          slot: 'b',
+          openedAt: familyPacket.blockRecovery?.sameRouteSiblings?.[0]?.openedAt,
+          blockingClause: 'AMEND-SIBLING-CLAUSE',
+          evidence: 'SIBLING-EVIDENCE'
+        }
+      ]),
+    `expected the same-route family without the consult-round cousin, observed ${JSON.stringify(familyPacket.blockRecovery)}`
+  );
+  const postconditions = familyPacket.action.expectedPostconditions.join('\n');
+  assert(
+    postconditions.includes(blockId) && postconditions.includes(siblingId) && postconditions.includes('oldest first'),
+    `expected per-block close postconditions with the oldest-first rule, observed ${postconditions}`
+  );
+  const familyRendered = renderBoundedContextPacket(familyPacket);
+  assert(
+    familyRendered.includes('AMEND-SIBLING-CLAUSE') && !familyRendered.includes('CONSULT-COUSIN-CLAUSE'),
+    'expected the rendered packet to carry the sibling report and not the cousin'
   );
 }
 

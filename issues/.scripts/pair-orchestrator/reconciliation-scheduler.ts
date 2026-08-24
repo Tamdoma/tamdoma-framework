@@ -26,7 +26,7 @@ import { targetKey } from './lifecycle-boundary-codec';
 import { emitOperationalNarration } from './narration';
 import { adoptPair } from './pair-adoption';
 import type { DiscoveredPair, DiscoveryOutcome } from './pair-discovery';
-import { discoverPairOutcomes, normalizeFilesystemPath } from './pair-discovery';
+import { discoverPairOutcomes, discoveryOutcomeIdentity, normalizeFilesystemPath } from './pair-discovery';
 import { runPairIteration } from './pair-iteration';
 import { reconcileImplementationFootprints } from './implementation-footprint-store';
 import type { AdoptedPair } from './postcondition-policy';
@@ -202,8 +202,16 @@ async function reconcileScheduledOutcome(
   request: RepositoryReconciliationRequest,
   outcome: DiscoveryOutcome
 ): Promise<PairIterationResult> {
-  const outcomeTabId = outcome.kind === 'pair' ? outcome.pair.tabId : outcome.tabId;
-  if (await errorBenchHolds(outcomeTabId, request.options.execRoot, request.effects, request.operational)) {
+  const discovered = discoveryOutcomeIdentity(outcome);
+  if (
+    await errorBenchHolds(
+      discovered.tabId,
+      request.options.execRoot,
+      request.effects,
+      request.operational,
+      discovered.label
+    )
+  ) {
     return 'idle';
   }
   if (outcome.kind === 'refusal')

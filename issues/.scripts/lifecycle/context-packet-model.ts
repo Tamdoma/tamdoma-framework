@@ -248,17 +248,24 @@ export interface ContextPacketRecovery {
 // event's own clause, evidence, and validated route. It is the whole of the ledger the pass needs —
 // the plan, the slot files, and the repo surfaces the evidence names stay by reference, exactly as
 // the bounded-QA brief delivers them.
-export interface ContextPacketBlockRecovery {
+export interface ContextPacketBlockOpening {
   blockId: string;
   sourceStep: RunStatusBlockSourceStep;
   slot: RunStatusSlot;
   openedAt: string;
   blockingClause: string;
   evidence: string;
+}
+
+export interface ContextPacketBlockRecovery extends ContextPacketBlockOpening {
   route: {
     kind: RunStatusBlockRecoveryRouteKind;
     routeTarget: RunStatusBlockRouteTarget;
   };
+  // Every other unresolved opening sharing this route, ledger order. One recovery pass answers the
+  // whole same-route family instead of surfacing its members one amendment cycle at a time; each
+  // sibling closes through its own `resolve-block`, oldest first. Omitted when the family is one.
+  sameRouteSiblings?: readonly ContextPacketBlockOpening[];
 }
 
 export interface ContextPacket {

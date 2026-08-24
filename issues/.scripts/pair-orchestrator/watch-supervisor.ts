@@ -8,6 +8,7 @@ import {
   WATCH_WORKER_VERB
 } from './driver-model';
 import { PAIR_ORCHESTRATOR_ENTRY_PATH } from './entry-path';
+import { loadPersistedOwnedBenches } from './bench-owner-store';
 import { loadPersistedReapedBenches } from './failure-recovery';
 import { createHerdrConnector } from './herdr-connector';
 import type { HostDeathRecord } from './host-death-log';
@@ -28,6 +29,7 @@ export async function runWatchHost(workerOptions: WatchWorkerOptions, effects: H
     await initializeWorkerDiagnosticsState(workerOptions.diagnostics, effects)
   );
   await loadPersistedReapedBenches(workerOptions.execRoot, effects, operational);
+  await loadPersistedOwnedBenches(workerOptions.execRoot, effects, operational);
   return runWatchHostWithConnector(
     workerOptions,
     effects,

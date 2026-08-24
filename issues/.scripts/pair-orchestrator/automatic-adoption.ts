@@ -10,7 +10,7 @@ import type { PairIterationResult, ReconciliationOptions } from './iteration-con
 import { combinePairIterationResults } from './iteration-context';
 import { targetKey } from './lifecycle-boundary-codec';
 import { adoptPair, autoHoldReason, notifyAutoHold, readAdoptionRequirements } from './pair-adoption';
-import { discoverPairOutcomes } from './pair-discovery';
+import { discoverPairOutcomes, discoveryOutcomeIdentity } from './pair-discovery';
 import { runPairIteration } from './pair-iteration';
 import type { AdoptedPair } from './postcondition-policy';
 import { resolveBootstrapTarget } from './session-lock';
@@ -116,8 +116,16 @@ async function reconcileAutomaticOutcome(
   outcome: AutomaticPairOutcome,
   request: AutomaticAdoptionRequest
 ): Promise<PairIterationResult> {
-  const outcomeTabId = outcome.kind === 'pair' ? outcome.pair.tabId : outcome.tabId;
-  if (await errorBenchHolds(outcomeTabId, request.options.execRoot, request.effects, request.operational)) {
+  const discovered = discoveryOutcomeIdentity(outcome);
+  if (
+    await errorBenchHolds(
+      discovered.tabId,
+      request.options.execRoot,
+      request.effects,
+      request.operational,
+      discovered.label
+    )
+  ) {
     return 'idle';
   }
   if (outcome.kind === 'refusal') {

@@ -35,6 +35,8 @@ import type { SessionRegistryVerdict } from './session-registry-model';
 import { parseRotation } from './session-rotation-state-codec';
 import {
   assertIssueMasterInvariants,
+  healPersistedAggregateHealth,
+  healPersistedLaneHealth,
   parseAuthorizedActionSummary,
   parseDriverObservation,
   parseLegacyDriverObservation,
@@ -101,13 +103,17 @@ function parseLane(value: JsonValue, workspaceId: string, field: string): Worksp
     ],
     field
   );
+  const degradedReasons = asArray(required(record, 'degradedReasons', field), `${field}.degradedReasons`).map(
+    (reason, index) => asString(reason, `${field}.degradedReasons[${index}]`)
+  );
   const lane: WorkspaceIssueMasterLane = {
     issueMaster: parseIssueMasterObservation(required(record, 'issueMaster', field), `${field}.issueMaster`),
     identity: parseIdentity(required(record, 'identity', field), `${field}.identity`),
-    degradedReasons: asArray(required(record, 'degradedReasons', field), `${field}.degradedReasons`).map(
-      (reason, index) => asString(reason, `${field}.degradedReasons[${index}]`)
+    degradedReasons,
+    health: healPersistedLaneHealth(
+      parseHealthState(required(record, 'health', field), `${field}.health`),
+      degradedReasons
     ),
-    health: parseHealthState(required(record, 'health', field), `${field}.health`),
     activityFingerprint: asNullableString(
       required(record, 'activityFingerprint', field),
       `${field}.activityFingerprint`
@@ -253,7 +259,8 @@ function parseCurrent(record: JsonObject, source: string, legacyDriver: boolean)
         parseLane(laneRecord[workspaceId], workspaceId, `${source}.lanes.${workspaceId}`)
       ])
   );
-  const state = parseRepositoryState(record, source, lanes, legacyDriver);
+  const parsed = parseRepositoryState(record, source, lanes, legacyDriver);
+  const state = { ...parsed, health: healPersistedAggregateHealth(parsed.health, lanes) };
   assertAggregateHealthInvariants(state, source);
   return state;
 }

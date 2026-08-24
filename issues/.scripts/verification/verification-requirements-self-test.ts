@@ -5,10 +5,14 @@ import {
   FULL_GATE_COMMAND,
   FULL_GATE_CONTAINING_COMMANDS,
   FULL_GATE_REQUIREMENT_ID,
+  ORDINARY_GATE_COMMAND,
+  PROTECTED_GATE_COMMAND,
   assertVerificationRequirementId,
   certificateFor,
   containsFullGate,
   directoryScaleCoveredPaths,
+  fullGateRequirementFor,
+  gateScopeFor,
   matchVerificationRequirement,
   registerVerificationRequirement,
   retireVerificationRequirement,
@@ -25,14 +29,71 @@ const PLAN_DRAFT = {
 };
 
 function runSetSelfTests(): void {
-  const implicit = verificationRequirements([]);
+  const implicit = verificationRequirements([], []);
   assert(
-    implicit.length === 1 && implicit[0].id === FULL_GATE_REQUIREMENT_ID && implicit[0].command === FULL_GATE_COMMAND,
-    'expected the full gate to be present without anybody registering it'
+    implicit.length === 1 &&
+      implicit[0].id === FULL_GATE_REQUIREMENT_ID &&
+      implicit[0].command === ORDINARY_GATE_COMMAND,
+    'expected the gate to be present without anybody registering it, at ordinary scope for an empty delta'
   );
   assert(
     implicit[0].tier === 'full' && implicit[0].coveredPaths.length === 0,
-    'expected the full gate to cover the repository'
+    'expected the gate requirement to keep the full-tier identity at every scope'
+  );
+}
+
+// The tiering is a function of the surfaces the revision touched, evaluated most-severe-first, so
+// one critical path decides the scope no matter how much ordinary work rides beside it.
+function runGateScopeSelfTests(): void {
+  assert(gateScopeFor([]) === 'ordinary', 'expected an empty delta to owe the ordinary gate');
+  assert(
+    gateScopeFor(['src/app.ts', 'docs/notes.md', 'issues/open/some-issue.md']) === 'ordinary',
+    'expected changes outside every declared surface to owe the ordinary gate'
+  );
+  assert(
+    gateScopeFor(['issues/.scripts/lifecycle/lifecycle-model.ts']) === 'protected',
+    'expected a lifecycle machinery change to owe the protected gate'
+  );
+  assert(
+    gateScopeFor(['herdr/plugin.ts']) === 'protected',
+    'expected a Herdr adapter change to owe the protected gate'
+  );
+  assert(
+    gateScopeFor(['skills/init-issues/payload/issues/.scripts/lifecycle/lifecycle-model.ts']) === 'critical',
+    'expected a payload-surface change to owe the full gate'
+  );
+  assert(
+    gateScopeFor(['issues/.scripts/quality.ts']) === 'critical' &&
+      gateScopeFor(['issues/.scripts/quality/diff-gate.ts']) === 'critical' &&
+      gateScopeFor(['issues/.scripts/package.json']) === 'critical',
+    'expected the gate definition and the dependency manifest to owe the full gate'
+  );
+  assert(
+    gateScopeFor(['issues/.scripts/quality.tsx']) === 'protected',
+    'expected a file entry to match exactly rather than as a prefix'
+  );
+  assert(
+    gateScopeFor(['issues/.scripts/lifecycle/lifecycle-model.ts', 'skills/implement-issue/SKILL.md']) === 'critical',
+    'expected the most severe touched surface to decide the scope'
+  );
+  const ordinary = fullGateRequirementFor(['src/app.ts']);
+  const protectedGate = fullGateRequirementFor(['issues/.scripts/lifecycle/lifecycle-model.ts']);
+  const critical = fullGateRequirementFor(['skills/implement-issue/SKILL.md']);
+  assert(
+    ordinary.command === ORDINARY_GATE_COMMAND &&
+      protectedGate.command === PROTECTED_GATE_COMMAND &&
+      critical.command === FULL_GATE_COMMAND,
+    'expected each scope to advertise its own gate command'
+  );
+  assert(
+    [ordinary, protectedGate, critical].every(
+      (requirement) =>
+        requirement.id === FULL_GATE_REQUIREMENT_ID &&
+        requirement.tier === 'full' &&
+        requirement.source === 'full-gate' &&
+        requirement.coveredPaths.length === 0
+    ),
+    'expected only the command to vary with the scope'
   );
 }
 
@@ -71,7 +132,7 @@ function runRegistrationSelfTests(): void {
 // between two requirements that share one.
 function runMatchSelfTests(): void {
   const stored = registerVerificationRequirement({ stored: [], draft: PLAN_DRAFT }).requirements;
-  const requirements = verificationRequirements(stored);
+  const requirements = verificationRequirements(stored, []);
   const kind = (command: string, tier: 'focused' | 'affected' | 'full', statedId?: string): string =>
     matchVerificationRequirement({
       requirements,
@@ -97,7 +158,7 @@ function runMatchSelfTests(): void {
     { ...PLAN_DRAFT, id: 'R-02', cwd: 'herdr', coveredPaths: ['herdr/'] }
   ];
   const ambiguous = matchVerificationRequirement({
-    requirements: verificationRequirements(twins),
+    requirements: verificationRequirements(twins, []),
     command: PLAN_DRAFT.command,
     tier: 'affected'
   });
@@ -157,6 +218,7 @@ function runCoverageLintSelfTests(): void {
 
 export function runVerificationRequirementSelfTests(): void {
   runSetSelfTests();
+  runGateScopeSelfTests();
   runRegistrationSelfTests();
   runMatchSelfTests();
   runCertificateSelfTests();
