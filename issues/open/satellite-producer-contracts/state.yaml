@@ -2,10 +2,11 @@ series: satellite-producer-contracts
 created: '2026-08-24'
 leaves:
   design-tokens-path:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   client-link-scope:
     phase: P-draft
     created: '2026-08-24'
