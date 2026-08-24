@@ -55,3 +55,32 @@ export const buildDistFixture = async (name: string, siteSeed = "seed-a", config
   await writeFile(handoffPath, `${JSON.stringify({ $schema: "handoff-v1", inputs: { dist_path: distPath, site_seed: siteSeed, network_config_path: configPath, site_id: name }, outputs: { log_path: path.join(root, "run.log") } }, null, 2)}\n`);
   return { root, distPath, configPath, handoffPath, ledgerPath };
 };
+
+export const buildCarrierDistFixture = async (name: string, siteSeed = "seed-a"): Promise<FixturePaths> => {
+  const root = path.join(".temp", "dev-anonymize-dom-tests", name);
+  const distPath = path.join(root, "07-build", "dist");
+  const ledgerPath = path.join(root, "network-ledger.json");
+  const configPath = path.join(root, "network-config.json");
+  const handoffPath = path.join(root, "handoff.json");
+  await rm(root, { recursive: true, force: true });
+  await mkdir(path.join(distPath, "_astro"), { recursive: true });
+  await writeFile(path.join(distPath, "index.html"), [
+    "<!doctype html>",
+    "<html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body class=\"bg-surface-unknown text-role-body\">",
+    "<main class=\"bg-red flex\">Unknown</main><section class=\"bg-surface-card card\"><h2 class=\"bg-surface-base text-role-heading\">Card</h2></section>",
+    "<svg class=\"icon bg-surface-elevated\"></svg>",
+    "<script>document.body.setAttribute(\"class\", \"bg-surface-base card\");</script>",
+    "</body></html>",
+  ].join(""));
+  await writeFile(path.join(distPath, "audit-page.html"), [
+    "<!doctype html>",
+    "<html><head><link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\"></head><body class=\"bg-surface-base text-role-body\">",
+    "<main><section class=\"bg-surface-card card\"><h2 class=\"text-role-heading\">Audit</h2></section></main>",
+    "</body></html>",
+  ].join(""));
+  await writeFile(path.join(distPath, "_astro", "style.abc123.css"), ".bg-red{color:red}.flex{display:flex}.card{color:blue}.icon{width:1rem}.bg-surface-unknown{background:white}.bg-surface-base{background:white}.bg-surface-card{background:white}.bg-surface-elevated{background:black}.text-role-body{color:black}.text-role-heading{color:black}");
+  const config = defaultConfig(ledgerPath);
+  await writeFile(configPath, `${JSON.stringify(config, null, 2)}\n`);
+  await writeFile(handoffPath, `${JSON.stringify({ $schema: "handoff-v1", inputs: { dist_path: distPath, site_seed: siteSeed, network_config_path: configPath, site_id: name }, outputs: { log_path: path.join(root, "run.log") } }, null, 2)}\n`);
+  return { root, distPath, configPath, handoffPath, ledgerPath };
+};

@@ -1,9 +1,19 @@
 import { parse, type HTMLElement } from 'node-html-parser';
+import {
+  SEMANTIC_SURFACE_CLASS_PATTERN,
+  SEMANTIC_SURFACE_PREFIX,
+  SEMANTIC_SURFACE_ROLES,
+  SEMANTIC_TEXT_CLASS_PATTERN,
+  SEMANTIC_TEXT_PREFIX,
+  SEMANTIC_TEXT_ROLES,
+  type SurfaceRole,
+  type TextRole
+} from '../../_shared/schemas/semantic-carrier-contract';
+
+export type { SurfaceRole, TextRole };
 
 export type ThemeMode = 'light' | 'dark' | 'both';
 export type Scheme = 'light' | 'dark';
-export type SurfaceRole = 'base' | 'card' | 'elevated';
-export type TextRole = 'body' | 'heading' | 'muted' | 'link' | 'inverse';
 
 type YamlValue = null | string | number | boolean | YamlValue[] | { [key: string]: YamlValue };
 type YamlMap = { [key: string]: YamlValue };
@@ -54,8 +64,8 @@ export interface ContrastFinding {
   unresolvedReason?: string;
 }
 
-const surfaceRoles: SurfaceRole[] = ['base', 'card', 'elevated'];
-const textRoles: TextRole[] = ['body', 'heading', 'muted', 'link', 'inverse'];
+const surfaceRoles: SurfaceRole[] = [...SEMANTIC_SURFACE_ROLES];
+const textRoles: TextRole[] = [...SEMANTIC_TEXT_ROLES];
 
 function assertExactKeys(map: YamlMap, expected: string[], field: string): void {
   const actual = Object.keys(map).sort();
@@ -330,7 +340,7 @@ function arbitraryTextSize(utility: string): boolean {
 
 function explicitNonSemanticTextColor(token: string): boolean {
   const utility = tailwindUtility(token);
-  if (!utility.startsWith('text-') || utility.startsWith('text-role-')) return false;
+  if (!utility.startsWith('text-') || utility.startsWith(SEMANTIC_TEXT_PREFIX)) return false;
   return !/^text-(xs|sm|base|lg|xl|[2-9]xl|left|center|right|justify|start|end|wrap|nowrap|balance|pretty|ellipsis|clip)$/.test(utility)
     && !arbitraryTextSize(utility);
 }
@@ -341,16 +351,16 @@ export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {
   const textElements = root.querySelectorAll('*').filter((element) => !ignoredTags.has(element.tagName) && directText(element).length > 0);
   return textElements.flatMap((element) => {
     const ancestry = ancestors(element);
-    const surfaceIndex = ancestry.findIndex((candidate) => classTokens(candidate).some((token) => token.startsWith('bg-surface-')));
+    const surfaceIndex = ancestry.findIndex((candidate) => classTokens(candidate).some((token) => token.startsWith(SEMANTIC_SURFACE_PREFIX)));
     const surfaceElement = surfaceIndex === -1 ? element : ancestry[surfaceIndex];
     const surfaceAncestry = surfaceIndex === -1 ? ancestry : ancestry.slice(0, surfaceIndex + 1);
     const surfaceClasses = classTokens(surfaceElement)
-      .filter((token) => token.startsWith('bg-surface-'));
-    const roleClasses = classTokens(surfaceAncestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith('text-role-'))) ?? element)
-      .filter((token) => token.startsWith('text-role-'));
+      .filter((token) => token.startsWith(SEMANTIC_SURFACE_PREFIX));
+    const roleClasses = classTokens(surfaceAncestry.find((candidate) => classTokens(candidate).some((token) => token.startsWith(SEMANTIC_TEXT_PREFIX))) ?? element)
+      .filter((token) => token.startsWith(SEMANTIC_TEXT_PREFIX));
     const nonSemanticColors = surfaceAncestry.flatMap(classTokens).filter(explicitNonSemanticTextColor);
     const findings: ContrastFinding[] = [];
-    if (surfaceClasses.length !== 1 || !/^bg-surface-(base|card|elevated)$/.test(surfaceClasses[0])) {
+    if (surfaceClasses.length !== 1 || !SEMANTIC_SURFACE_CLASS_PATTERN.test(surfaceClasses[0])) {
       findings.push({
         selector: element.tagName.toLowerCase(),
         excerpt: directText(element).slice(0, 120),
@@ -358,7 +368,7 @@ export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {
         unresolvedReason: `expected exactly one semantic surface class, found ${surfaceClasses.length}`
       });
     }
-    if (roleClasses.length !== 1 || !/^text-role-(body|heading|muted|link|inverse)$/.test(roleClasses[0])) {
+    if (roleClasses.length !== 1 || !SEMANTIC_TEXT_CLASS_PATTERN.test(roleClasses[0])) {
       findings.push({
         selector: element.tagName.toLowerCase(),
         excerpt: directText(element).slice(0, 120),

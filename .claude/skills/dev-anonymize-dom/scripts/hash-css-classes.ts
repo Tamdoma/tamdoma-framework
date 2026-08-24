@@ -10,6 +10,7 @@ import { haltAmbiguousJS } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { derivePRNG, sha8 } from "../libraries/site-prng";
 import { listFiles } from "../libraries/tree-hash";
+import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
 
 type BabelNode = {
   type: string;
@@ -306,7 +307,8 @@ export const hashCssClasses = async (distPath: string, siteSeed: string, config:
   const { siteHash } = derivePRNG("persona", "niche", "geography", siteSeed);
   const prefix = siteHash.slice(0, config.class_hash_length);
   const ordered = [...counts.entries()].sort((left, right) => right[1] - left[1] || sha8(`${siteSeed}:${left[0]}`).localeCompare(sha8(`${siteSeed}:${right[0]}`)));
-  const mapping = Object.fromEntries(ordered.map(([token], index) => [token, `_${prefix}_${index.toString(36)}`]));
+  const mappableOrdered = ordered.filter(([token]) => !isSemanticCarrierToken(token));
+  const mapping = Object.fromEntries(mappableOrdered.map(([token], index) => [token, `_${prefix}_${index.toString(36)}`]));
 
   for (const filePath of files.filter((value) => value.endsWith(".css"))) {
     const source = await readFile(filePath, "utf8");
@@ -333,9 +335,9 @@ export const hashCssClasses = async (distPath: string, siteSeed: string, config:
 
   return {
     mapping,
-    classTokenSnapshot: ordered.map(([token]) => token),
+    classTokenSnapshot: mappableOrdered.map(([token]) => token),
     classHashPrefix: prefix,
-    counts: { class_tokens_mapped: ordered.length },
+    counts: { class_tokens_mapped: mappableOrdered.length },
     warnings: [],
   };
 };
