@@ -12,10 +12,11 @@ leaves:
     inspector_2: judge
     merge_hold: 'no'
   research-artifact-reachability:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   lossy-annotation-summary:
     phase: P-draft
     created: '2026-08-24'
