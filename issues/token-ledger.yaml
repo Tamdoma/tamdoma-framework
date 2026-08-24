@@ -170,6 +170,135 @@ targets:
       cache_read_tokens: 361312
       cache_creation_tokens: 1011
       output_tokens: 4235
+  - target_key: series:anonymizer-pipeline-integrity:anonymize-contrast-carrier-conflict
+    completed_at: '2026-08-24T13:26:27.796Z'
+    steps:
+      - step: unified-position-a
+        dispatches: 1
+        context_tokens: 126718
+        input_tokens: 2
+        cache_read_tokens: 125890
+        cache_creation_tokens: 826
+        output_tokens: 1411
+      - step: unified-position-b
+        dispatches: 1
+        context_tokens: 0
+      - step: unified-align
+        dispatches: 1
+        context_tokens: 152438
+        input_tokens: 2
+        cache_read_tokens: 152018
+        cache_creation_tokens: 418
+        output_tokens: 808
+      - step: unified-rebuttal-a
+        dispatches: 1
+        context_tokens: 108273
+        input_tokens: 2
+        cache_read_tokens: 107241
+        cache_creation_tokens: 1030
+        output_tokens: 925
+      - step: unified-synthesize
+        dispatches: 1
+        context_tokens: 201504
+        input_tokens: 2
+        cache_read_tokens: 200808
+        cache_creation_tokens: 694
+        output_tokens: 1489
+      - step: implementation-execute
+        dispatches: 4
+        context_tokens: 318175
+      - step: block-recovery-plan-amendment-implementation|a1183bfd-8588-42ed-934a-a04ec33f145d
+        dispatches: 1
+        context_tokens: 122245
+      - step: check-review-a
+        dispatches: 5
+        context_tokens: 1007520
+        input_tokens: 10
+        cache_read_tokens: 1004040
+        cache_creation_tokens: 3470
+        output_tokens: 7445
+      - step: repair-execute
+        dispatches: 4
+        context_tokens: 584573
+      - step: check-review-b
+        dispatches: 2
+        context_tokens: 106560
+    totals:
+      dispatches: 21
+      context_tokens: 2728006
+      input_tokens: 18
+      cache_read_tokens: 1589997
+      cache_creation_tokens: 6438
+      output_tokens: 12078
+  - target_key: series:anonymizer-pipeline-integrity:anonymize-stylesheet-invariant
+    completed_at: '2026-08-24T11:08:44.935Z'
+    steps:
+      - step: unified-position-a
+        dispatches: 1
+        context_tokens: 150201
+        input_tokens: 2
+        cache_read_tokens: 149768
+        cache_creation_tokens: 431
+        output_tokens: 1379
+      - step: unified-position-b
+        dispatches: 1
+        context_tokens: 193690
+      - step: unified-align
+        dispatches: 1
+        context_tokens: 83061
+        input_tokens: 2
+        cache_read_tokens: 82544
+        cache_creation_tokens: 515
+        output_tokens: 863
+      - step: unified-rebuttal-a
+        dispatches: 1
+        context_tokens: 117011
+        input_tokens: 2
+        cache_read_tokens: 116402
+        cache_creation_tokens: 607
+        output_tokens: 1071
+      - step: unified-rebuttal-b
+        dispatches: 1
+        context_tokens: 122820
+      - step: unified-synthesize
+        dispatches: 1
+        context_tokens: 0
+        input_tokens: 0
+        cache_read_tokens: 0
+        cache_creation_tokens: 0
+        output_tokens: 0
+      - step: implementation-execute
+        dispatches: 9
+        context_tokens: 795350
+      - step: block-recovery-plan-amendment-implementation|92e008c1-dd4e-4d2d-8961-e260ff80b803
+        dispatches: 1
+        context_tokens: 73960
+      - step: block-recovery-plan-amendment-implementation|ede5c265-64b9-4229-b784-7ff288c056c4
+        dispatches: 1
+        context_tokens: 101234
+      - step: block-recovery-plan-amendment-implementation|04e1652f-1ecc-485e-9cf9-c155953bb0a5
+        dispatches: 1
+        context_tokens: 174756
+      - step: check-review-a
+        dispatches: 3
+        context_tokens: 623892
+        input_tokens: 6
+        cache_read_tokens: 621441
+        cache_creation_tokens: 2445
+        output_tokens: 6591
+      - step: repair-execute
+        dispatches: 3
+        context_tokens: 183375
+      - step: check-review-b
+        dispatches: 1
+        context_tokens: 153810
+    totals:
+      dispatches: 25
+      context_tokens: 2773160
+      input_tokens: 12
+      cache_read_tokens: 970155
+      cache_creation_tokens: 3998
+      output_tokens: 9904
   - target_key: series:anonymizer-pipeline-integrity:anonymizer-document-assumption
     completed_at: '2026-08-23T21:07:56.361Z'
     steps:
