@@ -1,0 +1,45 @@
+protocol: token-ledger/v5
+rows:
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: child return failed decision-table validation; maxChildren=1 prevented a funded retry; parent authored the validated position'
+    cost_usd: 0.127435
+    task_bytes: 9999
+    spawned_at: '2026-08-24T20:07:12.147Z'
+    settled_at: '2026-08-24T20:08:26.936Z'
+  - step: unified-align
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 72485
+    input_tokens: 2
+    cache_read_tokens: 72094
+    cache_creation_tokens: 389
+    output_tokens: 678
+    dispatched_at: '2026-08-24T20:13:23.026Z'
+    verified_at: '2026-08-24T20:15:48.691Z'
+  - step: unified-rebuttal-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 122090
+    input_tokens: 2
+    cache_read_tokens: 121625
+    cache_creation_tokens: 463
+    output_tokens: 919
+    dispatched_at: '2026-08-24T20:18:06.150Z'
+    verified_at: '2026-08-24T20:21:07.419Z'
+  - step: unified-rebuttal
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0
+    task_bytes: 16000
+    spawned_at: '2026-08-24T20:21:47.000Z'
+    settled_at: '2026-08-24T20:23:40.000Z'

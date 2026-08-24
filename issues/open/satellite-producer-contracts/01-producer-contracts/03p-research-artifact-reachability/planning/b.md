@@ -2,21 +2,61 @@
 
 Interview scan: material fuzz: none; scope, decision triggers, acceptance criteria, non-goals, and risk/rollout posture scanned.
 
-1. **C1.** The defect is a prep-routing contract contradiction, not a unit-writer defect. `.claude/skills/write-content/SKILL.md:unit_execution.allowed_prep` excludes `research/page-section-intelligence`, while `.claude/skills/write-content/SKILL.md:Step 0.7` advertises it as the `_content-research.yaml` producer. `.claude/skills/write-content/kit/contracts.md:prep -> units -> finalize` requires shared inputs to be embedded during prep, so enforcement belongs before unit execution.
+### C1 — Prep routing is the root defect
 
-2. **C2.** Add `research/page-section-intelligence` to the existing prep allowlist and dispatch it before `prep/extract-unit-specs`. Pass the resulting `_content-research.yaml` path into extraction automatically. This uses the advertised Step 0.7 path, preserves sequential batch prep, and requires no new operator interaction.
+Recommendation: Treat the defect as a prep-routing contradiction, not a unit-writer defect.
+Evidence: `.claude/skills/write-content/SKILL.md:unit_execution.allowed_prep` excludes `research/page-section-intelligence`, while `.claude/skills/write-content/SKILL.md:Step 0.7` advertises it as the `_content-research.yaml` producer. `.claude/skills/write-content/kit/contracts.md:prep -> units -> finalize` requires shared inputs to be embedded during prep.
+Smallest safe change: Repair the existing prep dispatch and extraction handoff without changing unit-writer reads.
+Verify: The allowed prep set and process order name the same research producer before extraction.
 
-3. **C3.** Keep and enforce the always-produced invariant rather than withdrawing it. `.claude/skills/write-content/subroutines/research/page-section-intelligence.md:Invariant` already requires `_content-research.yaml` for complete and degraded research. Its contract should state that prep-scope dispatch invokes it before extraction and that degraded output is valid, while an absent artifact is not.
+### C2 — Route the existing producer before extraction
 
-4. **C4.** Add one aggregate guard at the extraction boundary after unit specs are assembled: when at least one spec exists and every spec has `content_research: null`, halt deterministically. The error must name `_content-research.yaml` and `research/page-section-intelligence`. Do not halt for a mixed project or an individual null field.
+Recommendation: Add `research/page-section-intelligence` to the existing prep allowlist before `prep/extract-unit-specs`.
+Evidence: `.claude/skills/write-content/SKILL.md:Subroutines` advertises the Step 0.7 producer, and `.claude/skills/write-content/subroutines/research/page-section-intelligence.md:Output` defines `_content-research.yaml`.
+Smallest safe change: Pass the produced artifact path into extraction through the existing prep sequence with no new operator interaction.
+Verify: A normal prep dispatch writes `_content-research.yaml` before `extract-unit-specs` starts.
 
-5. **C5.** Permit blanket-null output only through an explicit structured prep waiver, not a boolean bypass. The smallest sufficient form is `content_research_waiver` with non-empty `reason` and `decided_by` fields. When used, extraction proceeds and emits a warning containing the artifact, producer, reason, and decision owner. Without that complete waiver, blanket-null remains an error.
+### C3 — Preserve the always-produced invariant
 
-6. **C6.** Replace `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 6.5` blanket-null advisory behavior with the aggregate error-or-warning rule while retaining existing per-page null handling. Keep `content_research` optional in emitted unit specs and do not change `.claude/skills/write-content/kit/contracts.md` or unit-writer access rules.
+Recommendation: Enforce and clarify the always-produced invariant instead of withdrawing it.
+Evidence: `.claude/skills/write-content/subroutines/research/page-section-intelligence.md:Degraded-Mode Fallback` says `_content-research.yaml` is always produced, including `domain_only` output.
+Smallest safe change: Require the artifact at the prep boundary while retaining complete, degraded, and domain-only statuses as valid output states.
+Verify: Degraded or domain-only research still writes a schema-shaped artifact, while an absent artifact is not accepted.
 
-7. **C7.** Add lookup entries for `.claude/skills/write-content/subroutines/research/page-section-intelligence.md` and `_content-research.yaml` in `.claude/docs/reference-index.md`, identifying the former as producer and the latter as its prep artifact. Do not add or reference a nonexistent operations document.
+### C4 — Reject only the blanket-null aggregate
 
-8. **C8.** Verification must cover the routing and state boundary, not prose presence alone: normal prep produces the artifact and non-null research without another prompt; missing or unmapped research causes the named halt; a complete waiver proceeds at warning severity; mixed null/non-null specs do not trigger the aggregate guard; degraded research still writes the artifact. Finish with `bun run framework:verify`.
+Recommendation: Add one non-vacuous aggregate guard after unit specs are assembled.
+Evidence: `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 6.5` currently reports missing depth data without halting, while its generated spec template permits `content_research` to be null.
+Smallest safe change: Halt only when at least one spec exists and every spec has `content_research: null`, naming `_content-research.yaml` and `research/page-section-intelligence`.
+Verify: Empty projects are not rejected, mixed null/non-null projects pass, and an all-null non-empty project receives the named halt.
+
+### C5 — Make the waiver explicit and auditable
+
+Recommendation: Permit blanket-null output only through a structured prep waiver, not a boolean bypass.
+Evidence: The issue brief requires a recorded operator decision, and `.claude/skills/write-content/SKILL.md:Validation Contract` currently treats content research as optional context without a waiver shape.
+Smallest safe change: Define `content_research_waiver` with non-empty `reason` and `decided_by`; proceed only with both fields and emit a warning naming the artifact, producer, reason, and owner.
+Verify: An incomplete or absent waiver halts, while a complete waiver proceeds and is logged at warning severity.
+
+### C6 — Keep per-page nulls and unit contracts unchanged
+
+Recommendation: Replace only blanket-null advisory acceptance with the aggregate error-or-warning rule.
+Evidence: `.claude/skills/write-content/kit/contracts.md:Spec-First Principle` makes prep responsible for embedding shared inputs, while `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 6.5` explicitly distinguishes null and empty depth data.
+Smallest safe change: Keep `content_research` optional in unit specs, leave individual nulls advisory, and preserve closed-world unit-writer access.
+Verify: Individual nulls and mixed projects retain current behavior, and no unit-writer contract surface changes.
+
+### C7 — Extend the existing lookup index
+
+Recommendation: Add producer and artifact entries to the existing reference index only.
+Evidence: `.claude/docs/reference-index.md:Skills` already indexes `write-content/` and `prep/extract-unit-specs.md` but not `research/page-section-intelligence.md` or `_content-research.yaml`.
+Smallest safe change: Add rows identifying the producer path and artifact path, with no new documentation surface.
+Verify: Both paths are discoverable in `.claude/docs/reference-index.md`, and no nonexistent operations document is referenced.
+
+### C8 — Verify runtime-shaped scenarios
+
+Recommendation: Verify routing, artifact state, waiver severity, and null-shape boundaries rather than checking prose presence alone.
+Evidence: `.claude/skills/write-content/subroutines/research/page-section-intelligence.md:Output` defines the artifact schema, and `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 6.5` owns the current severity report.
+Smallest safe change: Cover normal, missing or unmapped, waived, mixed, and degraded scenarios, then run `bun run framework:verify`.
+Verify: Normal prep produces non-null research, named failures refuse, waivers warn, mixed nulls pass, degraded output remains valid, and framework verification passes.
 
 # Recommended Direction
 
@@ -61,8 +101,19 @@ Routing the producer without an aggregate guard is smaller but unsafe because a 
 
 ## Rebuttal Addendum
 
-Pending. No rebuttal is owed in this initial independent pass.
+### Rebuttal Round 1
+
+- a-F1: Adopt. Amend b-C1 and b-C2 to keep the producer as Step 0.7 startup work, not add it to `allowed_prep`; the partition guard rejects `research/*` before consulting that allowlist. `.claude/hooks/validation/validate-parallel-execution.ts:isAllowedPrepSubroutine`
+- a-F2: Adopt as the routing gate. Amend b-C2 and b-C3 to require prep-scoped `content_research_path` provenance from the producer's declared `outputs_written`. Retain b-C4 and b-C5 as the later aggregate backstop because handoff validation proves artifact reachability, not that extracted specs avoid blanket-null research. `.claude/hooks/validation/validate-handoff-schema.ts:activeVariantInputs,resolveInPhaseInputProvenance`
+- a-F3: Adopt. Amend b-C4 and b-C5 so the aggregate refusal and waiver replace the Step 6.5 `content_research` incident entry; its page-type filter can omit whole local projects and its per-field severity cannot identify routing failure. `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 6.5`
+
+Alignment responses:
+
+- A4: adopt - Machine-readable `outputs_written` is required for handoff provenance, and the producer currently has only a prose invariant. `.claude/skills/write-content/subroutines/research/page-section-intelligence.md:Output`
+- A5: adopt - The extractor is the actual consumer; naming unit writers is inaccurate, and changing their contracts is explicitly excluded. `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:Step 2.6; .claude/skills/write-content/SKILL.md:Step 0.7`
+- A6: out-of-scope - The missing `wireframes_path` is a separate handoff defect and is not required to restore content-research reachability. `.claude/workflow/orchestrator/parallel.md:Prep Phase Handoff; .claude/skills/write-content/SKILL.md:Input Manifest`
 
 ## Addendum Log
 
 - Initial independent slot-b planning position.
+- 2026-08-24: unified rebuttal round 1 adopted the startup-step boundary, the handoff provenance gate, and removal of the Step 6.5 content-research incident entry.
