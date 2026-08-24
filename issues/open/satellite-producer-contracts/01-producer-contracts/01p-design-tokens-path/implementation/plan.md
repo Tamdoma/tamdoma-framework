@@ -1,5 +1,7 @@
 # Implementation Brief
 
+Budget exceeded: each packet's `#### Acceptance` carries its authored test verbatim, which `## Authored Acceptance` requires and the phase-plan counter charges to the narrative.
+
 Series: `issues/open/satellite-producer-contracts/SERIES.md`
 Phase: `01-producer-contracts`
 Issue root: `issues/open/satellite-producer-contracts/01-producer-contracts/01p-design-tokens-path/`
@@ -7,20 +9,520 @@ Issue root: `issues/open/satellite-producer-contracts/01-producer-contracts/01p-
 ## Inherited Intent Snapshot
 
 - Requested change: The satellite design-system producer has no canonical output-path pin, so regenerated tokens can land in a folder downstream consumers do not read while image-bootstrap and build silently consume a stale token file.
-- Execution outcome sought: Pending planning synthesis.
+- Execution outcome sought: Re-running `per-site-design-system` writes the tokens image-bootstrap and per-site build actually consume, and a blocking gate halts the phase when it does not.
 - Why this implementation matters now: see `SERIES.md` `## Series Context`
-- Constraints and exclusions: see `planning/plan.md` `## Constraints And Exclusions`
+- Constraints and exclusions: see `## Constraints` below and `planning/plan.md` `## Constraints And Exclusions`
 - Complexity posture: Prefer the lowest net complexity change that satisfies the issue. Reuse, reshape, or remove existing code when safe instead of layering parallel paths.
-- Execution trigger: Planning approved and the direction settled in `planning/plan.md`.
+- Decision trigger: Whether the producer is pinned to the consumer path, a promotion step reconciles them, or a blocking path check refuses the mismatch; and which of the two design folders is the documented token home.
+- Execution trigger: The unified synthesis below is the settled direction; execution starts at `## Execution Packets` P1.
+
+## Scope
+
+- `.claude/skills/design-create-design-system/` — the producer manifest, its `### Deliverable Location` contract, a new `subroutines/finalize/satellite-tokens.md`, `verification-gates.json`, and `scripts/verify-satellite-tokens.mjs`.
+- `.claude/workspaces/seo/blueprints/satellite-network.md` — the `per-site-design-system` phase entry and one `## Phase Contracts` row.
+- `.claude/workspaces/seo/satellite-network/README.md` — the per-site folder ownership statement.
+- `.claude/hooks/tests/` — three new test files carrying this plan's authored acceptance.
+
+## Non-Goals
+
+- Editing `.claude/workspaces/seo/satellite-network/phase-input-map.json`: it already declares the canonical path (D8).
+- Editing `.claude/hooks/infrastructure/shared-promotion.ts`, the token schema, per-site data, or `design-bootstrap-image-slots/SKILL.md`.
+
+## Inputs Reviewed
+
+`planning/plan.md`; `planning/a.md` and `planning/b.md` including both `## Rebuttal Addendum` rounds; `planning/alignment.yaml` (3 `conflict` rows, 7 `unmatched` rows all answered `adopt`, escalation `none`); the live surfaces in `## Grounding Anchors`.
+
+## Decisions
+
+No decision-table row was agreed by the alignment matcher; every decision below the merge is a judge ruling.
+
+- **D1 — The satellite token home is `<siteRoot>/05-design-system/`, and it is the only one.** Evidence: `a-C7`, `b-C4`. Every satellite consumer already reads it, and the workspace/shared deliverables tree stays the client-brand dispatch's home for a different dispatch of the same skill. The design-scratch/layout folder is working context and never a phase result. Losing option: slot A's `F5` phrasing of "two homes", which reads as two satellite homes and fails the brief's single-home criterion.
+- **D2 — Reconciliation is a direct producer write.** Evidence: `a-C8`, `b-C1`, `b-C2`. Losing options: any promotion, copy, sync, or mirror step, and the gate-only path both positions rejected in their `# Simpler Alternative` — `a-C2` shows a gate alone converts a silent stale read into a permanently blocked phase.
+- **D3 — The pin is expressed satellite-only, through a new `finalize/satellite-tokens` subroutine declaring `ownership: workspace`, selected on the blueprint's `per-site-design-system` phase entry.** Evidence: `a-C2`, `a-C3`, `b-C2`, `b-F3`. `shared-promotion.ts:resolveEffectiveOwnership` resolves subroutine ownership before the `output_scope: shared` manifest branch, and `subroutines/finalize/brand-tokens.md` is the working precedent for the declaration shape. Losing option: setting `outputs.ownership` on the handoff, which is legal (`resolveEffectiveOwnership` returns `source: 'skill'` for it) but is per-invocation rather than registered, and `orchestrator-wrapper.ts` composes no design-system handoff to carry it.
+- **D4 — The satellite dispatch's `output_path` stays the site root; the subroutine writes `[output_path]/05-design-system`; the gate's canonical anchor is `${output_path}/05-design-system/tokens.yaml`.** Evidence: `a-C4`, `b-C1`. Losing option: `b-C1`'s directory-valued `output_path` following `design-pick-from-pool`, because it reduces the gate's canonical anchor to a second copy of the same caller value instead of an independent assertion of the folder contract; the site root is also what `orchestrator-wrapper.ts:buildImageBootstrapHandoffInputs` already passes as `output_path`.
+- **D5 — Do not add `path_class: workspace-artifact-root` to the producer's `output_path`.** `a-C1` is rejected on new evidence: `validate-handoff-schema.ts:validateWorkspaceArtifactRoot` resolves against the runtime active workspace root through `path-security.ts:isActiveNamedWorkspaceArtifactPath`, and the client-brand deliverable location under `.spec/workspaces/<workspace>/deliverables/design/systems/` is not under that root, so the declaration would refuse the non-satellite dispatch. The satellite pin is carried by D3 and D6 instead.
+- **D6 — The location assertion lives in the existing phase-scoped `satellite-tokens-schema` gate, which gains a required `--canonical-path`, and file identity is decided before schema validity.** Evidence: `a-C4`, `a-C5`, `b-C3`, `b-F4`. The gate's `phase` is `per-site-design-system`, so the client-brand dispatch never runs it; ordering matters because the current verifier reports a wrong-path file as `SATELLITE_TOKEN_SCHEMA_DRIFT`, which names the wrong defect.
+- **D7 — Register the edge as one blocking `## Phase Contracts` row for `per-site-design-system -> per-site-image-bootstrap`.** Evidence: `a-C6`. Every existing row from that source checks token content; none checks location, and the absent row is why the divergence was silent rather than merely unverified.
+- **D8 — Consumers are asserted, not edited.** Evidence: `b-F5`, `b-C4`, slot A's round-1 response. `phase-input-map.json` already declares `05-design-system/tokens.yaml` for `per-site-image-bootstrap` and `per-site-build`, and the map is input-only, so the brief's deliverable 2 is discharged by a regression assertion.
+- **D9 — The token-home statement lands in the producer `SKILL.md` `### Deliverable Location` and the satellite README's ownership section, and nowhere else.** Evidence: slot A's round-1 contested edit target against `b-C4`. `design-bootstrap-image-slots/SKILL.md` declares `design_tokens_path` as a caller-resolved input and defines no producer location, so restating the home there duplicates a contract it does not own.
+- **D10 — The verification boundary is producer destination, gate identity, consumer resolution, and replay.** Evidence: `b-C5`, `b-F6`.
+
+## Ground First
+
+- [ ] `.claude/hooks/infrastructure/shared-promotion.ts` — `resolveEffectiveOwnership`, `matchSubroutineOwnership`, `getPrimaryDeliverablePath`. The precedence order is what makes D3 work; read it before writing the subroutine.
+- [ ] `.claude/skills/design-create-design-system/subroutines/finalize/brand-tokens.md` — the `outputs_written` declaration shape the new subroutine copies.
+- [ ] `.claude/skills/design-create-design-system/SKILL.md` — frontmatter `output_scope`, `inputs.required.output_path`, `## Subroutines` table, `## Output` `### Deliverable Location`.
+- [ ] `.claude/skills/design-create-design-system/verification-gates.json` — the single `satellite-tokens-schema` gate and its `args`.
+- [ ] `.claude/hooks/posttool/posttool-skill.ts` — `resolveTemplateValue` (which template keys resolve) and `runVerificationGates` (phase scoping, and that gate scripts spawn with `process.execPath`).
+- [ ] `.claude/workspaces/seo/blueprints/satellite-network.md` — the `per-site-design-system` phase entry and the `## Phase Contracts` table shape, including the highest `PCC-SAT-` code in use.
+- [ ] `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs` — `tokensPathFromArgs` and `main`, the whole surface being extended.
+- [ ] `.claude/hooks/tests/harness/test-harness.ts` and `harness/asserts.ts` — the `test`/`finish`/`assert*` API the authored tests use.
+
+## Execution Packets
+
+### Packet P1 — Pin the satellite producer output
+
+grade: contract
+Basis: D1, D2, D3, D4, D5, D9
+acceptance: llm-reviewed
+
+#### Context
+
+`design-create-design-system` is dispatched two ways: the client-brand run, which writes the workspace deliverables tree and is promoted to the shared root, and the satellite run at `per-site-design-system`, which must write `<siteRoot>/05-design-system/`. Today the second has no output contract, and the skill manifest's `output_scope: shared` makes a site-root write fail promotion. This packet gives the satellite dispatch its own registered ownership declaration without touching the client dispatch.
+
+#### Ground first
+
+- [ ] `.claude/hooks/infrastructure/shared-promotion.ts` — `resolveEffectiveOwnership` precedence and `matchSubroutineOwnership` template matching.
+- [ ] `.claude/skills/design-create-design-system/subroutines/finalize/brand-tokens.md` — the declaration shape to mirror.
+- [ ] `.claude/skills/design-create-design-system/SKILL.md` — `## Subroutines` table and `### Deliverable Location`.
+- [ ] `.claude/workspaces/seo/blueprints/satellite-network.md` — the `per-site-design-system-impeccable-audit` entry, which is the `subroutines:` selection shape to copy.
+
+#### Checklist
+
+- [ ] Create `.claude/skills/design-create-design-system/subroutines/finalize/satellite-tokens.md` with frontmatter mirroring `subroutines/finalize/brand-tokens.md`: `name: finalize/satellite-tokens`, `parent_skill: design-create-design-system`, a required `output_path` input described as the satellite site root, `outputs_written` with a single entry `path: "[output_path]/05-design-system"` and `ownership: workspace`, and an `outputs` entry `deliverable_dir`. Body states that it writes `design-system.md` and `tokens.yaml` into the site's `05-design-system/` folder.
+- [ ] Add one row to the `## Subroutines` table in `.claude/skills/design-create-design-system/SKILL.md` for `finalize/satellite-tokens`, in the column shape the existing `finalize/brand-tokens` row uses.
+- [ ] Add `subroutines:` with the single entry `finalize/satellite-tokens` to the `- name: per-site-design-system` phase entry in `.claude/workspaces/seo/blueprints/satellite-network.md`, matching the indentation of the `per-site-design-system-impeccable-audit` entry's `subroutines:` block.
+- [ ] Rewrite `### Deliverable Location` in `.claude/skills/design-create-design-system/SKILL.md` to name both homes and the dispatch that selects each: the existing `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/` pair for the client-brand dispatch, and `[output_path]/05-design-system/` for the satellite dispatch running `per-site-design-system` with `finalize/satellite-tokens`.
+- [ ] Create `.claude/hooks/tests/test-satellite-token-output-contract.ts` from the verbatim source in `#### Acceptance`.
+
+#### Constraints
+
+- Do not add `path_class` to the producer's `output_path` input (D5).
+- Do not change `output_scope: shared` in the producer frontmatter, and do not edit `.claude/hooks/infrastructure/shared-promotion.ts`.
+- Do not select `finalize/brand-tokens` on the satellite phase: two owned entries with different ownership resolve to `subroutine-conflict`, which leaves ownership unchanged.
+- Agent Markdown band: one H1, no skipped heading levels, examples consistent with their governing rules, and machine-parsed frontmatter keys preserved byte-for-byte except where this packet changes them.
+
+#### Acceptance
+
+Authored test path: `.claude/hooks/tests/test-satellite-token-output-contract.ts`
+
+Synthesis probe: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-output-contract.ts`
+Gate: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-output-contract.ts`
+
+Reader-judged clause (why this packet is `llm-reviewed`): the subroutine's prose body and the rewritten `### Deliverable Location` wording are judged for accuracy and for the Agent Markdown band; the tests assert only the machine-readable facts.
+
+Verbatim source:
+
+```ts
+#!/usr/bin/env bun
+/**
+ * Satellite Token Output Contract Tests
+ *
+ * The satellite design-system dispatch must resolve workspace ownership from its own
+ * finalize subroutine, so the producer writes the site's 05-design-system folder instead
+ * of being intercepted by the skill manifest's shared promotion.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+import { test, finish } from './harness/test-harness';
+import { assert, assertEqual, assertContains } from './harness/asserts';
+import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
+
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+const SITE_ROOT = 'seo/satellite-network/example-network/example-site';
+const PRODUCER_SKILL = '.claude/skills/design-create-design-system/SKILL.md';
+const SUBROUTINE = '.claude/skills/design-create-design-system/subroutines/finalize/satellite-tokens.md';
+const BLUEPRINT = '.claude/workspaces/seo/blueprints/satellite-network.md';
+
+function read(repoRelative: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, repoRelative), 'utf8');
+}
+
+function satelliteHandoff(): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'satellite-token-output-contract',
+    skill: 'design-create-design-system',
+    mode: 'blueprint',
+    subroutines: ['finalize/satellite-tokens'],
+    inputs: { output_path: SITE_ROOT },
+    outputs: { deliverable_dir: `${SITE_ROOT}/05-design-system` }
+  };
+}
+
+test('the satellite finalize subroutine declares workspace ownership of the site token folder', () => {
+  const source = read(SUBROUTINE);
+  assertContains(source, 'ownership: workspace', 'satellite-tokens must declare workspace ownership');
+  assertContains(source, '[output_path]/05-design-system', 'satellite-tokens must write the site token folder');
+});
+
+test('a satellite handoff selecting that subroutine resolves workspace ownership from the subroutine', () => {
+  const resolved = resolveEffectiveOwnership(satelliteHandoff() as never);
+  assertEqual(resolved.ownership, 'workspace', 'satellite dispatch must be workspace-owned');
+  assertEqual(resolved.source, 'subroutine', 'ownership must come from the subroutine, not the manifest');
+});
+
+test('the same skill without the subroutine keeps shared ownership for the client-brand dispatch', () => {
+  const clientHandoff = {
+    $schema: 'handoff-v1',
+    id: 'client-brand-dispatch',
+    skill: 'design-create-design-system',
+    mode: 'direct',
+    inputs: { output_path: '.spec/workspaces/website/deliverables/design/systems/acme' },
+    outputs: { deliverable_dir: '.spec/workspaces/website/deliverables/design/systems/acme' }
+  };
+  const resolved = resolveEffectiveOwnership(clientHandoff as never);
+  assertEqual(resolved.ownership, 'shared', 'the client-brand dispatch must stay shared');
+  assertEqual(resolved.source, 'skill-manifest', 'shared ownership must still come from the manifest');
+});
+
+test('the shared producer input keeps no workspace-artifact-root path class', () => {
+  const producer = read(PRODUCER_SKILL);
+  const frontmatter = producer.slice(0, producer.indexOf('\n---', 4));
+  const outputPathEntry = frontmatter.slice(
+    frontmatter.indexOf('- key: output_path'),
+    frontmatter.indexOf('- key: business_name')
+  );
+  assert(
+    !outputPathEntry.includes('path_class'),
+    'path_class would refuse the client-brand deliverable location, which is not under the active workspace root'
+  );
+});
+
+test('the blueprint selects the subroutine on the per-site-design-system phase', () => {
+  const blueprint = read(BLUEPRINT);
+  const phaseBlock = blueprint.slice(
+    blueprint.indexOf('- name: per-site-design-system'),
+    blueprint.indexOf('- name: per-site-design-system-impeccable-audit')
+  );
+  assertContains(phaseBlock, 'finalize/satellite-tokens', 'the phase entry must select the satellite finalize subroutine');
+});
+
+test('the producer documents the satellite token home beside the client-brand home', () => {
+  const producer = read(PRODUCER_SKILL);
+  const sectionStart = producer.indexOf('### Deliverable Location');
+  const outputSection = producer.slice(sectionStart, producer.indexOf('### ', sectionStart + 4));
+  assertContains(outputSection, '05-design-system', 'the producer must name the satellite token home');
+  assertContains(outputSection, 'deliverables/design/systems', 'the producer must keep the client-brand home');
+});
+
+finish();
+```
+
+#### Done
+
+All six assertions in the authored test pass, and `bun run hooks:selftest` is unchanged apart from the new file being available to run.
+
+### Packet P2 — Make the token gate decide location before schema
+
+grade: contract
+Basis: D4, D6
+acceptance: llm-reviewed
+after: P1
+
+#### Context
+
+`verification-gates.json` passes the gate one path, `${deliverable_dir}/tokens.yaml`, which is the same field that chose the wrong folder — so the gate cannot see location. `resolveTemplateValue` resolves `handoff.inputs[key]` too, so `${output_path}` is already available as an independent anchor. The verifier currently reads the file and validates the schema, so a wrong-path file is reported as `SATELLITE_TOKEN_SCHEMA_DRIFT`, naming the wrong defect. This packet lands after P1 because a location gate on a producer that cannot legally write the canonical folder blocks the phase permanently.
+
+#### Ground first
+
+- [ ] `.claude/skills/design-create-design-system/verification-gates.json` — the gate's `phase`, `blocking`, and `args`.
+- [ ] `.claude/hooks/posttool/posttool-skill.ts` — `resolveTemplateValue` and `runVerificationGates`.
+- [ ] `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs` — `tokensPathFromArgs`, `main`, and the existing `HALT: SATELLITE_TOKEN_SCHEMA_DRIFT` message form.
+
+#### Checklist
+
+- [ ] Extend the `satellite-tokens-schema` gate's `args` in `.claude/skills/design-create-design-system/verification-gates.json` to `["--tokens-path", "${deliverable_dir}/tokens.yaml", "--canonical-path", "${output_path}/05-design-system/tokens.yaml"]`, leaving `phase`, `blocking`, `script`, and `timeout_ms` unchanged.
+- [ ] In `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs`, generalize `tokensPathFromArgs` into one flag reader that both `--tokens-path` and `--canonical-path` use, and make a missing `--canonical-path` a halt that names the flag.
+- [ ] In `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs`, resolve both paths to their real file identity and halt with `HALT: SATELLITE_TOKEN_PATH_DIVERGENCE:` naming both supplied paths when they differ or when either cannot be resolved, before any call to `loadSatelliteTokens`.
+- [ ] Keep the existing `loadSatelliteTokens` schema call as the step after the identity check in `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs`, with its message form unchanged.
+- [ ] Create `.claude/hooks/tests/test-satellite-token-location-gate.ts` from the verbatim source in `#### Acceptance`.
+
+#### Constraints
+
+- Do not weaken or replace the schema check; the location check is added ahead of it (`planning/plan.md` `## Constraints And Exclusions`).
+- Do not add a second gate file or a gate whose `phase` is `*`: the client-brand dispatch has no `05-design-system` folder.
+- Do not change `.claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs` or `schemas/satellite-tokens.schema.json`.
+- Tier 1: the new flag reader and identity check stay under cyclomatic complexity 10, under 50 physical lines per function, and at most 3 declared parameters; the two flag reads are one helper, not two copies.
+
+#### Acceptance
+
+Authored test path: `.claude/hooks/tests/test-satellite-token-location-gate.ts`
+
+Synthesis probe: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-location-gate.ts`
+Gate: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-location-gate.ts`
+
+Reader-judged clause (why this packet is `llm-reviewed`): whether the halt message is legible to an operator, and whether "real file identity" is resolved the way the host resolves paths elsewhere, are reader judgements; the tests assert the exit codes, the ordering, and the named paths.
+
+Verbatim source:
+
+```ts
+#!/usr/bin/env bun
+/**
+ * Satellite Token Location Gate Tests
+ *
+ * The phase-scoped token gate must decide file identity before schema validity, so a
+ * gate-passing token file written outside the canonical consumer folder halts the phase
+ * instead of being reported as a schema outcome.
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+
+import { test, finish } from './harness/test-harness';
+import { assert, assertContains } from './harness/asserts';
+
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+const GATES = path.join(REPO_ROOT, '.claude/skills/design-create-design-system/verification-gates.json');
+const VERIFIER = path.join(REPO_ROOT, '.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs');
+
+const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), 'satellite-token-gate-'));
+const emitted = path.join(sandbox, 'design-scratch', 'tokens.yaml');
+const canonical = path.join(sandbox, '05-design-system', 'tokens.yaml');
+fs.mkdirSync(path.dirname(emitted), { recursive: true });
+fs.mkdirSync(path.dirname(canonical), { recursive: true });
+fs.writeFileSync(emitted, 'not: a valid token projection\n', 'utf8');
+fs.writeFileSync(canonical, 'not: a valid token projection\n', 'utf8');
+
+function runVerifier(args: readonly string[]): { status: number; output: string } {
+  // `posttool-skill.ts:runVerificationGates` spawns gate scripts with `process.execPath`, so the
+  // verifier runs under the hook runtime. Node cannot resolve the transitive `ajv/dist/2020` import
+  // in `satellite-tokens.mjs`, which is why this probe must not hardcode `node`.
+  const result = spawnSync(process.execPath, [VERIFIER, ...args], { encoding: 'utf8' });
+  return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+}
+
+test('the gate passes an independently sourced canonical path', () => {
+  const gates = JSON.parse(fs.readFileSync(GATES, 'utf8')) as { gates: { id: string; args: string[] }[] };
+  const gate = gates.gates.find((entry) => entry.id === 'satellite-tokens-schema');
+  assert(gate !== undefined, 'the satellite-tokens-schema gate must exist');
+  assertContains(gate!.args.join(' '), '--canonical-path', 'the gate must pass a canonical path argument');
+  assertContains(
+    gate!.args.join(' '),
+    '${output_path}/05-design-system/tokens.yaml',
+    'the canonical path must resolve from output_path, not from deliverable_dir'
+  );
+});
+
+test('a divergent emitted path halts before schema validation and names both paths', () => {
+  const { status, output } = runVerifier(['--tokens-path', emitted, '--canonical-path', canonical]);
+  assert(status !== 0, 'a divergent path must exit nonzero');
+  assertContains(output, 'SATELLITE_TOKEN_PATH_DIVERGENCE', 'the failure must be a location failure, not a schema failure');
+  assertContains(output, emitted, 'the error must name the emitted path');
+  assertContains(output, canonical, 'the error must name the canonical path');
+});
+
+test('identical paths fall through to schema validation', () => {
+  const { status, output } = runVerifier(['--tokens-path', canonical, '--canonical-path', canonical]);
+  assert(status !== 0, 'an invalid token projection must still fail');
+  assert(
+    !output.includes('SATELLITE_TOKEN_PATH_DIVERGENCE'),
+    'identical paths must reach the schema check rather than the location check'
+  );
+});
+
+test('a missing canonical file is reported as a location failure', () => {
+  const absent = path.join(sandbox, '05-design-system', 'absent.yaml');
+  const { status, output } = runVerifier(['--tokens-path', emitted, '--canonical-path', absent]);
+  assert(status !== 0, 'a missing canonical file must exit nonzero');
+  assertContains(output, absent, 'the error must name the missing canonical path');
+});
+
+test('the canonical path argument is required', () => {
+  const { status, output } = runVerifier(['--tokens-path', canonical]);
+  assert(status !== 0, 'omitting the canonical path must exit nonzero');
+  assertContains(output, '--canonical-path', 'the refusal must name the missing argument');
+});
+
+finish();
+```
+
+#### Done
+
+All five assertions pass, and `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-verification-gates.ts` still passes.
+
+### Packet P3 — Register the edge and lock the consumer side
+
+grade: contract
+Basis: D1, D7, D8, D10
+acceptance: llm-reviewed
+after: P1, P2
+
+#### Context
+
+`## Phase Contracts` registers `per-site-design-system` only as a content source; there is no row at all for the edge into `per-site-image-bootstrap`, which is why a path divergence produced no failure code. This packet registers that edge against the gate P2 built, states the single token home in the network README, and turns "consumers are unchanged" into an assertion rather than an assumption.
+
+#### Ground first
+
+- [ ] `.claude/workspaces/seo/blueprints/satellite-network.md` — the `## Phase Contracts` table, the `satellite-image-prop-wiring` row as the shape to copy, and the highest `PCC-SAT-` code in use.
+- [ ] `.claude/workspaces/seo/satellite-network/README.md` — the per-site folder ownership table and its heading case.
+- [ ] `.claude/workspaces/seo/satellite-network/phase-input-map.json` — the two consumer entries that must not change.
+- [ ] `.claude/workflow/scripts/test-satellite-network-blueprint.ts` — the blueprint fixture check the new row must survive.
+
+#### Checklist
+
+- [ ] Add one `## Phase Contracts` row to `.claude/workspaces/seo/blueprints/satellite-network.md` for `per-site-design-system -> per-site-image-bootstrap`, with `enforced_by: skill-gate-script`, the target `satellite-tokens-schema`, the next free `PCC-SAT-0NN` code, and `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs` as the enforcing file, in the column order the `satellite-image-prop-wiring` row uses.
+- [ ] Add to the per-site folder ownership section of `.claude/workspaces/seo/satellite-network/README.md` a statement that `05-design-system/` is the sole satellite token home and that a design-scratch or layout folder is not a valid phase result and not a downstream token source.
+- [ ] Create `.claude/hooks/tests/test-satellite-token-edge-registration.ts` from the verbatim source in `#### Acceptance`.
+
+#### Constraints
+
+- Do not edit `.claude/workspaces/seo/satellite-network/phase-input-map.json` (D8); the test asserts it byte-equal in content to today's two consumer entries.
+- Do not add the producer's own output to `phase-input-map.json`: the map is phase-input resolution only.
+- Do not renumber or reword existing `PCC-SAT-` rows.
+- Agent Markdown band: keep the README's existing heading case and table shape; the added statement is prose in the same section, not a new heading.
+
+#### Acceptance
+
+Authored test path: `.claude/hooks/tests/test-satellite-token-edge-registration.ts`
+
+Synthesis probe: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-edge-registration.ts`
+Gate: `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-edge-registration.ts`
+
+Reader-judged clause (why this packet is `llm-reviewed`): whether the chosen `PCC-SAT-` code is genuinely the next free one, and whether the README wording reads as a contract rather than a note, are reader judgements.
+
+Verbatim source:
+
+```ts
+#!/usr/bin/env bun
+/**
+ * Satellite Token Edge Registration Tests
+ *
+ * The producer-to-consumer token-path edge must be a registered blocking blueprint contract,
+ * and the consumer declarations it protects must stay exactly where they already are.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+
+import { test, finish } from './harness/test-harness';
+import { assert, assertContains, assertDeepEqual } from './harness/asserts';
+
+const REPO_ROOT = path.resolve(__dirname, '../../..');
+const BLUEPRINT = '.claude/workspaces/seo/blueprints/satellite-network.md';
+const INPUT_MAP = '.claude/workspaces/seo/satellite-network/phase-input-map.json';
+const README = '.claude/workspaces/seo/satellite-network/README.md';
+
+function read(repoRelative: string): string {
+  return fs.readFileSync(path.join(REPO_ROOT, repoRelative), 'utf8');
+}
+
+function phaseContractRows(): string[] {
+  const blueprint = read(BLUEPRINT);
+  const section = blueprint.slice(blueprint.indexOf('## Phase Contracts'));
+  return section
+    .split(/\r?\n/)
+    .filter((line) => line.startsWith('|') && line.includes('per-site-design-system'));
+}
+
+test('a blocking contract row registers the design-system to image-bootstrap token edge', () => {
+  const row = phaseContractRows().find(
+    (line) => line.includes('per-site-design-system') && line.includes('per-site-image-bootstrap')
+  );
+  assert(row !== undefined, 'the token-path edge must have a Phase Contracts row');
+  assertContains(row!, 'skill-gate-script', 'the edge must be enforced by the gate script');
+  assertContains(row!, 'satellite-tokens-schema', 'the edge must block at the token gate');
+  assert(/PCC-SAT-\d{3}/.test(row!), 'the edge must carry a PCC-SAT failure code');
+});
+
+test('the consumer declarations are unchanged by this leaf', () => {
+  const map = JSON.parse(read(INPUT_MAP)) as Record<string, string[]>;
+  assertDeepEqual(
+    map['per-site-image-bootstrap'],
+    ['01-persona/persona.json', '02-schema/schema.json', '05-design-system/tokens.yaml'],
+    'image bootstrap inputs must stay as declared'
+  );
+  assertDeepEqual(
+    map['per-site-build'],
+    ['04-content/pages', '05-design-system/tokens.yaml', '06-images'],
+    'build inputs must stay as declared'
+  );
+  assert(
+    !JSON.stringify(map).includes('design-scratch'),
+    'no phase may declare the scratch folder as an input'
+  );
+});
+
+test('the network README names one satellite token home and rules out the scratch folder', () => {
+  const readme = read(README);
+  // The README's headings are lowercase in the live file, so the section is located
+  // case-insensitively and bounded by the next top-level heading.
+  const start = readme.toLowerCase().indexOf('## per-site folder ownership');
+  assert(start >= 0, 'the README must carry a per-site folder ownership section');
+  const nextHeading = readme.indexOf('\n## ', start + 4);
+  const section = readme.slice(start, nextHeading < 0 ? undefined : nextHeading);
+  assertContains(section, '05-design-system', 'the ownership table must keep the token folder');
+  assertContains(
+    section.toLowerCase(),
+    'not a valid phase result',
+    'the ownership section must state that scratch output is not a phase result'
+  );
+});
+
+finish();
+```
+
+#### Done
+
+All three assertions pass and `bun .claude/workflow/scripts/test-satellite-network-blueprint.ts` passes with the added row.
+
+## Constraints
+
+- Framework-contract change only: no per-site data is patched, and no hand-authored folder promotion is introduced as the standing mechanism.
+- Do not fold in the image-bootstrap input-shape seed or the persona and deliverables path-resolution seed; both are separate leaves.
+- `phase-input-map.json` edits are out of scope for this leaf entirely (D8); the sibling `page-kind-propagation` leaf owns its other entries.
+- Untouchable in this leaf: `.claude/hooks/infrastructure/shared-promotion.ts`, `.claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json`, `.claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs`, `.claude/skills/design-bootstrap-image-slots/SKILL.md`.
+- Advisory quality standards carried as execution constraints: Tier 1 complexity, function size, signature width, and DRY on the verifier change (P2); the Tier 2 Agent Markdown band on every skill, blueprint, and README edit (P1, P3), including the byte-for-byte preservation of machine-parsed frontmatter, identifiers, and paths outside the changed contract.
+
+## Verification
+
+- `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-output-contract.ts`
+- `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-location-gate.ts`
+- `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-token-edge-registration.ts`
+- `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-satellite-network-orchestrator-wrapper.ts` — consumer resolution and replay determinism unchanged (D10).
+- `bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-shared-promotion-automation.ts` and `.claude/hooks/tests/test-handoff-schema-ownership.ts` — the client-brand shared path is unregressed.
+- `bun .claude/workflow/scripts/test-satellite-network-blueprint.ts`
+- `bun run quality:maintainer:diff` mid-cycle, and the `R-00` gate at first `C-ready` and at merge at the scope the changed surfaces owe.
+- Walk-through: with `finalize/satellite-tokens` selected, dispatch `per-site-design-system` for a site whose `output_path` is the site root, point `outputs.deliverable_dir` at a scratch folder, and observe the gate halt with `SATELLITE_TOKEN_PATH_DIVERGENCE` naming both paths; repoint `deliverable_dir` at `<siteRoot>/05-design-system` and observe the phase complete with the token file the next `per-site-image-bootstrap` run reads.
+
+## Acceptance Criteria
+
+Re-running the design-system phase updates the tokens image-bootstrap and per-site build consume with no orchestrator copy step; a blocking check halts the pipeline when the produced artifact does not reach the canonical consumer path; producer and consumer paths are provably the same for every supported site root; exactly one satellite design folder is the documented token home with the client-brand home stated as a different dispatch; and existing canonical-path sites build unchanged.
+
+## Done Means
+
+P1, P2, and P3 are complete with every authored test passing, the verification commands above pass, and the client-brand dispatch's ownership, output location, and promotion behavior are demonstrably unchanged.
+
+## Risks And Open Questions
+
+- The `PCC-SAT-` code for the new row is the next free one at execution time; the plan does not pin a number because concurrent sibling leaves may claim one first.
+- `matchSubroutineOwnership` falls back to the single owned entry when the path template does not match the handoff's `deliverable_dir`. That fallback makes P1 forgiving, but it also means a wrong `deliverable_dir` still resolves as workspace-owned; P2's gate is what catches that case, which is why P2 is not optional.
+- `finalize/brand-tokens` and `finalize/satellite-tokens` must never be selected together: `resolveEffectiveOwnership` returns `subroutine-conflict` and leaves ownership unchanged, which silently restores today's behavior. P1's Constraints state it; no test covers a selection nobody makes.
 
 ## Grounding Anchors
 
-Pending the implementation grounding pass.
+- `.claude/skills/design-create-design-system/SKILL.md` - the satellite design-system producer, its `output_scope`, `inputs.required.output_path`, `## Subroutines` table, and `### Deliverable Location`.
+- `.claude/skills/design-create-design-system/subroutines/finalize/brand-tokens.md` - the `outputs_written` ownership declaration precedent.
+- `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs` - the token gate that validates schema without checking location.
+- `.claude/skills/design-create-design-system/verification-gates.json` - the phase-scoped `satellite-tokens-schema` gate and its args.
+- `.claude/hooks/infrastructure/shared-promotion.ts` - `resolveEffectiveOwnership` precedence and `matchSubroutineOwnership`.
+- `.claude/hooks/posttool/posttool-skill.ts` - gate template resolution, phase scoping, and the `process.execPath` gate runner.
+- `.claude/hooks/validation/validate-handoff-schema.ts` - `validateWorkspaceArtifactRoot`, the basis for rejecting `path_class` on the shared producer input.
+- `.claude/hooks/infrastructure/path-security.ts` - `isActiveNamedWorkspaceArtifactPath`, which resolves that check against the runtime active workspace root.
+- `.claude/hooks/infrastructure/handoff-resolver.ts` - `interpolatePattern` and `DependencyEntry.output_path_pattern`, which show a per-site path is not statically declarable.
+- `.claude/workspaces/seo/blueprints/satellite-network.md` - the `per-site-design-system` phase entry and the `## Phase Contracts` registry.
+- `.claude/workspaces/seo/satellite-network/phase-input-map.json` - the consumer declarations this leaf asserts rather than edits.
+- `.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts` - the two exported handoff builders and the site-root `output_path` convention.
+- `.claude/workspaces/seo/satellite-network/README.md` - the per-site folder ownership section.
+- `.claude/skills/design-pick-from-pool/SKILL.md` - the satellite-native `output_path` precedent.
+- `.claude/skills/design-bootstrap-image-slots/SKILL.md` - the downstream token consumer that defines no producer location.
+- `.claude/hooks/tests/harness/test-harness.ts` - the `test`/`finish` API the authored tests use.
 
 ## Doc/Code Tensions
 
-Pending the implementation grounding pass.
+- `a-C4` `Verify:` proposes running the verifier with `node`. `posttool-skill.ts:runVerificationGates` spawns gate scripts with `process.execPath`, and under Node the transitive `ajv/dist/2020` import in `.claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs` fails to resolve. The authored tests use `process.execPath`; the tension is recorded here rather than repaired, because the import shape is outside this leaf.
+- `b-C1` and `b-C4` cite `.claude/workspaces/seo/satellite-network/README.md:## Per-Site Folder Ownership`. The live heading is lowercase (`## per-site folder ownership`). The authored test locates it case-insensitively.
+- `.claude/skills/design-create-design-system/SKILL.md` declares no `produces` block, so the write-lane reachability validator (`.claude/hooks/validation/validate-write-lane-reachability.ts`) has nothing to check for this producer. Not repaired here: `handoff-resolver.ts:interpolatePattern` expands only `[workspace]`, `[project]`, `[project_slug]`, and `[skill]`, so a per-site path cannot be declared as a static `output_path_pattern`.
+
+## Review Addendum
+
+None yet.
 
 ## Addendum Log
 
 - 2026-08-24: scaffolded at series materialization; awaiting planning approval.
+- 2026-08-24: unified synthesis. Alignment recorded 3 conflicts and 7 unmatched rows, all unmatched answered `adopt`, escalation `none`. Fork A1 (a-F1 / b-F2, reconciliation mechanism) resolved as D2 and D3: both sides chose a producer-side write, and the ruling picks the subroutine expression over the handoff-ownership expression because only the former is registered on the phase entry. Fork A2 (a-F5 / b-F1, token home) resolved as D1 and D9 in favor of slot B's one-home framing; slot A's "two homes" wording is superseded. Fork A3 (a-F3 / b-F4, the location gate) resolved as D6, merging slot A's placement with slot B's ordering. `a-C1` was rejected as D5 on evidence neither position had: `validateWorkspaceArtifactRoot` resolves against the runtime active workspace root, so `path_class` on the shared producer input would refuse the client-brand dispatch. The precedent book (`issues/precedents.md`) is absent, so the tiebreak applied its fail-closed default — grill-locked answers first (smallest_safe_change_bias, decline_new_stores, park_on_doubt), then own judgment — and no precedent entry was appended.

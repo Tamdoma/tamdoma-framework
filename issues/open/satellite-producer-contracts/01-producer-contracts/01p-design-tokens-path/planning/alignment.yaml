@@ -1,0 +1,52 @@
+protocol: alignment/v1
+rows:
+  - id: A1
+    verdict: conflict
+    a: F1
+    b: F2
+  - id: A2
+    verdict: conflict
+    a: F5
+    b: F1
+  - id: A3
+    verdict: conflict
+    a: F3
+    b: F4
+  - id: A4
+    verdict: unmatched
+    slot: a
+    fork: F2
+    response: adopt
+  - id: A5
+    verdict: unmatched
+    slot: a
+    fork: F4
+    response: adopt
+  - id: A6
+    verdict: unmatched
+    slot: a
+    source: outside-frame
+    response: adopt
+  - id: A7
+    verdict: unmatched
+    slot: b
+    fork: F3
+    response: adopt
+  - id: A8
+    verdict: unmatched
+    slot: b
+    fork: F5
+    response: adopt
+  - id: A9
+    verdict: unmatched
+    slot: b
+    fork: F6
+    response: adopt
+  - id: A10
+    verdict: unmatched
+    slot: b
+    source: outside-frame
+    response: adopt
+escalation:
+  verdict: none
+  reason: "Every conflict sits in the one satellite design-token path cluster (producer, its gate, consumer declarations) and none contests a creation-grill answer."
