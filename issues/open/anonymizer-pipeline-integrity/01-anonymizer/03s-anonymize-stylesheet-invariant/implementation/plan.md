@@ -60,7 +60,7 @@ A `//`-prefixed or scheme-carrying href satisfies source presence and is never f
 
 ### D8 — Where the check contracts are documented
 
-`.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` becomes the enumerated contract list for all nine keys `verifyPostAnonymization` emits, including the CSS delivery modes and the remote caveat from D7. `.claude/skills/dev-anonymize-dom/SKILL.md` receives one delivery-mode sentence and no check table. Evidence: a-C8, b-C4. `SKILL.md` `## Subroutines` already routes the `validation/post-anonymization` capability to that subroutine file, whose `## Checks` list exists and is three keys short; writing a second list into `SKILL.md` creates two canonical lists that drift at the next check added. b-C4's `auto`/`always`/`never` delivery-mode vocabulary is adopted verbatim into that list. Losing option: b-F7's `SKILL.md`-only placement, which slot B conceded in rebuttal and whose own risk field named the outcome. Ruling on alignment row A4.
+`.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` becomes the enumerated contract list for all ten keys `verifyPostAnonymization` emits, including the CSS delivery modes and the remote caveat from D7. `.claude/skills/dev-anonymize-dom/SKILL.md` receives one delivery-mode sentence and no check table. Evidence: a-C8, b-C4. `SKILL.md` `## Subroutines` already routes the `validation/post-anonymization` capability to that subroutine file, whose `## Checks` list exists and is four keys short; writing a second list into `SKILL.md` creates two canonical lists that drift at the next check added. b-C4's `auto`/`always`/`never` delivery-mode vocabulary is adopted verbatim into that list. Losing option: b-F7's `SKILL.md`-only placement, which slot B conceded in rebuttal and whose own risk field named the outcome. Ruling on alignment row A4.
 
 ### D9 — The upstream `<style>`-loss blind spot
 
@@ -68,13 +68,13 @@ Out of scope here, recorded as a risk. `run-pipeline.ts:stylesheetCounts` counts
 
 ## Ground First
 
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` — the current single-`null` return covering both remote and escapes-dist; the protocol test, the `[?#]` strip, and the dist-containment test D1 keeps.
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable` — the `walkHtml` href collection, the `.filter(...)` that discards the href-to-path pairing, and the `!(...).some(Boolean)` predicate D2 replaces.
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:verifyPostAnonymization` — the `checks` object, the first-false halt, and the `contexts` map. D2 changes none of it.
-- [ ] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `walkHtml`, `getAttr`, and how a node's text child is reached, for the `<style>` content test D4 needs.
-- [ ] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` — the two `<style>` elements and the one stylesheet link every mutation in D6 starts from. Do not modify it.
-- [ ] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts:33-46` (snapshot-relative; live reality wins) — the missing-stylesheet block D6 inverts, and the fixture-mutation idiom the new suite reuses.
-- [ ] `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` — the six-item list D8 replaces with the nine live keys.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` — the current single-`null` return covering both remote and escapes-dist; the protocol test, the `[?#]` strip, and the dist-containment test D1 keeps.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable` — the `walkHtml` href collection, the `.filter(...)` that discards the href-to-path pairing, and the `!(...).some(Boolean)` predicate D2 replaces.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:verifyPostAnonymization` — the `checks` object, the first-false halt, and the `contexts` map. D2 changes none of it.
+- [x] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts` — `walkHtml`, `getAttr`, and how a node's text child is reached, for the `<style>` content test D4 needs.
+- [x] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` — the two `<style>` elements and the one stylesheet link every mutation in D6 starts from. Do not modify it.
+- [x] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts:33-46` (snapshot-relative; live reality wins) — the missing-stylesheet block D6 inverts, and the fixture-mutation idiom the new suite reuses.
+- [x] `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` — the six-item list D8 replaces with the ten live keys.
 
 ## Execution Packets
 
@@ -90,22 +90,24 @@ acceptance: llm-reviewed
 
 #### Ground first
 
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` — the three classification branches folded into one `null`.
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable` — the href walk, the discarding filter, and the failure context's two fixed detail strings.
-- [ ] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts:walkHtml` and `:getAttr` — the traversal helpers and how a node's text child is reached.
-- [ ] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` — the head `<style>`, the SVG-nested `<style>`, and the single `/_astro/style.abc123.css` link.
-- [ ] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts` — the `buildDistFixture` + `runPipeline` + mutate + `verifyPostAnonymization` idiom.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` — the three classification branches folded into one `null`.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable` — the href walk, the discarding filter, and the failure context's two fixed detail strings.
+- [x] `.claude/skills/dev-anonymize-dom/libraries/dom-utils.ts:walkHtml` and `:getAttr` — the traversal helpers and how a node's text child is reached.
+- [x] `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts:buildDistFixture` — the head `<style>`, the SVG-nested `<style>`, and the single `/_astro/style.abc123.css` link.
+- [x] `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts` — the `buildDistFixture` + `runPipeline` + mutate + `verifyPostAnonymization` idiom.
 
 #### Checklist
 
-- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, add a local type above `localStylesheetPath`: `type StylesheetRef = { kind: "remote" } | { kind: "escapes-dist" } | { kind: "local"; resolved: string };`. Export nothing new from this file.
-- [ ] Change `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` to return `StylesheetRef` instead of `string | null`. Before shape: the protocol/`//` test returns `null`, an empty `cleanHref` returns `null`, and the final containment ternary returns `null` or `resolved`. After shape: the protocol/`//` test and the empty `cleanHref` case return `{ kind: "remote" }`; the containment ternary returns `{ kind: "escapes-dist" }` where it returned `null` and `{ kind: "local", resolved }` where it returned `resolved`. Keep the `[?#]` strip, the leading-`/` branch, and the `path.relative` containment test byte-identical.
-- [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable`, extend the existing single `walkHtml` pass to also record inline styling: alongside the `link` branch, set a per-page `hasInlineStyle` flag true when `node.tagName === "style"` and its text child content has non-whitespace characters. Do not add a second walk and do not read `style=` attributes.
-- [ ] In the same function, replace the candidate derivation. Before shape: `const candidates = hrefs.map((href) => localStylesheetPath(distPath, page, href)).filter((value): value is string => value !== null);` After shape: map each href to `{ href, ref: localStylesheetPath(distPath, page, href) }` with no filter, so document order and the original href survive to the detail.
-- [ ] In the same function, replace the failure predicate. Before shape: `if (!(await Promise.all(candidates.map(isFile))).some(Boolean))` with a two-branch detail. After shape, in this order: collect `unresolvable` as every record whose `ref.kind === "escapes-dist"`, or whose `ref.kind === "local"` and whose `resolved` fails `isFile`; when `unresolvable` is non-empty, fail with `detail` naming every original `href` in document order; otherwise when `hasInlineStyle` is false and `hrefs.length === 0`, fail with `detail` exactly `no applied inline style or stylesheet link`; otherwise continue to the next page. Keep `page: page.pagePath` in both contexts.
-- [ ] Change nothing else in `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`: `verifyPostAnonymization`'s `checks` object, its first-false halt, its `contexts` map, `isFile`, and every unrelated check stay byte-identical.
-- [ ] In `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts`, invert the first block of the test named `standalone validation rejects missing and unresolvable active stylesheets with page context`: the `missing` fixture strips every stylesheet link from a page whose two `<style>` elements survive, so replace the `missingError` capture and its three `expect` assertions with a plain `await verifyPostAnonymization(...)` that must not throw, and rename the test to `standalone validation passes inline-only pages and rejects unresolvable active stylesheets`. Leave the `unresolved` and `traversal` blocks in that test unchanged.
-- [ ] Create `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` with the verbatim source in `#### Acceptance`.
+- [x] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, add a local type above `localStylesheetPath`: `type StylesheetRef = { kind: "remote" } | { kind: "escapes-dist" } | { kind: "local"; resolved: string };`. Export nothing new from this file.
+- [x] Change `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:localStylesheetPath` to return `StylesheetRef` instead of `string | null`. Before shape: the protocol/`//` test returns `null`, an empty `cleanHref` returns `null`, and the final containment ternary returns `null` or `resolved`. After shape: the protocol/`//` test and the empty `cleanHref` case return `{ kind: "remote" }`; the containment ternary returns `{ kind: "escapes-dist" }` where it returned `null` and `{ kind: "local", resolved }` where it returned `resolved`. Keep the `[?#]` strip, the leading-`/` branch, and the `path.relative` containment test byte-identical.
+- [x] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable`, extend the existing single `walkHtml` pass to also record inline styling: alongside the `link` branch, set a per-page `hasInlineStyle` flag true when `node.tagName === "style"` and its text child content has non-whitespace characters. Do not add a second walk and do not read `style=` attributes.
+- [x] In the same function, replace the candidate derivation. Before shape: `const candidates = hrefs.map((href) => localStylesheetPath(distPath, page, href)).filter((value): value is string => value !== null);` After shape: map each href to `{ href, ref: localStylesheetPath(distPath, page, href) }` with no filter, so document order and the original href survive to the detail.
+- [x] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable`, derive `unresolvable` immediately after `candidates`: preserve each candidate's original `href` and order, treat `escapes-dist` as unresolvable without filesystem I/O, call `isFile` only for `local.resolved`, and treat `remote` as non-failing.
+- [x] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable`, replace the current combined `if` block with the first failure branch for `unresolvable.length > 0`; return `passed: false` with `page: page.pagePath` and a detail naming every retained original `href` in document order.
+- [x] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:stylesheetsResolvable`, add the next failure branch for `!hasInlineStyle && hrefs.length === 0`; return `passed: false` with `page: page.pagePath` and detail exactly `no applied inline style or stylesheet link`, then leave the success path unchanged.
+- [x] Change nothing else in `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`: `verifyPostAnonymization`'s `checks` object, its first-false halt, its `contexts` map, `isFile`, and every unrelated check stay byte-identical.
+- [x] In `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts`, invert the first block of the test named `standalone validation rejects missing and unresolvable active stylesheets with page context`: the `missing` fixture strips every stylesheet link from a page whose two `<style>` elements survive, so replace the `missingError` capture and its three `expect` assertions with a plain `await verifyPostAnonymization(...)` that must not throw, and rename the test to `standalone validation passes inline-only pages and rejects unresolvable active stylesheets`. Leave the `unresolved` and `traversal` blocks in that test unchanged.
+- [x] Create `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts` with the verbatim source in `#### Acceptance`.
 
 #### Constraints
 
@@ -225,28 +227,28 @@ test("local href escaping dist stays a failure naming the reference", async () =
 
 `bun test ./.claude/skills/dev-anonymize-dom/test/` is green, the eight new cases all pass, and the inverted block in `post-anonymization-validation.test.ts` passes without throwing.
 
-### Packet P2 — Document the nine check contracts and the supported CSS delivery modes
+### Packet P2 — Document the ten check contracts and the supported CSS delivery modes
 
 grade: contract
 Basis: D3, D4, D5, D7, D8
 
 #### Context
 
-`SKILL.md` `## Subroutines` routes the `validation/post-anonymization` capability to a subroutine file whose `## Checks` list carries six prose items while `verifyPostAnonymization` emits nine check keys, naming neither `stylesheets_resolvable` nor `html_structure_intact`. A consumer therefore cannot learn from any document which CSS delivery modes verification supports; the constraint lives only in code. This packet makes the routed file the enumerated contract and leaves `SKILL.md` a pointer sentence, so exactly one canonical list exists.
+`SKILL.md` `## Subroutines` routes the `validation/post-anonymization` capability to a subroutine file whose `## Checks` list carries six prose items while `verifyPostAnonymization` emits ten check keys, naming neither `stylesheets_resolvable` nor `html_structure_intact`. A consumer therefore cannot learn from any document which CSS delivery modes verification supports; the constraint lives only in code. This packet makes the routed file the enumerated contract and leaves `SKILL.md` a pointer sentence, so exactly one canonical list exists.
 
 #### Ground first
 
-- [ ] `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` — the six existing items and the file's frontmatter and heading conventions.
-- [ ] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:verifyPostAnonymization` — the nine keys in the `checks` object, which are the list this packet must match exactly.
-- [ ] `.claude/skills/dev-anonymize-dom/SKILL.md` `## Subroutines` — the routing row that makes the subroutine file canonical.
-- [ ] `.claude/skills/dev-build-astro/libraries/performance-checklist.md` lines 553-626 — the `auto` / `always` / `never` delivery-mode definitions this packet's vocabulary must match.
+- [x] `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks` — the six existing items and the file's frontmatter and heading conventions.
+- [x] `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts:verifyPostAnonymization` — the ten keys in the `checks` object, which are the list this packet must match exactly.
+- [x] `.claude/skills/dev-anonymize-dom/SKILL.md` `## Subroutines` — the routing row that makes the subroutine file canonical.
+- [x] `.claude/skills/dev-build-astro/libraries/performance-checklist.md` lines 553-626 — the `auto` / `always` / `never` delivery-mode definitions this packet's vocabulary must match.
 
 #### Checklist
 
-- [ ] In `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md`, replace `## Checks` with one row per emitted key, in the order `verifyPostAnonymization` declares them: `generator_fingerprints_absent`, `astro_references_absent`, `primitive_classes_absent`, `html_structure_intact`, `stylesheets_resolvable`, `summary_schema_valid`, `report_schema_valid`, `failure_schema_valid_when_present`, `ledger_path_configured`. Each row names the key and states in one line what makes it fail.
-- [ ] In the same file, state the `stylesheets_resolvable` contract in full under that list: every local `<link rel="stylesheet">` href must resolve to a file beneath dist; an href resolving outside dist fails; remote and protocol-relative hrefs satisfy source presence and are never filesystem-verified; a page with no non-whitespace `<style>` and no stylesheet link fails as styleless. Quote both detail strings from D5 verbatim.
-- [ ] In the same file, add a CSS delivery-mode statement naming `build.inlineStylesheets` `always` (inline-only, supported), `never` (external local links, supported), and `auto` (mixed, supported), and stating that remote availability is not checked.
-- [ ] In `.claude/skills/dev-anonymize-dom/SKILL.md`, add one sentence — and only one — stating that post-anonymization verification supports inline-only, local-link, and mixed CSS delivery and pointing at `subroutines/validation/post-anonymization.md` for the per-check contracts. Add no check table and no second list.
+- [x] In `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md`, replace `## Checks` with one row per emitted key, in the order `verifyPostAnonymization` declares them: `generator_fingerprints_absent`, `astro_references_absent`, `primitive_classes_absent`, `html_structure_intact`, `stylesheets_resolvable`, `svg_root_preserved`, `summary_schema_valid`, `report_schema_valid`, `failure_schema_valid_when_present`, `ledger_path_configured`. Each row names the key and states in one line what makes it fail.
+- [x] In `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md`, state the `stylesheets_resolvable` contract in full under that list: every local `<link rel="stylesheet">` href must resolve to a file beneath dist; an href resolving outside dist fails; remote and protocol-relative hrefs satisfy source presence and are never filesystem-verified; a page with no non-whitespace `<style>` and no stylesheet link fails as styleless. Quote both detail strings from D5 verbatim.
+- [x] In `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md`, add a CSS delivery-mode statement naming `build.inlineStylesheets` `always` (inline-only, supported), `never` (external local links, supported), and `auto` (mixed, supported), and stating that remote availability is not checked.
+- [x] In `.claude/skills/dev-anonymize-dom/SKILL.md`, add one sentence — and only one — stating that post-anonymization verification supports inline-only, local-link, and mixed CSS delivery and pointing at `subroutines/validation/post-anonymization.md` for the per-check contracts. Add no check table and no second list.
 
 #### Constraints
 
@@ -259,13 +261,13 @@ Basis: D3, D4, D5, D7, D8
 
 Synthesis probe: `bun run hooks:typecheck` — the repository's non-interactive gate, run in this pass. It executes and reports exactly two pre-existing errors in an unrelated file, `issues/.scripts/quality/gate-memo.ts(183,48)` TS2339 and `(184,6)` TS7006. That two-error output is the baseline this documentation-only packet must not move; do not repair those errors here.
 
-Gate: every key in `verifyPostAnonymization`'s `checks` object appears verbatim in `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks`, verified with `grep -c 'stylesheets_resolvable\|html_structure_intact\|ledger_path_configured' .claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` returning at least 3, and `.claude/skills/dev-anonymize-dom/SKILL.md` contains no check-key enumeration.
+Gate: every key in `verifyPostAnonymization`'s `checks` object appears verbatim in `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` `## Checks`, verified with `grep -c 'stylesheets_resolvable\|html_structure_intact\|svg_root_preserved\|ledger_path_configured' .claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` returning at least 4, and `.claude/skills/dev-anonymize-dom/SKILL.md` contains no check-key enumeration.
 
 Reader-judged clause (why this packet carries no `acceptance:` line and is therefore `llm-reviewed`): its whole output is contract prose whose correctness — that each stated failure condition matches the implemented predicate, and that `SKILL.md` points rather than duplicates — only a reader can judge.
 
 #### Done
 
-The subroutine file lists all nine keys with their failure conditions, the `stylesheets_resolvable` contract and delivery modes are stated there, and `SKILL.md` carries exactly one new sentence.
+The subroutine file lists all ten keys with their failure conditions, the `stylesheets_resolvable` contract and delivery modes are stated there, and `SKILL.md` carries exactly one new sentence.
 
 ## Constraints
 
@@ -290,12 +292,12 @@ The subroutine file lists all nine keys with their failure conditions, the `styl
 - A local-shaped href resolving outside dist still fails, with a detail naming `../../outside.css`.
 - A genuinely styleless page fails with detail `no applied inline style or stylesheet link`, distinct from the fully-inlined case.
 - The check never emits `no active stylesheet link` for a page carrying applied inline CSS.
-- The subroutine doc lists all nine emitted check keys and the supported CSS delivery modes; `SKILL.md` carries one pointer sentence and no second list.
+- The subroutine doc lists all ten emitted check keys and the supported CSS delivery modes; `SKILL.md` carries one pointer sentence and no second list.
 - Every other post-anonymization check and every other suite in `dev-anonymize-dom/test/` is unchanged and green.
 
 ## Done Means
 
-`bun test ./.claude/skills/dev-anonymize-dom/test/` is green with the eight new cases passing and the inverted block passing, `bun run hooks:typecheck` is clean, the subroutine doc carries the nine-key contract list, and `SKILL.md` carries exactly one new sentence.
+`bun test ./.claude/skills/dev-anonymize-dom/test/` is green with the eight new cases passing and the inverted block passing, `bun run hooks:typecheck` is clean, the subroutine doc carries the ten-key contract list, and `SKILL.md` carries exactly one new sentence.
 
 ## Risks And Open Questions
 
@@ -318,9 +320,17 @@ The subroutine file lists all nine keys with their failure conditions, the `styl
 
 ## Doc/Code Tensions
 
-- The subroutine doc's `## Checks` is not the check list it appears to be: its six prose items describe verification activities (asset-hash confirmation, ledger collision) that map to no emitted key, while four of the nine keys `verifyPostAnonymization` actually emits appear nowhere. D8 replaces the list rather than extending it.
+- The subroutine doc's `## Checks` is not the check list it appears to be: its six prose items describe verification activities (asset-hash confirmation, ledger collision) that map to no emitted key, while five of the ten keys `verifyPostAnonymization` actually emits appear nowhere. D8 replaces the list rather than extending it.
 - `SKILL.md` names the `validation/post-anonymization` capability and states no check contract, so the requirement that an external stylesheet link exist lives only in code and no document reconciles the build layer's supported inlining modes with it. D8 closes this.
 - `run-pipeline.ts:domShapeHash` reads as a preservation guard and is not one: it is computed once after the passes and written into `summary.dom_shape_hash` with no pre-image comparison anywhere in the run. Paired with `stylesheetCounts` counting only `<link>` elements, the pipeline's structural preservation story is narrower than its naming implies. Recorded as D9; out of scope here.
+
+### Quality Self-Check
+
+Assessed files are `.claude/skills/dev-anonymize-dom/SKILL.md`, `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md`, `.claude/skills/dev-anonymize-dom/test/post-anonymization-validation.test.ts`, and `.claude/skills/dev-anonymize-dom/test/stylesheet-invariant.test.ts`. The affected maintainer quality gate passed with no gate-relevant changes. The focused stylesheet matrix passed all 8 tests, the anonymizer suite passed all 56 tests, the hook typecheck passed, and the ten-key contract grep returned 4.
+
+- AQ-COMPLEXITY-01 — medium — Complexity — `stylesheetsResolvable` is 38 physical lines with cyclomatic complexity 14 by counting the outer and candidate loops, six conditional branches, three `&&` conditions, and one `||` condition against the advisory threshold of 10; extract per-page stylesheet classification if this item is promoted.
+
+`StylesheetRef` is file-local and all three variants are consumed. The changed functions stay below the 50-line and four-level nesting bands, use at most two parameters, and add no exports, dependencies, or new report fields. The accepted source-styleless halt and the partial inline-style-loss blind spot remain the risks recorded in D3 and D9.
 
 ## Review Addendum
 
@@ -330,3 +340,8 @@ None yet.
 
 - 2026-08-23 — Seeded during series materialization (anonymizer-pipeline-integrity).
 - 2026-08-23 — Unified synthesis (`unified.synthesize`, slot A). `decisions-merge` rendered D1 from agreed alignment row A2; D2..D9 are this pass's rulings. Fork dispositions: A1/A3 ruled for slot B (styleless halts through the existing check key; slot A's `notes` channel is the losing option, refused on the seed's own recommended direction at `issues/open/anonymize-stylesheet-invariant.md:43`, on the grill-locked `decline-new-stores` default, and on the absence of any reader for the verification report); A4 ruled for slot A with slot B's content adopted (slot B conceded in rebuttal); A5 adopted from slot B with slot A's SVG-`<style>` correction (slot B conceded the inversion in rebuttal); A6, A7, A8, A9 adopted both ways. No `agree` row vetoed. Precedent book absent at `issues/precedents.md`, so the tiebreak applied its fail-closed default and skipped to own judgment after the seed's posture and the grill-locked defaults; no precedent entry written. Judgment authored in-pane: no tier-only `subagent_spawn` API and no `subagent-seat` line on this dispatch, so `lanes/synthesis.md` `## Bounded Judgment Child` rule 5 applies and no ledger row is recorded. Executability check run: P1's eight authored bodies executed at `.temp/stylesheet-probe/` (1 pass, 7 red), P2's probe `bun run hooks:typecheck` executed and reported only the two pre-existing `gate-memo.ts` errors, recorded as the packet's baseline; probe tree removed.
+- 2026-08-23 — Slot B block recovery for `implementation.execute`: derived the live `stylesheetsResolvable` inventory before editing the packet, then split P1's combined failure-predicate item into ordered `unresolvable` classification, its failure branch, and the styleless failure branch. No decision, acceptance criterion, or scope changed.
+- 2026-08-23 — Slot B block recovery for `implementation.execute`: amended both P2 checklist bullets that used `same file` so each names `.claude/skills/dev-anonymize-dom/subroutines/validation/post-anonymization.md` as its concrete edit path. No decision, acceptance criterion, or scope changed.
+- 2026-08-23 — Slot B block recovery for `implementation.synthesize`: reconciled P2 with the live ten-key `verifyPostAnonymization` inventory after the sibling merge. No decision, scope, or behavioral acceptance changed.
+- 2026-08-24 — Implementation execution: P1 acceptance passed with the 8-case stylesheet matrix and 56-test anonymizer suite; P2 acceptance passed with clean hook typecheck and a four-match ten-key contract check. The diff-scoped maintainer gate passed with no gate-relevant changes. One medium advisory complexity item remains recorded in `### Quality Self-Check`.
+- 2026-08-24 — Implementation resume: QA findings F1 and F2 were repaired in the stylesheet regression matrix, delta re-QA passed with no findings, and the rebased final full quality gate V-12 passed. All implementation checklist items are complete; AQ-COMPLEXITY-01 remains advisory and unpromoted.

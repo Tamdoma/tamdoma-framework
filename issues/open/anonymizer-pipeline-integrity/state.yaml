@@ -19,7 +19,7 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 1
   anonymize-stylesheet-invariant:
-    phase: I-ready
+    phase: C-ready
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
