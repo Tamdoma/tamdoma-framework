@@ -8,3 +8,11 @@ debt:
     description: anonymize-stylesheet-invariant was implemented on a base 23 commits stale that did not contain its own merged sibling 9504618b, which had changed verify-post-anonymization.ts (+24/-1). I merged main into the lane at 23:32Z; it merged clean and the 56-test suite passes. The check phase must still verify slot B did not reason against the pre-merge shape of that file.
     owner: anonymize-stylesheet-invariant
     recorded: '2026-08-24'
+  - slug: maintainer-tier-not-consumer-portable
+    description: 'The payload maintainer quality tier cannot run in a consumer repo: issues/.scripts/package.json lines 10, 20, 22 and 23 reference skills/init-issues/scripts/doc-budget-lint.ts, a root docs/ directory, herdr/plugin.ts and skills/consult-issue paths, none of which exist in tamdoma-framework. quality:chunk:maintainer fails on both halves, so any plan requiring the full maintainer gate for merge readiness parks permanently. Relayed 20260824T0650Z.'
+    owner: issue-master
+    recorded: '2026-08-24'
+  - slug: luna-max-only-bypassed-at-pane-launch
+    description: 'A pi pane launched at 07:35:11Z on openai-codex/gpt-5.6-luna with --thinking high (pid 145076) while issues/config.yaml declares that binding at effort max. The max-only rule in lifecycle/model-role-codec.ts is enforced at config parse but not where launch flags are composed. Ruled out: create-pairs/policy.ts:43 and model-routing.ts:201 default to medium, roleNativeArguments pairs model and effort from one binding, and the config has no steps or model_routing overrides. Emitting site not found. Relayed 20260824T0745Z.'
+    owner: issue-master
+    recorded: '2026-08-24'
