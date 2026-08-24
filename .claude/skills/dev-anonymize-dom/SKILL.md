@@ -48,6 +48,8 @@ Post-process a built site dist into a deterministic anonymized artifact for sate
 | `targeted/css-classes-only-diagnostic` | Diagnose deterministic CSS class hashing and parser-backed reference rewrites. | CSS class anonymization needs isolated investigation. | yes | dist_path, site_seed, network_config_path | diagnostic findings |
 | `validation/post-anonymization` | Validate the anonymized dist and emitted artifacts after mutation. | Post-mutation output requires verification before success is reported. | yes | dist_path, anonymization_artifacts | validation result |
 
+Post-anonymization verification supports inline-only, local-link, and mixed CSS delivery; see `subroutines/validation/post-anonymization.md` for the per-check contracts.
+
 When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
