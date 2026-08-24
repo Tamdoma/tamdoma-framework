@@ -7,7 +7,7 @@ leaves:
     inspector_2: judge
     merge_hold: 'no'
   mobile-render-verification:
-    phase: P-draft
+    phase: P-synth
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
