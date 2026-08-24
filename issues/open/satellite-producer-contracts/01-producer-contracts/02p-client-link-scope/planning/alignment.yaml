@@ -1,0 +1,47 @@
+protocol: alignment/v1
+rows:
+  - id: A1
+    verdict: conflict
+    a: F1
+    b: F1
+  - id: A2
+    verdict: conflict
+    a: F3
+    b: F3
+  - id: A3
+    verdict: conflict
+    a: F5
+    b: F4
+  - id: A4
+    verdict: unmatched
+    slot: a
+    fork: F2
+    response: contest
+  - id: A5
+    verdict: unmatched
+    slot: a
+    fork: F4
+    response: contest
+  - id: A6
+    verdict: unmatched
+    slot: b
+    fork: F2
+    response: adopt
+  - id: A7
+    verdict: unmatched
+    slot: b
+    fork: F5
+    response: adopt
+  - id: A8
+    verdict: unmatched
+    slot: a
+    source: outside-frame
+    response: adopt
+  - id: A9
+    verdict: unmatched
+    slot: b
+    source: outside-frame
+    response: adopt
+escalation:
+  verdict: split
+  reason: "Conflicts span three module clusters (link-plan schema, weave/build accounting, audit check registry) and A2 contests the interview-locked plan-time shared-chrome unit recording."

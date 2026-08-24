@@ -1,4 +1,4 @@
-protocol: token-ledger/v4
+protocol: token-ledger/v5
 rows:
   - step: unified-position-b
     slot: b
@@ -8,3 +8,33 @@ rows:
     outcome: blocked
     dispatched_at: '2026-08-24T20:02:55.115Z'
     verified_at: '2026-08-24T20:07:25.481Z'
+  - step: unified-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0
+    task_bytes: 12400
+    spawned_at: '2026-08-24T20:16:37.835Z'
+    settled_at: '2026-08-24T20:21:26.000Z'
+  - step: planning-rebuttal-round1
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.14406
+    task_bytes: 10667
+    spawned_at: '2026-08-24T20:30:00.385Z'
+    settled_at: '2026-08-24T20:31:22.666Z'
+  - step: planning-rebuttal-round1
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 2
+    outcome: accepted
+    cost_usd: 0.895868
+    task_bytes: 4273
+    spawned_at: '2026-08-24T20:35:20.936Z'
+    settled_at: '2026-08-24T20:38:14.068Z'
