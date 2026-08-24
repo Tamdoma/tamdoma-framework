@@ -8,6 +8,7 @@ import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, parseHtmlFrag
 import { ErrorContext, haltPipelineFailed } from "../libraries/halt";
 import { validateWithSchema } from "../libraries/json-schema";
 import { listFiles } from "../libraries/tree-hash";
+import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
 
 type FingerprintPatterns = {
   meta_names: string[];
@@ -67,7 +68,7 @@ const htmlResiduals = async (distPath: string, pages: HtmlPage[]): Promise<{ gen
       generator = generator
         || (node.tagName === "meta" && fingerprintPatterns.meta_names.includes(metaName ?? ""))
         || attrs.some((attr) => fingerprintPatterns.attribute_prefixes.some((prefix) => attr.name.startsWith(prefix)));
-      primitive = primitive || (getAttr(node, "class")?.value.split(/\s+/).filter(Boolean).some((token) => primitiveClassPattern.test(token)) ?? false);
+      primitive = primitive || (getAttr(node, "class")?.value.split(/\s+/).filter(Boolean).some((token) => primitiveClassPattern.test(token) && !isSemanticCarrierToken(token)) ?? false);
     });
   }
   return { generator, primitive };
