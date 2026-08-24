@@ -221,3 +221,31 @@ rows:
     cost_usd: 0
     dispatched_at: '2026-08-24T08:44:21.637Z'
     verified_at: '2026-08-24T08:55:07.755Z'
+  - step: check-review-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 207964
+    input_tokens: 2
+    cache_read_tokens: 207147
+    cache_creation_tokens: 815
+    output_tokens: 2197
+    dispatched_at: '2026-08-24T08:55:38.663Z'
+    verified_at: '2026-08-24T09:08:21.450Z'
+  - step: repair-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 183375
+    cost_usd: 0
+    dispatched_at: '2026-08-24T09:08:36.066Z'
+    verified_at: '2026-08-24T09:28:44.890Z'
+  - step: repair-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 0
+    cost_usd: 0.1120147199999999
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-24T09:58:39.207Z'
+    verified_at: '2026-08-24T10:04:19.435Z'
