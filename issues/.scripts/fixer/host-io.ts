@@ -32,6 +32,7 @@ function initialFixerState(config: FixerConfig): FixerState {
     restartStage: { kind: 'idle' },
     unchangedStall: null,
     intakeFingerprint: null,
+    intakeNotifiedAtMs: null,
     lastClearedSessionId: null
   };
 }

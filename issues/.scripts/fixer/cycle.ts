@@ -140,15 +140,29 @@ export interface FixerCycleRequest {
 
 export function nextIntakeState(request: {
   readonly currentFingerprint: string | null;
+  readonly currentNotifiedAtMs: number | null;
   readonly observation: FixerIntakeObservation;
   readonly safeToDeliver: boolean;
-}): { readonly fingerprint: string | null; readonly text: string | null } {
-  if (request.observation.fingerprint === null) return { fingerprint: null, text: null };
-  if (request.currentFingerprint === request.observation.fingerprint || !request.safeToDeliver)
-    return { fingerprint: request.currentFingerprint, text: null };
+  readonly nowMs: number;
+  readonly retryMs: number;
+}): { readonly fingerprint: string | null; readonly notifiedAtMs: number | null; readonly text: string | null } {
+  if (request.observation.fingerprint === null) return { fingerprint: null, notifiedAtMs: null, text: null };
+  if (!request.safeToDeliver)
+    return { fingerprint: request.currentFingerprint, notifiedAtMs: request.currentNotifiedAtMs, text: null };
+  if (
+    request.currentFingerprint === request.observation.fingerprint &&
+    request.currentNotifiedAtMs !== null &&
+    request.nowMs - request.currentNotifiedAtMs < request.retryMs
+  )
+    return {
+      fingerprint: request.currentFingerprint,
+      notifiedAtMs: request.currentNotifiedAtMs,
+      text: null
+    };
   if (request.observation.nextPath === null) throw new Error('FIXER intake fingerprint requires a next path');
   return {
     fingerprint: request.observation.fingerprint,
+    notifiedAtMs: request.nowMs,
     text: `[fixer-seed] Read ${request.observation.nextPath} and begin or resume its first incomplete chunk.`
   };
 }
@@ -411,7 +425,10 @@ export function runFixerCycle(request: FixerCycleRequest): FixerCycleResult {
   const orchestratorObservation = observationFor(request.observations, orchestrator.paneId);
   const intake = nextIntakeState({
     currentFingerprint: request.state.intakeFingerprint,
+    currentNotifiedAtMs: request.state.intakeNotifiedAtMs,
     observation: request.intake,
+    nowMs: request.nowMs,
+    retryMs: request.escalation.repeatMs,
     safeToDeliver:
       request.intake.handoffClear &&
       request.state.handoffRequest === null &&
@@ -440,7 +457,8 @@ export function runFixerCycle(request: FixerCycleRequest): FixerCycleResult {
       handoffRequest: restart.handoffRequest,
       restartStage: restart.restartStage,
       unchangedStall: stall.state,
-      intakeFingerprint: intake.fingerprint
+      intakeFingerprint: intake.fingerprint,
+      intakeNotifiedAtMs: intake.notifiedAtMs
     }
   };
 }

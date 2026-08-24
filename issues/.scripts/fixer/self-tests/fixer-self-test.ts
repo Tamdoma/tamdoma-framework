@@ -28,6 +28,7 @@ import {
   runFixerCycle
 } from '../cycle';
 import type { FixerConfig } from '../config-model';
+import { observeFixerIntake, type FixerIntakeObservation } from '../host-io';
 import { resolveFixerConfigPath } from '../run-paths';
 import type { FixerState } from '../state-model';
 import { parseFixerState, renderFixerState } from '../state-codec';
@@ -440,6 +441,63 @@ function selfNoticeFixture(): void {
   assert(worker?.lastRevision === 2, 'a suppressed self notice still consumes the turn-end revision');
 }
 
+function intakeDeliveryFixture(observation: FixerIntakeObservation, fingerprint: string): void {
+  const arrival = nextIntakeState({
+    currentFingerprint: null,
+    currentNotifiedAtMs: null,
+    observation,
+    safeToDeliver: true,
+    nowMs: 1_000,
+    retryMs: 900_000
+  });
+  assert(arrival.text?.includes('Read issues/open/fixer/') === true, 'new intake emits one path-only notice');
+  assert(arrival.text?.includes('# Group') !== true, 'intake notice never includes report contents');
+  assert(
+    nextIntakeState({
+      currentFingerprint: fingerprint,
+      currentNotifiedAtMs: 1_000,
+      observation,
+      safeToDeliver: true,
+      nowMs: 1_001,
+      retryMs: 900_000
+    }).text === null,
+    'unchanged intake emits no notice'
+  );
+  assert(
+    nextIntakeState({
+      currentFingerprint: fingerprint,
+      currentNotifiedAtMs: 1_000,
+      observation,
+      safeToDeliver: true,
+      nowMs: 901_000,
+      retryMs: 900_000
+    }).text !== null,
+    'unacknowledged intake is delivered again after the retry interval'
+  );
+  assert(
+    nextIntakeState({
+      currentFingerprint: fingerprint,
+      currentNotifiedAtMs: 1_000,
+      observation: { fingerprint: null, handoffClear: true, nextPath: null },
+      safeToDeliver: true,
+      nowMs: 1_001,
+      retryMs: 900_000
+    }).notifiedAtMs === null,
+    'draining intake emits no notice'
+  );
+  assert(
+    nextIntakeState({
+      currentFingerprint: null,
+      currentNotifiedAtMs: null,
+      observation,
+      safeToDeliver: false,
+      nowMs: 1_000,
+      retryMs: 900_000
+    }).text === null,
+    'unsafe intake delivery waits without consuming the fingerprint'
+  );
+}
+
 function intakeFixture(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'fixer-intake-'));
   try {
@@ -460,36 +518,26 @@ function intakeFixture(): void {
     fs.writeFileSync(path.join(seriesRoot, 'SERIES.md'), '# Group\n\nPriority: urgent\n');
     const second = fixerIntakeFingerprint(root);
     assert(second !== null && second !== first, 'a pending FIXER series changes the fingerprint');
+    if (second === null) throw new Error('Expected FIXER series fingerprint');
+    const selected = observeFixerIntake(root, 'issues/continuity/FIXER-HANDOFF.md');
+    assert(
+      selected.nextPath === 'issues/open/fixer/series--20260824T020000000Z--group',
+      'urgent FIXER work precedes earlier normal work'
+    );
     const observation = {
       fingerprint: second,
       handoffClear: true,
       nextPath: 'issues/open/fixer/series--20260824T020000000Z--group'
     } as const;
-    const arrival = nextIntakeState({ currentFingerprint: null, observation, safeToDeliver: true });
-    assert(arrival.text?.includes('Read issues/open/fixer/') === true, 'new intake emits one path-only notice');
-    assert(arrival.text?.includes('# Group') !== true, 'intake notice never includes report contents');
-    assert(
-      nextIntakeState({ currentFingerprint: second, observation, safeToDeliver: true }).text === null,
-      'unchanged intake emits no notice'
-    );
-    assert(
-      nextIntakeState({
-        currentFingerprint: second,
-        observation: { fingerprint: null, handoffClear: true, nextPath: null },
-        safeToDeliver: true
-      }).text === null,
-      'draining intake emits no notice'
-    );
-    assert(
-      nextIntakeState({ currentFingerprint: null, observation, safeToDeliver: false }).text === null,
-      'unsafe intake delivery waits without consuming the fingerprint'
-    );
+    intakeDeliveryFixture(observation, second);
 
     const legacy = renderFixerState(state)
       .replace('fixer-state/v2', 'fixer-state/v1')
-      .replace('  "intakeFingerprint": null,\n', '');
+      .replace('  "intakeFingerprint": null,\n', '')
+      .replace('  "intakeNotifiedAtMs": null,\n', '');
     const migrated = parseFixerState(legacy, 'legacy-fixer-state.json');
     assert(migrated.intakeFingerprint === null, 'v1 FIXER state migrates with an empty intake fingerprint');
+    assert(migrated.intakeNotifiedAtMs === null, 'v1 FIXER state migrates with no intake delivery timestamp');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

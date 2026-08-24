@@ -86,6 +86,15 @@ function asOptionalNullableString(value: JsonValue | undefined, label: string, f
   return asString(value, label, field);
 }
 
+function asOptionalNullableNonNegativeInteger(
+  value: JsonValue | undefined,
+  label: string,
+  field: string
+): number | null {
+  if (value === undefined || value === null) return null;
+  return asNonNegativeInteger(value, label, field);
+}
+
 function parsePane(value: JsonValue, label: string, index: number): FixerPaneState {
   const field = `panes[${index + 1}]`;
   const record = asRecord(value, label, field);
@@ -246,6 +255,7 @@ export function parseFixerState(raw: string, label: string): FixerState {
       'restartStage',
       'unchangedStall',
       'intakeFingerprint',
+      'intakeNotifiedAtMs',
       'lastClearedSessionId'
     ],
     { label, field: 'the fixer state' }
@@ -283,6 +293,7 @@ export function parseFixerState(raw: string, label: string): FixerState {
       label
     ),
     intakeFingerprint: asOptionalNullableString(record.intakeFingerprint, label, 'intakeFingerprint'),
+    intakeNotifiedAtMs: asOptionalNullableNonNegativeInteger(record.intakeNotifiedAtMs, label, 'intakeNotifiedAtMs'),
     lastClearedSessionId: asOptionalNullableString(record.lastClearedSessionId, label, 'lastClearedSessionId')
   };
 }
@@ -333,6 +344,7 @@ export function renderFixerState(state: FixerState): string {
             lastNotifiedAtMs: state.unchangedStall.lastNotifiedAtMs
           },
     intakeFingerprint: state.intakeFingerprint,
+    intakeNotifiedAtMs: state.intakeNotifiedAtMs,
     lastClearedSessionId: state.lastClearedSessionId
   };
   return `${JSON.stringify(rendered, null, 2)}\n`;

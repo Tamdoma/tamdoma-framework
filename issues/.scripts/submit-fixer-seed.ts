@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { randomBytes } from 'node:crypto';
+import { tmpdir } from 'node:os';
 import {
   closeSync,
   existsSync,
@@ -66,11 +67,11 @@ export type FixerTarget = {
 };
 
 export type PublishFixerSeedRequest = {
-  readonly filePath: string;
+  readonly bytes: Uint8Array;
+  readonly slug: string;
   readonly priority: FixerPriority;
   readonly caller: FixerCaller;
   readonly target: FixerTarget;
-  readonly effects: Pick<FixerDiscoveryEffects, 'realpath'>;
   readonly now: Date;
 };
 
@@ -79,7 +80,16 @@ export type PublishedFixerSeed = {
   readonly repoRelativePath: string;
 };
 
-type SubmissionOption = { kind: 'file'; value: string } | { kind: 'priority'; value: FixerPriority };
+export type ExecuteFixerSeedSubmissionRequest = {
+  readonly argv: readonly string[];
+  readonly bytes: Uint8Array;
+  readonly env?: NodeJS.ProcessEnv;
+  readonly cwd?: string;
+  readonly now?: Date;
+  readonly recoveryRoot?: string;
+};
+
+type SubmissionOption = { kind: 'slug'; value: string } | { kind: 'priority'; value: FixerPriority };
 
 function parseSnapshotTab(value: Parameters<typeof asObject>[0], index: number): FixerSnapshotTab {
   const field: string = `snapshot.tabs[${index}]`;
@@ -207,25 +217,14 @@ export function discoverFixerTarget(
   };
 }
 
-function requireDraftPath(request: PublishFixerSeedRequest): string {
-  const sourcePath: string = request.effects.realpath(path.resolve(request.filePath));
-  const expectedDirectory: string = normalizedPath(
-    path.join(request.target.callerRoot, 'issues', 'run', 'fixer-submissions'),
-    request.effects
-  );
-  if (normalizedPath(path.dirname(sourcePath), request.effects) !== expectedDirectory)
-    throw new Error(`FIXER seed must be a direct child of ${expectedDirectory}`);
-  return sourcePath;
-}
-
-function fixerDestinationName(request: PublishFixerSeedRequest, sourcePath: string): string {
+function fixerDestinationName(request: PublishFixerSeedRequest): string {
   return (
     [
       request.priority,
       sortableUtcTimestamp(request.now),
       sanitizeFixerIdentifier(request.caller.workspaceId),
       sanitizeFixerIdentifier(request.caller.paneId),
-      seedSlug(sourcePath)
+      request.slug
     ].join('--') + '.md'
   );
 }
@@ -251,21 +250,11 @@ function writeExclusiveDestination(bytes: Uint8Array, destinationPath: string): 
 }
 
 export function publishFixerSeed(request: PublishFixerSeedRequest): PublishedFixerSeed {
-  const sourcePath: string = requireDraftPath(request);
-  const bytes: Uint8Array = readFileSync(sourcePath);
-  decodeAndValidateSeed(bytes);
-  const repoRelativePath: string = path.join('issues', 'open', 'fixer', fixerDestinationName(request, sourcePath));
+  seedSlug(request.slug);
+  decodeAndValidateSeed(request.bytes);
+  const repoRelativePath: string = path.join('issues', 'open', 'fixer', fixerDestinationName(request));
   const canonicalPath: string = path.join(request.target.canonicalRoot, repoRelativePath);
-  writeExclusiveDestination(bytes, canonicalPath);
-  try {
-    unlinkSync(sourcePath);
-  } catch (error) {
-    if (!(error instanceof Error)) throw error;
-    throw new Error(
-      `FIXER seed publication succeeded at ${canonicalPath}, but source cleanup failed at ${sourcePath}: ${error.message}`,
-      { cause: error }
-    );
-  }
+  writeExclusiveDestination(request.bytes, canonicalPath);
   return { canonicalPath, repoRelativePath: repoRelativePath.split(path.sep).join('/') };
 }
 
@@ -274,10 +263,10 @@ function isFixerPriority(value: string): value is FixerPriority {
 }
 
 function parseSubmissionOption(name: string | undefined, value: string | undefined): SubmissionOption {
-  if (name === '--file') {
+  if (name === '--slug') {
     if (value === undefined || value.startsWith('--') || value.trim().length === 0)
-      throw new Error('Expected a non-empty value after --file');
-    return { kind: 'file', value };
+      throw new Error('Expected a non-empty value after --slug');
+    return { kind: 'slug', value: seedSlug(value) };
   }
   if (name === '--priority') {
     if (value === undefined || value.startsWith('--')) throw new Error('Expected a value after --priority');
@@ -287,22 +276,34 @@ function parseSubmissionOption(name: string | undefined, value: string | undefin
   throw new Error(`Unknown or positional argument: ${String(name)}`);
 }
 
-export function parseSubmissionArgs(argv: readonly string[]): { filePath: string; priority: FixerPriority } {
-  if (argv.length !== 4) throw new Error('Expected exactly --file <path> and --priority <normal|urgent>');
+export function parseSubmissionArgs(argv: readonly string[]): { slug: string; priority: FixerPriority } {
+  if (argv.length !== 4) throw new Error('Expected exactly --slug <slug> and --priority <normal|urgent>');
   const first: SubmissionOption = parseSubmissionOption(argv[0], argv[1]);
   const second: SubmissionOption = parseSubmissionOption(argv[2], argv[3]);
-  if (first.kind === 'file' && second.kind === 'priority') return { filePath: first.value, priority: second.value };
-  if (first.kind === 'priority' && second.kind === 'file') return { filePath: second.value, priority: first.value };
+  if (first.kind === 'slug' && second.kind === 'priority') return { slug: first.value, priority: second.value };
+  if (first.kind === 'priority' && second.kind === 'slug') return { slug: second.value, priority: first.value };
   throw new Error(`Duplicate --${first.kind} argument`);
 }
 
-export function seedSlug(filePath: string): string {
-  const separator: number = Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\'));
-  const basename: string = filePath.slice(separator + 1);
-  const match: RegExpMatchArray | null = /^([a-z0-9]+(?:-[a-z0-9]+){0,2})\.md$/u.exec(basename);
-  if (match === null || match[1] === undefined)
-    throw new Error('Seed file basename must be a lowercase .md slug of one to three words');
-  return match[1];
+export function seedSlug(value: string): string {
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+){0,2}$/u.test(value))
+    throw new Error('Seed slug must contain one to three lowercase hyphen-separated words');
+  return value;
+}
+
+export function retainFixerDraft(
+  bytes: Uint8Array,
+  slug: string,
+  now: Date,
+  recoveryRoot: string = path.join(tmpdir(), 'tamdoma-issue-lifecycle-fixer-submissions')
+): string {
+  seedSlug(slug);
+  const recoveryPath: string = path.join(
+    recoveryRoot,
+    `${sortableUtcTimestamp(now)}--${slug}--${randomBytes(12).toString('hex')}.md`
+  );
+  writeExclusiveDestination(bytes, recoveryPath);
+  return recoveryPath;
 }
 
 export function decodeAndValidateSeed(bytes: Uint8Array): string {
@@ -401,22 +402,31 @@ export function validateFixerOwner(env: NodeJS.ProcessEnv = process.env, cwd: st
   return context.target;
 }
 
-export function executeFixerSeedSubmission(
-  argv: readonly string[],
-  env: NodeJS.ProcessEnv = process.env,
-  cwd: string = process.cwd(),
-  now: Date = new Date()
-): PublishedFixerSeed {
-  const options: { filePath: string; priority: FixerPriority } = parseSubmissionArgs(argv);
-  const context = fixerOwnerContext(env, cwd);
-  return publishFixerSeed({ ...options, ...context, now });
+export function executeFixerSeedSubmission(request: ExecuteFixerSeedSubmissionRequest): PublishedFixerSeed {
+  const env: NodeJS.ProcessEnv = request.env ?? process.env;
+  const cwd: string = request.cwd ?? process.cwd();
+  const now: Date = request.now ?? new Date();
+  const recoveryRoot: string = request.recoveryRoot ?? path.join(tmpdir(), 'tamdoma-issue-lifecycle-fixer-submissions');
+  const options: { slug: string; priority: FixerPriority } = parseSubmissionArgs(request.argv);
+  const recoveryPath: string = retainFixerDraft(request.bytes, options.slug, now, recoveryRoot);
+  try {
+    const context = fixerOwnerContext(env, cwd);
+    const result: PublishedFixerSeed = publishFixerSeed({ ...options, bytes: request.bytes, ...context, now });
+    unlinkSync(recoveryPath);
+    return result;
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    throw new Error(`FIXER submission failed; retained draft at ${recoveryPath}: ${error.message}`, { cause: error });
+  }
 }
 
 if (import.meta.main) {
   try {
     const argv: readonly string[] = process.argv.slice(2);
     const result: FixerTarget | PublishedFixerSeed =
-      argv.length === 1 && argv[0] === '--validate-owner' ? validateFixerOwner() : executeFixerSeedSubmission(argv);
+      argv.length === 1 && argv[0] === '--validate-owner'
+        ? validateFixerOwner()
+        : executeFixerSeedSubmission({ argv, bytes: readFileSync(0) });
     process.stdout.write(`${JSON.stringify(result)}\n`);
   } catch (error) {
     if (!(error instanceof Error)) throw error;

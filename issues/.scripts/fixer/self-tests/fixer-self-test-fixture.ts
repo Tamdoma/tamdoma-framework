@@ -54,6 +54,7 @@ export const state: FixerState = {
   restartStage: { kind: 'idle' },
   unchangedStall: null,
   intakeFingerprint: null,
+  intakeNotifiedAtMs: null,
   lastClearedSessionId: null
 };
 
