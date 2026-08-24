@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: implementation.execute
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -7,3 +7,28 @@ records:
   unified.rebuttal.b: complete
   unified.align: contested
   unified.synthesize: complete
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: d5fa07f4-9941-4156-bac7-8dac4edc9740
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T21:15:19.930Z'
+        blocking_clause: 'Affected verification gate V-01 is red outside this issue diff. test-declared-output-window reports "dispatch failure exit: expected 2, got null", and the root-state guard reports sentinel materialization. This issue changed no files in that test.'
+        evidence: |-
+          V-01 exited 1 for "git diff --exit-code -- .claude/hooks/tests/test-content-research-routing.ts && bun run test:content-research-routing && bun run hooks:verify"
+           1 | name: test-malformed-log-contract
+           2 | output-type: log
+           3 | broken: [
+           4 | 
+          -----^
+          [tamdoma][BLOCK][orchestrator-write] Cannot write
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: d5fa07f4-9941-4156-bac7-8dac4edc9740
+        slot: b
+        recorded_at: '2026-08-24T21:49:09.735Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute

@@ -43,3 +43,33 @@ rows:
     task_bytes: 16000
     spawned_at: '2026-08-24T20:21:47.000Z'
     settled_at: '2026-08-24T20:23:40.000Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.08260712
+    task_bytes: 8811
+    spawned_at: '2026-08-24T20:40:57.931Z'
+    settled_at: '2026-08-24T20:55:37.730Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.020134120000000002
+    task_bytes: 5097
+    spawned_at: '2026-08-24T20:41:29.236Z'
+    settled_at: '2026-08-24T20:43:29.884Z'
+  - step: implementation-execute
+    packet: P3
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.04987075999999999
+    task_bytes: 5659
+    spawned_at: '2026-08-24T21:04:26.160Z'
+    settled_at: '2026-08-24T21:09:05.405Z'
