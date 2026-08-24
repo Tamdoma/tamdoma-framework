@@ -15,3 +15,6 @@ delegations:
   - quote: land the changes locally and relaunch those two panes properly. We cant wait for the fixer right now
     recorded: '2026-08-24'
     scope: Land machinery fixes directly in this consumer repo rather than waiting for the canonical upstream fix and a payload deploy, including edits to the stamped issues/.scripts payload, and relaunch the affected pairs. Does not grant scope expansion beyond unblocking the anonymizer-pipeline-integrity leaves.
+  - quote: Why was the merged issue tab not closed? ... File it to the fixer and close now.
+    recorded: '2026-08-24'
+    scope: Close a confirmed-merged leaf tab directly with herdr tab close when no sanctioned reap path will do it, and relay post-merge cleanup gaps to the fixer. Does not grant closing tabs for unmerged or in-flight leaves.
