@@ -16,3 +16,15 @@ debt:
     description: 'A pi pane launched at 07:35:11Z on openai-codex/gpt-5.6-luna with --thinking high (pid 145076) while issues/config.yaml declares that binding at effort max. The max-only rule in lifecycle/model-role-codec.ts is enforced at config parse but not where launch flags are composed. Ruled out: create-pairs/policy.ts:43 and model-routing.ts:201 default to medium, roleNativeArguments pairs model and effort from one binding, and the config has no steps or model_routing overrides. Emitting site not found. Relayed 20260824T0745Z.'
     owner: issue-master
     recorded: '2026-08-24'
+  - slug: maintainer-tier-landed-locally-drifts-from-payload-stamp
+    description: b7a58f7c makes the five maintainer scripts in issues/.scripts/package.json consumer-aware so quality:maintainer passes here (verified green, certificate 2026-08-24T08:05:12Z). It drops the absent docs/ dir, the unshipped doc-budget-lint/herdr-plugin/derive-series-markers/sync-payload entrypoints, and assert-dependency-cruiser-analysis which needs an authored-repo-only root dependency-cruiser.config.cjs; test keeps a [ -d ./tests ] guard so a payload that ships tests still fails on a real failure. This drifts issues/.scripts from the deployed stamp and the next issuesync overwrites it. FIXER is landing the canonical consumer-aware fix upstream; re-verify the gate after the next sync and drop this local patch if it is superseded.
+    owner: issue-master
+    recorded: '2026-08-24'
+  - slug: dead-pane-remediation-respawns-into-merged-leaf
+    description: declaredDeadPanes (issues/.scripts/issue-master/liveness-reconcile-facts.ts) compares pair.yaml against herdr with no landed-merge exclusion, so a merged series leaf whose tab was reaped reports both slot panes dead forever. reconcile.ts:75 emits dead-pane unconditionally while dispatchOwed at :97 already carries a D-merge guard that was never applied to this branch, and would not match anyway because the leaf sits at merge.park not merge.execute. anonymizer-document-assumption fired 6 launches into absent panes wS:pH/wS:pM, capped at 2026-08-23T23:34:57Z, then emitted dead:dead-pane-unrecoverable every poll cycle (2800 of 2845 lines in one run log). Recurs per merged leaf; two remain in this series. Relayed 20260824T0801Z with a correction that the 0735Z relay Direction 2 fixes only the driver, not this watchdog path.
+    owner: issue-master
+    recorded: '2026-08-24'
+  - slug: resolve-model-role-ignores-binding-effort
+    description: resolveModelRole (issues/.scripts/lifecycle/model-role-policy.ts:181) sets effort to override?.effort ?? MODEL_ROLE_DEFAULT_EFFORT[ladder.resolved] and never consults the runtime binding effort, contradicting its own contract comment at lines 24-26 which states the binding outranks that table. Masked today because routedDispatch (pair-orchestrator/model-routing.ts:169) re-derives declared from binding.effort, so any consumer of ResolvedModelRole.effort that does not re-derive gets the wrong tier. Found while chasing luna-max-only-bypassed-at-pane-launch; not proven to be that bypass source.
+    owner: issue-master
+    recorded: '2026-08-24'
