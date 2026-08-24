@@ -12,12 +12,12 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 1
   anonymize-contrast-carrier-conflict:
-    phase: C-ready
+    phase: C-fix
     created: '2026-08-23'
     inspector_2: judge
     merge_hold: 'no'
     packet_contract: execution-packets/v2
-    review_rounds: 2
+    review_rounds: 3
   anonymize-stylesheet-invariant:
     phase: D-merge
     created: '2026-08-23'
