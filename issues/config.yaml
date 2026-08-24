@@ -31,44 +31,44 @@ orchestrator:
     implementation_synth: auto
     merge: operator-release
   prompts:
-    seed_import: '{skill} {target_path} slot {slot}'
-    unified_position: '{skill} {target_path} slot {slot}'
-    unified_rebuttal: '{skill} {target_path} slot {slot}'
-    unified_escalation_classify: '{skill} {target_path} slot {slot}'
-    unified_synthesize: '{skill} {target_path} slot {slot}'
-    planning_position: '{skill} {target_path} slot {slot}'
-    planning_rebuttal_round1: '{skill} {target_path} slot {slot}'
-    planning_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
-    planning_rebuttal_round2: '{skill} {target_path} slot {slot}'
-    planning_synthesize: '{skill} {target_path} slot {slot}'
-    implementation_position: '{skill} {target_path} slot {slot}'
-    implementation_rebuttal_round1_classify: '{skill} {target_path} slot {slot}'
-    implementation_rebuttal_round1: '{skill} {target_path} slot {slot}'
-    implementation_rebuttal_round2_classify: '{skill} {target_path} slot {slot}'
-    implementation_rebuttal_round2: '{skill} {target_path} slot {slot}'
-    implementation_synthesize: '{skill} {target_path} slot {slot}'
-    fidelity_audit: '{skill} {target_path} slot {slot}'
-    fidelity_repair: '{skill} {target_path} slot {slot}'
-    implementation_execute: '{skill} {target_path}'
-    check_review: '{skill} {target_path} slot {slot}'
-    repair_execute: '{skill} {target_path}'
-    merge.execute: '/merge-issue {target}'
-    merge.shared-logic-hold: 'Target held; continuing drain for {target}: {reason}'
+    seed_import: "{skill} {target_path} slot {slot}"
+    unified_position: "{skill} {target_path} slot {slot}"
+    unified_rebuttal: "{skill} {target_path} slot {slot}"
+    unified_escalation_classify: "{skill} {target_path} slot {slot}"
+    unified_synthesize: "{skill} {target_path} slot {slot}"
+    planning_position: "{skill} {target_path} slot {slot}"
+    planning_rebuttal_round1: "{skill} {target_path} slot {slot}"
+    planning_rebuttal_round2_classify: "{skill} {target_path} slot {slot}"
+    planning_rebuttal_round2: "{skill} {target_path} slot {slot}"
+    planning_synthesize: "{skill} {target_path} slot {slot}"
+    implementation_position: "{skill} {target_path} slot {slot}"
+    implementation_rebuttal_round1_classify: "{skill} {target_path} slot {slot}"
+    implementation_rebuttal_round1: "{skill} {target_path} slot {slot}"
+    implementation_rebuttal_round2_classify: "{skill} {target_path} slot {slot}"
+    implementation_rebuttal_round2: "{skill} {target_path} slot {slot}"
+    implementation_synthesize: "{skill} {target_path} slot {slot}"
+    fidelity_audit: "{skill} {target_path} slot {slot}"
+    fidelity_repair: "{skill} {target_path} slot {slot}"
+    implementation_execute: "{skill} {target_path}"
+    check_review: "{skill} {target_path} slot {slot}"
+    repair_execute: "{skill} {target_path}"
+    merge.execute: "/merge-issue {target}"
+    merge.shared-logic-hold: "Target held; continuing drain for {target}: {reason}"
   grammar:
     claude:
-      invocation: '/{skill}'
-      clear_command: '/clear'
-      model_command: '/model {model}'
-      effort_command: '/effort {effort}'
-      model_flag: '--model'
-      effort_flag: '--effort'
+      invocation: "/{skill}"
+      clear_command: "/clear"
+      model_command: "/model {model}"
+      effort_command: "/effort {effort}"
+      model_flag: "--model"
+      effort_flag: "--effort"
     pi:
-      invocation: '/{skill}'
-      clear_command: '/clear'
-      model_command: '/model {model}'
-      effort_command: '/effort {effort}'
-      model_flag: '--model'
-      effort_flag: '--thinking'
+      invocation: "/{skill}"
+      clear_command: "/clear"
+      model_command: "/model {model}"
+      effort_command: "/effort {effort}"
+      model_flag: "--model"
+      effort_flag: "--thinking"
   slots:
     a:
       runtime: claude
@@ -97,6 +97,7 @@ orchestrator:
         effort: high
       implementer:
         model: openai-codex/gpt-5.6-luna
+        effort: max
   issue_master_context_threshold: 200000
   checkpoint_context_threshold:
     claude: 150000
