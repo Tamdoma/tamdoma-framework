@@ -75,3 +75,37 @@ records:
         recorded_at: '2026-08-24T08:35:18.163Z'
         resolution_action: resume-source
         resume_step: check.review
+      - event: opened
+        block_id: b7bd7b65-ad35-40fd-b4ce-5ee0f83b7f21
+        source_step: check.review
+        slot: b
+        recorded_at: '2026-08-24T09:39:15.208Z'
+        blocking_clause: The slug exists under two live roots with different prefixes, so the canonical issue root must be reconciled before the review may transition or record a merge verdict.
+        evidence: Control root and active worktree both contain issues/open/anonymize-contrast-carrier-conflict.md (archived imported seed) and issues/open/anonymizer-pipeline-integrity/01-anonymizer/02s-anonymize-contrast-carrier-conflict/. The filesystem and index inspection found the same duplicate slug before any review-state write.
+        route:
+          kind: operator-decision
+          necessity: The lifecycle cannot safely choose whether to retire the archived standalone seed or otherwise reconcile it with the canonical series leaf automatically; operator action is required before C-ready -> C-fix or merge release.
+      - event: resolved
+        block_id: b7bd7b65-ad35-40fd-b4ce-5ee0f83b7f21
+        slot: b
+        recorded_at: '2026-08-24T09:53:14.726Z'
+        resolution_action: resume-source
+        resume_step: check.review
+      - event: opened
+        block_id: b0dfdd33-5694-4aef-ab5a-d9c06e5aad39
+        source_step: check.review
+        slot: b
+        recorded_at: '2026-08-24T10:02:50.452Z'
+        blocking_clause: The slug exists under two live roots with different prefixes, so the canonical issue root must be reconciled before the review may transition or record a merge verdict.
+        evidence: Control root and active worktree each contain issues/open/anonymize-contrast-carrier-conflict.md (archived imported seed) and issues/open/anonymizer-pipeline-integrity/01-anonymizer/02s-anonymize-contrast-carrier-conflict/. Read-only filesystem and git ls-files --stage inspections found both paths in both roots before this review-state write.
+        route:
+          kind: operator-decision
+          necessity: The lifecycle cannot safely choose whether to retire the archived standalone seed or otherwise reconcile it with the canonical series leaf automatically; operator action is required before C-ready -> C-fix or merge release.
+      - event: resolved
+        block_id: b0dfdd33-5694-4aef-ab5a-d9c06e5aad39
+        slot: b
+        recorded_at: '2026-08-24T10:07:32.607Z'
+        resolution_action: resume-source
+        resume_step: check.review
+merge_verdicts:
+  a: merge-ready
