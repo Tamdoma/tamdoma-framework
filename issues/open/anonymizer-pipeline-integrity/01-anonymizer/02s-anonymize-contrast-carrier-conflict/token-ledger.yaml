@@ -201,3 +201,20 @@ rows:
     task_bytes: 6600
     spawned_at: '2026-08-24T10:13:07.747Z'
     settled_at: '2026-08-24T10:15:06.248Z'
+  - check: overlap
+    slot_a_findings: 4
+    slot_b_findings: 3
+    matched: 0
+    found: 7
+    estimated_remaining: null
+    floor: 0.5
+    verdict: insufficient
+    recorded_at: '2026-08-24T10:17:28Z'
+  - step: check-review-b
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 0
+    cost_usd: 0.08214616000000008
+    dispatched_at: '2026-08-24T10:07:48.119Z'
+    verified_at: '2026-08-24T10:17:56.437Z'
