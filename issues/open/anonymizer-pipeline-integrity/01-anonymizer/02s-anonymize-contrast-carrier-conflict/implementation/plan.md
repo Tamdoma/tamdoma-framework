@@ -3,6 +3,10 @@
 Series: `issues/open/anonymizer-pipeline-integrity/SERIES.md` — parent intent, series-wide acceptance and constraints, sibling leaves.
 Planning brief: `../planning/plan.md` — the shared brief this debate answered.
 
+Status: Blocked
+Blocked by: The required affected-tier check `bun run quality:maintainer:diff` is unavailable because the repository has no `quality:maintainer:diff` script.
+Unblocks when: The repository exposes `bun run quality:maintainer:diff` and the check passes.
+
 ## Inherited Intent Snapshot
 
 - **Requested change:** Anonymizer hashes the `bg-surface-*`/`text-role-*` semantic carrier classes the downstream contrast audit requires; reserve the carrier vocabulary from class hashing via one contract both skills read, and exempt reserved carriers in the verifier's residual-primitive check.
@@ -90,8 +94,8 @@ acceptance: llm-reviewed
 
 - [ ] Create `.claude/skills/_shared/schemas/semantic-carrier-contract.ts`. Export, in this order: `SEMANTIC_CARRIER_PREFIXES` (`['bg-surface-', 'text-role-'] as const`), `SEMANTIC_SURFACE_ROLES` (`['base', 'card', 'elevated'] as const`), `SEMANTIC_TEXT_ROLES` (`['body', 'heading', 'muted', 'link', 'inverse'] as const`), the derived types `SurfaceRole` and `TextRole`, the two anchored patterns `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN` built from those tuples rather than written as literals, and `isSemanticCarrierToken = (token: string): boolean => SEMANTIC_CARRIER_PREFIXES.some((prefix) => token.startsWith(prefix))`. No `.md` sibling.
 - [ ] In `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts`, import `isSemanticCarrierToken` from `../../_shared/schemas/semantic-carrier-contract`.
-- [ ] In `:hashCssClasses`, leave the `ordered` sort untouched and insert one derivation after it. Before shape: `const mapping = Object.fromEntries(ordered.map(([token], index) => [token, ...]))`. After shape: `const mappableOrdered = ordered.filter(([token]) => !isSemanticCarrierToken(token));` then `mapping` maps over `mappableOrdered`. Repoint the two returned fields the same way: `classTokenSnapshot: mappableOrdered.map(([token]) => token)` and `counts: { class_tokens_mapped: mappableOrdered.length }`.
-- [ ] Change no rewrite function in that file — `rewriteClassValue`, `rewriteCssClasses`, `rewriteSelectorClasses`, `rewriteDocumentClasses`, `rewriteSvgClasses`, `rewriteJsClasses` all stay byte-identical; a token absent from `mapping` already passes through via `mapping[token] ?? token`.
+- [ ] In `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts:hashCssClasses`, leave the `ordered` sort untouched and insert one derivation after it. Before shape: `const mapping = Object.fromEntries(ordered.map(([token], index) => [token, ...]))`. After shape: `const mappableOrdered = ordered.filter(([token]) => !isSemanticCarrierToken(token));` then `mapping` maps over `mappableOrdered`. Repoint the two returned fields the same way: `classTokenSnapshot: mappableOrdered.map(([token]) => token)` and `counts: { class_tokens_mapped: mappableOrdered.length }`.
+- [ ] Change no rewrite function in `.claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts` — `rewriteClassValue`, `rewriteCssClasses`, `rewriteSelectorClasses`, `rewriteDocumentClasses`, `rewriteSvgClasses`, `rewriteJsClasses` all stay byte-identical; a token absent from `mapping` already passes through via `mapping[token] ?? token`.
 - [ ] In `.claude/skills/dev-anonymize-dom/scripts/verify-post-anonymization.ts`, import `isSemanticCarrierToken` from `../../_shared/schemas/semantic-carrier-contract` and change the residual token test inside `:htmlResiduals` only. Before shape: `.some((token) => primitiveClassPattern.test(token))`. After shape: `.some((token) => primitiveClassPattern.test(token) && !isSemanticCarrierToken(token))`. Leave `primitiveClassPattern` itself unchanged.
 - [ ] In `.claude/skills/dev-anonymize-dom/test/_fixtures/build-dist-fixture.ts`, add an exported `buildCarrierDistFixture(name: string, siteSeed?: string): Promise<FixturePaths>` beside `buildDistFixture`, reusing `defaultConfig` and the same `.temp/dev-anonymize-dom-tests/<name>` root layout. It writes two pages: `index.html` with `class="bg-surface-unknown text-role-body"` on `<body>` plus `bg-red flex`, `bg-surface-card card`, `text-role-heading`, and an `<svg class="icon bg-surface-elevated">`; and `audit-page.html` with a fully valid carrier set (`bg-surface-base text-role-body` on `<body>`, `bg-surface-card card`, `text-role-heading`). Its stylesheet declares `.bg-red`, `.flex`, `.card`, `.icon` and every carrier class used. Do not modify `buildDistFixture`'s HTML body, its stylesheet, or `structuralFixtureHtml`.
 - [ ] Create `.claude/skills/dev-anonymize-dom/test/carrier-reservation.test.ts` with the verbatim source in `#### Acceptance`.
@@ -212,11 +216,11 @@ acceptance: llm-reviewed
 #### Checklist
 
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, import `SEMANTIC_CARRIER_PREFIXES`, `SEMANTIC_SURFACE_ROLES`, `SEMANTIC_TEXT_ROLES`, `SEMANTIC_SURFACE_CLASS_PATTERN`, and `SEMANTIC_TEXT_CLASS_PATTERN` from `../../_shared/schemas/semantic-carrier-contract`.
-- [ ] Replace the local `SurfaceRole` and `TextRole` type aliases with re-exports of the shared derived types, so `ContrastTokenModel` and every `Record<SurfaceRole, ...>` in the file keep resolving unchanged.
-- [ ] Replace the `surfaceRoles` and `textRoles` array literals with the shared tuples, spread into mutable arrays only where the existing code requires a mutable array type.
-- [ ] Replace the two inline anchored regexes inside `validateStaticSemanticCarrier` with `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN`.
-- [ ] Replace the bare `'bg-surface-'` and `'text-role-'` prefix literals in `validateStaticSemanticCarrier`'s ancestry search and class filters, and in the text-utility guard that exempts `text-role-` from raw-colour detection, with the shared prefix constants.
-- [ ] Change no branch, no finding shape, no `unresolvedReason` string, no colour parsing, and no threshold.
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, replace the local `SurfaceRole` and `TextRole` type aliases with re-exports of the shared derived types, so `ContrastTokenModel` and every `Record<SurfaceRole, ...>` in that file keep resolving unchanged.
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, replace the `surfaceRoles` and `textRoles` array literals with the shared tuples, spread into mutable arrays only where the existing code requires a mutable array type.
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, replace the two inline anchored regexes inside `validateStaticSemanticCarrier` with `SEMANTIC_SURFACE_CLASS_PATTERN` and `SEMANTIC_TEXT_CLASS_PATTERN`.
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, replace the bare `'bg-surface-'` and `'text-role-'` prefix literals in `validateStaticSemanticCarrier`'s ancestry search and class filters, and in the text-utility guard that exempts `text-role-` from raw-colour detection, with the shared prefix constants.
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts`, change no branch, no finding shape, no `unresolvedReason` string, no colour parsing, and no threshold.
 
 #### Constraints
 
@@ -300,3 +304,4 @@ None yet.
 
 - 2026-08-23 — Seeded during series materialization (anonymizer-pipeline-integrity).
 - 2026-08-23 — Unified synthesis. D1 and D2 rendered by `decisions-merge` from agreed alignment rows A2 and A3; D3, D5, D6 carry adopted unmatched rows A4, A6, A5; D4 rules conflict row A1. Fork A1: slot B withdrew "filter only mapping construction" in round 1 and the merged form derives `mapping`, `classTokenSnapshot`, and `class_tokens_mapped` from one filtered `mappableOrdered`. Fork A6: adopted with a correction against slot A's own round-1 rebuttal, whose audit-harness placement rested on a headless-browser claim the live `assertStaticContrastCarrier` falsifies. No agreed row was vetoed. Both packets' acceptance bodies were probed live before acceptance and executed red for the right reason; the probe tree was removed.
+- 2026-08-23 — Block recovery `a1183bfd-8588-42ed-934a-a04ec33f145d`: corrected the P1/P2 checklist items to name concrete edit paths in backticks; packet validation now passes without changing scope, decisions, acceptance criteria, or packet structure. Mechanical amendment.

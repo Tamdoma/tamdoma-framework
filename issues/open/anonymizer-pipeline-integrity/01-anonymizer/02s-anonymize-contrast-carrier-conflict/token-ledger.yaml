@@ -61,3 +61,75 @@ rows:
     task_bytes: 6194
     spawned_at: '2026-08-23T12:49:34.210Z'
     settled_at: '2026-08-23T12:49:55.057Z'
+  - step: unified-synthesize
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 201504
+    input_tokens: 2
+    cache_read_tokens: 200808
+    cache_creation_tokens: 694
+    output_tokens: 1489
+    dispatched_at: '2026-08-23T12:54:00.572Z'
+    verified_at: '2026-08-23T13:03:15.645Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 88562
+    cost_usd: 0.05835071999999997
+    dispatched_at: '2026-08-23T13:03:29.369Z'
+    verified_at: '2026-08-23T13:07:22.003Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 61953
+    cost_usd: 0.034637680000000004
+    dispatched_at: '2026-08-23T22:47:11.772Z'
+    verified_at: '2026-08-23T22:50:14.701Z'
+  - step: block-recovery-plan-amendment-implementation|a1183bfd-8588-42ed-934a-a04ec33f145d
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 122245
+    cost_usd: 0.07779067999999989
+    dispatched_at: '2026-08-23T22:50:29.732Z'
+    verified_at: '2026-08-23T22:55:31.413Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.04209784
+    task_bytes: 11727
+    spawned_at: '2026-08-23T23:02:33.077Z'
+    settled_at: '2026-08-23T23:07:14.541Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.03199184
+    task_bytes: 5461
+    spawned_at: '2026-08-23T23:11:18.088Z'
+    settled_at: '2026-08-23T23:14:20.129Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 167660
+    cost_usd: 0.21506931999999984
+    dispatched_at: '2026-08-23T22:59:47.348Z'
+    verified_at: '2026-08-23T23:20:27.718Z'
+  - step: implementation-execute
+    slot: b
+    runtime: pi
+    model: gpt-5.6-luna
+    context_tokens: 0
+    cost_usd: 0.28324983999999975
+    outcome: settled-without-progress
+    dispatched_at: '2026-08-23T23:36:57.015Z'
+    verified_at: '2026-08-23T23:56:55.032Z'
