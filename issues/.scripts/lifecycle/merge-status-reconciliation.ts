@@ -42,6 +42,7 @@ import { assert, discoverSeriesStates, resolveControlRoot } from './repository-d
 import type {
   BranchCommitResult,
   MergeCandidateCaptureDiagnostic,
+  MergeCandidateClearResult,
   MergeCandidateEstablishmentResult,
   MergeReconciliationResult
 } from './run-status-boundaries';
@@ -481,6 +482,66 @@ export function writeDMergeCandidate(target: RunStatusTarget, evidence: MergeCan
   return target.resolved.target === 'issue'
     ? writeIssueDMergeCandidate(target, evidence)
     : writeSeriesLeafDMergeCandidate(target, evidence);
+}
+
+export function clearIssueDMergeCandidate(target: RunStatusTarget): void {
+  if (target.resolved.target !== 'issue') throw new Error(`Expected issue target ${runStatusTargetKey(target)}`);
+  const stateFilePath = path.join(target.controlRoot, target.resolved.stateFilePath);
+  const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
+  writeYaml(stateFilePath, issueStateToYamlMap({ ...current, merge_candidate: undefined }));
+  const written = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
+  assert(
+    written.phase === current.phase && written.merge_candidate === undefined,
+    `Issue merge candidate clear drifted for ${target.resolved.slug}`
+  );
+}
+
+export function clearSeriesLeafDMergeCandidate(target: RunStatusTarget): void {
+  if (target.resolved.target !== 'series') throw new Error(`Expected series target ${runStatusTargetKey(target)}`);
+  const stateFilePath = path.join(target.controlRoot, target.resolved.stateFilePath);
+  const seriesState = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
+  const current = seriesState.leaves[target.resolved.leaf];
+  if (current === undefined)
+    throw new Error(`Expected ${target.resolved.series}:${target.resolved.leaf} in ${target.resolved.stateFilePath}`);
+  writeYaml(
+    stateFilePath,
+    seriesStateToYamlMap({
+      ...seriesState,
+      leaves: { ...seriesState.leaves, [target.resolved.leaf]: { ...current, merge_candidate: undefined } }
+    })
+  );
+  const written = parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), target.resolved.stateFilePath);
+  assert(
+    written.leaves[target.resolved.leaf].phase === current.phase &&
+      written.leaves[target.resolved.leaf].merge_candidate === undefined,
+    `Series merge candidate clear drifted for ${target.resolved.series}:${target.resolved.leaf}`
+  );
+}
+
+// Only a candidate that provably cannot be the landing is clearable: an unverifiable one, or a recorded
+// commit that is not an ancestor of HEAD. A contained candidate is refused, because reconcile-merge can
+// already record it, and clearing it would discard live merge evidence.
+export function clearStaleMergeCandidate(target: RunStatusTarget): MergeCandidateClearResult {
+  const lockedTarget = refreshRunStatusTargetPhase(target);
+  assertDMergeReconciliationTarget(lockedTarget);
+  const currentStatus = asPresentCurrentRunStatus(lockedTarget);
+  const targetKey = runStatusTargetKey(lockedTarget);
+  if (isMergeLanded(currentStatus.status)) return { outcome: 'refused', reason: 'already-landed', target: targetKey };
+  const candidate = readMergeCandidateEvidence(lockedTarget);
+  if (candidate === undefined) return { outcome: 'refused', reason: 'no-candidate-recorded', target: targetKey };
+  if (candidate.status === 'recorded') {
+    const containment = classifyCommitContainment({
+      controlRoot: lockedTarget.controlRoot,
+      target: targetKey,
+      candidate: candidate.commit,
+      descendant: 'HEAD'
+    });
+    if (containment.outcome !== 'not-contained')
+      return { outcome: 'refused', reason: 'candidate-not-stale', target: targetKey, candidate, containment };
+  }
+  if (lockedTarget.resolved.target === 'issue') clearIssueDMergeCandidate(lockedTarget);
+  else clearSeriesLeafDMergeCandidate(lockedTarget);
+  return { outcome: 'cleared', target: targetKey, cleared: candidate };
 }
 
 export function classifyCommitContainment(request: CommitContainmentRequest): CommitContainmentResult {

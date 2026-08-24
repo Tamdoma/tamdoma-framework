@@ -29,6 +29,20 @@ export type MergeReconciliationResult =
       containment: Extract<CommitContainmentResult, { outcome: 'command-error' }>;
     };
 
+// Clearing only removes a stale recorded candidate so the normal branch-ref capture can run again.
+// It never names a commit, so the merge proof stays exactly what it was: a candidate read from the
+// managed branch ref plus an ancestry check against HEAD.
+export type MergeCandidateClearResult =
+  | { outcome: 'cleared'; target: string; cleared: MergeCandidateEvidence }
+  | { outcome: 'refused'; reason: 'already-landed' | 'no-candidate-recorded'; target: string }
+  | {
+      outcome: 'refused';
+      reason: 'candidate-not-stale';
+      target: string;
+      candidate: MergeCandidateEvidence;
+      containment: CommitContainmentResult;
+    };
+
 export interface BranchCommitResult {
   outcome: 'recorded' | 'branch-ref-missing' | 'command-error';
   branch: string;

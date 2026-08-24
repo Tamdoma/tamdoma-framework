@@ -72,6 +72,7 @@ import { readIssuePhase, readSeriesLeafPhase, resolveControlRoot } from './repos
 export type {
   BranchCommitResult,
   MergeCandidateCaptureDiagnostic,
+  MergeCandidateClearResult,
   MergeCandidateEstablishmentResult,
   MergeReconciliationResult,
   StatusMigrateAllEntry,
