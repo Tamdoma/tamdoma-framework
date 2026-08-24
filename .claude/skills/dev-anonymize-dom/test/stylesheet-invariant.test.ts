@@ -16,6 +16,10 @@ const stripLinks = (html: string): string => html.replace(STYLESHEET_LINKS, "");
 const addDanglingLink = (html: string): string => html.replace("</head>", `${DANGLING_LINK}${SECOND_DANGLING_LINK}</head>`);
 const danglingOnly = (html: string): string => stripStyles(stripLinks(html)).replace("</head>", `${DANGLING_LINK}</head>`);
 const inlinePlusDangling = (html: string): string => stripLinks(html).replace("</head>", `${DANGLING_LINK}</head>`);
+const whitespaceOnly = (html: string): string =>
+  stripLinks(html).replace(STYLE_ELEMENTS, (style) => style.replace(/>[\s\S]*<\/style>$/, ">   </style>"));
+const svgStyleOnly = (html: string): string =>
+  stripLinks(html).replace(/(<head\b[^>]*>[\s\S]*?)<style\b[^>]*>[\s\S]*?<\/style>/, "$1");
 const remoteOnly = (html: string): string =>
   stripLinks(html).replace("</head>", "<link rel=\"stylesheet\" href=\"https://cdn.example.com/site.css\"></head>");
 const traversal = (html: string): string => html.replace(FIRST_LINK_HREF, "$1../../outside.css");
@@ -60,6 +64,18 @@ test("genuinely styleless page fails with the styleless detail", async () => {
   expect(halt.errorContext.reason).toBe("stylesheets_resolvable");
   expect(halt.errorContext.page).toBe("index.html");
   expect(halt.errorContext.detail).toBe("no applied inline style or stylesheet link");
+});
+
+test("whitespace-only style elements do not count as applied CSS", async () => {
+  const fixture = await prepare("stylesheet-whitespace-only", whitespaceOnly);
+  const halt = await haltOf(fixture);
+  expect(halt.errorContext.reason).toBe("stylesheets_resolvable");
+  expect(halt.errorContext.detail).toBe("no applied inline style or stylesheet link");
+});
+
+test("SVG-nested style counts as applied CSS", async () => {
+  const fixture = await prepare("stylesheet-svg-style-only", svgStyleOnly);
+  await verify(fixture);
 });
 
 test("sole dangling local link fails and names the href", async () => {
