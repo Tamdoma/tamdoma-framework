@@ -298,10 +298,52 @@ Both packets complete, both gates green, `bun run hooks:typecheck` clean, and th
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-24
+- Merge readiness: not yet merge-ready
+- Summary: Second slot-A pass, re-entered at `C-ready` after block `4ff94d14` resolved `resume-source`. The two blocking verification findings are now discharged by this pass's own reproduction: `main` commit `b7a58f7c` made the maintainer tier runnable, the worktree carries it through merge `a2d2be8f`, and a fresh `bun run quality:maintainer` recorded as `V-08` exits 0 at the live fingerprint `sha256:8588a46f…`, so `verification.mergeGate` is now `satisfied` on the plan's own command. R-01 (`V-06`) and R-02 (`V-07`) both reproduced green in the worktree, and `bun run hooks:typecheck` is clean. The two code/document findings below are unrepaired since the prior pass — no source file changed — so this pass is not merge-ready.
+
+#### Fix Checklist
+
+- [x] **Resolved — merge-gate evidence is now valid.** The prior pass rejected `V-09` (`cd issues/.scripts && bun run quality`, 751ms memo adoption, `revisionFingerprint sha256:0e522c93…`) as evidence for `R-00`. This pass recorded a fresh full-tier certificate with the plan's own command.
+  - [x] Reproduced by this review in the worktree: `bun run quality:maintainer` → exit 0, adopting the genuine 31.2s green `maintainer` gate-memo entry recorded at `2026-08-24T08:16:01.183Z` (`issues/run/quality/gate-memo.jsonl`); only green runs are memoized and the digest covers the gate's whole input set.
+  - [x] Recorded as `V-08`, `bun run quality:maintainer`, tier `full`, `exitCode 0`, `revisionFingerprint sha256:8588a46f…` — equal to the diff block's `fingerprint`. `verification.mergeGate` now reads `{"kind":"satisfied","entryId":"V-08","command":"bun run quality:maintainer"}`.
+- [x] **Resolved — the pre-existing maintainer-gate failure is gone.** The prior red run failed in chunk `maintainer:quality:chunk:maintainer` at `prettier --check docs issues/config.yaml README.md`. `main` commit `b7a58f7c` (`fix(quality): make the maintainer tier runnable in a consumer repo`) fixed it and the worktree merged `main` at `a2d2be8f`. Block `4ff94d14-bdc5-441a-9be0-3fe246d723a3` (`pre-existing-quality-failure`) resolved `resume-source` at `2026-08-24T08:35:18.163Z`; re-priced by this pass, the debt is discharged rather than carried.
+  - [x] Acceptance check: `bun run quality:maintainer` exits 0 in `issues/worktrees/anonymize-contrast-carrier-conflict`.
+- [ ] **Positional prefix indexing couples audit semantics to tuple order.** Still open at this pass; `contrast-core.ts` is byte-identical to the reviewed revision. `.claude/skills/test-audit-satellite-network/scripts/contrast-core.ts` names the surface prefix `SEMANTIC_CARRIER_PREFIXES[0]` and the text prefix `SEMANTIC_CARRIER_PREFIXES[1]` at five sites (`contrast-core.ts:342` in the `explicitNonSemanticTextColor` guard, and `:353`, `:357`, `:358`, `:359` inside `validateStaticSemanticCarrier`), and `.claude/skills/_shared/schemas/semantic-carrier-contract.ts:10-11` does the same inside both pattern builders. Reordering `SEMANTIC_CARRIER_PREFIXES` silently swaps surface and text semantics with no type error, and because every consumer flips together the existing suites would very likely stay green. `contrast-core.ts:342` is the sharpest case: the guard reads `!utility.startsWith('text-') || utility.startsWith(SEMANTIC_CARRIER_PREFIXES[1])`, so a reordered tuple turns that exemption into `startsWith('bg-surface-')`, which can never match after the `text-` test, silently reclassifying every `text-role-*` token as a raw non-semantic colour. The literals this replaced were self-documenting; D2 requires the vocabulary declared once, not addressed by position.
+  - [ ] Remedy in `.claude/skills/_shared/schemas/semantic-carrier-contract.ts`: add `export const SEMANTIC_SURFACE_PREFIX = 'bg-surface-';` and `export const SEMANTIC_TEXT_PREFIX = 'text-role-';`, then derive `export const SEMANTIC_CARRIER_PREFIXES = [SEMANTIC_SURFACE_PREFIX, SEMANTIC_TEXT_PREFIX] as const;` and build both patterns from the named constants.
+  - [ ] Replace all five `SEMANTIC_CARRIER_PREFIXES[0]` / `[1]` references in `contrast-core.ts` with the named constants. This extends D3's export list; it does not change the vocabulary or any branch.
+  - [ ] Acceptance check: `grep -n "SEMANTIC_CARRIER_PREFIXES\[" .claude/skills/` returns nothing, and `bun run test:audit-satellite-network` plus `bun test ./.claude/skills/dev-anonymize-dom/test/` stay green.
+- [ ] **Stale blocked header on this plan.** Still open at this pass. Lines 6-8 still read `Status: Blocked` / `Blocked by: ... bun run quality:maintainer:diff is unavailable ...` / `Unblocks when: ...`. Block `cbaa8c3a-3463-4f0b-9bef-9894b72b1245` was resolved `environmental-preflight-cleared` at `2026-08-23T23:30:34.067Z`, and `package.json:86` now defines `quality:maintainer:diff`. The plan contradicts its own lifecycle record.
+  - [ ] Remedy: delete the three `Status:` / `Blocked by:` / `Unblocks when:` lines from this file's header.
+  - [ ] Acceptance check: `bun run quality:maintainer:diff` runs in the worktree, and the header carries no `Status: Blocked`.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-PLACEMENT-01 — low — Placement — the new `reference-index.md` row for `semantic-carrier-contract.ts` was inserted between the `section-shape-contract.ts` and `section-shape-contract.md` rows, splitting that pair; `semantic-` sorts after both. No drift check enforces row order, so this is cosmetic.
+
+#### Risk Claims — inspector 1 disposition
+
+- A1 `a-F2` — refuted. D4's merged form derives `mapping`, `classTokenSnapshot`, and `counts.class_tokens_mapped` from one `mappableOrdered` (`hash-css-classes.ts:310,338,340`); test 1 asserts all three.
+- A1 `b-F2` — refuted. `isSemanticCarrierToken` takes only a token; no per-site input reaches the reservation.
+- A2 `a-F3` — verified, provably guarded. `hash-css-classes.ts:310` and `verify-post-anonymization.ts:71` call the same predicate; test 3 shows `bg-surface-unknown` passing the verifier and test 4 shows the audit rejecting it.
+- A2 `b-F3` — refuted. The verifier uses the prefix predicate only; suffix policy stays in `contrast-core.ts`.
+- A3 `a-F4` — verified, provably guarded. `grep -rn "bg-surface-\|text-role-" --include=*.ts .claude/skills/` returns matches only in `semantic-carrier-contract.ts`, fixture HTML, and test assertions.
+- A3 `b-F1` — refuted. The module exports both role tuples and both derived patterns.
+- A4 `a-F1` — refuted. The module sits at `_shared/schemas/`; both consumers import `../../_shared/...`.
+- A5 `a-F5` — refuted for the present state. `audit-core.ts:637-640` `structuralHash` hashes tag names only, so preserved carriers do not raise `dom_structural_similarity`, and no other network metric scores class tokens. D6's future-widening exposure stands as recorded residual risk.
+- A6 `b-F4` — partially realized; residual risk, not a finding. Test 3 exercises the real `runPipeline`, but tests 1, 2, and 4 — including the acceptance-critical audit-verdict case — call `hashCssClasses` directly. D5 prescribed exactly this placement, so the gap is contract-sanctioned.
+
+All nine dispositions re-confirmed unchanged at this pass: no source file moved since they were written, and A3's DRY grep still returns matches only in `semantic-carrier-contract.ts`, fixture HTML, and test assertions.
 
 ## Addendum Log
 
 - 2026-08-23 — Seeded during series materialization (anonymizer-pipeline-integrity).
 - 2026-08-23 — Unified synthesis. D1 and D2 rendered by `decisions-merge` from agreed alignment rows A2 and A3; D3, D5, D6 carry adopted unmatched rows A4, A6, A5; D4 rules conflict row A1. Fork A1: slot B withdrew "filter only mapping construction" in round 1 and the merged form derives `mapping`, `classTokenSnapshot`, and `class_tokens_mapped` from one filtered `mappableOrdered`. Fork A6: adopted with a correction against slot A's own round-1 rebuttal, whose audit-harness placement rested on a headless-browser claim the live `assertStaticContrastCarrier` falsifies. No agreed row was vetoed. Both packets' acceptance bodies were probed live before acceptance and executed red for the right reason; the probe tree was removed.
 - 2026-08-23 — Block recovery `a1183bfd-8588-42ed-934a-a04ec33f145d`: corrected the P1/P2 checklist items to name concrete edit paths in backticks; packet validation now passes without changing scope, decisions, acceptance criteria, or packet structure. Mechanical amendment.
+- 2026-08-24 — Review by slot A (inspector 1), broad first check at phase `C-ready`, `reviewRounds` 0. Four required-fix items, two blocking. R-01 and R-02 reproduced green in the worktree; R-00's designated certificate V-09 rejected as a memo adoption of a narrower command at a non-current revision, with V-08 red at the live revision. All nine risk claims dispositioned: seven refuted, two verified-guarded, A5's future exposure and A6's direct-call test placement carried as residual risk. Blocked ledger held no `record-debt-and-proceed` entries to re-price. Advisory pass: 1 item, highest severity low; no measurement gaps. `pre-existing-quality-failure` block opened from `check.review`.
+- 2026-08-24 — Review by slot A (inspector 1), second pass re-entered at `C-ready` after block `4ff94d14` resolved `resume-source`. Both blocking verification findings discharged: `main` `b7a58f7c` fixed the maintainer tier, the worktree merged it at `a2d2be8f`, and a fresh `bun run quality:maintainer` recorded as `V-08` (tier `full`, exit 0, fingerprint `sha256:8588a46f…`) makes `mergeGate` satisfied on the plan's own command. R-01 (`V-06`) and R-02 (`V-07`) reproduced green; `bun run hooks:typecheck` clean. Two required-fix items remain open and unchanged — positional prefix indexing in `contrast-core.ts` and the stale `Status: Blocked` header — so the pass composes `C-ready -> C-fix`. All nine risk-claim dispositions re-confirmed. Blocked-ledger debt re-priced and discharged. Advisory pass: 1 item, highest severity low; no measurement gaps.

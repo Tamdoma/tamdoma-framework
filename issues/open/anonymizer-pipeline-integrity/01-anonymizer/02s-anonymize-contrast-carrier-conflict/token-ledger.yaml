@@ -133,3 +133,14 @@ rows:
     outcome: settled-without-progress
     dispatched_at: '2026-08-23T23:36:57.015Z'
     verified_at: '2026-08-23T23:56:55.032Z'
+  - step: check-review-a
+    slot: a
+    runtime: claude
+    model: claude-opus-5
+    context_tokens: 201504
+    input_tokens: 2
+    cache_read_tokens: 200808
+    cache_creation_tokens: 694
+    output_tokens: 1489
+    dispatched_at: '2026-08-24T00:07:50.220Z'
+    verified_at: '2026-08-24T00:16:56.857Z'

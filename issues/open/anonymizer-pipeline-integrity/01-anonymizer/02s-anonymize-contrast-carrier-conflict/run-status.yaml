@@ -1,5 +1,5 @@
 protocol: completion-records/v8
-next_step: check.review
+next_step: repair.execute
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -60,3 +60,18 @@ records:
         recorded_at: '2026-08-23T23:30:34.067Z'
         resolution_action: environmental-preflight-cleared
         resume_step: implementation.execute
+      - event: opened
+        block_id: 4ff94d14-bdc5-441a-9be0-3fe246d723a3
+        source_step: check.review
+        slot: a
+        recorded_at: '2026-08-24T00:16:08.679Z'
+        blocking_clause: The full maintainer quality gate the plan requires for merge readiness is red for causes outside this issue diff scope.
+        evidence: 'bun run quality:maintainer in issues/worktrees/anonymize-contrast-carrier-conflict exits 1 in chunk maintainer:quality:chunk:maintainer at prettier --check docs issues/config.yaml README.md, on No files matching the pattern were found: docs and unformatted issues/config.yaml. Neither path is in this diff changed-file set and the identical failure reproduces on main at HEAD. Recorded ledger entry V-08 (bun run quality:maintainer, tier full, revisionFingerprint sha256:ec0c215f...) exitCode 1; the designated mergeGate certificate V-09 ran the narrower cd issues/.scripts && bun run quality, adopted a memoized green certificate in 751ms, and stands for revisionFingerprint sha256:0e522c93..., not the current revision.'
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 4ff94d14-bdc5-441a-9be0-3fe246d723a3
+        slot: a
+        recorded_at: '2026-08-24T08:35:18.163Z'
+        resolution_action: resume-source
+        resume_step: check.review
