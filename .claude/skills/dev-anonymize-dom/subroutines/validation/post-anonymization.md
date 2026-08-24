@@ -17,7 +17,7 @@ Validate anonymized output before success artifacts are trusted by audit or depl
 |---|---|
 | `generator_fingerprints_absent` | Fails when residual generator meta tags or configured framework fingerprint attributes remain. |
 | `astro_references_absent` | Fails when `_astro/` remains in HTML, CSS, JS, or SVG. |
-| `primitive_classes_absent` | Fails when HTML/SVG class attributes retain configured primitive class prefixes. |
+| `primitive_classes_absent` | Fails when HTML/SVG class attributes retain configured primitive class prefixes, excluding reserved semantic carrier tokens. |
 | `html_structure_intact` | Fails when HTML structure is invalid, unbalanced, missing direct `head` or `body` elements, or places a page container under `head`. |
 | `stylesheets_resolvable` | Fails when a page has no CSS source or any stylesheet reference is unresolvable. |
 | `svg_root_preserved` | Fails when an SVG file has an HTML, `head`, or `body` wrapper, or a root element other than `svg`. |
