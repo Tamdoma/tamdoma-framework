@@ -1,3 +1,4 @@
+Archived: imported into satellite-render-fidelity/mobile-render-verification on 2026-08-24
 # Seeded Issue
 
 ## User Intent Snapshot

@@ -1,3 +1,4 @@
+Archived: imported into satellite-producer-contracts/weaver-cross-site-convergence on 2026-08-24
 # Seeded Issue
 
 ## User Intent Snapshot

@@ -1,3 +1,4 @@
+Archived: imported into satellite-render-fidelity/brand-identity-wiring on 2026-08-24
 # Seeded Issue
 
 ## User Intent Snapshot

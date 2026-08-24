@@ -1,3 +1,4 @@
+Archived: imported into satellite-producer-contracts/client-link-scope on 2026-08-24
 # Seeded Issue
 
 ## User Intent Snapshot
