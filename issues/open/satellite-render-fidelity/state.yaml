@@ -7,10 +7,11 @@ leaves:
     inspector_2: judge
     merge_hold: 'no'
   mobile-render-verification:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   brand-identity-wiring:
     phase: P-draft
     created: '2026-08-24'
