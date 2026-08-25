@@ -220,3 +220,22 @@ rows:
     floor: 0.5
     verdict: insufficient
     recorded_at: '2026-08-25T15:51:49Z'
+  - step: check-review
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0
+    task_bytes: 2520
+    spawned_at: '2026-08-25T17:26:12.754Z'
+    settled_at: '2026-08-25T17:27:03.000Z'
+  - check: overlap
+    slot_a_findings: 18
+    slot_b_findings: 0
+    matched: 0
+    found: 18
+    estimated_remaining: null
+    floor: 0.5
+    verdict: insufficient
+    recorded_at: '2026-08-25T17:32:01Z'

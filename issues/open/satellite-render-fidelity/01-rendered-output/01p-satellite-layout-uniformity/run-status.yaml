@@ -1,5 +1,5 @@
 protocol: completion-records/v8
-next_step: check.review
+next_step: merge.park
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -108,3 +108,6 @@ records:
         recorded_at: '2026-08-25T13:55:47.090Z'
         resolution_action: house-rule-debt
         resume_step: implementation.execute
+merge_verdicts:
+  a: merge-ready
+  b: merge-ready
