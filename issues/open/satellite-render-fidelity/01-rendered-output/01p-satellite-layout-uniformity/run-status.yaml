@@ -1,5 +1,5 @@
 protocol: completion-records/v8
-next_step: check.review
+next_step: repair.execute
 records:
   unified.position.a: complete
   unified.position.b: complete
