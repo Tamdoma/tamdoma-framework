@@ -68,3 +68,54 @@ rows:
     outcome: settled-without-progress
     dispatched_at: '2026-08-24T22:02:04.359Z'
     verified_at: '2026-08-24T22:03:21.767Z'
+  - step: implementation-position
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 2.148595
+    task_bytes: 7285
+    spawned_at: '2026-08-24T22:58:35.386Z'
+    settled_at: '2026-08-24T23:04:28.484Z'
+  - step: implementation-rebuttal-round1
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.078465
+    task_bytes: 8430
+    spawned_at: '2026-08-24T23:15:31.755Z'
+    settled_at: '2026-08-24T23:16:08.857Z'
+  - step: implementation-rebuttal-round2
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: retried
+    reason: 'semantic: proposed canonical numeric site IDs and a 15-recipe permutation without live authority, violating the no-ordinal boundary'
+    cost_usd: 0.4885
+    task_bytes: 6322
+    spawned_at: '2026-08-24T23:26:34.211Z'
+    settled_at: '2026-08-24T23:30:00.899Z'
+  - step: implementation-rebuttal-round2
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 2
+    outcome: accepted
+    cost_usd: 1.069504
+    task_bytes: 2731
+    spawned_at: '2026-08-24T23:30:27.301Z'
+    settled_at: '2026-08-24T23:33:19.977Z'
+  - step: implementation-synthesize
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 4.283721
+    task_bytes: 3178
+    spawned_at: '2026-08-24T23:41:28.835Z'
+    settled_at: '2026-08-24T23:54:05.805Z'
