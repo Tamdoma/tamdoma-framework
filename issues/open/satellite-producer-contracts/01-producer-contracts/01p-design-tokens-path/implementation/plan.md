@@ -531,9 +531,31 @@ Tier 2 hand sweep: the new subroutine is 51 total lines with one H1 and no skipp
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-25
+- Merge readiness: not yet merge-ready
+- Summary: Broad first-check (inspector 1) over the full change. The D1-D10 contract is delivered and every authored test plus the reused-evidence set reproduces green; the one open item is `.claude/docs/reference-index.md`, which the repo's own drift auditor reports as unrepaired for this diff.
+
+#### Fix Checklist
+
+- [ ] `.claude/docs/reference-index.md` carries no rows for the three indexed files this leaf added, and its two rows for the indexed files this leaf changed still describe pre-change behavior. Plan requirement: `## Grounding Anchors` capture obligation for indexed files added or changed by the implementation. Remedy below; acceptance check: `bun issues/.scripts/audit-reference-index-drift.ts --worktree design-tokens-path` returns `"rows": []`.
+  - [ ] Add three rows to the `## Hooks`-adjacent test area of `.claude/docs/reference-index.md`, in the column shape of the sibling precedent row the auditor names (`.claude/hooks/tests/test-blueprint-checkpoint-cadence.ts`), for `.claude/hooks/tests/test-satellite-token-output-contract.ts`, `.claude/hooks/tests/test-satellite-token-location-gate.ts`, and `.claude/hooks/tests/test-satellite-token-edge-registration.ts`.
+  - [ ] Refresh `.claude/docs/reference-index.md:91` (`verify-satellite-tokens.mjs`) so its Purpose names the canonical-path identity check that now runs before schema validation.
+  - [ ] Refresh `.claude/docs/reference-index.md:92` (`verification-gates.json`) so its Purpose names the `${output_path}/05-design-system/tokens.yaml` canonical anchor the gate now passes, not only the produced `tokens.yaml`.
+  - [ ] Re-run `bun issues/.scripts/audit-reference-index-drift.ts --worktree design-tokens-path` and confirm an empty `rows` array.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+- AQ-CONVENTION-01 — low — Convention drift — `.claude/hooks/tests/test-satellite-token-location-gate.ts` creates its sandbox with `fs.mkdtempSync` at module scope and never removes it; every other `.claude/hooks/tests/*.ts` file that calls `mkdtempSync` pairs it with `rmSync`. Left advisory because the test body is the plan's verbatim authored source and repairing it would diverge code from `#### Acceptance`.
+- AQ-LEGIBILITY-01 — low — Operator legibility — `assertSameFileIdentity` reports an unresolvable path as `could not resolve tokens path "X" or canonical path "Y"`, so the operator must stat both to learn which side failed. Judged adequate against P2's reader-judged clause because the message names the failure class and both paths.
+- AQ-MEASUREMENT-01 — low — Stale disclosure — the implementation's `### Quality Self-Check` records the architecture analyzer as unrunnable because `.dependency-cruiser-known-violations.json` is absent from the host root. The baseline is present at the repo root and `R-00`/`V-11` (`bun run quality:maintainer`) has since run green against this revision, so the dimension is measured and the disclosure is out of date. Left advisory because no measurement is actually missing.
 
 ## Addendum Log
 
 - 2026-08-24: scaffolded at series materialization; awaiting planning approval.
 - 2026-08-24: unified synthesis. Alignment recorded 3 conflicts and 7 unmatched rows, all unmatched answered `adopt`, escalation `none`. Fork A1 (a-F1 / b-F2, reconciliation mechanism) resolved as D2 and D3: both sides chose a producer-side write, and the ruling picks the subroutine expression over the handoff-ownership expression because only the former is registered on the phase entry. Fork A2 (a-F5 / b-F1, token home) resolved as D1 and D9 in favor of slot B's one-home framing; slot A's "two homes" wording is superseded. Fork A3 (a-F3 / b-F4, the location gate) resolved as D6, merging slot A's placement with slot B's ordering. `a-C1` was rejected as D5 on evidence neither position had: `validateWorkspaceArtifactRoot` resolves against the runtime active workspace root, so `path_class` on the shared producer input would refuse the client-brand dispatch. The precedent book (`issues/precedents.md`) is absent, so the tiebreak applied its fail-closed default — grill-locked answers first (smallest_safe_change_bias, decline_new_stores, park_on_doubt), then own judgment — and no precedent entry was appended.
+- 2026-08-25: slot A inspector-1 broad first check. One required fix (reference-index rows for the three added and two changed indexed files); 3 advisory items, highest severity low; measurement gap = architecture analyzer unrun (missing `.dependency-cruiser-known-violations.json`). Reused `R-00`/`V-11` (full maintainer gate, fresh, exit 0) and `R-06`; reproduced `R-01`/`V-01`, `R-02`/`V-02`, `R-03`/`V-03`, `R-04`/`V-05`, `R-05`/`V-04`, `R-07`/`V-07`, `R-08`/`V-08`, all green. All 11 `## Risk Claims` rows answered: A1 a-F1, A1 b-F2, A2 a-F5, A3 a-F3, A3 b-F4, A4 a-F2, A7 b-F3 refuted; A2 b-F1, A5 a-F4, A8 b-F5 verified as guarded; A9 b-F6 unresolved as residual risk (no gate test exercises a repo-relative `output_path` against the runner's `cwd`). All three resolved blocked-ledger debts re-priced as paid: the two `plan-amendment` blocks bought the P2 fixture authority, and the amended fixture edit is mechanical and weakens no assertion (`validTokens: false` is used only for phases where the gate never executes); the `pre-existing-quality-failure` block is discharged because `.dependency-cruiser-known-violations.json` is now present at the repo root and `V-11` is fresh at exit 0. `C-ready -> C-fix`.
