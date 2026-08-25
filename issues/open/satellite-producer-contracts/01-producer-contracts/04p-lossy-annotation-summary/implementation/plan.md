@@ -108,7 +108,7 @@ acceptance: llm-reviewed
 - Do not remove, reorder, or rewrite any key inside `target`; the fingerprint in `resolve.ts` reads it directly (D3).
 - Do not change `formatTargetSummary` or any existing `- Target:` output (D1).
 - Advisory quality standards applying to this surface, as execution constraints: the asset helper stays at cyclomatic complexity ≤ 10 and nesting depth ≤ 4 (it is two guarded reads, so this is met by writing it flat rather than nesting the array branch inside the singular branch); the helper takes one parameter; no new unused export — `LensAnnotationAssetReference` is consumed by `LensAnnotation` and by the acceptance suite; no clone of the existing target-parsing logic, which is why the packet reuses `parseAnnotationTarget` rather than parsing `target_json` a second time.
-- The failing `bunx tsc -p tsconfig.fingerprint.json --noEmit` run recorded in `## Doc/Code Tensions` is pre-existing and out of scope. Do not repair it and do not use it as a verification gate.
+- `bunx tsc -p tsconfig.fingerprint.json --noEmit` is outside this leaf's acceptance scope. The live flattened `shared/annotation-fingerprint.ts` and `shared/html-entities.ts` modules type-check successfully; no fingerprint module changes belong to P1.
 
 #### Acceptance
 
@@ -131,12 +131,12 @@ This packet is `llm-reviewed`, not `machine-covered`: the authored tests fix the
 
 #### Done
 
-`bun run test:integrations` is green, the Gate's byte-identity check passes, and `git --no-pager diff --stat` shows exactly `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts` changed.
+`bun run test:integrations` is green, the Gate's byte-identity check passes, and `git --no-pager diff --stat` shows exactly `integrations/lens/shared.ts`, `integrations/tests/lens-annotation-assets.test.ts`, and `integrations/tests/lens.test.ts` changed.
 
 ## Constraints
 
 - Edit authority is the paths named in P1's Checklist and nothing else.
-- Deferred, owned elsewhere: the missing `shared/` directory that breaks `tsconfig.fingerprint.json` (see `## Doc/Code Tensions`). It belongs to no leaf in this series and must not be repaired here.
+- Deferred, owned elsewhere: fingerprint-module changes remain outside this leaf. The live flattened `shared/annotation-fingerprint.ts` and `shared/html-entities.ts` modules already type-check, and no changes to them belong here.
 - `integrations/tests/lens-annotation-assets.test.ts` is authored judgment, not executor work product. Any change to it invalidates the Gate.
 
 ## Verification
@@ -153,7 +153,7 @@ An annotation carrying client-uploaded images exposes them as a typed enumerable
 
 ## Done Means
 
-`integrations/lens/shared.ts` and `integrations/tests/lens.test.ts` are the only changed files, the six acceptance clauses in P1 hold, and every command in `## Verification` has been run with its result recorded.
+`integrations/lens/shared.ts`, `integrations/tests/lens-annotation-assets.test.ts`, and `integrations/tests/lens.test.ts` are the only changed files, the six acceptance clauses in P1 hold, and every command in `## Verification` has been run with its result recorded.
 
 ## Risks And Open Questions
 
@@ -172,7 +172,7 @@ An annotation carrying client-uploaded images exposes them as a typed enumerable
 
 ## Doc/Code Tensions
 
-- `.claude/docs/reference-index.md` indexes `shared/annotation-fingerprint/index.ts` and `shared/html-entities/index.ts`, and `tsconfig.fingerprint.json` includes `shared/**/*.ts`, but `shared/` is absent from disk and untracked. Four live imports break with `TS2307`. Pre-existing, outside this leaf, recorded because it means D3's fingerprint-stability claim is proved by reading `resolve.ts` and by byte comparison rather than by that typecheck.
+- `.claude/docs/reference-index.md` names `shared/annotation-fingerprint/index.ts` and `shared/html-entities/index.ts` in directory form at lines 348 and 349 (also cited at 94, 104, and 744), while disk carries the tracked flat modules `shared/annotation-fingerprint.ts` and `shared/html-entities.ts`; `bunx tsc -p tsconfig.fingerprint.json --noEmit` passes. This documentation path-shape drift is outside this leaf, so the index remains untouched.
 - `planning/plan.md` `## Deliverables` names `bun run test:lens-connector` as the acceptance command, but that suite imports none of the changed module. Resolved in favor of live code by D2.
 - `planning/plan.md` states the summary "omits" assets. `buildLensMarkdown` already prints the whole target payload including every asset field. Resolved to: the artifact carries the data unlabeled, and the one-line summary carries no signal. This is a discoverability fix (`a-C3`), which is why no data-recovery work appears in P1.
 
@@ -193,15 +193,15 @@ Assessed `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts` as 
 
 #### Fix Checklist
 
-- [ ] `## Doc/Code Tensions` bullet 1 asserts a codebase contract that is false at the reviewed revision: `shared/` is neither absent nor untracked, and the typecheck it declares red is green.
-  - [ ] `shared/annotation-fingerprint.ts` and `shared/html-entities.ts` are tracked and present, added by `c07ee1f2` which is an ancestor of the review base `d6aedbaf`. `bunx tsc -p tsconfig.fingerprint.json --noEmit` exits 0 in the worktree.
-  - [ ] Rewrite the bullet to record the drift that is actually live: `.claude/docs/reference-index.md` lines 348 and 349 (cited again at 94, 104, 744) name `shared/annotation-fingerprint/index.ts` and `shared/html-entities/index.ts` in directory form, while disk carries flat `shared/annotation-fingerprint.ts` and `shared/html-entities.ts`. Do not edit the index; it is outside this leaf's edit authority under `## Constraints`.
-  - [ ] Remove the derived claims the false bullet supports: the P1 `#### Constraints` line beginning "The failing `bunx tsc -p tsconfig.fingerprint.json --noEmit` run recorded in `## Doc/Code Tensions` is pre-existing and out of scope", and the `## Constraints` bullet "Deferred, owned elsewhere: the missing `shared/` directory that breaks `tsconfig.fingerprint.json`". That typecheck is the one gate covering `resolve.ts`, the file D3's fingerprint-stability ruling rests on, and retiring it on a false premise is a verification gap.
-  - [ ] Acceptance check: `bunx tsc -p tsconfig.fingerprint.json --noEmit` in the worktree exits 0, and no sentence in `implementation/plan.md` claims `shared/` is absent or that this typecheck is red.
-- [ ] P1 `#### Done` and `## Done Means` name a two-file change set that the reviewed diff cannot satisfy.
-  - [ ] Both clauses say `git --no-pager diff --stat` shows exactly `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts`. Against base `d6aedbaf` the range shows three files; `integrations/tests/lens-annotation-assets.test.ts` is new in it. This is a stale clause, not overscope: the suite is pre-authorized by `## Scope` and by P1's own do-not-edit checklist row.
-  - [ ] Add `integrations/tests/lens-annotation-assets.test.ts` to both clauses so the stated Done criterion is checkable.
-  - [ ] Acceptance check: `git --no-pager diff --stat d6aedbaf..HEAD -- integrations/` lists exactly the three files the Done clauses name.
+- [x] `## Doc/Code Tensions` bullet 1 asserts a codebase contract that is false at the reviewed revision: `shared/` is neither absent nor untracked, and the typecheck it declares red is green.
+  - [x] `shared/annotation-fingerprint.ts` and `shared/html-entities.ts` are tracked and present, added by `c07ee1f2` which is an ancestor of the review base `d6aedbaf`. `bunx tsc -p tsconfig.fingerprint.json --noEmit` exits 0 in the worktree.
+  - [x] Rewrite the bullet to record the drift that is actually live: `.claude/docs/reference-index.md` lines 348 and 349 (cited again at 94, 104, 744) name `shared/annotation-fingerprint/index.ts` and `shared/html-entities/index.ts` in directory form, while disk carries flat `shared/annotation-fingerprint.ts` and `shared/html-entities.ts`. Do not edit the index; it is outside this leaf's edit authority under `## Constraints`.
+  - [x] Remove the derived claims the false bullet supports: the P1 `#### Constraints` line beginning "The failing `bunx tsc -p tsconfig.fingerprint.json --noEmit` run recorded in `## Doc/Code Tensions` is pre-existing and out of scope", and the `## Constraints` bullet "Deferred, owned elsewhere: the missing `shared/` directory that breaks `tsconfig.fingerprint.json`". That typecheck is the one gate covering `resolve.ts`, the file D3's fingerprint-stability ruling rests on, and retiring it on a false premise is a verification gap.
+  - [x] Acceptance check: `bunx tsc -p tsconfig.fingerprint.json --noEmit` in the worktree exits 0, and no sentence in `implementation/plan.md` claims `shared/` is absent or that this typecheck is red.
+- [x] P1 `#### Done` and `## Done Means` name a two-file change set that the reviewed diff cannot satisfy.
+  - [x] Both clauses say `git --no-pager diff --stat` shows exactly `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts`. Against base `d6aedbaf` the range shows three files; `integrations/tests/lens-annotation-assets.test.ts` is new in it. This is a stale clause, not overscope: the suite is pre-authorized by `## Scope` and by P1's own do-not-edit checklist row.
+  - [x] Add `integrations/tests/lens-annotation-assets.test.ts` to both clauses so the stated Done criterion is checkable.
+  - [x] Acceptance check: `git --no-pager diff --stat d6aedbaf..HEAD -- integrations/` lists exactly the three files the Done clauses name.
 
 #### Advisory (non-blocking)
 
@@ -219,3 +219,4 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - 2026-08-24: implementation pass resumed after fresh V-05 evidence; P1 is present, V-09 and V-10 are green, and the active Quality Self-Check records AQ-COMPLEXITY-01 for QA review.
 - 2026-08-24: QA repair consolidated singular and plural asset projection into one ordered loop; the focused acceptance suite and a delta QA review remain required before finalization.
 - 2026-08-25: slot A inspector-1 broad first check at `C-ready`. Two required fixes, both stale plan assertions; no production defect found. All nine risk claims in `planning/alignment.yaml` answered: eight refuted, one refuted with the residual already recorded in `## Risks And Open Questions`. Both `house-rule-debt` blocks (`09ed3282`, `8f09589f`) re-priced at zero residual cost — the wall they deferred is gone and the gates they blocked are green. Advisory: 1 item, low severity; measurement gap is that both quality gates are vacuous for this change because `integrations/` sits outside the maintainer gate's analyzed scope, which the Quality Self-Check already discloses and hand-compensates. Composed `C-ready -> C-fix`.
+- 2026-08-25: repair pass corrected the stale shared-module/typecheck tension and updated both Done clauses to include the authored acceptance suite; the two required plan fixes are checked off.

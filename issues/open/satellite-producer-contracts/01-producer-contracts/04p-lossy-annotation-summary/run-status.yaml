@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: repair.execute
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -7,7 +7,7 @@ records:
   unified.rebuttal.b: complete
   unified.align: contested
   unified.synthesize: complete
-  implementation.execute: complete
+  repair.execute: complete
   blocked:
     events:
       - event: opened
