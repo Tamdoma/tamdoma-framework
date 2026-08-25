@@ -5,8 +5,8 @@ a:
   tab_id: "wS:tS"
   workspace_id: "wS"
   pane_id: "wS:p14"
-  session_id: "39048ee9-3a7b-46e7-8bff-6506ced05b0a"
-  model: "claude-opus-5"
+  session_id: "6cb6fba6-4c70-47e1-b9ed-c09e5f7530c6"
+  bootstrap_pending: true
   role: "strategist"
 b:
   runtime: "pi"
