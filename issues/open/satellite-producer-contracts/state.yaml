@@ -2,10 +2,13 @@ series: satellite-producer-contracts
 created: '2026-08-24'
 leaves:
   design-tokens-path:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: 788032b59906e579260e092d344c778cc0961f60
     packet_contract: execution-packets/v2
     review_rounds: 2
   client-link-scope:
