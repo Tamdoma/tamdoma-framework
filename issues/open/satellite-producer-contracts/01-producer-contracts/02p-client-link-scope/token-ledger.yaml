@@ -109,3 +109,22 @@ rows:
     task_bytes: 10000
     spawned_at: '2026-08-25T07:51:49.926Z'
     settled_at: '2026-08-25T07:53:00.000Z'
+  - step: check-review
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 1.127977
+    task_bytes: 4441
+    spawned_at: '2026-08-25T08:38:22.961Z'
+    settled_at: '2026-08-25T08:40:29.314Z'
+  - check: overlap
+    slot_a_findings: 6
+    slot_b_findings: 1
+    matched: 0
+    found: 7
+    estimated_remaining: null
+    floor: 0.5
+    verdict: insufficient
+    recorded_at: '2026-08-25T08:43:41Z'

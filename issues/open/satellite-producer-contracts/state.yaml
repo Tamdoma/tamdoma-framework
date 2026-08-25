@@ -8,10 +8,13 @@ leaves:
     merge_hold: 'no'
     packet_contract: execution-packets/v2
   client-link-scope:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: f64426c11eb2548e3e5f53e4b49fca898be9a5ed
     packet_contract: execution-packets/v2
     review_rounds: 2
   research-artifact-reachability:

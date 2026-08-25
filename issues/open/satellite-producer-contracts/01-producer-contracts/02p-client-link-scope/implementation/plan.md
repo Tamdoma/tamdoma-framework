@@ -407,8 +407,8 @@ The current repair revision reconciles the scoped schema version and audit dispa
 
 - Checked by slot: B
 - Last review date: 2026-08-25
-- Merge readiness: not yet merge-ready
-- Summary: Delta-scoped verification confirmed A-F1 through A-F6 on the repaired runtime and fixture surfaces. B-F1 remains open because the implementation brief still describes the scoped contract as `0.2.0` and the audit as generically passing unknown IDs, so the control-root and worktree plan copies contradict the repaired contract.
+- Merge readiness: merge-ready
+- Summary: Delta-scoped verification confirmed A-F1 through A-F6 and B-F1 against the live contract surfaces. Both plan copies now use `0.3.0`, describe deferred registered network-comparison IDs and `UNKNOWN_CHECK_ID` for unknown IDs, and preserve the historical findings, advisory items, and review log. No findings or overreach. Reproduced `bun run test:audit-satellite-network` and `bun run test:satellite-network-decommission`; both exited 0.
 
 #### Fix Checklist
 
@@ -424,6 +424,7 @@ No additional advisory item was raised for this delta. The five AQ items and the
 
 ## Addendum Log
 
+- 2026-08-25: review slot B, delta-scoped recheck (inspector 2, bounded-delta-verifier child) over the plan-only B-F1 reconciliation on `f64426c1`. No findings; 0 required items open across both reviewer subsections; merge-ready, awaiting lifecycle verdict. Reproduced `bun run test:audit-satellite-network` and `bun run test:satellite-network-decommission`, both exit 0. 0 new advisory items, 5 preserved.
 - 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over the B-F1 plan-reconciliation delta on `f64426c1` / `b4c37b33`. No findings; 0 required items open across both reviewer subsections; merge-ready, awaiting the peer verdict. 0 new advisory items, 5 preserved, highest advisory severity high. Nothing reproduced — every certificate is fresh against `b4c37b33` and the delta is issue-artifact prose only; R-00 reused on V-08. Blocked-ledger debt `5bf926cd` re-verified as paid inside this diff. Measurement gaps: none.
 - 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over the uncommitted repair delta on `14d7dced`. All six A-F items verified closed; 0 required items open; merge-ready, awaiting the peer verdict. 5 advisory items unchanged, highest advisory severity high. Reproduced `bun run quality:maintainer` as V-08 and `bun run hooks:verify` as V-07 after finding the recorded R-00 certificate was the diff-scoped command declared full-tier and the R-07 certificate covered only `.claude/hooks`; reused R-01 through R-06. Measurement gaps: the maintainer gate's analyzed scope excludes every file this issue changed, recorded as residual risk.
 - 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over repair commit `14d7dced`. A-F1 and A-F3 through A-F5 verified resolved; A-F2 resolved except its quickref halt-table row; new A-F6 opened for the repair record landing in the worktree snapshot instead of the control root. 2 required items open, 5 advisory items, highest advisory severity high; 3 advisory items voluntarily applied by the repair. Reused R-00 through R-07 on V-08; reproduced all four fixture suites, `hooks:verify`, and `quality:maintainer:diff`. Measurement gaps: none.
