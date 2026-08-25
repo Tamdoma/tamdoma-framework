@@ -22,10 +22,13 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 1
   lossy-annotation-summary:
-    phase: C-ready
+    phase: D-merge
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    merge_candidate:
+      status: recorded
+      commit: 8025a0dd7b2e8130fa8078ce45b573caa6339276
     packet_contract: execution-packets/v2
     review_rounds: 1
   page-kind-propagation:

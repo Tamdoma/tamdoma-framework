@@ -188,8 +188,8 @@ Assessed `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts` as 
 
 - Checked by slot: A
 - Last review date: 2026-08-25
-- Merge readiness: not yet merge-ready
-- Summary: Broad first check (inspector 1) at `C-ready`. The production change is correct and in scope: `target` stays the same object reference through the projection, `formatTargetSummary` is untouched, and every P1 acceptance clause plus every unlisted rejection branch was exercised in this pass. Two required fixes are plan-document defects, both stale codebase-contract assertions that a later reader would inherit. Evidence reused: R-00 (V-16, full merge gate, memo-adopted legitimately because the maintainer gate's analyzed scope is `issues/.scripts`, which this change does not touch). Evidence reproduced in this pass: R-01 (V-01), R-02 (V-04), R-03 (V-05), R-04 (V-06), R-05 (V-07), all exit 0.
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Delta-scoped recheck (inspector 1) at `C-ready`; no broad-re-review trigger fired. The `recordedPlanHash` mismatch was opened live: the repair is confined to the two findings and amends no non-review contract, and `git --no-pager diff --stat d6aedbaf..HEAD` still shows exactly the three integration files, so no overreach. Both required fixes verified closed — `bunx tsc -p tsconfig.fingerprint.json --noEmit` exits 0 in the worktree and no sentence now claims `shared/` absent or that typecheck red, while the reference-index directory-form drift the rewritten bullet records is confirmed live at `.claude/docs/reference-index.md:348-349` against flat `shared/annotation-fingerprint.ts` and `shared/html-entities.ts`; both Done clauses now name the authored acceptance suite. Production surface unchanged since the first check and re-read against D1/D3/D4/D5: same `target` object reference, `formatTargetSummary` untouched, block placed between `- Target:` and `- Target payload:`. Evidence reused: R-00 (V-16, full merge gate, `mergeGate.kind: satisfied`; memo-adopted legitimately because the maintainer gate's analyzed scope is `issues/.scripts`, which this change does not touch), R-05 (V-14, diff-scoped gate over the cycle delta). Evidence reproduced in this pass: the fingerprint typecheck (exit 0), R-02 (7 pass / 0 fail) and R-03 (225 pass / 0 fail).
 
 #### Fix Checklist
 
@@ -209,6 +209,23 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 
 - AQ-COMPLEXITY-01 — low — Complexity — the implementation pass's own measurement of `projectAnnotationAssets` is confirmed: 8 cyclomatic points, one parameter, nesting depth 3, all inside the plan's declared limits. No threshold is exceeded. One line of the helper is effect-free: the `!Array.isArray(entry)` guard at `integrations/lens/shared.ts:93` rejects nothing the following `typeof url === 'string'` check does not already reject, since an array carries no string `url`. Verified against all nine payload shapes probed in this pass.
 
+### Review - B
+
+- Checked by slot: B
+- Last review date: 2026-08-25
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Delta-scoped inspector-2 verification at `C-ready`; `verification.changedSinceRecorded` is empty and the plan-hash change is confined to inspector A's two repaired assertions. Both required fixes are verified closed: the live flattened shared modules and passing fingerprint typecheck are recorded accurately, and both Done clauses name the three-file implementation diff. No new finding, regression, or overreach was found. Reproduced R-02 (7 pass / 0 fail), R-03 (225 pass / 0 fail), the 43-case connector fixtures, the diff quality gate, and the fingerprint typecheck; reused R-00/V-16.
+
+#### Fix Checklist
+
+No required fixes.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No threshold exceeded for this delta.
+
 ## Addendum Log
 
 - 2026-08-24: scaffolded at series materialization; awaiting planning approval.
@@ -220,3 +237,5 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - 2026-08-24: QA repair consolidated singular and plural asset projection into one ordered loop; the focused acceptance suite and a delta QA review remain required before finalization.
 - 2026-08-25: slot A inspector-1 broad first check at `C-ready`. Two required fixes, both stale plan assertions; no production defect found. All nine risk claims in `planning/alignment.yaml` answered: eight refuted, one refuted with the residual already recorded in `## Risks And Open Questions`. Both `house-rule-debt` blocks (`09ed3282`, `8f09589f`) re-priced at zero residual cost — the wall they deferred is gone and the gates they blocked are green. Advisory: 1 item, low severity; measurement gap is that both quality gates are vacuous for this change because `integrations/` sits outside the maintainer gate's analyzed scope, which the Quality Self-Check already discloses and hand-compensates. Composed `C-ready -> C-fix`.
 - 2026-08-25: repair pass corrected the stale shared-module/typecheck tension and updated both Done clauses to include the authored acceptance suite; the two required plan fixes are checked off.
+- 2026-08-25: slot A inspector-1 delta-scoped recheck at `C-ready`. Both required fixes verified closed against their own acceptance checks; no new finding, no regression, no overreach. Advisory: 1 item carried forward, low severity; measurement gap unchanged — `integrations/` sits outside the maintainer gate's analyzed scope, which the Quality Self-Check discloses and hand-compensates. Verdict merge-ready; composed target equals current phase, so no `transition` written.
+- 2026-08-25: slot B inspector-2 delta verification at `C-ready`. The changed-since-recorded slice was empty; both slot A required fixes were verified closed, with no new finding, regression, or overreach. Reproduced R-02, R-03, R-04, R-05, and the fingerprint typecheck; reused R-00/V-16. Verdict merge-ready, awaiting peer verdict.
