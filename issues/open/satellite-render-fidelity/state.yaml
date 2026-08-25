@@ -2,10 +2,11 @@ series: satellite-render-fidelity
 created: '2026-08-24'
 leaves:
   satellite-layout-uniformity:
-    phase: I-synth
+    phase: I-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
+    packet_contract: execution-packets/v2
   mobile-render-verification:
     phase: I-ready
     created: '2026-08-24'
