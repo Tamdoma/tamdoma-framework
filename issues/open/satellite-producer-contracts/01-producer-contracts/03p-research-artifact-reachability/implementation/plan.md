@@ -322,11 +322,57 @@ All three packets' `Gate` commands exit 0, `bun run framework:verify` exits 0, a
 
 ## Review Addendum
 
-None yet.
+### Review - A
+
+- Checked by slot: A
+- Last review date: 2026-08-25
+- Merge readiness: not yet merge-ready
+- Summary: Broad first check (inspector 1). The routing contract itself is correct and machine-covered — I reproduced all three `test-content-research-routing` assertions green and confirmed `PCC-DLPR-003` also existence-checks the new required path input. Three required fixes remain: the plan's own repository-scope merge gate was never run, the `_content-research.yaml` index row breaks the index's machine-parsed row contract, and P2's procedure-freeze constraint was crossed without a plan amendment. Evidence reused: R-01/R-02/R-03 certificates V-02/V-03/V-04; evidence reproduced this pass: R-01, R-02, R-03 gates and `bun run quality:maintainer:diff` (V-06).
+
+#### Fix Checklist
+- [ ] The plan's stated merge gate has no certificate, and the recorded merge gate covers none of this issue's changed files. `## Verification` and `## Done Means` require `bun run framework:verify` at repository scope (D9); the ledger holds no such requirement or certificate. The gate standing in for it, V-06, is recorded `tier: full` with `coveredPaths: []` but runs `bun run quality:maintainer:diff`, which I reproduced as `diff gate: no gate-relevant changes (ignored=[...all eight changed files])`. `issues/config.yaml` declares no `quality.analyzed_scopes`, so `maintainerAnalyzedScopes` (`issues/.scripts/quality/maintainer-gate.ts:92`) resolves to `issues/.scripts` alone and no `.claude/` path can ever be gate-relevant. Merge would proceed on a gate that measured nothing this issue touched.
+  - [ ] From `issues/worktrees/research-artifact-reachability`, run `bun run framework:verify`.
+  - [ ] Record it: `bun issues/.scripts/verification.ts record series satellite-producer-contracts research-artifact-reachability --worktree issues/worktrees/research-artifact-reachability --plan issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md --command "bun run framework:verify" --tier full --purpose "D9 repository-scope merge gate"`.
+  - [ ] Acceptance: `bun issues/.scripts/verification.ts status series satellite-producer-contracts research-artifact-reachability --worktree issues/worktrees/research-artifact-reachability --plan <this file>` lists a fresh passing certificate for that command against fingerprint `sha256:9e3d3866a06f0e33cd6d5c5bb77cbaee06067c2cafe289a0793b4fe9c723a2c9`.
+- [ ] The `_content-research.yaml` row in `.claude/docs/reference-index.md` violates the index's row contract and D8's ordering. D8 requires rows "in the section's existing alphabetical order and column shape". `parseReferenceIndexRows` (`issues/.scripts/reference-index-change-classifier.ts:37-48`) reads cell 0 as a repo-relative path, and `issues/.scripts/lifecycle/grounding-scan.ts:58` states the same contract. Every other `## Skills` row is a repo path; `_content-research.yaml` is a runtime deliverable under `/.spec/`, so the row registers a path that does not exist and whose `parentPath()` is `''`, making it a false sibling precedent for any repo-root file in `findSiblingPrecedent`. It also sits between the `write-content/...` and `write-draft-landing-copy/` rows, while this section sorts `_`-prefixed entries at its end beside `_fixtures/` and `_template/`.
+  - [ ] Delete the `_content-research.yaml` row; the producer row above it already names the artifact.
+  - [ ] Extend the producer row's Purpose cell to name `prep/extract-unit-specs` as the sole consumer through the required `content_research_path` input, so no information is lost.
+  - [ ] Record the supersession of P3's fifth checklist item in `## Addendum Log`.
+  - [ ] Acceptance: every first cell in `## Skills` resolves to an existing repo path, and `bun run docs:audit-drift && bun run skills:scan` exits 0.
+- [ ] P2's constraint "Do not change the producer's research procedure" was crossed without a plan amendment. `.claude/skills/write-content/subroutines/research/page-section-intelligence.md` `### Step 2: Domain Knowledge Integration (Source 2)` changed from "If `business_data_path` is provided, read..." to an unconditional read, and the `## Input` table flipped `business_data_path` and `industry` from Required `No` to `Yes`. The edit is coherent with the new frontmatter, so the repair is to record it, not revert it — but the plan of record carries neither the edit nor a reason, and the only note that exists lives in the worktree snapshot's `### Bounded QA Checklist`, which never names the constraint it crosses.
+  - [ ] Add one `## Addendum Log` line in this file stating that P2's procedure-freeze constraint is superseded for Step 2 and the `## Input` Required cells because the frontmatter now declares both keys required, and that the methodology list and `## Output` schema are untouched.
+  - [ ] Acceptance: `git diff` on the producer shows changes only in frontmatter, `## Purpose`, the two `## Input` Required cells, Step 2's conditional, and the appended Degraded-Mode sentence, and this file names each.
+
+#### Risk Claims (inspector 1)
+
+- A1 `a-F1` — refuted. The diff touches neither `validate-parallel-execution.ts` nor `unit_execution.allowed_prep`; no batching skill's partition guard changes.
+- A1 `b-F1` — verified guarded. `parallel.md` supplies the key and states Step 0.7 writes the file first; `validate-handoff-schema.ts:1186` additionally raises `PCC-DLPR-003 input "content_research_path" does not exist`, so a key pointing at an unwritten artifact is refused too.
+- A2 `a-F2` — refuted. Enforcement is the subroutine manifest's `required` block, checked before dispatch; the Step 2.6 HALT is a backstop, not the only gate.
+- A2 `b-F2` — refuted. The check is key presence plus path existence, never project content; an empty project still emits `research_status: domain_only` at a real path.
+- A3 `a-F4` — verified guarded. D3 kept the invariant, P2 declared `outputs_written`, and the appended Degraded-Mode sentence states all three statuses satisfy the required input.
+- A3 `b-F5` — verified guarded, prose only. Nothing machine-side distinguishes degraded from missing, and nothing needs to: the gate is path presence, not status.
+- A4 `a-F3` — verified. D5 removed the six `content_research` cells rather than raising severity; all six rows keep at least one depth field.
+- A5 `a-F5` — verified guarded. `SKILL.md` changes exactly one line, inside Step 0.7; nothing in `unit_execution` or the writing-quality rule set moves.
+- A7 `b-F3` — refuted. No waiver token appears anywhere under `.claude/skills/write-content/`.
+- A8 `b-F4` — verified guarded. No `subroutines/units/*` file changes and `content_research` stays a nullable spec-template field.
+- A9 `b-F6` — partially unresolved. No new documentation surface was created, but the artifact row introduces a new row kind into an existing one; see the second fix item.
+- A10 `b-F7` — unresolved, accepted as residual. The authored test covers handoff-input routing only; no fixture exercises degraded or mixed-null cases. D9 narrowed proof to one authored test plus the repository's gates, and P3's own "all six rows survive" checklist item is satisfied by inspection, so this is a coverage gap rather than a defect.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+The packet carried no `verification.qualitySelfCheck` locator, so this revision arrived unmeasured and I inventoried and swept it here. The host's `duplication`, `architecture`, and `dead-code` steps analyze `issues/.scripts` only and reach none of this diff, so every item below is hand-swept over the changed surface.
+
+- AQ-DRY-01 — low — DRY — `.claude/hooks/tests/test-content-research-routing.ts:72-76` re-inlines the `validateHandoffSchema(...).errors.filter(...)` expression that `researchPathErrors` already owns, measured as a 2-line, ~20-token clone against the 10-line/100-token clone-family threshold. Have the third test mutate the handoff and call `researchPathErrors`, or lift the filter into one helper taking the handoff.
+- AQ-MARKDOWN-01 — low — Agent Markdown — the producer's new frontmatter `description` repeats its `## Purpose` paragraph verbatim, so one sentence now has two authoritative copies that will drift independently. Shorten the frontmatter `description` to a single clause and leave `## Purpose` as the detail.
+- AQ-MARKDOWN-02 — low — Agent Markdown — `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md:177-179` ends the introducing sentence with a period and inserts the HALT sentence between it and the `content_research_by_type` code block, leaving the block without an introducing clause. Move the HALT sentence above the read sentence, or restore a colon on the sentence immediately preceding the block.
+- AQ-SIZE-01 — low — Agent Markdown — `.claude/skills/write-content/subroutines/prep/extract-unit-specs.md` is 871 lines against the 500-line advisory band. Pre-existing debt this change adds 3 lines to; recorded as context, no remedy proposed in this leaf.
 
 ## Addendum Log
 
 - 2026-08-24: scaffolded at series materialization; awaiting planning approval.
 - 2026-08-24: unified synthesis. Alignment recorded 3 conflicts and 8 unmatched rows, escalation `none`. Fork A1 (a-F1/b-F1, routing surface) resolved to D1; fork A2 (a-F2/b-F2, enforcement boundary) resolved to D2 against both positions' proposed placements on new evidence; fork A3 (a-F4/b-F5, the invariant) resolved to D3 by merging both rationales. Contested unmatched row A7 (b-F3, the waiver) resolved to D4 against slot B, on the operator-locked `decline_new_stores` default. Rows A4, A5, A8, A9, A10, A11 were adopted and carry D5, D6, D7, D8, D9. Row A6 was ruled out of scope and carries D10. D11 records a cross-row interaction neither position saw.
 - 2026-08-24: the brief's deliverable 3 (a waiver form) and its acceptance clause are withdrawn by D4; the brief's deliverable 1 edit surface is superseded by D1 and D2. `planning/plan.md` is unchanged and remains the debate's brief; this document is the plan of record.
+- 2026-08-25: slot A contract review, broad first check (inspector 1), phase `C-ready`. 3 required fixes, 4 advisory items (highest severity low), no measurement gaps beyond the absent Quality Self-Check locator, which this pass swept by hand. Reproduced R-01, R-02, R-03 and the V-06 merge gate; confirmed block `d5fa07f4` was correctly routed `pre-existing-quality-failure` — `hooks:selftest` is green on `main` and green on two consecutive worktree reruns, so the recorded failure is an intermittent pre-existing flake in `test-declared-output-window`, not a regression from this diff.
 - 2026-08-24: tiebreak inputs — grill-locked defaults (`smallest_safe_change_bias`, `decline_new_stores`, `park_on_doubt`) applied at D2 and D4; `issues/precedents.md` absent, fail-closed default applied; no precedent entries written, since every ruling here is specific to this skill's routing.
