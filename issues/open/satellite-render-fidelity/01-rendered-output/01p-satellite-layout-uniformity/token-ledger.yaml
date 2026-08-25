@@ -119,3 +119,85 @@ rows:
     task_bytes: 3178
     spawned_at: '2026-08-24T23:41:28.835Z'
     settled_at: '2026-08-24T23:54:05.805Z'
+  - step: block-recovery-plan-amendment-implementation
+    slot: b
+    tier: judge
+    model: openai-codex/gpt-5.6-sol
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.709213
+    task_bytes: 3753
+    spawned_at: '2026-08-25T03:50:02.705Z'
+    settled_at: '2026-08-25T03:51:59.862Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: pre-existing framework:verify:core failure recorded as V-04'
+    cost_usd: 0.046742
+    task_bytes: 4721
+    spawned_at: '2026-08-25T04:01:38.307Z'
+    settled_at: '2026-08-25T04:10:45.327Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: pre-existing framework:verify:core failure recorded as V-04'
+    cost_usd: 0.39280084
+    task_bytes: 7817
+    spawned_at: '2026-08-25T04:01:15.359Z'
+    settled_at: '2026-08-25T04:22:15.307Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.54197424
+    task_bytes: 7817
+    spawned_at: '2026-08-25T12:07:44.409Z'
+    settled_at: '2026-08-25T12:37:08.686Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.0884508
+    task_bytes: 4721
+    spawned_at: '2026-08-25T12:07:54.440Z'
+    settled_at: '2026-08-25T12:18:34.824Z'
+  - step: implementation-execute
+    packet: P3
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.3752828
+    task_bytes: 5309
+    spawned_at: '2026-08-25T12:41:29.911Z'
+    settled_at: '2026-08-25T13:16:31.322Z'
+  - step: implementation-execute
+    packet: P4
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.71525916
+    task_bytes: 10596
+    spawned_at: '2026-08-25T12:57:24.478Z'
+    settled_at: '2026-08-25T13:18:45.203Z'
+  - step: implementation-execute
+    packet: P5
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.07824956
+    task_bytes: 4499
+    spawned_at: '2026-08-25T13:19:23.968Z'
+    settled_at: '2026-08-25T13:24:58.812Z'
