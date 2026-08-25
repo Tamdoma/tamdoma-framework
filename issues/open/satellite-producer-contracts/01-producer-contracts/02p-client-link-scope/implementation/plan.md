@@ -399,6 +399,24 @@ Residual risk carried to merge, none of it this leaf's scope to fix:
 
 The current repair revision adds the `UNKNOWN_CHECK_ID` quick-reference row and reconciles the control-root and worktree implementation-plan records. It does not change implementation behavior. The focused quickref check, the affected audit fixture, `hooks:verify`, and the diff-scoped maintainer check are recorded for this revision before completion. The five advisory items above remain preserved as evidence; AQ-SPEED-01, AQ-COMPLEXITY-01, and AQ-DEADCODE-01 were already re-measured clean, while AQ-DRY-01 and AQ-ELEGANCE-01 remain advisory and unpromoted.
 
+### Review - B
+
+- Checked by slot: B
+- Last review date: 2026-08-25
+- Merge readiness: not yet merge-ready
+- Summary: Delta-scoped verification confirmed A-F1 through A-F6 on the repaired runtime and fixture surfaces. B-F1 remains open because the implementation brief still describes the scoped contract as `0.2.0` and the audit as generically passing unknown IDs, so the control-root and worktree plan copies contradict the repaired contract.
+
+#### Fix Checklist
+
+- [ ] B-F1 — Medium — The current contract text in both implementation-plan copies is stale: `Scope` line 18 and D2 line 46 still require scoped schema `0.2.0`, while the repaired planner and normalizer require `0.3.0`; `Doc/Code Tensions` line 339 still says `audit-core.ts` generically passes unknown IDs, while D6 now rejects them. Plan requirements D2, D6, and Review Standard 7 require the durable contract to match the implementation.
+  - [ ] Update the control-root plan's current-contract lines to `0.3.0` and to state that registered network-comparison IDs are explicitly deferred while unknown IDs raise `UNKNOWN_CHECK_ID`; mirror the same edits into the active worktree snapshot without rewriting the historical A-F1/A-F2 finding text. Acceptance: the two plan copies have identical hashes, lines 18/46/339 match the live schema, normalizer, and dispatch behavior, and `bun run test:audit-satellite-network` plus `bun run test:satellite-network-decommission` remain green.
+
+#### Advisory (non-blocking)
+
+These items have no bearing on merge readiness unless the operator explicitly promotes a named item.
+
+No additional advisory item was raised for this delta. The five AQ items and the two recorded residual risks remain preserved under slot A's addendum.
+
 ## Addendum Log
 
 - 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over the uncommitted repair delta on `14d7dced`. All six A-F items verified closed; 0 required items open; merge-ready, awaiting the peer verdict. 5 advisory items unchanged, highest advisory severity high. Reproduced `bun run quality:maintainer` as V-08 and `bun run hooks:verify` as V-07 after finding the recorded R-00 certificate was the diff-scoped command declared full-tier and the R-07 certificate covered only `.claude/hooks`; reused R-01 through R-06. Measurement gaps: the maintainer gate's analyzed scope excludes every file this issue changed, recorded as residual risk.
