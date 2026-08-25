@@ -1,5 +1,5 @@
 protocol: completion-records/v8
-next_step: check.review
+next_step: repair.execute
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -8,7 +8,6 @@ records:
   unified.align: contested
   unified.synthesize: complete
   implementation.synthesize: complete
-  repair.execute: complete
   blocked:
     events:
       - event: opened
@@ -72,3 +71,5 @@ records:
         recorded_at: '2026-08-25T05:43:25.626Z'
         resolution_action: resume-source
         resume_step: implementation.execute
+merge_verdicts:
+  a: merge-ready
