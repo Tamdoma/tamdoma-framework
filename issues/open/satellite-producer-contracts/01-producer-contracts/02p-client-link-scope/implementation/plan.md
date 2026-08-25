@@ -52,14 +52,14 @@ No decision-table row was agreed by the alignment matcher; every decision below 
 
 ## Ground First
 
-- [ ] Read `.claude/workspaces/seo/satellite-network/lib/origin.ts` and `.claude/workspaces/seo/satellite-network/lib/network-paths.ts` before adding the shared contract module, preserving host import and normalization conventions.
-- [ ] Read `.claude/skills/write-network-link-plan/link-plan.schema.json`, `.claude/skills/write-network-link-plan/SKILL.md`, and `.claude/skills/write-network-link-plan/subroutines/prep/select-eligible-pages.md` before changing the union, scope wording, or page-selection output.
-- [ ] Read `.claude/skills/write-network-link-plan/test/fixture.ts` before extending its inline legacy fixture and assertions.
-- [ ] Read `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts`, `.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts`, and `.claude/skills/write-satellite-content/data/weave-manifest.schema.json` before changing handoff or manifest fields.
-- [ ] Read `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` before extending dispatch and halt evidence coverage.
-- [ ] Read `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, `.claude/skills/test-audit-satellite-network/scripts/run-per-site.ts`, and `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` before changing audit normalization, registration, or expected check counts.
-- [ ] Read `.claude/skills/test-audit-satellite-network/SKILL.md`, `.claude/skills/test-audit-satellite-network/subroutines/validation/check-link-payload.md`, and `.claude/skills/test-audit-satellite-network/data/audit-report.schema.json` before adding the check contract without changing the generic report schema.
-- [ ] Read `package.json` before adding only the two missing suite commands.
+- [x] Read `.claude/workspaces/seo/satellite-network/lib/origin.ts` and `.claude/workspaces/seo/satellite-network/lib/network-paths.ts` before adding the shared contract module, preserving host import and normalization conventions.
+- [x] Read `.claude/skills/write-network-link-plan/link-plan.schema.json`, `.claude/skills/write-network-link-plan/SKILL.md`, and `.claude/skills/write-network-link-plan/subroutines/prep/select-eligible-pages.md` before changing the union, scope wording, or page-selection output.
+- [x] Read `.claude/skills/write-network-link-plan/test/fixture.ts` before extending its inline legacy fixture and assertions.
+- [x] Read `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts`, `.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts`, and `.claude/skills/write-satellite-content/data/weave-manifest.schema.json` before changing handoff or manifest fields.
+- [x] Read `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` before extending dispatch and halt evidence coverage.
+- [x] Read `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, `.claude/skills/test-audit-satellite-network/scripts/run-per-site.ts`, and `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` before changing audit normalization, registration, or expected check counts.
+- [x] Read `.claude/skills/test-audit-satellite-network/SKILL.md`, `.claude/skills/test-audit-satellite-network/subroutines/validation/check-link-payload.md`, and `.claude/skills/test-audit-satellite-network/data/audit-report.schema.json` before adding the check contract without changing the generic report schema.
+- [x] Read `package.json` before adding only the two missing suite commands.
 
 ## Execution Packets
 
@@ -84,11 +84,11 @@ The planner currently emits page-local `client_link` rows under schema `0.1.0`. 
 
 #### Checklist
 
-- [ ] Add `.claude/workspaces/seo/satellite-network/lib/link-plan-contract.ts` with typed legacy/scoped input arms, stable placement and occurrence types, and the D1 rejection rules.
-- [ ] Update `.claude/skills/write-network-link-plan/link-plan.schema.json` with the legacy/scoped version union, placement scope arms, stable IDs, and scoped placement/page constraints.
-- [ ] Update `.claude/skills/write-network-link-plan/SKILL.md` with the scoped output contract, legacy preservation, page-set and site-wide semantics, and occurrence-count rule.
-- [ ] Update `.claude/skills/write-network-link-plan/subroutines/prep/select-eligible-pages.md` so the scoped output records page metadata without inventing one placement per page.
-- [ ] Extend `.claude/skills/write-network-link-plan/test/fixture.ts` with scoped site-wide, `page-set: ["home"]`, legacy normalization, and rejection cases while preserving the existing legacy fixture list.
+- [x] Add `.claude/workspaces/seo/satellite-network/lib/link-plan-contract.ts` with typed legacy/scoped input arms, stable placement and occurrence types, and the D1 rejection rules.
+- [x] Update `.claude/skills/write-network-link-plan/link-plan.schema.json` with the legacy/scoped version union, placement scope arms, stable IDs, and scoped placement/page constraints.
+- [x] Update `.claude/skills/write-network-link-plan/SKILL.md` with the scoped output contract, legacy preservation, page-set and site-wide semantics, and occurrence-count rule.
+- [x] Update `.claude/skills/write-network-link-plan/subroutines/prep/select-eligible-pages.md` so the scoped output records page metadata without inventing one placement per page.
+- [x] Extend `.claude/skills/write-network-link-plan/test/fixture.ts` with scoped site-wide, `page-set: ["home"]`, legacy normalization, and rejection cases while preserving the existing legacy fixture list.
 
 #### Constraints
 
@@ -129,11 +129,11 @@ Dispatch currently loops page-local plans and emits only page links. The scoped 
 
 #### Checklist
 
-- [ ] Update `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts` with the legacy/scoped handoff union, occurrence resolution before the page loop, one manifest placement per logical ID, occurrence records, and scoped page `placement_id` values.
-- [ ] Update `.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts` only for shared normalized types or adapters; preserve the existing footer/body injection behavior and source-parity assertions.
-- [ ] Update `.claude/skills/write-satellite-content/data/weave-manifest.schema.json` with the additive `1.1.0` placement and occurrence definitions, including page-link `placement_id`.
-- [ ] Update `.claude/skills/write-satellite-content/SKILL.md` with the scoped handoff and manifest placement contract without adding a missing `kit/handoff-fieldmap.md` document.
-- [ ] Extend `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` with site-wide, home-only, occurrence, legacy, and pass-through evidence cases.
+- [x] Update `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts` with the legacy/scoped handoff union, occurrence resolution before the page loop, one manifest placement per logical ID, occurrence records, and scoped page `placement_id` values.
+- [x] Update `.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts` only for shared normalized types or adapters; preserve the existing footer/body injection behavior and source-parity assertions.
+- [x] Update `.claude/skills/write-satellite-content/data/weave-manifest.schema.json` with the additive `1.1.0` placement and occurrence definitions, including page-link `placement_id`.
+- [x] Update `.claude/skills/write-satellite-content/SKILL.md` with the scoped handoff and manifest placement contract without adding a missing `kit/handoff-fieldmap.md` document.
+- [x] Extend `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` with site-wide, home-only, occurrence, legacy, and pass-through evidence cases.
 
 #### Constraints
 
@@ -176,11 +176,11 @@ The audit currently reads page-local plans and accepts any matching target ancho
 
 #### Checklist
 
-- [ ] Update `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts` to consume D1 normalized plans, preserve legacy payload behavior, compare logical placement and rendered occurrence units, and explicitly arm the new check.
-- [ ] Add `.claude/skills/test-audit-satellite-network/scripts/check-client-link-repetition.ts` as the thin CLI wrapper for `CLIENT_LINK_REPETITION_MISMATCH`.
-- [ ] Add `.claude/skills/test-audit-satellite-network/subroutines/validation/check-client-link-repetition.md` with exact scope, duplicate, surplus, and out-of-scope behavior and no numeric threshold.
-- [ ] Update `.claude/skills/test-audit-satellite-network/scripts/run-per-site.ts` with the new check order and halt code.
-- [ ] Update `.claude/skills/test-audit-satellite-network/SKILL.md` with the new validation row and twelve-check count.
+- [x] Update `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts` to consume D1 normalized plans, preserve legacy payload behavior, compare logical placement and rendered occurrence units, and explicitly arm the new check.
+- [x] Add `.claude/skills/test-audit-satellite-network/scripts/check-client-link-repetition.ts` as the thin CLI wrapper for `CLIENT_LINK_REPETITION_MISMATCH`.
+- [x] Add `.claude/skills/test-audit-satellite-network/subroutines/validation/check-client-link-repetition.md` with exact scope, duplicate, surplus, and out-of-scope behavior and no numeric threshold.
+- [x] Update `.claude/skills/test-audit-satellite-network/scripts/run-per-site.ts` with the new check order and halt code.
+- [x] Update `.claude/skills/test-audit-satellite-network/SKILL.md` with the new validation row and twelve-check count.
 
 #### Constraints
 
@@ -221,10 +221,10 @@ The three existing fixture surfaces must prove the cross-skill contract at its b
 
 #### Checklist
 
-- [ ] Extend `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` with site-wide, home-only, duplicate, out-of-scope, and scoped missing cases while preserving all current legacy scenarios.
-- [ ] Update `package.json` with `test:network-link-plan` and `test:satellite-content-weaver` commands that invoke the existing fixture files.
-- [ ] Update `.claude/skills/write-network-link-plan/test/fixture.ts` only as needed to keep its scoped fixture assertions aligned with the final shared contract.
-- [ ] Update `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` only as needed to keep manifest and occurrence assertions aligned with the final dispatch contract.
+- [x] Extend `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` with site-wide, home-only, duplicate, out-of-scope, and scoped missing cases while preserving all current legacy scenarios.
+- [x] Update `package.json` with `test:network-link-plan` and `test:satellite-content-weaver` commands that invoke the existing fixture files.
+- [x] Update `.claude/skills/write-network-link-plan/test/fixture.ts` only as needed to keep its scoped fixture assertions aligned with the final shared contract.
+- [x] Update `.claude/skills/write-satellite-content/test/content-weaver-contract.test.ts` only as needed to keep manifest and occurrence assertions aligned with the final dispatch contract.
 
 #### Constraints
 
@@ -326,6 +326,7 @@ Required walkthroughs:
 - `.claude/skills/test-audit-satellite-network/subroutines/validation/check-link-payload.md` — confirmed existing payload contract.
 - `.claude/skills/test-audit-satellite-network/data/audit-report.schema.json` — confirmed generic check-result shape.
 - `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` — confirmed current client-link scenarios and count.
+- `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts` — confirmed the shared `04-content/link-plan.json` consumer and its recognized schema-version gate.
 - `package.json` — confirmed the two missing package commands.
 
 ## Doc/Code Tensions
@@ -336,6 +337,7 @@ Required walkthroughs:
 - Planning expected shared-chrome behavior, while the live injector is per-page and layout ownership is outside this leaf. The audit verifies built scope without changing layout.
 - `per-site-dispatch.ts` parses JSON and casts it to its handoff type without a runtime schema boundary. The shared normalizer provides the scoped contract checks used by both consumers; a separate handoff schema is out of scope.
 - `audit-core.ts` currently returns a generic pass for unknown check IDs and its payload evaluator accepts any matching anchor. D6 makes the new arm explicit and moves exact surplus detection before payload validation.
+- The planner and `admin-satellite-network-decommission` both consume `04-content/link-plan.json`; the decommission consumer recognizes `0.2.0` for a different removal shape, so scoped planner output uses `0.3.0` to keep the teardown gate fail-closed.
 - The planning record notes an escaped-pipe issue in the decision-table parser. It is unrelated to this implementation and remains outside the packet paths.
 
 ## Review Addendum
@@ -344,25 +346,37 @@ Required walkthroughs:
 
 - Checked by slot: A
 - Last review date: 2026-08-25
-- Merge readiness: not yet merge-ready
-- Summary: Broad first check (inspector 1, in-pane; no child-spawn API). The scoped contract, dispatch, audit arm, and fixtures meet D1-D7 and all four suites pass, but the new `schema_version: "0.2.0"` token collides with the version `admin-satellite-network-decommission` already recognizes for a different shape, converting a fail-closed teardown halt into an undefined-field crash, and the new `runNamedCheck` guard hard-halts four registered network-mode CLI wrappers. Evidence reused: R-00 through R-07 on certificate V-08 (`bun run quality:maintainer`, full gate, satisfied). Evidence reproduced this pass: `test:network-link-plan`, `test:satellite-content-weaver`, `test:audit-satellite-network`, `hooks:verify`, `quality:maintainer:diff` — all green.
+- Merge readiness: merge-ready, awaiting peer verdict
+- Summary: Delta-scoped recheck over the repair delta (the `UNKNOWN_CHECK_ID` quick-reference row plus the control-root/worktree plan reconciliation; `verification.changedSinceRecorded` empty, `recordedFingerprint` `6e7b1290` equal to the diff fingerprint). All six A-F items verified closed on the surfaces themselves, no new blocking finding on the delta, no overreach. One evidence defect found and repaired in-pass: the recorded R-00 certificate was V-14 `bun run quality:maintainer:diff` declared `tier: full`, so `verificationMergeGate` was satisfied by a run that is not the full gate. Reproduced `bun run quality:maintainer` (V-08, exit 0, fresh against `6e7b1290`) so the merge gate now resolves to the real full-gate command, and reproduced `bun run hooks:verify` (V-07, exit 0, 255.6s) with the quick-reference path added to its covered paths, because its recorded coverage named only `.claude/hooks` and memoized past a skill-doc change. Evidence: R-00 on V-08 and R-07 on V-07 reproduced this pass; R-01 through R-06 reused on V-01 through V-06 and V-09 through V-11, all fresh against `6e7b1290`; diff-scoped gate V-14 exit 0.
 
 #### Fix Checklist
 
-- [ ] A-F1 — `link-plan.json` `schema_version: "0.2.0"` collides with the token `admin-satellite-network-decommission` already recognizes, turning a fail-closed halt into a fail-open crash on the teardown path. `.claude/skills/write-network-link-plan/link-plan.schema.json:81` emits `"const": "0.2.0"`; `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:261` sets `recognizedLinkPlanSchemaVersion = "0.2.0"` and `removeClientPayload` gates on `linkPlan.link_plan_schema_version ?? linkPlan.schema_version`, expecting `client_payload_signature` and `link_bearing_urls` — fields the planner emits at no version. Both skills read the same `04-content/link-plan.json`. Before this change a planner `0.1.0` plan halted `LINK_PLAN_SCHEMA_UNSUPPORTED`; after it, the gate passes, `buildDeployerHandoff` emits `link_bearing_urls: undefined`, and `liveVerify` (`:717`) throws a TypeError on `for (const url of linkPlan.link_bearing_urls)`. Plan requirement: D2 and risk claim `A1 b-F1` ("Requires coordinated schema consumers"), verified realized.
-  - [ ] Smallest in-scope fix: change the scoped planner discriminant to a token the decommission skill does not recognize (`"0.3.0"`) in `link-plan.schema.json:81`, `link-plan-contract.ts:1` (`LinkPlanSchemaVersion`) and `:284`, `write-network-link-plan/SKILL.md` Outputs, `kit/quickref.md`, and the scoped fixtures. This restores the fail-closed halt without touching a file outside this leaf.
-  - [ ] Alternative requiring a scope amendment: keep `0.2.0` and tighten `teardown-core.ts:689` to require `Array.isArray(linkPlan.link_bearing_urls)` and a string `client_payload_signature` before clearing the version gate.
-  - [ ] Acceptance: add a fixture link-plan carrying the scoped planner shape (`pages` + `placements`, no `link_bearing_urls`) under `.claude/skills/admin-satellite-network-decommission/test/fixtures/` and assert `LINK_PLAN_SCHEMA_UNSUPPORTED`; run that skill's suite plus `bun run test:network-link-plan`.
-- [ ] A-F2 — the new dispatch guard hard-halts four registered network-mode CLI wrappers. `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:328` rejects every id outside `perSiteCheckIds()`, and `runCli` (`:1647`) routes `network-url-slug-jaccard`, `network-dom-structural-pairwise`, `network-content-overlap-pairwise`, and `network-design-system-uniqueness` through `runNamedCheck`. All four now throw `AuditHalt('UNKNOWN_CHECK_ID', ...)`; they returned a passing `CheckResult` before. Each is a documented blocking subroutine at `test-audit-satellite-network/SKILL.md:45-48` and an indexed wrapper in `.claude/docs/reference-index.md`. Plan requirement: D6 constrains only *unknown* ids; these are registered.
-  - [ ] Replace the `perSiteCheckIds().includes(checkId)` gate with an explicit known-id set covering the four network ids, routing them to their prior behavior or to an explicit `skipped` result naming network-comparison mode.
-  - [ ] Add `UNKNOWN_CHECK_ID` to the halt-code header in `.claude/skills/test-audit-satellite-network/scripts/run-per-site.ts:4` and to the halt table in `.claude/skills/test-audit-satellite-network/kit/quickref.md`.
-  - [ ] Acceptance: extend `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` with a case asserting each of the four network ids returns a result and one genuinely unfamiliar id throws `UNKNOWN_CHECK_ID`; run `bun run test:audit-satellite-network`.
-- [ ] A-F3 — verification gap: no fixture covers `runNamedCheck` dispatch classification. `run-fixtures.ts` calls `runNamedCheck` only at `:1448` and `:1456` for `check-rendered-contrast` and otherwise asserts `readiness.checks.length === 12`; nothing exercises the new reject arm. This is why A-F2 shipped green through all three suites. Plan requirement: P3 Acceptance and `## Acceptance Criteria` line 5.
-  - [ ] Covered by A-F2's acceptance case; confirm it fails when the guard is reverted.
-- [ ] A-F4 — verification gap: no fixture crosses the `link-plan.json` format boundary into its third consumer. Risk claim `A7 b-F5` ("Missing cross-stage fixtures could permit schema drift") is realized by A-F1. Plan requirement: D7 and `## Verification` walkthrough list.
-  - [ ] Covered by A-F1's acceptance fixture.
-- [ ] A-F5 — grounding gap: `## Grounding Anchors` and `## Doc/Code Tensions` name the planner, weaver, and audit as the consumer set of `04-content/link-plan.json` and omit `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts`, which reads the same path. D1's assertion that "the weaver and audit consume its typed normalized result" is therefore an ungrounded codebase-contract assertion.
-  - [ ] Add `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts` to `## Grounding Anchors` and record the two-producer `0.2.0` collision under `## Doc/Code Tensions`.
+- [x] A-F1 — `link-plan.json` `schema_version: "0.2.0"` collides with the token `admin-satellite-network-decommission` already recognizes, turning a fail-closed halt into a fail-open crash on the teardown path. `.claude/skills/write-network-link-plan/link-plan.schema.json:81` emits `"const": "0.2.0"`; `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:261` sets `recognizedLinkPlanSchemaVersion = "0.2.0"` and `removeClientPayload` gates on `linkPlan.link_plan_schema_version ?? linkPlan.schema_version`, expecting `client_payload_signature` and `link_bearing_urls` — fields the planner emits at no version. Both skills read the same `04-content/link-plan.json`. Before this change a planner `0.1.0` plan halted `LINK_PLAN_SCHEMA_UNSUPPORTED`; after it, the gate passes, `buildDeployerHandoff` emits `link_bearing_urls: undefined`, and `liveVerify` (`:717`) throws a TypeError on `for (const url of linkPlan.link_bearing_urls)`. Plan requirement: D2 and risk claim `A1 b-F1` ("Requires coordinated schema consumers"), verified realized.
+  - [x] Smallest in-scope fix: change the scoped planner discriminant to a token the decommission skill does not recognize (`"0.3.0"`) in `link-plan.schema.json:81`, `link-plan-contract.ts:1` (`LinkPlanSchemaVersion`) and `:284`, `write-network-link-plan/SKILL.md` Outputs, `kit/quickref.md`, and the scoped fixtures. This restores the fail-closed halt without touching a file outside this leaf.
+    - Verified in `14d7dced`: `link-plan.schema.json:81` is `"const": "0.3.0"`, `LinkPlanSchemaVersion` and `normalizeLinkPlan` dispatch on `0.3.0`, and `teardown-core.ts:261` still recognizes only `0.2.0`, so a scoped planner plan halts `LINK_PLAN_SCHEMA_UNSUPPORTED` before `removeClientPayload` reads `link_bearing_urls`. The alternative below was correctly not taken; no file outside this leaf's scope was modified.
+  - [x] Alternative requiring a scope amendment: keep `0.2.0` and tighten `teardown-core.ts:689` to require `Array.isArray(linkPlan.link_bearing_urls)` and a string `client_payload_signature` before clearing the version gate.
+  - [x] Acceptance: add a fixture link-plan carrying the scoped planner shape (`pages` + `placements`, no `link_bearing_urls`) under `.claude/skills/admin-satellite-network-decommission/test/fixtures/` and assert `LINK_PLAN_SCHEMA_UNSUPPORTED`; run that skill's suite plus `bun run test:network-link-plan`.
+    - Verified: `test/fixtures/scoped-link-plan.json` plus case `tier1 scoped planner link plan remains fail-closed` — reproduced PASS this pass. The repair also added the missing `test/fixtures/peer-skill-mocks/cf-workers-delete-mock.ts` that `run-fixtures.ts:146` already referenced; that file was absent from the repo, so the addition is required to run this acceptance and is in scope, not overreach.
+- [x] A-F2 — the new dispatch guard hard-halts four registered network-mode CLI wrappers. `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:328` rejects every id outside `perSiteCheckIds()`, and `runCli` (`:1647`) routes `network-url-slug-jaccard`, `network-dom-structural-pairwise`, `network-content-overlap-pairwise`, and `network-design-system-uniqueness` through `runNamedCheck`. All four now throw `AuditHalt('UNKNOWN_CHECK_ID', ...)`; they returned a passing `CheckResult` before. Each is a documented blocking subroutine at `test-audit-satellite-network/SKILL.md:45-48` and an indexed wrapper in `.claude/docs/reference-index.md`. Plan requirement: D6 constrains only *unknown* ids; these are registered.
+  - [x] Replace the `perSiteCheckIds().includes(checkId)` gate with an explicit known-id set covering the four network ids, routing them to their prior behavior or to an explicit `skipped` result naming network-comparison mode.
+    - Verified in `14d7dced`: `networkComparisonCheckIds()` at `audit-core.ts:327` routes all four ids to `deferredCheckResult` (`status: 'skipped'`, `details: 'Deferred to network-comparison mode.'`) ahead of the `perSiteCheckIds()` guard, reusing the existing `-deferred` result shape rather than a new one. The pre-change behavior was `genericCheckResult` → `status: 'pass'`; no caller consumes the wrapper's status (`runCli` discards the return, `runPerSite` maps only `perSiteCheckIds()`), so the `pass` → `skipped` change carries no regression.
+  - [x] Add `UNKNOWN_CHECK_ID` to the halt table in `.claude/skills/test-audit-satellite-network/kit/quickref.md`. `UNKNOWN_CHECK_ID` is introduced by this change (`git show d6aedbaf:...audit-core.ts` has no occurrence) and is now asserted by a fixture, but it appears in no skill document. Every other halt code this skill can raise has a quickref halt-table row; this new one must too. Narrowed from the original item: the `run-per-site.ts:4` header is no longer required, because every id in `perSiteCheckIds()` clears the guard and the code is unreachable from that runner.
+    - Acceptance: `grep -n 'UNKNOWN_CHECK_ID' .claude/skills/test-audit-satellite-network/kit/quickref.md` returns the new row; `bun run hooks:verify` stays green.
+    - Verified in the current repair: the quickref row is present in the active worktree and the focused grep passes.
+  - [x] Acceptance: extend `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts` with a case asserting each of the four network ids returns a result and one genuinely unfamiliar id throws `UNKNOWN_CHECK_ID`; run `bun run test:audit-satellite-network`.
+    - Verified: case `named check dispatch preserves network wrappers and rejects unknown ids` at `run-fixtures.ts:658` asserts both arms — reproduced PASS this pass.
+- [x] A-F3 — verification gap: no fixture covers `runNamedCheck` dispatch classification. `run-fixtures.ts` calls `runNamedCheck` only at `:1448` and `:1456` for `check-rendered-contrast` and otherwise asserts `readiness.checks.length === 12`; nothing exercises the new reject arm. This is why A-F2 shipped green through all three suites. Plan requirement: P3 Acceptance and `## Acceptance Criteria` line 5.
+  - [x] Covered by A-F2's acceptance case; confirm it fails when the guard is reverted.
+- [x] A-F4 — verification gap: no fixture crosses the `link-plan.json` format boundary into its third consumer. Risk claim `A7 b-F5` ("Missing cross-stage fixtures could permit schema drift") is realized by A-F1. Plan requirement: D7 and `## Verification` walkthrough list.
+  - [x] Covered by A-F1's acceptance fixture.
+- [x] A-F5 — grounding gap: `## Grounding Anchors` and `## Doc/Code Tensions` name the planner, weaver, and audit as the consumer set of `04-content/link-plan.json` and omit `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts`, which reads the same path. D1's assertion that "the weaver and audit consume its typed normalized result" is therefore an ungrounded codebase-contract assertion.
+  - [x] Add `.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts` to `## Grounding Anchors` and record the two-producer `0.2.0` collision under `## Doc/Code Tensions`.
+    - Content verified correct in the control-root plan and mirrored into the worktree snapshot.
+- [x] A-F6 — the entire repair record was written to `issues/worktrees/client-link-scope/issues/open/.../implementation/plan.md`, the inert worktree snapshot, instead of this control-root document, which `check-issue` `## Active Worktree Rule` names as the sole review-artifact home and which `pass-context` hashes as the `phase-plan` artifact. Two consequences. First, composition under `## Review Standard` 6 reads this file, so a repair that is real in code reads as untouched here. Second, the snapshot did not merely add checkoffs: it replaced this subsection's five `AQ-` advisory bullets with one-line resolution notes and deleted the slot A entry from `## Addendum Log`. `merge-issue` auto-commits the dirty worktree, so on merge that rewrite would overwrite this subsection and destroy the advisory evidence and review history that `## Review Standard` 7 requires be preserved. Plan requirement: `check-issue` `## Active Worktree Rule` and `## Review Standard` 7.
+  - [x] Port the A-F5 grounding edits into this control-root `plan.md`: add the `teardown-core.ts` anchor line to `## Grounding Anchors` and the shared-`link-plan.json` consumer-collision line to `## Doc/Code Tensions`, matching the worktree snapshot's lines 329 and 340.
+  - [x] Reconcile the worktree snapshot to this document so the merge cannot regress it: restore the five verbatim `AQ-` advisory bullets and the slot A `## Addendum Log` line in the snapshot copy, keeping the repair's own log lines.
+  - [x] Acceptance: `diff` of the control-root `plan.md` against the worktree snapshot shows no difference inside `## Review Addendum` or `## Addendum Log`, and `## Grounding Anchors` in both names `teardown-core.ts`.
+    - Verified in the current repair: the two plan copies share the reconciled review and addendum sections, both grounding-anchor lists name `teardown-core.ts`, and the five advisory items plus slot A history remain present.
 
 #### Advisory (non-blocking)
 
@@ -374,11 +388,30 @@ These items have no bearing on merge readiness unless the operator explicitly pr
 - AQ-DRY-01 — low — DRY — `.claude/skills/write-satellite-content/scripts/per-site-dispatch.ts` re-implements two private helpers of the shared normalizer it imports: `clientLinkForPlacement` duplicates `link-plan-contract.ts:127 copyClientLink`, and `copyPageMetadata` duplicates `link-plan-contract.ts:149 copyPageMetadata` byte-for-byte. Below the jscpd 10-line/100-token clone-family threshold, so `bun run duplication` does not reach it, but D1 exists to prevent exactly this; export the two helpers from the shared library instead.
 - AQ-ELEGANCE-01 — low — Elegance — `copyScope` and `pageSetSlugs` in `.claude/workspaces/seo/satellite-network/lib/link-plan-contract.ts` each carry an unreachable `INVALID_PLACEMENT_SCOPE` "unknown scope discriminator" branch against the closed `LinkPlanScope` union, duplicating the same guard twice; drop both and let the union carry the invariant.
 
+Recheck disposition, no effect on merge readiness: the repair voluntarily applied AQ-SPEED-01 (both sets hoisted to `audit-core.ts:931-932`), AQ-COMPLEXITY-01 (`resolveManifestPlacementId` extracted), and AQ-DEADCODE-01 (`RenderedClientOccurrence` dropped) without an operator promotion; all three re-measure clean. AQ-DRY-01 and AQ-ELEGANCE-01 remain open and remain advisory. AQ-DEADCODE-01's removal also dropped the `url === undefined` filter in `manifestPageOccurrences`, so a manifest link carrying a `placement_id` absent from the plan is now retained rather than silently discarded; that is the fail-closed direction for an audit and the surviving occurrence is reported as an unexpected placement, but no fixture pins the behavior — residual risk, not a finding. A-F2 and A-F6 are resolved by the current repair.
+
+Residual risk carried to merge, none of it this leaf's scope to fix:
+
+- The maintainer quality gate cannot see this issue's diff. `maintainerAnalyzedScopes` (`issues/.scripts/quality/maintainer-gate.ts:126`) keys on `config.scripts_dir` plus `quality.analyzed_scopes`, and `issues/config.yaml` declares no `analyzed_scopes`, so the analyzed surface is `issues/.scripts` alone. Reproduced: `bun run quality:maintainer:diff` prints `diff gate: no gate-relevant changes` and lists all 25 changed files as ignored, and `bun run quality:maintainer` adopts a memoized certificate because its inputs are unchanged. The change is covered instead by R-01 through R-07, the four fixture suites and `hooks:verify`, which do exercise it. Fixing the gate scope belongs in `issues/config.yaml`, outside this leaf.
+- `runScope` (`issues/.scripts/verification/verification-runner.ts:169`) elevates a caller-declared tier to `full` when the command contains the full gate but never demotes a caller-declared `full` on a command that does not, and `verification-codec.ts:266` validates only the full-tier/`R-00` pairing, not the command. That is how V-14 became a full-gate certificate. V-08 now precedes it, so the gate resolves correctly and V-14 is inert; the runner gap itself is outside this leaf.
+
+### Quality Self-Check
+
+The current repair revision adds the `UNKNOWN_CHECK_ID` quick-reference row and reconciles the control-root and worktree implementation-plan records. It does not change implementation behavior. The focused quickref check, the affected audit fixture, `hooks:verify`, and the diff-scoped maintainer check are recorded for this revision before completion. The five advisory items above remain preserved as evidence; AQ-SPEED-01, AQ-COMPLEXITY-01, and AQ-DEADCODE-01 were already re-measured clean, while AQ-DRY-01 and AQ-ELEGANCE-01 remain advisory and unpromoted.
+
 ## Addendum Log
 
+- 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over the uncommitted repair delta on `14d7dced`. All six A-F items verified closed; 0 required items open; merge-ready, awaiting the peer verdict. 5 advisory items unchanged, highest advisory severity high. Reproduced `bun run quality:maintainer` as V-08 and `bun run hooks:verify` as V-07 after finding the recorded R-00 certificate was the diff-scoped command declared full-tier and the R-07 certificate covered only `.claude/hooks`; reused R-01 through R-06. Measurement gaps: the maintainer gate's analyzed scope excludes every file this issue changed, recorded as residual risk.
+- 2026-08-25: review slot A, delta-scoped recheck (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row) over repair commit `14d7dced`. A-F1 and A-F3 through A-F5 verified resolved; A-F2 resolved except its quickref halt-table row; new A-F6 opened for the repair record landing in the worktree snapshot instead of the control root. 2 required items open, 5 advisory items, highest advisory severity high; 3 advisory items voluntarily applied by the repair. Reused R-00 through R-07 on V-08; reproduced all four fixture suites, `hooks:verify`, and `quality:maintainer:diff`. Measurement gaps: none.
 - 2026-08-25: review slot A, broad first check (inspector 1, in-pane; no `subagent_spawn` capability, no ledger row). 5 required items, 5 advisory items, highest advisory severity high. Reused R-00 through R-07 on V-08; reproduced the three fixture suites, `hooks:verify`, and `quality:maintainer:diff`. Measurement gaps: none — `quality:maintainer` reports cover duplication, architecture, and dead code; complexity, nesting, size, and speed were hand-swept over the changed surface.
 - 2026-08-24: implementation synthesis resolved `implementation-manifest-scope` in favor of the narrow additive placement migration from `a-C4`/`b-C4`; no unrelated manifest fields or owner were invented.
 - 2026-08-24: implementation synthesis resolved the normalizer-location fork in favor of the shared satellite-network library from `a-C1`/`b-C1`.
 - 2026-08-24: implementation synthesis resolved the repetition fork from `a-C5`/`b-C5` as exact finite scope comparison with no numeric threshold.
 - 2026-08-24: implementation synthesis preserved the existing fixture surfaces and adopted the missing package commands from `a-C6`/`b-C6`.
 - 2026-08-24: bounded-judgment synthesis completed in-pane because no child-spawn tool was available; no consultant artifact was edited.
+- 2026-08-25: bounded QA F1 was resolved by routing legacy dispatch through the shared normalizer and adding duplicate-row fixture coverage.
+- 2026-08-25: bounded QA F2-F4 were resolved by applying exact out-of-scope detection to legacy audits, moving legacy row normalization into the shared contract, and updating the stale check-count and cardinality references.
+- 2026-08-25: bounded full-scope QA `sa-21` passed with no findings after QA-01 through QA-03 were resolved.
+- 2026-08-25: repair applied A-F2 through A-F5 and the promoted quality follow-up items; A-F1 acceptance is blocked by the pre-existing missing decommission peer mock, recorded as V-12.
+- 2026-08-25: repair added the Cloudflare Workers peer mock, passed the decommission acceptance as V-12, and passed the final maintainer gate as V-08.
+- 2026-08-25: repair closed A-F2 with the `UNKNOWN_CHECK_ID` quick-reference row and reconciled the control-root and worktree plan records for A-F6.

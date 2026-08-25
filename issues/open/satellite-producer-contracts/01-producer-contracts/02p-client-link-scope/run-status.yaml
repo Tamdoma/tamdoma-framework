@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: repair.execute
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -16,7 +16,7 @@ records:
   implementation.rebuttal.round2.a: complete
   implementation.rebuttal.round2.b: complete
   implementation.synthesize: complete
-  implementation.execute: complete
+  repair.execute: complete
   blocked:
     events:
       - event: opened
@@ -42,3 +42,49 @@ records:
         recorded_at: '2026-08-25T05:43:08.656Z'
         resolution_action: resume-source
         resume_step: implementation.execute
+      - event: opened
+        block_id: 5bf926cd-5105-4bbc-b318-03a80b6e529d
+        source_step: repair.execute
+        slot: b
+        recorded_at: '2026-08-25T06:30:05.104Z'
+        blocking_clause: The required decommission fixture suite cannot run because its pre-existing peer mock cf-workers-delete-mock.ts is absent from the repository.
+        evidence: |-
+          V-12 exited 1 for "bun run test:satellite-network-decommission"
+          $ bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts
+          330 |       }));
+          331 |     });
+          332 |   });
+          333 | 
+          334 | const halt = (code: HaltCode, detail: string, context: JsonObject = {}): never => {
+          335 |   throw new
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 5bf926cd-5105-4bbc-b318-03a80b6e529d
+        slot: b
+        recorded_at: '2026-08-25T06:32:59.860Z'
+        resolution_action: house-rule-debt
+        resume_step: repair.execute
+      - event: opened
+        block_id: ccefbc5f-3132-4abc-8f82-da3fe97509f0
+        source_step: repair.execute
+        slot: b
+        recorded_at: '2026-08-25T06:37:48.495Z'
+        blocking_clause: The required decommission fixture suite remains red outside this issue diff because peer mock cf-workers-delete-mock.ts is absent from the base repository.
+        evidence: |-
+          V-12 exited 1 for "bun run test:satellite-network-decommission"
+          $ bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts
+          330 |       }));
+          331 |     });
+          332 |   });
+          333 | 
+          334 | const halt = (code: HaltCode, detail: string, context: JsonObject = {}): never => {
+          335 |   throw new
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: ccefbc5f-3132-4abc-8f82-da3fe97509f0
+        slot: b
+        recorded_at: '2026-08-25T06:45:39.585Z'
+        resolution_action: resume-source
+        resume_step: repair.execute
