@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: implementation.execute
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -16,3 +16,29 @@ records:
   implementation.rebuttal.round2.a: complete
   implementation.rebuttal.round2.b: complete
   implementation.synthesize: complete
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: 2c27e955-bae6-4f9c-958e-adb696b0e2f3
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-25T03:04:32.066Z'
+        blocking_clause: The mandatory full maintainer quality gate is blocked by the pre-existing absence of .dependency-cruiser-known-violations.json, outside this issue diff.
+        evidence: |-
+          V-08 exited 1 for "bun run quality:maintainer"
+          325 |       continue;
+          326 |     }
+          327 |     if (outcome.status !== 0) {
+          328 |       throw new Error(
+                                ^
+          error: Gate command failed: {"label":"maintainer:quality","operation":"bun","args":["run","quality"],"status":1,"signal":null}
+           
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 2c27e955-bae6-4f9c-958e-adb696b0e2f3
+        slot: b
+        recorded_at: '2026-08-25T05:43:08.656Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute

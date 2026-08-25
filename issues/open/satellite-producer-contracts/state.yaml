@@ -8,7 +8,7 @@ leaves:
     merge_hold: 'no'
     packet_contract: execution-packets/v2
   client-link-scope:
-    phase: I-ready
+    phase: C-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
