@@ -1,5 +1,5 @@
 protocol: completion-records/v6
-next_step: implementation.execute
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -7,3 +7,104 @@ records:
   unified.rebuttal.b: complete
   unified.align: contested
   unified.synthesize: complete
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: 09ed3282-b924-4aca-ad84-d0ee4d773165
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T21:37:20.926Z'
+        blocking_clause: 'P1 acceptance gate is red outside this packet: bun run test:integrations cannot import the pre-existing shared/annotation-fingerprint and shared/html-entities modules.'
+        evidence: |-
+          V-03 exited 1 for "bash -lc \"sha256sum integrations/tests/lens-annotation-assets.test.ts | grep 137f69cccede1fc2f2e5b2d742c0bf1279880b41ce90500a7a0059c1143d451c && bun run test:integrations\""
+          (pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+          (pass) seo-spider doctor
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 09ed3282-b924-4aca-ad84-d0ee4d773165
+        slot: b
+        recorded_at: '2026-08-24T21:40:08.909Z'
+        resolution_action: house-rule-debt
+        resume_step: implementation.execute
+      - event: opened
+        block_id: 8f09589f-1ea4-468c-a400-72f2a79a9ef6
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T21:48:35.545Z'
+        blocking_clause: Required integration acceptance gate is red outside this leaf because shared/annotation-fingerprint and shared/html-entities are absent.
+        evidence: |-
+          V-05 exited 1 for "bun run test:integrations"
+          (pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+          (pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold [15.00ms]
+          (pass) seo-spider project > reports last crawl metadata and remote
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 8f09589f-1ea4-468c-a400-72f2a79a9ef6
+        slot: b
+        recorded_at: '2026-08-24T22:09:50.643Z'
+        resolution_action: house-rule-debt
+        resume_step: implementation.execute
+      - event: opened
+        block_id: b53493f8-f93e-4074-a32b-b238bba9d9a4
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T22:17:55.264Z'
+        blocking_clause: The P1 integration acceptance gate is red outside this leaf because the base tree is missing shared/annotation-fingerprint and shared/html-entities modules.
+        evidence: |-
+          V-05 exited 1 for "bun run test:integrations"
+          (pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+          (pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold [15.00ms]
+          (pass) seo-spider project > reports last crawl metadata and remote
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: b53493f8-f93e-4074-a32b-b238bba9d9a4
+        slot: b
+        recorded_at: '2026-08-24T22:43:42.091Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute
+      - event: opened
+        block_id: fafb29e5-9b8d-44fc-9729-3fc6c5d07425
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T22:52:02.703Z'
+        blocking_clause: The required integration gate remains red because pre-existing shared/annotation-fingerprint and shared/html-entities modules are absent outside this leaf.
+        evidence: |-
+          V-05 exited 1 for "bun run test:integrations"
+          (pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+          (pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold [15.00ms]
+          (pass) seo-spider project > reports last crawl metadata and remote
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: fafb29e5-9b8d-44fc-9729-3fc6c5d07425
+        slot: b
+        recorded_at: '2026-08-24T22:53:14.225Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute
+      - event: opened
+        block_id: 9210920d-415f-4dd4-a896-7616e5545f33
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T23:38:48.041Z'
+        blocking_clause: The final full maintainer gate is red outside this leaf because the managed worktree lacks .dependency-cruiser-known-violations.json required by dependency-cruiser.
+        evidence: |-
+          V-15 exited 1 for "bun run quality:maintainer"
+          325 |       continue;
+          326 |     }
+          327 |     if (outcome.status !== 0) {
+          328 |       throw new Error(
+                                ^
+          error: Gate command failed: {"label":"maintainer:quality","operation":"bun","args":["run","quality"],"status":1,"signal":null}
+           
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 9210920d-415f-4dd4-a896-7616e5545f33
+        slot: b
+        recorded_at: '2026-08-25T05:43:26.893Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute

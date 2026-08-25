@@ -22,7 +22,7 @@ leaves:
     packet_contract: execution-packets/v2
     review_rounds: 1
   lossy-annotation-summary:
-    phase: I-ready
+    phase: C-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'

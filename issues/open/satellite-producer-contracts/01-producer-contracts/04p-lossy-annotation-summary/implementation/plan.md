@@ -66,13 +66,13 @@ Ruling: the brief's "one real annotation with attachments and one without" is sa
 
 ## Ground First
 
-- [ ] `integrations/lens/shared.ts:LensAnnotation` (line 11 snapshot-relative) — the interface gaining the field. Live reality wins over these line numbers; report any difference.
-- [ ] `integrations/lens/shared.ts:parseAnnotationTarget` (line 67) — the single parse of `target_json`; the projection reads its return value.
-- [ ] `integrations/lens/shared.ts:parseLensAnnotation` (line 82) — the mapping the field is added to.
-- [ ] `integrations/lens/shared.ts:buildLensMarkdown` (line 925) — specifically the `- Target:` / `- Target payload:` push pair, which is where the new block goes.
-- [ ] `integrations/lens/shared.ts:formatTargetSummary` (line 888) — read to confirm it is NOT edited (D1).
-- [ ] `integrations/tests/lens.test.ts:replacementImageAnnotations` (line 321) — the `LensAnnotation` literal that must gain `assets`.
-- [ ] `integrations/tests/lens-annotation-assets.test.ts` — the authored acceptance suite; read it before editing production code, because it fixes the field name, the block wording, and the block position.
+- [x] `integrations/lens/shared.ts:LensAnnotation` (line 11 snapshot-relative) — the interface gaining the field. Live reality wins over these line numbers; report any difference.
+- [x] `integrations/lens/shared.ts:parseAnnotationTarget` (line 67) — the single parse of `target_json`; the projection reads its return value.
+- [x] `integrations/lens/shared.ts:parseLensAnnotation` (line 82) — the mapping the field is added to.
+- [x] `integrations/lens/shared.ts:buildLensMarkdown` (line 925) — specifically the `- Target:` / `- Target payload:` push pair, which is where the new block goes.
+- [x] `integrations/lens/shared.ts:formatTargetSummary` (line 888) — read to confirm it is NOT edited (D1).
+- [x] `integrations/tests/lens.test.ts:replacementImageAnnotations` (line 321) — the `LensAnnotation` literal that must gain `assets`.
+- [x] `integrations/tests/lens-annotation-assets.test.ts` — the authored acceptance suite; read it before editing production code, because it fixes the field name, the block wording, and the block position.
 
 ## Execution Packets
 
@@ -88,18 +88,18 @@ acceptance: llm-reviewed
 
 #### Ground first
 
-- [ ] Read `## Ground First` above in full before the first edit.
+- [x] Read `## Ground First` above in full before the first edit.
 
 #### Checklist
 
-- [ ] `integrations/lens/shared.ts` — add an exported `LensAnnotationAssetReference` interface with a single `url: string` field, declared beside `LensAnnotation` and following the existing `Lens<Thing>` naming used throughout the module.
-- [ ] `integrations/lens/shared.ts` — add a required `assets: LensAnnotationAssetReference[]` field to `LensAnnotation`, positioned immediately after `target`.
-- [ ] `integrations/lens/shared.ts` — add a module-private helper that takes the parsed target bag and returns `LensAnnotationAssetReference[]`. Shape: read `target.replacement_image`; when it is a non-null object with a non-empty string `url`, emit one reference. Read `target.replacement_images`; when it is an array, emit one reference per element that is a non-null object with a non-empty string `url`, in payload order. Singular results come before plural results. Neither key present, or present in any other shape, yields `[]`. Do not deduplicate, do not read any other key, and do not throw.
-- [ ] `integrations/lens/shared.ts:parseLensAnnotation` — parse the target once into a local, pass that local to both the existing `target:` field and the new helper, and set `assets:` from the helper. Before shape: `target: parseAnnotationTarget(raw.id, raw.target_json)`. After shape: a `const target = parseAnnotationTarget(raw.id, raw.target_json)` above the returned object literal, with `target,` and `assets: <helper>(target),` inside it. The returned `target` reference must be the same object the helper read; do not clone, copy, or re-serialize it.
-- [ ] `integrations/lens/shared.ts:buildLensMarkdown` — in the per-annotation loop, between the existing `- Target:` push and the existing `- Target payload:` push, add a conditional block. When `annotation.assets.length > 0`, push `- Attached assets: <count>` and then one line per asset of the form `    - <url>` (four leading spaces, matching the indentation the target payload dump already uses). When the collection is empty, push nothing, so an asset-free annotation renders byte-identical to today.
-- [ ] `integrations/lens/shared.ts:formatTargetSummary` — leave unchanged. Confirm by diff.
-- [ ] `integrations/tests/lens.test.ts` — in `replacementImageAnnotations`, add `assets: [{ url: 'https://cdn.example.com/hero.webp' }]` to the returned `LensAnnotation` literal so it satisfies the required field. Change nothing else in this file.
-- [ ] `integrations/tests/lens-annotation-assets.test.ts` — do not edit. It is the authored acceptance suite and the Gate below refuses any drift in it.
+- [x] `integrations/lens/shared.ts` — add an exported `LensAnnotationAssetReference` interface with a single `url: string` field, declared beside `LensAnnotation` and following the existing `Lens<Thing>` naming used throughout the module.
+- [x] `integrations/lens/shared.ts` — add a required `assets: LensAnnotationAssetReference[]` field to `LensAnnotation`, positioned immediately after `target`.
+- [x] `integrations/lens/shared.ts` — add a module-private helper that takes the parsed target bag and returns `LensAnnotationAssetReference[]`. Shape: read `target.replacement_image`; when it is a non-null object with a non-empty string `url`, emit one reference. Read `target.replacement_images`; when it is an array, emit one reference per element that is a non-null object with a non-empty string `url`, in payload order. Singular results come before plural results. Neither key present, or present in any other shape, yields `[]`. Do not deduplicate, do not read any other key, and do not throw.
+- [x] `integrations/lens/shared.ts:parseLensAnnotation` — parse the target once into a local, pass that local to both the existing `target:` field and the new helper, and set `assets:` from the helper. Before shape: `target: parseAnnotationTarget(raw.id, raw.target_json)`. After shape: a `const target = parseAnnotationTarget(raw.id, raw.target_json)` above the returned object literal, with `target,` and `assets: <helper>(target),` inside it. The returned `target` reference must be the same object the helper read; do not clone, copy, or re-serialize it.
+- [x] `integrations/lens/shared.ts:buildLensMarkdown` — in the per-annotation loop, between the existing `- Target:` push and the existing `- Target payload:` push, add a conditional block. When `annotation.assets.length > 0`, push `- Attached assets: <count>` and then one line per asset of the form `    - <url>` (four leading spaces, matching the indentation the target payload dump already uses). When the collection is empty, push nothing, so an asset-free annotation renders byte-identical to today.
+- [x] `integrations/lens/shared.ts:formatTargetSummary` — leave unchanged. Confirm by diff.
+- [x] `integrations/tests/lens.test.ts` — in `replacementImageAnnotations`, add `assets: [{ url: 'https://cdn.example.com/hero.webp' }]` to the returned `LensAnnotation` literal so it satisfies the required field. Change nothing else in this file.
+- [x] `integrations/tests/lens-annotation-assets.test.ts` — do not edit. It is the authored acceptance suite and the Gate below refuses any drift in it.
 
 #### Constraints
 
@@ -176,6 +176,12 @@ An annotation carrying client-uploaded images exposes them as a typed enumerable
 - `planning/plan.md` `## Deliverables` names `bun run test:lens-connector` as the acceptance command, but that suite imports none of the changed module. Resolved in favor of live code by D2.
 - `planning/plan.md` states the summary "omits" assets. `buildLensMarkdown` already prints the whole target payload including every asset field. Resolved to: the artifact carries the data unlabeled, and the one-line summary carries no signal. This is a discoverability fix (`a-C3`), which is why no data-recovery work appears in P1.
 
+### Quality Self-Check
+
+Assessed `integrations/lens/shared.ts` and `integrations/tests/lens.test.ts` as Tier 1 changed surfaces. `bun run quality:maintainer:diff` completed with exit 0 as V-07. The changed integration paths were reported as ignored by that diff gate, so the changed helper was hand-measured against the advisory standards.
+
+- AQ-COMPLEXITY-01 — Complexity — `projectAnnotationAssets` measures 8 cyclomatic points against the plan's maximum of 10 after the ordered candidate-list projection. It has 21 body lines, one parameter, and maximum nesting depth 3, within the 50-line, three-parameter, and four-level limits. `LensAnnotationAssetReference` is consumed by `LensAnnotation` and the authored acceptance suite. No measured Tier 1 threshold is exceeded.
+
 ## Review Addendum
 
 None yet.
@@ -187,3 +193,5 @@ None yet.
 - 2026-08-24: cross-row interaction found by the judge and ruled as D5. B's round-1 rebuttal narrowed its own F1/F2 to the singular key only, after A had conceded the plural key on doc evidence — a divergence introduced after the alignment was taken, so no row holds it. Ruled for parsing both keys from the first commit.
 - 2026-08-24: tiebreak trail. Grill-locked answers applied first (`smallest_safe_change_bias`, `decline_new_stores`, `park_on_doubt`, recorded in `planning/plan.md` `## Addendum Log`) and they settled D5's scope objection. `issues/precedents.md` is absent, so it records as `absent` and carried no obligation; D3 through D6 rest on the seed posture and own judgment, in that order.
 - 2026-08-24: `integrations/tests/lens-annotation-assets.test.ts` authored as P1's acceptance and probed in-tree before the packet was accepted: 7 tests loaded and executed, 5 red against unimplemented code, 2 already green.
+- 2026-08-24: implementation pass resumed after fresh V-05 evidence; P1 is present, V-09 and V-10 are green, and the active Quality Self-Check records AQ-COMPLEXITY-01 for QA review.
+- 2026-08-24: QA repair consolidated singular and plural asset projection into one ordered loop; the focused acceptance suite and a delta QA review remain required before finalization.

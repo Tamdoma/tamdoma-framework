@@ -42,3 +42,35 @@ rows:
     task_bytes: 4855
     spawned_at: '2026-08-24T20:26:18.117Z'
     settled_at: '2026-08-24T20:27:26.448Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: pre-existing integration gate failure because shared/annotation-fingerprint and shared/html-entities are absent outside this packet'
+    cost_usd: 0.03155024
+    task_bytes: 7453
+    spawned_at: '2026-08-24T21:28:05.720Z'
+    settled_at: '2026-08-24T21:32:14.555Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: escalated
+    reason: 'infrastructure: Acceptance gate is blocked by pre-existing missing shared/annotation-fingerprint and shared/html-entities modules outside this leaf'
+    cost_usd: 0
+    task_bytes: 7453
+    spawned_at: '2026-08-24T22:12:31.001Z'
+    settled_at: '2026-08-24T22:15:40.861Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.014718
+    task_bytes: 7453
+    spawned_at: '2026-08-24T22:47:14.313Z'
+    settled_at: '2026-08-24T22:48:40.963Z'
