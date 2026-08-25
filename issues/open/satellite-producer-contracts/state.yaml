@@ -8,11 +8,12 @@ leaves:
     merge_hold: 'no'
     packet_contract: execution-packets/v2
   client-link-scope:
-    phase: C-ready
+    phase: C-fix
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'
     packet_contract: execution-packets/v2
+    review_rounds: 1
   research-artifact-reachability:
     phase: C-fix
     created: '2026-08-24'
