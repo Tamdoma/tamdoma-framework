@@ -1,5 +1,5 @@
-protocol: completion-records/v6
-next_step: implementation.execute
+protocol: completion-records/v8
+next_step: check.review
 records:
   unified.position.a: complete
   unified.position.b: complete
@@ -7,3 +7,68 @@ records:
   unified.rebuttal.b: complete
   unified.align: contested
   unified.synthesize: complete
+  implementation.synthesize: complete
+  implementation.execute: complete
+  blocked:
+    events:
+      - event: opened
+        block_id: dde1034d-f6b9-4e2e-8002-f91500615328
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T21:18:49.269Z'
+        blocking_clause: 'P2 cannot satisfy its required regression command within the packet edit authority: test-verification-gates.ts omits inputs.output_path, while P2 requires ${output_path}/05-design-system/tokens.yaml and forbids editing that fixture. Amend P2 to authorize the fixture update or remove or rewrite that regression requirement.'
+        evidence: |-
+          Failed command: bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-verification-gates.ts
+          Output: 30 passed, 1 failed. satellite token gate runner selects only per-site-design-system: Satellite phase should execute the token gate: expected true, got false.
+          The P2 diff is limited to .claude/hooks/tests/test-satellite-token-location-gate.ts, .claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs, and .claude/skills/design-create-design-system/verification-gates.json. The required fixture path is not named by the P2 Checklist or fence exemptions.
+        route:
+          kind: plan-amendment
+          route_target: implementation
+      - event: resolved
+        block_id: dde1034d-f6b9-4e2e-8002-f91500615328
+        slot: b
+        recorded_at: '2026-08-24T21:46:15.619Z'
+        resolution_action: implementation-plan-amended-mechanical
+        resume_step: implementation.synthesize
+      - event: opened
+        block_id: 82f136b4-a9a4-445c-b99d-70e90b2c5413
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-24T22:17:12.970Z'
+        blocking_clause: 'The amended P2 still cannot pass its required regression with only the authorized output_path input addition: the fixture writes fixtureRoot/deliverable/tokens.yaml, while the gate requires output_path/05-design-system/tokens.yaml. Adding output_path leaves the canonical file absent. Amend P2 to authorize aligning the fixture output directory with 05-design-system, or remove or rewrite this regression requirement.'
+        evidence: |-
+          Failed command: bun --preload ./.claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/harness/spec-sandbox-preload.ts .claude/hooks/tests/test-verification-gates.ts
+          Observed result: 30 passed, 1 failed. satellite token gate runner selects only per-site-design-system: expected true, got false.
+          The amended fixture now has inputs.output_path, but it still creates deliverableDir as fixtureRoot/deliverable and writes deliverable/tokens.yaml. The canonical argument resolves to fixtureRoot/05-design-system/tokens.yaml, so real-file identity cannot match without an additional authorized fixture-path change.
+        route:
+          kind: plan-amendment
+          route_target: implementation
+      - event: resolved
+        block_id: 82f136b4-a9a4-445c-b99d-70e90b2c5413
+        slot: b
+        recorded_at: '2026-08-24T22:18:15.296Z'
+        resolution_action: implementation-plan-amended-mechanical
+        resume_step: implementation.synthesize
+      - event: opened
+        block_id: 6a0159cf-b85a-4559-8ed0-404ddb1a93d4
+        source_step: implementation.execute
+        slot: b
+        recorded_at: '2026-08-25T00:07:36.428Z'
+        blocking_clause: 'The final bun run quality:maintainer gate is red outside this issue: dependency-cruiser cannot open the pre-existing .dependency-cruiser-known-violations.json baseline.'
+        evidence: |-
+          V-11 exited 1 for "bun run quality:maintainer"
+          325 |       continue;
+          326 |     }
+          327 |     if (outcome.status !== 0) {
+          328 |       throw new Error(
+                                ^
+          error: Gate command failed: {"label":"maintainer:quality","operation":"bun","args":["run","quality"],"status":1,"signal":null}
+           
+        route:
+          kind: pre-existing-quality-failure
+      - event: resolved
+        block_id: 6a0159cf-b85a-4559-8ed0-404ddb1a93d4
+        slot: b
+        recorded_at: '2026-08-25T05:43:25.626Z'
+        resolution_action: resume-source
+        resume_step: implementation.execute

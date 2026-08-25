@@ -229,6 +229,7 @@ after: P1
 - [ ] In `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs`, resolve both paths to their real file identity and halt with `HALT: SATELLITE_TOKEN_PATH_DIVERGENCE:` naming both supplied paths when they differ or when either cannot be resolved, before any call to `loadSatelliteTokens`.
 - [ ] Keep the existing `loadSatelliteTokens` schema call as the step after the identity check in `.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs`, with its message form unchanged.
 - [ ] Create `.claude/hooks/tests/test-satellite-token-location-gate.ts` from the verbatim source in `#### Acceptance`.
+- [ ] Add `output_path` to the satellite-phase fixture handoff's `inputs` in `.claude/hooks/tests/test-verification-gates.ts`, so the gate this packet made `${output_path}`-dependent still resolves and executes in that pre-existing regression. In the same fixture, also write the tokens file at `${output_path}/05-design-system/tokens.yaml` rather than `fixtureRoot/deliverable/tokens.yaml`, so the canonical path the gate now resolves actually exists; supplying the input without the matching file leaves the gate unable to find it. Change nothing else in that file: both edits are mechanical consequences of the `args` change above, not new assertions.
 
 #### Constraints
 
@@ -517,6 +518,16 @@ P1, P2, and P3 are complete with every authored test passing, the verification c
 - `a-C4` `Verify:` proposes running the verifier with `node`. `posttool-skill.ts:runVerificationGates` spawns gate scripts with `process.execPath`, and under Node the transitive `ajv/dist/2020` import in `.claude/workspaces/seo/satellite-network/lib/satellite-tokens.mjs` fails to resolve. The authored tests use `process.execPath`; the tension is recorded here rather than repaired, because the import shape is outside this leaf.
 - `b-C1` and `b-C4` cite `.claude/workspaces/seo/satellite-network/README.md:## Per-Site Folder Ownership`. The live heading is lowercase (`## per-site folder ownership`). The authored test locates it case-insensitively.
 - `.claude/skills/design-create-design-system/SKILL.md` declares no `produces` block, so the write-lane reachability validator (`.claude/hooks/validation/validate-write-lane-reachability.ts`) has nothing to check for this producer. Not repaired here: `handoff-resolver.ts:interpolatePattern` expands only `[workspace]`, `[project]`, `[project_slug]`, and `[skill]`, so a per-site path cannot be declared as a static `output_path_pattern`.
+
+### Quality Self-Check
+
+Assessed inventory: the three authored tests, the amended `test-verification-gates.ts` fixture, `verify-satellite-tokens.mjs`, `verification-gates.json`, the producer `SKILL.md`, the new satellite finalize subroutine, the satellite blueprint, and the satellite README. The implementation plan is also modified for the authorized fixture amendment and this self-check, but it is bookkeeping rather than a product surface and is excluded from the Tier 1 and Tier 2 measurements. The direct dependency and clone relationships are the verifier-to-gate edge, the blueprint-to-subroutine selection, and the three test-to-contract surfaces.
+
+Host measurements: `cd issues/.scripts && bun --no-install run duplication` completed with a non-empty jscpd source set; `cd issues/.scripts && bun --no-install run dead-code` completed with `resolvedProjectAndEntryFiles=744`; and `bun run quality:maintainer:diff` passed with `no gate-relevant changes (ignored=[all 10 changed files])`. A direct `cd issues/.scripts && bun --no-install run architecture` invocation stopped before analysis because `.dependency-cruiser-known-violations.json` is absent in the host root; no baseline or implementation change was added for that pre-existing setup condition.
+
+Tier 1 hand sweep: `pathFromArgs` measures cyclomatic complexity 4 from one `if` and two `||` conditions, 8 body lines, and 2 parameters; `assertSameFileIdentity` measures complexity 4 from two `if` conditions and one `||` plus the base path, 13 body lines, and 2 parameters; and `main` measures complexity 1, 8 body lines, and 0 parameters. The changed test helpers are each below 50 body lines and 3 parameters, with no clone family at the 100-token and 10-line threshold.
+
+Tier 2 hand sweep: the new subroutine is 51 total lines with one H1 and no skipped heading level; the edited skill is 406 lines, the blueprint is 176 lines, and the README is 159 lines. The changed Markdown preserves existing identifiers, paths, frontmatter, table shape, and heading case outside the requested contract. No advisory threshold is exceeded.
 
 ## Review Addendum
 

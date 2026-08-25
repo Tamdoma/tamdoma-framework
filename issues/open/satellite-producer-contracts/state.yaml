@@ -2,7 +2,7 @@ series: satellite-producer-contracts
 created: '2026-08-24'
 leaves:
   design-tokens-path:
-    phase: I-ready
+    phase: C-ready
     created: '2026-08-24'
     inspector_2: judge
     merge_hold: 'no'

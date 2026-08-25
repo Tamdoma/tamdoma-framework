@@ -31,3 +31,56 @@ rows:
     task_bytes: 7744
     spawned_at: '2026-08-24T20:27:23.850Z'
     settled_at: '2026-08-24T20:27:24.691Z'
+  - step: implementation-execute
+    packet: P1
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.0723104
+    task_bytes: 9759
+    spawned_at: '2026-08-24T20:49:38.236Z'
+    settled_at: '2026-08-24T20:57:06.785Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: retried
+    reason: 'acceptance: required regression test failed because its fixture omits inputs.output_path; satellite token gate runner selects only per-site-design-system (expected true, got false).'
+    cost_usd: 0.03669672
+    task_bytes: 9813
+    spawned_at: '2026-08-24T20:59:39.588Z'
+    settled_at: '2026-08-24T21:03:30.618Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 2
+    outcome: retried
+    reason: 'acceptance: required regression test remains blocked because its fixture omits inputs.output_path; no authorized path can repair the fixture without weakening the canonical-path contract.'
+    cost_usd: 0.03269624
+    task_bytes: 10457
+    spawned_at: '2026-08-24T21:07:04.116Z'
+    settled_at: '2026-08-24T21:10:49.361Z'
+  - step: implementation-execute
+    packet: P2
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 3
+    outcome: escalated
+    reason: 'acceptance: required regression test remains blocked because its fixture omits inputs.output_path; the packet forbids the only compliant fixture repair, so supervisor takeover cannot accept P2.'
+    cost_usd: 0.04240272
+    task_bytes: 10447
+    spawned_at: '2026-08-24T21:12:52.704Z'
+    settled_at: '2026-08-24T21:17:30.333Z'
+  - step: implementation-execute
+    packet: P3
+    tier: implementer
+    model: openai-codex/gpt-5.6-luna
+    attempt: 1
+    outcome: accepted
+    cost_usd: 0.04531404
+    task_bytes: 8623
+    spawned_at: '2026-08-24T22:23:58.838Z'
+    settled_at: '2026-08-24T22:28:12.355Z'
