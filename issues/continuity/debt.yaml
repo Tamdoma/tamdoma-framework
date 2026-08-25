@@ -40,3 +40,7 @@ debt:
     description: test file untracked on main takes test:integrations to 220 pass / 5 fail
     owner: issue-master
     recorded: '2026-08-25'
+  - slug: merge-skill-drops-series-reconcile
+    description: The merge-issue skill no longer documents the operator action 'reconcile the merged leaf row in SERIES.md [series:reconcile]', which .claude/workflow/fixtures/tamdoma-merge-issue/residue-sweep.transcript.md has required since 0e2bf7bc (2026-05-29; fixture clean and unmodified). Both ~/.claude/skills/merge-issue/SKILL.md and canonical skills/merge-issue/SKILL.md are byte-identical, dated 2026-08-24, and neither contains the string, so this is not install drift. It takes docs:check-merge-recipe-coverage red, which takes framework:verify:core red, for every lane regardless of diff. Released satellite-layout-uniformity and research-artifact-reachability on house-rule-debt against it. Recurs per lane until the skill regains coverage or the fixture is retired.
+    owner: issue-master
+    recorded: '2026-08-25'
