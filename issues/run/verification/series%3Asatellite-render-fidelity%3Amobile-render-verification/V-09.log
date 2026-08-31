@@ -1,0 +1,2 @@
+quality: step=dead-code scope=issues/.scripts resolvedProjectAndEntryFiles=744
+$ bun --no-install quality.ts dead-code

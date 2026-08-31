@@ -1,0 +1,23 @@
+{
+  "protocol": "implementation-footprint/v1",
+  "targetKey": "series:satellite-producer-contracts:lossy-annotation-summary",
+  "origin": "worktree-diff",
+  "planFingerprint": "a6c28edb",
+  "phase": "D-merge",
+  "nextStep": "merge.park",
+  "parked": false,
+  "clusters": [
+    "integrations.lens",
+    "integrations.tests"
+  ],
+  "paths": [
+    "integrations/lens/shared.ts",
+    "integrations/tests/lens-annotation-assets.test.ts",
+    "integrations/tests/lens.test.ts"
+  ],
+  "separations": [
+    "integrations/lens/commands/pull.ts",
+    "integrations/lens/commands/resolve.ts"
+  ],
+  "recordedAt": "2026-08-25T08:10:35.374Z"
+}

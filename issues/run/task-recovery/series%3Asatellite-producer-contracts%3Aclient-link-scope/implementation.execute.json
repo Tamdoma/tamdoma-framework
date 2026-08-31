@@ -1,0 +1,36 @@
+{
+  "protocol": "task-recovery/v1",
+  "targetKey": "series:satellite-producer-contracts:client-link-scope",
+  "semanticStep": "implementation.execute",
+  "role": "implementer",
+  "status": "completed",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/02p-client-link-scope/implementation/plan.md",
+  "planHash": "sha256:e25796fefa895198323f7ec409bbabbc8853084485e44e976c12740d739a582f",
+  "diffFingerprint": "sha256:34ed68a22db03dc96bb6f5943066e8fd3de31e542fe25f763cf2aa984ba8c150",
+  "baseCommit": "ea9e96eefea0bd966537f747fb98c9d7a214ac9e",
+  "headCommit": "f6e12537077e6cb5f8f6863bb6cfab2920ccda92",
+  "changedFiles": [
+    "issues/open/satellite-producer-contracts/01-producer-contracts/02p-client-link-scope/implementation/plan.md"
+  ],
+  "completedChecklistIds": [
+    "P1",
+    "P2",
+    "P3",
+    "P4"
+  ],
+  "openChecklistIds": [],
+  "verificationEntryIds": [
+    "V-01",
+    "V-02",
+    "V-03",
+    "V-04",
+    "V-05",
+    "V-06",
+    "V-07",
+    "V-08"
+  ],
+  "findings": [],
+  "lastCompletedAction": "Implementation execution is complete: P1-P4, QA, affected verification, the passing full maintainer gate, finalization commit, and status-record are complete.",
+  "nextExactAction": "Transition the series leaf from I-ready to C-ready so check-issue can review it.",
+  "updatedAt": "2026-08-25T05:49:50.425Z"
+}

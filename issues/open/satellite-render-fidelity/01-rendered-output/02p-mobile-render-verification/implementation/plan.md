@@ -122,7 +122,7 @@ The audit must register, execute, persist, and fixture the check as one unit. It
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, define the exact versioned mobile geometry and normalized evidence types. Add specific validators requiring finite rectangles, positive dimensions and glyph aspect where present, the fixed mobile viewport, and valid header-element arrays. Parse recorded JSON once at this boundary. (Basis: D4, D6)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, add `mobile_layout_recorded_output?: string` to `AuditHandoff.inputs` and support `MOBILE_LAYOUT_TEST_RECORDED_OUTPUT` as its environment twin. Missing input invokes browser-core once against `dist/index.html` with `extract_layout_geometry --width 390 --height 844 --dpr 3 --mobile`; malformed or mismatched output halts `MOBILE_LAYOUT_SAMPLE_DRIFT`. (Basis: D4, D5, D6)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, resolve brand candidates from `.typed-nav__brand` then the root-link header anchor, CTA candidates from `.typed-nav__cta` and `tel:` header links, and the toggle only from test id `mobile-menu-button`. Never select an arbitrary button as the toggle. (Basis: D5)
-- [ ] In .claude/skills/test-audit-satellite-network/scripts/audit-core.ts, evaluate five invariant verdicts: document overflow, header-element overlap, brand/CTA control-row count, toggle edge padding, and toggle glyph aspect. Evaluate overflow, brand/CTA overlap, and row count before toggle resolution. After resolving the test-id toggle, evaluate toggle-inclusive overlap, edge padding, and glyph aspect. Record toggle-dependent verdicts as `not_evaluated` when the toggle is absent, while the missing marker remains `MOBILE_TOGGLE_NOT_FOUND`, not an advisory outcome. (Basis: D1, D5, D6)
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, evaluate five invariant verdicts: document overflow, header-element overlap, brand/CTA control-row count, toggle edge padding, and toggle glyph aspect. Evaluate overflow, brand/CTA overlap, and row count before toggle resolution. After resolving the test-id toggle, evaluate toggle-inclusive overlap, edge padding, and glyph aspect. Record toggle-dependent verdicts as `not_evaluated` when the toggle is absent, while the missing marker remains `MOBILE_TOGGLE_NOT_FOUND`, not an advisory outcome. (Basis: D1, D5, D6)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, map first failures in this order: `MOBILE_LAYOUT_SAMPLE_DRIFT`, `MOBILE_HORIZONTAL_OVERFLOW`, `MOBILE_HEADER_OVERLAP` for brand/CTA overlap or control-row count, `MOBILE_TOGGLE_NOT_FOUND`, `MOBILE_TOGGLE_OFFSCREEN`, `MOBILE_HEADER_OVERLAP` for toggle overlap, and `MOBILE_TOGGLE_ASPECT_INVALID`. Throw `CheckResultHalt` for every policy failure. (Basis: D1, D6)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, write normalized `mobile-render-evidence.json` under `site_audit_dir` before selecting the policy halt. Include route, viewport, measured geometry, all five verdicts, and the selected detail code. Use `mobile-render-evidence.json` as the check row’s relative `evidence_paths` entry. (Basis: D6)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, append `check-mobile-render` after `check-rendered-contrast` in `perSiteCheckIds` and return `checkMobileRender(...)` from `runNamedCheck` before the generic fallback. (Basis: D1, D5, D10)
@@ -175,7 +175,7 @@ Lighthouse and contrast fixtures share `perSiteHandoff`. Dual Lighthouse rows th
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, add required `form_factor: 'desktop' | 'mobile'` to each `LighthouseRecordedOutput` page row. (Basis: D2, D7)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, add a recorded-output boundary parser validating the pages array, path, form factor, and finite score fields. Read recorded JSON as an object, parse once, and reject missing or unknown form factors without a default. (Basis: D7)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, construct expected identity as `sampled paths × [desktop, mobile]` in path order and compare the exact ordered `(path, form_factor)` sequence. Reject duplicate, missing, reordered, and extra pairs as `LIGHTHOUSE_SAMPLE_DRIFT`. (Basis: D2, D7)
-- [ ] In .claude/skills/test-audit-satellite-network/scripts/audit-core.ts, change `runLighthouse` to emit a desktop row using Lighthouse's `--preset=desktop` and a mobile row using `--emulated-form-factor=mobile` for each sampled path, in that order. (Basis: D2, D7)
+- [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, change `runLighthouse` to emit a desktop row using Lighthouse's `--preset=desktop` and a mobile row using `--emulated-form-factor=mobile` for each sampled path, in that order. (Basis: D2, D7)
 - [ ] In `.claude/skills/test-audit-satellite-network/scripts/audit-core.ts`, apply `lighthouse_floors` only to rows whose form factor is `desktop`. Return an explicit passing `check-lighthouse` row whose stable JSON details include both validated form-factor rows, and return it from `runNamedCheck`. (Basis: D2, D7)
 - [ ] In `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts`, update `writeLighthouseFixture` and `lighthouseRecorded` to write explicit desktop/mobile pairs. Backfill all authored fixtures; add no runtime legacy default. (Basis: D7)
 - [ ] In `.claude/skills/test-audit-satellite-network/test/run-fixtures.ts`, derive `samplePaths` for `writeContrastFixture` from desktop rows only. (Basis: D3, D7)
@@ -292,6 +292,37 @@ The index states 12 checks and 30 operations, both new audit surfaces are indexe
 - 2026-08-24: temporary frozen fork a-F9/a-C10 versus b-F1/b-C1 and recorded b-C10/b-F1 disposed by D10. P2 remains one packet because the audit suite exposes one natural green boundary; the temporary `Frozen Fork Brief - a-F9` is removed during synthesis.
 - 2026-08-24: planning’s grill-locked `smallest_safe_change_bias` and `decline_new_stores` defaults governed the no-new-adapter, no-new-config, and no-advisory-tier rulings. `issues/precedents.md` remains absent, so the precedent-book step used its fail-closed default and added no obligation.
 - 2026-08-24: applicable advisory standards were incorporated as named packet constraints: Tier 1 for changed JavaScript/TypeScript, Agent Markdown for skill/docs/subroutine surfaces, and Web Performance as informational-only for mobile Lighthouse scores.
+- 2026-08-24: mechanically fenced the two P2/P3 checklist paths required by the packet codec; no execution decision or packet scope changed.
+- 2026-08-25: implementation execution completed P1 through P5 in order; packet acceptance, affected verification, and the scoped maintainer check passed.
+
+### Quality Self-Check
+
+The assessed revision contains the 16 implementation files in the execution footprint: browser-core operation and tests, satellite audit engine, fixtures, wrapper, subroutine, blueprint contract and probe, reference index, and quick reference. No dependency, generated payload, issue worktree, or unrelated application surface changed.
+
+Tier 1 was applied to changed JavaScript and TypeScript. The changed browser-core operation has a 50-line function body, the new mobile audit helpers remain below the 50-line function band, the maximum new declared parameter count is three, and the hand-swept new control-flow nesting stays at four or less. Agent Markdown files remain within the skill and always-loaded context limits, preserve one H1 and heading order, and retain machine-parsed identifiers and tables. YAML and JSON edits remain contract-enum and documentation-count changes only.
+
+The host duplication and dead-code analyzers completed on this revision as V-17 and V-19. The direct architecture analyzer invocation V-18 could not start because the pre-existing `.dependency-cruiser-known-violations.json` baseline is absent from the implementation root; no architecture finding is inferred from that refusal. The final maintainer gate remains the required source of the complete architecture result.
+
+- AQ-FUNCTIONSIZE-01 — medium — Function size — the fixture runner's required Lighthouse and mobile registrations were moved into dedicated case-group helpers and spread into `run` in their original order. The remaining `run` size is pre-existing aggregator structure, with no new registration block retained in that function.
+
+No other measured Tier 1 complexity, duplication, dead-code, dependency-shape, documentation-structure, or execution-time exceedance was identified in the changed surfaces.
+
+## Review Addendum
+
+### Bounded QA Review
+
+#### Verified checklist
+
+- [x] Re-read the active plan and changed implementation surfaces from disk. Browser-core unit tests and self-check, satellite audit fixtures, blueprint and contract checks, documentation drift, browser-pack schema validation, and diff whitespace checks were reproduced.
+- [x] Scope exclusion verified: `.claude/hooks/infrastructure/pack-manifest-shared.ts:CANONICAL_BROWSER_OPS` and `.claude/skills/_shared/subroutines/connectors/browser-automation.md` remain unchanged as required by `implementation/a.md:128`; their rejection of `extract_layout_geometry` is a declared pre-existing host boundary outside P1, not a finding for this packet.
+- [x] Host convention checked: `.claude/docs/browser-default.md:44-50` is a connector-facing subset that already omits `extract_text_style_evidence`, so it is not an exhaustive browser-core operation registry and does not require a geometry row under P1.
+- [x] Post-repair bounded QA passed. The unit suite (121 tests), browser-core self-check, hidden-descendant geometry reproduction, satellite audit fixtures, blueprint and contracts checks, documentation drift, and diff whitespace checks were reproduced.
+
+#### Repaired findings
+
+- [x] BQ-MRV-001 — Filter hidden or zero-size header descendants and SVG records in `.claude/browser-core/scripts/render.mjs` before emitting geometry. The hidden-descendant browser-core reproduction emits no non-positive records and `bun run test:audit-satellite-network` passes.
+- [x] BQ-MRV-002 — Require `route: 'index'` for recorded geometry and inject that known route only for live `dist/index.html` browser-core output. The route-omission fixture halts with `MOBILE_LAYOUT_SAMPLE_DRIFT` and the audit suite passes.
+- [x] AQ-FUNCTIONSIZE-01 — Move the Lighthouse and mobile registrations into `lighthouseCases()` and `mobileRenderCases()`, then spread both helper results into `run` at their original positions. The audit suite passes and `run` contains no duplicate registration blocks or recursive helper calls.
 
 ## Synthesis Context
 

@@ -1,0 +1,25 @@
+{
+  "protocol": "implementation-footprint/v1",
+  "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
+  "origin": "worktree-diff",
+  "planFingerprint": "c7c336de",
+  "phase": "C-fix",
+  "nextStep": "block.resolve",
+  "parked": true,
+  "clusters": [
+    ".claude.hooks.tests",
+    ".claude.skills.write-content.subroutines.prep",
+    ".claude.skills.write-content.subroutines.research",
+    ".claude.workflow.orchestrator",
+    "repository-root"
+  ],
+  "paths": [
+    ".claude/hooks/tests/test-content-research-routing.ts",
+    ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+    ".claude/skills/write-content/subroutines/research/page-section-intelligence.md",
+    ".claude/workflow/orchestrator/parallel.md",
+    "package.json"
+  ],
+  "separations": [],
+  "recordedAt": "2026-08-25T07:03:02.505Z"
+}

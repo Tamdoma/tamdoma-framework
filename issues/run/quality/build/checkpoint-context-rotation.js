@@ -2078,6 +2078,38 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
+// issues/.scripts/lifecycle/boundary-error.ts
+var init_boundary_error = () => {};
+
+// issues/.scripts/task-recovery/recovery-model.ts
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
 // issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
 var init_run_status_block_operations = __esm(() => {
   init_lifecycle_model();
@@ -2091,6 +2123,7 @@ var init_run_status_block_operations = __esm(() => {
   init_creation_gate_policy();
   init_config_state_codec();
   init_environmental_probe();
+  init_quality_failure_evidence();
   init_run_status_block_contract();
 });
 
@@ -2099,9 +2132,6 @@ var init_run_status_blocks = __esm(() => {
   init_run_status_block_contract();
   init_run_status_block_operations();
 });
-
-// issues/.scripts/lifecycle/boundary-error.ts
-var init_boundary_error = () => {};
 // issues/.scripts/task-recovery/recovery-effects.ts
 var init_recovery_effects = __esm(() => {
   init_child_process();
@@ -2121,16 +2151,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -2616,28 +2704,6 @@ var init_context_packet_steps = __esm(() => {
       expectedPostconditions: ["The hold is reported to the operator; no merge is performed."]
     }
   };
-});
-
-// issues/.scripts/task-recovery/recovery-model.ts
-var init_recovery_model = () => {};
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-});
-
-// issues/.scripts/verification/verification-codec.ts
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
 });
 
 // issues/.scripts/verification/verification-freshness.ts

@@ -1,15 +1,15 @@
 {
   "protocol": "issue-master-liveness/v6",
-  "observedAt": "2026-08-24T20:10:44.754Z",
+  "observedAt": "2026-08-25T09:02:00.713Z",
   "targetFingerprints": {
-    "series:satellite-producer-contracts:client-link-scope": "ca0c8f5df71f5ca86ce3909565b29fca3478503f8d6f4a65bf70a5c21b9771af",
-    "series:satellite-producer-contracts:design-tokens-path": "38c126b2fd69d23ec2a22dbc8529db68451841cc7f230ec97c1a50ffb8ec132c",
-    "series:satellite-producer-contracts:lossy-annotation-summary": "e4783b7430705e6ce8a924e3b461c2039e235b9d27a2b7a5ce1f52863236e794",
-    "series:satellite-producer-contracts:research-artifact-reachability": "9a0bfe99931a05abc544634147bc63fe13d66578755d4a543c8f739b992cbbd4",
-    "series:satellite-render-fidelity:mobile-render-verification": "e2106f4ef5a03663141022e14988f63f87624d7ba1f24cc222168dd8d23d4782",
-    "series:satellite-render-fidelity:satellite-layout-uniformity": "e27b8eb5c5883dd69693d2298c02e0fd1af8e9cfad82f8e6635edf81f8260a72"
+    "series:satellite-producer-contracts:client-link-scope": "6279aee75b9d28a544c5b9d89ff10e62c3a629ca61103e28a43e21515892b039",
+    "series:satellite-producer-contracts:design-tokens-path": "f7aa86089981a85f6cca212c4bde992ea40273268b077c3b5488fc53c531ed58",
+    "series:satellite-producer-contracts:lossy-annotation-summary": "78c38bf3c6c35f2bd504c9b439e48697233b127ea36210a830b1a3f49ee68ab1",
+    "series:satellite-producer-contracts:research-artifact-reachability": "61999ea1e9d7938a9ff6b961a7a55302be20326bee6e7bd2bc4dcae4ef6f6b9d",
+    "series:satellite-render-fidelity:mobile-render-verification": "a6437aef69733e57b6282587259221add1243de5e0891d43834901b83b4864ae",
+    "series:satellite-render-fidelity:satellite-layout-uniformity": "62b20e65e0ad466d03f343830933951cd98aea8cf70bfc8f54b25e2e0652660d"
   },
-  "boardFingerprint": "6338c50c82b321cfe11d8faaff78b64dd3bf51d2152099d8915316dca70edf86",
+  "boardFingerprint": "bc4113da436ef377a37fa9d2be141b6b5a657a3ae0b2461dec41bf53e3a33e1f",
   "changedSlugs": [],
   "authorizedActions": [],
   "authorizedActionFingerprint": null,
@@ -17,88 +17,106 @@
     "kind": "live",
     "coverage": [
       {
-        "targetKey": "series:satellite-render-fidelity:satellite-layout-uniformity",
-        "benchStateKeyFingerprint": "bfe1bc6010e4441d4e7cb054412d3a0ebddc43b2357c56fbc5625367154be258",
-        "reference": "d20",
+        "targetKey": "series:satellite-producer-contracts:design-tokens-path",
+        "benchStateKeyFingerprint": "bba3fd6463df8bac2b9a4a7b274c157388dd9c7b41cef01dddf3265ac025647d",
+        "reference": "d876",
         "resumePolicy": "cooldown-retry"
+      },
+      {
+        "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
+        "benchStateKeyFingerprint": "181545fc56169b72f151ec58f11e1c66191d111bb7d764f4a650f6b479969568",
+        "reference": "d625",
+        "resumePolicy": "state-change-only"
+      },
+      {
+        "targetKey": "series:satellite-render-fidelity:mobile-render-verification",
+        "benchStateKeyFingerprint": "0ade16dea452f4a05be45bd954940d4f393e4b84fdbf7f0b54b7329b1e297dc0",
+        "reference": "d831",
+        "resumePolicy": "pending-owner"
+      },
+      {
+        "targetKey": "series:satellite-render-fidelity:satellite-layout-uniformity",
+        "benchStateKeyFingerprint": "eb67f58f966309c87535e53b74c837a43fcc6f75278d6068a6d32b95d73ba560",
+        "reference": "d833",
+        "resumePolicy": "pending-owner"
       }
     ],
     "outcomes": [
       {
         "targetKey": "series:satellite-producer-contracts:client-link-scope",
-        "phase": "P-draft",
-        "nextStep": "operator.answers.wait",
-        "exitClass": "operator-gate",
+        "phase": "D-merge",
+        "nextStep": "merge.park",
+        "exitClass": "merge-release",
+        "reference": "d885",
+        "repeatCount": 96,
+        "observedAt": "2026-08-25T09:00:26.537Z",
         "outcome": "suppressed",
-        "reason": "operator answers are required",
-        "reference": "d18",
-        "repeatCount": 16,
-        "observedAt": "2026-08-24T20:09:41.283Z"
+        "reason": "merge-release"
       },
       {
         "targetKey": "series:satellite-producer-contracts:design-tokens-path",
-        "phase": "P-draft",
-        "nextStep": "unified.position.b",
-        "exitClass": "dispatch-started",
-        "outcome": "dispatch-started",
-        "startEvidence": "observed-start",
-        "reference": "d5",
-        "repeatCount": 1,
-        "observedAt": "2026-08-24T20:02:59.862Z"
+        "phase": "C-fix",
+        "nextStep": "repair.execute",
+        "exitClass": "command-transport",
+        "reference": "d881",
+        "repeatCount": 2,
+        "observedAt": "2026-08-25T08:59:15.949Z",
+        "outcome": "suppressed",
+        "reason": "command transport failure"
       },
       {
         "targetKey": "series:satellite-producer-contracts:lossy-annotation-summary",
-        "phase": "P-draft",
-        "nextStep": "unified.position.b",
-        "exitClass": "dispatch-started",
-        "outcome": "dispatch-started",
-        "startEvidence": "observed-start",
-        "reference": "d4",
-        "repeatCount": 1,
-        "observedAt": "2026-08-24T20:02:59.819Z"
+        "phase": "D-merge",
+        "nextStep": "merge.park",
+        "exitClass": "merge-release",
+        "reference": "d888",
+        "repeatCount": 256,
+        "observedAt": "2026-08-25T09:01:03.345Z",
+        "outcome": "suppressed",
+        "reason": "merge-release"
       },
       {
         "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
-        "phase": "P-draft",
-        "nextStep": "unified.position.b",
-        "exitClass": "dispatch-started",
-        "outcome": "dispatch-started",
-        "startEvidence": "observed-start",
-        "reference": "d6",
-        "repeatCount": 1,
-        "observedAt": "2026-08-24T20:02:59.893Z"
+        "phase": "C-fix",
+        "nextStep": "block.resolve",
+        "exitClass": "block-cap",
+        "reference": "d884",
+        "repeatCount": 8,
+        "observedAt": "2026-08-25T09:00:16.386Z",
+        "outcome": "suppressed",
+        "reason": "block-cap-hold"
       },
       {
         "targetKey": "series:satellite-render-fidelity:mobile-render-verification",
-        "phase": "P-draft",
-        "nextStep": "unified.position.b",
-        "exitClass": "dispatch-started",
-        "outcome": "dispatch-started",
-        "startEvidence": "observed-start",
-        "reference": "d4",
-        "repeatCount": 1,
-        "observedAt": "2026-08-24T20:02:59.818Z"
+        "phase": "I-ready",
+        "nextStep": "implementation.execute",
+        "exitClass": "cycle-pending",
+        "reference": "d886",
+        "repeatCount": 96,
+        "observedAt": "2026-08-25T09:01:02.664Z",
+        "outcome": "suppressed",
+        "reason": "cycle-pending"
       },
       {
         "targetKey": "series:satellite-render-fidelity:satellite-layout-uniformity",
-        "phase": "P-draft",
-        "nextStep": "unified.position.a",
-        "exitClass": "command-transport",
+        "phase": "I-ready",
+        "nextStep": "implementation.execute",
+        "exitClass": "wip-queued",
+        "reference": "d887",
+        "repeatCount": 96,
+        "observedAt": "2026-08-25T09:01:02.718Z",
         "outcome": "suppressed",
-        "reason": "command transport failure",
-        "reference": "d21",
-        "repeatCount": 1,
-        "observedAt": "2026-08-24T20:09:48.267Z"
+        "reason": "wip-queued"
       }
     ],
-    "cursor": "d21",
-    "pid": 109188,
-    "runId": "20260824T200230361Z-0000139332"
+    "cursor": "d889",
+    "pid": 128924,
+    "runId": "20260824T222447319Z-0000144484"
   },
   "health": {
     "kind": "degraded",
     "reasons": [
-      "degraded:series:satellite-render-fidelity:satellite-layout-uniformity next_step=unified.position.a failing:command-transport:command transport failure",
+      "degraded:series:satellite-producer-contracts:design-tokens-path next_step=repair.execute failing:command-transport:command transport failure",
       "wS:degraded:session-registry-recognition-mismatch"
     ]
   },
@@ -107,10 +125,10 @@
       "issueMaster": {
         "selection": "matched",
         "paneId": "wS:p6",
-        "revision": 282,
+        "revision": 445,
         "rootRefusal": null,
-        "sessionId": "9b401d79-cc0b-405e-a9fa-7a6fb9eb24af",
-        "stateChangeSeq": 12549,
+        "sessionId": "42e2768a-0ea3-4f0e-b9b1-d42e2ecb4cb7",
+        "stateChangeSeq": 13893,
         "status": "working",
         "tabId": "wS:t6"
       },
@@ -118,11 +136,11 @@
         "kind": "selected",
         "declaration": {
           "protocol": "session-registry/v1",
-          "sessionId": "91816499-495a-477f-8a94-14010fa6f06d",
+          "sessionId": "ec07242e-319c-4424-8263-7e113a1f4550",
           "workspaceId": "wS",
           "paneId": "wS:p6",
-          "cwd": "D:\\Code\\Tamdoma\\tamdoma-framework",
-          "declaredAt": "2026-08-24T13:44:36.755Z",
+          "cwd": "D:CodeTamdoma\tamdoma-framework",
+          "declaredAt": "2026-08-25T06:40:35.876Z",
           "claimantPid": 101404,
           "claimantStartedAt": "2026-08-23T21:57:15.7964920Z",
           "claimantExecutable": "claude.exe"
@@ -137,23 +155,19 @@
           "degraded:session-registry-recognition-mismatch"
         ]
       },
-      "activityFingerprint": "678ae22bdd8752007e53eea611f43ea6edef26a498646e20483aae98cc1d3946",
-      "lastActivityAt": "2026-08-24T20:07:21.243Z",
+      "activityFingerprint": "553237568d45674e963d7fbd17550c01d48f709eed5bb034f352ab6abf65044a",
+      "lastActivityAt": "2026-08-25T09:00:30.904Z",
       "lastSuccessfullyDeliveredActionFingerprint": null,
       "transport": {
         "kind": "latched-deadman",
-        "dueAt": "2026-08-24T13:45:18.783Z",
-        "sessionId": "91816499-495a-477f-8a94-14010fa6f06d"
+        "dueAt": "2026-08-25T07:51:49.141Z",
+        "sessionId": "ec07242e-319c-4424-8263-7e113a1f4550"
       },
       "lastWake": null,
       "rotation": {
-        "kind": "failed",
-        "source_session_id": "d52a750a-f220-4add-8d26-f5bfbbd36efb",
-        "baseline_head": "857cd033cc2bfd16d5b5d46d17d3784945825812",
-        "expected_path": "HANDOFF-2026-08-24-session23.md",
-        "observed_head": "cbac0852ac6f6dcc6c8e25540982850770b92a82",
-        "reason": "source session changed before clear delivery",
-        "failed_at": "2026-08-24T13:14:07.054Z"
+        "kind": "monitoring",
+        "session_id": "ec07242e-319c-4424-8263-7e113a1f4550",
+        "held_evaluations": 0
       }
     }
   },
@@ -184,9 +198,9 @@
           "last_launch_at": null
         },
         "watchdog": {
-          "absent_since": null,
-          "consecutive_failures": 0,
-          "last_launch_at": null
+          "absent_since": "2026-08-25T09:06:19.574Z",
+          "consecutive_failures": 1,
+          "last_launch_at": "2026-08-29T21:54:36.181Z"
         }
       }
     },

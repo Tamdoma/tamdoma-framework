@@ -1,0 +1,22 @@
+{
+  "protocol": "task-recovery/v1",
+  "targetKey": "series:satellite-producer-contracts:design-tokens-path",
+  "semanticStep": "repair.execute",
+  "role": "implementer",
+  "status": "completed",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/01p-design-tokens-path/implementation/plan.md",
+  "planHash": "sha256:7a96f79cc3b146746e7dfe2a6e352806a6da174155c8f6ab8570a746f9a674e5",
+  "diffFingerprint": "sha256:86b1cc13d6fd06e67d81756b553e2d54fe9e901c6aad38e52956c5e12a1dc4c3",
+  "baseCommit": "70a7def98d03a52c7cf65d23512933e27ee3557b",
+  "headCommit": "788032b59906e579260e092d344c778cc0961f60",
+  "changedFiles": [
+    "issues/run/verification/series%3Asatellite-producer-contracts%3Adesign-tokens-path/advisory-quality-standards.md"
+  ],
+  "completedChecklistIds": [],
+  "openChecklistIds": [],
+  "verificationEntryIds": [],
+  "findings": [],
+  "lastCompletedAction": "Slot B fix applied, accepted (V-13/R-09), obligations answered, full gate R-00/V-11 green at final revision, self-QA pass done, plan copies reconciled, worktree committed through 788032b5 with run-state untracked",
+  "nextExactAction": "Advance lifecycle to C-ready and hand to check-issue for peer-slot re-verification",
+  "updatedAt": "2026-08-25T10:58:01.502Z"
+}

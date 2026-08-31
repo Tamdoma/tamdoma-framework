@@ -1,0 +1,8 @@
+Handoff Schema Ownership Validation Tests
+========================================
+  ✓ ownership: shared passes validation
+  ✓ ownership: workspace passes validation
+  ✓ missing ownership remains backward compatible
+  ✓ invalid ownership is rejected
+
+Results: 4 passed, 0 failed

@@ -1,0 +1,132 @@
+137f69cccede1fc2f2e5b2d742c0bf1279880b41ce90500a7a0059c1143d451c *integrations/tests/lens-annotation-assets.test.ts
+bun test v1.3.4 (5eb2145b)
+$ bun test ./integrations/tests/
+
+integrations\tests\hyperframes.test.ts:
+(pass) hyperframes config-only integration > validates config and registers without an index module [1046.00ms]
+(pass) hyperframes config-only integration > runner rejects config-only integrations before command lookup [63.00ms]
+
+integrations\tests\lens-annotation-assets.test.ts:
+(pass) lens annotation asset projection > projects the singular replacement_image key into the typed collection
+(pass) lens annotation asset projection > projects the plural replacement_images key in payload order
+(pass) lens annotation asset projection > yields an empty collection when neither documented key is present
+(pass) lens annotation asset projection > leaves the parsed target byte-identical to the producer payload
+(pass) lens annotation asset markdown > renders the attached-assets block between the target summary and the target payload
+(pass) lens annotation asset markdown > renders one nested url line per asset for a plural payload
+(pass) lens annotation asset markdown > renders an asset-free annotation with no attached-assets block
+
+integrations\tests\lens-closure-proof.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../shared/annotation-fingerprint' from 'D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\lossy-annotation-summary\integrations\tests\lens-closure-proof.test.ts'
+-------------------------------
+
+
+integrations\tests\lens-verify-closures.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../shared/html-entities' from 'D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\lossy-annotation-summary\integrations\lens\closure-proof.ts'
+-------------------------------
+
+
+integrations\tests\lens.test.ts:
+
+# Unhandled error between tests
+-------------------------------
+error: Cannot find module '../../../shared/annotation-fingerprint' from 'D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\lossy-annotation-summary\integrations\lens\commands\resolve.ts'
+-------------------------------
+
+
+integrations\tests\runner.test.ts:
+(pass) integration config validation > names missing integration field
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy
+(pass) integration config validation > names invalid status field
+(pass) integration config validation > rejects auth without declared profiles
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles
+(pass) integration config validation > rejects declared profiles without an auth base URL
+(pass) integration config validation > requires doctor whenever commands are declared
+(pass) integration config validation > rejects an empty auth.exchange_path
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash [16.00ms]
+(pass) integration config validation > rejects an empty auth.token_field
+(pass) integration config validation > preserves configured auth.exchange_path and auth.token_field
+(pass) integration config validation > rejects a non-object settings bucket
+(pass) profile resolution > prefers CLI profile over env profile over default local [16.00ms]
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one
+(pass) profile resolution > rejects integrations that do not declare profiles
+(pass) runner guardrails > blocks write commands without explicit confirmation
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id>
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped [15.00ms]
+(pass) runner guardrails > rejects unknown commands before running the integration [735.00ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing [15.00ms]
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist [16.00ms]
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [16.00ms]
+(pass) runner guardrails > uses configured exchange_path and token_field for session exchange
+(pass) runner guardrails > names the configured token field when the exchange response omits it [15.00ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials
+(pass) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [16.00ms]
+(pass) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations
+(pass) runner guardrails > still requires credentials for commands outside credentialTolerantCommands [15.00ms]
+(pass) runner guardrails > rejects config-only integrations before command lookup
+(pass) integration registry validation > accepts valid artifactScopedCommands entries
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands [16.00ms]
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands [16.00ms]
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands
+(pass) integration registry validation > rejects modules exporting commands the config does not declare
+(pass) integration registry validation > registers config-only integrations with a null module [15.00ms]
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth [16.00ms]
+(pass) integration registry validation > preserves existing writeCommands validation behavior
+
+integrations\tests\seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [15.00ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings
+(pass) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest
+(pass) seo-spider shared helpers > builds a crawl command that targets the Windows CLI and config directory
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full
+(pass) seo-spider shared helpers > extends the full tier with URL and hreflang without adding conditional tabs
+
+integrations\tests\seo-spider-subroutines.test.ts:
+(pass) seo-spider blueprint and subroutine contracts > seo workspace blueprint wires the new analysis subroutines
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage subroutines declare the expected deliverables
+(pass) seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint
+(pass) seo-spider blueprint and subroutine contracts > existing validation subroutines remain available alongside the spider additions
+(pass) seo-spider blueprint and subroutine contracts > ingest preserves the original handled finding contract and extends it additively
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage keep conditional export gaps and classification gaps visible
+(pass) seo-spider blueprint and subroutine contracts > ingest gates structured-data findings on extraction capture evidence
+(pass) seo-spider blueprint and subroutine contracts > triage preserves severity expectations for the previously handled finding types
+(pass) seo-spider blueprint and subroutine contracts > every documented ingest category is classified in triage without runtime gaps
+
+integrations\tests\seo-spider.test.ts:
+(pass) seo-spider module shape > exports exactly the declared commands with resolve write-guarded and no auth stubs
+(pass) seo-spider doctor > stops at the first unresolved required check
+(pass) seo-spider doctor > reports all checks passing when the runtime succeeds
+(pass) seo-spider doctor > reports an ok remote step when retry recovered below the runtime mock [16.00ms]
+(pass) seo-spider doctor > routes persistent SSH transport failures to SSH troubleshooting
+(pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+(pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold
+(pass) seo-spider project > reports last crawl metadata and remote profiles for one site [16.00ms]
+(pass) seo-spider project > preserves project domain-failure behavior for remote profile listing
+(pass) seo-spider project > throws structured transport errors for project remote profile transport failures
+(pass) seo-spider pull and resolve > preserves streaming crawl execution as a single remote-exit outcome [15.00ms]
+(pass) seo-spider pull and resolve > preserves pull domain-failure behavior for legitimate remote crawl exits
+(pass) seo-spider pull and resolve > throws structured transport errors for pull crawl transport failures [16.00ms]
+(pass) seo-spider pull and resolve > pull writes crawl artifacts under the seo workspace root [16.00ms]
+(pass) seo-spider pull and resolve > resolve always runs a crawl even when skip-crawl is requested [15.00ms]
+(pass) seo-spider pull and resolve > pull preserves full-tier runtime artifacts including URL and hreflang exports [31.00ms]
+
+3 tests failed:
+
+ 84 pass
+ 3 fail
+ 3 errors
+ 219 expect() calls
+Ran 87 tests across 9 files. [2.50s]
+error: script "test:integrations" exited with code 1

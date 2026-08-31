@@ -451,6 +451,54 @@ async function assertPromptResultFailure(
   );
 }
 
+// The delivery landed and only the working observation was missed, so a pane seen working straight
+// afterwards committed the turn late. The submission stands, and the prompt is never sent twice.
+// The post-failure read returns a non-composer surface deliberately: an empty composer would let the
+// pi shortcut carry the recovery, and this asserts the working observation carries it alone.
+async function assertLateWorkingObservationDelivers(root: string): Promise<void> {
+  const { idleFixture, workingFixture } = connectorStatusFixtures();
+  const calls: CommandRequest[] = [];
+  let snapshots = 0;
+  let reads = 0;
+  const connector = createHerdrConnector(
+    root,
+    connectorTestEffects((request: CommandRequest): Promise<CommandResult> =>
+      Promise.resolve().then(() => {
+        calls.push(request);
+        if (request.args[1] === 'snapshot') {
+          snapshots += 1;
+          return {
+            exitStatus: 0,
+            stdout: JSON.stringify(snapshots === 1 ? idleFixture : workingFixture),
+            stderr: ''
+          };
+        }
+        if (request.args[1] === 'read') {
+          reads += 1;
+          return {
+            exitStatus: 0,
+            stdout: reads === 1 ? '────────────────────\n❯\n────────────────────' : 'shell sessions overlay',
+            stderr: ''
+          };
+        }
+        return {
+          exitStatus: 0,
+          stdout: JSON.stringify({ result: { agent: { agent_status: 'idle' }, type: 'agent_prompted' } }),
+          stderr: ''
+        };
+      })
+    ),
+    createOperationalState(),
+    1
+  );
+  await connector.submitPrompt(connectorTestPane('b'), 'text');
+  assert(
+    calls.map((request) => request.args.slice(0, 2).join(' ')).join('|') ===
+      'api snapshot|pane read|agent prompt|api snapshot|pane read',
+    'expected a zero-exit idle prompt result to stand on a late working observation without redelivery'
+  );
+}
+
 async function runPromptClaimRefusalSelfTest(root: string): Promise<void> {
   const { idleFixture } = connectorStatusFixtures();
   const emptyComposer = '────────────────────\n❯\n────────────────────';
@@ -499,6 +547,7 @@ async function runPromptClaimRefusalSelfTest(root: string): Promise<void> {
 export async function runWorkingObservedDeliverySelfTests(root: string): Promise<void> {
   runDeliveryContractSelfTest();
   await runPromptResultValidationSelfTest(root);
+  await assertLateWorkingObservationDelivers(root);
   await runPromptClaimRefusalSelfTest(root);
   await runStagedDeliveryCompletionSelfTest(root);
 }

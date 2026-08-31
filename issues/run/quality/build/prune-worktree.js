@@ -4543,6 +4543,38 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
+// issues/.scripts/lifecycle/boundary-error.ts
+var init_boundary_error = () => {};
+
+// issues/.scripts/task-recovery/recovery-model.ts
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
 // issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
 var init_run_status_block_operations = __esm(() => {
   init_lifecycle_model();
@@ -4556,6 +4588,7 @@ var init_run_status_block_operations = __esm(() => {
   init_creation_gate_policy();
   init_config_state_codec();
   init_environmental_probe();
+  init_quality_failure_evidence();
   init_run_status_block_contract();
 });
 
@@ -4564,9 +4597,6 @@ var init_run_status_blocks = __esm(() => {
   init_run_status_block_contract();
   init_run_status_block_operations();
 });
-
-// issues/.scripts/lifecycle/boundary-error.ts
-var init_boundary_error = () => {};
 // issues/.scripts/task-recovery/recovery-effects.ts
 var init_recovery_effects = __esm(() => {
   init_child_process();
@@ -4586,16 +4616,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path6 from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path6.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -4932,27 +5020,27 @@ var init_artifact_registry_codec = () => {};
 
 // issues/.scripts/lifecycle/artifact-registry-store.ts
 import * as fs7 from "fs";
-import * as path6 from "path";
+import * as path7 from "path";
 function artifactRegistryDirectory(controlRoot) {
-  return path6.join(controlRoot, "issues", "run", "lifecycle");
+  return path7.join(controlRoot, "issues", "run", "lifecycle");
 }
 function artifactRegistryPath(controlRoot, target) {
-  return path6.join(artifactRegistryDirectory(controlRoot), artifactRegistryFileName(target));
+  return path7.join(artifactRegistryDirectory(controlRoot), artifactRegistryFileName(target));
 }
 function controlRootFor(execRoot) {
   return resolveControlRoot(execRoot, readConfig(execRoot));
 }
 function registryEntry(filePath) {
-  const directory = path6.dirname(filePath);
+  const directory = path7.dirname(filePath);
   if (!fs7.existsSync(directory))
     return;
-  const expected = path6.basename(filePath);
+  const expected = path7.basename(filePath);
   const matches = fs7.readdirSync(directory).filter((name) => name.toLowerCase() === expected.toLowerCase());
   if (matches.length === 0)
     return;
   if (matches.length !== 1)
     throw new Error(`Artifact registry filename aliases conflict ${JSON.stringify({ expected, matches: matches.sort() })}`);
-  return { fileName: matches[0], filePath: path6.join(directory, matches[0]) };
+  return { fileName: matches[0], filePath: path7.join(directory, matches[0]) };
 }
 function readRegistryEntry(filePath) {
   const entry = registryEntry(filePath);
@@ -4974,8 +5062,8 @@ function documentFor(target, artifacts, terminalProof) {
 function recordArtifact(request) {
   const controlRoot = controlRootFor(request.execRoot);
   const filePath = artifactRegistryPath(controlRoot, request.target);
-  fs7.mkdirSync(path6.dirname(filePath), { recursive: true });
-  return withFileLock({ filePath, displayPath: normalizeRepoPath(path6.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
+  fs7.mkdirSync(path7.dirname(filePath), { recursive: true });
+  return withFileLock({ filePath, displayPath: normalizeRepoPath(path7.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
     const current = readRegistryEntry(filePath) ?? documentFor(request.target, []);
     const existing = current.artifacts.find((artifact) => artifactIdentity(artifact) === artifactIdentity(request.artifact));
     if (existing !== undefined) {
@@ -5010,8 +5098,8 @@ function retireRegistryArtifact(retirement) {
   const request = retirement.request;
   const controlRoot = controlRootFor(request.execRoot);
   const filePath = artifactRegistryPath(controlRoot, request.target);
-  fs7.mkdirSync(path6.dirname(filePath), { recursive: true });
-  return withFileLock({ filePath, displayPath: normalizeRepoPath(path6.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
+  fs7.mkdirSync(path7.dirname(filePath), { recursive: true });
+  return withFileLock({ filePath, displayPath: normalizeRepoPath(path7.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
     const current = readRegistryEntry(filePath);
     if (current === undefined)
       return {
@@ -5402,28 +5490,6 @@ var init_context_packet_steps = __esm(() => {
   };
 });
 
-// issues/.scripts/task-recovery/recovery-model.ts
-var init_recovery_model = () => {};
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-});
-
-// issues/.scripts/verification/verification-codec.ts
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
-});
-
 // issues/.scripts/verification/verification-freshness.ts
 var init_verification_freshness = __esm(() => {
   init_recovery_fingerprint();
@@ -5775,17 +5841,17 @@ __export(exports_prune_worktree_self_test, {
 });
 import * as fs8 from "fs";
 import * as os from "os";
-import * as path7 from "path";
+import * as path8 from "path";
 function execGit2(root, args, env = process.env) {
   runExecFileSync("git", ["-C", root, ...args], { stdio: "ignore", env });
 }
 function writeFixtureFile(root, repoPath, content) {
-  const absolutePath = path7.join(root, repoPath);
-  fs8.mkdirSync(path7.dirname(absolutePath), { recursive: true });
+  const absolutePath = path8.join(root, repoPath);
+  fs8.mkdirSync(path8.dirname(absolutePath), { recursive: true });
   fs8.writeFileSync(absolutePath, content, "utf8");
 }
 function createFixtureRepo() {
-  const root = fs8.mkdtempSync(path7.join(os.tmpdir(), "issues-prune-"));
+  const root = fs8.mkdtempSync(path8.join(os.tmpdir(), "issues-prune-"));
   const created = "2026-05-31T08:17:17+02:00";
   const env = {
     ...process.env,
@@ -5862,7 +5928,7 @@ function registerFixtureWorktree(root, name, series) {
     target: series === undefined ? { target: "issue", slug: name } : { target: "series", series, leaf: name },
     artifact: {
       kind: "worktree",
-      path: path7.resolve(root, "issues", "worktrees", name).replace(/\\/g, "/"),
+      path: path8.resolve(root, "issues", "worktrees", name).replace(/\\/g, "/"),
       branch: `worktree-${name}`
     }
   });
@@ -5871,7 +5937,7 @@ function runMissingRecordPruneSelfTest() {
   const missingRecordFixture = createFixtureRepo();
   execGit2(missingRecordFixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], missingRecordFixture.env);
   assertThrows(() => removeManagedWorktree(missingRecordFixture.root, "sample"), "record-artifact issue sample");
-  assert2(fs8.existsSync(path7.join(missingRecordFixture.root, "issues", "worktrees", "sample")), "expected missing record refusal to preserve worktree");
+  assert2(fs8.existsSync(path8.join(missingRecordFixture.root, "issues", "worktrees", "sample")), "expected missing record refusal to preserve worktree");
   execGit2(missingRecordFixture.root, ["worktree", "remove", "--force", "issues/worktrees/sample"]);
   fs8.rmSync(missingRecordFixture.root, { recursive: true, force: true });
 }
@@ -5883,7 +5949,7 @@ function runUnprovenRecordPruneSelfTest() {
     target: { target: "issue", slug: "sample" },
     artifact: {
       kind: "worktree",
-      path: path7.resolve(unprovenRecordFixture.root, "issues", "worktrees", "sample").replace(/\\/g, "/"),
+      path: path8.resolve(unprovenRecordFixture.root, "issues", "worktrees", "sample").replace(/\\/g, "/"),
       branch: "different-branch"
     }
   });
@@ -5897,12 +5963,12 @@ function runRecordedForcePruneSelfTest() {
   assertBoundaryMatching(forceFixture.root);
   execGit2(forceFixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], forceFixture.env);
   registerFixtureWorktree(forceFixture.root, "sample");
-  writeFixtureFile(path7.join(forceFixture.root, "issues", "worktrees", "sample"), "issues/open/sample/state.yaml", `slug: sample
+  writeFixtureFile(path8.join(forceFixture.root, "issues", "worktrees", "sample"), "issues/open/sample/state.yaml", `slug: sample
 phase: C-ready
 created: '${forceFixture.created}'
 `);
   const forceResult = removeManagedWorktree(forceFixture.root, "sample");
-  assert2(forceResult.forced && !fs8.existsSync(path7.join(forceFixture.root, "issues", "worktrees", "sample")), "expected owned snapshot dirt to force-remove worktree");
+  assert2(forceResult.forced && !fs8.existsSync(path8.join(forceFixture.root, "issues", "worktrees", "sample")), "expected owned snapshot dirt to force-remove worktree");
   assert2(readArtifactRegistry(forceFixture.root, { target: "issue", slug: "sample" }) === undefined, "expected successful removal to retire worktree record");
   fs8.rmSync(forceFixture.root, { recursive: true, force: true });
 }
@@ -5930,10 +5996,10 @@ function runNonMergedPruneSelfTest() {
   registerFixtureWorktree(fixture.root, "sample");
   const tab = { kind: "tab", workspaceId: "workspace", tabId: "tab" };
   recordArtifact({ execRoot: fixture.root, target, artifact: tab });
-  writeFixtureFile(path7.join(fixture.root, "issues", "worktrees", "sample"), "branch-only.txt", `branch only
+  writeFixtureFile(path8.join(fixture.root, "issues", "worktrees", "sample"), "branch-only.txt", `branch only
 `);
-  execGit2(path7.join(fixture.root, "issues", "worktrees", "sample"), ["add", "branch-only.txt"]);
-  execGit2(path7.join(fixture.root, "issues", "worktrees", "sample"), ["commit", "-m", "branch only"], fixture.env);
+  execGit2(path8.join(fixture.root, "issues", "worktrees", "sample"), ["add", "branch-only.txt"]);
+  execGit2(path8.join(fixture.root, "issues", "worktrees", "sample"), ["commit", "-m", "branch only"], fixture.env);
   removeManagedWorktree(fixture.root, "sample");
   const registry = readArtifactRegistry(fixture.root, target);
   assert2(registry?.artifacts.length === 1 && registry.terminalProof === undefined, "expected no receipt for non-merged prune");
@@ -5942,7 +6008,7 @@ function runNonMergedPruneSelfTest() {
 function runMergeProofCommandErrorSelfTest() {
   const fixture = createFixtureRepo();
   const target = { target: "issue", slug: "sample" };
-  const worktreePath = path7.join(fixture.root, "issues", "worktrees", "sample");
+  const worktreePath = path8.join(fixture.root, "issues", "worktrees", "sample");
   execGit2(fixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], fixture.env);
   registerFixtureWorktree(fixture.root, "sample");
   const currentBranch = gitText(fixture.root, ["symbolic-ref", "--short", "HEAD"]).trim();
@@ -5959,8 +6025,8 @@ function runPinnedDirectoryPruneSelfTest() {
   const target = { target: "issue", slug: "sample" };
   execGit2(fixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], fixture.env);
   registerFixtureWorktree(fixture.root, "sample");
-  const worktreePath = path7.join(fixture.root, "issues", "worktrees", "sample");
-  const readyPath = path7.join(fixture.root, "pin-ready");
+  const worktreePath = path8.join(fixture.root, "issues", "worktrees", "sample");
+  const readyPath = path8.join(fixture.root, "pin-ready");
   const pin = runSpawn(process.execPath, ["-e", "require('fs').writeFileSync(process.argv[1], 'ready'); setTimeout(() => {}, 60000)", readyPath], { cwd: worktreePath, detached: true, stdio: "ignore" });
   const readyDeadline = Date.now() + 15000;
   while (!fs8.existsSync(readyPath)) {
@@ -5974,14 +6040,14 @@ function runPinnedDirectoryPruneSelfTest() {
     pin.kill();
   }
   assert2(fs8.existsSync(worktreePath), "expected the pinned directory to survive the failed delete");
-  assert2(!parseWorktrees(gitText(fixture.root, ["worktree", "list", "--porcelain"])).some((entry) => path7.resolve(entry.path) === path7.resolve(worktreePath)), "expected pinned-directory removal to deregister the worktree");
+  assert2(!parseWorktrees(gitText(fixture.root, ["worktree", "list", "--porcelain"])).some((entry) => path8.resolve(entry.path) === path8.resolve(worktreePath)), "expected pinned-directory removal to deregister the worktree");
   assert2(readArtifactRegistry(fixture.root, target)?.artifacts.some((artifact) => artifact.kind === "worktree") !== true, "expected pinned-directory removal to retire the worktree record");
   fs8.rmSync(fixture.root, { recursive: true, force: true });
 }
 function runFailedRemovalStillRegisteredPruneSelfTest() {
   const fixture = createFixtureRepo();
   const target = { target: "issue", slug: "sample" };
-  const worktreePath = path7.join(fixture.root, "issues", "worktrees", "sample");
+  const worktreePath = path8.join(fixture.root, "issues", "worktrees", "sample");
   execGit2(fixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], fixture.env);
   registerFixtureWorktree(fixture.root, "sample");
   execGit2(fixture.root, ["worktree", "lock", "issues/worktrees/sample"]);
@@ -6000,7 +6066,7 @@ function runFailedRemovalStillRegisteredPruneSelfTest() {
 function runFailedRemovalEntryGonePruneSelfTest() {
   const fixture = createFixtureRepo();
   const target = { target: "issue", slug: "sample" };
-  const worktreePath = path7.join(fixture.root, "issues", "worktrees", "sample");
+  const worktreePath = path8.join(fixture.root, "issues", "worktrees", "sample");
   execGit2(fixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], fixture.env);
   registerFixtureWorktree(fixture.root, "sample");
   removeManagedWorktree(fixture.root, "sample", (execRoot, args) => {
@@ -6029,19 +6095,19 @@ function runForeignDirtPruneSelfTest() {
   const foreignFixture = createFixtureRepo();
   execGit2(foreignFixture.root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"], foreignFixture.env);
   registerFixtureWorktree(foreignFixture.root, "sample");
-  writeFixtureFile(path7.join(foreignFixture.root, "issues", "worktrees", "sample"), "issues/open/other/state.yaml", `slug: other
+  writeFixtureFile(path8.join(foreignFixture.root, "issues", "worktrees", "sample"), "issues/open/other/state.yaml", `slug: other
 phase: C-ready
 created: '${foreignFixture.created}'
 `);
   assertThrows(() => removeManagedWorktree(foreignFixture.root, "sample"), "Refusing to remove dirty worktree");
-  assert2(fs8.existsSync(path7.join(foreignFixture.root, "issues", "worktrees", "sample")), "expected foreign dirt to leave worktree in place");
+  assert2(fs8.existsSync(path8.join(foreignFixture.root, "issues", "worktrees", "sample")), "expected foreign dirt to leave worktree in place");
   fs8.rmSync(foreignFixture.root, { recursive: true, force: true });
 }
 function runSeriesForcePruneSelfTest() {
   const seriesForceFixture = createFixtureRepo();
   execGit2(seriesForceFixture.root, ["worktree", "add", "-b", "worktree-leaf", "issues/worktrees/leaf", "HEAD"], seriesForceFixture.env);
   registerFixtureWorktree(seriesForceFixture.root, "leaf", "series");
-  const seriesForceWorktree = path7.join(seriesForceFixture.root, "issues", "worktrees", "leaf");
+  const seriesForceWorktree = path8.join(seriesForceFixture.root, "issues", "worktrees", "leaf");
   writeFixtureFile(seriesForceWorktree, "issues/open/series/01-leaf/01p-leaf/implementation/plan.md", `# Changed leaf plan
 `);
   writeFixtureFile(seriesForceWorktree, "issues/open/series/state.yaml", `series: series
@@ -6060,7 +6126,7 @@ function runSiblingDirtPruneSelfTest() {
   const siblingDirtFixture = createFixtureRepo();
   execGit2(siblingDirtFixture.root, ["worktree", "add", "-b", "worktree-leaf", "issues/worktrees/leaf", "HEAD"], siblingDirtFixture.env);
   registerFixtureWorktree(siblingDirtFixture.root, "leaf", "series");
-  const siblingDirtWorktree = path7.join(siblingDirtFixture.root, "issues", "worktrees", "leaf");
+  const siblingDirtWorktree = path8.join(siblingDirtFixture.root, "issues", "worktrees", "leaf");
   const siblingPath = "issues/open/series/02-sibling/02p-sibling/implementation/plan.md";
   writeFixtureFile(siblingDirtWorktree, siblingPath, `# Changed sibling plan
 `);
@@ -6092,7 +6158,7 @@ var init_prune_worktree_self_test = __esm(async () => {
 });
 
 // issues/.scripts/prune-worktree.ts
-import * as path8 from "path";
+import * as path9 from "path";
 function gitText(root, args) {
   return readWorktreeText(root, args);
 }
@@ -6136,13 +6202,13 @@ function runGitRemoveCommand(execRoot, args) {
   return runWorktreeRemoveCommand(execRoot, args);
 }
 function matchingWorktreeEntry(entries, dir, branch) {
-  return entries.find((entry) => path8.resolve(entry.path) === path8.resolve(dir) && entry.branch.replace("refs/heads/", "") === branch);
+  return entries.find((entry) => path9.resolve(entry.path) === path9.resolve(dir) && entry.branch.replace("refs/heads/", "") === branch);
 }
 function unrecordedWorktreeError(entries, name, target) {
-  const proven = entries.filter((entry) => path8.basename(path8.resolve(entry.path)) === name);
+  const proven = entries.filter((entry) => path9.basename(path9.resolve(entry.path)) === name);
   const recovery = proven.length === 1 ? renderRecordArtifactCommand(target, {
     kind: "worktree",
-    path: path8.resolve(proven[0].path).replace(/\\/g, "/"),
+    path: path9.resolve(proven[0].path).replace(/\\/g, "/"),
     branch: proven[0].branch.replace("refs/heads/", "")
   }) : undefined;
   return new Error(`Refusing to remove unrecorded worktree ${JSON.stringify({ name, target, recovery })}`);
@@ -6176,7 +6242,7 @@ function removeManagedWorktree(execRoot, name, runRemoveCommand = runGitRemoveCo
   const dir = record.path;
   const branch = record.branch;
   const observed = matchingWorktreeEntry(entries, dir, branch);
-  if (observed === undefined && entries.some((entry) => path8.resolve(entry.path) === path8.resolve(dir)))
+  if (observed === undefined && entries.some((entry) => path9.resolve(entry.path) === path9.resolve(dir)))
     throw new Error(`Refusing to remove unproven recorded worktree ${JSON.stringify({ name, target, path: dir, branch })}`);
   const forced = observed === undefined ? false : ownedDirtForcesRemoval(name, dir, branch, ownership);
   const terminalProof = mergedCommitProof(execRoot, target, branch);

@@ -165,7 +165,7 @@ function launchReconciledLanes(
   dependencies: TransportDependencies,
   decision: LaneReconcileDecision,
   paneId: string | null
-): void {
+): CommandExecutionError | null {
   decision.blocks
     .filter((block) => block.lane !== 'driver')
     .forEach((block) =>
@@ -176,7 +176,7 @@ function launchReconciledLanes(
         reason: block.reason
       })
     );
-  if (!decision.launches.includes('driver') || paneId === null) return;
+  if (!decision.launches.includes('driver') || paneId === null) return null;
   try {
     dependencies.spawnDriverHost(scope, { paneId });
   } catch (error) {
@@ -191,7 +191,9 @@ function launchReconciledLanes(
       stdout: error.stdout,
       stderr: error.stderr
     });
+    return error;
   }
+  return null;
 }
 
 // A dead agent pane is remediated after the state write, for the same reason the lane launch is:
@@ -201,7 +203,8 @@ function remediateDeadPanesForScope(
   scope: WatchdogScope,
   dependencies: TransportDependencies,
   remediation: DeadPaneRemediation
-): void {
+): CommandExecutionError | null {
+  let firstError: CommandExecutionError | null = null;
   remediation.blocks.forEach((block) =>
     dependencies.warn({
       boundary: 'dead-pane',
@@ -226,8 +229,10 @@ function remediateDeadPanesForScope(
         stdout: error.stdout,
         stderr: error.stderr
       });
+      if (firstError === null) firstError = error;
     }
   }
+  return firstError;
 }
 
 export async function pollWatchdogCycle(
@@ -296,10 +301,13 @@ export async function pollWatchdogCycle(
     },
     dependencies
   );
-  launchReconciledLanes(scope, dependencies, reconciliation, lanePaneId);
-  remediateDeadPanesForScope(scope, dependencies, deadPanes);
+  let launchError = launchReconciledLanes(scope, dependencies, reconciliation, lanePaneId);
+  const remediationError = remediateDeadPanesForScope(scope, dependencies, deadPanes);
+  if (launchError === null) launchError = remediationError;
+  const escalated = await runEscalationOnce({ scope, primaryState, updater }, dependencies);
+  if (launchError !== null) throw launchError;
   return {
-    state: await runEscalationOnce({ scope, primaryState, updater }, dependencies),
+    state: escalated,
     blockedWorkspaceIds: rotation.blockedWorkspaceIds
   };
 }

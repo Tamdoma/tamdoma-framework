@@ -15,6 +15,7 @@ import { CURRENT_RUN_DIAGNOSTICS_RECORD_LIMIT } from './driver-model';
 import type { BlockRoute } from './lifecycle-boundary-model';
 import {
   classifyAgentPromptError,
+  deliveredIdleAgentPrompt,
   failedDelivery,
   workingAgentPromptResultFailure,
   type DeliveryOutcome,
@@ -211,14 +212,25 @@ export function classifyLifecycleFailure(error: CommandExecutionError): Lifecycl
 export function requireWorkingAgentPromptResult(request: CommandRequest, result: CommandResult, paneId: string): void {
   const reason = workingAgentPromptResultFailure(result.stdout, `herdr agent prompt ${paneId}`);
   if (reason === null) return;
-  throw new CommandExecutionError(request, 'nonzero-exit', result.exitStatus, result.stdout, result.stderr, reason);
+  throw new CommandExecutionError(
+    request,
+    'agent-not-working',
+    result.exitStatus,
+    result.stdout,
+    result.stderr,
+    reason
+  );
 }
 
 export function isAgentNotReadyFailure(error: CommandExecutionError): boolean {
   return error.exitStatus !== null && error.exitStatus !== 0 && classifyAgentPromptError(error) === 'agent_not_ready';
 }
 
+// A prompt herdr reports as stalled and one it delivers while the agent is still idle are the same
+// condition seen from two sides: the text reached the pane and the turn was not seen to start. Both
+// admit the same delivery evidence, so both reach the committed-despite-stall recovery.
 export function isAgentPromptStalledFailure(error: CommandExecutionError): boolean {
+  if (error.failureClass === 'agent-not-working') return deliveredIdleAgentPrompt(error.stdout, 'agent prompt result');
   return (
     error.exitStatus !== null && error.exitStatus !== 0 && classifyAgentPromptError(error) === 'agent_prompt_stalled'
   );

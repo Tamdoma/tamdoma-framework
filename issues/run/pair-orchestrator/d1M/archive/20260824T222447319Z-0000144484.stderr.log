@@ -1,0 +1,58 @@
+{"kind":"supervision-lane-probe-failed","reason":"execution-error","message":"Command timed out: {\"command\":\"C:\\\\Users\\\\ijura\\\\.bun\\\\bin\\\\bun.exe\",\"args\":[\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\\\\issues\\\\.scripts\\\\issue-master-liveness.ts\",\"reconcile-lanes\",\"--continuous\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":15000,\"exitStatus\":null,\"stdout\":\"\",\"stderr\":\"\"}"}
+pair-orchestrator: retry client-link-scope:b - pane wS:p11 resumed working within the settle debounce (mid-turn interruption); continuing to wait (73 identical line(s) suppressed since the last change)
+{"kind":"pane-status-stamp-failed","paneId":"wS:p11","title":"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z","reason":"Command timed out: {\"command\":\"herdr\",\"args\":[\"pane\",\"report-metadata\",\"wS:p11\",\"--source\",\"pair-orchestrator\",\"--title\",\"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z\",\"--seq\",\"1787635160824\",\"--ttl-ms\",\"3600000\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":10000,\"exitStatus\":0,\"stdout\":\"\",\"stderr\":\"\"}"}
+{"kind":"pane-status-stamp-failed","paneId":"wS:p13","title":"C-fix block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z","reason":"Command timed out: {\"command\":\"herdr\",\"args\":[\"pane\",\"report-metadata\",\"wS:p13\",\"--source\",\"pair-orchestrator\",\"--title\",\"C-fix block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z\",\"--seq\",\"1787635160877\",\"--ttl-ms\",\"3600000\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":10000,\"exitStatus\":0,\"stdout\":\"\",\"stderr\":\"\"}"}
+{"kind":"pane-status-stamp-failed","paneId":"wS:p0","title":"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z","reason":"Command timed out: {\"command\":\"herdr\",\"args\":[\"pane\",\"report-metadata\",\"wS:p0\",\"--source\",\"pair-orchestrator\",\"--title\",\"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z\",\"--seq\",\"1787635160852\",\"--ttl-ms\",\"3600000\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":10000,\"exitStatus\":0,\"stdout\":\"\",\"stderr\":\"\"}"}
+{"kind":"pane-status-stamp-failed","paneId":"wS:pZ","title":"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z","reason":"Command timed out: {\"command\":\"herdr\",\"args\":[\"pane\",\"report-metadata\",\"wS:pZ\",\"--source\",\"pair-orchestrator\",\"--title\",\"I-ready block.resolve BLOCKED pre-existing-quality-failure@b @05:19Z\",\"--seq\",\"1787635160865\",\"--ttl-ms\",\"3600000\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":10000,\"exitStatus\":0,\"stdout\":\"\",\"stderr\":\"\"}"}
+{"kind":"supervision-lane-probe-failed","reason":"execution-error","message":"Command timed out: {\"command\":\"C:\\\\Users\\\\ijura\\\\.bun\\\\bin\\\\bun.exe\",\"args\":[\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\\\\issues\\\\.scripts\\\\issue-master-liveness.ts\",\"reconcile-lanes\",\"--continuous\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":15000,\"exitStatus\":null,\"stdout\":\"\",\"stderr\":\"\"}"}
+{"kind":"supervision-lane-probe-failed","reason":"execution-error","message":"Command timed out: {\"command\":\"C:\\\\Users\\\\ijura\\\\.bun\\\\bin\\\\bun.exe\",\"args\":[\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\\\\issues\\\\.scripts\\\\issue-master-liveness.ts\",\"reconcile-lanes\",\"--continuous\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":15000,\"exitStatus\":null,\"stdout\":\"\",\"stderr\":\"\"}"}
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 1/3 after 1000 ms diag=d892
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 1/3 after 1000 ms diag=d894
+{"kind":"supervision-lane-probe-failed","reason":"execution-error","message":"Command failed: {\"command\":\"C:\\\\Users\\\\ijura\\\\.bun\\\\bin\\\\bun.exe\",\"args\":[\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\\\\issues\\\\.scripts\\\\issue-master-liveness.ts\",\"reconcile-lanes\",\"--continuous\"],\"cwd\":\"D:\\\\Code\\\\Tamdoma\\\\tamdoma-framework\",\"timeoutMs\":15000,\"exitStatus\":4,\"stdout\":\"\",\"stderr\":\"\"}"}
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 1/3 after 1000 ms (4 identical failures diag=d895-d900)
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 1/3 after 1000 ms diag=d901
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 2/3 after 2000 ms diag=d902
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 2/3 after 2000 ms diag=d903
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 2/3 after 2000 ms (4 identical failures diag=d904-d907)
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 2/3 after 2000 ms diag=d908
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 3/3 after 3000 ms diag=d909
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 3/3 after 3000 ms diag=d910
+pair-orchestrator: retry watch - notification:show herdr exited with status 66; retrying 3/3 after 3000 ms (4 identical failures diag=d911-d914)
+pair-orchestrator: retry watch - api:snapshot herdr exited with status 66; retrying 3/3 after 3000 ms diag=d915
+{"kind":"herdr-event-reconnect","attempt":1,"socketPath":"C:\\Users\\ijura\\AppData\\Roaming\\herdr\\sessions\\infra\\herdr.sock","reason":"connection-closed"}
+Warning: {"kind":"herdr-event-state","state":"reconnecting","socketPath":"C:\\Users\\ijura\\AppData\\Roaming\\herdr\\sessions\\infra\\herdr.sock"}
+      at connectionState (D:\Code\Tamdoma\tamdoma-framework\issues\.scripts\pair-orchestrator\node-effects.ts:64:19)
+      at disconnected (D:\Code\Tamdoma\tamdoma-framework\issues\.scripts\pair-orchestrator\herdr-event-source.ts:124:18)
+      at emit (node:events:95:22)
+      at <anonymous> (node:net:1466:20)
+
+138 |           if (aborted) {
+139 |             reject(new CommandAbortedError(request, stdout, stderr));
+140 |           } else if (timedOut) {
+141 |             reject(new CommandExecutionError(request, 'timeout', code, stdout, stderr, 'Command timed out'));
+142 |           } else if (code !== 0) {
+143 |             reject(new CommandExecutionError(request, 'nonzero-exit', code, stdout, stderr, 'Command failed'));
+                             ^
+CommandExecutionError: Command failed: {"command":"herdr","args":["notification","show","Pair benched: satellite-layout-uniformity","--body","command-transport bun exited with status 66; pair benched","--sound","request"],"cwd":"D:\\Code\\Tamdoma\\tamdoma-framework","timeoutMs":10000,"exitStatus":66,"stdout":"","stderr":""}
+    request: {
+  command: "herdr",
+  args: [ "notification", "show", "Pair benched: satellite-layout-uniformity",
+    "--body", "command-transport bun exited with status 66; pair benched", "--sound", "request"
+  ],
+  cwd: "D:\\Code\\Tamdoma\\tamdoma-framework",
+  timeoutMs: 10000,
+  signal: undefined,
+},
+ failureClass: "nonzero-exit",
+ exitStatus: 66,
+     stdout: "",
+     stderr: "",
+
+      at D:\Code\Tamdoma\tamdoma-framework\issues\.scripts\pair-orchestrator\node-runtime.ts:143:24
+      at finish (D:\Code\Tamdoma\tamdoma-framework\issues\.scripts\pair-orchestrator\node-runtime.ts:150:4)
+      at D:\Code\Tamdoma\tamdoma-framework\issues\.scripts\pair-orchestrator\node-runtime.ts:195:7
+      at emit (node:events:98:22)
+      at #maybeClose (node:child_process:778:16)
+      at #handleOnExit (node:child_process:532:72)
+      at processTicksAndRejections (native:7:39)
+

@@ -25,6 +25,8 @@ phases:
     checkpoint: false
     parallelizable: true
     parallel-with: per-site-persona
+    subroutines:
+      - finalize/satellite-tokens
   - name: per-site-design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
@@ -154,6 +156,7 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | `satellite-anonymize-audit-barrier` | per-site-dom-anonymize | per-site-audit | - | - | deterministic-deliverable-verification | phase | per-site-audit | PCC-SAT-024 | .claude/workflow/orchestrator/verification.md |
 | `satellite-audit-deploy-gate` | per-site-audit | per-site-deploy | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts | deterministic-deliverable-verification | phase | per-site-deploy | PCC-SAT-025 | .claude/workflow/orchestrator/verification.md |
 | `satellite-image-prop-wiring` | per-site-image-bootstrap | per-site-build | - | - | skill-gate-script | skill-gate-script | per-site-build | IPW-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `satellite-design-system-token-path` | per-site-design-system | per-site-image-bootstrap | .claude/skills/design-create-design-system/verification-gates.json | .claude/workspaces/seo/satellite-network/phase-input-map.json | skill-gate-script | skill-gate-script | satellite-tokens-schema | PCC-SAT-026 | .claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs |
 | `design-system-motion` | per-site-design-system | per-site-build | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-SAT-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
 | `satellite-design-contrast-carrier` | per-site-design-system | per-site-audit | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/subroutines/phases/whole-skill-default.md | skill-gate-script | skill-gate-script | check-rendered-contrast | DCC-SAT-001 | .claude/skills/test-audit-satellite-network/scripts/check-rendered-contrast.ts |
 | `section-shape-alignment` | per-site-content-weave | per-site-build | - | - | framework-verify | framework-verify-script | framework:verify | SCA-SAT-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |

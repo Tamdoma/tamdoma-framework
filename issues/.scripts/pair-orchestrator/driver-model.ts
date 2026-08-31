@@ -163,7 +163,10 @@ export type NarrationChannel = 'log' | 'warn';
 export type NarrationKind =
   'driver' | 'dispatch' | 'settle' | 'retry' | 'bench' | 'resume' | 'gate' | 'state' | 'telemetry';
 
-export type CommandFailureClass = 'spawn' | 'timeout' | 'nonzero-exit' | 'malformed-output';
+// `agent-not-working` is the one class that does not describe a failed command: the invocation
+// exited 0 and delivered the prompt, and only the observed agent status missed the postcondition.
+// It is separate from `nonzero-exit` so a delivery that landed is never recorded as one that did not.
+export type CommandFailureClass = 'spawn' | 'timeout' | 'nonzero-exit' | 'malformed-output' | 'agent-not-working';
 
 export interface NarrationEvent {
   channel: NarrationChannel;

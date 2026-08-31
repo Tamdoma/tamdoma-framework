@@ -128,6 +128,7 @@ export interface DeadPaneWarningRecord {
 
 export interface PollCycleWarningRecord {
   boundary: 'poll-cycle';
+  consecutive: number;
   workspaceId: string;
   message: string;
   stack: string | null;

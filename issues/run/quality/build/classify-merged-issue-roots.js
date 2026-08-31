@@ -4459,6 +4459,38 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
+// issues/.scripts/lifecycle/boundary-error.ts
+var init_boundary_error = () => {};
+
+// issues/.scripts/task-recovery/recovery-model.ts
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
 // issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
 var init_run_status_block_operations = __esm(() => {
   init_lifecycle_model();
@@ -4472,6 +4504,7 @@ var init_run_status_block_operations = __esm(() => {
   init_creation_gate_policy();
   init_config_state_codec();
   init_environmental_probe();
+  init_quality_failure_evidence();
   init_run_status_block_contract();
 });
 
@@ -4480,9 +4513,6 @@ var init_run_status_blocks = __esm(() => {
   init_run_status_block_contract();
   init_run_status_block_operations();
 });
-
-// issues/.scripts/lifecycle/boundary-error.ts
-var init_boundary_error = () => {};
 // issues/.scripts/task-recovery/recovery-effects.ts
 var init_recovery_effects = __esm(() => {
   init_child_process();
@@ -4502,16 +4532,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path6 from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path6.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -5009,28 +5097,6 @@ var init_context_packet_steps = __esm(() => {
   };
 });
 
-// issues/.scripts/task-recovery/recovery-model.ts
-var init_recovery_model = () => {};
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-});
-
-// issues/.scripts/verification/verification-codec.ts
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
-});
-
 // issues/.scripts/verification/verification-freshness.ts
 var init_verification_freshness = __esm(() => {
   init_recovery_fingerprint();
@@ -5329,7 +5395,7 @@ var init_lifecycle = __esm(() => {
 });
 
 // issues/.scripts/merged-issue-root-classifier.ts
-import * as path6 from "path";
+import * as path7 from "path";
 function normalizeRepoPath2(value) {
   return value.trim().replace(/\\/g, "/").replace(/^\/+/, "");
 }
@@ -5434,7 +5500,7 @@ function classifyIssueRootEntry(input) {
     throw new Error(`Stranded prefixed migration input issues/${input.name}`);
   }
   if (!input.isDirectory && input.name.endsWith(".md"))
-    return { kind: "root-seed", slug: path6.basename(input.name, ".md") };
+    return { kind: "root-seed", slug: path7.basename(input.name, ".md") };
   return input.isDirectory ? { kind: "series-candidate" } : { kind: "ignore" };
 }
 var DELIVERABLE_PATH_PATTERN;
@@ -5478,7 +5544,7 @@ var init_merge_replay_effects = __esm(() => {
 
 // issues/.scripts/merge-replay-provenance-codec.ts
 import { createHash } from "crypto";
-import * as path7 from "path";
+import * as path8 from "path";
 function jsonValue(value, field) {
   if (value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean")
     return value;
@@ -5506,7 +5572,7 @@ function text(value, field) {
 }
 function normalizedRepoPath(value, field) {
   const candidate = text(value, field).replace(/\\/g, "/");
-  if (candidate.startsWith("/") || path7.posix.normalize(candidate) !== candidate || candidate.split("/").includes(".."))
+  if (candidate.startsWith("/") || path8.posix.normalize(candidate) !== candidate || candidate.split("/").includes(".."))
     throw new Error(`Expected ${field} normalized repository path`);
   return candidate;
 }
@@ -5735,7 +5801,7 @@ var init_merged_issue_root_effects = __esm(() => {
 
 // issues/.scripts/merged-issue-root-discovery.ts
 import * as fs5 from "fs";
-import * as path8 from "path";
+import * as path9 from "path";
 function normalizeRepoPath3(value) {
   return value.trim().replace(/\\/g, "/").replace(/^\/+/, "");
 }
@@ -5791,8 +5857,8 @@ function resolveDeliverableProof(execRoot, planPath) {
 }
 function resolveIssuePlanPath(execRoot, rootPath) {
   const candidates = issuePlanCandidates(artifactRootRepoPath(execRoot, rootPath));
-  const present = candidates.find((candidate) => fs5.existsSync(path8.join(execRoot, candidate)));
-  return path8.join(execRoot, present ?? candidates[0]);
+  const present = candidates.find((candidate) => fs5.existsSync(path9.join(execRoot, candidate)));
+  return path9.join(execRoot, present ?? candidates[0]);
 }
 function seriesLeafArtifactsByPhase(context, seriesState, phase) {
   const artifacts = [];
@@ -5817,7 +5883,7 @@ function gatherIssueRoot(context, rootPath, slug) {
 }
 function gatherRootSeed(context, seedPath, slug, seriesState) {
   const { execRoot, config, liveSlugs } = context;
-  const seed = resolveDeliverableProof(execRoot, path8.join(execRoot, seedPath));
+  const seed = resolveDeliverableProof(execRoot, path9.join(execRoot, seedPath));
   return classifyRootSeed({
     path: seedPath,
     slug,
@@ -5825,7 +5891,7 @@ function gatherRootSeed(context, seedPath, slug, seriesState) {
     anyLeafNonTerminal: seriesState !== undefined && !isSeriesContainerRetirementEligible(seriesState),
     anyLeafWorktreeLive: seriesState !== undefined && Object.keys(seriesState.leaves).some((leaf) => liveSlugs.has(leaf)),
     workPresentInHead: seed.kind === "declared-present",
-    folderPresent: fs5.existsSync(path8.join(execRoot, seriesDir(config, slug))),
+    folderPresent: fs5.existsSync(path9.join(execRoot, seriesDir(config, slug))),
     liveWorktreePresent: liveSlugs.has(slug)
   });
 }
@@ -5864,10 +5930,10 @@ function liveRootClassifications(execRoot, config, issuesDir) {
     const decision = classifyIssueRootEntry({
       name: entry.name,
       isDirectory: entry.isDirectory(),
-      hasStateYaml: entry.isDirectory() && fs5.existsSync(path8.join(issuesDir, entry.name, "state.yaml"))
+      hasStateYaml: entry.isDirectory() && fs5.existsSync(path9.join(issuesDir, entry.name, "state.yaml"))
     });
     if (decision.kind === "root-seed") {
-      const repoPath = normalizeRepoPath3(path8.join(activeIssuesRoot(config), entry.name));
+      const repoPath = normalizeRepoPath3(path9.join(activeIssuesRoot(config), entry.name));
       results.push(gatherRootSeed(context, repoPath, decision.slug, seriesByName.get(decision.slug)));
     }
   }
@@ -5889,7 +5955,7 @@ function compareClassifications(left, right) {
 }
 function collectIssueRootSignals(execRoot) {
   const config = readConfig(execRoot);
-  const issuesDir = path8.join(execRoot, activeIssuesRoot(config));
+  const issuesDir = path9.join(execRoot, activeIssuesRoot(config));
   const results = fs5.existsSync(issuesDir) ? liveRootClassifications(execRoot, config, issuesDir) : [];
   const replay = readMergeReplayProvenance(execRoot);
   const replayPaths = new Set(replay.map((record) => record.rootPath));
@@ -5905,17 +5971,17 @@ var init_merged_issue_root_discovery = __esm(() => {
 // issues/.scripts/lifecycle/self-tests/fixture-repository.ts
 import * as fs6 from "fs";
 import * as os from "os";
-import * as path9 from "path";
+import * as path10 from "path";
 function execGitText(root, args, env = process.env) {
   return runExecFileSync("git", ["-C", root, ...args], { encoding: "utf8", env }).trim();
 }
 function writeFixtureFile(root, repoPath, content) {
-  const absolutePath = path9.join(root, repoPath);
-  fs6.mkdirSync(path9.dirname(absolutePath), { recursive: true });
+  const absolutePath = path10.join(root, repoPath);
+  fs6.mkdirSync(path10.dirname(absolutePath), { recursive: true });
   fs6.writeFileSync(absolutePath, content, "utf8");
 }
 function createFixtureRepo() {
-  const root = fs6.mkdtempSync(path9.join(os.tmpdir(), "issues-lifecycle-"));
+  const root = fs6.mkdtempSync(path10.join(os.tmpdir(), "issues-lifecycle-"));
   const created = "2026-05-31T08:17:17+02:00";
   const config = parseIssuesConfig(fixtureConfigYaml, "fixture-config.yaml");
   writeFixtureFile(root, "issues/config.yaml", fixtureConfigYaml);
@@ -5950,7 +6016,7 @@ leaves:
   writeFixtureFile(root, "issues/open/series/03-marker/pair.yaml", `malformed: pair record is lifecycle-opaque
 `);
   runExecFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
-  fs6.appendFileSync(path9.join(root, ".git", "config"), `[user]
+  fs6.appendFileSync(path10.join(root, ".git", "config"), `[user]
 	name = Fixture
 	email = fixture@example.com
 `, "utf8");
@@ -6104,7 +6170,7 @@ __export(exports_merged_issue_root_self_test, {
   runMergedIssueRootSelfTest: () => runMergedIssueRootSelfTest
 });
 import * as fs7 from "fs";
-import * as path10 from "path";
+import * as path11 from "path";
 function assert2(condition, message) {
   if (!condition)
     throw new Error(message);
@@ -6178,13 +6244,13 @@ Ship it.
   assertThrows2(() => classifyIssueRootEntry({ name: "D-merge-stranded", isDirectory: true, hasStateYaml: false }), "Stranded prefixed migration input");
 }
 function testSharedRootResolution(fixture) {
-  const planFor = (rootPath) => normalizeAbsolutePath(path10.relative(fixture.root, resolveIssuePlanPath(fixture.root, rootPath)));
+  const planFor = (rootPath) => normalizeAbsolutePath(path11.relative(fixture.root, resolveIssuePlanPath(fixture.root, rootPath)));
   assert2(planFor("issues/open/series/01-sample/01s-sample.md") === "issues/open/series/01-sample/implementation/plan.md", "expected a marker file to resolve its plan beside itself");
   assert2(planFor("issues/open/series/02-folder/02p-folder") === "issues/open/series/02-folder/02p-folder/implementation/plan.md", "expected a directory root to resolve its plan inside itself");
 }
 function testDurableReplayInventory(fixture) {
   const base = execGitText(fixture.root, ["rev-parse", "HEAD"]);
-  fs7.writeFileSync(path10.join(fixture.root, "src-retired.txt"), `retired work
+  fs7.writeFileSync(path11.join(fixture.root, "src-retired.txt"), `retired work
 `, "utf8");
   execGitText(fixture.root, ["add", "src-retired.txt"]);
   execGitText(fixture.root, ["commit", "-m", "retired work"]);
@@ -6205,9 +6271,9 @@ function testDurableReplayInventory(fixture) {
   assert2(replay?.verdict === "merged" && replay.replay?.target.target === "issue" && replay.replay.target.slug === "retired" && replay.signals.includes("durable-merge-provenance"), "expected durable replay provenance to populate merged-root inventory after cleanup");
 }
 function testStrayPrefixRejection(fixture) {
-  const strayRoot = path10.join(fixture.root, "issues", "open", "series", "03-marker", "P-draft-03s-stray");
+  const strayRoot = path11.join(fixture.root, "issues", "open", "series", "03-marker", "P-draft-03s-stray");
   fs7.mkdirSync(strayRoot, { recursive: true });
-  const seriesState = parseSeriesState(fs7.readFileSync(path10.join(fixture.root, "issues", "open", "series", "state.yaml"), "utf8"), "issues/open/series/state.yaml");
+  const seriesState = parseSeriesState(fs7.readFileSync(path11.join(fixture.root, "issues", "open", "series", "state.yaml"), "utf8"), "issues/open/series/state.yaml");
   const expected = "Stray prefixed migration artifact issues/open/series/03-marker/P-draft-03s-stray";
   assertThrows2(() => assertSeriesMatchesPhysical(fixture.root, fixture.config, seriesState), expected);
   assertThrows2(() => collectIssueRootSignals(fixture.root), expected);
@@ -6234,16 +6300,16 @@ var init_merged_issue_root_self_test = __esm(() => {
 // issues/.scripts/classify-merged-issue-roots.ts
 init_merged_issue_root_discovery();
 init_merged_issue_root_classifier();
-import * as path11 from "path";
+import * as path12 from "path";
 var __dirname = "D:\\Code\\Tamdoma\\tamdoma-framework\\issues\\.scripts";
 function parseArgs(argv) {
-  const options = { repoRoot: path11.resolve(__dirname, "../.."), selfTest: false };
+  const options = { repoRoot: path12.resolve(__dirname, "../.."), selfTest: false };
   for (let index = 0;index < argv.length; index++) {
     const arg = argv[index];
     if (arg === "--self-test")
       options.selfTest = true;
     if (arg === "--repo") {
-      options.repoRoot = path11.resolve(argv[index + 1]);
+      options.repoRoot = path12.resolve(argv[index + 1]);
       index++;
     }
   }

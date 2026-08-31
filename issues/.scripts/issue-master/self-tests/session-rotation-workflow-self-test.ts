@@ -501,17 +501,33 @@ async function assertReplacementResumeDelivery(
   harness: WorkflowHarness
 ): Promise<void> {
   const replacementSession = { ...harness.oldSession, sessionId: 'session-2' };
+  // The resume path requires proof the pane was actually cleared. A differing session id alone is
+  // not that proof — the registry declaration and Herdr's agent_session disagree on panes that were
+  // never cleared — so the SessionStart clear marker is what admits these guards.
+  harness.operatorClear.marker = {
+    paneId: harness.oldSession.paneId,
+    recordedAt: '2026-08-01T00:00:00.000Z',
+    sessionId: replacementSession.sessionId,
+    workspaceId: harness.oldSession.workspaceId
+  };
   const adoptionPromptCount = harness.prompts.length;
   const workingReplacement = await advanceSessionRotation(
     rotationRequest(failedBridge, { ...replacementSession, status: 'working' }),
     harness.effects
   );
+  // Amended deliberately. This previously asserted the failed latch HOLDS on a working replacement,
+  // which is correct only while 'working' is a passing condition. An issue-master hosts its watchdog
+  // inside its own pane, so its status is 'working' permanently and the hold never ended: the failed
+  // shape carries no settle budget, so nothing could escalate it, and the hold blocked liveness wakes
+  // the whole time. Re-arming to monitoring keeps every guarantee the hold had — the marker is not
+  // consumed, no prompt is delivered on an unproven session — and adds the bounded budget that
+  // eventually resumes the successor instead of stranding it.
   assert(
-    workingReplacement.blocksLivenessWake &&
-      workingReplacement.bridge.rotation.kind === 'failed' &&
+    !workingReplacement.blocksLivenessWake &&
+      workingReplacement.bridge.rotation.kind === 'monitoring' &&
       harness.prompts.length === adoptionPromptCount &&
-      harness.warnings.at(-1)?.reason === 'replacement resume held: session unsettled (working)',
-    'expected a working replacement session to hold the failed latch instead of silent adoption'
+      harness.operatorClear.consumed === 0,
+    'expected a working replacement to re-arm to monitoring, keeping the marker and delivering no prompt'
   );
   const heldReplacement = await advanceSessionRotation(rotationRequest(failedBridge, replacementSession), {
     ...harness.effects,
@@ -569,6 +585,42 @@ async function assertBootstrapFirstRotation(bridge: SelfTestBridge): Promise<voi
   );
 }
 
+// A differing live session id is not proof the pane was cleared: the registry declaration and the
+// agent_session Herdr publishes at process start routinely disagree, so the mismatch fires on panes
+// that were never cleared. Resuming on that inference types the successor's mission into a live
+// session, and the settled/empty-composer guards cannot catch it because a long-running session
+// between turns is settled with an empty composer too. Without a clear marker the rotation must
+// re-arm against the observed session and deliver nothing.
+async function assertFailedSessionMismatchRearms(bridge: SelfTestBridge, harness: WorkflowHarness): Promise<void> {
+  const failedBridge: HandoffBridgeState = {
+    ...bridge,
+    rotation: {
+      baselineHead: 'base',
+      expectedPath: 'expected',
+      failedAt: '2026-08-01T00:00:00.000Z',
+      kind: 'failed',
+      observedHead: null,
+      reason: 'source session changed before clear delivery',
+      sourceSessionId: 'session-1'
+    }
+  };
+  const replacement: RotationSession = { ...harness.oldSession, sessionId: 'session-9' };
+  harness.operatorClear.marker = null;
+  const promptCount = harness.prompts.length;
+  const commandCount = harness.commands.length;
+  const rearmed = await advanceSessionRotation(rotationRequest(failedBridge, replacement), harness.effects);
+  assert(
+    rearmed.bridge.rotation.kind === 'monitoring' &&
+      rearmed.bridge.rotation.sessionId === 'session-9' &&
+      rearmed.bridge.rotation.heldEvaluations === 0,
+    'expected an unproven session mismatch to re-arm monitoring against the observed session'
+  );
+  assert(
+    harness.prompts.length === promptCount && harness.commands.length === commandCount,
+    'expected an unproven session mismatch to deliver neither a resume prompt nor a clear'
+  );
+}
+
 export async function runSessionRotationWorkflowSelfTests(bridge: SelfTestBridge): Promise<void> {
   const harness = createHarness();
   await assertHandoffGuards(bridge);
@@ -584,6 +636,7 @@ export async function runSessionRotationWorkflowSelfTests(bridge: SelfTestBridge
   await assertResumeVerificationHolds(resumeRequested, newSession, harness);
   await assertResumeVerificationOutcomes(resumeRequested, newSession, harness);
   const failedBridge = await assertFailureLatch(bridge, harness);
+  await assertFailedSessionMismatchRearms(bridge, harness);
   await assertCommittedHandoffRecovery(bridge);
   await assertUncommittedFailureHolds(bridge);
   for (const state of [...harness.writes, failedBridge])

@@ -72025,10 +72025,10 @@ var require_typescript = __commonJS((exports, module) => {
     function and(f4, g5) {
       return (arg) => f4(arg) && g5(arg);
     }
-    function or9(...fs14) {
+    function or9(...fs15) {
       return (...args) => {
         let lastResult;
-        for (const f4 of fs14) {
+        for (const f4 of fs15) {
           lastResult = f4(...args);
           if (lastResult) {
             return lastResult;
@@ -73482,7 +73482,7 @@ ${lanes.join(`
     var tracing;
     var tracingEnabled;
     ((tracingEnabled2) => {
-      let fs14;
+      let fs15;
       let traceCount = 0;
       let traceFd = 0;
       let mode;
@@ -73491,9 +73491,9 @@ ${lanes.join(`
       const legend = [];
       function startTracing2(tracingMode, traceDir, configFilePath) {
         Debug.assert(!tracing, "Tracing already started");
-        if (fs14 === undefined) {
+        if (fs15 === undefined) {
           try {
-            fs14 = __require("fs");
+            fs15 = __require("fs");
           } catch (e7) {
             throw new Error(`tracing requires having fs
 (original error: ${e7.message || e7})`);
@@ -73504,8 +73504,8 @@ ${lanes.join(`
         if (legendPath === undefined) {
           legendPath = combinePaths(traceDir, "legend.json");
         }
-        if (!fs14.existsSync(traceDir)) {
-          fs14.mkdirSync(traceDir, { recursive: true });
+        if (!fs15.existsSync(traceDir)) {
+          fs15.mkdirSync(traceDir, { recursive: true });
         }
         const countPart = mode === "build" ? `.${process.pid}-${++traceCount}` : mode === "server" ? `.${process.pid}` : ``;
         const tracePath = combinePaths(traceDir, `trace${countPart}.json`);
@@ -73515,10 +73515,10 @@ ${lanes.join(`
           tracePath,
           typesPath
         });
-        traceFd = fs14.openSync(tracePath, "w");
+        traceFd = fs15.openSync(tracePath, "w");
         tracing = tracingEnabled2;
         const meta = { cat: "__metadata", ph: "M", ts: 1000 * timestamp(), pid: 1, tid: 1 };
-        fs14.writeSync(traceFd, `[
+        fs15.writeSync(traceFd, `[
 ` + [{ name: "process_name", args: { name: "tsc" }, ...meta }, { name: "thread_name", args: { name: "Main" }, ...meta }, { name: "TracingStartedInBrowser", ...meta, cat: "disabled-by-default-devtools.timeline" }].map((v5) => JSON.stringify(v5)).join(`,
 `));
       }
@@ -73526,10 +73526,10 @@ ${lanes.join(`
       function stopTracing() {
         Debug.assert(tracing, "Tracing is not in progress");
         Debug.assert(!!typeCatalog.length === (mode !== "server"));
-        fs14.writeSync(traceFd, `
+        fs15.writeSync(traceFd, `
 ]
 `);
-        fs14.closeSync(traceFd);
+        fs15.closeSync(traceFd);
         tracing = undefined;
         if (typeCatalog.length) {
           dumpTypes(typeCatalog);
@@ -73594,13 +73594,13 @@ ${lanes.join(`
         if (mode === "server" && phase === "checkTypes")
           return;
         mark("beginTracing");
-        fs14.writeSync(traceFd, `,
+        fs15.writeSync(traceFd, `,
 {"pid":1,"tid":1,"ph":"${eventType}","cat":"${phase}","ts":${time},"name":"${name}"`);
         if (extras)
-          fs14.writeSync(traceFd, `,${extras}`);
+          fs15.writeSync(traceFd, `,${extras}`);
         if (args)
-          fs14.writeSync(traceFd, `,"args":${JSON.stringify(args)}`);
-        fs14.writeSync(traceFd, `}`);
+          fs15.writeSync(traceFd, `,"args":${JSON.stringify(args)}`);
+        fs15.writeSync(traceFd, `}`);
         mark("endTracing");
         measure("Tracing", "beginTracing", "endTracing");
       }
@@ -73622,9 +73622,9 @@ ${lanes.join(`
         var _a8, _b3, _c3, _d3, _e10, _f3, _g2, _h3, _i9, _j, _k, _l3, _m4, _n10, _o6, _p3, _q, _r8, _s9;
         mark("beginDumpTypes");
         const typesPath = legend[legend.length - 1].typesPath;
-        const typesFd = fs14.openSync(typesPath, "w");
+        const typesFd = fs15.openSync(typesPath, "w");
         const recursionIdentityMap = /* @__PURE__ */ new Map;
-        fs14.writeSync(typesFd, "[");
+        fs15.writeSync(typesFd, "[");
         const numTypes = types2.length;
         for (let i = 0;i < numTypes; i++) {
           const type = types2[i];
@@ -73720,15 +73720,15 @@ ${lanes.join(`
             flags: Debug.formatTypeFlags(type.flags).split("|"),
             display
           };
-          fs14.writeSync(typesFd, JSON.stringify(descriptor));
+          fs15.writeSync(typesFd, JSON.stringify(descriptor));
           if (i < numTypes - 1) {
-            fs14.writeSync(typesFd, `,
+            fs15.writeSync(typesFd, `,
 `);
           }
         }
-        fs14.writeSync(typesFd, `]
+        fs15.writeSync(typesFd, `]
 `);
-        fs14.closeSync(typesFd);
+        fs15.closeSync(typesFd);
         mark("endDumpTypes");
         measure("Dump types", "beginDumpTypes", "endDumpTypes");
       }
@@ -73736,7 +73736,7 @@ ${lanes.join(`
         if (!legendPath) {
           return;
         }
-        fs14.writeFileSync(legendPath, JSON.stringify(legend));
+        fs15.writeFileSync(legendPath, JSON.stringify(legend));
       }
       tracingEnabled2.dumpLegend = dumpLegend;
     })(tracingEnabled || (tracingEnabled = {}));
@@ -76353,7 +76353,7 @@ ${lanes.join(`
     }
     function patchWriteFileEnsuringDirectory(sys2) {
       const originalWriteFile = sys2.writeFile;
-      sys2.writeFile = (path18, data, writeBom) => writeFileEnsuringDirectories(path18, data, !!writeBom, (path22, data2, writeByteOrderMark) => originalWriteFile.call(sys2, path22, data2, writeByteOrderMark), (path22) => sys2.createDirectory(path22), (path22) => sys2.directoryExists(path22));
+      sys2.writeFile = (path18, data, writeBom) => writeFileEnsuringDirectories(path18, data, !!writeBom, (path23, data2, writeByteOrderMark) => originalWriteFile.call(sys2, path23, data2, writeByteOrderMark), (path23) => sys2.createDirectory(path23), (path23) => sys2.directoryExists(path23));
     }
     var sys = (() => {
       const byteOrderMarkIndicator = "\uFEFF";
@@ -77201,11 +77201,11 @@ ${lanes.join(`
         return toComponents;
       }
       const components = toComponents.slice(start);
-      const relative2 = [];
+      const relative4 = [];
       for (;start < fromComponents.length; start++) {
-        relative2.push("..");
+        relative4.push("..");
       }
-      return ["", ...relative2, ...components];
+      return ["", ...relative4, ...components];
     }
     function getRelativePathFromDirectory(fromDirectory, to6, getCanonicalFileNameOrIgnoreCase) {
       Debug.assert(getRootLength(fromDirectory) > 0 === getRootLength(to6) > 0, "Paths must either both be absolute or both be relative");
@@ -89893,14 +89893,14 @@ ${lanes.join(`
         visitDirectory(basePath, combinePaths(currentDirectory, basePath), depth);
       }
       return flatten(results);
-      function visitDirectory(path22, absolutePath, depth2) {
+      function visitDirectory(path23, absolutePath, depth2) {
         const canonicalPath = toCanonical(realpath(absolutePath));
         if (visited.has(canonicalPath))
           return;
         visited.set(canonicalPath, true);
-        const { files, directories } = getFileSystemEntries(path22);
+        const { files, directories } = getFileSystemEntries(path23);
         for (const current of toSorted(files, compareStringsCaseSensitive)) {
-          const name = combinePaths(path22, current);
+          const name = combinePaths(path23, current);
           const absoluteName = combinePaths(absolutePath, current);
           if (extensions && !fileExtensionIsOneOf(name, extensions))
             continue;
@@ -89922,7 +89922,7 @@ ${lanes.join(`
           }
         }
         for (const current of toSorted(directories, compareStringsCaseSensitive)) {
-          const name = combinePaths(path22, current);
+          const name = combinePaths(path23, current);
           const absoluteName = combinePaths(absolutePath, current);
           if ((!includeDirectoryRegex || includeDirectoryRegex.test(absoluteName)) && (!excludeRegex || !excludeRegex.test(absoluteName))) {
             visitDirectory(name, absoluteName, depth2);
@@ -90106,8 +90106,8 @@ ${lanes.join(`
       const match2 = str.match(/\//g);
       return match2 ? match2.length : 0;
     }
-    function compareNumberOfDirectorySeparators(path1, path22) {
-      return compareValues(numberOfDirectorySeparators(path1), numberOfDirectorySeparators(path22));
+    function compareNumberOfDirectorySeparators(path1, path23) {
+      return compareValues(numberOfDirectorySeparators(path1), numberOfDirectorySeparators(path23));
     }
     var extensionsToRemove = [".d.ts", ".d.mts", ".d.cts", ".mjs", ".mts", ".cjs", ".cts", ".ts", ".js", ".tsx", ".jsx", ".json"];
     function removeFileExtension(path18) {
@@ -108087,12 +108087,12 @@ ${lanes.join(`
       const includeRe = patterns.includeFilePattern && getRegexFromPattern(patterns.includeFilePattern, host.useCaseSensitiveFileNames);
       if (includeRe) {
         if (excludeRe) {
-          return (path22) => !(includeRe.test(path22) && !excludeRe.test(path22));
+          return (path23) => !(includeRe.test(path23) && !excludeRe.test(path23));
         }
-        return (path22) => !includeRe.test(path22);
+        return (path23) => !includeRe.test(path23);
       }
       if (excludeRe) {
-        return (path22) => excludeRe.test(path22);
+        return (path23) => excludeRe.test(path23);
       }
       return returnTrue2;
     }
@@ -108718,7 +108718,7 @@ ${lanes.join(`
       if (extendedConfigCache && (value = extendedConfigCache.get(path18))) {
         ({ extendedResult, extendedConfig } = value);
       } else {
-        extendedResult = readJsonConfigFile(extendedConfigPath, (path22) => host.readFile(path22));
+        extendedResult = readJsonConfigFile(extendedConfigPath, (path23) => host.readFile(path23));
         if (!extendedResult.parseDiagnostics.length) {
           extendedConfig = parseConfig(undefined, extendedResult, host, getDirectoryPath(extendedConfigPath), getBaseFileName(extendedConfigPath), resolutionStack, errors, extendedConfigCache);
         }
@@ -109328,9 +109328,9 @@ ${lanes.join(`
       return typeRoots;
     }
     var nodeModulesAtTypes = combinePaths("node_modules", "@types");
-    function arePathsEqual(path1, path22, host) {
+    function arePathsEqual(path1, path23, host) {
       const useCaseSensitiveFileNames2 = typeof host.useCaseSensitiveFileNames === "function" ? host.useCaseSensitiveFileNames() : host.useCaseSensitiveFileNames;
-      return comparePaths(path1, path22, !useCaseSensitiveFileNames2) === 0;
+      return comparePaths(path1, path23, !useCaseSensitiveFileNames2) === 0;
     }
     function getOriginalAndResolvedFileName(fileName, host, traceEnabled) {
       const resolvedFileName = realPath(fileName, host, traceEnabled);
@@ -109840,11 +109840,11 @@ ${lanes.join(`
           if (i < rootLength) {
             return;
           }
-          const sep3 = directory.lastIndexOf(directorySeparator, i - 1);
-          if (sep3 === -1) {
+          const sep4 = directory.lastIndexOf(directorySeparator, i - 1);
+          if (sep4 === -1) {
             return;
           }
-          return directory.substr(0, Math.max(sep3, rootLength));
+          return directory.substr(0, Math.max(sep4, rootLength));
         }
       }
     }
@@ -111108,9 +111108,9 @@ ${lanes.join(`
           }
           const extension = tryGetExtensionFromPath2(subst);
           if (extension !== undefined) {
-            const path22 = tryFile(candidate, onlyRecordFailures, state);
-            if (path22 !== undefined) {
-              return noPackageId({ path: path22, ext: extension, resolvedUsingTsExtension: undefined });
+            const path23 = tryFile(candidate, onlyRecordFailures, state);
+            if (path23 !== undefined) {
+              return noPackageId({ path: path23, ext: extension, resolvedUsingTsExtension: undefined });
             }
           }
           return loader(extensions, candidate, onlyRecordFailures || !directoryProbablyExists(getDirectoryPath(candidate), state.host), state);
@@ -114501,9 +114501,9 @@ ${lanes.join(`
           if (!startsWithDirectory(target, realPathDirectory, getCanonicalFileName)) {
             return;
           }
-          const relative2 = getRelativePathFromDirectory(realPathDirectory, target, getCanonicalFileName);
+          const relative4 = getRelativePathFromDirectory(realPathDirectory, target, getCanonicalFileName);
           for (const symlinkDirectory of symlinkDirectories) {
-            const option = resolvePath(symlinkDirectory, relative2);
+            const option = resolvePath(symlinkDirectory, relative4);
             const result2 = cb2(option, target === referenceRedirect);
             shouldFilterIgnoredPaths = true;
             if (result2)
@@ -181053,7 +181053,7 @@ ${lanes.join(`
           (affectingPathChecks ?? (affectingPathChecks = /* @__PURE__ */ new Set)).add(path18);
         if (watcher == null ? undefined : watcher.files)
           (affectingPathChecksForFile ?? (affectingPathChecksForFile = /* @__PURE__ */ new Set)).add(path18);
-        (_a8 = watcher == null ? undefined : watcher.symlinks) == null || _a8.forEach((path22) => invalidateAffectingFileWatcher(path22, packageJsonMap));
+        (_a8 = watcher == null ? undefined : watcher.symlinks) == null || _a8.forEach((path23) => invalidateAffectingFileWatcher(path23, packageJsonMap));
         packageJsonMap == null || packageJsonMap.delete(resolutionHost.toPath(path18));
       }
       function watchFailedLookupLocationOfNonRelativeModuleResolutions() {
@@ -210220,14 +210220,14 @@ ${newComment.split(`
         ];
       }
       return patternWorker(path18, pattern, initializer, dotDotDotToken, { tabstop: 1 });
-      function patternWorker(path22, pattern2, initializer2, dotDotDotToken2, counter) {
+      function patternWorker(path23, pattern2, initializer2, dotDotDotToken2, counter) {
         if (isObjectBindingPattern(pattern2) && !dotDotDotToken2) {
           const oldTabstop = counter.tabstop;
           const childCounter = { tabstop: oldTabstop };
-          const rootParam = getJSDocParamAnnotation(path22, initializer2, dotDotDotToken2, isJs, true, isSnippet, checker, options7, preferences, childCounter);
+          const rootParam = getJSDocParamAnnotation(path23, initializer2, dotDotDotToken2, isJs, true, isSnippet, checker, options7, preferences, childCounter);
           let childTags = [];
           for (const element of pattern2.elements) {
-            const elementTags = elementWorker(path22, element, childCounter);
+            const elementTags = elementWorker(path23, element, childCounter);
             if (!elementTags) {
               childTags = undefined;
               break;
@@ -210241,22 +210241,22 @@ ${newComment.split(`
           }
         }
         return [
-          getJSDocParamAnnotation(path22, initializer2, dotDotDotToken2, isJs, false, isSnippet, checker, options7, preferences, counter)
+          getJSDocParamAnnotation(path23, initializer2, dotDotDotToken2, isJs, false, isSnippet, checker, options7, preferences, counter)
         ];
       }
-      function elementWorker(path22, element, counter) {
+      function elementWorker(path23, element, counter) {
         if (!element.propertyName && isIdentifier(element.name) || isIdentifier(element.name)) {
           const propertyName = element.propertyName ? tryGetTextOfPropertyName(element.propertyName) : element.name.text;
           if (!propertyName) {
             return;
           }
-          const paramName = `${path22}.${propertyName}`;
+          const paramName = `${path23}.${propertyName}`;
           return [
             getJSDocParamAnnotation(paramName, element.initializer, element.dotDotDotToken, isJs, false, isSnippet, checker, options7, preferences, counter)
           ];
         } else if (element.propertyName) {
           const propertyName = tryGetTextOfPropertyName(element.propertyName);
-          return propertyName && patternWorker(`${path22}.${propertyName}`, element.name, element.initializer, element.dotDotDotToken, counter);
+          return propertyName && patternWorker(`${path23}.${propertyName}`, element.name, element.initializer, element.dotDotDotToken, counter);
         }
         return;
       }
@@ -230894,10 +230894,10 @@ ${options7.prefix}` : `
             project.markAutoImportProviderAsDirty();
           } else {
             if (project.initialLoadPending) {
-              (_b3 = (_a8 = this.configFileExistenceInfoCache.get(projectCanonicalPath)) == null ? undefined : _a8.openFilesImpactedByConfigFile) == null || _b3.forEach((path22) => {
+              (_b3 = (_a8 = this.configFileExistenceInfoCache.get(projectCanonicalPath)) == null ? undefined : _a8.openFilesImpactedByConfigFile) == null || _b3.forEach((path23) => {
                 var _a22;
-                if (!((_a22 = this.pendingOpenFileProjectUpdates) == null ? undefined : _a22.has(path22))) {
-                  (this.pendingOpenFileProjectUpdates ?? (this.pendingOpenFileProjectUpdates = /* @__PURE__ */ new Map)).set(path22, this.configFileForOpenFiles.get(path22));
+                if (!((_a22 = this.pendingOpenFileProjectUpdates) == null ? undefined : _a22.has(path23))) {
+                  (this.pendingOpenFileProjectUpdates ?? (this.pendingOpenFileProjectUpdates = /* @__PURE__ */ new Map)).set(path23, this.configFileForOpenFiles.get(path23));
                 }
               });
               return;
@@ -237062,9 +237062,9 @@ Additional information: BADCLIENT: Bad error code, ${badCode} not found in range
 });
 
 // issues/.scripts/quality.ts
-import * as fs25 from "fs";
-import * as os17 from "os";
-import * as path33 from "path";
+import * as fs27 from "fs";
+import * as os19 from "os";
+import * as path35 from "path";
 
 // issues/.scripts/node_modules/prettier/index.mjs
 import { createRequire as __prettierCreateRequire } from "module";
@@ -255775,11 +255775,28 @@ var runSpawn = (command, argsOrOptions, options7) => {
 };
 
 // issues/.scripts/assert-dependency-cruiser-analysis.ts
+import * as fs11 from "fs";
+import * as path17 from "path";
 class DependencyCruiserReportSyntaxError extends SyntaxError {
 }
 
 class DependencyCruiserReportSchemaError extends TypeError {
 }
+class DependencyCruiserBaselineIdentityError extends Error {
+}
+
+class DependencyCruiserSoftenedEdgeCensusError extends Error {
+}
+
+class DependencyCruiserReportErrorsError extends Error {
+}
+
+class DependencyCruiserBaselineReadError extends Error {
+}
+
+class DependencyCruiserSoftenedEdgeCensusReadError extends Error {
+}
+var DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH = ".dependency-cruiser-softened-edge-census.json";
 function isJsonObject(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -255806,6 +255823,287 @@ function decodeDependencyCruiserModuleCount(content, reportPath) {
     throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary.totalCruised must be a non-negative integer; observed ${renderObservedValue(totalCruised)} (${typeof totalCruised})`);
   }
   return totalCruised;
+}
+function readDependencyCruiserSummaryCount(summary, field, reportPath) {
+  const value = summary[field];
+  if (typeof value !== "number" || !Number.isFinite(value) || !Number.isInteger(value) || value < 0) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary.${field} must be a non-negative integer; observed ${renderObservedValue(value)} (${typeof value})`);
+  }
+  return value;
+}
+function readDependencyCruiserModuleNames(value, field, reportPath) {
+  if (!Array.isArray(value)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: ${field} must be an array of module names`);
+  }
+  return value.map((member, index) => {
+    if (!isJsonObject(member) || typeof member.name !== "string") {
+      throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: ${field}[${index}].name must be a string`);
+    }
+    return { name: member.name };
+  });
+}
+function readDependencyCruiserReportRule(value, reportPath) {
+  if (!isJsonObject(value) || typeof value.name !== "string" || typeof value.severity !== "string") {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: violation rule must contain string name and severity`);
+  }
+  return { name: value.name, severity: value.severity };
+}
+function readDependencyCruiserReportViolation(value, reportPath) {
+  if (!isJsonObject(value) || typeof value.from !== "string" || typeof value.to !== "string" || !isJsonObject(value.rule)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary.violations entries must contain from, to, and rule`);
+  }
+  const type = value.type;
+  if (type !== undefined && typeof type !== "string") {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary.violations type must be a string`);
+  }
+  const violation = {
+    from: value.from,
+    to: value.to,
+    rule: readDependencyCruiserReportRule(value.rule, reportPath)
+  };
+  if (type !== undefined)
+    violation.type = type;
+  if (value.cycle !== undefined)
+    violation.cycle = readDependencyCruiserModuleNames(value.cycle, "cycle", reportPath);
+  if (value.via !== undefined)
+    violation.via = readDependencyCruiserModuleNames(value.via, "via", reportPath);
+  return violation;
+}
+function readDependencyCruiserReportViolations(value, reportPath) {
+  if (!Array.isArray(value)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary.violations must be an array`);
+  }
+  return value.map((violation) => readDependencyCruiserReportViolation(violation, reportPath));
+}
+function readDependencyCruiserReportDependency(value, reportPath) {
+  if (!isJsonObject(value)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: module dependencies must be objects`);
+  }
+  if (value.rules === undefined)
+    return { rules: [] };
+  if (!Array.isArray(value.rules)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: dependency rules must be an array`);
+  }
+  return { rules: value.rules.map((rule) => readDependencyCruiserReportRule(rule, reportPath)) };
+}
+function readDependencyCruiserReportModule(value, reportPath) {
+  if (!isJsonObject(value) || !Array.isArray(value.dependencies)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: modules entries must contain dependencies`);
+  }
+  return {
+    dependencies: value.dependencies.map((dependency) => readDependencyCruiserReportDependency(dependency, reportPath))
+  };
+}
+function readDependencyCruiserReportModules(value, reportPath) {
+  if (!Array.isArray(value)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: modules must be an array`);
+  }
+  return value.map((module) => readDependencyCruiserReportModule(module, reportPath));
+}
+function parsedDependencyCruiserArchitectureReport(content, reportPath) {
+  const totalCruised = decodeDependencyCruiserModuleCount(content, reportPath);
+  const report = JSON.parse(content);
+  if (!isJsonObject(report) || !isJsonObject(report.summary)) {
+    throw new DependencyCruiserReportSchemaError(`Invalid dependency-cruiser report at ${reportPath}: summary must be an object`);
+  }
+  return { totalCruised, summary: report.summary, modules: report.modules };
+}
+function dependencyCruiserIgnoredIdentity(violation) {
+  const members = (violation.cycle ?? violation.via ?? []).map((member) => member.name).sort();
+  return {
+    type: violation.type ?? "dependency",
+    ruleName: violation.rule.name,
+    from: violation.from,
+    to: violation.to,
+    members
+  };
+}
+function dependencyCruiserErrorRuleBreakdown(violations) {
+  const breakdown = {};
+  for (const violation of violations) {
+    if (violation.rule.severity === "error") {
+      breakdown[violation.rule.name] = (breakdown[violation.rule.name] ?? 0) + 1;
+    }
+  }
+  return breakdown;
+}
+function dependencyCruiserSoftenedEdgeCount(modules) {
+  let count = 0;
+  for (const module of modules) {
+    for (const dependency of module.dependencies) {
+      count += dependency.rules.filter((rule) => rule.severity === "ignore").length;
+    }
+  }
+  return count;
+}
+function decodeDependencyCruiserArchitectureOutcome(content, reportPath) {
+  const parsed = parsedDependencyCruiserArchitectureReport(content, reportPath);
+  const violations = readDependencyCruiserReportViolations(parsed.summary.violations, reportPath);
+  const modules = readDependencyCruiserReportModules(parsed.modules, reportPath);
+  const outcome = {
+    totalCruised: parsed.totalCruised,
+    errorCount: readDependencyCruiserSummaryCount(parsed.summary, "error", reportPath),
+    ignoreCount: readDependencyCruiserSummaryCount(parsed.summary, "ignore", reportPath),
+    ignoredIdentities: violations.filter((violation) => violation.rule.severity === "ignore").map(dependencyCruiserIgnoredIdentity),
+    softenedEdgeCount: dependencyCruiserSoftenedEdgeCount(modules),
+    errorRuleBreakdown: dependencyCruiserErrorRuleBreakdown(violations)
+  };
+  return outcome;
+}
+function dependencyCruiserBaselineIdentity(entry) {
+  return {
+    type: entry.type ?? "dependency",
+    ruleName: entry.rule.name,
+    from: entry.from,
+    to: entry.to ?? "",
+    members: (entry.cycle ?? entry.via ?? []).map((member) => member.name).sort()
+  };
+}
+function dependencyCruiserUnsafePathFragment(value) {
+  if (value.includes("../"))
+    return "../";
+  if (/^[A-Za-z]:[\\/]/.test(value))
+    return "drive-letter absolute prefix";
+  if (/^[\\/]/.test(value))
+    return "leading-slash absolute prefix";
+  const transientFragments = ["issues/run/", "issues/worktrees/", ".build-check/"];
+  return transientFragments.find((fragment) => value.includes(fragment)) ?? null;
+}
+function assertDependencyCruiserSafeIdentityPath(value, side, reportPath) {
+  const fragment = dependencyCruiserUnsafePathFragment(value);
+  if (fragment !== null) {
+    throw new DependencyCruiserBaselineIdentityError(`Unsafe dependency-cruiser identity at ${reportPath}: ${side} contains ${fragment}: ${value}`);
+  }
+}
+function assertDependencyCruiserSafeIdentity(identity, reportPath) {
+  assertDependencyCruiserSafeIdentityPath(identity.from, "from", reportPath);
+  assertDependencyCruiserSafeIdentityPath(identity.to, "to", reportPath);
+}
+function dependencyCruiserIdentitiesEqual(left, right) {
+  return left.type === right.type && left.ruleName === right.ruleName && left.from === right.from && left.to === right.to && left.members.length === right.members.length && left.members.every((member, index) => member === right.members[index]);
+}
+function assertDependencyCruiserBaselineIdentities(outcome, baselineEntries, reportPath) {
+  const baselineIdentities = baselineEntries.map((entry) => {
+    const type = entry.type ?? "dependency";
+    if (type === "module" || type === "reachability") {
+      throw new DependencyCruiserBaselineIdentityError(`Unsupported dependency-cruiser baseline identity type at ${reportPath}: ${type}`);
+    }
+    const identity = dependencyCruiserBaselineIdentity(entry);
+    assertDependencyCruiserSafeIdentity(identity, reportPath);
+    return identity;
+  });
+  for (const identity of outcome.ignoredIdentities) {
+    assertDependencyCruiserSafeIdentity(identity, reportPath);
+    if (!baselineIdentities.some((entry) => dependencyCruiserIdentitiesEqual(identity, entry))) {
+      throw new DependencyCruiserBaselineIdentityError(`Ignored dependency-cruiser identity is not baseline-backed at ${reportPath}: ${JSON.stringify(identity)}`);
+    }
+  }
+}
+function assertDependencyCruiserSoftenedEdgeCensus(outcome, expected, reportPath) {
+  if (outcome.softenedEdgeCount !== expected) {
+    throw new DependencyCruiserSoftenedEdgeCensusError(`Dependency-cruiser softened-edge census mismatch at ${reportPath}: observed ${outcome.softenedEdgeCount}, expected ${expected}`);
+  }
+}
+function assertDependencyCruiserNoErrors(outcome, reportPath) {
+  const breakdown = outcome.errorRuleBreakdown;
+  const breakdownCount = Object.values(breakdown).reduce((total, count) => total + count, 0);
+  if (outcome.errorCount !== 0 || breakdownCount !== 0) {
+    const errorCount = Math.max(outcome.errorCount, breakdownCount);
+    const entries = Object.entries(breakdown).sort(([left], [right]) => left.localeCompare(right));
+    const rendered = entries.length === 0 ? "none" : entries.map(([rule, count]) => `${rule}=${count}`).join(", ");
+    throw new DependencyCruiserReportErrorsError(`Dependency-cruiser report at ${reportPath} has ${errorCount} error-severity violations; per-rule breakdown: ${rendered}`);
+  }
+}
+function readDependencyCruiserBaselineMembers(value, field, baselinePath) {
+  if (!Array.isArray(value)) {
+    throw new DependencyCruiserBaselineReadError(`Invalid dependency-cruiser baseline at ${baselinePath}: ${field} must be an array of module names`);
+  }
+  return value.map((member, index) => {
+    if (!isJsonObject(member) || typeof member.name !== "string") {
+      throw new DependencyCruiserBaselineReadError(`Invalid dependency-cruiser baseline at ${baselinePath}: ${field}[${index}].name must be a string`);
+    }
+    return { name: member.name };
+  });
+}
+function readDependencyCruiserBaselineObject(value, baselinePath) {
+  if (!isJsonObject(value)) {
+    throw new DependencyCruiserBaselineReadError(`Invalid dependency-cruiser baseline at ${baselinePath}: entry must be an object`);
+  }
+  return value;
+}
+function readDependencyCruiserBaselineString(value, field, baselinePath) {
+  if (typeof value !== "string") {
+    throw new DependencyCruiserBaselineReadError(`Invalid dependency-cruiser baseline at ${baselinePath}: ${field} must be a string`);
+  }
+  return value;
+}
+function readDependencyCruiserBaselineRule(value, baselinePath) {
+  const rule = readDependencyCruiserBaselineObject(value, baselinePath);
+  return {
+    name: readDependencyCruiserBaselineString(rule.name, "entry rule name", baselinePath),
+    ...rule.severity === undefined ? {} : { severity: readDependencyCruiserBaselineString(rule.severity, "entry rule severity", baselinePath) }
+  };
+}
+function readDependencyCruiserBaselineEntry(value, baselinePath) {
+  const entry = readDependencyCruiserBaselineObject(value, baselinePath);
+  return {
+    from: readDependencyCruiserBaselineString(entry.from, "entry from", baselinePath),
+    ...entry.type === undefined ? {} : { type: readDependencyCruiserBaselineString(entry.type, "entry type", baselinePath) },
+    ...entry.to === undefined ? {} : { to: readDependencyCruiserBaselineString(entry.to, "entry to", baselinePath) },
+    rule: readDependencyCruiserBaselineRule(entry.rule, baselinePath),
+    ...entry.cycle === undefined ? {} : { cycle: readDependencyCruiserBaselineMembers(entry.cycle, "cycle", baselinePath) },
+    ...entry.via === undefined ? {} : { via: readDependencyCruiserBaselineMembers(entry.via, "via", baselinePath) }
+  };
+}
+function readDependencyCruiserBaselineEntries(baselinePath) {
+  const resolvedPath = path17.resolve(process.cwd(), baselinePath);
+  let content;
+  try {
+    content = fs11.readFileSync(resolvedPath, "utf8");
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new DependencyCruiserBaselineReadError(`Unable to read dependency-cruiser baseline at ${resolvedPath}: ${error.message}`);
+    }
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(content);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new DependencyCruiserBaselineReadError(`Malformed dependency-cruiser baseline at ${resolvedPath}: ${error.message}`);
+    }
+    throw error;
+  }
+  if (!Array.isArray(parsed)) {
+    throw new DependencyCruiserBaselineReadError(`Invalid dependency-cruiser baseline at ${resolvedPath}: expected a JSON array`);
+  }
+  return parsed.map((entry) => readDependencyCruiserBaselineEntry(entry, resolvedPath));
+}
+function readDependencyCruiserSoftenedEdgeCensus(censusPath) {
+  const resolvedPath = path17.resolve(process.cwd(), censusPath);
+  let content;
+  try {
+    content = fs11.readFileSync(resolvedPath, "utf8");
+  } catch (error) {
+    if (error instanceof Error) {
+      throw new DependencyCruiserSoftenedEdgeCensusReadError(`Unable to read dependency-cruiser softened-edge census at ${resolvedPath}: ${error.message}`);
+    }
+    throw error;
+  }
+  let parsed;
+  try {
+    parsed = JSON.parse(content);
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new DependencyCruiserSoftenedEdgeCensusReadError(`Malformed dependency-cruiser softened-edge census at ${resolvedPath}: ${error.message}`);
+    }
+    throw error;
+  }
+  if (typeof parsed !== "number" || !Number.isFinite(parsed) || !Number.isInteger(parsed) || parsed < 0) {
+    throw new DependencyCruiserSoftenedEdgeCensusReadError(`Invalid dependency-cruiser softened-edge census at ${resolvedPath}: expected a non-negative integer; observed ${renderObservedValue(parsed)} (${typeof parsed})`);
+  }
+  return parsed;
 }
 if (false) {}
 
@@ -255840,7 +256138,7 @@ function decodeJscpdSourceCount(content, reportPath) {
 if (false) {}
 
 // issues/.scripts/lifecycle/config-state-codec.ts
-import * as fs11 from "fs";
+import * as fs12 from "fs";
 
 // issues/.scripts/node_modules/js-yaml/dist/js-yaml.mjs
 /*! js-yaml 5.2.2 https://github.com/nodeca/js-yaml @license MIT */
@@ -258401,7 +258699,7 @@ var DEFAULT_DUMP_OPTIONS = {
 };
 
 // issues/.scripts/lifecycle/config-state-codec.ts
-import * as path19 from "path";
+import * as path20 from "path";
 
 // issues/.scripts/lifecycle/lifecycle-model.ts
 var ORCHESTRATOR_PHASE_DEPTHS = ["auto", "unified", "split"];
@@ -259012,7 +259310,7 @@ function parseModelRoleFields(record, field) {
 }
 
 // issues/.scripts/lifecycle/quality-config-codec.ts
-import * as path17 from "path";
+import * as path19 from "path";
 function parseQuality(value, field) {
   const record = asMap(value, field);
   assertExactKeys(record, ["analyzed_scopes"], field);
@@ -259022,7 +259320,7 @@ function parseQuality(value, field) {
   }
   for (const scope of analyzedScopes) {
     const normalized = scope.replace(/\\/g, "/");
-    if (path17.isAbsolute(scope) || /^[A-Za-z]:\//.test(normalized) || normalized.split("/").includes("..")) {
+    if (path19.isAbsolute(scope) || /^[A-Za-z]:\//.test(normalized) || normalized.split("/").includes("..")) {
       throw new Error(`Expected ${field}.analyzed_scopes to contain repository-relative non-escaping paths`);
     }
   }
@@ -259320,8 +259618,8 @@ function parseIssuesConfig(raw, filePath = "config.yaml") {
   };
 }
 function readConfig(execRoot) {
-  const configPath = path19.join(execRoot, "issues", "config.yaml");
-  return parseIssuesConfig(fs11.readFileSync(configPath, "utf8"), "issues/config.yaml");
+  const configPath = path20.join(execRoot, "issues", "config.yaml");
+  return parseIssuesConfig(fs12.readFileSync(configPath, "utf8"), "issues/config.yaml");
 }
 // issues/.scripts/lifecycle/run-status-boundaries.ts
 class RunStatusContentError extends Error {
@@ -259628,10 +259926,13 @@ rows: []
 
 // issues/.scripts/lifecycle/token-ledger-aggregate-codec.ts
 var TOTALS_KEYS = ["dispatches", "context_tokens", ...Object.values(USAGE_YAML_KEYS)];
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json";
+var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
 // issues/.scripts/quality/gate-memo.ts
-import * as fs12 from "fs";
+import * as fs13 from "fs";
 import * as os9 from "os";
-import * as path20 from "path";
+import * as path21 from "path";
 
 // issues/.scripts/task-recovery/recovery-fingerprint.ts
 import { createHash } from "crypto";
@@ -259705,14 +260006,25 @@ function memoTrackedEntries(repoRoot, scopes) {
   }
   return entries;
 }
+var HASH_OBJECT_PATH_CHUNK_SIZE = 1e4;
+function hashObjectPathChunks(paths) {
+  const chunks = [];
+  for (let start = 0;start < paths.length; start += HASH_OBJECT_PATH_CHUNK_SIZE) {
+    chunks.push(paths.slice(start, start + HASH_OBJECT_PATH_CHUNK_SIZE));
+  }
+  return chunks;
+}
 function memoWorkingBlobs(repoRoot, paths) {
-  const present = paths.filter((relativePath) => fs12.existsSync(path20.join(repoRoot, ...relativePath.split("/"))));
+  const present = paths.filter((relativePath) => fs13.existsSync(path21.join(repoRoot, ...relativePath.split("/"))));
   if (present.length === 0)
     return new Map;
-  const hashes = memoGitText(repoRoot, ["hash-object", "--stdin-paths"], `${present.join(`
+  const hashes = [];
+  for (const chunk of hashObjectPathChunks(present)) {
+    hashes.push(...memoGitText(repoRoot, ["hash-object", "--stdin-paths"], `${chunk.join(`
 `)}
 `).trim().split(`
-`);
+`));
+  }
   return new Map(present.map((relativePath, index) => [relativePath, hashes[index]]));
 }
 function gateInputDigest(request) {
@@ -259728,29 +260040,29 @@ function gateInputDigest(request) {
     else
       entries.set(relativePath, `${entries.get(relativePath)?.split(" ")[0] ?? "100644"} ${blob} 0`);
   }
-  const configPath = path20.join(repoRoot, "issues", "config.yaml");
+  const configPath = path21.join(repoRoot, "issues", "config.yaml");
   const manifest = JSON.stringify([
     [...entries.entries()].sort(([left], [right]) => left.localeCompare(right)),
     request.anchored === false ? "unanchored" : memoAnchorSlice(repoRoot, scopes),
-    fs12.existsSync(configPath) ? contentDigest(fs12.readFileSync(configPath)) : "no-config",
+    fs13.existsSync(configPath) ? contentDigest(fs13.readFileSync(configPath)) : "no-config",
     Bun.version
   ]);
   return contentDigest(Buffer.from(manifest, "utf8"));
 }
 function gateMemoStorePath(repoRoot) {
   const commonDir = memoGitText(repoRoot, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
-  return path20.join(path20.dirname(commonDir), "issues", "run", "quality", "gate-memo.jsonl");
+  return path21.join(path21.dirname(commonDir), "issues", "run", "quality", "gate-memo.jsonl");
 }
 function readGateMemoEntries(storePath) {
-  if (!fs12.existsSync(storePath))
+  if (!fs13.existsSync(storePath))
     return [];
-  return fs12.readFileSync(storePath, "utf8").split(`
+  return fs13.readFileSync(storePath, "utf8").split(`
 `).filter((line3) => line3.length !== 0).map((line3) => ({ check: "gate", ...JSON.parse(line3) }));
 }
 function recordGateMemoEntry(request) {
   const entries = [...readGateMemoEntries(request.storePath), request.entry].slice(-GATE_MEMO_ENTRY_LIMIT);
-  fs12.mkdirSync(path20.dirname(request.storePath), { recursive: true });
-  fs12.writeFileSync(request.storePath, `${entries.map((entry) => JSON.stringify(entry)).join(`
+  fs13.mkdirSync(path21.dirname(request.storePath), { recursive: true });
+  fs13.writeFileSync(request.storePath, `${entries.map((entry) => JSON.stringify(entry)).join(`
 `)}
 `);
 }
@@ -259794,11 +260106,11 @@ function createMemoFixture(root2) {
   memoFixtureGit(root2, ["init", "-b", "work"]);
   memoFixtureGit(root2, ["config", "user.email", "memo@fixture"]);
   memoFixtureGit(root2, ["config", "user.name", "memo fixture"]);
-  fs12.mkdirSync(path20.join(root2, "scope"), { recursive: true });
-  fs12.mkdirSync(path20.join(root2, "other"), { recursive: true });
-  fs12.writeFileSync(path20.join(root2, "scope", "a.ts"), `export const a = 1;
+  fs13.mkdirSync(path21.join(root2, "scope"), { recursive: true });
+  fs13.mkdirSync(path21.join(root2, "other"), { recursive: true });
+  fs13.writeFileSync(path21.join(root2, "scope", "a.ts"), `export const a = 1;
 `);
-  fs12.writeFileSync(path20.join(root2, "other", "c.ts"), `export const c = 1;
+  fs13.writeFileSync(path21.join(root2, "other", "c.ts"), `export const c = 1;
 `);
   memoFixtureGit(root2, ["add", "."]);
   memoFixtureGit(root2, ["commit", "-m", "seed"]);
@@ -259807,7 +260119,7 @@ function runMemoDigestSelfTest(root2) {
   const scoped = { repoRoot: root2, scopes: ["scope"] };
   const initial = gateInputDigest(scoped);
   assertMemo(gateInputDigest(scoped) === initial, "digest is stable across reads");
-  fs12.writeFileSync(path20.join(root2, "scope", "a.ts"), `export const a = 2;
+  fs13.writeFileSync(path21.join(root2, "scope", "a.ts"), `export const a = 2;
 `);
   const dirty = gateInputDigest(scoped);
   assertMemo(dirty !== initial, "working-tree edit changes the digest");
@@ -259816,7 +260128,7 @@ function runMemoDigestSelfTest(root2) {
   const committed = gateInputDigest(scoped);
   assertMemo(committed !== initial, "committed edit changes the digest");
   assertMemo(committed === dirty, "committing a dirty edit leaves the digest unmoved");
-  fs12.writeFileSync(path20.join(root2, "scope", "b.ts"), `export const b = 1;
+  fs13.writeFileSync(path21.join(root2, "scope", "b.ts"), `export const b = 1;
 `);
   const withUntracked = gateInputDigest(scoped);
   assertMemo(withUntracked !== committed, "untracked scope file changes the digest");
@@ -259826,7 +260138,7 @@ function runMemoDigestSelfTest(root2) {
   memoFixtureGit(root2, ["rm", "scope/b.ts"]);
   memoFixtureGit(root2, ["commit", "-m", "remove b"]);
   assertMemo(gateInputDigest(scoped) === committed, "removing the file restores the digest");
-  fs12.writeFileSync(path20.join(root2, "other", "c.ts"), `export const c = 2;
+  fs13.writeFileSync(path21.join(root2, "other", "c.ts"), `export const c = 2;
 `);
   assertMemo(gateInputDigest(scoped) === committed, "out-of-scope edit leaves the digest unchanged");
   const unanchored = gateInputDigest({ ...scoped, anchored: false });
@@ -259845,11 +260157,11 @@ function runMemoDigestSelfTest(root2) {
   assertMemo(gateInputDigest(scoped) === anchoredAtMain, "a main advance disjoint from the scopes leaves the anchored digest unmoved");
 }
 function runMemoWidePathSelfTest(root2) {
-  const wide = path20.join(root2, "wide");
-  fs12.mkdirSync(wide, { recursive: true });
+  const wide = path21.join(root2, "wide");
+  fs13.mkdirSync(wide, { recursive: true });
   const stem = "x".repeat(60);
   for (let index = 0;index < 600; index += 1) {
-    fs12.writeFileSync(path20.join(wide, `${stem}-${index}.ts`), `export const wide${index} = 1;
+    fs13.writeFileSync(path21.join(wide, `${stem}-${index}.ts`), `export const wide${index} = 1;
 `);
   }
   const scoped = { repoRoot: root2, scopes: ["wide"] };
@@ -259857,6 +260169,8 @@ function runMemoWidePathSelfTest(root2) {
   assertMemo(gateInputDigest(scoped) === initial, "a wide untracked overlay digests stably");
   const perFile = Array.from({ length: 600 }, (_8, index) => `wide/${stem}-${index}.ts`);
   assertMemo(gateInputDigest({ repoRoot: root2, scopes: perFile }) === initial, "a per-file scope list longer than one command line digests identically to its directory");
+  const outputChunks = hashObjectPathChunks(Array.from({ length: HASH_OBJECT_PATH_CHUNK_SIZE * 2 + 1 }, (_8, index) => `wide/output-${index}.ts`));
+  assertMemo(outputChunks.length === 3 && outputChunks[0].length === HASH_OBJECT_PATH_CHUNK_SIZE && outputChunks[2].length === 1, "hash-object paths chunk before stdout can exceed the synchronous process buffer");
 }
 async function runMemoConvergenceSelfTest(root2) {
   let runs = 0;
@@ -259908,7 +260222,7 @@ function runMemoCarryOverSelfTest(root2) {
 }
 function runMemoStoreSelfTest(root2) {
   const storePath = gateMemoStorePath(root2);
-  assertMemo(storePath === path20.join(root2, "issues", "run", "quality", "gate-memo.jsonl"), "store resolves into the control checkout run tree");
+  assertMemo(storePath === path21.join(root2, "issues", "run", "quality", "gate-memo.jsonl"), "store resolves into the control checkout run tree");
   const entry = { check: "gate", digest: "d-1", recordedAt: "2026-01-01T00:00:00.000Z", durationMs: 5 };
   recordGateMemoEntry({ storePath, entry });
   const resolved = resolveGateMemo({ repoRoot: root2, check: "gate", scopes: ["scope"] });
@@ -259919,7 +260233,7 @@ function runMemoStoreSelfTest(root2) {
   assertMemo(adopted !== undefined && adopted.entry !== undefined, "matching digest resolves the recorded entry");
   const foreignCheck = resolveGateMemo({ repoRoot: root2, check: "maintainer", scopes: ["scope"] });
   assertMemo(foreignCheck !== undefined && foreignCheck.entry === undefined, "a certificate never crosses check identity");
-  fs12.appendFileSync(storePath, `${JSON.stringify({ digest, recordedAt: entry.recordedAt, durationMs: 9 })}
+  fs13.appendFileSync(storePath, `${JSON.stringify({ digest, recordedAt: entry.recordedAt, durationMs: 9 })}
 `);
   const legacy = resolveGateMemo({ repoRoot: root2, check: "gate", scopes: ["scope"] });
   assertMemo(legacy?.entry?.durationMs === 9, "a pre-identity line resolves as a gate certificate");
@@ -259941,7 +260255,7 @@ function runMemoDisableSelfTest(root2) {
   }
 }
 async function runGateMemoSelfTest() {
-  const root2 = fs12.mkdtempSync(path20.join(os9.tmpdir(), "quality-gate-memo-"));
+  const root2 = fs13.mkdtempSync(path21.join(os9.tmpdir(), "quality-gate-memo-"));
   const previous = process.env.QUALITY_GATE_MEMO;
   delete process.env.QUALITY_GATE_MEMO;
   try {
@@ -259955,13 +260269,262 @@ async function runGateMemoSelfTest() {
   } finally {
     if (previous !== undefined)
       process.env.QUALITY_GATE_MEMO = previous;
-    fs12.rmSync(root2, { recursive: true, force: true });
+    fs13.rmSync(root2, { recursive: true, force: true });
   }
 }
 
 // issues/.scripts/quality/maintainer-gate.ts
-import * as fs13 from "fs";
-import * as path21 from "path";
+import * as fs14 from "fs";
+import * as os10 from "os";
+import * as path22 from "path";
+
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_STEPS = [
+  "format",
+  "typecheck",
+  "lint",
+  "architecture",
+  "test-self-unit",
+  "test-self-full",
+  "build",
+  "dead-code",
+  "duplication"
+];
+var QUALITY_SELF_TEST_FILES = [
+  "atomic-rename-self-test.ts",
+  "audit-reference-index-drift.ts",
+  "checkpoint-context-rotation.ts",
+  "child-process-self-test.ts",
+  "classify-merged-issue-roots.ts",
+  "commit-reference-index-rows.ts",
+  "create-pairs.ts",
+  "create-worktree.ts",
+  "drill/drill.ts",
+  "fixer-watchdog.ts",
+  "install-nudge-profile.ts",
+  "issue-master-context-statusline.ts",
+  "issue-master-liveness.ts",
+  "issue-master-session-rotation.ts",
+  "issue-master-session-start.ts",
+  "issue-master-stop-hook.ts",
+  "issue-master-watchdog.ts",
+  "launch-agent.ts",
+  "lifecycle.ts",
+  "lifecycle/self-tests/broadcast-boundary-self-test.ts",
+  "merge-drain.ts",
+  "merge-finalize.ts",
+  "nudge-pane.ts",
+  "pair-orchestrator.ts",
+  "pane-send.ts",
+  "quality.ts",
+  "reap.ts",
+  "task-recovery.ts",
+  "verification.ts"
+];
+var QUALITY_SELF_TEST_COVERAGE = {
+  "atomic-rename-self-test.ts": "full",
+  "audit-reference-index-drift.ts": "unit",
+  "checkpoint-context-rotation.ts": "unit",
+  "child-process-self-test.ts": "full",
+  "classify-merged-issue-roots.ts": "unit",
+  "commit-reference-index-rows.ts": "unit",
+  "create-pairs.ts": "full",
+  "create-worktree.ts": "full",
+  "drill/drill.ts": "full",
+  "fixer-watchdog.ts": "unit",
+  "install-nudge-profile.ts": "full",
+  "issue-master-context-statusline.ts": "unit",
+  "issue-master-liveness.ts": "full",
+  "issue-master-session-rotation.ts": "unit",
+  "issue-master-session-start.ts": "unit",
+  "issue-master-stop-hook.ts": "unit",
+  "issue-master-watchdog.ts": "full",
+  "launch-agent.ts": "unit",
+  "lifecycle.ts": "full",
+  "lifecycle/self-tests/broadcast-boundary-self-test.ts": "full",
+  "merge-drain.ts": "full",
+  "merge-finalize.ts": "full",
+  "nudge-pane.ts": "unit",
+  "pair-orchestrator.ts": "full",
+  "pane-send.ts": "unit",
+  "quality.ts": "unit",
+  "reap.ts": "full",
+  "task-recovery.ts": "full",
+  "verification.ts": "unit"
+};
+var QUALITY_SELF_TEST_SIZES = {
+  "atomic-rename-self-test.ts": "medium",
+  "audit-reference-index-drift.ts": "small",
+  "checkpoint-context-rotation.ts": "small",
+  "child-process-self-test.ts": "medium",
+  "classify-merged-issue-roots.ts": "small",
+  "commit-reference-index-rows.ts": "small",
+  "create-pairs.ts": "medium",
+  "create-worktree.ts": "medium",
+  "drill/drill.ts": "medium",
+  "fixer-watchdog.ts": "medium",
+  "install-nudge-profile.ts": "medium",
+  "issue-master-context-statusline.ts": "small",
+  "issue-master-liveness.ts": "medium",
+  "issue-master-session-rotation.ts": "small",
+  "issue-master-session-start.ts": "small",
+  "issue-master-stop-hook.ts": "small",
+  "issue-master-watchdog.ts": "medium",
+  "launch-agent.ts": "small",
+  "lifecycle.ts": "medium",
+  "lifecycle/self-tests/broadcast-boundary-self-test.ts": "medium",
+  "merge-drain.ts": "medium",
+  "merge-finalize.ts": "medium",
+  "nudge-pane.ts": "small",
+  "pair-orchestrator.ts": "medium",
+  "pane-send.ts": "small",
+  "quality.ts": "medium",
+  "reap.ts": "medium",
+  "task-recovery.ts": "medium",
+  "verification.ts": "small"
+};
+var QUALITY_CONFIGURED_SELF_TEST_COVERAGE = {
+  "skills/consolidate-issues/scripts/cluster-open-work.ts": "unit",
+  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts": "unit"
+};
+var QUALITY_CONFIGURED_SELF_TEST_SIZES = {
+  "skills/consolidate-issues/scripts/cluster-open-work.ts": "small",
+  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts": "small"
+};
+var QUALITY_SELF_TEST_DISCOVERY_FIXTURE = {
+  unit: [
+    "issues/.scripts/audit-reference-index-drift.ts",
+    "issues/.scripts/checkpoint-context-rotation.ts",
+    "issues/.scripts/classify-merged-issue-roots.ts",
+    "issues/.scripts/commit-reference-index-rows.ts",
+    "issues/.scripts/fixer-watchdog.ts",
+    "issues/.scripts/issue-master-context-statusline.ts",
+    "issues/.scripts/issue-master-session-rotation.ts",
+    "issues/.scripts/issue-master-session-start.ts",
+    "issues/.scripts/issue-master-stop-hook.ts",
+    "issues/.scripts/launch-agent.ts",
+    "issues/.scripts/nudge-pane.ts",
+    "issues/.scripts/pane-send.ts",
+    "issues/.scripts/quality.ts",
+    "issues/.scripts/verification.ts",
+    "skills/consolidate-issues/scripts/cluster-open-work.ts",
+    "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts"
+  ],
+  full: [
+    "issues/.scripts/atomic-rename-self-test.ts",
+    "issues/.scripts/child-process-self-test.ts",
+    "issues/.scripts/create-pairs.ts",
+    "issues/.scripts/create-worktree.ts",
+    "issues/.scripts/drill/drill.ts",
+    "issues/.scripts/install-nudge-profile.ts",
+    "issues/.scripts/issue-master-liveness.ts",
+    "issues/.scripts/issue-master-watchdog.ts",
+    "issues/.scripts/lifecycle.ts",
+    "issues/.scripts/lifecycle/self-tests/broadcast-boundary-self-test.ts",
+    "issues/.scripts/merge-drain.ts",
+    "issues/.scripts/merge-finalize.ts",
+    "issues/.scripts/pair-orchestrator.ts",
+    "issues/.scripts/reap.ts",
+    "issues/.scripts/task-recovery.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts"
+  ]
+};
+var QUALITY_BUILD_DISCOVERY_FIXTURE = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/audit-reference-index-drift.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/checkpoint-context-rotation.ts",
+  "issues/.scripts/classify-merged-issue-roots.ts",
+  "issues/.scripts/commit-reference-index-rows.ts",
+  "issues/.scripts/create-pairs.ts",
+  "issues/.scripts/create-worktree.ts",
+  "issues/.scripts/drill/drill.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/install-nudge-profile.ts",
+  "issues/.scripts/issue-master-context-statusline.ts",
+  "issues/.scripts/issue-master-liveness.ts",
+  "issues/.scripts/issue-master-session-rotation.ts",
+  "issues/.scripts/issue-master-session-start.ts",
+  "issues/.scripts/issue-master-stop-hook.ts",
+  "issues/.scripts/issue-master-watchdog.ts",
+  "issues/.scripts/launch-agent.ts",
+  "issues/.scripts/lifecycle.ts",
+  "issues/.scripts/lifecycle/self-tests/broadcast-boundary-self-test.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/merge-drain.ts",
+  "issues/.scripts/merge-finalize.ts",
+  "issues/.scripts/nudge-pane.ts",
+  "issues/.scripts/pair-orchestrator.ts",
+  "issues/.scripts/pane-send.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "issues/.scripts/quality.ts",
+  "issues/.scripts/reap.ts",
+  "issues/.scripts/resolve-worktree.ts",
+  "issues/.scripts/task-recovery.ts",
+  "issues/.scripts/verification.ts",
+  "skills/consolidate-issues/scripts/cluster-open-work.ts",
+  "skills/consolidate-issues/scripts/materialize-fixer-series.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts"
+];
+var QUALITY_COMMAND_BUDGET = 12;
+var QUALITY_BUILD_FILES = [
+  "assert-dependency-cruiser-analysis.ts",
+  "assert-jscpd-analysis.ts",
+  "audit-reference-index-drift.ts",
+  "auto-commit-if-dirty.ts",
+  "checkpoint-context-rotation.ts",
+  "classify-merged-issue-roots.ts",
+  "commit-reference-index-rows.ts",
+  "create-pairs.ts",
+  "create-worktree.ts",
+  "drill/drill.ts",
+  "format-staged-check.ts",
+  "install-nudge-profile.ts",
+  "issue-master-context-statusline.ts",
+  "issue-master-liveness.ts",
+  "issue-master-session-rotation.ts",
+  "issue-master-session-start.ts",
+  "issue-master-stop-hook.ts",
+  "issue-master-watchdog.ts",
+  "launch-agent.ts",
+  "lifecycle.ts",
+  "lifecycle/self-tests/broadcast-boundary-self-test.ts",
+  "merge-branch.ts",
+  "merge-drain.ts",
+  "merge-finalize.ts",
+  "nudge-pane.ts",
+  "pair-orchestrator.ts",
+  "pane-send.ts",
+  "prune-worktree.ts",
+  "quality.ts",
+  "reap.ts",
+  "resolve-worktree.ts",
+  "task-recovery.ts",
+  "verification.ts"
+];
+var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+var QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_MAINTAINER_BUILD_PATHS = [
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
 
 // issues/.scripts/quality/quality-command.ts
 class QualityCommandError extends Error {
@@ -260279,6 +260842,24 @@ var MAINTAINER_STEP_SCOPES = {
   "build:maintainer": ["skills"]
 };
 var MAINTAINER_STEP_TIMEOUT_MS = 1800000;
+function absentStepInputs(request, script) {
+  const hasTestFiles = (directory) => fs14.existsSync(directory) && fs14.readdirSync(directory).some((entry) => entry.includes(".test."));
+  const required = {
+    test: [
+      {
+        present: hasTestFiles(path22.join(request.scriptsDir, "tests")),
+        path: path22.join(request.scriptsDir, "tests")
+      }
+    ],
+    "test:self:maintainer": [
+      {
+        present: fs14.existsSync(path22.join(request.repoRoot, "dependency-cruiser.config.cjs")),
+        path: path22.join(request.repoRoot, "dependency-cruiser.config.cjs")
+      }
+    ]
+  };
+  return (required[script] ?? []).filter((entry) => !entry.present).map((entry) => path22.relative(request.repoRoot, entry.path).replace(/\\/g, "/"));
+}
 function runMaintainerStep(request, script) {
   return withGateMemo({
     repoRoot: request.repoRoot,
@@ -260286,6 +260867,11 @@ function runMaintainerStep(request, script) {
     scopes: [...request.scopes, ...MAINTAINER_STEP_SCOPES[script]],
     anchored: script === "quality",
     run: () => {
+      const absent = absentStepInputs(request, script);
+      if (absent.length !== 0) {
+        console.log(`maintainer:${script}: skipped absent ${absent.join(" ")}`);
+        return Promise.resolve();
+      }
       runWithHangRetry({
         label: `maintainer:${script}`,
         operation: "bun",
@@ -260309,25 +260895,124 @@ async function runMaintainerGate(request) {
   });
 }
 function maintainerAnalyzedScopes(config) {
-  return [config.scripts_dir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path21.posix.normalize(scope.replace(/\\/g, "/")));
+  return [config.scripts_dir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path22.posix.normalize(scope.replace(/\\/g, "/")));
 }
 function resolveInitializedRepoRoot(startDir) {
   let repoRoot = startDir;
-  while (!fs13.existsSync(path21.join(repoRoot, "issues", "config.yaml"))) {
-    const parent = path21.dirname(repoRoot);
+  while (!fs14.existsSync(path22.join(repoRoot, "issues", "config.yaml"))) {
+    const parent = path22.dirname(repoRoot);
     if (parent === repoRoot)
       throw new Error(`No issues/config.yaml above ${startDir}`);
     repoRoot = parent;
   }
   return repoRoot;
 }
+var MAINTAINER_STEP_DEFINITIONS = {
+  format: {
+    paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+    shape: "single",
+    command: (targets, scriptsDir) => ({
+      operation: path22.join(scriptsDir, "node_modules", ".bin", "prettier"),
+      args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+    })
+  },
+  docs: {
+    paths: QUALITY_MAINTAINER_DOCS_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+  },
+  "self-test": {
+    paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+  },
+  build: {
+    paths: QUALITY_MAINTAINER_BUILD_PATHS,
+    shape: "single",
+    command: (targets) => ({
+      operation: "bun",
+      args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+    })
+  }
+};
+var MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
+function planMaintainerStep(repoRoot, scriptsDir, step) {
+  const definition = MAINTAINER_STEP_DEFINITIONS[step];
+  if (definition === undefined)
+    throw new Error(`Usage: quality.ts maintainer-step <${MAINTAINER_STEP_NAMES.join("|")}>`);
+  const targets = definition.paths.filter((target) => fs14.existsSync(path22.join(repoRoot, target)));
+  const skipped = definition.paths.filter((target) => !targets.includes(target));
+  const batches = targets.length === 0 ? [] : definition.shape === "single" ? [targets] : targets.map((one) => [one]);
+  return { targets, skipped, commands: batches.map((batch) => definition.command(batch, scriptsDir)) };
+}
+function runMaintainerStepCli(step) {
+  const repoRoot = resolveInitializedRepoRoot(path22.resolve(import.meta.dir, ".."));
+  const config = readConfig(repoRoot);
+  const scriptsDir = path22.join(repoRoot, ...config.scripts_dir.split("/"));
+  const plan = planMaintainerStep(repoRoot, scriptsDir, step);
+  if (plan.skipped.length !== 0)
+    console.log(`maintainer-step ${step}: skipped absent ${plan.skipped.join(" ")}`);
+  if (plan.commands.length === 0) {
+    console.log(`maintainer-step ${step}: no targets present`);
+    return;
+  }
+  for (const { operation, args } of plan.commands) {
+    runWithHangRetry({
+      label: `maintainer-step:${step}:${args.join(" ")}`,
+      operation,
+      args,
+      cwd: repoRoot,
+      timeoutMs: MAINTAINER_STEP_TIMEOUT_MS
+    });
+  }
+}
+function writeFixtureTarget(root2, relative4) {
+  const absolute = path22.join(root2, relative4);
+  fs14.mkdirSync(path22.dirname(absolute), { recursive: true });
+  fs14.writeFileSync(absolute, `
+`);
+}
+function assertUnknownMaintainerStepRefused(root2, scriptsDir) {
+  try {
+    planMaintainerStep(root2, scriptsDir, "formatt");
+    throw new Error("maintainer-step self-test: unknown step accepted");
+  } catch (error) {
+    if (!(error instanceof Error) || !error.message.includes(`maintainer-step <${MAINTAINER_STEP_NAMES.join("|")}>`))
+      throw error;
+  }
+}
+function runMaintainerStepSelfTest() {
+  const root2 = fs14.mkdtempSync(path22.join(os10.tmpdir(), "maintainer-step-self-test-"));
+  try {
+    const scriptsDir = path22.join(root2, "issues", ".scripts");
+    fs14.mkdirSync(path22.join(root2, "docs"), { recursive: true });
+    writeFixtureTarget(root2, "README.md");
+    const format3 = planMaintainerStep(root2, scriptsDir, "format");
+    if (format3.targets.join("|") !== "docs|README.md" || format3.skipped.join("|") !== "issues/config.yaml")
+      throw new Error("maintainer-step self-test: absent operand not filtered and named");
+    if (format3.commands.length !== 1 || format3.commands[0].args.slice(-2).join("|") !== "docs|README.md")
+      throw new Error("maintainer-step self-test: single shape must pass every target in one command");
+    const empty = planMaintainerStep(root2, scriptsDir, "build");
+    if (empty.commands.length !== 0 || empty.skipped.join("|") !== QUALITY_MAINTAINER_BUILD_PATHS.join("|"))
+      throw new Error("maintainer-step self-test: zero surviving targets must spawn nothing");
+    writeFixtureTarget(root2, "issues/.scripts/merge-branch.ts");
+    writeFixtureTarget(root2, "herdr/plugin.ts");
+    const perTarget = planMaintainerStep(root2, scriptsDir, "self-test");
+    if (perTarget.commands.length !== 2 || perTarget.commands.map((command) => command.args.join(" ")).join("|") !== "--no-install issues/.scripts/merge-branch.ts --self-test|--no-install herdr/plugin.ts --self-test") {
+      throw new Error("maintainer-step self-test: per-target shape must spawn one command per target");
+    }
+    assertUnknownMaintainerStepRefused(root2, scriptsDir);
+  } finally {
+    fs14.rmSync(root2, { recursive: true, force: true });
+  }
+}
 async function runMaintainerGateCli() {
-  const repoRoot = resolveInitializedRepoRoot(path21.resolve(import.meta.dir, ".."));
+  const repoRoot = resolveInitializedRepoRoot(path22.resolve(import.meta.dir, ".."));
   const config = readConfig(repoRoot);
   const scopes = maintainerAnalyzedScopes(config);
   await runMaintainerGate({
     repoRoot,
-    scriptsDir: path21.join(repoRoot, ...config.scripts_dir.split("/")),
+    scriptsDir: path22.join(repoRoot, ...config.scripts_dir.split("/")),
     scopes
   });
 }
@@ -260652,10 +261337,6 @@ var CONTEXT_PACKET_STEPS = {
   }
 };
 
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-
 // issues/.scripts/lifecycle/context-packet-repository.ts
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
@@ -260678,248 +261359,13 @@ delegations: []
 // issues/.scripts/lifecycle.ts
 if (false) {}
 
-// issues/.scripts/quality/quality-contract.ts
-var QUALITY_STEPS = [
-  "format",
-  "typecheck",
-  "lint",
-  "architecture",
-  "test-self-unit",
-  "test-self-full",
-  "build",
-  "dead-code",
-  "duplication"
-];
-var QUALITY_SELF_TEST_FILES = [
-  "atomic-rename-self-test.ts",
-  "audit-reference-index-drift.ts",
-  "checkpoint-context-rotation.ts",
-  "child-process-self-test.ts",
-  "classify-merged-issue-roots.ts",
-  "commit-reference-index-rows.ts",
-  "create-pairs.ts",
-  "create-worktree.ts",
-  "drill/drill.ts",
-  "fixer-watchdog.ts",
-  "install-nudge-profile.ts",
-  "issue-master-context-statusline.ts",
-  "issue-master-liveness.ts",
-  "issue-master-session-rotation.ts",
-  "issue-master-session-start.ts",
-  "issue-master-stop-hook.ts",
-  "issue-master-watchdog.ts",
-  "launch-agent.ts",
-  "lifecycle.ts",
-  "lifecycle/self-tests/broadcast-boundary-self-test.ts",
-  "merge-drain.ts",
-  "merge-finalize.ts",
-  "nudge-pane.ts",
-  "pair-orchestrator.ts",
-  "pane-send.ts",
-  "quality.ts",
-  "reap.ts",
-  "task-recovery.ts",
-  "verification.ts"
-];
-var QUALITY_SELF_TEST_COVERAGE = {
-  "atomic-rename-self-test.ts": "full",
-  "audit-reference-index-drift.ts": "unit",
-  "checkpoint-context-rotation.ts": "unit",
-  "child-process-self-test.ts": "full",
-  "classify-merged-issue-roots.ts": "unit",
-  "commit-reference-index-rows.ts": "unit",
-  "create-pairs.ts": "full",
-  "create-worktree.ts": "full",
-  "drill/drill.ts": "full",
-  "fixer-watchdog.ts": "unit",
-  "install-nudge-profile.ts": "full",
-  "issue-master-context-statusline.ts": "unit",
-  "issue-master-liveness.ts": "full",
-  "issue-master-session-rotation.ts": "unit",
-  "issue-master-session-start.ts": "unit",
-  "issue-master-stop-hook.ts": "unit",
-  "issue-master-watchdog.ts": "full",
-  "launch-agent.ts": "unit",
-  "lifecycle.ts": "full",
-  "lifecycle/self-tests/broadcast-boundary-self-test.ts": "full",
-  "merge-drain.ts": "full",
-  "merge-finalize.ts": "full",
-  "nudge-pane.ts": "unit",
-  "pair-orchestrator.ts": "full",
-  "pane-send.ts": "unit",
-  "quality.ts": "unit",
-  "reap.ts": "full",
-  "task-recovery.ts": "full",
-  "verification.ts": "unit"
-};
-var QUALITY_SELF_TEST_SIZES = {
-  "atomic-rename-self-test.ts": "medium",
-  "audit-reference-index-drift.ts": "small",
-  "checkpoint-context-rotation.ts": "small",
-  "child-process-self-test.ts": "medium",
-  "classify-merged-issue-roots.ts": "small",
-  "commit-reference-index-rows.ts": "small",
-  "create-pairs.ts": "medium",
-  "create-worktree.ts": "medium",
-  "drill/drill.ts": "medium",
-  "fixer-watchdog.ts": "medium",
-  "install-nudge-profile.ts": "medium",
-  "issue-master-context-statusline.ts": "small",
-  "issue-master-liveness.ts": "medium",
-  "issue-master-session-rotation.ts": "small",
-  "issue-master-session-start.ts": "small",
-  "issue-master-stop-hook.ts": "small",
-  "issue-master-watchdog.ts": "medium",
-  "launch-agent.ts": "small",
-  "lifecycle.ts": "medium",
-  "lifecycle/self-tests/broadcast-boundary-self-test.ts": "medium",
-  "merge-drain.ts": "medium",
-  "merge-finalize.ts": "medium",
-  "nudge-pane.ts": "small",
-  "pair-orchestrator.ts": "medium",
-  "pane-send.ts": "small",
-  "quality.ts": "medium",
-  "reap.ts": "medium",
-  "task-recovery.ts": "medium",
-  "verification.ts": "small"
-};
-var QUALITY_CONFIGURED_SELF_TEST_COVERAGE = {
-  "skills/consolidate-issues/scripts/cluster-open-work.ts": "unit",
-  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts": "unit"
-};
-var QUALITY_CONFIGURED_SELF_TEST_SIZES = {
-  "skills/consolidate-issues/scripts/cluster-open-work.ts": "small",
-  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts": "small"
-};
-var QUALITY_SELF_TEST_DISCOVERY_FIXTURE = {
-  unit: [
-    "issues/.scripts/audit-reference-index-drift.ts",
-    "issues/.scripts/checkpoint-context-rotation.ts",
-    "issues/.scripts/classify-merged-issue-roots.ts",
-    "issues/.scripts/commit-reference-index-rows.ts",
-    "issues/.scripts/fixer-watchdog.ts",
-    "issues/.scripts/issue-master-context-statusline.ts",
-    "issues/.scripts/issue-master-session-rotation.ts",
-    "issues/.scripts/issue-master-session-start.ts",
-    "issues/.scripts/issue-master-stop-hook.ts",
-    "issues/.scripts/launch-agent.ts",
-    "issues/.scripts/nudge-pane.ts",
-    "issues/.scripts/pane-send.ts",
-    "issues/.scripts/quality.ts",
-    "issues/.scripts/verification.ts",
-    "skills/consolidate-issues/scripts/cluster-open-work.ts",
-    "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts"
-  ],
-  full: [
-    "issues/.scripts/atomic-rename-self-test.ts",
-    "issues/.scripts/child-process-self-test.ts",
-    "issues/.scripts/create-pairs.ts",
-    "issues/.scripts/create-worktree.ts",
-    "issues/.scripts/drill/drill.ts",
-    "issues/.scripts/install-nudge-profile.ts",
-    "issues/.scripts/issue-master-liveness.ts",
-    "issues/.scripts/issue-master-watchdog.ts",
-    "issues/.scripts/lifecycle.ts",
-    "issues/.scripts/lifecycle/self-tests/broadcast-boundary-self-test.ts",
-    "issues/.scripts/merge-drain.ts",
-    "issues/.scripts/merge-finalize.ts",
-    "issues/.scripts/pair-orchestrator.ts",
-    "issues/.scripts/reap.ts",
-    "issues/.scripts/task-recovery.ts",
-    "skills/consult-issue/scripts/derive-series-markers.ts"
-  ]
-};
-var QUALITY_BUILD_DISCOVERY_FIXTURE = [
-  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
-  "issues/.scripts/assert-jscpd-analysis.ts",
-  "issues/.scripts/audit-reference-index-drift.ts",
-  "issues/.scripts/auto-commit-if-dirty.ts",
-  "issues/.scripts/checkpoint-context-rotation.ts",
-  "issues/.scripts/classify-merged-issue-roots.ts",
-  "issues/.scripts/commit-reference-index-rows.ts",
-  "issues/.scripts/create-pairs.ts",
-  "issues/.scripts/create-worktree.ts",
-  "issues/.scripts/drill/drill.ts",
-  "issues/.scripts/format-staged-check.ts",
-  "issues/.scripts/install-nudge-profile.ts",
-  "issues/.scripts/issue-master-context-statusline.ts",
-  "issues/.scripts/issue-master-liveness.ts",
-  "issues/.scripts/issue-master-session-rotation.ts",
-  "issues/.scripts/issue-master-session-start.ts",
-  "issues/.scripts/issue-master-stop-hook.ts",
-  "issues/.scripts/issue-master-watchdog.ts",
-  "issues/.scripts/launch-agent.ts",
-  "issues/.scripts/lifecycle.ts",
-  "issues/.scripts/lifecycle/self-tests/broadcast-boundary-self-test.ts",
-  "issues/.scripts/merge-branch.ts",
-  "issues/.scripts/merge-drain.ts",
-  "issues/.scripts/merge-finalize.ts",
-  "issues/.scripts/nudge-pane.ts",
-  "issues/.scripts/pair-orchestrator.ts",
-  "issues/.scripts/pane-send.ts",
-  "issues/.scripts/prune-worktree.ts",
-  "issues/.scripts/quality.ts",
-  "issues/.scripts/reap.ts",
-  "issues/.scripts/resolve-worktree.ts",
-  "issues/.scripts/task-recovery.ts",
-  "issues/.scripts/verification.ts",
-  "skills/consolidate-issues/scripts/cluster-open-work.ts",
-  "skills/consult-issue/scripts/derive-series-markers.ts",
-  "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts"
-];
-var QUALITY_COMMAND_BUDGET = 12;
-var QUALITY_BUILD_FILES = [
-  "assert-dependency-cruiser-analysis.ts",
-  "assert-jscpd-analysis.ts",
-  "audit-reference-index-drift.ts",
-  "auto-commit-if-dirty.ts",
-  "checkpoint-context-rotation.ts",
-  "classify-merged-issue-roots.ts",
-  "commit-reference-index-rows.ts",
-  "create-pairs.ts",
-  "create-worktree.ts",
-  "drill/drill.ts",
-  "format-staged-check.ts",
-  "install-nudge-profile.ts",
-  "issue-master-context-statusline.ts",
-  "issue-master-liveness.ts",
-  "issue-master-session-rotation.ts",
-  "issue-master-session-start.ts",
-  "issue-master-stop-hook.ts",
-  "issue-master-watchdog.ts",
-  "launch-agent.ts",
-  "lifecycle.ts",
-  "lifecycle/self-tests/broadcast-boundary-self-test.ts",
-  "merge-branch.ts",
-  "merge-drain.ts",
-  "merge-finalize.ts",
-  "nudge-pane.ts",
-  "pair-orchestrator.ts",
-  "pane-send.ts",
-  "prune-worktree.ts",
-  "quality.ts",
-  "reap.ts",
-  "resolve-worktree.ts",
-  "task-recovery.ts",
-  "verification.ts"
-];
-var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
-  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
-  "issues/.scripts/assert-jscpd-analysis.ts",
-  "issues/.scripts/auto-commit-if-dirty.ts",
-  "issues/.scripts/format-staged-check.ts",
-  "issues/.scripts/merge-branch.ts",
-  "issues/.scripts/prune-worktree.ts",
-  "herdr/plugin.ts",
-  "skills/consult-issue/scripts/derive-series-markers.ts",
-  "skills/init-issues/scripts/sync-payload.ts",
-  "skills/init-issues/scripts/doc-budget-lint.ts"
-];
-var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+// issues/.scripts/quality/knip-files.ts
+import * as fs15 from "fs";
+import * as path24 from "path";
 
 // issues/.scripts/quality/json-values.ts
 var import_typescript = __toESM(require_typescript(), 1);
-import * as path22 from "path";
+import * as path23 from "path";
 function objectValue(value, source2) {
   if (typeof value !== "object" || value === null || Array.isArray(value))
     throw new TypeError(`Expected JSON object in ${source2}`);
@@ -260946,39 +261392,37 @@ function absoluteCompilerPaths(value, repoRoot) {
   const mappings = objectValue(value, "generated tsconfig compilerOptions.paths");
   return Object.fromEntries(Object.entries(mappings).map(([alias, targets]) => [
     alias,
-    stringArray(targets, `generated tsconfig compilerOptions.paths.${alias}`).map((target) => path22.resolve(repoRoot, target))
+    stringArray(targets, `generated tsconfig compilerOptions.paths.${alias}`).map((target) => path23.resolve(repoRoot, target))
   ]));
 }
 
 // issues/.scripts/quality/knip-files.ts
-import * as fs14 from "fs";
-import * as path23 from "path";
 function resolvedKnipFiles(effectiveKnip, scriptsDir) {
-  const knip = jsonObject(fs14.readFileSync(effectiveKnip, "utf8"), "effective knip");
+  const knip = jsonObject(fs15.readFileSync(effectiveKnip, "utf8"), "effective knip");
   const patterns = [
     ...stringArray(knip.entry, "effective knip entry"),
     ...stringArray(knip.project, "effective knip project")
   ];
   const ignore = ["**/node_modules/**", ...stringArray(knip.ignore, "effective knip ignore")];
   return [
-    ...new Set(fs14.globSync(patterns, { cwd: scriptsDir }).map((file) => file.replace(/\\/g, "/")).filter((file) => !ignore.some((pattern) => path23.matchesGlob(file, pattern))).map((file) => path23.resolve(scriptsDir, file)))
+    ...new Set(fs15.globSync(patterns, { cwd: scriptsDir }).map((file) => file.replace(/\\/g, "/")).filter((file) => !ignore.some((pattern) => path24.matchesGlob(file, pattern))).map((file) => path24.resolve(scriptsDir, file)))
   ].sort();
 }
 
 // issues/.scripts/quality/quality-count-fixtures.ts
-import * as fs15 from "fs";
-import * as path24 from "path";
+import * as fs16 from "fs";
+import * as path25 from "path";
 function fixtureContext(root2, absoluteScopes) {
-  const scriptsDir = path24.join(root2, "issues", ".scripts");
-  const runDir = path24.join(root2, "issues", "run", "quality");
+  const scriptsDir = path25.join(root2, "issues", ".scripts");
+  const runDir = path25.join(root2, "issues", "run", "quality");
   return {
     repoRoot: root2,
     scriptsDir,
     runDir,
-    scopes: absoluteScopes.map((scope) => path24.relative(root2, scope).replace(/\\/g, "/")),
+    scopes: absoluteScopes.map((scope) => path25.relative(root2, scope).replace(/\\/g, "/")),
     absoluteScopes,
-    effectiveTsconfig: path24.join(runDir, "tsconfig.json"),
-    effectiveKnip: path24.join(runDir, "knip.json"),
+    effectiveTsconfig: path25.join(runDir, "tsconfig.json"),
+    effectiveKnip: path25.join(runDir, "knip.json"),
     runCommand: () => {
       throw new Error("quality self-test: unexpected fixture subprocess");
     },
@@ -260986,47 +261430,47 @@ function fixtureContext(root2, absoluteScopes) {
   };
 }
 function countFixtureWorld(root2) {
-  const scriptsDir = path24.join(root2, "issues", ".scripts");
-  const sourceDir = path24.join(root2, "src");
-  fs15.mkdirSync(scriptsDir, { recursive: true });
-  fs15.mkdirSync(sourceDir, { recursive: true });
-  const empty = fixtureContext(path24.join(root2, "empty"), [
-    path24.join(root2, "empty", "issues", ".scripts"),
-    path24.join(root2, "empty", "src")
+  const scriptsDir = path25.join(root2, "issues", ".scripts");
+  const sourceDir = path25.join(root2, "src");
+  fs16.mkdirSync(scriptsDir, { recursive: true });
+  fs16.mkdirSync(sourceDir, { recursive: true });
+  const empty = fixtureContext(path25.join(root2, "empty"), [
+    path25.join(root2, "empty", "issues", ".scripts"),
+    path25.join(root2, "empty", "src")
   ]);
   for (const scope of empty.absoluteScopes)
-    fs15.mkdirSync(scope, { recursive: true });
+    fs16.mkdirSync(scope, { recursive: true });
   const entrySource = `if (import.meta.main && process.argv.includes('--self-test')) console.log('ok');
 `;
-  fs15.writeFileSync(path24.join(scriptsDir, "quality.ts"), entrySource);
-  fs15.writeFileSync(path24.join(sourceDir, "consumer-entry.ts"), entrySource);
+  fs16.writeFileSync(path25.join(scriptsDir, "quality.ts"), entrySource);
+  fs16.writeFileSync(path25.join(sourceDir, "consumer-entry.ts"), entrySource);
   const positive = fixtureContext(root2, [scriptsDir, sourceDir]);
-  fs15.mkdirSync(positive.runDir, { recursive: true });
-  fs15.writeFileSync(positive.effectiveKnip, `{"entry":["./**/*.ts","../../src/**/*.ts"],"project":["./**/*.ts","../../src/**/*.ts"],"ignore":[]}
+  fs16.mkdirSync(positive.runDir, { recursive: true });
+  fs16.writeFileSync(positive.effectiveKnip, `{"entry":["./**/*.ts","../../src/**/*.ts"],"project":["./**/*.ts","../../src/**/*.ts"],"ignore":[]}
 `);
-  const ignoredScripts = path24.join(root2, "ignored", "issues", ".scripts");
-  const ignoredOnly = fixtureContext(path24.join(root2, "ignored"), [ignoredScripts]);
-  fs15.mkdirSync(path24.join(ignoredScripts, ".build-check"), { recursive: true });
-  fs15.mkdirSync(ignoredOnly.runDir, { recursive: true });
-  fs15.writeFileSync(path24.join(ignoredScripts, ".build-check", "ignored.ts"), entrySource);
-  fs15.writeFileSync(ignoredOnly.effectiveKnip, `{"entry":["./**/*.ts"],"project":["./**/*.ts"],"ignore":[".build-check/**"]}
+  const ignoredScripts = path25.join(root2, "ignored", "issues", ".scripts");
+  const ignoredOnly = fixtureContext(path25.join(root2, "ignored"), [ignoredScripts]);
+  fs16.mkdirSync(path25.join(ignoredScripts, ".build-check"), { recursive: true });
+  fs16.mkdirSync(ignoredOnly.runDir, { recursive: true });
+  fs16.writeFileSync(path25.join(ignoredScripts, ".build-check", "ignored.ts"), entrySource);
+  fs16.writeFileSync(ignoredOnly.effectiveKnip, `{"entry":["./**/*.ts"],"project":["./**/*.ts"],"ignore":[".build-check/**"]}
 `);
-  const buildOutput = path24.join(root2, "build-output");
-  const emptyOutput = path24.join(root2, "empty-output");
-  fs15.mkdirSync(buildOutput);
-  fs15.mkdirSync(emptyOutput);
-  fs15.writeFileSync(path24.join(buildOutput, "consumer-entry.js"), "");
+  const buildOutput = path25.join(root2, "build-output");
+  const emptyOutput = path25.join(root2, "empty-output");
+  fs16.mkdirSync(buildOutput);
+  fs16.mkdirSync(emptyOutput);
+  fs16.writeFileSync(path25.join(buildOutput, "consumer-entry.js"), "");
   const report = (name, body) => {
-    const reportPath = path24.join(root2, `${name}.json`);
-    fs15.writeFileSync(reportPath, body);
+    const reportPath = path25.join(root2, `${name}.json`);
+    fs16.writeFileSync(reportPath, body);
     return reportPath;
   };
   return {
     positive,
     empty,
-    absent: fixtureContext(path24.join(root2, "absent"), [
-      path24.join(root2, "absent", "issues", ".scripts"),
-      path24.join(root2, "absent", "src")
+    absent: fixtureContext(path25.join(root2, "absent"), [
+      path25.join(root2, "absent", "issues", ".scripts"),
+      path25.join(root2, "absent", "src")
     ]),
     ignoredOnly,
     dependencyPositive: report("dependency-positive", '{"summary":{"totalCruised":1}}'),
@@ -261038,76 +261482,184 @@ function countFixtureWorld(root2) {
   };
 }
 
-// issues/.scripts/quality/quality-recursion-audit.ts
-import * as fs16 from "fs";
-import * as os10 from "os";
-import * as path25 from "path";
-var QUALITY_INVOCATION_PATTERN = /run\s+(?:quality|test:self)/;
-var QUALITY_GATE_INVOCATION_PATTERN = /quality\.ts[\s\S]*?(?:'gate'|"gate")/;
-var SPAWN_PATTERN = /spawnSync|execSync|execFileSync|Bun\.spawn/;
-var NEARBY_LINES = 3;
-function selfTestRecursionViolations(request) {
-  return request.files.flatMap((file) => {
-    const lines = fs16.readFileSync(file, "utf8").split(/\r?\n/);
-    const gateExempt = request.gateExemptFiles.some((gateExemptFile) => path25.resolve(gateExemptFile) === path25.resolve(file));
-    return lines.flatMap((line3, index) => SPAWN_PATTERN.test(line3) && (() => {
-      const nearby = lines.slice(Math.max(0, index - NEARBY_LINES), index + NEARBY_LINES + 1).join(`
-`);
-      return QUALITY_INVOCATION_PATTERN.test(nearby) || !gateExempt && QUALITY_GATE_INVOCATION_PATTERN.test(nearby);
-    })() ? [`${path25.relative(request.repoRoot, file).replace(/\\/g, "/")}:${index + 1}`] : []);
+// issues/.scripts/quality/quality-effective-config.ts
+import * as fs19 from "fs";
+import * as os13 from "os";
+import * as path29 from "path";
+
+// issues/.scripts/quality/diff-scope.ts
+import * as path26 from "path";
+function normalizeRepoPath2(rawPath) {
+  return rawPath.replace(/\\/g, "/").replace(/^\.\//, "");
+}
+function isDocsSurface(repoPath) {
+  return repoPath === "README.md" || repoPath === "issues/config.yaml" || repoPath.startsWith("docs/") || repoPath.startsWith("skills/") && repoPath.endsWith(".md");
+}
+function partitionChangedFiles(request) {
+  const inScope = (repoPath) => request.scopes.some((scope) => repoPath === scope || repoPath.startsWith(`${scope}/`));
+  const sources = [];
+  const docs = [];
+  const unattributable = [];
+  const ignored = [];
+  for (const rawPath of [...new Set(request.changed.map(normalizeRepoPath2))].sort()) {
+    if (inScope(rawPath)) {
+      if (/\.tsx?$/.test(rawPath) && request.isSourceFile(rawPath))
+        sources.push(rawPath);
+      else
+        unattributable.push(rawPath);
+    } else if (isDocsSurface(rawPath))
+      docs.push(rawPath);
+    else
+      ignored.push(rawPath);
+  }
+  return { sources, docs, unattributable, ignored };
+}
+function parseCruiseModules(raw, source2) {
+  const report = jsonObject(raw, source2);
+  const modules = report.modules;
+  if (!Array.isArray(modules))
+    throw new TypeError(`Expected modules array in ${source2}`);
+  return modules.map((entry, index) => {
+    const module = objectValue(entry, `${source2}.modules[${index}]`);
+    if (typeof module.source !== "string")
+      throw new TypeError(`Expected module source in ${source2}[${index}]`);
+    const dependencies = Array.isArray(module.dependencies) ? module.dependencies : [];
+    return {
+      source: normalizeRepoPath2(module.source),
+      dependencies: dependencies.map((dependency, depIndex) => {
+        const resolved = objectValue(dependency, `${source2}.modules[${index}][${depIndex}]`).resolved;
+        if (typeof resolved !== "string")
+          throw new TypeError(`Expected resolved dependency in ${source2}[${index}]`);
+        return normalizeRepoPath2(resolved);
+      })
+    };
   });
 }
-function assertNoSelfTestRecursion(request) {
-  const violations = selfTestRecursionViolations(request);
-  if (violations.length !== 0)
-    throw new Error(`quality self-test: a self-test may not invoke the gate; observed ${violations.join(", ")}`);
+function directDependents(modules, changed) {
+  return modules.filter((module) => !changed.has(module.source) && module.dependencies.some((dependency) => changed.has(dependency))).map((module) => module.source).sort();
 }
-function runRecursionAuditFixtureSelfTest() {
-  const root2 = fs16.mkdtempSync(path25.join(os10.tmpdir(), "quality-recursion-fixture-"));
-  try {
-    const gateFile = path25.join(root2, "gate.ts");
-    const wrappedGateFile = path25.join(root2, "wrapped-gate.ts");
-    const qualityFile = path25.join(root2, "quality.ts");
-    const typecheckFile = path25.join(root2, "typecheck.ts");
-    fs16.writeFileSync(gateFile, `spawnSync('bun', ['quality.ts', 'gate']);
-`);
-    fs16.writeFileSync(wrappedGateFile, `Bun.spawn([
-  process.execPath,
-  'quality.ts',
-  'gate'
-]);
-`);
-    fs16.writeFileSync(qualityFile, `spawnSync('bun run quality');
-`);
-    fs16.writeFileSync(typecheckFile, `spawnSync('bun', ['quality.ts', 'typecheck']);
-`);
-    const files = [gateFile, wrappedGateFile, qualityFile, typecheckFile];
-    const violations = selfTestRecursionViolations({ repoRoot: root2, files, gateExemptFiles: [] });
-    if (!violations.includes("gate.ts:1") || !violations.includes("wrapped-gate.ts:1") || !violations.includes("quality.ts:1") || violations.includes("typecheck.ts:1")) {
-      throw new Error(`quality self-test: recursion fixture mismatch: ${violations.join(", ")}`);
-    }
-    const exemptViolations = selfTestRecursionViolations({
-      repoRoot: root2,
-      files,
-      gateExemptFiles: [gateFile]
-    });
-    if (exemptViolations.includes("gate.ts:1")) {
-      throw new Error(`quality self-test: recursion fixture exemption failed: ${exemptViolations.join(", ")}`);
-    }
-  } finally {
-    fs16.rmSync(root2, { recursive: true, force: true });
+function selectByClosure(request) {
+  return request.entries.filter((entry) => request.closure(entry).some((file) => request.changed.has(path26.resolve(file)))).sort();
+}
+function effectiveTsconfigContent(request) {
+  const tsconfig = jsoncObject(request.raw, "tsconfig");
+  const compilerOptions = tsconfig.compilerOptions;
+  if (typeof compilerOptions !== "object" || compilerOptions === null || Array.isArray(compilerOptions)) {
+    throw new TypeError("Expected generated tsconfig compilerOptions");
   }
+  const selection = request.selection.kind === "include" ? { include: request.selection.absoluteScopes.map((scope) => `${scope.replace(/\\/g, "/")}/**/*.ts`) } : { include: [], files: [...request.selection.files] };
+  return `${JSON.stringify({
+    ...tsconfig,
+    compilerOptions: {
+      ...compilerOptions,
+      typeRoots: [path26.join(request.scriptsDir, "node_modules", "@types")],
+      baseUrl: request.repoRoot,
+      paths: absoluteCompilerPaths(compilerOptions.paths, request.repoRoot)
+    },
+    ...selection,
+    exclude: [
+      `${path26.join(request.scriptsDir, "node_modules").replace(/\\/g, "/")}/**`,
+      `${path26.join(request.scriptsDir, ".build-check").replace(/\\/g, "/")}/**`,
+      `${path26.join(request.repoRoot, "issues", "worktrees").replace(/\\/g, "/")}/**`,
+      `${path26.join(request.repoRoot, "skills", "init-issues", "payload").replace(/\\/g, "/")}/**`
+    ]
+  }, null, 2)}
+`;
+}
+function assertScope(condition, message) {
+  if (!condition)
+    throw new Error(`quality diff scope self-test: ${message}`);
+}
+function runPartitionSelfTest() {
+  const partition2 = partitionChangedFiles({
+    changed: [
+      "issues/.scripts/quality/gate-memo.ts",
+      "issues\\.scripts\\lifecycle.ts",
+      "issues/.scripts/package.json",
+      "issues/.scripts/deleted-module.ts",
+      "docs/operations.md",
+      "README.md",
+      "issues/config.yaml",
+      "skills/implement-issue/SKILL.md",
+      "issues/open/some-issue.md",
+      "herdr/plugin.ts"
+    ],
+    scopes: ["issues/.scripts", "herdr"],
+    isSourceFile: (repoPath) => repoPath !== "issues/.scripts/deleted-module.ts"
+  });
+  assertScope(partition2.sources.join("|") === "herdr/plugin.ts|issues/.scripts/lifecycle.ts|issues/.scripts/quality/gate-memo.ts", `sources: ${partition2.sources.join("|")}`);
+  assertScope(partition2.unattributable.join("|") === "issues/.scripts/deleted-module.ts|issues/.scripts/package.json", `unattributable: ${partition2.unattributable.join("|")}`);
+  assertScope(partition2.docs.join("|") === "README.md|docs/operations.md|issues/config.yaml|skills/implement-issue/SKILL.md", `docs: ${partition2.docs.join("|")}`);
+  assertScope(partition2.ignored.join("|") === "issues/open/some-issue.md", `ignored: ${partition2.ignored.join("|")}`);
+}
+function runDependentsSelfTest() {
+  const report = JSON.stringify({
+    modules: [
+      { source: "scripts/changed.ts", dependencies: [{ resolved: "scripts/helper.ts" }] },
+      { source: "scripts/consumer.ts", dependencies: [{ resolved: "scripts/changed.ts" }] },
+      { source: "scripts/unrelated.ts", dependencies: [{ resolved: "scripts/helper.ts" }] },
+      { source: "scripts/leaf.ts", dependencies: [] }
+    ]
+  });
+  const modules = parseCruiseModules(report, "fixture-report");
+  const dependents = directDependents(modules, new Set(["scripts/changed.ts"]));
+  assertScope(dependents.join("|") === "scripts/consumer.ts", `dependents: ${dependents.join("|")}`);
+  try {
+    parseCruiseModules('{"modules":"nope"}', "fixture-broken");
+    throw new Error("quality diff scope self-test: malformed report accepted");
+  } catch (error) {
+    assertScope(error instanceof TypeError, "malformed report raises a parse error");
+  }
+}
+function runClosureSelectionSelfTest() {
+  const changedFile = path26.resolve("/fixture/changed.ts");
+  const closures = {
+    "/fixture/entry-hit.ts": ["/fixture/entry-hit.ts", changedFile],
+    "/fixture/entry-miss.ts": ["/fixture/entry-miss.ts", "/fixture/other.ts"]
+  };
+  const selected = selectByClosure({
+    entries: Object.keys(closures),
+    changed: new Set([changedFile]),
+    closure: (entry) => closures[entry]
+  });
+  assertScope(selected.join("|") === "/fixture/entry-hit.ts", `closure selection: ${selected.join("|")}`);
+}
+function runTsconfigSelfTest() {
+  const raw = `{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"]}},"include":[]}
+`;
+  const repoRoot = path26.resolve("/fixture-root");
+  const scriptsDir = path26.join(repoRoot, "issues", ".scripts");
+  const files = [path26.join(repoRoot, "issues", ".scripts", "a.ts")];
+  const scoped = jsonObject(effectiveTsconfigContent({ raw, repoRoot, scriptsDir, selection: { kind: "files", files } }), "scoped tsconfig");
+  const full = jsonObject(effectiveTsconfigContent({
+    raw,
+    repoRoot,
+    scriptsDir,
+    selection: { kind: "include", absoluteScopes: [scriptsDir] }
+  }), "full tsconfig");
+  assertScope(JSON.stringify(scoped.files) === JSON.stringify(files), "scoped tsconfig carries the file list");
+  assertScope(JSON.stringify(scoped.include) === "[]", "scoped tsconfig includes nothing beyond its files");
+  assertScope(JSON.stringify(full.include) === JSON.stringify([`${scriptsDir.replace(/\\/g, "/")}/**/*.ts`]), "full tsconfig includes the whole scope");
+  const compilerOptions = objectValue(scoped.compilerOptions, "scoped compilerOptions");
+  assertScope(JSON.stringify(compilerOptions.paths) === JSON.stringify({ "js-yaml": [path26.resolve(repoRoot, "./issues/.scripts/node_modules/js-yaml")] }), "scoped tsconfig rebases compiler paths");
+}
+function runDiffScopeSelfTest() {
+  runPartitionSelfTest();
+  runDependentsSelfTest();
+  runClosureSelectionSelfTest();
+  runTsconfigSelfTest();
+  console.log("quality diff scope: self-test ok");
 }
 
 // issues/.scripts/quality/quality-discovery.ts
 import * as fs18 from "fs";
 import * as os12 from "os";
-import * as path27 from "path";
+import * as path28 from "path";
 
 // issues/.scripts/quality/quality-size-audit.ts
 import * as fs17 from "fs";
 import * as os11 from "os";
-import * as path26 from "path";
+import * as path27 from "path";
 var TRANSPILE_SCANNER = new Bun.Transpiler({ loader: "ts" });
 var SUBPROCESS_PATTERN = /child_process|\bspawn(?:Sync)?\b|\bexec(?:Sync|File|FileSync)?\b|Bun\.spawn(?:Sync)?/;
 var GIT_PATTERN = /['"](?:git|\.git)['"]|\b(?:gitInit|gitClone|gitWorktree)\b/i;
@@ -261118,8 +261670,8 @@ var CAPABILITY_CACHE = new Map;
 function resolveSpecifier(fromFile, specifier) {
   if (!specifier.startsWith("."))
     return;
-  const base = path26.resolve(path26.dirname(fromFile), specifier);
-  return [base, `${base}.ts`, `${base}.tsx`, path26.join(base, "index.ts"), path26.join(base, "index.tsx")].find((candidate) => fs17.existsSync(candidate) && fs17.statSync(candidate).isFile());
+  const base = path27.resolve(path27.dirname(fromFile), specifier);
+  return [base, `${base}.ts`, `${base}.tsx`, path27.join(base, "index.ts"), path27.join(base, "index.tsx")].find((candidate) => fs17.existsSync(candidate) && fs17.statSync(candidate).isFile());
 }
 function staticImports(file) {
   const cached = IMPORT_CACHE.get(file);
@@ -261143,7 +261695,7 @@ function staticClosure(entry) {
   return [...visited].sort();
 }
 function relativePath(root2, file) {
-  return path26.relative(root2, file).replace(/\\/g, "/");
+  return path27.relative(root2, file).replace(/\\/g, "/");
 }
 function capabilities(sourcePath, root2) {
   const cached = CAPABILITY_CACHE.get(sourcePath);
@@ -261191,7 +261743,7 @@ function expectViolation(source2, kind, root2) {
   CAPABILITY_CACHE.clear();
   const [resolution] = resolveSelfTestSizes({
     repoRoot: root2,
-    files: [path26.join(root2, "entry.ts")],
+    files: [path27.join(root2, "entry.ts")],
     sizes: { "entry.ts": "small" }
   });
   assert6(resolution.requested === "small" && resolution.effective === "medium", `${source2}: measured downgrade`);
@@ -261199,34 +261751,34 @@ function expectViolation(source2, kind, root2) {
   assertEffectiveSmallClosure(resolution);
 }
 function runQualitySizeAuditSelfTest() {
-  const root2 = fs17.mkdtempSync(path26.join(os11.tmpdir(), "quality-size-audit-"));
+  const root2 = fs17.mkdtempSync(path27.join(os11.tmpdir(), "quality-size-audit-"));
   try {
-    fs17.writeFileSync(path26.join(root2, "entry.ts"), `import './capability.ts';
+    fs17.writeFileSync(path27.join(root2, "entry.ts"), `import './capability.ts';
 `);
-    fs17.writeFileSync(path26.join(root2, "capability.ts"), `import { spawnSync } from 'node:child_process';
+    fs17.writeFileSync(path27.join(root2, "capability.ts"), `import { spawnSync } from 'node:child_process';
 void spawnSync;
 `);
     expectViolation("subprocess fixture", "subprocess", root2);
-    fs17.writeFileSync(path26.join(root2, "capability.ts"), `const command = 'git';
+    fs17.writeFileSync(path27.join(root2, "capability.ts"), `const command = 'git';
 void command;
 `);
     expectViolation("Git fixture", "Git", root2);
-    fs17.writeFileSync(path26.join(root2, "capability.ts"), `writeFileSync(path.join(repoRoot, 'outside.txt'), 'x');
+    fs17.writeFileSync(path27.join(root2, "capability.ts"), `writeFileSync(path.join(repoRoot, 'outside.txt'), 'x');
 `);
     expectViolation("out-of-scope write fixture", "out-of-scope-write", root2);
     IMPORT_CACHE.clear();
     CAPABILITY_CACHE.clear();
-    fs17.writeFileSync(path26.join(root2, "capability.ts"), `const value = 1;
+    fs17.writeFileSync(path27.join(root2, "capability.ts"), `const value = 1;
 void value;
 `);
     const [clean2] = resolveSelfTestSizes({
       repoRoot: root2,
-      files: [path26.join(root2, "entry.ts")],
+      files: [path27.join(root2, "entry.ts")],
       sizes: { "entry.ts": "small" }
     });
     assert6(clean2.effective === "small" && clean2.evidence.length === 0, "clean closure fixture");
     assertEffectiveSmallClosure(clean2);
-    const [medium] = resolveSelfTestSizes({ repoRoot: root2, files: [path26.join(root2, "entry.ts")], sizes: {} });
+    const [medium] = resolveSelfTestSizes({ repoRoot: root2, files: [path27.join(root2, "entry.ts")], sizes: {} });
     assert6(medium.requested === "medium" && medium.effective === "medium", "undeclared entry defaults to medium");
   } finally {
     IMPORT_CACHE.clear();
@@ -261246,7 +261798,7 @@ function walkFiles(root2) {
     for (const entry of fs18.readdirSync(directory, { withFileTypes: true })) {
       if (entry.name === "node_modules" || entry.name === "worktrees" || entry.name === "run")
         continue;
-      const target = path27.join(directory, entry.name);
+      const target = path28.join(directory, entry.name);
       if (entry.isDirectory())
         pending.push(target);
       else if (entry.isFile())
@@ -261265,15 +261817,15 @@ function configuredEntrypoints(context, selfTest) {
   });
 }
 function repoPath(context, entry) {
-  return path27.relative(context.repoRoot, entry).replace(/\\/g, "/");
+  return path28.relative(context.repoRoot, entry).replace(/\\/g, "/");
 }
 function canonicalPath(context, entry) {
-  return path27.relative(context.scriptsDir, entry).replace(/\\/g, "/");
+  return path28.relative(context.scriptsDir, entry).replace(/\\/g, "/");
 }
 function selfTestEntries(context) {
   return [
     ...new Set([
-      ...QUALITY_SELF_TEST_FILES.map((file) => path27.join(context.scriptsDir, file)).filter(fs18.existsSync),
+      ...QUALITY_SELF_TEST_FILES.map((file) => path28.join(context.scriptsDir, file)).filter(fs18.existsSync),
       ...configuredEntrypoints(context, true)
     ])
   ].sort();
@@ -261281,7 +261833,7 @@ function selfTestEntries(context) {
 function buildEntries(context) {
   return [
     ...new Set([
-      ...QUALITY_BUILD_FILES.map((file) => path27.join(context.scriptsDir, file)).filter(fs18.existsSync),
+      ...QUALITY_BUILD_FILES.map((file) => path28.join(context.scriptsDir, file)).filter(fs18.existsSync),
       ...configuredEntrypoints(context, false)
     ])
   ].sort();
@@ -261320,7 +261872,7 @@ function sizeResolution(plan, context, entry) {
   return resolution;
 }
 function assertDiscoveryFixture(context) {
-  const applies = fs18.existsSync(path27.join(context.repoRoot, "skills", "init-issues", "scripts", "payload-sync", "payload-contract.ts"));
+  const applies = fs18.existsSync(path28.join(context.repoRoot, "skills", "init-issues", "scripts", "payload-sync", "payload-contract.ts"));
   if (!applies)
     return;
   const plan = selfTestPlan(context);
@@ -261339,16 +261891,16 @@ function assertDiscoveryFixture(context) {
   }
 }
 function runDiscoveryFixtureSelfTest() {
-  const root2 = fs18.mkdtempSync(path27.join(os12.tmpdir(), "quality-discovery-fixture-"));
+  const root2 = fs18.mkdtempSync(path28.join(os12.tmpdir(), "quality-discovery-fixture-"));
   const context = {
     repoRoot: root2,
-    scriptsDir: path27.join(root2, "issues", ".scripts"),
-    absoluteScopes: [path27.join(root2, "issues", ".scripts")]
+    scriptsDir: path28.join(root2, "issues", ".scripts"),
+    absoluteScopes: [path28.join(root2, "issues", ".scripts")]
   };
   try {
     assertDiscoveryFixture(context);
-    const authority = path27.join(root2, "skills", "init-issues", "scripts", "payload-sync", "payload-contract.ts");
-    fs18.mkdirSync(path27.dirname(authority), { recursive: true });
+    const authority = path28.join(root2, "skills", "init-issues", "scripts", "payload-sync", "payload-contract.ts");
+    fs18.mkdirSync(path28.dirname(authority), { recursive: true });
     fs18.writeFileSync(authority, `fixture
 `);
     try {
@@ -261364,10 +261916,126 @@ function runDiscoveryFixtureSelfTest() {
   }
 }
 
+// issues/.scripts/quality/quality-effective-config.ts
+function writeEffectiveConfigs(context) {
+  fs19.mkdirSync(context.runDir, { recursive: true });
+  fs19.writeFileSync(context.effectiveTsconfig, effectiveTsconfigContent({
+    raw: fs19.readFileSync(path29.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
+    repoRoot: context.repoRoot,
+    scriptsDir: context.scriptsDir,
+    selection: { kind: "include", absoluteScopes: context.absoluteScopes }
+  }));
+  const knip = jsonObject(fs19.readFileSync(path29.join(context.scriptsDir, "quality", "knip.json"), "utf8"), "knip");
+  const patterns = context.absoluteScopes.map((scope) => {
+    const relative8 = path29.relative(context.scriptsDir, scope).replace(/\\/g, "/");
+    return `${relative8 === "" ? "." : relative8}/**/*.ts`;
+  });
+  fs19.writeFileSync(context.effectiveKnip, `${JSON.stringify({
+    ...knip,
+    entry: patterns,
+    project: patterns,
+    ignoreDependencies: [
+      ...Array.isArray(knip.ignoreDependencies) ? knip.ignoreDependencies : [],
+      "dependency-cruiser",
+      "eslint",
+      "jscpd"
+    ]
+  }, null, 2)}
+`);
+}
+function runEffectiveConfigSelfTest() {
+  const root2 = fs19.mkdtempSync(path29.join(os13.tmpdir(), "quality-self-test-"));
+  try {
+    const scriptsDir = path29.join(root2, "issues", ".scripts");
+    const runDir = path29.join(root2, "issues", "run", "quality");
+    fs19.mkdirSync(path29.join(scriptsDir, "quality"), { recursive: true });
+    fs19.writeFileSync(path29.join(scriptsDir, "quality", "tsconfig.json"), `{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"],"fixture":["./src/fixture"]}},"include":[]}
+`);
+    fs19.writeFileSync(path29.join(scriptsDir, "quality", "knip.json"), `{"entry":[],"project":[]}
+`);
+    const context = fixtureContext(root2, [scriptsDir, path29.join(root2, "src")]);
+    writeEffectiveConfigs(context);
+    const files = walkFiles(runDir).map((file) => path29.basename(file));
+    if (files.join("|") !== "knip.json|tsconfig.json")
+      throw new Error("quality self-test: effective config outputs");
+    const effectiveTsconfig = jsonObject(fs19.readFileSync(context.effectiveTsconfig, "utf8"), "effective tsconfig");
+    const effectiveKnip = jsonObject(fs19.readFileSync(context.effectiveKnip, "utf8"), "effective knip");
+    if (JSON.stringify(effectiveTsconfig.include) !== JSON.stringify(context.absoluteScopes.map((scope) => `${scope.replace(/\\/g, "/")}/**/*.ts`)) || JSON.stringify(objectValue(effectiveTsconfig.compilerOptions, "effective compilerOptions").paths) !== JSON.stringify({
+      "js-yaml": [path29.resolve(root2, "./issues/.scripts/node_modules/js-yaml")],
+      fixture: [path29.resolve(root2, "./src/fixture")]
+    }) || JSON.stringify(effectiveKnip.entry) !== JSON.stringify(["./**/*.ts", "../../src/**/*.ts"]) || JSON.stringify(effectiveKnip.project) !== JSON.stringify(["./**/*.ts", "../../src/**/*.ts"])) {
+      throw new Error("quality self-test: effective config file-set matrix");
+    }
+  } finally {
+    fs19.rmSync(root2, { recursive: true, force: true });
+  }
+}
+
+// issues/.scripts/quality/quality-recursion-audit.ts
+import * as fs20 from "fs";
+import * as os14 from "os";
+import * as path30 from "path";
+var QUALITY_INVOCATION_PATTERN = /run\s+(?:quality|test:self)/;
+var QUALITY_GATE_INVOCATION_PATTERN = /quality\.ts[\s\S]*?(?:'gate'|"gate")/;
+var SPAWN_PATTERN = /spawnSync|execSync|execFileSync|Bun\.spawn/;
+var NEARBY_LINES = 3;
+function selfTestRecursionViolations(request) {
+  return request.files.flatMap((file) => {
+    const lines = fs20.readFileSync(file, "utf8").split(/\r?\n/);
+    const gateExempt = request.gateExemptFiles.some((gateExemptFile) => path30.resolve(gateExemptFile) === path30.resolve(file));
+    return lines.flatMap((line3, index) => SPAWN_PATTERN.test(line3) && (() => {
+      const nearby = lines.slice(Math.max(0, index - NEARBY_LINES), index + NEARBY_LINES + 1).join(`
+`);
+      return QUALITY_INVOCATION_PATTERN.test(nearby) || !gateExempt && QUALITY_GATE_INVOCATION_PATTERN.test(nearby);
+    })() ? [`${path30.relative(request.repoRoot, file).replace(/\\/g, "/")}:${index + 1}`] : []);
+  });
+}
+function assertNoSelfTestRecursion(request) {
+  const violations = selfTestRecursionViolations(request);
+  if (violations.length !== 0)
+    throw new Error(`quality self-test: a self-test may not invoke the gate; observed ${violations.join(", ")}`);
+}
+function runRecursionAuditFixtureSelfTest() {
+  const root2 = fs20.mkdtempSync(path30.join(os14.tmpdir(), "quality-recursion-fixture-"));
+  try {
+    const gateFile = path30.join(root2, "gate.ts");
+    const wrappedGateFile = path30.join(root2, "wrapped-gate.ts");
+    const qualityFile = path30.join(root2, "quality.ts");
+    const typecheckFile = path30.join(root2, "typecheck.ts");
+    fs20.writeFileSync(gateFile, `spawnSync('bun', ['quality.ts', 'gate']);
+`);
+    fs20.writeFileSync(wrappedGateFile, `Bun.spawn([
+  process.execPath,
+  'quality.ts',
+  'gate'
+]);
+`);
+    fs20.writeFileSync(qualityFile, `spawnSync('bun run quality');
+`);
+    fs20.writeFileSync(typecheckFile, `spawnSync('bun', ['quality.ts', 'typecheck']);
+`);
+    const files = [gateFile, wrappedGateFile, qualityFile, typecheckFile];
+    const violations = selfTestRecursionViolations({ repoRoot: root2, files, gateExemptFiles: [] });
+    if (!violations.includes("gate.ts:1") || !violations.includes("wrapped-gate.ts:1") || !violations.includes("quality.ts:1") || violations.includes("typecheck.ts:1")) {
+      throw new Error(`quality self-test: recursion fixture mismatch: ${violations.join(", ")}`);
+    }
+    const exemptViolations = selfTestRecursionViolations({
+      repoRoot: root2,
+      files,
+      gateExemptFiles: [gateFile]
+    });
+    if (exemptViolations.includes("gate.ts:1")) {
+      throw new Error(`quality self-test: recursion fixture exemption failed: ${exemptViolations.join(", ")}`);
+    }
+  } finally {
+    fs20.rmSync(root2, { recursive: true, force: true });
+  }
+}
+
 // issues/.scripts/quality/quality-schedule.ts
-import * as fs19 from "fs";
-import * as os13 from "os";
-import * as path28 from "path";
+import * as fs21 from "fs";
+import * as os15 from "os";
+import * as path31 from "path";
 function createReportSink() {
   const lines = new Map;
   return {
@@ -261404,15 +262072,24 @@ async function runGate(context, runners) {
 }
 function writeSimulatedArtifact(request) {
   const write = (file, body) => {
-    fs19.mkdirSync(path28.dirname(file), { recursive: true });
-    fs19.writeFileSync(file, body);
+    fs21.mkdirSync(path31.dirname(file), { recursive: true });
+    fs21.writeFileSync(file, body);
   };
   const valueAfter = (flag) => request.args[request.args.indexOf(flag) + 1];
   if (request.step === "architecture") {
-    write(path28.resolve(request.cwd, valueAfter("--output-to")), '{"summary":{"totalCruised":1}}');
+    write(path31.join(request.cwd, ".dependency-cruiser-known-violations.json"), "[]");
+    write(path31.join(request.cwd, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH), `1
+`);
+    const softenedEdgeCount = readDependencyCruiserSoftenedEdgeCensus(path31.join(request.cwd, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH));
+    write(path31.resolve(request.cwd, valueAfter("--output-to")), JSON.stringify({
+      summary: { totalCruised: 1, error: 0, ignore: 0, violations: [] },
+      modules: Array.from({ length: softenedEdgeCount }, () => ({
+        dependencies: [{ rules: [{ name: "fixture-softened-edge", severity: "ignore" }] }]
+      }))
+    }));
   }
   if (request.step === "duplication") {
-    write(path28.join(valueAfter("--output"), "jscpd-report.json"), '{"statistics":{"total":{"sources":1}}}');
+    write(path31.join(valueAfter("--output"), "jscpd-report.json"), '{"statistics":{"total":{"sources":1}}}');
   }
   if (request.step === "build")
     write(valueAfter("--outfile"), "");
@@ -261506,7 +262183,7 @@ async function assertConcurrentFailureEvidence(base, runners) {
   }
 }
 async function runSuiteParitySelfTest(runners) {
-  const root2 = fs19.mkdtempSync(path28.join(os13.tmpdir(), "quality-suite-parity-"));
+  const root2 = fs21.mkdtempSync(path31.join(os15.tmpdir(), "quality-suite-parity-"));
   try {
     const { positive } = countFixtureWorld(root2);
     if (Object.keys(runners).sort().join("|") !== [...QUALITY_STEPS].sort().join("|")) {
@@ -261530,7 +262207,7 @@ async function runSuiteParitySelfTest(runners) {
     await assertOneChildFailsTheAggregate(positive, runners);
     await assertConcurrentFailureEvidence(positive, runners);
   } finally {
-    fs19.rmSync(root2, { recursive: true, force: true });
+    fs21.rmSync(root2, { recursive: true, force: true });
   }
 }
 function stepModeContractOrder(records) {
@@ -261539,9 +262216,9 @@ function stepModeContractOrder(records) {
 }
 
 // issues/.scripts/quality/quality-lane-scope.ts
-import * as fs20 from "fs";
-import * as os14 from "os";
-import * as path29 from "path";
+import * as fs23 from "fs";
+import * as os16 from "os";
+import * as path32 from "path";
 var LANE_SCOPES = new Map;
 function laneGitText(root2, args) {
   const result = runSpawnSync("git", ["-C", root2, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -261551,12 +262228,12 @@ function laneGitText(root2, args) {
   return result.stdout.trim();
 }
 function measureLaneScope(repoRoot) {
-  const worktreesDir = path29.dirname(repoRoot);
-  const issuesDir = path29.dirname(worktreesDir);
-  const controlRoot = path29.dirname(issuesDir);
-  if (path29.basename(worktreesDir) !== "worktrees" || path29.basename(issuesDir) !== "issues")
+  const worktreesDir = path32.dirname(repoRoot);
+  const issuesDir = path32.dirname(worktreesDir);
+  const controlRoot = path32.dirname(issuesDir);
+  if (path32.basename(worktreesDir) !== "worktrees" || path32.basename(issuesDir) !== "issues")
     return;
-  if (!fs20.existsSync(path29.join(controlRoot, "issues", "config.yaml")))
+  if (!fs23.existsSync(path32.join(controlRoot, "issues", "config.yaml")))
     return;
   const base = laneGitText(repoRoot, ["merge-base", "main", "HEAD"]);
   const changed = [
@@ -261571,13 +262248,13 @@ function resolveLaneScope(repoRoot) {
   return LANE_SCOPES.get(repoRoot);
 }
 function repoRelative(repoRoot, absolute) {
-  return path29.relative(repoRoot, absolute).replace(/\\/g, "/");
+  return path32.relative(repoRoot, absolute).replace(/\\/g, "/");
 }
 function raiseLaneFindings(request) {
   const { context, step, lane, findingFiles, error } = request;
   if (findingFiles.length === 0)
     throw error;
-  const changedSet = new Set(lane.changedFiles.map((file) => path29.resolve(context.repoRoot, file)));
+  const changedSet = new Set(lane.changedFiles.map((file) => path32.resolve(context.repoRoot, file)));
   const changed = findingFiles.filter((file) => changedSet.has(file)).map((file) => repoRelative(context.repoRoot, file));
   const advisory = findingFiles.filter((file) => !changedSet.has(file)).map((file) => repoRelative(context.repoRoot, file));
   if (changed.length > 0) {
@@ -261587,8 +262264,8 @@ function raiseLaneFindings(request) {
 }
 var ANSI_COLOR_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 function prettierFindingFiles(request, stderr, targets) {
-  const targetSet = new Set(targets.map((target) => path29.resolve(target)));
-  return stderr.replace(ANSI_COLOR_PATTERN, "").split(/\r?\n/).filter((line3) => line3.startsWith("[warn] ")).map((line3) => path29.resolve(request.cwd, line3.slice("[warn] ".length))).filter((file) => targetSet.has(file));
+  const targetSet = new Set(targets.map((target) => path32.resolve(target)));
+  return stderr.replace(ANSI_COLOR_PATTERN, "").split(/\r?\n/).filter((line3) => line3.startsWith("[warn] ")).map((line3) => path32.resolve(request.cwd, line3.slice("[warn] ".length))).filter((file) => targetSet.has(file));
 }
 async function runLaneScopedFormat(context, targets, request) {
   const lane = resolveLaneScope(context.repoRoot);
@@ -261641,16 +262318,16 @@ async function runLaneScopedLint(context, request) {
     const failing = lintFailureFiles(error.result.stdout);
     if (failing === undefined)
       throw error;
-    raiseLaneFindings({ context, step: "lint", lane, findingFiles: failing.map((file) => path29.resolve(file)), error });
+    raiseLaneFindings({ context, step: "lint", lane, findingFiles: failing.map((file) => path32.resolve(file)), error });
     return error.result.stdout;
   }
 }
 function attributeLaneChanges(context, lane) {
-  const inScope = (absolute) => context.absoluteScopes.some((scope) => absolute === scope || absolute.startsWith(`${scope}${path29.sep}`));
-  const scoped = lane.changedFiles.map((file) => path29.resolve(context.repoRoot, file)).filter(inScope);
+  const inScope = (absolute) => context.absoluteScopes.some((scope) => absolute === scope || absolute.startsWith(`${scope}${path32.sep}`));
+  const scoped = lane.changedFiles.map((file) => path32.resolve(context.repoRoot, file)).filter(inScope);
   return {
-    sources: scoped.filter((file) => /\.tsx?$/.test(file) && fs20.existsSync(file)),
-    unattributable: scoped.filter((file) => !/\.tsx?$/.test(file) || !fs20.existsSync(file))
+    sources: scoped.filter((file) => /\.tsx?$/.test(file) && fs23.existsSync(file)),
+    unattributable: scoped.filter((file) => !/\.tsx?$/.test(file) || !fs23.existsSync(file))
   };
 }
 function selectLaneEntries(context, step, lane, entries) {
@@ -261661,7 +262338,7 @@ function selectLaneEntries(context, step, lane, entries) {
     return entries;
   }
   const changed = new Set(attribution.sources);
-  const selected = entries.filter((entry) => staticClosure(entry).some((file) => changed.has(path29.resolve(file))));
+  const selected = entries.filter((entry) => staticClosure(entry).some((file) => changed.has(path32.resolve(file))));
   context.report(step, `quality: step=${step} lane-scoped selected=${selected.length}/${entries.length} changedSources=${attribution.sources.length}`);
   return selected;
 }
@@ -261673,13 +262350,13 @@ function assertLane(condition, message) {
   if (!condition)
     throw new Error(`quality lane scope self-test: ${message}`);
 }
-function writeLaneFile(root2, relative7, content) {
-  const absolute = path29.join(root2, relative7);
-  fs20.mkdirSync(path29.dirname(absolute), { recursive: true });
-  fs20.writeFileSync(absolute, content);
+function writeLaneFile(root2, relative10, content) {
+  const absolute = path32.join(root2, relative10);
+  fs23.mkdirSync(path32.dirname(absolute), { recursive: true });
+  fs23.writeFileSync(absolute, content);
 }
 function createLaneFixture() {
-  const controlRoot = fs20.mkdtempSync(path29.join(os14.tmpdir(), "quality-lane-scope-"));
+  const controlRoot = fs23.mkdtempSync(path32.join(os16.tmpdir(), "quality-lane-scope-"));
   writeLaneFile(controlRoot, "issues/config.yaml", `issues_root: issues
 `);
   writeLaneFile(controlRoot, "src/a.ts", `export const a = 1;
@@ -261698,7 +262375,7 @@ function createLaneFixture() {
   laneGitText(controlRoot, ["add", "."]);
   laneGitText(controlRoot, ["commit", "-m", "fixture"]);
   laneGitText(controlRoot, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"]);
-  return { controlRoot, worktreePath: path29.join(controlRoot, "issues", "worktrees", "sample") };
+  return { controlRoot, worktreePath: path32.join(controlRoot, "issues", "worktrees", "sample") };
 }
 function runLaneDetectionSelfTest(fixture) {
   writeLaneFile(fixture.worktreePath, "src/a.ts", `export const a = 2;
@@ -261721,12 +262398,12 @@ function runLaneDetectionSelfTest(fixture) {
 function runLaneSelectionSelfTest(worktreePath, lane, reports) {
   const context = {
     repoRoot: worktreePath,
-    absoluteScopes: [path29.join(worktreePath, "scripts")],
+    absoluteScopes: [path32.join(worktreePath, "scripts")],
     report: (_step, line3) => {
       reports.push(line3);
     }
   };
-  const entries = [path29.join(worktreePath, "scripts", "entry-a.ts"), path29.join(worktreePath, "scripts", "entry-b.ts")];
+  const entries = [path32.join(worktreePath, "scripts", "entry-a.ts"), path32.join(worktreePath, "scripts", "entry-b.ts")];
   const selected = laneSelfTestEntries(context, "test-self-unit", entries);
   assertLane(selected.length === 1 && selected[0] === entries[0], "closure-affected entry selected");
   assertLane(reports.some((line3) => line3.includes("lane-scoped selected=1/2")), "lane selection reported");
@@ -261745,8 +262422,8 @@ async function expectLaneFailure(run, marker, message) {
   throw new Error(`quality lane scope self-test: ${message} did not raise`);
 }
 async function runLaneFormatSelfTest(worktreePath, reports) {
-  const changedTarget = path29.join(worktreePath, "src", "a.ts");
-  const unrelatedTarget = path29.join(worktreePath, "src", "unrelated.ts");
+  const changedTarget = path32.join(worktreePath, "src", "a.ts");
+  const unrelatedTarget = path32.join(worktreePath, "src", "unrelated.ts");
   const request = { step: "format", operation: "prettier", args: [], cwd: worktreePath };
   const failing = (stderr) => ({
     repoRoot: worktreePath,
@@ -261777,7 +262454,7 @@ async function runLaneLintSelfTest(worktreePath, reports) {
       reports.push(line3);
     }
   });
-  const results = (rows) => JSON.stringify(rows.map((row) => ({ filePath: path29.join(worktreePath, row.file), errorCount: row.errors })));
+  const results = (rows) => JSON.stringify(rows.map((row) => ({ filePath: path32.join(worktreePath, row.file), errorCount: row.errors })));
   await expectLaneFailure(() => runLaneScopedLint(failing(results([
     { file: "src/a.ts", errors: 1 },
     { file: "src/clean.ts", errors: 0 }
@@ -261788,7 +262465,7 @@ async function runLaneLintSelfTest(worktreePath, reports) {
   await expectLaneFailure(() => runLaneScopedLint(failing("eslint exploded"), request), "fixture-lint", "lint crash rethrows the original failure");
 }
 async function runLaneScopeSelfTest() {
-  const plain = fs20.mkdtempSync(path29.join(os14.tmpdir(), "quality-lane-plain-"));
+  const plain = fs23.mkdtempSync(path32.join(os16.tmpdir(), "quality-lane-plain-"));
   try {
     assertLane(resolveLaneScope(plain) === undefined, "plain directory resolves no lane");
     const passthrough = [];
@@ -261805,7 +262482,7 @@ async function runLaneScopeSelfTest() {
     assertLane(await runLaneScopedLint(plainContext, { ...request, step: "lint" }) === "[]", "non-lane lint returns command stdout");
     assertLane(passthrough.length === 2, "non-lane wrappers pass the command through");
   } finally {
-    fs20.rmSync(plain, { recursive: true, force: true });
+    fs23.rmSync(plain, { recursive: true, force: true });
   }
   const fixture = createLaneFixture();
   try {
@@ -261815,179 +262492,15 @@ async function runLaneScopeSelfTest() {
     await runLaneFormatSelfTest(fixture.worktreePath, reports);
     await runLaneLintSelfTest(fixture.worktreePath, reports);
   } finally {
-    fs20.rmSync(fixture.controlRoot, { recursive: true, force: true });
+    fs23.rmSync(fixture.controlRoot, { recursive: true, force: true });
   }
   console.log("quality lane scope: self-test ok");
 }
 
-// issues/.scripts/quality/diff-scope.ts
-import * as path30 from "path";
-function normalizeRepoPath2(rawPath) {
-  return rawPath.replace(/\\/g, "/").replace(/^\.\//, "");
-}
-function isDocsSurface(repoPath2) {
-  return repoPath2 === "README.md" || repoPath2 === "issues/config.yaml" || repoPath2.startsWith("docs/") || repoPath2.startsWith("skills/") && repoPath2.endsWith(".md");
-}
-function partitionChangedFiles(request) {
-  const inScope = (repoPath2) => request.scopes.some((scope) => repoPath2 === scope || repoPath2.startsWith(`${scope}/`));
-  const sources = [];
-  const docs = [];
-  const unattributable = [];
-  const ignored = [];
-  for (const rawPath of [...new Set(request.changed.map(normalizeRepoPath2))].sort()) {
-    if (inScope(rawPath)) {
-      if (/\.tsx?$/.test(rawPath) && request.isSourceFile(rawPath))
-        sources.push(rawPath);
-      else
-        unattributable.push(rawPath);
-    } else if (isDocsSurface(rawPath))
-      docs.push(rawPath);
-    else
-      ignored.push(rawPath);
-  }
-  return { sources, docs, unattributable, ignored };
-}
-function parseCruiseModules(raw, source2) {
-  const report = jsonObject(raw, source2);
-  const modules = report.modules;
-  if (!Array.isArray(modules))
-    throw new TypeError(`Expected modules array in ${source2}`);
-  return modules.map((entry, index) => {
-    const module = objectValue(entry, `${source2}.modules[${index}]`);
-    if (typeof module.source !== "string")
-      throw new TypeError(`Expected module source in ${source2}[${index}]`);
-    const dependencies = Array.isArray(module.dependencies) ? module.dependencies : [];
-    return {
-      source: normalizeRepoPath2(module.source),
-      dependencies: dependencies.map((dependency, depIndex) => {
-        const resolved = objectValue(dependency, `${source2}.modules[${index}][${depIndex}]`).resolved;
-        if (typeof resolved !== "string")
-          throw new TypeError(`Expected resolved dependency in ${source2}[${index}]`);
-        return normalizeRepoPath2(resolved);
-      })
-    };
-  });
-}
-function directDependents(modules, changed) {
-  return modules.filter((module) => !changed.has(module.source) && module.dependencies.some((dependency) => changed.has(dependency))).map((module) => module.source).sort();
-}
-function selectByClosure(request) {
-  return request.entries.filter((entry) => request.closure(entry).some((file) => request.changed.has(path30.resolve(file)))).sort();
-}
-function effectiveTsconfigContent(request) {
-  const tsconfig = jsoncObject(request.raw, "tsconfig");
-  const compilerOptions = tsconfig.compilerOptions;
-  if (typeof compilerOptions !== "object" || compilerOptions === null || Array.isArray(compilerOptions)) {
-    throw new TypeError("Expected generated tsconfig compilerOptions");
-  }
-  const selection = request.selection.kind === "include" ? { include: request.selection.absoluteScopes.map((scope) => `${scope.replace(/\\/g, "/")}/**/*.ts`) } : { include: [], files: [...request.selection.files] };
-  return `${JSON.stringify({
-    ...tsconfig,
-    compilerOptions: {
-      ...compilerOptions,
-      typeRoots: [path30.join(request.scriptsDir, "node_modules", "@types")],
-      baseUrl: request.repoRoot,
-      paths: absoluteCompilerPaths(compilerOptions.paths, request.repoRoot)
-    },
-    ...selection,
-    exclude: [
-      `${path30.join(request.scriptsDir, "node_modules").replace(/\\/g, "/")}/**`,
-      `${path30.join(request.scriptsDir, ".build-check").replace(/\\/g, "/")}/**`,
-      `${path30.join(request.repoRoot, "issues", "worktrees").replace(/\\/g, "/")}/**`,
-      `${path30.join(request.repoRoot, "skills", "init-issues", "payload").replace(/\\/g, "/")}/**`
-    ]
-  }, null, 2)}
-`;
-}
-function assertScope(condition, message) {
-  if (!condition)
-    throw new Error(`quality diff scope self-test: ${message}`);
-}
-function runPartitionSelfTest() {
-  const partition2 = partitionChangedFiles({
-    changed: [
-      "issues/.scripts/quality/gate-memo.ts",
-      "issues\\.scripts\\lifecycle.ts",
-      "issues/.scripts/package.json",
-      "issues/.scripts/deleted-module.ts",
-      "docs/operations.md",
-      "README.md",
-      "issues/config.yaml",
-      "skills/implement-issue/SKILL.md",
-      "issues/open/some-issue.md",
-      "herdr/plugin.ts"
-    ],
-    scopes: ["issues/.scripts", "herdr"],
-    isSourceFile: (repoPath2) => repoPath2 !== "issues/.scripts/deleted-module.ts"
-  });
-  assertScope(partition2.sources.join("|") === "herdr/plugin.ts|issues/.scripts/lifecycle.ts|issues/.scripts/quality/gate-memo.ts", `sources: ${partition2.sources.join("|")}`);
-  assertScope(partition2.unattributable.join("|") === "issues/.scripts/deleted-module.ts|issues/.scripts/package.json", `unattributable: ${partition2.unattributable.join("|")}`);
-  assertScope(partition2.docs.join("|") === "README.md|docs/operations.md|issues/config.yaml|skills/implement-issue/SKILL.md", `docs: ${partition2.docs.join("|")}`);
-  assertScope(partition2.ignored.join("|") === "issues/open/some-issue.md", `ignored: ${partition2.ignored.join("|")}`);
-}
-function runDependentsSelfTest() {
-  const report = JSON.stringify({
-    modules: [
-      { source: "scripts/changed.ts", dependencies: [{ resolved: "scripts/helper.ts" }] },
-      { source: "scripts/consumer.ts", dependencies: [{ resolved: "scripts/changed.ts" }] },
-      { source: "scripts/unrelated.ts", dependencies: [{ resolved: "scripts/helper.ts" }] },
-      { source: "scripts/leaf.ts", dependencies: [] }
-    ]
-  });
-  const modules = parseCruiseModules(report, "fixture-report");
-  const dependents = directDependents(modules, new Set(["scripts/changed.ts"]));
-  assertScope(dependents.join("|") === "scripts/consumer.ts", `dependents: ${dependents.join("|")}`);
-  try {
-    parseCruiseModules('{"modules":"nope"}', "fixture-broken");
-    throw new Error("quality diff scope self-test: malformed report accepted");
-  } catch (error) {
-    assertScope(error instanceof TypeError, "malformed report raises a parse error");
-  }
-}
-function runClosureSelectionSelfTest() {
-  const changedFile = path30.resolve("/fixture/changed.ts");
-  const closures = {
-    "/fixture/entry-hit.ts": ["/fixture/entry-hit.ts", changedFile],
-    "/fixture/entry-miss.ts": ["/fixture/entry-miss.ts", "/fixture/other.ts"]
-  };
-  const selected = selectByClosure({
-    entries: Object.keys(closures),
-    changed: new Set([changedFile]),
-    closure: (entry) => closures[entry]
-  });
-  assertScope(selected.join("|") === "/fixture/entry-hit.ts", `closure selection: ${selected.join("|")}`);
-}
-function runTsconfigSelfTest() {
-  const raw = `{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"]}},"include":[]}
-`;
-  const repoRoot = path30.resolve("/fixture-root");
-  const scriptsDir = path30.join(repoRoot, "issues", ".scripts");
-  const files = [path30.join(repoRoot, "issues", ".scripts", "a.ts")];
-  const scoped = jsonObject(effectiveTsconfigContent({ raw, repoRoot, scriptsDir, selection: { kind: "files", files } }), "scoped tsconfig");
-  const full = jsonObject(effectiveTsconfigContent({
-    raw,
-    repoRoot,
-    scriptsDir,
-    selection: { kind: "include", absoluteScopes: [scriptsDir] }
-  }), "full tsconfig");
-  assertScope(JSON.stringify(scoped.files) === JSON.stringify(files), "scoped tsconfig carries the file list");
-  assertScope(JSON.stringify(scoped.include) === "[]", "scoped tsconfig includes nothing beyond its files");
-  assertScope(JSON.stringify(full.include) === JSON.stringify([`${scriptsDir.replace(/\\/g, "/")}/**/*.ts`]), "full tsconfig includes the whole scope");
-  const compilerOptions = objectValue(scoped.compilerOptions, "scoped compilerOptions");
-  assertScope(JSON.stringify(compilerOptions.paths) === JSON.stringify({ "js-yaml": [path30.resolve(repoRoot, "./issues/.scripts/node_modules/js-yaml")] }), "scoped tsconfig rebases compiler paths");
-}
-function runDiffScopeSelfTest() {
-  runPartitionSelfTest();
-  runDependentsSelfTest();
-  runClosureSelectionSelfTest();
-  runTsconfigSelfTest();
-  console.log("quality diff scope: self-test ok");
-}
-
 // issues/.scripts/quality/diff-gate.ts
-import * as fs21 from "fs";
-import * as os15 from "os";
-import * as path31 from "path";
+import * as fs25 from "fs";
+import * as os17 from "os";
+import * as path33 from "path";
 var GIT_TIMEOUT_MS = 120000;
 var DIFF_COMMAND_TIMEOUT_MS = 600000;
 var SELF_TEST_CEILING_MS = { "sync-payload.ts": 2400000 };
@@ -262012,21 +262525,21 @@ function measureChangedFiles(repoRoot, spawner = spawnSyncCommand) {
   ].sort();
 }
 function binPath(context, tool) {
-  return path31.join(context.scriptsDir, "node_modules", ".bin", tool);
+  return path33.join(context.scriptsDir, "node_modules", ".bin", tool);
 }
 function absoluteRepoPath(context, repoPath2) {
-  return path31.join(context.repoRoot, ...repoPath2.split("/"));
+  return path33.join(context.repoRoot, ...repoPath2.split("/"));
 }
 function cruiseDependents(context, changed) {
-  const tsconfigPath = path31.join(context.runDir, "tsconfig-full.json");
-  fs21.writeFileSync(tsconfigPath, effectiveTsconfigContent({
-    raw: fs21.readFileSync(path31.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
+  const tsconfigPath = path33.join(context.runDir, "tsconfig-full.json");
+  fs25.writeFileSync(tsconfigPath, effectiveTsconfigContent({
+    raw: fs25.readFileSync(path33.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
     repoRoot: context.repoRoot,
     scriptsDir: context.scriptsDir,
     selection: { kind: "include", absoluteScopes: context.scopes.map((scope) => absoluteRepoPath(context, scope)) }
   }));
-  const cruiseConfigPath = path31.join(context.runDir, "depcruise.json");
-  fs21.writeFileSync(cruiseConfigPath, `${JSON.stringify({
+  const cruiseConfigPath = path33.join(context.runDir, "depcruise.json");
+  fs25.writeFileSync(cruiseConfigPath, `${JSON.stringify({
     options: {
       doNotFollow: { path: "node_modules" },
       exclude: ["issues/worktrees", "issues/run/quality", "node_modules"],
@@ -262035,7 +262548,7 @@ function cruiseDependents(context, changed) {
     }
   })}
 `);
-  const reportPath = path31.join(context.runDir, "dependency-cruiser-report.json");
+  const reportPath = path33.join(context.runDir, "dependency-cruiser-report.json");
   runWithHangRetry({
     label: "diff-gate cruise",
     operation: binPath(context, "dependency-cruiser"),
@@ -262043,7 +262556,7 @@ function cruiseDependents(context, changed) {
     cwd: context.repoRoot,
     timeoutMs: DIFF_COMMAND_TIMEOUT_MS
   }, context.spawner);
-  return directDependents(parseCruiseModules(fs21.readFileSync(reportPath, "utf8"), reportPath), new Set(changed));
+  return directDependents(parseCruiseModules(fs25.readFileSync(reportPath, "utf8"), reportPath), new Set(changed));
 }
 var COMMAND_LINE_BATCH_BUDGET = 6000;
 function batchByArgLength(targets) {
@@ -262069,14 +262582,14 @@ function runSourceChecks(context, partition2) {
     "--check",
     ...partition2.sources.map((repoPath2) => absoluteRepoPath(context, repoPath2))
   ]);
-  const lintEnv = { ...process.env, ISSUES_QUALITY_TSCONFIG: path31.join(context.runDir, "tsconfig-full.json") };
-  const lintConfigArgs = ["--config", path31.join(context.scriptsDir, "quality", "eslint.config.mjs")];
+  const lintEnv = { ...process.env, ISSUES_QUALITY_TSCONFIG: path33.join(context.runDir, "tsconfig-full.json") };
+  const lintConfigArgs = ["--config", path33.join(context.scriptsDir, "quality", "eslint.config.mjs")];
   for (const batch of batchByArgLength(targets)) {
     run("diff-gate lint", binPath(context, "eslint"), [...lintConfigArgs, ...batch], lintEnv);
   }
-  const scopedTsconfig = path31.join(context.runDir, "tsconfig.json");
-  fs21.writeFileSync(scopedTsconfig, effectiveTsconfigContent({
-    raw: fs21.readFileSync(path31.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
+  const scopedTsconfig = path33.join(context.runDir, "tsconfig.json");
+  fs25.writeFileSync(scopedTsconfig, effectiveTsconfigContent({
+    raw: fs25.readFileSync(path33.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
     repoRoot: context.repoRoot,
     scriptsDir: context.scriptsDir,
     selection: { kind: "files", files: targets }
@@ -262093,44 +262606,44 @@ function ownedSelfTests(context, changedSources) {
     ...new Set([
       ...plan.unit,
       ...plan.full,
-      ...QUALITY_MAINTAINER_SELF_TEST_PATHS.map((repoPath2) => absoluteRepoPath(context, repoPath2)).filter(fs21.existsSync)
+      ...QUALITY_MAINTAINER_SELF_TEST_PATHS.map((repoPath2) => absoluteRepoPath(context, repoPath2)).filter(fs25.existsSync)
     ])
   ];
   return selectByClosure({
     entries,
-    changed: new Set(changedSources.map((repoPath2) => path31.resolve(absoluteRepoPath(context, repoPath2)))),
+    changed: new Set(changedSources.map((repoPath2) => path33.resolve(absoluteRepoPath(context, repoPath2)))),
     closure: staticClosure
   });
 }
 function runOwnedSelfTests(context, partition2) {
   const selected = ownedSelfTests(context, partition2.sources);
-  console.log(`diff gate: self-tests=${selected.length} ${JSON.stringify(selected.map((entry) => path31.relative(context.repoRoot, entry).replace(/\\/g, "/")))}`);
+  console.log(`diff gate: self-tests=${selected.length} ${JSON.stringify(selected.map((entry) => path33.relative(context.repoRoot, entry).replace(/\\/g, "/")))}`);
   for (const entry of selected) {
     runWithHangRetry({
-      label: `diff-gate self-test ${path31.basename(entry)}`,
+      label: `diff-gate self-test ${path33.basename(entry)}`,
       operation: process.execPath,
       args: ["--no-install", entry, "--self-test"],
       cwd: context.repoRoot,
-      timeoutMs: SELF_TEST_CEILING_MS[path31.basename(entry)] ?? DIFF_COMMAND_TIMEOUT_MS
+      timeoutMs: SELF_TEST_CEILING_MS[path33.basename(entry)] ?? DIFF_COMMAND_TIMEOUT_MS
     }, context.spawner);
   }
 }
 async function runDiffGateCli() {
-  const repoRoot = resolveInitializedRepoRoot(path31.resolve(import.meta.dir, ".."));
+  const repoRoot = resolveInitializedRepoRoot(path33.resolve(import.meta.dir, ".."));
   const config = readConfig(repoRoot);
   const context = {
     repoRoot,
-    scriptsDir: path31.join(repoRoot, ...config.scripts_dir.split("/")),
+    scriptsDir: path33.join(repoRoot, ...config.scripts_dir.split("/")),
     scopes: maintainerAnalyzedScopes(config),
-    runDir: path31.join(repoRoot, "issues", "run", "quality", "diff"),
+    runDir: path33.join(repoRoot, "issues", "run", "quality", "diff"),
     spawner: spawnSyncCommand
   };
-  fs21.mkdirSync(context.runDir, { recursive: true });
+  fs25.mkdirSync(context.runDir, { recursive: true });
   const changed = measureChangedFiles(repoRoot);
   const partition2 = partitionChangedFiles({
     changed,
     scopes: context.scopes,
-    isSourceFile: (repoPath2) => fs21.existsSync(absoluteRepoPath(context, repoPath2))
+    isSourceFile: (repoPath2) => fs25.existsSync(absoluteRepoPath(context, repoPath2))
   });
   if (partition2.unattributable.length > 0) {
     console.log(`diff gate: cannot attribute ${JSON.stringify(partition2.unattributable)}; falling back to the full maintainer gate`);
@@ -262174,33 +262687,33 @@ function fixtureGit(root2, args) {
     throw new Error(`quality diff gate self-test: git ${args.join(" ")} failed`);
 }
 function runDiffGateSelfTest() {
-  const root2 = fs21.mkdtempSync(path31.join(os15.tmpdir(), "quality-diff-gate-"));
+  const root2 = fs25.mkdtempSync(path33.join(os17.tmpdir(), "quality-diff-gate-"));
   try {
-    fs21.writeFileSync(path31.join(root2, "tracked.ts"), `export const tracked = 1;
+    fs25.writeFileSync(path33.join(root2, "tracked.ts"), `export const tracked = 1;
 `);
-    fs21.writeFileSync(path31.join(root2, "stable.ts"), `export const stable = 1;
+    fs25.writeFileSync(path33.join(root2, "stable.ts"), `export const stable = 1;
 `);
     fixtureGit(root2, ["init", "-b", "main"]);
     fixtureGit(root2, ["config", "user.name", "Fixture"]);
     fixtureGit(root2, ["config", "user.email", "fixture@example.com"]);
     fixtureGit(root2, ["add", "."]);
     fixtureGit(root2, ["commit", "-m", "fixture"]);
-    fs21.writeFileSync(path31.join(root2, "tracked.ts"), `export const tracked = 2;
+    fs25.writeFileSync(path33.join(root2, "tracked.ts"), `export const tracked = 2;
 `);
-    fs21.writeFileSync(path31.join(root2, "fresh.ts"), `export const fresh = 1;
+    fs25.writeFileSync(path33.join(root2, "fresh.ts"), `export const fresh = 1;
 `);
     const changed = measureChangedFiles(root2);
     assertGate(changed.join("|") === "fresh.ts|tracked.ts", `measured changed files: ${changed.join("|")}`);
   } finally {
-    fs21.rmSync(root2, { recursive: true, force: true });
+    fs25.rmSync(root2, { recursive: true, force: true });
   }
   console.log("quality diff gate: self-test ok");
 }
 
 // issues/.scripts/quality/self-test-memo.ts
-import * as fs23 from "fs";
-import * as os16 from "os";
-import * as path32 from "path";
+import * as fs26 from "fs";
+import * as os18 from "os";
+import * as path34 from "path";
 var SELF_TEST_STEPS = ["test-self-unit", "test-self-full"];
 var CERT_TTL_MS = 24 * 60 * 60 * 1000;
 var CERT_STORE_LIMIT = 400;
@@ -262211,22 +262724,22 @@ var CANARY_QUOTA = 2;
 var CANARY_RATE = 0.2;
 var ENVIRONMENTAL_PATTERN = /ETIMEDOUT|EAGAIN|EBUSY|hung at \d+ms/;
 function storeFile(repoRoot, name) {
-  return path32.join(path32.dirname(gateMemoStorePath(repoRoot)), name);
+  return path34.join(path34.dirname(gateMemoStorePath(repoRoot)), name);
 }
 function readRows(file) {
-  if (!fs23.existsSync(file))
+  if (!fs26.existsSync(file))
     return [];
-  return fs23.readFileSync(file, "utf8").split(`
+  return fs26.readFileSync(file, "utf8").split(`
 `).filter((line3) => line3.length !== 0).map((line3) => JSON.parse(line3));
 }
 function writeRows(file, rows, limit) {
-  fs23.mkdirSync(path32.dirname(file), { recursive: true });
-  fs23.writeFileSync(file, `${rows.slice(-limit).map((row) => JSON.stringify(row)).join(`
+  fs26.mkdirSync(path34.dirname(file), { recursive: true });
+  fs26.writeFileSync(file, `${rows.slice(-limit).map((row) => JSON.stringify(row)).join(`
 `)}
 `);
 }
 function closureScopes(repoRoot, entryAbs) {
-  const scopes = staticClosure(entryAbs).map((file) => path32.relative(repoRoot, file).replace(/\\/g, "/"));
+  const scopes = staticClosure(entryAbs).map((file) => path34.relative(repoRoot, file).replace(/\\/g, "/"));
   return scopes.some((scope) => scope.startsWith("..")) ? undefined : [...scopes].sort();
 }
 function classifyRedKind(message) {
@@ -262243,16 +262756,16 @@ function certificateAdoptable(request) {
   return request.certificate !== undefined && request.nowMs - Date.parse(request.certificate.recordedAt) < CERT_TTL_MS && (request.flake.reds < FLAKE_THRESHOLD || request.flake.trailingGreens >= QUARANTINE_EXIT_GREENS);
 }
 function flakeSeedPath(repoRoot, entry) {
-  return path32.join(repoRoot, "issues", "open", `self-test-flake-${path32.basename(entry, ".ts")}.md`);
+  return path34.join(repoRoot, "issues", "open", `self-test-flake-${path34.basename(entry, ".ts")}.md`);
 }
 function maybeFileFlakeSeed(repoRoot, entry, rows) {
   const own3 = rows.filter((row) => row.entry === entry && row.red);
   const seedPath = flakeSeedPath(repoRoot, entry);
-  if (own3.length < FLAKE_THRESHOLD || fs23.existsSync(seedPath))
+  if (own3.length < FLAKE_THRESHOLD || fs26.existsSync(seedPath))
     return;
   const kinds = [...new Set(own3.map((row) => row.kind))].join(", ");
-  fs23.mkdirSync(path32.dirname(seedPath), { recursive: true });
-  fs23.writeFileSync(seedPath, `# Self-test flake: ${entry}
+  fs26.mkdirSync(path34.dirname(seedPath), { recursive: true });
+  fs26.writeFileSync(seedPath, `# Self-test flake: ${entry}
 
 Filed mechanically by the quality gate flake ledger.
 
@@ -262366,8 +262879,8 @@ function assertMemoTest(condition, message) {
     throw new Error(`quality self-test memo self-test: ${message}`);
 }
 function createSelfTestMemoFixture(parent) {
-  const root2 = path32.join(parent, "repo");
-  fs23.mkdirSync(root2, { recursive: true });
+  const root2 = path34.join(parent, "repo");
+  fs26.mkdirSync(root2, { recursive: true });
   const git = (args) => {
     const outcome = spawnSyncCommand({
       label: `memo fixture git ${args[0]}`,
@@ -262380,11 +262893,11 @@ function createSelfTestMemoFixture(parent) {
     if (outcome.status !== 0)
       throw new Error(`quality self-test memo self-test: git ${args.join(" ")} failed`);
   };
-  fs23.writeFileSync(path32.join(root2, "entry.ts"), `import './dep.ts';
+  fs26.writeFileSync(path34.join(root2, "entry.ts"), `import './dep.ts';
 `);
-  fs23.writeFileSync(path32.join(root2, "dep.ts"), `export const dep = 1;
+  fs26.writeFileSync(path34.join(root2, "dep.ts"), `export const dep = 1;
 `);
-  fs23.writeFileSync(path32.join(root2, "unrelated.ts"), `export const unrelated = 1;
+  fs26.writeFileSync(path34.join(root2, "unrelated.ts"), `export const unrelated = 1;
 `);
   git(["init", "-b", "main"]);
   git(["config", "user.email", "memo@fixture"]);
@@ -262396,7 +262909,7 @@ function createSelfTestMemoFixture(parent) {
     command: {
       step: "test-self-full",
       operation: "bun",
-      args: ["--no-install", path32.join(root2, "entry.ts"), "--self-test"],
+      args: ["--no-install", path34.join(root2, "entry.ts"), "--self-test"],
       cwd: root2,
       entry: "entry.ts"
     },
@@ -262428,11 +262941,11 @@ async function runMemoMutationSelfTest(fixture) {
   assertMemoTest(fixture.runs === 1, "the first run executes live and certifies");
   await memo(fixture.command);
   assertMemoTest(fixture.runs === 1, "an unchanged closure adopts the certificate");
-  fs23.writeFileSync(path32.join(fixture.root, "dep.ts"), `export const dep = 2;
+  fs26.writeFileSync(path34.join(fixture.root, "dep.ts"), `export const dep = 2;
 `);
   await memo(fixture.command);
   assertMemoTest(fixture.runs === 2, "a mutation inside the closure invalidates the certificate");
-  fs23.writeFileSync(path32.join(fixture.root, "unrelated.ts"), `export const unrelated = 2;
+  fs26.writeFileSync(path34.join(fixture.root, "unrelated.ts"), `export const unrelated = 2;
 `);
   await memo(fixture.command);
   assertMemoTest(fixture.runs === 2, "a mutation outside the closure leaves the certificate standing");
@@ -262470,14 +262983,14 @@ async function runMemoCanaryAlarmSelfTest(fixture) {
 async function runMemoQuarantineSelfTest(fixture) {
   fixture.redMessage = "spawnSync git ETIMEDOUT under load";
   for (let round = 0;round < FLAKE_THRESHOLD - 1; round += 1) {
-    fs23.writeFileSync(path32.join(fixture.root, "dep.ts"), `export const dep = ${10 + round};
+    fs26.writeFileSync(path34.join(fixture.root, "dep.ts"), `export const dep = ${10 + round};
 `);
     await memoRunnerFor(fixture)(fixture.command).catch(() => {});
   }
   fixture.redMessage = undefined;
   const seedPath = flakeSeedPath(fixture.root, "entry.ts");
-  assertMemoTest(fs23.existsSync(seedPath), "crossing the flake threshold files a seed");
-  assertMemoTest(fs23.readFileSync(seedPath, "utf8").includes("environmental"), "the seed names the failure kind");
+  assertMemoTest(fs26.existsSync(seedPath), "crossing the flake threshold files a seed");
+  assertMemoTest(fs26.readFileSync(seedPath, "utf8").includes("environmental"), "the seed names the failure kind");
   const before = fixture.runs;
   await memoRunnerFor(fixture)(fixture.command);
   await memoRunnerFor(fixture)(fixture.command);
@@ -262486,14 +262999,14 @@ async function runMemoQuarantineSelfTest(fixture) {
   assertMemoTest(fixture.runs === before + 2, "two consecutive live greens release the quarantine");
 }
 async function runMemoFailClosedSelfTest(parent, fixture) {
-  fs23.writeFileSync(path32.join(parent, "outside.ts"), `export const outside = 1;
+  fs26.writeFileSync(path34.join(parent, "outside.ts"), `export const outside = 1;
 `);
-  fs23.writeFileSync(path32.join(fixture.root, "escaping.ts"), `import '../outside.ts';
+  fs26.writeFileSync(path34.join(fixture.root, "escaping.ts"), `import '../outside.ts';
 `);
-  assertMemoTest(closureScopes(fixture.root, path32.join(fixture.root, "escaping.ts")) === undefined, "a closure escaping the repository is unattributable");
+  assertMemoTest(closureScopes(fixture.root, path34.join(fixture.root, "escaping.ts")) === undefined, "a closure escaping the repository is unattributable");
   const command = {
     ...fixture.command,
-    args: ["--no-install", path32.join(fixture.root, "escaping.ts"), "--self-test"],
+    args: ["--no-install", path34.join(fixture.root, "escaping.ts"), "--self-test"],
     entry: "escaping.ts"
   };
   const memo = memoRunnerFor(fixture);
@@ -262506,7 +263019,7 @@ async function runSelfTestMemoSelfTest() {
   assertMemoTest(classifyRedKind("spawnSync git ETIMEDOUT: {...}") === "environmental", "timeout text is environmental");
   assertMemoTest(classifyRedKind("gate: fixture hung at 5ms; killed") === "environmental", "hang text is environmental");
   assertMemoTest(classifyRedKind("expected 1 to equal 2") === "assertion", "assertion text is an assertion red");
-  const parent = fs23.mkdtempSync(path32.join(os16.tmpdir(), "quality-self-test-memo-"));
+  const parent = fs26.mkdtempSync(path34.join(os18.tmpdir(), "quality-self-test-memo-"));
   const previousGate = process.env.QUALITY_GATE_MEMO;
   const previousSelf = process.env.QUALITY_SELF_TEST_MEMO;
   delete process.env.QUALITY_GATE_MEMO;
@@ -262524,13 +263037,13 @@ async function runSelfTestMemoSelfTest() {
       process.env.QUALITY_GATE_MEMO = previousGate;
     if (previousSelf !== undefined)
       process.env.QUALITY_SELF_TEST_MEMO = previousSelf;
-    fs23.rmSync(parent, { recursive: true, force: true });
+    fs26.rmSync(parent, { recursive: true, force: true });
   }
 }
 
 // issues/.scripts/quality.ts
 function resolveQualityScopes(config, scriptsDir) {
-  return [scriptsDir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path33.posix.normalize(scope.replace(/\\/g, "/")));
+  return [scriptsDir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path35.posix.normalize(scope.replace(/\\/g, "/")));
 }
 function assertPositive(context, step, source2, count) {
   if (!Number.isInteger(count) || count <= 0) {
@@ -262541,64 +263054,32 @@ function assertPositive(context, step, source2, count) {
 }
 async function resolvedFormatFiles(context) {
   const files = context.absoluteScopes.flatMap(walkFiles);
-  const fileInfo = await Promise.all(files.map((file) => get_file_info_default(file, { ignorePath: path33.join(context.repoRoot, ".prettierignore") })));
+  const fileInfo = await Promise.all(files.map((file) => get_file_info_default(file, { ignorePath: path35.join(context.repoRoot, ".prettierignore") })));
   return files.filter((_8, index) => !fileInfo[index].ignored && fileInfo[index].inferredParser !== null);
 }
 function lintResultCount(content) {
   const reports = JSON.parse(content);
   return Array.isArray(reports) ? reports.length : 0;
 }
-function dependencyCruiserCount(report) {
-  return decodeDependencyCruiserModuleCount(fs25.readFileSync(report, "utf8"), report);
-}
 function jscpdCount(report) {
-  return decodeJscpdSourceCount(fs25.readFileSync(report, "utf8"), report);
-}
-function relativeFromRun(context, target) {
-  return path33.relative(context.runDir, target).replace(/\\/g, "/");
+  return decodeJscpdSourceCount(fs27.readFileSync(report, "utf8"), report);
 }
 function stepDir(context, step) {
-  return path33.join(context.runDir, step === "duplication" ? "jscpd" : step);
-}
-function writeEffectiveConfigs(context) {
-  fs25.mkdirSync(context.runDir, { recursive: true });
-  fs25.writeFileSync(context.effectiveTsconfig, effectiveTsconfigContent({
-    raw: fs25.readFileSync(path33.join(context.scriptsDir, "quality", "tsconfig.json"), "utf8"),
-    repoRoot: context.repoRoot,
-    scriptsDir: context.scriptsDir,
-    selection: { kind: "include", absoluteScopes: context.absoluteScopes }
-  }));
-  const knip = jsonObject(fs25.readFileSync(path33.join(context.scriptsDir, "quality", "knip.json"), "utf8"), "knip");
-  const patterns = context.absoluteScopes.map((scope) => {
-    const relative10 = path33.relative(context.scriptsDir, scope).replace(/\\/g, "/");
-    return `${relative10 === "" ? "." : relative10}/**/*.ts`;
-  });
-  fs25.writeFileSync(context.effectiveKnip, `${JSON.stringify({
-    ...knip,
-    entry: patterns,
-    project: patterns,
-    ignoreDependencies: [
-      ...Array.isArray(knip.ignoreDependencies) ? knip.ignoreDependencies : [],
-      "dependency-cruiser",
-      "eslint",
-      "jscpd"
-    ]
-  }, null, 2)}
-`);
+  return path35.join(context.runDir, step === "duplication" ? "jscpd" : step);
 }
 function resolveContext(report, runCommand) {
-  const repoRoot = path33.resolve(import.meta.dir, "..", "..");
+  const repoRoot = path35.resolve(import.meta.dir, "..", "..");
   const config = readConfig(repoRoot);
   const scopes = resolveQualityScopes(config, config.scripts_dir);
-  const runDir = path33.join(repoRoot, "issues", "run", "quality");
+  const runDir = path35.join(repoRoot, "issues", "run", "quality");
   return {
     repoRoot,
-    scriptsDir: path33.join(repoRoot, ...config.scripts_dir.split("/")),
+    scriptsDir: path35.join(repoRoot, ...config.scripts_dir.split("/")),
     runDir,
     scopes,
-    absoluteScopes: scopes.map((scope) => path33.join(repoRoot, ...scope.split("/"))),
-    effectiveTsconfig: path33.join(runDir, "tsconfig.json"),
-    effectiveKnip: path33.join(runDir, "knip.json"),
+    absoluteScopes: scopes.map((scope) => path35.join(repoRoot, ...scope.split("/"))),
+    effectiveTsconfig: path35.join(runDir, "tsconfig.json"),
+    effectiveKnip: path35.join(runDir, "knip.json"),
     runCommand,
     report
   };
@@ -262611,7 +263092,7 @@ function createRunContext(report) {
   };
   writeEffectiveConfigs(context);
   for (const step of ["architecture", "build", "duplication"]) {
-    fs25.mkdirSync(stepDir(context, step), { recursive: true });
+    fs27.mkdirSync(stepDir(context, step), { recursive: true });
   }
   return context;
 }
@@ -262620,7 +263101,7 @@ async function runFormat(context) {
   assertPositive(context, "format", "targets", targets.length);
   await runLaneScopedFormat(context, targets, {
     step: "format",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "prettier"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "prettier"),
     args: [...QUALITY_PRETTIER_ARGS, "--check", ...context.absoluteScopes],
     cwd: context.repoRoot
   });
@@ -262629,7 +263110,7 @@ async function runTypecheck(context) {
   assertPositive(context, "typecheck", "sourceFiles", sourceFiles(context).length);
   await context.runCommand({
     step: "typecheck",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "tsc"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "tsc"),
     args: ["-p", context.effectiveTsconfig],
     cwd: context.repoRoot
   });
@@ -262637,10 +263118,10 @@ async function runTypecheck(context) {
 async function runLint(context) {
   const stdout = await runLaneScopedLint(context, {
     step: "lint",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "eslint"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "eslint"),
     args: [
       "--config",
-      path33.join(context.scriptsDir, "quality", "eslint.config.mjs"),
+      path35.join(context.scriptsDir, "quality", "eslint.config.mjs"),
       "--format",
       "json",
       ...context.absoluteScopes
@@ -262651,23 +263132,29 @@ async function runLint(context) {
   assertPositive(context, "lint", "resultFiles", lintResultCount(stdout));
 }
 async function runArchitecture(context) {
-  const report = path33.join(stepDir(context, "architecture"), "dependency-cruiser-report.json");
+  const report = path35.join(stepDir(context, "architecture"), "dependency-cruiser-report.json");
   await context.runCommand({
     step: "architecture",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "dependency-cruiser"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "dependency-cruiser"),
     args: [
       "--config",
-      path33.join(context.scriptsDir, "quality", "dependency-cruiser.config.cjs"),
+      path35.join(context.scriptsDir, "quality", "dependency-cruiser.config.cjs"),
       "--output-type",
       "json",
       "--output-to",
-      relativeFromRun(context, report),
+      path35.relative(context.repoRoot, report).replace(/\\/g, "/"),
+      "--ignore-known",
+      ".dependency-cruiser-known-violations.json",
       ...context.absoluteScopes
     ],
-    cwd: context.runDir,
+    cwd: context.repoRoot,
     env: { ...process.env, ISSUES_QUALITY_TSCONFIG: context.effectiveTsconfig }
   });
-  assertPositive(context, "architecture", "totalCruised", dependencyCruiserCount(report));
+  const outcome = decodeDependencyCruiserArchitectureOutcome(fs27.readFileSync(report, "utf8"), report);
+  assertPositive(context, "architecture", "totalCruised", outcome.totalCruised);
+  assertDependencyCruiserNoErrors(outcome, report);
+  assertDependencyCruiserBaselineIdentities(outcome, readDependencyCruiserBaselineEntries(path35.join(context.repoRoot, ".dependency-cruiser-known-violations.json")), report);
+  assertDependencyCruiserSoftenedEdgeCensus(outcome, readDependencyCruiserSoftenedEdgeCensus(path35.join(context.repoRoot, DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH)), report);
 }
 function selfTestRequests(context, step) {
   const plan = selfTestPlan(context);
@@ -262685,7 +263172,7 @@ function selfTestRequests(context, step) {
     operation: process.execPath,
     args: ["--no-install", entry, "--self-test"],
     cwd: context.repoRoot,
-    entry: path33.relative(context.repoRoot, entry).replace(/\\/g, "/")
+    entry: path35.relative(context.repoRoot, entry).replace(/\\/g, "/")
   }));
 }
 async function runSelfTestTier(context, step) {
@@ -262696,14 +263183,14 @@ async function runBuild(context) {
   const entries = buildEntries(context);
   assertPositive(context, "build", "entrypoints", entries.length);
   const output = stepDir(context, "build");
-  fs25.rmSync(output, { recursive: true, force: true });
-  fs25.mkdirSync(output, { recursive: true });
+  fs27.rmSync(output, { recursive: true, force: true });
+  fs27.mkdirSync(output, { recursive: true });
   await settleEntries(context, "build", entries.map((entry) => ({
     step: "build",
     operation: process.execPath,
-    args: ["build", entry, "--target", "bun", "--outfile", path33.join(output, `${path33.basename(entry, ".ts")}.js`)],
+    args: ["build", entry, "--target", "bun", "--outfile", path35.join(output, `${path35.basename(entry, ".ts")}.js`)],
     cwd: context.repoRoot,
-    entry: path33.relative(context.repoRoot, entry).replace(/\\/g, "/")
+    entry: path35.relative(context.repoRoot, entry).replace(/\\/g, "/")
   })));
   assertPositive(context, "build", "outputs", walkFiles(output).length);
 }
@@ -262711,27 +263198,27 @@ async function runDeadCode(context) {
   assertPositive(context, "dead-code", "resolvedProjectAndEntryFiles", resolvedKnipFiles(context.effectiveKnip, context.scriptsDir).length);
   await context.runCommand({
     step: "dead-code",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "knip"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "knip"),
     args: ["--config", context.effectiveKnip],
     cwd: context.scriptsDir
   });
 }
 async function runDuplication(context) {
   const reportRoot = stepDir(context, "duplication");
-  fs25.rmSync(reportRoot, { recursive: true, force: true });
+  fs27.rmSync(reportRoot, { recursive: true, force: true });
   await context.runCommand({
     step: "duplication",
-    operation: path33.join(context.scriptsDir, "node_modules", ".bin", "jscpd"),
+    operation: path35.join(context.scriptsDir, "node_modules", ".bin", "jscpd"),
     args: [
       "--config",
-      path33.join(context.scriptsDir, "quality", "jscpd.json"),
+      path35.join(context.scriptsDir, "quality", "jscpd.json"),
       "--output",
       reportRoot,
       ...context.absoluteScopes
     ],
     cwd: context.repoRoot
   });
-  assertPositive(context, "duplication", "sources", jscpdCount(path33.join(reportRoot, "jscpd-report.json")));
+  assertPositive(context, "duplication", "sources", jscpdCount(path35.join(reportRoot, "jscpd-report.json")));
 }
 var RUNNERS = {
   format: runFormat,
@@ -262755,33 +263242,6 @@ function assertCountFixture(context, step, source2, counts) {
     }
   }
 }
-function runEffectiveConfigSelfTest() {
-  const root2 = fs25.mkdtempSync(path33.join(os17.tmpdir(), "quality-self-test-"));
-  try {
-    const scriptsDir = path33.join(root2, "issues", ".scripts");
-    const runDir = path33.join(root2, "issues", "run", "quality");
-    fs25.mkdirSync(path33.join(scriptsDir, "quality"), { recursive: true });
-    fs25.writeFileSync(path33.join(scriptsDir, "quality", "tsconfig.json"), `{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"],"fixture":["./src/fixture"]}},"include":[]}
-`);
-    fs25.writeFileSync(path33.join(scriptsDir, "quality", "knip.json"), `{"entry":[],"project":[]}
-`);
-    const context = fixtureContext(root2, [scriptsDir, path33.join(root2, "src")]);
-    writeEffectiveConfigs(context);
-    const files = walkFiles(runDir).map((file) => path33.basename(file));
-    if (files.join("|") !== "knip.json|tsconfig.json")
-      throw new Error("quality self-test: effective config outputs");
-    const effectiveTsconfig = jsonObject(fs25.readFileSync(context.effectiveTsconfig, "utf8"), "effective tsconfig");
-    const effectiveKnip = jsonObject(fs25.readFileSync(context.effectiveKnip, "utf8"), "effective knip");
-    if (JSON.stringify(effectiveTsconfig.include) !== JSON.stringify(context.absoluteScopes.map((scope) => `${scope.replace(/\\/g, "/")}/**/*.ts`)) || JSON.stringify(objectValue(effectiveTsconfig.compilerOptions, "effective compilerOptions").paths) !== JSON.stringify({
-      "js-yaml": [path33.resolve(root2, "./issues/.scripts/node_modules/js-yaml")],
-      fixture: [path33.resolve(root2, "./src/fixture")]
-    }) || JSON.stringify(effectiveKnip.entry) !== JSON.stringify(["./**/*.ts", "../../src/**/*.ts"]) || JSON.stringify(effectiveKnip.project) !== JSON.stringify(["./**/*.ts", "../../src/**/*.ts"])) {
-      throw new Error("quality self-test: effective config file-set matrix");
-    }
-  } finally {
-    fs25.rmSync(root2, { recursive: true, force: true });
-  }
-}
 async function countFixtures(world) {
   const { positive, empty, absent, ignoredOnly } = world;
   return [
@@ -262791,7 +263251,10 @@ async function countFixtures(world) {
     [
       "architecture",
       "totalCruised",
-      [dependencyCruiserCount(world.dependencyPositive), dependencyCruiserCount(world.dependencyZero)]
+      [
+        decodeDependencyCruiserModuleCount(fs27.readFileSync(world.dependencyPositive, "utf8"), world.dependencyPositive),
+        decodeDependencyCruiserModuleCount(fs27.readFileSync(world.dependencyZero, "utf8"), world.dependencyZero)
+      ]
     ],
     ["test-self-unit", "entrypoints", [selfTestPlan(positive).unit.length, selfTestPlan(absent).unit.length]],
     ["test-self-full", "entrypoints", [selfTestPlan(positive).full.length, selfTestPlan(absent).full.length]],
@@ -262809,7 +263272,7 @@ async function countFixtures(world) {
   ];
 }
 async function runCountSourceSelfTests() {
-  const root2 = fs25.mkdtempSync(path33.join(os17.tmpdir(), "quality-count-self-test-"));
+  const root2 = fs27.mkdtempSync(path35.join(os19.tmpdir(), "quality-count-self-test-"));
   try {
     const world = countFixtureWorld(root2);
     for (const [step, source2, counts] of await countFixtures(world)) {
@@ -262820,20 +263283,20 @@ async function runCountSourceSelfTests() {
         throw new Error(`quality self-test: missing runner ${step}`);
     }
   } finally {
-    fs25.rmSync(root2, { recursive: true, force: true });
+    fs27.rmSync(root2, { recursive: true, force: true });
   }
 }
 function runRecursionAuditSelfTest() {
-  const repoRoot = resolveInitializedRepoRoot(path33.resolve(import.meta.dir, "..", ".."));
+  const repoRoot = resolveInitializedRepoRoot(path35.resolve(import.meta.dir, "..", ".."));
   const config = readConfig(repoRoot);
-  const scriptsDir = path33.join(repoRoot, ...config.scripts_dir.split("/"));
+  const scriptsDir = path35.join(repoRoot, ...config.scripts_dir.split("/"));
   const files = sourceFiles({
-    absoluteScopes: resolveQualityScopes(config, config.scripts_dir).map((scope) => path33.join(repoRoot, ...scope.split("/")))
-  }).filter((file) => path33.resolve(file) !== path33.resolve(scriptsDir, "quality.ts") && path33.resolve(file) !== path33.resolve(scriptsDir, "quality", "maintainer-gate.ts") && path33.resolve(file) !== path33.resolve(scriptsDir, "quality", "quality-recursion-audit.ts"));
+    absoluteScopes: resolveQualityScopes(config, config.scripts_dir).map((scope) => path35.join(repoRoot, ...scope.split("/")))
+  }).filter((file) => path35.resolve(file) !== path35.resolve(scriptsDir, "quality.ts") && path35.resolve(file) !== path35.resolve(scriptsDir, "quality", "maintainer-gate.ts") && path35.resolve(file) !== path35.resolve(scriptsDir, "quality", "quality-recursion-audit.ts"));
   assertNoSelfTestRecursion({
     repoRoot,
     files,
-    gateExemptFiles: [path33.resolve(repoRoot, "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts")]
+    gateExemptFiles: [path35.resolve(repoRoot, "skills/init-issues/scripts/payload-sync/quality-consumer-self-test.ts")]
   });
 }
 async function runSelfTestChecks() {
@@ -262857,6 +263320,7 @@ async function runSelfTestChecks() {
   runQualitySizeAuditSelfTest();
   runDiffScopeSelfTest();
   runDiffGateSelfTest();
+  runMaintainerStepSelfTest();
   runHangRetrySelfTest();
   await runGateMemoSelfTest();
   await runSelfTestMemoSelfTest();
@@ -262893,11 +263357,13 @@ function cliCommand(step) {
 }
 async function runCli() {
   const [step, extra] = process.argv.slice(2);
+  if (step === "maintainer-step")
+    return runMaintainerStepCli(extra ?? "");
   const command = cliCommand(step);
   if (command !== undefined && extra === undefined)
     return await command();
   if (!QUALITY_STEPS.includes(step) || extra !== undefined) {
-    throw new Error(`Usage: quality.ts <gate|maintainer-gate|maintainer-diff|${QUALITY_STEPS.join("|")}> | --self-test`);
+    throw new Error(`Usage: quality.ts <gate|maintainer-gate|maintainer-diff|maintainer-step <${MAINTAINER_STEP_NAMES.join("|")}>|${QUALITY_STEPS.join("|")}> | --self-test`);
   }
   const sink = createReportSink();
   const context = createRunContext(sink.report);

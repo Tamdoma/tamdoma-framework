@@ -1,0 +1,52 @@
+{
+  "protocol": "grounding-manifest/v1",
+  "targetKey": "series:satellite-render-fidelity:satellite-layout-uniformity",
+  "phaseFolder": "planning",
+  "planPath": "issues/open/satellite-render-fidelity/01-rendered-output/01p-satellite-layout-uniformity/planning/plan.md",
+  "planHash": "sha256:ef938ce6e299e711b9e578a4d5bf2c61f4eceb225fbd296d4c8e1394055d2e98",
+  "groundingDocs": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "hash": "sha256:1aa504b9fd59935e372daa1fa00af13395bd30685f1f8cdff7e320bff0960387"
+    },
+    {
+      "path": ".claude/docs/llm-context.md",
+      "hash": "sha256:aa76c0d884b4d0043b5cd2c6e80eabcf7996e8a000e3b5bfbd5d9738845259aa"
+    },
+    {
+      "path": ".claude/docs/framework-overview.md",
+      "hash": "sha256:272ac95477148a7905b8d75613fea59410d72ebb20fa7df972894c0b8832af3f"
+    }
+  ],
+  "anchors": [
+    {
+      "path": ".claude/skills/dev-build-astro/kit/pattern-layout-template.astro",
+      "locator": "the shared skeleton the observed uniformity comes from.",
+      "hash": "sha256:f03a1aee5869882125ca1002bf205ec9d9450df0c23a42345decacbdeb8c2a4f"
+    },
+    {
+      "path": ".claude/skills/dev-build-astro/kit/nonindexable-archetypes.json",
+      "locator": "existing `archetype` vocabulary and the collision source.",
+      "hash": "sha256:b83ebfb2aff67a6048667562f239f89afff172de686b067b956356ed36a75681"
+    },
+    {
+      "path": ".claude/skills/dev-anonymize-dom/scripts/permute-non-semantic-dom.ts",
+      "locator": "the cosmetic layer this leaf must not overload.",
+      "hash": "sha256:ce834e693cc93d4c00be913e7d954e8e23a2080a19e679c4b980b9026beb962e"
+    },
+    {
+      "path": ".claude/skills/dev-anonymize-dom/scripts/hash-css-classes.ts",
+      "locator": "the class-hashing layer that currently supplies the only inter-site difference.",
+      "hash": "sha256:89e086d1a3ee983804afdec9ca1080aa252c888a27fe70c4b7a346ac988389ff"
+    },
+    {
+      "path": "issue-series-structure.md",
+      "locator": "the structural reference this series materialization honors.",
+      "hash": "absent"
+    }
+  ],
+  "tensions": [
+    "None observed during the materialization grounding pass."
+  ],
+  "recordedAt": "2026-08-24T20:35:44.891Z"
+}

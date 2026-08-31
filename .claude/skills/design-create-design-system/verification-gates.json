@@ -8,7 +8,7 @@
       "blocking": true,
       "type": "script",
       "script": "scripts/verify-satellite-tokens.mjs",
-      "args": ["--tokens-path", "${deliverable_dir}/tokens.yaml"],
+      "args": ["--tokens-path", "${deliverable_dir}/tokens.yaml", "--canonical-path", "${output_path}/05-design-system/tokens.yaml"],
       "description": "Validates the satellite token projection required by image bootstrap.",
       "timeout_ms": 15000
     }

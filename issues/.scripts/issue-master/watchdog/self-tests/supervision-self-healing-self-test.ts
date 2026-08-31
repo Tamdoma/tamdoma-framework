@@ -3,11 +3,13 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { assert } from '../watchdog-contract';
+import { assert, CommandExecutionError, herdrRequest } from '../watchdog-contract';
+import type { TransportDependencies, WarningRecord, WatchdogWarningRecord } from '../watchdog-contract';
 import { parseLivenessState } from '../../liveness-codec';
 import type { BoardObservation, TargetObservation } from '../../liveness-model';
 import { renderLivenessState } from '../../liveness-persistence';
 import { nextState } from '../../liveness-policy';
+import { ISSUE_MASTER_ESCALATION_PROTOCOL, writeIssueMasterEscalationState } from '../../../issue-master-liveness';
 import { pollWatchdogOnce } from '../poll-cycle-runtime';
 import type { WatchdogSelfTestContext } from './self-test-context';
 import {
@@ -785,7 +787,11 @@ function assertDeadPaneRemediation(): void {
 // The poll host end to end: an absent driver relaunches, a dead pane respawns.
 // ---------------------------------------------------------------------------
 
-export async function assertAbsentDriverRespawn(context: WatchdogSelfTestContext): Promise<void> {
+function absentDriverRespawnSetup(context: WatchdogSelfTestContext): {
+  observationAt: (observedAt: string) => BoardObservation;
+  previous: LivenessState;
+  runHerdr: (args: readonly string[]) => string;
+} {
   const base = context.quietObservation();
   const previousState = nextState(null, { ...base, observedAt: START });
   const previous = parseLivenessState(
@@ -795,15 +801,179 @@ export async function assertAbsentDriverRespawn(context: WatchdogSelfTestContext
     }),
     'respawn previous state'
   );
-  const respawnHerdr = (args: readonly string[]): string => {
+  const runHerdr = (args: readonly string[]): string => {
     if (args.join(' ') === 'api snapshot') return context.snapshotRaw({ cwd: context.root, status: 'idle' });
     if (args[0] === 'agent' && args[1] === 'prompt') return context.agentResultRaw('working');
     throw new Error(`unexpected respawn poll command ${args.join(' ')}`);
   };
-  const fixture = context.createPollFixture({
+  return {
+    observationAt: (observedAt: string): BoardObservation => ({ ...base, observedAt, targets: [deadPaneTarget()] }),
     previous,
-    observe: (): BoardObservation => ({ ...base, observedAt: '2026-08-01T00:05:00.000Z', targets: [deadPaneTarget()] }),
-    runHerdr: respawnHerdr
+    runHerdr
+  };
+}
+
+function previousWithEscalatedEpisode(previous: LivenessState): LivenessState {
+  return parseLivenessState(
+    renderLivenessState({
+      ...previous,
+      extensions: writeIssueMasterEscalationState(previous.extensions, {
+        protocol: ISSUE_MASTER_ESCALATION_PROTOCOL,
+        episode: {
+          first_unhealthy_at: START,
+          last_kind: 'dead',
+          last_reasons: ['fixture'],
+          last_escalated_at: START
+        }
+      })
+    }),
+    'launch failure previous state'
+  );
+}
+
+function assertLaunchWarning(
+  warnings: readonly WatchdogWarningRecord[],
+  boundary: 'herdr' | 'process',
+  error: CommandExecutionError
+): void {
+  const warning = warnings.find(
+    (record): record is WarningRecord => 'command' in record && 'boundary' in record && record.boundary === boundary
+  );
+  assert(warning !== undefined, `expected one ${boundary} warning`);
+  assert(
+    warning.command === error.request.command &&
+      JSON.stringify(warning.args) === JSON.stringify(error.request.args) &&
+      warning.cwd === error.request.cwd &&
+      warning.timeoutMs === error.request.timeoutMs &&
+      warning.status === error.status &&
+      warning.stdout === error.stdout &&
+      warning.stderr === error.stderr,
+    `expected the ${boundary} warning to retain the command failure context`
+  );
+}
+
+function observedFailureDependencies(
+  fixture: ReturnType<WatchdogSelfTestContext['createPollFixture']>,
+  dependencies: TransportDependencies,
+  boundary: 'herdr' | 'process',
+  events: string[]
+): TransportDependencies {
+  return {
+    ...dependencies,
+    deliverEscalation: () => {
+      events.push('escalation');
+      return { kind: 'delivered' };
+    },
+    warn: (record: WatchdogWarningRecord): void => {
+      if ('command' in record && 'boundary' in record && record.boundary === boundary) events.push('warning');
+      fixture.dependencies.warn(record);
+    }
+  };
+}
+
+async function assertLaunchFailureOutcome(request: {
+  context: WatchdogSelfTestContext;
+  fixture: ReturnType<WatchdogSelfTestContext['createPollFixture']>;
+  dependencies: TransportDependencies;
+  error: CommandExecutionError;
+  boundary: 'herdr' | 'process';
+  events: string[];
+}): Promise<void> {
+  const { context, fixture, dependencies, error, boundary, events } = request;
+  let rejection: CommandExecutionError | null = null;
+  try {
+    await pollWatchdogOnce(context.scope, dependencies);
+  } catch (caught) {
+    if (!(caught instanceof CommandExecutionError))
+      throw new Error(`expected a CommandExecutionError rejection, got ${String(caught)}`);
+    events.push('rejection');
+    rejection = caught;
+  }
+  assertLaunchWarning(fixture.warnings, boundary, error);
+  assert(
+    events.join('|') === 'warning|escalation|rejection',
+    `expected warning, escalation, rejection order, got ${events}`
+  );
+  assert(rejection === error, 'expected the exact launch error instance to propagate');
+}
+
+async function assertDriverLaunchFailure(context: WatchdogSelfTestContext): Promise<void> {
+  const setup = absentDriverRespawnSetup(context);
+  const error = new CommandExecutionError(
+    herdrRequest(context.root, ['watch', '--session-owner']),
+    23,
+    'driver stdout',
+    'driver stderr',
+    'driver launch failed',
+    null
+  );
+  const events: string[] = [];
+  let attempts = 0;
+  const fixture = context.createPollFixture({
+    previous: previousWithEscalatedEpisode(setup.previous),
+    observe: (): BoardObservation => setup.observationAt('2026-08-01T00:05:00.000Z'),
+    runHerdr: setup.runHerdr
+  });
+  const dependencies = observedFailureDependencies(
+    fixture,
+    {
+      ...fixture.dependencies,
+      spawnDriverHost: (): void => {
+        attempts += 1;
+        throw error;
+      }
+    },
+    'herdr',
+    events
+  );
+  await assertLaunchFailureOutcome({ context, fixture, dependencies, error, boundary: 'herdr', events });
+  assert(attempts === 1, `expected one driver launch attempt, got ${attempts}`);
+  assert(
+    fixture.agentRespawns.join('|') === 'wR:p2D:pi',
+    'expected agent remediation to continue after driver failure'
+  );
+}
+
+async function assertAgentRespawnFailure(context: WatchdogSelfTestContext): Promise<void> {
+  const setup = absentDriverRespawnSetup(context);
+  const error = new CommandExecutionError(
+    herdrRequest(context.root, ['agent', 'respawn', 'wR:p2D']),
+    29,
+    'agent stdout',
+    'agent stderr',
+    'agent respawn failed',
+    null
+  );
+  const events: string[] = [];
+  let attempts = 0;
+  const fixture = context.createPollFixture({
+    previous: previousWithEscalatedEpisode(setup.previous),
+    observe: (): BoardObservation => setup.observationAt('2026-08-01T00:05:00.000Z'),
+    runHerdr: setup.runHerdr
+  });
+  const dependencies = observedFailureDependencies(
+    fixture,
+    {
+      ...fixture.dependencies,
+      respawnAgentPane: (): void => {
+        attempts += 1;
+        throw error;
+      }
+    },
+    'process',
+    events
+  );
+  await assertLaunchFailureOutcome({ context, fixture, dependencies, error, boundary: 'process', events });
+  assert(attempts === 1, `expected one agent respawn attempt, got ${attempts}`);
+  assert(fixture.driverSpawns.join('|') === 'pane-im', 'expected driver remediation to continue after agent failure');
+}
+
+export async function assertAbsentDriverRespawn(context: WatchdogSelfTestContext): Promise<void> {
+  const setup = absentDriverRespawnSetup(context);
+  const fixture = context.createPollFixture({
+    previous: setup.previous,
+    observe: (): BoardObservation => setup.observationAt('2026-08-01T00:05:00.000Z'),
+    runHerdr: setup.runHerdr
   });
   await pollWatchdogOnce(context.scope, fixture.dependencies);
   assert(
@@ -826,12 +996,14 @@ export async function assertAbsentDriverRespawn(context: WatchdogSelfTestContext
   );
   const retry = context.createPollFixture({
     previous: stamped ?? null,
-    observe: (): BoardObservation => ({ ...base, observedAt: '2026-08-01T00:06:00.000Z', targets: [deadPaneTarget()] }),
-    runHerdr: respawnHerdr
+    observe: (): BoardObservation => setup.observationAt('2026-08-01T00:06:00.000Z'),
+    runHerdr: setup.runHerdr
   });
   await pollWatchdogOnce(context.scope, retry.dependencies);
   assert(retry.driverSpawns.length === 0, 'expected the retry window to suppress a duplicate spawn');
   assert(retry.agentRespawns.length === 0, 'expected the retry window to suppress a duplicate agent respawn');
+  await assertDriverLaunchFailure(context);
+  await assertAgentRespawnFailure(context);
 }
 
 export async function runSupervisionSelfHealingSelfTests(): Promise<void> {

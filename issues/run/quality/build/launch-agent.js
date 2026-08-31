@@ -3812,8 +3812,68 @@ rows: []
 
 // issues/.scripts/lifecycle/token-ledger-aggregate-codec.ts
 var TOTALS_KEYS = ["dispatches", "context_tokens", ...Object.values(USAGE_YAML_KEYS)];
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json";
+var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
 // issues/.scripts/task-recovery/recovery-fingerprint.ts
 var NUL = String.fromCharCode(0);
+
+// issues/.scripts/quality/maintainer-gate.ts
+import * as path3 from "path";
+
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+var QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_MAINTAINER_BUILD_PATHS = [
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+
+// issues/.scripts/quality/maintainer-gate.ts
+var MAINTAINER_STEP_DEFINITIONS = {
+  format: {
+    paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+    shape: "single",
+    command: (targets, scriptsDir) => ({
+      operation: path3.join(scriptsDir, "node_modules", ".bin", "prettier"),
+      args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+    })
+  },
+  docs: {
+    paths: QUALITY_MAINTAINER_DOCS_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+  },
+  "self-test": {
+    paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+  },
+  build: {
+    paths: QUALITY_MAINTAINER_BUILD_PATHS,
+    shape: "single",
+    command: (targets) => ({
+      operation: "bun",
+      args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+    })
+  }
+};
+var MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 // issues/.scripts/lifecycle/execution-packet-store.ts
 var IMPLEMENTER_CHILD_TASK_HEADER = [
   "You are an implementer child executing exactly one execution packet.",
@@ -4135,10 +4195,6 @@ var CONTEXT_PACKET_STEPS = {
   }
 };
 
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-
 // issues/.scripts/lifecycle/context-packet-repository.ts
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
@@ -4185,7 +4241,7 @@ function command(args, cwd) {
 }
 function executeCommand(request) {
   return Promise.resolve().then(() => {
-    return new Promise((resolve2, reject) => {
+    return new Promise((resolve3, reject) => {
       const child = runSpawn(request.command, [...request.args], {
         cwd: request.cwd,
         stdio: ["ignore", "pipe", "pipe"],
@@ -4222,7 +4278,7 @@ function executeCommand(request) {
         else if (code !== 0)
           reject(new CommandExecutionError(request, { exitStatus: code, stdout, stderr, reason: "Command failed" }));
         else
-          resolve2({ exitStatus: code, stdout, stderr });
+          resolve3({ exitStatus: code, stdout, stderr });
       });
     });
   });
@@ -4412,7 +4468,7 @@ async function observeStaging(request, effects, execRoot) {
     const observation = classifyStaging(visible, request.text);
     if (observation === "clean" || observation === "corrupted" || remainingMs <= 0)
       return { observation, visible };
-    await new Promise((resolve2) => setTimeout(resolve2, POLL_MS));
+    await new Promise((resolve3) => setTimeout(resolve3, POLL_MS));
     remainingMs -= POLL_MS;
   }
 }
@@ -4539,7 +4595,7 @@ async function recognizedAgentInPane(effects, execRoot, paneId) {
   return parseRecognizedAgents(result.stdout).find((agent) => agent.paneId === paneId);
 }
 async function sleep(ms) {
-  await new Promise((resolve2) => setTimeout(resolve2, ms));
+  await new Promise((resolve3) => setTimeout(resolve3, ms));
 }
 async function tryAgentStart(mode, effects, execRoot) {
   try {

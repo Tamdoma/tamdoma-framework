@@ -4253,28 +4253,6 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
-// issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
-var init_run_status_block_operations = __esm(() => {
-  init_lifecycle_model();
-  init_run_status_protocol();
-  init_run_status_boundaries();
-  init_run_status_verdict();
-  init_run_status_store();
-  init_run_status_boundaries();
-  init_merge_status_reconciliation();
-  init_run_status_transitions();
-  init_creation_gate_policy();
-  init_config_state_codec();
-  init_environmental_probe();
-  init_run_status_block_contract();
-});
-
-// issues/.scripts/lifecycle/run-status-blocks.ts
-var init_run_status_blocks = __esm(() => {
-  init_run_status_block_contract();
-  init_run_status_block_operations();
-});
-
 // issues/.scripts/lifecycle/boundary-error.ts
 var BoundaryParseError;
 var init_boundary_error = __esm(() => {
@@ -4288,6 +4266,103 @@ var init_boundary_error = __esm(() => {
       this.source = source;
     }
   };
+});
+
+// issues/.scripts/task-recovery/recovery-model.ts
+function taskRecoveryCommits(request) {
+  const baseCommit = request.existingBaseCommit ?? request.observedHead;
+  return baseCommit === request.observedHead ? { baseCommit } : { baseCommit, headCommit: request.observedHead };
+}
+function taskRecoveryPacket(request) {
+  const { narrative, evidence } = request;
+  const commits = taskRecoveryCommits({
+    ...request.existing === undefined ? {} : { existingBaseCommit: request.existing.baseCommit },
+    observedHead: evidence.observedHead
+  });
+  return {
+    protocol: TASK_RECOVERY_PROTOCOL,
+    targetKey: request.identity.targetKey,
+    semanticStep: request.identity.semanticStep,
+    role: narrative.role,
+    ...narrative.parentSessionId === undefined ? {} : { parentSessionId: narrative.parentSessionId },
+    ...narrative.workerSessionId === undefined ? {} : { workerSessionId: narrative.workerSessionId },
+    status: narrative.status,
+    planPath: narrative.planPath,
+    planHash: evidence.planHash,
+    diffFingerprint: evidence.diffFingerprint,
+    ...commits,
+    changedFiles: evidence.changedFiles,
+    completedChecklistIds: narrative.completedChecklistIds,
+    openChecklistIds: narrative.openChecklistIds,
+    verificationEntryIds: narrative.verificationEntryIds,
+    findings: narrative.findings,
+    lastCompletedAction: narrative.lastCompletedAction,
+    nextExactAction: narrative.nextExactAction,
+    updatedAt: evidence.updatedAt
+  };
+}
+function taskRecoveryTargetSegment(targetKey) {
+  if (targetKey.length === 0)
+    throw new Error("Task recovery target key must be a non-empty string");
+  return encodeURIComponent(targetKey);
+}
+function taskRecoveryPacketFileName(semanticStep) {
+  return `${semanticStep}${TASK_RECOVERY_PACKET_EXTENSION}`;
+}
+var TASK_RECOVERY_PROTOCOL = "task-recovery/v1", TASK_RECOVERY_DIRECTORY = "issues/run/task-recovery", TASK_RECOVERY_ROLES, TASK_RECOVERY_STATUSES, TASK_RECOVERY_FINDING_SEVERITIES, TASK_RECOVERY_PACKET_EXTENSION = ".json";
+var init_recovery_model = __esm(() => {
+  TASK_RECOVERY_ROLES = ["implementer", "qa", "reviewer"];
+  TASK_RECOVERY_STATUSES = ["working", "interrupted", "failed", "completed"];
+  TASK_RECOVERY_FINDING_SEVERITIES = ["blocking", "material", "advisory"];
+});
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
+var init_run_status_block_operations = __esm(() => {
+  init_lifecycle_model();
+  init_run_status_protocol();
+  init_run_status_boundaries();
+  init_run_status_verdict();
+  init_run_status_store();
+  init_run_status_boundaries();
+  init_merge_status_reconciliation();
+  init_run_status_transitions();
+  init_creation_gate_policy();
+  init_config_state_codec();
+  init_environmental_probe();
+  init_quality_failure_evidence();
+  init_run_status_block_contract();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks.ts
+var init_run_status_blocks = __esm(() => {
+  init_run_status_block_contract();
+  init_run_status_block_operations();
 });
 
 // issues/.scripts/lifecycle/payload-mirror-inventory.ts
@@ -4432,16 +4507,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path6 from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path6.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -4939,73 +5072,6 @@ var init_context_packet_steps = __esm(() => {
   };
 });
 
-// issues/.scripts/task-recovery/recovery-model.ts
-function taskRecoveryCommits(request) {
-  const baseCommit = request.existingBaseCommit ?? request.observedHead;
-  return baseCommit === request.observedHead ? { baseCommit } : { baseCommit, headCommit: request.observedHead };
-}
-function taskRecoveryPacket(request) {
-  const { narrative, evidence } = request;
-  const commits = taskRecoveryCommits({
-    ...request.existing === undefined ? {} : { existingBaseCommit: request.existing.baseCommit },
-    observedHead: evidence.observedHead
-  });
-  return {
-    protocol: TASK_RECOVERY_PROTOCOL,
-    targetKey: request.identity.targetKey,
-    semanticStep: request.identity.semanticStep,
-    role: narrative.role,
-    ...narrative.parentSessionId === undefined ? {} : { parentSessionId: narrative.parentSessionId },
-    ...narrative.workerSessionId === undefined ? {} : { workerSessionId: narrative.workerSessionId },
-    status: narrative.status,
-    planPath: narrative.planPath,
-    planHash: evidence.planHash,
-    diffFingerprint: evidence.diffFingerprint,
-    ...commits,
-    changedFiles: evidence.changedFiles,
-    completedChecklistIds: narrative.completedChecklistIds,
-    openChecklistIds: narrative.openChecklistIds,
-    verificationEntryIds: narrative.verificationEntryIds,
-    findings: narrative.findings,
-    lastCompletedAction: narrative.lastCompletedAction,
-    nextExactAction: narrative.nextExactAction,
-    updatedAt: evidence.updatedAt
-  };
-}
-function taskRecoveryTargetSegment(targetKey) {
-  if (targetKey.length === 0)
-    throw new Error("Task recovery target key must be a non-empty string");
-  return encodeURIComponent(targetKey);
-}
-function taskRecoveryPacketFileName(semanticStep) {
-  return `${semanticStep}${TASK_RECOVERY_PACKET_EXTENSION}`;
-}
-var TASK_RECOVERY_PROTOCOL = "task-recovery/v1", TASK_RECOVERY_DIRECTORY = "issues/run/task-recovery", TASK_RECOVERY_ROLES, TASK_RECOVERY_STATUSES, TASK_RECOVERY_FINDING_SEVERITIES, TASK_RECOVERY_PACKET_EXTENSION = ".json";
-var init_recovery_model = __esm(() => {
-  TASK_RECOVERY_ROLES = ["implementer", "qa", "reviewer"];
-  TASK_RECOVERY_STATUSES = ["working", "interrupted", "failed", "completed"];
-  TASK_RECOVERY_FINDING_SEVERITIES = ["blocking", "material", "advisory"];
-});
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-});
-
-// issues/.scripts/verification/verification-codec.ts
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
-});
-
 // issues/.scripts/verification/verification-freshness.ts
 var init_verification_freshness = __esm(() => {
   init_recovery_fingerprint();
@@ -5457,15 +5523,15 @@ function decideTaskRecovery(request) {
 
 // issues/.scripts/task-recovery/recovery-store.ts
 import * as fs5 from "fs";
-import * as path6 from "path";
+import * as path7 from "path";
 function taskRecoveryDirectory(controlRoot) {
-  return path6.join(controlRoot, ...TASK_RECOVERY_DIRECTORY.split("/"));
+  return path7.join(controlRoot, ...TASK_RECOVERY_DIRECTORY.split("/"));
 }
 function taskRecoveryTargetDirectory(controlRoot, targetKey) {
-  return path6.join(taskRecoveryDirectory(controlRoot), taskRecoveryTargetSegment(targetKey));
+  return path7.join(taskRecoveryDirectory(controlRoot), taskRecoveryTargetSegment(targetKey));
 }
 function taskRecoveryPacketPath(controlRoot, identity) {
-  return path6.join(taskRecoveryTargetDirectory(controlRoot, identity.targetKey), taskRecoveryPacketFileName(identity.semanticStep));
+  return path7.join(taskRecoveryTargetDirectory(controlRoot, identity.targetKey), taskRecoveryPacketFileName(identity.semanticStep));
 }
 function taskRecoveryPacketSteps(directory) {
   if (!fs5.existsSync(directory))
@@ -5484,19 +5550,19 @@ function readTaskRecoveryPacket(request) {
   const filePath = taskRecoveryPacketPath(request.controlRoot, request.identity);
   if (!fs5.existsSync(filePath))
     return;
-  const packet = parseTaskRecoveryPacket(fs5.readFileSync(filePath, "utf8"), path6.basename(filePath));
+  const packet = parseTaskRecoveryPacket(fs5.readFileSync(filePath, "utf8"), path7.basename(filePath));
   if (packet.targetKey !== request.identity.targetKey || packet.semanticStep !== request.identity.semanticStep)
     throw new Error(`Task recovery packet identity conflict ${JSON.stringify({ filePath, stored: { targetKey: packet.targetKey, semanticStep: packet.semanticStep }, requested: request.identity })}`);
   return packet;
 }
 function ensurePacketDirectory(filePath) {
-  fs5.mkdirSync(path6.dirname(filePath), { recursive: true });
+  fs5.mkdirSync(path7.dirname(filePath), { recursive: true });
   return filePath;
 }
 function packetLockRequest(controlRoot, filePath) {
   return {
     filePath,
-    displayPath: normalizeRepoPath(path6.relative(controlRoot, filePath)),
+    displayPath: normalizeRepoPath(path7.relative(controlRoot, filePath)),
     purpose: "task-recovery"
   };
 }
@@ -5534,7 +5600,7 @@ function refreshTaskRecoveryPacket(request) {
 }
 function markTaskRecoveryPacket(request) {
   const filePath = taskRecoveryPacketPath(request.controlRoot, request.identity);
-  if (!fs5.existsSync(path6.dirname(filePath)))
+  if (!fs5.existsSync(path7.dirname(filePath)))
     return { outcome: "absent", identity: request.identity };
   return withFileLock(packetLockRequest(request.controlRoot, filePath), () => {
     const existing = readTaskRecoveryPacket({ controlRoot: request.controlRoot, identity: request.identity });
@@ -5558,7 +5624,7 @@ var init_recovery_store = __esm(() => {
 
 // issues/.scripts/task-recovery/recovery-concurrency-self-test.ts
 import * as fs6 from "fs";
-import * as path7 from "path";
+import * as path8 from "path";
 import { pathToFileURL } from "url";
 function assert2(condition, message) {
   if (!condition)
@@ -5579,21 +5645,21 @@ function git(root, args) {
   return runExecFileSync("git", ["-C", root, ...args], { encoding: "utf8" }).trim();
 }
 function createFixture(root) {
-  const worktreePath = path7.join(root, "worktree");
-  const hookDir = path7.join(root, "hooks");
-  fs6.mkdirSync(path7.join(worktreePath, path7.dirname(PLAN_PATH)), { recursive: true });
+  const worktreePath = path8.join(root, "worktree");
+  const hookDir = path8.join(root, "hooks");
+  fs6.mkdirSync(path8.join(worktreePath, path8.dirname(PLAN_PATH)), { recursive: true });
   fs6.mkdirSync(hookDir, { recursive: true });
-  fs6.writeFileSync(path7.join(worktreePath, PLAN_PATH), `# plan
+  fs6.writeFileSync(path8.join(worktreePath, PLAN_PATH), `# plan
 `, "utf8");
   git(worktreePath, ["init", "--quiet"]);
   git(worktreePath, ["config", "user.email", "self-test@example.invalid"]);
   git(worktreePath, ["config", "user.name", "Task Recovery Self Test"]);
   git(worktreePath, ["add", "--all"]);
   git(worktreePath, ["commit", "--quiet", "--message", "seed"]);
-  const scriptPath = path7.join(root, "refresh-child.mjs");
+  const scriptPath = path8.join(root, "refresh-child.mjs");
   fs6.writeFileSync(scriptPath, CHILD_REFRESH_SCRIPT, "utf8");
   return {
-    controlRoot: path7.join(root, "control"),
+    controlRoot: path8.join(root, "control"),
     worktreePath,
     hookDir,
     scriptPath,
@@ -5601,7 +5667,7 @@ function createFixture(root) {
   };
 }
 function startRefresh(fixture, tag, identity, lastCompletedAction) {
-  const donePath = path7.join(fixture.hookDir, `${tag}.done`);
+  const donePath = path8.join(fixture.hookDir, `${tag}.done`);
   runSpawn("bun", [fixture.scriptPath], {
     cwd: fixture.worktreePath,
     stdio: "ignore",
@@ -5610,8 +5676,8 @@ function startRefresh(fixture, tag, identity, lastCompletedAction) {
       [RUN_STATUS_HOOK_DIR_ENV]: fixture.hookDir,
       [RUN_STATUS_HOOK_TAG_ENV]: tag,
       [RUN_STATUS_HOOK_STAGE_ENV]: TASK_RECOVERY_WRITE_HOOK_STAGE,
-      TASK_RECOVERY_STORE_URL: pathToFileURL(path7.join(import.meta.dir, "recovery-store.ts")).href,
-      TASK_RECOVERY_FINGERPRINT_URL: pathToFileURL(path7.join(import.meta.dir, "recovery-fingerprint.ts")).href,
+      TASK_RECOVERY_STORE_URL: pathToFileURL(path8.join(import.meta.dir, "recovery-store.ts")).href,
+      TASK_RECOVERY_FINGERPRINT_URL: pathToFileURL(path8.join(import.meta.dir, "recovery-fingerprint.ts")).href,
       TASK_RECOVERY_CONTROL_ROOT: fixture.controlRoot,
       TASK_RECOVERY_WORKTREE: fixture.worktreePath,
       TASK_RECOVERY_IDENTITY: JSON.stringify(identity),
@@ -5621,8 +5687,8 @@ function startRefresh(fixture, tag, identity, lastCompletedAction) {
   });
   return {
     tag,
-    readyPath: path7.join(fixture.hookDir, `${tag}.ready`),
-    releasePath: path7.join(fixture.hookDir, `${tag}.release`),
+    readyPath: path8.join(fixture.hookDir, `${tag}.ready`),
+    releasePath: path8.join(fixture.hookDir, `${tag}.release`),
     donePath,
     errorPath: `${donePath}.error`
   };
@@ -5638,7 +5704,7 @@ function runSameStepSerializationSelfTest(fixture) {
   };
   const first = startRefresh(fixture, "first", identity, "first writer");
   waitForFile(first.readyPath, "the first writer to hold the packet lock", first.errorPath);
-  fs6.writeFileSync(path7.join(fixture.worktreePath, "advanced.txt"), `advanced
+  fs6.writeFileSync(path8.join(fixture.worktreePath, "advanced.txt"), `advanced
 `, "utf8");
   git(fixture.worktreePath, ["add", "--all"]);
   git(fixture.worktreePath, ["commit", "--quiet", "--message", "advance"]);
@@ -5712,7 +5778,7 @@ __export(exports_recovery_self_test, {
 });
 import * as fs7 from "fs";
 import * as os from "os";
-import * as path8 from "path";
+import * as path9 from "path";
 function assert3(condition, message) {
   if (!condition)
     throw new Error(`task-recovery self-test: ${message}`);
@@ -5767,7 +5833,7 @@ function runIdentitySelfTests() {
 }
 function fakeWorktree() {
   return {
-    worktreePath: path8.join(os.tmpdir(), "task-recovery-fake"),
+    worktreePath: path9.join(os.tmpdir(), "task-recovery-fake"),
     changed: ["src/a.ts", "src/b.ts"],
     contents: new Map([
       ["src/a.ts", "alpha"],
@@ -5782,8 +5848,8 @@ function fakeEffects(worktree) {
   return {
     listChangedPaths: () => worktree.changed,
     readFileBytes: (filePath) => {
-      const relative5 = path8.relative(worktree.worktreePath, filePath).split(path8.sep).join("/");
-      const content = worktree.contents.get(relative5);
+      const relative6 = path9.relative(worktree.worktreePath, filePath).split(path9.sep).join("/");
+      const content = worktree.contents.get(relative6);
       return content === undefined ? undefined : Buffer.from(content, "utf8");
     },
     headCommit: () => worktree.head,
@@ -5816,17 +5882,17 @@ function runGitFingerprintSelfTests(root) {
   git2(root, ["init", "--quiet"]);
   git2(root, ["config", "user.email", "self-test@example.invalid"]);
   git2(root, ["config", "user.name", "Task Recovery Self Test"]);
-  fs7.writeFileSync(path8.join(root, "kept.txt"), "kept", "utf8");
-  fs7.writeFileSync(path8.join(root, "edited.txt"), "before", "utf8");
+  fs7.writeFileSync(path9.join(root, "kept.txt"), "kept", "utf8");
+  fs7.writeFileSync(path9.join(root, "edited.txt"), "before", "utf8");
   git2(root, ["add", "--all"]);
   git2(root, ["commit", "--quiet", "--message", "seed"]);
   const clean = diffFingerprint(observeChangedFiles({ worktreePath: root, effects: nodeRecoveryEvidenceEffects }));
-  fs7.writeFileSync(path8.join(root, "edited.txt"), "after", "utf8");
+  fs7.writeFileSync(path9.join(root, "edited.txt"), "after", "utf8");
   const edited = diffFingerprint(observeChangedFiles({ worktreePath: root, effects: nodeRecoveryEvidenceEffects }));
   assert3(edited !== clean, "expected a tracked edit to change the git-observed fingerprint");
   const changed = observeChangedFiles({ worktreePath: root, effects: nodeRecoveryEvidenceEffects });
   assert3(changed.length === 1 && changed[0].path === "edited.txt", `expected only the edited file to be reported, got ${JSON.stringify(changed.map((digest) => digest.path))}`);
-  fs7.writeFileSync(path8.join(root, "untracked.txt"), "new", "utf8");
+  fs7.writeFileSync(path9.join(root, "untracked.txt"), "new", "utf8");
   assert3(observeChangedFiles({ worktreePath: root, effects: nodeRecoveryEvidenceEffects }).some((digest) => digest.path === "untracked.txt"), "expected an untracked file to be reported");
   assert3(/^[0-9a-f]{40}$/.test(nodeRecoveryEvidenceEffects.headCommit(root)), "expected a full head commit");
 }
@@ -5984,18 +6050,18 @@ function runClearSelfTests(controlRoot) {
   assert3(clearTaskRecoveryPackets({ controlRoot, targetKey: leaf.targetKey }).outcome === "absent", "expected a second consecutive clear to report absent");
 }
 function runTaskRecoverySelfTest() {
-  const root = fs7.mkdtempSync(path8.join(os.tmpdir(), "task-recovery-"));
+  const root = fs7.mkdtempSync(path9.join(os.tmpdir(), "task-recovery-"));
   try {
     runCodecSelfTests();
     runIdentitySelfTests();
     runFingerprintSelfTests();
-    runGitFingerprintSelfTests(path8.join(root, "git"));
+    runGitFingerprintSelfTests(path9.join(root, "git"));
     runPolicySelfTests();
-    runStoreSelfTests(path8.join(root, "control"));
-    runPayloadMirrorRecoverySelfTest(path8.join(root, "payload-mirror-control"));
-    runClearSelfTests(path8.join(root, "clear-control"));
-    runMarkSelfTests(path8.join(root, "mark-control"));
-    runTaskRecoveryConcurrencySelfTests(path8.join(root, "concurrency"));
+    runStoreSelfTests(path9.join(root, "control"));
+    runPayloadMirrorRecoverySelfTest(path9.join(root, "payload-mirror-control"));
+    runClearSelfTests(path9.join(root, "clear-control"));
+    runMarkSelfTests(path9.join(root, "mark-control"));
+    runTaskRecoveryConcurrencySelfTests(path9.join(root, "concurrency"));
   } finally {
     fs7.rmSync(root, { recursive: true, force: true });
   }

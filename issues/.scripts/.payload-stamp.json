@@ -183,6 +183,7 @@
     "issue-master/watchdog/self-tests/checkpoint/checkpoint-successor-self-test.ts",
     "issue-master/watchdog/self-tests/checkpoint/poll-cycle-fixtures.ts",
     "issue-master/watchdog/self-tests/containment-self-test.ts",
+    "issue-master/watchdog/self-tests/cycle-containment-self-test.ts",
     "issue-master/watchdog/self-tests/delivery-self-test.ts",
     "issue-master/watchdog/self-tests/driver-give-up-escalation-self-test.ts",
     "issue-master/watchdog/self-tests/escalation-self-test.ts",

@@ -1,0 +1,47 @@
+{
+  "protocol": "grounding-manifest/v1",
+  "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
+  "phaseFolder": "planning",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/planning/plan.md",
+  "planHash": "sha256:0a0f3810d68c58c3802fc3d433e8c7b38924df86645407caeec7ff62a30a9240",
+  "groundingDocs": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "hash": "sha256:1aa504b9fd59935e372daa1fa00af13395bd30685f1f8cdff7e320bff0960387"
+    },
+    {
+      "path": ".claude/docs/llm-context.md",
+      "hash": "sha256:aa76c0d884b4d0043b5cd2c6e80eabcf7996e8a000e3b5bfbd5d9738845259aa"
+    },
+    {
+      "path": ".claude/docs/framework-overview.md",
+      "hash": "sha256:272ac95477148a7905b8d75613fea59410d72ebb20fa7df972894c0b8832af3f"
+    }
+  ],
+  "anchors": [
+    {
+      "path": ".claude/skills/write-content/SKILL.md",
+      "locator": "the prep-scope routing table.",
+      "hash": "sha256:aac402224e9d32e2c2bff88c30dc0093294536c81fb9b4f7093ab6ece3ae55da"
+    },
+    {
+      "path": ".claude/skills/write-content/subroutines/research/page-section-intelligence.md",
+      "locator": "the sole research producer and its invariant.",
+      "hash": "sha256:0cac32b2ad23d06664d4c745c87fd14e96f9b2befd38754a657ba886460f481c"
+    },
+    {
+      "path": ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+      "locator": "silent-null acceptance and severity floor.",
+      "hash": "sha256:a1e59ef785a7a8494aeccb1bacfae81493d384754ad67ffd64119fca98e14063"
+    },
+    {
+      "path": "issue-series-structure.md",
+      "locator": "the structural reference this series materialization honors.",
+      "hash": "absent"
+    }
+  ],
+  "tensions": [
+    "None observed during the materialization grounding pass."
+  ],
+  "recordedAt": "2026-08-24T20:18:36.084Z"
+}

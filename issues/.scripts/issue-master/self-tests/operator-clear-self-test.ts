@@ -5,7 +5,7 @@ import {
   type PromptSurface,
   type RotationSession
 } from '../session-rotation-codec';
-import { advanceSessionRotation } from '../session-rotation-policy';
+import { advanceSessionRotation, ROTATION_HOLD_ESCALATION_EVALUATIONS } from '../session-rotation-policy';
 import { createHarness, rotationRequest, type WorkflowHarness } from './session-rotation-workflow-self-test-fixtures';
 
 const MONITORING: HandoffBridgeState = {
@@ -97,9 +97,42 @@ async function assertHoldsKeepTheMarker(): Promise<void> {
   assert(occupied.operatorClear.consumed === 0, 'expected an occupied-composer hold to keep the marker');
 }
 
+// An issue-master hosts its watchdog inside its own pane, so its agent_status is permanently
+// 'working': `sessionSettled` is never true and `classifyPromptSurface` maps every non-idle status
+// to `non-input`, so both settle gates are shut by construction for the panes this path exists to
+// rescue. The hold used to return the bridge unchanged, so the budget never moved and the resume
+// waited forever while `blocksLivenessWake` silenced the pane — that is how one held resume took
+// every issue-master off the board.
+async function assertUnsettleablePaneEscalates(): Promise<void> {
+  const harness = armed('pane');
+  const working: RotationSession = { ...harness.oldSession, status: 'working' };
+  const effects = {
+    ...harness.effects,
+    readSurface: (): PromptSurface => ({ kind: 'non-input', reason: 'unsettled-pane' })
+  };
+  let bridge = MONITORING;
+  for (let pass = 1; pass <= ROTATION_HOLD_ESCALATION_EVALUATIONS; pass += 1) {
+    const held = await advanceSessionRotation(rotationRequest(bridge, working), effects);
+    assert(!held.blocksLivenessWake, 'expected a held replacement resume to keep waking the pane');
+    assert(
+      held.bridge.rotation.kind === 'monitoring' && held.bridge.rotation.heldEvaluations === pass,
+      'expected each unsettled hold to spend one evaluation of the settle budget'
+    );
+    bridge = held.bridge;
+  }
+  const promptsBeforeEscalation = harness.prompts.length;
+  assert(promptsBeforeEscalation === 0, 'expected no resume prompt while the settle budget remains');
+  await advanceSessionRotation(rotationRequest(bridge, working), effects);
+  assert(
+    harness.prompts.length === 1 && harness.operatorClear.consumed === 1,
+    'expected a pane that can never settle to be resumed once its settle budget is spent'
+  );
+}
+
 export async function runOperatorClearSelfTests(): Promise<void> {
   await assertOperatorClearResumes();
   await assertResumeIsNotThresholdDriven();
   await assertUnmarkedPaneIsUntouched();
   await assertHoldsKeepTheMarker();
+  await assertUnsettleablePaneEscalates();
 }

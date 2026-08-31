@@ -5368,6 +5368,38 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
+// issues/.scripts/lifecycle/boundary-error.ts
+var init_boundary_error = () => {};
+
+// issues/.scripts/task-recovery/recovery-model.ts
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
 // issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
 var init_run_status_block_operations = __esm(() => {
   init_lifecycle_model();
@@ -5381,6 +5413,7 @@ var init_run_status_block_operations = __esm(() => {
   init_creation_gate_policy();
   init_config_state_codec();
   init_environmental_probe();
+  init_quality_failure_evidence();
   init_run_status_block_contract();
 });
 
@@ -5389,9 +5422,6 @@ var init_run_status_blocks = __esm(() => {
   init_run_status_block_contract();
   init_run_status_block_operations();
 });
-
-// issues/.scripts/lifecycle/boundary-error.ts
-var init_boundary_error = () => {};
 // issues/.scripts/task-recovery/recovery-effects.ts
 var init_recovery_effects = __esm(() => {
   init_child_process();
@@ -5411,16 +5441,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path7 from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path7.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -5496,7 +5584,7 @@ var init_preflight_ready = __esm(() => {
 
 // issues/.scripts/lifecycle/lifecycle-repository.ts
 import * as fs7 from "fs";
-import * as path7 from "path";
+import * as path8 from "path";
 function isJsonYamlMap(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -5515,7 +5603,7 @@ function jsonValuesEqual(left, right) {
   return left === right;
 }
 function issueMasterSettingsPath(repoRoot) {
-  return path7.join(repoRoot, ".claude", "settings.json");
+  return path8.join(repoRoot, ".claude", "settings.json");
 }
 function assertIssueMasterEntryMatches(check) {
   if (jsonValuesEqual(check.expected, check.actual))
@@ -5606,9 +5694,9 @@ var init_repository_audit = __esm(() => {
 
 // issues/.scripts/lifecycle/issue-master-settings.ts
 import * as fs9 from "fs";
-import * as path9 from "path";
+import * as path10 from "path";
 function writeIssueMasterSettings(settingsPath, settings) {
-  fs9.mkdirSync(path9.dirname(settingsPath), { recursive: true });
+  fs9.mkdirSync(path10.dirname(settingsPath), { recursive: true });
   const temporaryPath = `${settingsPath}.tmp-${process.pid}-${Date.now()}`;
   fs9.writeFileSync(temporaryPath, `${JSON.stringify(settings, null, 2)}
 `, "utf8");
@@ -5693,17 +5781,17 @@ var init_issue_master_settings = __esm(() => {
 // issues/.scripts/lifecycle/self-tests/fixture-repository.ts
 import * as fs10 from "fs";
 import * as os from "os";
-import * as path10 from "path";
+import * as path11 from "path";
 function execGitText(root, args, env = process.env) {
   return runExecFileSync("git", ["-C", root, ...args], { encoding: "utf8", env }).trim();
 }
 function writeFixtureFile(root, repoPath, content) {
-  const absolutePath = path10.join(root, repoPath);
-  fs10.mkdirSync(path10.dirname(absolutePath), { recursive: true });
+  const absolutePath = path11.join(root, repoPath);
+  fs10.mkdirSync(path11.dirname(absolutePath), { recursive: true });
   fs10.writeFileSync(absolutePath, content, "utf8");
 }
 function addUntrackedSeriesSibling(root, created) {
-  const approvalStatePath = path10.join(root, "issues", "open", "series", "state.yaml");
+  const approvalStatePath = path11.join(root, "issues", "open", "series", "state.yaml");
   const approvalState = parseSeriesState(fs10.readFileSync(approvalStatePath, "utf8"), "issues/open/series/state.yaml");
   writeYaml(approvalStatePath, seriesStateToYamlMap({
     series: approvalState.series,
@@ -5713,12 +5801,12 @@ function addUntrackedSeriesSibling(root, created) {
       untracked: { phase: "P-draft", created }
     }
   }));
-  fs10.appendFileSync(path10.join(root, "issues", "open", "series", "SERIES.md"), "| 03    | s    | untracked | `03-untracked/03s-untracked.md` |\n", "utf8");
+  fs10.appendFileSync(path11.join(root, "issues", "open", "series", "SERIES.md"), "| 03    | s    | untracked | `03-untracked/03s-untracked.md` |\n", "utf8");
   writeFixtureFile(root, "issues/open/series/03-untracked/03s-untracked.md", `# Untracked
 `);
 }
 function createFixtureRepo() {
-  const root = fs10.mkdtempSync(path10.join(os.tmpdir(), "issues-lifecycle-"));
+  const root = fs10.mkdtempSync(path11.join(os.tmpdir(), "issues-lifecycle-"));
   const created = "2026-05-31T08:17:17+02:00";
   const config = parseIssuesConfig(fixtureConfigYaml, "fixture-config.yaml");
   writeFixtureFile(root, "issues/config.yaml", fixtureConfigYaml);
@@ -5753,7 +5841,7 @@ leaves:
   writeFixtureFile(root, "issues/open/series/03-marker/pair.yaml", `malformed: pair record is lifecycle-opaque
 `);
   runExecFileSync("git", ["init"], { cwd: root, stdio: "ignore" });
-  fs10.appendFileSync(path10.join(root, ".git", "config"), `[user]
+  fs10.appendFileSync(path11.join(root, ".git", "config"), `[user]
 	name = Fixture
 	email = fixture@example.com
 `, "utf8");
@@ -5772,7 +5860,7 @@ leaves:
 function createFixtureRepoFactory() {
   const template = createFixtureRepo();
   return () => {
-    const root = fs10.mkdtempSync(path10.join(os.tmpdir(), "issues-lifecycle-"));
+    const root = fs10.mkdtempSync(path11.join(os.tmpdir(), "issues-lifecycle-"));
     fs10.cpSync(template.root, root, { recursive: true });
     return { root, config: template.config, created: template.created };
   };
@@ -6637,7 +6725,7 @@ var init_self_test_support = __esm(() => {
 // issues/.scripts/create-worktree.ts
 init_child_process();
 import * as fs11 from "fs";
-import * as path11 from "path";
+import * as path12 from "path";
 
 // issues/.scripts/lifecycle/worktree-provision.ts
 init_child_process();
@@ -6877,27 +6965,27 @@ init_merge_status_reconciliation();
 init_run_status_protocol();
 init_repository_discovery();
 import * as fs8 from "fs";
-import * as path8 from "path";
+import * as path9 from "path";
 function artifactRegistryDirectory(controlRoot) {
-  return path8.join(controlRoot, "issues", "run", "lifecycle");
+  return path9.join(controlRoot, "issues", "run", "lifecycle");
 }
 function artifactRegistryPath(controlRoot, target) {
-  return path8.join(artifactRegistryDirectory(controlRoot), artifactRegistryFileName(target));
+  return path9.join(artifactRegistryDirectory(controlRoot), artifactRegistryFileName(target));
 }
 function controlRootFor(execRoot) {
   return resolveControlRoot(execRoot, readConfig(execRoot));
 }
 function registryEntry(filePath) {
-  const directory = path8.dirname(filePath);
+  const directory = path9.dirname(filePath);
   if (!fs8.existsSync(directory))
     return;
-  const expected = path8.basename(filePath);
+  const expected = path9.basename(filePath);
   const matches = fs8.readdirSync(directory).filter((name) => name.toLowerCase() === expected.toLowerCase());
   if (matches.length === 0)
     return;
   if (matches.length !== 1)
     throw new Error(`Artifact registry filename aliases conflict ${JSON.stringify({ expected, matches: matches.sort() })}`);
-  return { fileName: matches[0], filePath: path8.join(directory, matches[0]) };
+  return { fileName: matches[0], filePath: path9.join(directory, matches[0]) };
 }
 function readRegistryEntry(filePath) {
   const entry = registryEntry(filePath);
@@ -6919,8 +7007,8 @@ function documentFor(target, artifacts, terminalProof) {
 function recordArtifact(request) {
   const controlRoot = controlRootFor(request.execRoot);
   const filePath = artifactRegistryPath(controlRoot, request.target);
-  fs8.mkdirSync(path8.dirname(filePath), { recursive: true });
-  return withFileLock({ filePath, displayPath: normalizeRepoPath(path8.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
+  fs8.mkdirSync(path9.dirname(filePath), { recursive: true });
+  return withFileLock({ filePath, displayPath: normalizeRepoPath(path9.relative(controlRoot, filePath)), purpose: "artifact-registry" }, () => {
     const current = readRegistryEntry(filePath) ?? documentFor(request.target, []);
     const existing = current.artifacts.find((artifact) => artifactIdentity(artifact) === artifactIdentity(request.artifact));
     if (existing !== undefined) {
@@ -7250,18 +7338,15 @@ var CONTEXT_PACKET_STEPS = {
 
 // issues/.scripts/lifecycle/context-packet-repository.ts
 init_execution_policy();
-
-// issues/.scripts/verification/verification-codec.ts
-init_boundary_error();
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+init_verification_codec();
 
 // issues/.scripts/verification/verification-freshness.ts
 init_recovery_fingerprint();
+init_verification_model();
+init_verification_requirements();
 
 // issues/.scripts/lifecycle/context-packet-repository.ts
+init_verification_model();
 init_config_state_codec();
 init_grounding_manifest();
 init_lifecycle_repository();
@@ -7282,9 +7367,11 @@ init_run_status_transitions();
 // issues/.scripts/task-recovery/recovery-codec.ts
 init_boundary_error();
 init_lifecycle_model();
+init_recovery_model();
 
 // issues/.scripts/lifecycle/context-packet-repository.ts
 init_recovery_fingerprint();
+init_recovery_model();
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
   const slot = CONTEXT_PACKET_STEPS["implementation.execute"].slot;
@@ -7400,9 +7487,9 @@ function branchName(ref) {
 }
 function createControlRoot(execRoot) {
   const config = readConfig(execRoot);
-  const normalizedExecRoot = `${normalizePath(path11.resolve(execRoot)).toLowerCase()}/`;
+  const normalizedExecRoot = `${normalizePath(path12.resolve(execRoot)).toLowerCase()}/`;
   const managedMarker = `/${normalizePath(config.worktree_root).toLowerCase()}/`;
-  return normalizedExecRoot.includes(managedMarker) ? resolveControlRoot(execRoot, config) : path11.resolve(execRoot);
+  return normalizedExecRoot.includes(managedMarker) ? resolveControlRoot(execRoot, config) : path12.resolve(execRoot);
 }
 function parseWorktrees(raw) {
   const entries = [];
@@ -7427,11 +7514,11 @@ function worktreeTargetIndex(execRoot, names) {
   const config = readConfig(execRoot);
   const seriesStates = discoverSeriesStates(execRoot, config);
   return new Map(names.map((name) => {
-    const issueStatePath = path11.join(execRoot, activeIssuesRoot(config), name, "state.yaml");
+    const issueStatePath = path12.join(execRoot, activeIssuesRoot(config), name, "state.yaml");
     const issueTargets = fs11.existsSync(issueStatePath) ? [
       {
         target: "issue",
-        slug: parseIssueState(fs11.readFileSync(issueStatePath, "utf8"), normalizePath(path11.relative(execRoot, issueStatePath))).slug
+        slug: parseIssueState(fs11.readFileSync(issueStatePath, "utf8"), normalizePath(path12.relative(execRoot, issueStatePath))).slug
       }
     ] : [];
     const seriesTargets = seriesStates.filter((series) => series.leaves[name] !== undefined).map((series) => ({ target: "series", series: series.series, leaf: name }));
@@ -7453,7 +7540,7 @@ function worktreeList(execRoot) {
 function recordObserved(execRoot, target, observed) {
   const artifact = {
     kind: "worktree",
-    path: normalizePath(path11.resolve(observed.path)),
+    path: normalizePath(path12.resolve(observed.path)),
     branch: branchName(observed.branch)
   };
   try {
@@ -7467,32 +7554,32 @@ function createManagedWorktree(execRoot, name) {
   const target = resolveWorktreeTarget(controlRoot, name);
   const config = readConfig(controlRoot);
   const branch = branchForSlug(name, config);
-  const dir = path11.join(controlRoot, config.worktree_root, name);
-  const normalizedDir = normalizePath(path11.resolve(dir));
+  const dir = path12.join(controlRoot, config.worktree_root, name);
+  const normalizedDir = normalizePath(path12.resolve(dir));
   const before = worktreeList(controlRoot);
-  const exact = before.find((entry) => normalizePath(path11.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch);
+  const exact = before.find((entry) => normalizePath(path12.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch);
   if (exact !== undefined) {
     provisionWorktreeDependencies(exact.path);
-    return { name, path: normalizePath(path11.relative(controlRoot, exact.path)), branch };
+    return { name, path: normalizePath(path12.relative(controlRoot, exact.path)), branch };
   }
-  const pathConflict = before.find((entry) => normalizePath(path11.resolve(entry.path)) === normalizedDir);
+  const pathConflict = before.find((entry) => normalizePath(path12.resolve(entry.path)) === normalizedDir);
   if (pathConflict !== undefined)
     throw new CreateWorktreeError(`Worktree path conflict for "${name}": expected ${dir} on branch ${branch}, found branch ${branchName(pathConflict.branch)}.`);
   const branchConflict = before.find((entry) => branchName(entry.branch) === branch);
   if (branchConflict !== undefined)
     throw new CreateWorktreeError(`Worktree branch conflict for "${name}": expected ${branch} at ${dir}, found at ${branchConflict.path}.`);
-  fs11.mkdirSync(path11.dirname(dir), { recursive: true });
+  fs11.mkdirSync(path12.dirname(dir), { recursive: true });
   const branchExists = runSpawnSync("git", ["-C", controlRoot, "rev-parse", "--verify", `refs/heads/${branch}`], { stdio: "ignore" }).status === 0;
   const addArgs = branchExists ? ["worktree", "add", dir, branch] : ["worktree", "add", "-b", branch, dir, "HEAD"];
   const add = runSpawnSync("git", ["-C", controlRoot, ...addArgs], { stdio: "inherit" });
   if (add.status !== 0)
     throw new CreateWorktreeError(`git ${addArgs.join(" ")} failed for worktree "${name}" at ${dir} on branch "${branch}"`);
-  const observed = worktreeList(controlRoot).find((entry) => normalizePath(path11.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch);
+  const observed = worktreeList(controlRoot).find((entry) => normalizePath(path12.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch);
   if (observed === undefined)
     throw new CreateWorktreeError(`git worktree add succeeded but its result was not observed ${JSON.stringify({ name, path: normalizedDir, branch })}`);
   recordObserved(controlRoot, target, observed);
   provisionWorktreeDependencies(observed.path);
-  return { name, path: normalizePath(path11.relative(controlRoot, observed.path)), branch: branchName(observed.branch) };
+  return { name, path: normalizePath(path12.relative(controlRoot, observed.path)), branch: branchName(observed.branch) };
 }
 function assertSelfTest(condition, message) {
   if (!condition)
@@ -7514,9 +7601,9 @@ function runObservedCreationSelfTest(createFixtureRepo2) {
   const created = createFixtureRepo2();
   try {
     const result = createManagedWorktree(created.root, "folder");
-    const observedPath = normalizePath(path11.resolve(created.root, "issues", "worktrees", "folder"));
+    const observedPath = normalizePath(path12.resolve(created.root, "issues", "worktrees", "folder"));
     assertSelfTest(JSON.stringify(result) === JSON.stringify({ name: "folder", path: "issues/worktrees/folder", branch: "worktree-folder" }), "expected observed createManagedWorktree result");
-    assertSelfTest(worktreeList(created.root).some((entry) => normalizePath(path11.resolve(entry.path)) === observedPath && entry.branch === "refs/heads/worktree-folder"), "expected created worktree in fresh Git porcelain");
+    assertSelfTest(worktreeList(created.root).some((entry) => normalizePath(path12.resolve(entry.path)) === observedPath && entry.branch === "refs/heads/worktree-folder"), "expected created worktree in fresh Git porcelain");
     assertSelfTest(JSON.stringify(readArtifactRegistry(created.root, target)?.artifacts) === JSON.stringify([{ kind: "worktree", path: observedPath, branch: "worktree-folder" }]), "expected registry identity from observed Git result");
   } finally {
     fs11.rmSync(created.root, { recursive: true, force: true });
@@ -7534,7 +7621,7 @@ function runFailForwardSelfTest(createFixtureRepo2) {
     recordArtifact({ execRoot: conflicted.root, target, artifact: existing });
     const requested = {
       kind: "worktree",
-      path: normalizePath(path11.resolve(conflicted.root, "issues", "worktrees", "folder")),
+      path: normalizePath(path12.resolve(conflicted.root, "issues", "worktrees", "folder")),
       branch: "worktree-folder"
     };
     const recovery = renderRecordArtifactCommand(target, requested);
@@ -7547,13 +7634,13 @@ function runFailForwardSelfTest(createFixtureRepo2) {
       assertSelfTest(error.message === `Worktree exists but artifact recording failed ${JSON.stringify({ target, artifact: requested, recovery })}`, "expected complete proof-backed recovery command");
       const expectedConflict = {
         target: "series:series:folder",
-        filePath: normalizePath(path11.join(conflicted.root, "issues", "run", "lifecycle", "series%3Aseries%3Afolder.json")),
+        filePath: normalizePath(path12.join(conflicted.root, "issues", "run", "lifecycle", "series%3Aseries%3Afolder.json")),
         existing,
         requested
       };
       assertSelfTest(error.cause instanceof Error && error.cause.message === `Artifact identity conflict ${JSON.stringify(expectedConflict)}`, "expected exact artifact conflict target, filePath, existing, and requested diagnostics");
     }
-    assertSelfTest(worktreeList(conflicted.root).some((entry) => normalizePath(path11.resolve(entry.path)) === requested.path && entry.branch === "refs/heads/worktree-folder"), "expected recording failure to preserve the created worktree");
+    assertSelfTest(worktreeList(conflicted.root).some((entry) => normalizePath(path12.resolve(entry.path)) === requested.path && entry.branch === "refs/heads/worktree-folder"), "expected recording failure to preserve the created worktree");
   } finally {
     fs11.rmSync(conflicted.root, { recursive: true, force: true });
   }
@@ -7562,9 +7649,9 @@ function runInstallCommandSelfTest(createFixtureRepo2) {
   const created = createFixtureRepo2();
   try {
     assertSelfTest(worktreeInstallCommand(created.root) === undefined, "expected no install command without a script manifest");
-    const manifestDir = path11.join(created.root, "issues", ".scripts");
+    const manifestDir = path12.join(created.root, "issues", ".scripts");
     fs11.mkdirSync(manifestDir, { recursive: true });
-    fs11.writeFileSync(path11.join(manifestDir, "package.json"), `{"name":"fixture-scripts"}
+    fs11.writeFileSync(path12.join(manifestDir, "package.json"), `{"name":"fixture-scripts"}
 `, "utf8");
     const command = worktreeInstallCommand(created.root);
     assertSelfTest(command !== undefined && normalizePath(command.cwd) === normalizePath(manifestDir) && command.argv.join(" ") === "bun install --frozen-lockfile", "expected the frozen-lockfile install command against the worktree manifest");

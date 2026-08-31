@@ -1,0 +1,42 @@
+{
+  "protocol": "grounding-manifest/v1",
+  "targetKey": "series:satellite-producer-contracts:lossy-annotation-summary",
+  "phaseFolder": "planning",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/04p-lossy-annotation-summary/planning/plan.md",
+  "planHash": "sha256:198590e6bfcb6e53cf1a0a2358c1c4217d3c1e1bf4dca416743991e4a96be123",
+  "groundingDocs": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "hash": "sha256:1aa504b9fd59935e372daa1fa00af13395bd30685f1f8cdff7e320bff0960387"
+    },
+    {
+      "path": ".claude/docs/llm-context.md",
+      "hash": "sha256:aa76c0d884b4d0043b5cd2c6e80eabcf7996e8a000e3b5bfbd5d9738845259aa"
+    },
+    {
+      "path": ".claude/docs/framework-overview.md",
+      "hash": "sha256:272ac95477148a7905b8d75613fea59410d72ebb20fa7df972894c0b8832af3f"
+    }
+  ],
+  "anchors": [
+    {
+      "path": "integrations/lens/shared.ts",
+      "locator": "the parsed annotation type and summary formatter that drop the assets.",
+      "hash": "sha256:b79874cfbd8f9c155e0ce07d97a7c4360604f68c8e4fa6dc5ef4b02842b7b0bb"
+    },
+    {
+      "path": "integrations/lens/commands/pull.ts",
+      "locator": "the pull path where assets survive in the raw payload.",
+      "hash": "sha256:1a1dcf3f452e9de8fcf96373ea0a01c94a2cb3a543916a40a6f0ec633606add9"
+    },
+    {
+      "path": "issue-series-structure.md",
+      "locator": "the structural reference this series materialization honors.",
+      "hash": "absent"
+    }
+  ],
+  "tensions": [
+    "None observed during the materialization grounding pass."
+  ],
+  "recordedAt": "2026-08-24T20:23:45.248Z"
+}

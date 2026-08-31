@@ -37,6 +37,11 @@
       "tab_id": "wS:tP",
       "pane_id": "wS:pY",
       "agent_id": "design-tokens-path-b-05psap0"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/design-tokens-path",
+      "branch": "worktree-design-tokens-path"
     }
   ]
 }

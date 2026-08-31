@@ -107,12 +107,12 @@ function renderHelp() {
     "Install the managed shell blocks into:",
     "  ~/Documents/PowerShell/profile.ps1        (nudge, issue-master, issuesync, fixer)",
     "  ~/Documents/WindowsPowerShell/profile.ps1 (nudge, issue-master, issuesync, fixer)",
-    "  ~/.bashrc                                 (issuesync)",
+    "  ~/.bashrc                                 (issuesync, fixer)",
     "",
     "The managed blocks resolve issues\\.scripts\\nudge-pane.ts,",
     "issues\\.scripts\\issue-master-watchdog.ts, and issues\\.scripts\\fixer-watchdog.ts",
     "from the repo control root, install nudge plus the issue-master im/imwatch",
-    "and fixer fx/fxwatch wrappers, and install issuesync,",
+    "and the fixer wrapper, and install issuesync,",
     "which refreshes the control root's stamped issues\\.scripts from the deployed",
     "~/.claude payload. They replace only their marker-bounded blocks, preserve",
     "UTF-8/UTF-16LE BOM and LF/CRLF when a profile already exists, and never",
@@ -163,6 +163,9 @@ function renderIssueMasterManagedBlock(newline) {
 }
 function renderFixerManagedBlock(newline) {
   return EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, newline);
+}
+function renderFixerBashManagedBlock(newline) {
+  return EXPECTED_FIXER_BASH_BLOCK_LF.replace(/\n/g, newline);
 }
 function renderIssuesyncPowerShellBlock(newline) {
   return [
@@ -220,7 +223,7 @@ function renderIssuesyncBashBlock(newline) {
     ""
   ].join(newline);
 }
-var NUDGE_BEGIN_MARKER = "# >>> nudge (managed by install-nudge-profile.ts) >>>", NUDGE_END_MARKER = "# <<< nudge (managed by install-nudge-profile.ts) <<<", ISSUE_MASTER_BEGIN_MARKER = "# >>> issue-master (managed by install-nudge-profile.ts) >>>", ISSUE_MASTER_END_MARKER = "# <<< issue-master (managed by install-nudge-profile.ts) <<<", ISSUESYNC_BEGIN_MARKER = "# >>> issuesync (managed by install-nudge-profile.ts) >>>", ISSUESYNC_END_MARKER = "# <<< issuesync (managed by install-nudge-profile.ts) <<<", FIXER_BEGIN_MARKER = "# >>> fixer (managed by install-nudge-profile.ts) >>>", FIXER_END_MARKER = "# <<< fixer (managed by install-nudge-profile.ts) <<<", WARNING_LINE = "# WARNING: edits inside this block are replaced by install-nudge-profile.ts.", DEPLOYED_SYNC_SCRIPT_SEGMENTS, EXPECTED_NUDGE_BLOCK_LF, TAB_LABEL_COMMAND = 'const [tabId] = Bun.argv.slice(2); const data = JSON.parse(await new Response(Bun.stdin.stream()).text()); const tabs = data.result.tabs.filter((tab) => tab.tab_id === tabId); if (tabs.length !== 1) { console.error("expected exactly one caller tab, found " + tabs.length); process.exit(1); } console.log(tabs[0].label);', EXPECTED_ISSUE_MASTER_BLOCK_LF, EXPECTED_FIXER_BLOCK_LF, CURRENT_PROFILE_BODY = `function orch {
+var NUDGE_BEGIN_MARKER = "# >>> nudge (managed by install-nudge-profile.ts) >>>", NUDGE_END_MARKER = "# <<< nudge (managed by install-nudge-profile.ts) <<<", ISSUE_MASTER_BEGIN_MARKER = "# >>> issue-master (managed by install-nudge-profile.ts) >>>", ISSUE_MASTER_END_MARKER = "# <<< issue-master (managed by install-nudge-profile.ts) <<<", ISSUESYNC_BEGIN_MARKER = "# >>> issuesync (managed by install-nudge-profile.ts) >>>", ISSUESYNC_END_MARKER = "# <<< issuesync (managed by install-nudge-profile.ts) <<<", FIXER_BEGIN_MARKER = "# >>> fixer (managed by install-nudge-profile.ts) >>>", FIXER_END_MARKER = "# <<< fixer (managed by install-nudge-profile.ts) <<<", WARNING_LINE = "# WARNING: edits inside this block are replaced by install-nudge-profile.ts.", DEPLOYED_SYNC_SCRIPT_SEGMENTS, EXPECTED_NUDGE_BLOCK_LF, TAB_LABEL_COMMAND = 'const [tabId] = Bun.argv.slice(2); const data = JSON.parse(await new Response(Bun.stdin.stream()).text()); const tabs = data.result.tabs.filter((tab) => tab.tab_id === tabId); if (tabs.length !== 1) { console.error("expected exactly one caller tab, found " + tabs.length); process.exit(1); } console.log(tabs[0].label);', EXPECTED_ISSUE_MASTER_BLOCK_LF, EXPECTED_FIXER_BLOCK_LF, EXPECTED_FIXER_BASH_BLOCK_LF, CURRENT_PROFILE_BODY = `function orch {
     $script = @(Get-Item 'issues\\.scripts\\pair-orchestrator.ts' -ErrorAction SilentlyContinue)[0]
     if ($script) { bun $script.FullName watch --operator-shell-owner }
     else { Write-Error "No pair-orchestrator.ts found under $PWD; run orch from the root of a repo with an initialized issues folder." }
@@ -288,42 +291,139 @@ function imwatch {
 `;
   EXPECTED_FIXER_BLOCK_LF = `${FIXER_BEGIN_MARKER}
 # WARNING: edits inside this block are replaced by install-nudge-profile.ts.
-function fx {
-    if ($env:HERDR_ENV -ne '1') { Write-Error 'fx: HERDR_ENV=1 is required.'; return }
-    if (-not $env:HERDR_WORKSPACE_ID -or -not $env:HERDR_TAB_ID -or -not $env:HERDR_PANE_ID) { Write-Error 'fx: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required.'; return }
-    $tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID
-    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: herdr tab list failed to resolve the caller tab.'; return }
-    $tabLabel = $tabList | bun -e '${TAB_LABEL_COMMAND}' -- $env:HERDR_TAB_ID
-    if ($LASTEXITCODE -ne 0) { Write-Error 'fx: failed to parse herdr tab list output.'; return }
-    if ($tabLabel -cne 'FIXER') { Write-Error 'fx: current Herdr tab must be labeled FIXER.'; return }
+function fixer {
+    if ($env:HERDR_ENV -ne '1') { Write-Error 'fixer: HERDR_ENV=1 is required.'; return }
+    if (-not $env:HERDR_WORKSPACE_ID -or -not $env:HERDR_TAB_ID -or -not $env:HERDR_PANE_ID) { Write-Error 'fixer: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required.'; return }
     $currentRoot = git rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fx: git rev-parse --show-toplevel failed; run fx from the root of an initialized repo.'; return }
+    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fixer: git rev-parse --show-toplevel failed; run fixer from the root of the canonical repository.'; return }
     $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fx: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
+    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fixer: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
     $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
     $repoRoot = (Resolve-Path $currentRoot).Path
-    if ($repoRoot -ne $controlRoot) { Write-Error "fx: run fx from the initialized control-root checkout ($controlRoot), not a worktree."; return }
-    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fx: no issues\\config.yaml under $controlRoot; run fx from the root of an initialized repo."; return }
-    claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args
+    if ($repoRoot -ne $controlRoot) { Write-Error "fixer: run fixer from the initialized control-root checkout ($controlRoot), not a worktree."; return }
+    $remoteLines = @(git remote get-url origin 2>$null)
+    if ($LASTEXITCODE -ne 0 -or $remoteLines.Count -ne 1) { Write-Error 'fixer: git remote get-url origin failed; canonical origin is Tamdoma/tamdoma-issue-lifecycle.'; return }
+    $remote = ([string]$remoteLines[0]).Trim().TrimEnd('/')
+    if ($remote -match '(?i)\\.git$') { $remote = $remote.Substring(0, $remote.Length - 4) }
+    if ($remote -notmatch '(?i)^(?:https://github\\.com/Tamdoma/tamdoma-issue-lifecycle|git@github\\.com:Tamdoma/tamdoma-issue-lifecycle|ssh://git@github\\.com/Tamdoma/tamdoma-issue-lifecycle)$') { Write-Error "fixer: origin must be Tamdoma/tamdoma-issue-lifecycle (normal HTTPS or SSH); got $remote."; return }
+    $skillPath = Join-Path $controlRoot '.claude\\skills\\issue-lifecycle-fixer\\SKILL.md'
+    if (-not (Test-Path -LiteralPath $skillPath -PathType Leaf)) { Write-Error "fixer: repo skill missing at $skillPath."; return }
+    $validator = Join-Path $controlRoot 'issues\\.scripts\\submit-fixer-seed.ts'
+    if (-not (Test-Path -LiteralPath $validator -PathType Leaf)) { Write-Error "fixer: owner validator missing at $validator."; return }
+    bun $validator --validate-owner | Out-Null
+    if ($LASTEXITCODE -ne 0) { Write-Error 'fixer: fresh Herdr snapshot did not validate this pane as the canonical FIXER owner.'; return }
+    $watchdogScript = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\fixer-watchdog.ts') -ErrorAction SilentlyContinue)[0]
+    if (-not $watchdogScript) { Write-Error "fixer: fixer-watchdog.ts missing under $controlRoot\\issues\\.scripts."; return }
+    $fixerConfig = Join-Path $controlRoot 'issues\\run\\fixer\\self\\config.yaml'
+    if (-not (Test-Path -LiteralPath $fixerConfig -PathType Leaf)) { Write-Error "fixer: FIXER config missing at $fixerConfig."; return }
+    $watchdogRoot = Split-Path -Parent $fixerConfig
+    $watchdogLock = Join-Path $watchdogRoot 'fixer.lock'
+    $ownerCheck = 'const fs=require("node:fs");const file=process.argv[1];if(!fs.existsSync(file))process.exit(1);const owner=JSON.parse(fs.readFileSync(file,"utf8"));process.kill(owner.pid,0)'
+    $ownerIsLive = {
+        bun -e $ownerCheck $watchdogLock 2>$null
+        return $LASTEXITCODE -eq 0
+    }
+    if (-not (& $ownerIsLive)) {
+        $stdoutLog = Join-Path $watchdogRoot 'watchdog.stdout.log'
+        $stderrLog = Join-Path $watchdogRoot 'watchdog.stderr.log'
+        Start-Process -FilePath 'bun' -ArgumentList @($watchdogScript.FullName, '--config', $fixerConfig) -WorkingDirectory $controlRoot -WindowStyle Hidden -RedirectStandardOutput $stdoutLog -RedirectStandardError $stderrLog | Out-Null
+        for ($attempt = 0; $attempt -lt 50 -and -not (& $ownerIsLive); $attempt += 1) { Start-Sleep -Milliseconds 100 }
+    }
+    if (-not (& $ownerIsLive)) { Write-Error "fixer: failed to establish the FIXER watchdog owner; inspect $stderrLog."; return }
+    claude --model claude-fable-5 --effort medium '/issue-lifecycle-fixer' @args
 }
 
-function fxwatch {
-    $currentRoot = git rev-parse --show-toplevel 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $currentRoot) { Write-Error 'fxwatch: git rev-parse --show-toplevel failed; run fxwatch from the root of an initialized repo.'; return }
-    $commonDir = git rev-parse --path-format=absolute --git-common-dir 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $commonDir) { Write-Error 'fxwatch: git rev-parse --path-format=absolute --git-common-dir failed.'; return }
-    $controlRoot = (Resolve-Path (Split-Path -Parent $commonDir)).Path
-    $repoRoot = (Resolve-Path $currentRoot).Path
-    if ($repoRoot -ne $controlRoot) { Write-Error "fxwatch: run fxwatch from the initialized control-root checkout ($controlRoot), not a worktree."; return }
-    if (-not (Test-Path (Join-Path $controlRoot 'issues\\config.yaml'))) { Write-Error "fxwatch: no issues\\config.yaml under $controlRoot; run fxwatch from the root of an initialized repo."; return }
-    $script = @(Get-Item (Join-Path $controlRoot 'issues\\.scripts\\fixer-watchdog.ts') -ErrorAction SilentlyContinue)[0]
-    if (-not $script) { Write-Error "No fixer-watchdog.ts found under $controlRoot\\issues\\.scripts; run fxwatch from the root of a repo with an initialized issues folder."; return }
-    $fixerConfig = Join-Path $controlRoot 'issues\\run\\fixer\\self\\config.yaml'
-    if (-not (Test-Path $fixerConfig)) { Write-Error "fxwatch: no FIXER pane config at $fixerConfig; author the pane list there (see issues/.scripts/fixer/config-codec.ts) before arming the watchdog."; return }
-    bun $script.FullName --config $fixerConfig
-}
 # <<< fixer (managed by install-nudge-profile.ts) <<<
 `;
+  EXPECTED_FIXER_BASH_BLOCK_LF = [
+    FIXER_BEGIN_MARKER,
+    WARNING_LINE,
+    "fixer() {",
+    '    if [ "${HERDR_ENV:-}" != "1" ]; then',
+    '        echo "fixer: HERDR_ENV=1 is required." >&2',
+    "        return 1",
+    "    fi",
+    '    if [ -z "${HERDR_WORKSPACE_ID:-}" ] || [ -z "${HERDR_TAB_ID:-}" ] || [ -z "${HERDR_PANE_ID:-}" ]; then',
+    '        echo "fixer: HERDR_WORKSPACE_ID, HERDR_TAB_ID, and HERDR_PANE_ID are required." >&2',
+    "        return 1",
+    "    fi",
+    "    local currentRoot",
+    '    if ! currentRoot="$(git rev-parse --show-toplevel 2>/dev/null)"; then',
+    '        echo "fixer: git rev-parse --show-toplevel failed; run fixer from the root of the canonical repository." >&2',
+    "        return 1",
+    "    fi",
+    "    local commonDir",
+    '    if ! commonDir="$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null)"; then',
+    '        echo "fixer: git rev-parse --path-format=absolute --git-common-dir failed." >&2',
+    "        return 1",
+    "    fi",
+    '    currentRoot="$(cd "$currentRoot" && pwd)"',
+    "    local controlRoot",
+    '    controlRoot="$(cd "$(dirname "$commonDir")" && pwd)"',
+    '    if [ "$currentRoot" != "$controlRoot" ]; then',
+    '        echo "fixer: run fixer from the initialized control-root checkout ($controlRoot), not a worktree." >&2',
+    "        return 1",
+    "    fi",
+    "    local remote",
+    '    if ! remote="$(git remote get-url origin 2>/dev/null)"; then',
+    '        echo "fixer: git remote get-url origin failed; canonical origin is Tamdoma/tamdoma-issue-lifecycle." >&2',
+    "        return 1",
+    "    fi",
+    '    remote="${remote%/}"',
+    '    remote="${remote%.git}"',
+    '    case "$remote" in',
+    "        https://github.com/Tamdoma/tamdoma-issue-lifecycle|git@github.com:Tamdoma/tamdoma-issue-lifecycle|ssh://git@github.com/Tamdoma/tamdoma-issue-lifecycle) ;;",
+    "        *)",
+    '            echo "fixer: origin must be Tamdoma/tamdoma-issue-lifecycle (normal HTTPS or SSH); got $remote." >&2',
+    "            return 1",
+    "            ;;",
+    "    esac",
+    '    local skillPath="$controlRoot/.claude/skills/issue-lifecycle-fixer/SKILL.md"',
+    '    if [ ! -f "$skillPath" ]; then',
+    '        echo "fixer: repo skill missing at $skillPath." >&2',
+    "        return 1",
+    "    fi",
+    '    local validator="$controlRoot/issues/.scripts/submit-fixer-seed.ts"',
+    '    if [ ! -f "$validator" ]; then',
+    '        echo "fixer: owner validator missing at $validator." >&2',
+    "        return 1",
+    "    fi",
+    '    if ! bun "$validator" --validate-owner >/dev/null; then',
+    '        echo "fixer: fresh Herdr snapshot did not validate this pane as the canonical FIXER owner." >&2',
+    "        return 1",
+    "    fi",
+    '    local watchdogScript="$controlRoot/issues/.scripts/fixer-watchdog.ts"',
+    '    if [ ! -f "$watchdogScript" ]; then',
+    '        echo "fixer: fixer-watchdog.ts missing under $controlRoot/issues/.scripts." >&2',
+    "        return 1",
+    "    fi",
+    '    local fixerConfig="$controlRoot/issues/run/fixer/self/config.yaml"',
+    '    if [ ! -f "$fixerConfig" ]; then',
+    '        echo "fixer: FIXER config missing at $fixerConfig." >&2',
+    "        return 1",
+    "    fi",
+    '    local watchdogLock="$(dirname "$fixerConfig")/fixer.lock"',
+    `    local ownerCheck='const fs=require("node:fs");const file=process.argv[1];if(!fs.existsSync(file))process.exit(1);const owner=JSON.parse(fs.readFileSync(file,"utf8"));process.kill(owner.pid,0)'`,
+    '    if ! bun -e "$ownerCheck" "$watchdogLock"; then',
+    '        local watchdogRoot="$(dirname "$fixerConfig")"',
+    '        bun "$watchdogScript" --config "$fixerConfig" >"$watchdogRoot/watchdog.stdout.log" 2>"$watchdogRoot/watchdog.stderr.log" &',
+    "        local ownerReady=0",
+    "        local attempt",
+    "        for ((attempt = 0; attempt < 50; attempt += 1)); do",
+    '            if bun -e "$ownerCheck" "$watchdogLock"; then ownerReady=1; break; fi',
+    "            sleep 0.1",
+    "        done",
+    '        if [ "$ownerReady" -ne 1 ]; then',
+    '            echo "fixer: failed to establish the FIXER watchdog owner; inspect $watchdogRoot/watchdog.stderr.log." >&2',
+    "            return 1",
+    "        fi",
+    "    fi",
+    '    claude --model claude-fable-5 --effort medium "/issue-lifecycle-fixer" "$@"',
+    "}",
+    "# <<< fixer (managed by install-nudge-profile.ts) <<<",
+    ""
+  ].join(`
+`);
   ProfileInstallError = class ProfileInstallError extends Error {
     profilePath;
     constructor(profilePath, message) {
@@ -4425,6 +4525,38 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
+// issues/.scripts/lifecycle/boundary-error.ts
+var init_boundary_error = () => {};
+
+// issues/.scripts/task-recovery/recovery-model.ts
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+});
+
+// issues/.scripts/verification/verification-codec.ts
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
 // issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
 var init_run_status_block_operations = __esm(() => {
   init_lifecycle_model();
@@ -4438,6 +4570,7 @@ var init_run_status_block_operations = __esm(() => {
   init_creation_gate_policy();
   init_config_state_codec();
   init_environmental_probe();
+  init_quality_failure_evidence();
   init_run_status_block_contract();
 });
 
@@ -4446,9 +4579,6 @@ var init_run_status_blocks = __esm(() => {
   init_run_status_block_contract();
   init_run_status_block_operations();
 });
-
-// issues/.scripts/lifecycle/boundary-error.ts
-var init_boundary_error = () => {};
 // issues/.scripts/task-recovery/recovery-effects.ts
 var init_recovery_effects = __esm(() => {
   init_child_process();
@@ -4468,16 +4598,74 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
+import * as path3 from "path";
+var MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path3.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -4553,7 +4741,7 @@ var init_preflight_ready = __esm(() => {
 
 // issues/.scripts/lifecycle/lifecycle-repository.ts
 import * as fs3 from "fs";
-import * as path3 from "path";
+import * as path4 from "path";
 function isJsonYamlMap(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
@@ -4572,7 +4760,7 @@ function jsonValuesEqual(left, right) {
   return left === right;
 }
 function issueMasterSettingsPath(repoRoot) {
-  return path3.join(repoRoot, ".claude", "settings.json");
+  return path4.join(repoRoot, ".claude", "settings.json");
 }
 function assertIssueMasterEntryMatches(check) {
   if (jsonValuesEqual(check.expected, check.actual))
@@ -5017,28 +5205,6 @@ var init_context_packet_steps = __esm(() => {
   };
 });
 
-// issues/.scripts/task-recovery/recovery-model.ts
-var init_recovery_model = () => {};
-
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-});
-
-// issues/.scripts/verification/verification-codec.ts
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
-});
-
 // issues/.scripts/verification/verification-freshness.ts
 var init_verification_freshness = __esm(() => {
   init_recovery_fingerprint();
@@ -5290,9 +5456,9 @@ var init_broadcast_boundary = __esm(() => {
 
 // issues/.scripts/lifecycle/issue-master-settings.ts
 import * as fs4 from "fs";
-import * as path4 from "path";
+import * as path5 from "path";
 function writeIssueMasterSettings(settingsPath, settings) {
-  fs4.mkdirSync(path4.dirname(settingsPath), { recursive: true });
+  fs4.mkdirSync(path5.dirname(settingsPath), { recursive: true });
   const temporaryPath = `${settingsPath}.tmp-${process.pid}-${Date.now()}`;
   fs4.writeFileSync(temporaryPath, `${JSON.stringify(settings, null, 2)}
 `, "utf8");
@@ -5417,7 +5583,7 @@ var init_lifecycle = __esm(() => {
 
 // issues/.scripts/nudge/profile-installer-runtime.ts
 import * as fs5 from "fs";
-import * as path5 from "path";
+import * as path6 from "path";
 import { TextDecoder as NodeTextDecoder } from "util";
 function collectIndices(text, marker) {
   const indices = [];
@@ -5600,7 +5766,7 @@ function bytesEqual(left, right) {
   return true;
 }
 function tempPathFor(targetPath) {
-  return path5.join(path5.dirname(targetPath), `.${path5.basename(targetPath)}.install-nudge-profile.${process.pid}.tmp`);
+  return path6.join(path6.dirname(targetPath), `.${path6.basename(targetPath)}.install-nudge-profile.${process.pid}.tmp`);
 }
 async function readProfileState(effects, profilePath) {
   try {
@@ -5620,7 +5786,7 @@ async function readProfileState(effects, profilePath) {
 async function writeUpdatedProfile(effects, profilePath, bytes) {
   const tempPath = tempPathFor(profilePath);
   try {
-    await effects.ensureDirectory(path5.dirname(profilePath));
+    await effects.ensureDirectory(path6.dirname(profilePath));
     await effects.writeFile(tempPath, bytes);
     await effects.rename(tempPath, profilePath);
   } catch (error) {
@@ -5659,7 +5825,7 @@ function formatSettingsStamp(stamp) {
   return stamp.status === "unchanged" ? "settings: unchanged" : `settings: ${stamp.status} (${stamp.added.join(", ")})`;
 }
 function stampActivationSettings(effects, repoRoot) {
-  const configPath = path5.join(repoRoot, "issues", "config.yaml");
+  const configPath = path6.join(repoRoot, "issues", "config.yaml");
   if (!fs5.existsSync(configPath))
     throw new RepoContractError(configPath);
   const config = parseIssuesConfig(fs5.readFileSync(configPath, "utf8"), "issues/config.yaml");
@@ -5726,7 +5892,7 @@ var init_profile_installer_runtime = __esm(() => {
       label: "fixer",
       beginMarker: FIXER_BEGIN_MARKER,
       endMarker: FIXER_END_MARKER,
-      renderers: { powershell: renderFixerManagedBlock }
+      renderers: { powershell: renderFixerManagedBlock, bash: renderFixerBashManagedBlock }
     }
   ];
 });
@@ -5734,7 +5900,7 @@ var init_profile_installer_runtime = __esm(() => {
 // issues/.scripts/nudge/profile-installer-fixtures.ts
 import * as fs6 from "fs";
 import * as os2 from "os";
-import * as path6 from "path";
+import * as path7 from "path";
 function rejectUnexpectedSelfTest() {
   return Promise.reject(new Error("Unexpected self-test dispatch from a non-self-test characterization"));
 }
@@ -5834,16 +6000,16 @@ function readFixtureFile(context, targetPath) {
   return content;
 }
 function repoRootFromPayloadScript() {
-  return path6.resolve(import.meta.dir, "..", "..", "..");
+  return path7.resolve(import.meta.dir, "..", "..", "..");
 }
 function isPayloadSourceCheckout(repoRoot) {
-  return fs6.existsSync(path6.join(repoRoot, "skills", "init-issues", "scripts", "sync-payload.ts"));
+  return fs6.existsSync(path7.join(repoRoot, "skills", "init-issues", "scripts", "sync-payload.ts"));
 }
 function toPowerShellLiteral(value) {
   return `'${value.replace(/'/g, "''")}'`;
 }
 function writeTextFile(targetPath, content) {
-  fs6.mkdirSync(path6.dirname(targetPath), { recursive: true });
+  fs6.mkdirSync(path7.dirname(targetPath), { recursive: true });
   fs6.writeFileSync(targetPath, content, "utf8");
 }
 function readCommandLog(filePath) {
@@ -5948,31 +6114,31 @@ function scenarioWorkingDirectory(mode, controlRoot, worktreeRoot) {
   return mode === "control-root" ? controlRoot : worktreeRoot;
 }
 function runManagedWrapperScenario(scenario) {
-  const fixtureRoot = fs6.mkdtempSync(path6.join(os2.tmpdir(), "install-nudge-profile-pwsh-"));
-  const homeDirectory = path6.join(fixtureRoot, "home");
-  const controlRoot = path6.join(fixtureRoot, "repo");
-  const worktreeRoot = path6.join(fixtureRoot, "repo-worktree");
-  const scriptDirectory = path6.join(fixtureRoot, "scripts");
-  const resultPath = path6.join(fixtureRoot, "result.json");
-  const bunLogPath = path6.join(fixtureRoot, "bun.jsonl");
-  const claudeLogPath = path6.join(fixtureRoot, "claude.jsonl");
-  const watchdogLogPath = path6.join(fixtureRoot, "watchdog.jsonl");
+  const fixtureRoot = fs6.mkdtempSync(path7.join(os2.tmpdir(), "install-nudge-profile-pwsh-"));
+  const homeDirectory = path7.join(fixtureRoot, "home");
+  const controlRoot = path7.join(fixtureRoot, "repo");
+  const worktreeRoot = path7.join(fixtureRoot, "repo-worktree");
+  const scriptDirectory = path7.join(fixtureRoot, "scripts");
+  const resultPath = path7.join(fixtureRoot, "result.json");
+  const bunLogPath = path7.join(fixtureRoot, "bun.jsonl");
+  const claudeLogPath = path7.join(fixtureRoot, "claude.jsonl");
+  const watchdogLogPath = path7.join(fixtureRoot, "watchdog.jsonl");
   const profilePath = resolveTargetProfiles(homeDirectory).find((target) => target.label === scenario.targetLabel)?.path;
   if (profilePath === undefined)
     throw new Error(`Missing target profile ${scenario.targetLabel}`);
-  const commonDir = path6.join(controlRoot, ".git");
+  const commonDir = path7.join(controlRoot, ".git");
   const gitShowTopLevel = scenario.controlRootMode === "control-root" ? controlRoot : worktreeRoot;
-  const watchdogPath = path6.join(controlRoot, "issues", ".scripts", "issue-master-watchdog.ts");
-  fs6.mkdirSync(path6.join(controlRoot, "issues", ".scripts"), { recursive: true });
+  const watchdogPath = path7.join(controlRoot, "issues", ".scripts", "issue-master-watchdog.ts");
+  fs6.mkdirSync(path7.join(controlRoot, "issues", ".scripts"), { recursive: true });
   fs6.mkdirSync(worktreeRoot, { recursive: true });
   fs6.mkdirSync(scriptDirectory, { recursive: true });
-  writeTextFile(path6.join(controlRoot, "issues", "config.yaml"), `routing: {}
+  writeTextFile(path7.join(controlRoot, "issues", "config.yaml"), `routing: {}
 `);
   if (scenario.includeWatchdogScript)
     writeTextFile(watchdogPath, renderWatchdogFixtureScript());
   writeTextFile(profilePath, renderIssueMasterManagedBlock(`\r
 `));
-  const scenarioScriptPath = path6.join(scriptDirectory, "scenario.ps1");
+  const scenarioScriptPath = path7.join(scriptDirectory, "scenario.ps1");
   writeTextFile(scenarioScriptPath, managedWrapperScenarioScript(profilePath, resultPath, scenario));
   const result = runSpawnSync("powershell", ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", scenarioScriptPath], {
     cwd: scenarioWorkingDirectory(scenario.controlRootMode, controlRoot, worktreeRoot),
@@ -6005,7 +6171,7 @@ function runManagedWrapperScenario(scenario) {
   };
 }
 function readStopHookSettingsContract() {
-  const raw = fs6.readFileSync(path6.join(repoRootFromPayloadScript(), ".claude", "settings.json"), "utf8");
+  const raw = fs6.readFileSync(path7.join(repoRootFromPayloadScript(), ".claude", "settings.json"), "utf8");
   const parsed = JSON.parse(raw);
   const hook = parsed.hooks.Stop[0].hooks[0];
   return { args: hook.args, command: hook.command, timeoutSeconds: hook.timeout };
@@ -6055,54 +6221,75 @@ var init_profile_installer_fixtures = __esm(() => {
 // issues/.scripts/nudge/profile-installer-core-self-test.ts
 import * as fs7 from "fs";
 import * as os3 from "os";
-import * as path7 from "path";
-function runManagedBlockSelfTest() {
-  return Promise.resolve().then(() => {
-    assert2(renderNudgeManagedBlock(`
+import * as path8 from "path";
+function assertNudgeAndIssueMasterBlocks() {
+  assert2(renderNudgeManagedBlock(`
 `) === EXPECTED_NUDGE_BLOCK_LF, "expected exact LF nudge block");
-    assert2(renderNudgeManagedBlock(`\r
+  assert2(renderNudgeManagedBlock(`\r
 `) === EXPECTED_NUDGE_BLOCK_LF.replace(/\n/g, `\r
 `), "expected exact CRLF nudge block");
-    assertIncludes(renderNudgeManagedBlock(`
+  assertIncludes(renderNudgeManagedBlock(`
 `), "bun $script.FullName @args", "expected help forwarding through @args");
-    assertIncludes(renderNudgeManagedBlock(`
+  assertIncludes(renderNudgeManagedBlock(`
 `), "No nudge-pane.ts found under $PWD", "expected repo-root guidance");
-    assert2(renderIssueMasterManagedBlock(`
+  assert2(renderIssueMasterManagedBlock(`
 `) === EXPECTED_ISSUE_MASTER_BLOCK_LF, "expected exact LF issue-master block");
-    assert2(renderIssueMasterManagedBlock(`\r
+  assert2(renderIssueMasterManagedBlock(`\r
 `) === EXPECTED_ISSUE_MASTER_BLOCK_LF.replace(/\n/g, `\r
 `), "expected exact CRLF issue-master block");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "function im {", "expected im wrapper");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "function imwatch {", "expected imwatch wrapper");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "$tabList = herdr tab list --workspace $env:HERDR_WORKSPACE_ID", "expected native herdr capture before bun parsing");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "claude --model claude-fable-5 --effort medium @args", "expected im to launch claude-fable-5 at medium effort forwarding arguments");
-    assert2(!renderIssueMasterManagedBlock(`
+  assert2(!renderIssueMasterManagedBlock(`
 `).includes(["TAMDOMA", "ISSUE_MASTER"].join("_")), "expected control-root activation");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "issue-master-watchdog.ts", "expected imwatch to invoke the stamped watchdog");
-    assertIncludes(renderIssueMasterManagedBlock(`
+  assertIncludes(renderIssueMasterManagedBlock(`
 `), "bun $script.FullName --operator-shell-owner", "expected imwatch to declare operator-shell ownership");
-    assert2(renderFixerManagedBlock(`
+}
+function assertFixerBlocks() {
+  assert2(renderFixerManagedBlock(`
 `) === EXPECTED_FIXER_BLOCK_LF, "expected exact LF fixer block");
-    assert2(renderFixerManagedBlock(`\r
+  assert2(renderFixerManagedBlock(`\r
 `) === EXPECTED_FIXER_BLOCK_LF.replace(/\n/g, `\r
 `), "expected exact CRLF fixer block");
-    assertIncludes(renderFixerManagedBlock(`
-`), "function fx {", "expected fx wrapper");
-    assertIncludes(renderFixerManagedBlock(`
-`), "function fxwatch {", "expected fxwatch wrapper");
-    assertIncludes(renderFixerManagedBlock(`
-`), "if ($tabLabel -cne 'FIXER')", "expected fx to require the FIXER tab label");
-    assertIncludes(renderFixerManagedBlock(`
-`), "claude --model claude-fable-5 --effort medium 'Read issues/continuity/FIXER-HANDOFF.md before continuing FIXER supervision.' @args", "expected fx to launch the pinned model keyed to the permanent handoff");
-    assertIncludes(renderFixerManagedBlock(`
-`), "fixer-watchdog.ts", "expected fxwatch to invoke the stamped fixer watchdog");
-    assertIncludes(renderFixerManagedBlock(`
-`), "bun $script.FullName --config $fixerConfig", "expected fxwatch to arm the watchdog with the operator pane config");
+  assertIncludes(renderFixerManagedBlock(`
+`), "function fixer {", "expected fixer wrapper");
+  assert2(!renderFixerManagedBlock(`
+`).includes("function fx {") && !renderFixerManagedBlock(`
+`).includes("fixerwatch"), "expected retired fixer wrappers to be absent");
+  assertIncludes(renderFixerManagedBlock(`
+`), "submit-fixer-seed.ts", "expected fixer to use fresh canonical owner discovery");
+  assertIncludes(renderFixerManagedBlock(`
+`), "claude --model claude-fable-5 --effort medium '/issue-lifecycle-fixer' @args", "expected fixer to launch the pinned model with the skill first");
+  assertIncludes(renderFixerManagedBlock(`
+`), "Tamdoma/tamdoma-issue-lifecycle", "expected fixer to require the canonical origin");
+  assertIncludes(renderFixerManagedBlock(`
+`), ".claude\\skills\\issue-lifecycle-fixer\\SKILL.md", "expected fixer to require the repo skill");
+  assertIncludes(renderFixerManagedBlock(`
+`), "Start-Process", "expected fixer to own watchdog startup");
+  assert2(renderFixerBashManagedBlock(`
+`) === EXPECTED_FIXER_BASH_BLOCK_LF, "expected exact LF bash fixer block");
+  assert2(renderFixerBashManagedBlock(`\r
+`) === EXPECTED_FIXER_BASH_BLOCK_LF.replace(/\n/g, `\r
+`), "expected exact CRLF bash fixer block");
+  assertIncludes(renderFixerBashManagedBlock(`
+`), "fixer() {", "expected bash fixer wrapper");
+  assert2(!renderFixerBashManagedBlock(`
+`).includes("fixerwatch") && !renderFixerBashManagedBlock(`
+`).includes("fx()"), "expected bash fixer block to omit retired wrappers");
+  assertIncludes(renderFixerBashManagedBlock(`
+`), 'claude --model claude-fable-5 --effort medium "/issue-lifecycle-fixer" "$@"', "expected bash fixer to launch the pinned model with the skill first");
+}
+function runManagedBlockSelfTest() {
+  return Promise.resolve().then(() => {
+    assertNudgeAndIssueMasterBlocks();
+    assertFixerBlocks();
   });
 }
 function runCurrentProfileFixtureSelfTest() {
@@ -6126,9 +6313,9 @@ async function runMissingProfileInstallSelfTest() {
   const targets = fixtureTargetPaths(context);
   const expectedBytes = encodeProfileText(renderAllManagedBlocks(`
 `, "powershell"), "utf8");
-  const ungatedRoot = fs7.mkdtempSync(path7.join(os3.tmpdir(), "install-profile-only-"));
+  const ungatedRoot = fs7.mkdtempSync(path8.join(os3.tmpdir(), "install-profile-only-"));
   try {
-    writeTextFile(path7.join(ungatedRoot, "issues", "config.yaml"), `${ACTIVATION_CONFIG_BASE.join(`
+    writeTextFile(path8.join(ungatedRoot, "issues", "config.yaml"), `${ACTIVATION_CONFIG_BASE.join(`
 `)}
 `);
     assert2(await runProfileCli([], context.effects, ungatedRoot) === 0, "expected install exit code");
@@ -6141,15 +6328,15 @@ async function runMissingProfileInstallSelfTest() {
   assert2(context.stdout[3] === formatResult({ label: targets[2].label, path: targets[2].path, status: "updated" }), "expected Git Bash update output");
   assertBytesEqual(readFixtureFile(context, targets[0].path), expectedBytes, "expected PS7 managed block bytes");
   assertBytesEqual(readFixtureFile(context, targets[1].path), expectedBytes, "expected WinPS managed block bytes");
-  assertBytesEqual(readFixtureFile(context, targets[2].path), encodeProfileText(renderIssuesyncBashBlock(`
-`), "utf8"), "expected Git Bash to receive only the bash issuesync block");
+  assertBytesEqual(readFixtureFile(context, targets[2].path), encodeProfileText(renderAllManagedBlocks(`
+`, "bash"), "utf8"), "expected Git Bash to receive its bash managed blocks");
   assert2(context.operations.map((operation) => operation.kind).join(",") === "mkdir,writeFile,rename,mkdir,writeFile,rename,mkdir,writeFile,rename", "expected atomic write then rename order per profile");
   const writes = context.operations.filter((operation) => operation.kind === "writeFile");
   const renames = context.operations.filter((operation) => operation.kind === "rename");
   assert2(writes.length === 3 && renames.length === 3, "expected one temp write and rename per profile");
   writes.forEach((operation, index) => {
     const rename = renames[index];
-    assert2(path7.dirname(operation.path) === path7.dirname(rename.toPath), "expected same-directory temp file");
+    assert2(path8.dirname(operation.path) === path8.dirname(rename.toPath), "expected same-directory temp file");
     assert2(operation.path === rename.fromPath, "expected rename to move the temp file");
     assert2(!context.files.has(operation.path), "expected no temp file left after rename");
   });
@@ -6297,7 +6484,7 @@ var init_profile_installer_core_self_test = __esm(() => {
 // issues/.scripts/nudge/profile-installer-integration-self-test.ts
 import * as fs8 from "fs";
 import * as os4 from "os";
-import * as path8 from "path";
+import * as path9 from "path";
 function managedScenario(targetLabel, herdrStdout, overrides) {
   return {
     claudeExitCode: 0,
@@ -6415,14 +6602,14 @@ function runSettingsTimeoutContractSelfTest() {
 }
 function runPayloadSourceCheckoutGateSelfTest() {
   return Promise.resolve().then(() => {
-    assert2(path8.relative(repoRootFromPayloadScript(), import.meta.dir) === path8.join("issues", ".scripts", "nudge"), `expected the payload-script anchor to sit exactly issues/.scripts/nudge below its root, got ${path8.relative(repoRootFromPayloadScript(), import.meta.dir)}`);
-    const root = fs8.mkdtempSync(path8.join(os4.tmpdir(), "install-source-checkout-"));
+    assert2(path9.relative(repoRootFromPayloadScript(), import.meta.dir) === path9.join("issues", ".scripts", "nudge"), `expected the payload-script anchor to sit exactly issues/.scripts/nudge below its root, got ${path9.relative(repoRootFromPayloadScript(), import.meta.dir)}`);
+    const root = fs8.mkdtempSync(path9.join(os4.tmpdir(), "install-source-checkout-"));
     try {
-      const sourceRoot = fs8.mkdtempSync(path8.join(root, "source-"));
-      writeTextFile(path8.join(sourceRoot, "skills", "init-issues", "scripts", "sync-payload.ts"), "");
+      const sourceRoot = fs8.mkdtempSync(path9.join(root, "source-"));
+      writeTextFile(path9.join(sourceRoot, "skills", "init-issues", "scripts", "sync-payload.ts"), "");
       assert2(isPayloadSourceCheckout(sourceRoot), "expected a root carrying skills/init-issues/scripts/sync-payload.ts to be the payload source checkout");
-      const consumerRoot = fs8.mkdtempSync(path8.join(root, "consumer-"));
-      writeTextFile(path8.join(consumerRoot, "issues", ".scripts", "lifecycle.ts"), "");
+      const consumerRoot = fs8.mkdtempSync(path9.join(root, "consumer-"));
+      writeTextFile(path9.join(consumerRoot, "issues", ".scripts", "lifecycle.ts"), "");
       assert2(!isPayloadSourceCheckout(consumerRoot), "expected an initialized consumer without the canonical sync-payload source to be classified as a consumer");
     } finally {
       fs8.rmSync(root, { recursive: true, force: true });
@@ -6430,11 +6617,11 @@ function runPayloadSourceCheckoutGateSelfTest() {
   });
 }
 function activationSettingsPath(repoRoot) {
-  return path8.join(repoRoot, ".claude", "settings.json");
+  return path9.join(repoRoot, ".claude", "settings.json");
 }
 function seedActivationRepo(root, configLines) {
-  const repoRoot = fs8.mkdtempSync(path8.join(root, "repo-"));
-  writeTextFile(path8.join(repoRoot, "issues", "config.yaml"), `${configLines.join(`
+  const repoRoot = fs8.mkdtempSync(path9.join(root, "repo-"));
+  writeTextFile(path9.join(repoRoot, "issues", "config.yaml"), `${configLines.join(`
 `)}
 `);
   return repoRoot;
@@ -6443,20 +6630,20 @@ function activationProfileWriteCount(context) {
   return context.operations.filter((operation) => operation.kind === "writeFile" || operation.kind === "rename").length;
 }
 function assertInstalledStatuslineWiring(root, repoRoot, command) {
-  const home = path8.join(root, "statusline-home");
-  const rendererPath = path8.join(root, "statusline-renderer.ts");
+  const home = path9.join(root, "statusline-home");
+  const rendererPath = path9.join(root, "statusline-renderer.ts");
   writeTextFile(rendererPath, `const input = Buffer.from(await Bun.stdin.arrayBuffer());
 process.stdout.write(input);
 process.stderr.write(Buffer.from([0x72, 0x80]));
 process.exitCode = 7;
 `);
-  writeTextFile(path8.join(home, ".claude", "settings.json"), `${JSON.stringify({ statusLine: { type: "command", command: `bun "${rendererPath.replace(/\\/g, "/")}"` } }, null, 2)}
+  writeTextFile(path9.join(home, ".claude", "settings.json"), `${JSON.stringify({ statusLine: { type: "command", command: `bun "${rendererPath.replace(/\\/g, "/")}"` } }, null, 2)}
 `);
   const resolvedCommand = command.replace("${CLAUDE_PROJECT_DIR}", repoRootFromPayloadScript().replace(/\\/g, "/"));
   const input = Buffer.from([0, 102, 128]);
   const beforePaths = fs8.readdirSync(repoRoot, { recursive: true }).map(String).sort().join(`
 `);
-  const beforeConfig = fs8.readFileSync(path8.join(repoRoot, "issues", "config.yaml"));
+  const beforeConfig = fs8.readFileSync(path9.join(repoRoot, "issues", "config.yaml"));
   const beforeSettings = fs8.readFileSync(activationSettingsPath(repoRoot));
   const result = runSpawnSync(resolvedCommand, [], {
     cwd: repoRoot,
@@ -6467,7 +6654,7 @@ process.exitCode = 7;
   });
   assert2(result.status === 7 && (result.stdout ?? Buffer.alloc(0)).equals(input) && (result.stderr ?? Buffer.alloc(0)).equals(Buffer.from([114, 128])), `expected installed statusline command to preserve renderer bytes and status ${JSON.stringify({ status: result.status })}`);
   assert2(fs8.readdirSync(repoRoot, { recursive: true }).map(String).sort().join(`
-`) === beforePaths && fs8.readFileSync(path8.join(repoRoot, "issues", "config.yaml")).equals(beforeConfig) && fs8.readFileSync(activationSettingsPath(repoRoot)).equals(beforeSettings), "expected installed statusline delegation not to write repository state");
+`) === beforePaths && fs8.readFileSync(path9.join(repoRoot, "issues", "config.yaml")).equals(beforeConfig) && fs8.readFileSync(activationSettingsPath(repoRoot)).equals(beforeSettings), "expected installed statusline delegation not to write repository state");
 }
 async function runActivationGateSelfTests(root) {
   const gatedRoot = seedActivationRepo(root, [...ACTIVATION_CONFIG_BASE, ...ACTIVATION_CONFIG_ORCHESTRATOR]);
@@ -6488,7 +6675,7 @@ async function runActivationGateSelfTests(root) {
   assert2(!fs8.existsSync(activationSettingsPath(ungatedRoot)), "expected no settings file when the orchestrator block is absent");
 }
 async function runActivationRefusalSelfTests(root) {
-  const bareRoot = fs8.mkdtempSync(path8.join(root, "bare-"));
+  const bareRoot = fs8.mkdtempSync(path9.join(root, "bare-"));
   const bare = createFixtureContext();
   assert2(await runProfileCli([], bare.effects, bareRoot) === 1, "expected a missing-config activation refusal");
   assertIncludes(bare.stderr[0], "run from the root of an initialized repo", "expected the missing-config remedy wording");
@@ -6526,7 +6713,7 @@ ${NUDGE_END_MARKER}
   assert2(activationProfileWriteCount(unsupported) === 0, "expected no profile write on an unsupported platform");
 }
 async function runActivationSettingsSelfTests() {
-  const root = fs8.mkdtempSync(path8.join(os4.tmpdir(), "install-activation-"));
+  const root = fs8.mkdtempSync(path9.join(os4.tmpdir(), "install-activation-"));
   try {
     await runActivationGateSelfTests(root);
     await runActivationRefusalSelfTests(root);
@@ -6551,7 +6738,7 @@ var init_profile_installer_integration_self_test = __esm(() => {
 // issues/.scripts/nudge/profile-installer-issuesync-fixtures.ts
 import * as fs9 from "fs";
 import * as os5 from "os";
-import * as path9 from "path";
+import * as path10 from "path";
 function issuesyncShellBinary(shell) {
   return shell === "bash" ? "bash" : "powershell";
 }
@@ -6626,20 +6813,20 @@ function issuesyncPowerShellScenarioScript(profilePath) {
 }
 function runIssuesyncScenario(scenario) {
   const adapter = ISSUESYNC_SHELL_ADAPTERS[scenario.shell];
-  const fixtureRoot = fs9.mkdtempSync(path9.join(os5.tmpdir(), "install-nudge-profile-issuesync-"));
-  const homeDirectory = path9.join(fixtureRoot, "home");
-  const controlRoot = path9.join(fixtureRoot, "repo");
-  const worktreeRoot = path9.join(fixtureRoot, "repo-worktree");
-  const bunLogPath = path9.join(fixtureRoot, "bun.tsv");
-  const profilePath = path9.join(fixtureRoot, adapter.profileName);
-  const scriptPath = path9.join(fixtureRoot, adapter.scriptName);
-  fs9.mkdirSync(path9.join(controlRoot, ".git"), { recursive: true });
+  const fixtureRoot = fs9.mkdtempSync(path10.join(os5.tmpdir(), "install-nudge-profile-issuesync-"));
+  const homeDirectory = path10.join(fixtureRoot, "home");
+  const controlRoot = path10.join(fixtureRoot, "repo");
+  const worktreeRoot = path10.join(fixtureRoot, "repo-worktree");
+  const bunLogPath = path10.join(fixtureRoot, "bun.tsv");
+  const profilePath = path10.join(fixtureRoot, adapter.profileName);
+  const scriptPath = path10.join(fixtureRoot, adapter.scriptName);
+  fs9.mkdirSync(path10.join(controlRoot, ".git"), { recursive: true });
   fs9.mkdirSync(worktreeRoot, { recursive: true });
   if (scenario.mode !== "uninitialized")
-    writeTextFile(path9.join(controlRoot, "issues", "config.yaml"), `grounding: none
+    writeTextFile(path10.join(controlRoot, "issues", "config.yaml"), `grounding: none
 `);
   if (scenario.mode !== "missing-script")
-    writeTextFile(path9.join(homeDirectory, ...DEPLOYED_SYNC_SCRIPT_SEGMENTS), `// deployed fixture
+    writeTextFile(path10.join(homeDirectory, ...DEPLOYED_SYNC_SCRIPT_SEGMENTS), `// deployed fixture
 `);
   writeTextFile(profilePath, adapter.render(adapter.newline));
   writeTextFile(scriptPath, adapter.buildScript(profilePath));
@@ -6650,7 +6837,7 @@ function runIssuesyncScenario(scenario) {
     env: {
       ...process.env,
       FIXTURE_BUN_LOG: bunLogPath,
-      FIXTURE_GIT_COMMON_DIR: path9.join(controlRoot, ".git"),
+      FIXTURE_GIT_COMMON_DIR: path10.join(controlRoot, ".git"),
       FIXTURE_GIT_SHOW_TOPLEVEL: invocationRoot,
       ...adapter.environment(homeDirectory)
     }
@@ -6692,8 +6879,8 @@ var init_profile_installer_issuesync_fixtures = __esm(() => {
       ],
       environment: (homeDirectory) => ({
         USERPROFILE: homeDirectory,
-        HOMEDRIVE: path9.parse(homeDirectory).root.replace(/\\$/, ""),
-        HOMEPATH: homeDirectory.slice(path9.parse(homeDirectory).root.length - 1)
+        HOMEDRIVE: path10.parse(homeDirectory).root.replace(/\\$/, ""),
+        HOMEPATH: homeDirectory.slice(path10.parse(homeDirectory).root.length - 1)
       })
     }
   };
@@ -6746,7 +6933,8 @@ function runIssuesyncCompositionSelfTest() {
   assertIncludes(lfPowerShell, "bun $syncScript payload-refresh --into $controlRoot", "expected PowerShell issuesync invocation shape");
   assert2(!lfPowerShell.includes("command -v bun"), "expected the bun PATH guard to stay bash-only");
   assert2(renderAllManagedBlocks(`
-`, "bash") === lfBash, "expected the bash target to receive the issuesync block alone");
+`, "bash") === `${lfBash}${renderFixerBashManagedBlock(`
+`)}`, "expected the bash target to receive its managed blocks in registry order");
   assert2(renderAllManagedBlocks(`
 `, "powershell") === `${renderNudgeManagedBlock(`
 `)}${renderIssueMasterManagedBlock(`
@@ -6764,8 +6952,8 @@ async function runBashProfileInstallSelfTest() {
   const bashTarget = resolveBashTarget();
   const createContext = createFixtureContext();
   await installProfiles(createContext.effects);
-  assertBytesEqual(readFixtureFile(createContext, bashTarget.path), encodeProfileText(renderIssuesyncBashBlock(`
-`), "utf8"), "expected a missing .bashrc to be created utf8/LF with the bash issuesync block");
+  assertBytesEqual(readFixtureFile(createContext, bashTarget.path), encodeProfileText(renderAllManagedBlocks(`
+`, "bash"), "utf8"), "expected a missing .bashrc to be created utf8/LF with its bash managed blocks");
   const existingText = `# user bashrc
 export PATH="$PATH:/usr/local/bin"
 `;
@@ -6773,8 +6961,8 @@ export PATH="$PATH:/usr/local/bin"
     { path: bashTarget.path, content: encodeProfileText(existingText, "utf8") }
   ]);
   await installProfiles(appendContext.effects);
-  assertBytesEqual(readFixtureFile(appendContext, bashTarget.path), encodeProfileText(`${existingText}${renderIssuesyncBashBlock(`
-`)}`, "utf8"), "expected append to preserve unrelated .bashrc content");
+  assertBytesEqual(readFixtureFile(appendContext, bashTarget.path), encodeProfileText(`${existingText}${renderAllManagedBlocks(`
+`, "bash")}`, "utf8"), "expected append to preserve unrelated .bashrc content");
   const staleBlock = [
     ISSUESYNC_BEGIN_MARKER,
     "# WARNING: stale managed block content.",
@@ -6791,7 +6979,8 @@ export PATH="$PATH:/usr/local/bin"
   await installProfiles(upsertContext.effects);
   assertBytesEqual(readFixtureFile(upsertContext, bashTarget.path), encodeProfileText(`${existingText}${renderIssuesyncBashBlock(`
 `)}# preserved tail
-`, "utf8"), "expected upsert to replace the stale block in place and preserve the tail");
+${renderFixerBashManagedBlock(`
+`)}`, "utf8"), "expected upsert to replace the stale block in place and preserve the tail");
   clearOperations(upsertContext);
   const secondRun = await installProfiles(upsertContext.effects);
   assert2(secondRun.every((result) => result.status === "unchanged"), "expected the second .bashrc run to converge");
@@ -6930,6 +7119,289 @@ ${ISSUESYNC_END_MARKER}
 `;
 });
 
+// issues/.scripts/nudge/profile-installer-fixer-fixtures.ts
+import * as fs10 from "fs";
+import * as os6 from "os";
+import * as path11 from "path";
+function bashPath(targetPath) {
+  const normalized = targetPath.replace(/\\/g, "/");
+  const drive = /^([A-Za-z]):\/(.*)$/.exec(normalized);
+  return drive === null ? normalized : "/" + drive[1].toLowerCase() + "/" + drive[2];
+}
+function readPowerShellArgs(logPath) {
+  if (!fs10.existsSync(logPath))
+    return [];
+  const lines = fs10.readFileSync(logPath, "utf8").split(/\r?\n/u).filter((line) => line.length > 0).map((line) => JSON.parse(line));
+  return lines.flatMap((line) => line.args);
+}
+function readNullDelimitedArgs(logPath) {
+  if (!fs10.existsSync(logPath))
+    return [];
+  const raw = fs10.readFileSync(logPath, "utf8");
+  return raw.length === 0 ? [] : raw.split("\x00").filter((value) => value.length > 0);
+}
+function powerShellScenarioScript(profilePath, statusPath) {
+  return [
+    "$ErrorActionPreference = 'Continue'",
+    "$global:LASTEXITCODE = 0",
+    "$utf8NoBom = [System.Text.UTF8Encoding]::new($false)",
+    "function Write-FixtureLog {",
+    "  param([string]$Path, [object[]]$CommandArgs)",
+    "  $record = @{ args = @($CommandArgs) } | ConvertTo-Json -Compress",
+    "  [System.IO.File]::AppendAllText($Path, $record + [Environment]::NewLine, $utf8NoBom)",
+    "}",
+    "function herdr {",
+    "  Write-Output $env:FIXTURE_HERDR_JSON",
+    "  $global:LASTEXITCODE = 0",
+    "}",
+    "function bun {",
+    "  if ($args[0] -eq '-e') {",
+    "    $global:LASTEXITCODE = if (Test-Path -LiteralPath $args[-1] -PathType Leaf) { 0 } else { 1 }",
+    "    return",
+    "  }",
+    "  if ($args -contains '--validate-owner' -and $env:FIXTURE_OWNER_VALID -ne '1') {",
+    "    Write-Error 'owner validation failed'",
+    "    $global:LASTEXITCODE = 1",
+    "    return",
+    "  }",
+    "  $global:LASTEXITCODE = 0",
+    "}",
+    "function Start-Process {",
+    '  [System.IO.File]::WriteAllText($env:FIXTURE_WATCHDOG_START_LOG, "started`n", $utf8NoBom)',
+    "  if ($env:FIXTURE_START_OWNER -eq '1') {",
+    '    $owner = @{ pid = $PID; startedAt = "2026-08-24T00:00:00.000Z" } | ConvertTo-Json -Compress',
+    "    [System.IO.File]::WriteAllText($env:FIXTURE_WATCHDOG_LOCK, $owner + [Environment]::NewLine, $utf8NoBom)",
+    "  }",
+    "}",
+    "function Start-Sleep {}",
+    "function claude {",
+    "  Write-FixtureLog $env:FIXTURE_CLAUDE_LOG $args",
+    "  $global:LASTEXITCODE = 0",
+    "}",
+    "function git {",
+    "  if ($args.Length -ge 2 -and $args[0] -eq 'rev-parse' -and $args[1] -eq '--show-toplevel') {",
+    "    Write-Output $env:FIXTURE_GIT_SHOW_TOPLEVEL",
+    "    $global:LASTEXITCODE = 0",
+    "    return",
+    "  }",
+    "  if ($args.Length -ge 3 -and $args[0] -eq 'rev-parse' -and $args[1] -eq '--path-format=absolute' -and $args[2] -eq '--git-common-dir') {",
+    "    Write-Output $env:FIXTURE_GIT_COMMON_DIR",
+    "    $global:LASTEXITCODE = 0",
+    "    return",
+    "  }",
+    "  if ($args.Length -ge 3 -and $args[0] -eq 'remote' -and $args[1] -eq 'get-url' -and $args[2] -eq 'origin') {",
+    "    Write-Output $env:FIXTURE_GIT_REMOTE",
+    "    $global:LASTEXITCODE = 0",
+    "    return",
+    "  }",
+    "  Write-Error ('unexpected git args ' + ($args -join ' '))",
+    "  $global:LASTEXITCODE = 91",
+    "}",
+    "$env:HERDR_ENV = " + toPowerShellLiteral("1"),
+    "$env:HERDR_WORKSPACE_ID = " + toPowerShellLiteral("workspace-1"),
+    "$env:HERDR_TAB_ID = " + toPowerShellLiteral("tab-1"),
+    "$env:HERDR_PANE_ID = " + toPowerShellLiteral("pane-1"),
+    ". " + toPowerShellLiteral(profilePath),
+    'fixer --alpha "two words"',
+    "$result = @{ status = $LASTEXITCODE } | ConvertTo-Json -Compress",
+    "[System.IO.File]::WriteAllText(" + toPowerShellLiteral(statusPath) + ", $result, $utf8NoBom)",
+    "exit 0"
+  ].join(`\r
+`);
+}
+function bashScenarioScript(profilePath) {
+  return [
+    "herdr() {",
+    `  printf '%s\\n' "$FIXTURE_HERDR_JSON"`,
+    "}",
+    "bun() {",
+    '  if [ "$2" = "--validate-owner" ]; then [ "$FIXTURE_OWNER_VALID" = "1" ]; return; fi',
+    '  if [ "$1" = "-e" ]; then [ -f "${@: -1}" ]; return; fi',
+    '  if [ "$1" = "$FIXTURE_WATCHDOG_SCRIPT" ]; then',
+    `    printf 'started\\n' > "$FIXTURE_WATCHDOG_START_LOG"`,
+    `    if [ "$FIXTURE_START_OWNER" = "1" ]; then printf '{"pid":%s,"startedAt":"2026-08-24T00:00:00.000Z"}\\n' "$$" > "$FIXTURE_WATCHDOG_LOCK"; fi`,
+    "    return 0",
+    "  fi",
+    "  return 0",
+    "}",
+    "sleep() { command sleep 0.01; }",
+    "claude() {",
+    `  printf '%s\\0' "$@" >> "$FIXTURE_CLAUDE_LOG"`,
+    "  return 0",
+    "}",
+    "git() {",
+    `  if [ "$1" = "rev-parse" ] && [ "$2" = "--show-toplevel" ]; then printf '%s\\n' "$FIXTURE_GIT_SHOW_TOPLEVEL"; return 0; fi`,
+    `  if [ "$1" = "rev-parse" ] && [ "$2" = "--path-format=absolute" ] && [ "$3" = "--git-common-dir" ]; then printf '%s\\n' "$FIXTURE_GIT_COMMON_DIR"; return 0; fi`,
+    `  if [ "$1" = "remote" ] && [ "$2" = "get-url" ] && [ "$3" = "origin" ]; then printf '%s\\n' "$FIXTURE_GIT_REMOTE"; return 0; fi`,
+    '  echo "unexpected git args $*" >&2',
+    "  return 91",
+    "}",
+    '. "' + profilePath.replace(/\\/g, "/") + '"',
+    'fixer --alpha "two words"',
+    `printf '%s\\n' "$?" > "$FIXTURE_STATUS_FILE"`,
+    "exit 0"
+  ].join(`
+`);
+}
+function createFixerFixture(scenario) {
+  const fixtureRoot = fs10.mkdtempSync(path11.join(os6.tmpdir(), "install-nudge-profile-fixer-"));
+  const controlRoot = path11.join(fixtureRoot, "repo");
+  const worktreeRoot = path11.join(fixtureRoot, "repo-worktree");
+  const runRoot = path11.join(controlRoot, "issues", "run", "fixer", "self");
+  const scriptPath = path11.join(fixtureRoot, scenario.shell === "bash" ? "scenario.sh" : "scenario.ps1");
+  const profilePath = path11.join(fixtureRoot, scenario.shell === "bash" ? "profile.sh" : "profile.ps1");
+  const claudeLogPath = path11.join(fixtureRoot, "claude.log");
+  const watchdogStartLogPath = path11.join(fixtureRoot, "watchdog-start.log");
+  const statusPath = path11.join(fixtureRoot, "status.txt");
+  fs10.mkdirSync(path11.join(controlRoot, ".git"), { recursive: true });
+  fs10.mkdirSync(worktreeRoot, { recursive: true });
+  fs10.mkdirSync(runRoot, { recursive: true });
+  writeTextFile(path11.join(controlRoot, "issues", ".scripts", "fixer-watchdog.ts"), `// fixture watchdog
+`);
+  writeTextFile(path11.join(controlRoot, "issues", ".scripts", "submit-fixer-seed.ts"), `// fixture validator
+`);
+  if (scenario.mode !== "missing-skill")
+    writeTextFile(path11.join(controlRoot, ".claude", "skills", "issue-lifecycle-fixer", "SKILL.md"), `---
+disable-model-invocation: true
+---
+`);
+  if (scenario.mode !== "missing-config") {
+    writeTextFile(path11.join(runRoot, "config.yaml"), `protocol: fixer/v1
+`);
+    if (scenario.mode !== "watchdog-start" && scenario.mode !== "watchdog-start-failure")
+      writeTextFile(path11.join(runRoot, "fixer.lock"), `${JSON.stringify({ pid: process.pid, startedAt: "2026-08-24T00:00:00.000Z" })}
+`);
+  }
+  const invocationRoot = scenario.mode === "worktree" ? worktreeRoot : controlRoot;
+  writeTextFile(profilePath, scenario.shell === "bash" ? renderFixerBashManagedBlock(`
+`) : renderFixerManagedBlock(`\r
+`));
+  writeTextFile(scriptPath, scenario.shell === "bash" ? bashScenarioScript(bashPath(profilePath)) : powerShellScenarioScript(profilePath, statusPath));
+  return {
+    fixtureRoot,
+    controlRoot,
+    invocationRoot,
+    scriptPath,
+    claudeLogPath,
+    watchdogStartLogPath,
+    statusPath,
+    runRoot
+  };
+}
+function fixerScenarioEnvironment(scenario, fixture, tabLabel, remote) {
+  const shellPath = (value) => scenario.shell === "bash" ? bashPath(value) : value;
+  return {
+    ...process.env,
+    FIXTURE_CLAUDE_LOG: fixture.claudeLogPath,
+    FIXTURE_GIT_COMMON_DIR: shellPath(path11.join(fixture.controlRoot, ".git")),
+    FIXTURE_GIT_REMOTE: remote,
+    FIXTURE_GIT_SHOW_TOPLEVEL: shellPath(fixture.invocationRoot),
+    FIXTURE_HERDR_JSON: JSON.stringify({ result: { tabs: [{ tab_id: "tab-1", label: tabLabel }] } }),
+    FIXTURE_OWNER_VALID: scenario.mode === "wrong-tab" ? "0" : "1",
+    FIXTURE_START_OWNER: scenario.mode === "watchdog-start-failure" ? "0" : "1",
+    FIXTURE_STATUS_FILE: fixture.statusPath,
+    FIXTURE_TAB_LABEL: tabLabel,
+    FIXTURE_WATCHDOG_LOCK: path11.join(fixture.runRoot, "fixer.lock"),
+    FIXTURE_WATCHDOG_SCRIPT: shellPath(path11.join(fixture.controlRoot, "issues", ".scripts", "fixer-watchdog.ts")),
+    FIXTURE_WATCHDOG_START_LOG: fixture.watchdogStartLogPath
+  };
+}
+function fixerScenarioRemote(scenario) {
+  if (scenario.remote !== undefined)
+    return scenario.remote;
+  return scenario.mode === "wrong-remote" ? "https://github.com/Tamdoma/another-repository.git" : "https://github.com/Tamdoma/tamdoma-issue-lifecycle.git";
+}
+function fixerScenarioCommand(scenario, fixture) {
+  return scenario.shell === "bash" ? { operation: "bash", args: [bashPath(fixture.scriptPath)] } : {
+    operation: "powershell",
+    args: ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", fixture.scriptPath]
+  };
+}
+function readFixerScenarioArgs(scenario, fixture) {
+  return scenario.shell === "bash" ? readNullDelimitedArgs(fixture.claudeLogPath) : readPowerShellArgs(fixture.claudeLogPath);
+}
+function runFixerScenario(scenario) {
+  const fixture = createFixerFixture(scenario);
+  const tabLabel = scenario.mode === "wrong-tab" ? "ISSUE-MASTER" : "FIXER";
+  const command = fixerScenarioCommand(scenario, fixture);
+  const result = runSpawnSync(command.operation, command.args, {
+    cwd: fixture.invocationRoot,
+    encoding: "utf8",
+    env: fixerScenarioEnvironment(scenario, fixture, tabLabel, fixerScenarioRemote(scenario))
+  });
+  if (result.status !== 0) {
+    throw new Error("fixer " + scenario.shell + " scenario harness failed " + JSON.stringify({
+      mode: scenario.mode,
+      status: result.status,
+      stdout: result.stdout ?? "",
+      stderr: result.stderr ?? ""
+    }));
+  }
+  const claudeArgs = readFixerScenarioArgs(scenario, fixture);
+  const stderr = result.stderr ?? "";
+  const watchdogStarted = fs10.existsSync(fixture.watchdogStartLogPath);
+  fs10.rmSync(fixture.fixtureRoot, { recursive: true, force: true });
+  return { claudeArgs, stderr, watchdogStarted };
+}
+var init_profile_installer_fixer_fixtures = __esm(() => {
+  init_child_process();
+  init_profile_installer();
+  init_profile_installer_fixtures();
+});
+
+// issues/.scripts/nudge/profile-installer-fixer-self-test.ts
+function assertFixerSuccess(shell, remote) {
+  const result = runFixerScenario({ shell, mode: "success", remote });
+  assert2(result.claudeArgs.join("|") === "--model|claude-fable-5|--effort|medium|/issue-lifecycle-fixer|--alpha|two words", "expected " + shell + " fixer to place the skill invocation first and forward user arguments");
+  assert2(!result.watchdogStarted, "expected " + shell + " fixer to reuse the live watchdog owner");
+}
+function assertFixerStartsWatchdog(shell) {
+  const result = runFixerScenario({ shell, mode: "watchdog-start" });
+  assert2(result.watchdogStarted, "expected " + shell + " fixer to start the missing watchdog owner");
+  assert2(result.claudeArgs.length > 0, "expected " + shell + " fixer to launch Claude after watchdog startup");
+}
+function assertFixerRefusal(shell, mode, expected) {
+  const result = runFixerScenario({ shell, mode });
+  assertIncludes(result.stderr, expected, "expected " + shell + " " + mode + " refusal");
+  assert2(result.claudeArgs.length === 0, "expected " + shell + " " + mode + " refusal to skip Claude");
+}
+function runFixerBlockShapeSelfTest() {
+  const blocks = [renderFixerManagedBlock(`
+`), renderFixerBashManagedBlock(`
+`)];
+  blocks.forEach((block) => {
+    assert2(!/\bfx(?:watch)?\b/u.test(block), "expected the old fx commands to be absent");
+    assertIncludes(block, "Tamdoma/tamdoma-issue-lifecycle", "expected the canonical origin guard");
+    assertIncludes(block, "issue-lifecycle-fixer", "expected the repository skill guard");
+  });
+  assert2(!/\bfx(?:watch)?\b/u.test(renderHelp()), "expected help to omit the old fx commands");
+}
+function runFixerShellSelfTests() {
+  for (const shell of ["powershell", "bash"]) {
+    assertIssuesyncShellAvailable(shell);
+    assertFixerSuccess(shell, "https://github.com/Tamdoma/tamdoma-issue-lifecycle.git");
+    assertFixerSuccess(shell, "git@github.com:Tamdoma/tamdoma-issue-lifecycle.git");
+    assertFixerSuccess(shell, "ssh://git@github.com/Tamdoma/tamdoma-issue-lifecycle.git");
+    assertFixerStartsWatchdog(shell);
+    assertFixerRefusal(shell, "wrong-tab", "fresh Herdr snapshot did not validate");
+    assertFixerRefusal(shell, "worktree", "run fixer from the initialized control-root checkout");
+    assertFixerRefusal(shell, "wrong-remote", "origin must be Tamdoma/tamdoma-issue-lifecycle");
+    assertFixerRefusal(shell, "missing-skill", "repo skill missing at");
+    assertFixerRefusal(shell, "missing-config", "FIXER config missing at");
+    assertFixerRefusal(shell, "watchdog-start-failure", "failed to establish the FIXER watchdog owner");
+  }
+}
+function runFixerProfileSelfTests() {
+  runFixerBlockShapeSelfTest();
+  runFixerShellSelfTests();
+}
+var init_profile_installer_fixer_self_test = __esm(() => {
+  init_profile_installer_issuesync_fixtures();
+  init_profile_installer();
+  init_profile_installer_fixtures();
+  init_profile_installer_fixer_fixtures();
+});
+
 // issues/.scripts/nudge/profile-installer-self-test.ts
 var exports_profile_installer_self_test = {};
 __export(exports_profile_installer_self_test, {
@@ -6941,12 +7413,14 @@ async function runSelfTest() {
   await runCoreProfileSelfTests();
   await runIssuesyncSelfTests();
   await runProfileIntegrationSelfTests();
+  runFixerProfileSelfTests();
   console.log("install-nudge-profile: self-test ok");
 }
 var init_profile_installer_self_test = __esm(() => {
   init_profile_installer_core_self_test();
   init_profile_installer_integration_self_test();
   init_profile_installer_issuesync_self_test();
+  init_profile_installer_fixer_self_test();
 });
 
 // issues/.scripts/install-nudge-profile.ts

@@ -9,7 +9,7 @@ import {
   type RotationState
 } from './session-rotation-codec';
 import { evaluateGitEvidence, expectedSuccessorPath, highestRootHandoff } from './session-rotation-git-policy';
-import { resumeOperatorClearedSession, resumeReplacementSession } from './session-rotation-resume';
+import { resumeOperatorClearedSession } from './session-rotation-resume';
 import {
   failInitialRotation,
   failRotation,
@@ -401,7 +401,29 @@ async function advanceFailedRotation(
   if (request.session === null) return { bridge: request.bridge, blocksLivenessWake: true };
   if (request.session.sessionId === state.sourceSessionId)
     return recoverCommittedHandoff(request, state, request.session, effects);
-  return resumeReplacementSession(request, request.session, effects);
+  // A live session id that merely differs from the staged one is NOT proof the pane was cleared.
+  // Two identity sources describe a pane and they routinely disagree: the registry declaration and
+  // the agent_session Herdr publishes once at process start. A mismatch therefore fires on panes
+  // that were never cleared, and resuming on that inference types the successor's mission into a
+  // live session mid-work — the settled/empty-composer guards cannot catch it, because a
+  // long-running session sitting between turns is settled with an empty composer too.
+  // Re-arm against the observed session instead: an operator clear is recognised in monitoring by
+  // its marker, and a session that still needs rotating re-triggers the staged path, whose resume
+  // runs only after a delivery that confirmed the replacement.
+  // The resume is attempted here only for a session that can still settle. An issue-master hosts
+  // its watchdog inside its own pane and so reports 'working' forever; attempting the resume from
+  // the failed latch would hold on a condition that can never clear, and the failed shape carries
+  // no settle budget to escalate with. Re-arming hands that pane to monitoring, which keeps the
+  // marker, spends a bounded budget and then delivers — the successor is still rescued.
+  const operatorClear = effects.readOperatorClear();
+  if (operatorClear !== null && operatorClear.paneId === request.session.paneId && sessionSettled(request.session))
+    return resumeOperatorClearedSession(request, request.session, effects);
+  const rearmed: HandoffBridgeState = {
+    ...request.bridge,
+    rotation: { kind: 'monitoring', sessionId: request.session.sessionId, heldEvaluations: 0 }
+  };
+  effects.writeBridge(rearmed);
+  return { bridge: rearmed, blocksLivenessWake: false };
 }
 
 // A delivery-probe timeout can classify a prompt as failed-delivery while the pane is

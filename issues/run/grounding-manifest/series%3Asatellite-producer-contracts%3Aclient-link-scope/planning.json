@@ -1,0 +1,47 @@
+{
+  "protocol": "grounding-manifest/v1",
+  "targetKey": "series:satellite-producer-contracts:client-link-scope",
+  "phaseFolder": "planning",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/02p-client-link-scope/planning/plan.md",
+  "planHash": "sha256:a06247abbcfb8303c2c475dc2fad446e5516f8a89a4d206c1a03e717a631486a",
+  "groundingDocs": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "hash": "sha256:1aa504b9fd59935e372daa1fa00af13395bd30685f1f8cdff7e320bff0960387"
+    },
+    {
+      "path": ".claude/docs/llm-context.md",
+      "hash": "sha256:aa76c0d884b4d0043b5cd2c6e80eabcf7996e8a000e3b5bfbd5d9738845259aa"
+    },
+    {
+      "path": ".claude/docs/framework-overview.md",
+      "hash": "sha256:272ac95477148a7905b8d75613fea59410d72ebb20fa7df972894c0b8832af3f"
+    }
+  ],
+  "anchors": [
+    {
+      "path": ".claude/skills/write-network-link-plan/SKILL.md",
+      "locator": "the placement model that carries no page-set scope.",
+      "hash": "sha256:5e3a3ba50e70ab41eac131bcb68fcb8d28a76aa995db03c930e763211d7b8b39"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/scripts/check-link-payload.ts",
+      "locator": "planned-versus-built comparison.",
+      "hash": "sha256:b068fe6dc61f3d0fc1781f827c353a56b8fb30b470054fa97ee99edf19107fa5"
+    },
+    {
+      "path": ".claude/skills/write-satellite-content/SKILL.md",
+      "locator": "where footer-position placements are realized.",
+      "hash": "sha256:496dc96f64ddd27edb65640ad6b96bc9d77f5f3b9d1821a726c03e3e82cbee0f"
+    },
+    {
+      "path": "issue-series-structure.md",
+      "locator": "the structural reference this series materialization honors.",
+      "hash": "absent"
+    }
+  ],
+  "tensions": [
+    "None observed during the materialization grounding pass."
+  ],
+  "recordedAt": "2026-08-24T20:28:00.916Z"
+}

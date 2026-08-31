@@ -136,6 +136,8 @@ export function commandFailureDetail(error: CommandExecutionError): string {
   if (error.failureClass === 'spawn') return `could not start ${base}`;
   if (error.failureClass === 'timeout') return `timed out waiting for ${base}`;
   if (error.failureClass === 'malformed-output') return `${base} returned malformed output`;
+  if (error.failureClass === 'agent-not-working')
+    return `${base} delivered the prompt without observing a working agent`;
   return error.exitStatus === null
     ? `${base} exited without a status`
     : `${base} exited with status ${error.exitStatus}`;
@@ -217,7 +219,7 @@ export function parseCommandDiagnosticsRecord(value: JsonObject, source: string)
     timeoutMs: asNumber(required(value, 'timeoutMs', source), `${source}.timeoutMs`),
     failureClass: assertOneOf(
       asString(required(value, 'failureClass', source), `${source}.failureClass`),
-      ['spawn', 'timeout', 'nonzero-exit', 'malformed-output'] as const,
+      ['spawn', 'timeout', 'nonzero-exit', 'malformed-output', 'agent-not-working'] as const,
       `${source}.failureClass`
     ),
     exitStatus: exitStatusValue === null ? null : asNumber(exitStatusValue, `${source}.exitStatus`),

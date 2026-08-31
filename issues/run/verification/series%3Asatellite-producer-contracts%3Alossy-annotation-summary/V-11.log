@@ -1,0 +1,3 @@
+diff gate: no gate-relevant changes (ignored=["integrations/lens/shared.ts","integrations/tests/lens-annotation-assets.test.ts","integrations/tests/lens.test.ts","issues/open/satellite-producer-contracts/01-producer-contracts/04p-lossy-annotation-summary/implementation/plan.md","shared/annotation-fingerprint.ts","shared/html-entities.ts"])
+$ cd issues/.scripts && bun --no-install run quality:maintainer:diff
+$ bun --no-install quality.ts maintainer-diff

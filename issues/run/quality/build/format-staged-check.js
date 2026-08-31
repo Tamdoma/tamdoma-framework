@@ -77201,11 +77201,11 @@ ${lanes.join(`
         return toComponents;
       }
       const components = toComponents.slice(start);
-      const relative2 = [];
+      const relative3 = [];
       for (;start < fromComponents.length; start++) {
-        relative2.push("..");
+        relative3.push("..");
       }
-      return ["", ...relative2, ...components];
+      return ["", ...relative3, ...components];
     }
     function getRelativePathFromDirectory(fromDirectory, to6, getCanonicalFileNameOrIgnoreCase) {
       Debug.assert(getRootLength(fromDirectory) > 0 === getRootLength(to6) > 0, "Paths must either both be absolute or both be relative");
@@ -114501,9 +114501,9 @@ ${lanes.join(`
           if (!startsWithDirectory(target, realPathDirectory, getCanonicalFileName)) {
             return;
           }
-          const relative2 = getRelativePathFromDirectory(realPathDirectory, target, getCanonicalFileName);
+          const relative3 = getRelativePathFromDirectory(realPathDirectory, target, getCanonicalFileName);
           for (const symlinkDirectory of symlinkDirectories) {
-            const option = resolvePath(symlinkDirectory, relative2);
+            const option = resolvePath(symlinkDirectory, relative3);
             const result2 = cb2(option, target === referenceRedirect);
             shouldFilterIgnoredPaths = true;
             if (result2)
@@ -237064,7 +237064,7 @@ Additional information: BADCLIENT: Bad error code, ${badCode} not found in range
 // issues/.scripts/format-staged-check.ts
 import * as fs12 from "fs";
 import * as os9 from "os";
-import * as path21 from "path";
+import * as path22 from "path";
 
 // issues/.scripts/node_modules/prettier/index.mjs
 import { createRequire as __prettierCreateRequire } from "module";
@@ -259555,8 +259555,68 @@ rows: []
 
 // issues/.scripts/lifecycle/token-ledger-aggregate-codec.ts
 var TOTALS_KEYS = ["dispatches", "context_tokens", ...Object.values(USAGE_YAML_KEYS)];
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json";
+var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
 // issues/.scripts/task-recovery/recovery-fingerprint.ts
 var NUL = String.fromCharCode(0);
+
+// issues/.scripts/quality/maintainer-gate.ts
+import * as path20 from "path";
+
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+var QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_MAINTAINER_BUILD_PATHS = [
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+
+// issues/.scripts/quality/maintainer-gate.ts
+var MAINTAINER_STEP_DEFINITIONS = {
+  format: {
+    paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+    shape: "single",
+    command: (targets, scriptsDir) => ({
+      operation: path20.join(scriptsDir, "node_modules", ".bin", "prettier"),
+      args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+    })
+  },
+  docs: {
+    paths: QUALITY_MAINTAINER_DOCS_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+  },
+  "self-test": {
+    paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+  },
+  build: {
+    paths: QUALITY_MAINTAINER_BUILD_PATHS,
+    shape: "single",
+    command: (targets) => ({
+      operation: "bun",
+      args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+    })
+  }
+};
+var MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 // issues/.scripts/lifecycle/execution-packet-store.ts
 var IMPLEMENTER_CHILD_TASK_HEADER = [
   "You are an implementer child executing exactly one execution packet.",
@@ -259878,10 +259938,6 @@ var CONTEXT_PACKET_STEPS = {
   }
 };
 
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-
 // issues/.scripts/lifecycle/context-packet-repository.ts
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
@@ -259905,17 +259961,13 @@ delegations: []
 if (false) {}
 
 // issues/.scripts/quality.ts
-import * as path20 from "path";
+import * as path21 from "path";
 
 // issues/.scripts/assert-dependency-cruiser-analysis.ts
 if (false) {}
 
 // issues/.scripts/assert-jscpd-analysis.ts
 if (false) {}
-
-// issues/.scripts/quality/quality-contract.ts
-var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
-var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
 
 // issues/.scripts/quality/json-values.ts
 var import_typescript = __toESM(require_typescript(), 1);
@@ -259937,7 +259989,7 @@ var CERT_TTL_MS = 24 * 60 * 60 * 1000;
 
 // issues/.scripts/quality.ts
 function resolveQualityScopes(config, scriptsDir) {
-  return [scriptsDir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path20.posix.normalize(scope.replace(/\\/g, "/")));
+  return [scriptsDir, ...config.quality?.analyzed_scopes ?? []].map((scope) => path21.posix.normalize(scope.replace(/\\/g, "/")));
 }
 if (false) {}
 
@@ -259957,20 +260009,20 @@ function inScope(scopes, staged) {
 }
 async function prettierTargets(request) {
   const scoped = stagedPaths(request.repoRoot).filter((file) => inScope(request.scopes, file));
-  const ignorePath = path21.join(request.repoRoot, ".prettierignore");
-  const fileInfo = await Promise.all(scoped.map((file) => get_file_info_default(path21.join(request.repoRoot, file), { ignorePath })));
+  const ignorePath = path22.join(request.repoRoot, ".prettierignore");
+  const fileInfo = await Promise.all(scoped.map((file) => get_file_info_default(path22.join(request.repoRoot, file), { ignorePath })));
   return scoped.filter((_8, index) => !fileInfo[index].ignored && fileInfo[index].inferredParser !== null);
 }
 var ANSI_COLOR_PATTERN2 = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g");
 function unformattedTargets(request, result, targets) {
-  const byResolved = new Map(targets.map((target) => [path21.resolve(request.repoRoot, target), target]));
-  return result.stderr.replace(ANSI_COLOR_PATTERN2, "").split(/\r?\n/).filter((line3) => line3.startsWith("[warn] ")).map((line3) => byResolved.get(path21.resolve(request.repoRoot, line3.slice("[warn] ".length)))).filter((target) => target !== undefined);
+  const byResolved = new Map(targets.map((target) => [path22.resolve(request.repoRoot, target), target]));
+  return result.stderr.replace(ANSI_COLOR_PATTERN2, "").split(/\r?\n/).filter((line3) => line3.startsWith("[warn] ")).map((line3) => byResolved.get(path22.resolve(request.repoRoot, line3.slice("[warn] ".length)))).filter((target) => target !== undefined);
 }
 async function runStagedFormatCheck(request) {
   const targets = await prettierTargets(request);
   if (targets.length === 0)
     return [];
-  const result = runSpawnSync(path21.join(request.scriptsDir, "node_modules", ".bin", "prettier"), [...QUALITY_PRETTIER_ARGS, "--check", ...targets], { cwd: request.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  const result = runSpawnSync(path22.join(request.scriptsDir, "node_modules", ".bin", "prettier"), [...QUALITY_PRETTIER_ARGS, "--check", ...targets], { cwd: request.repoRoot, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
   if (result.status === 0)
     return [];
   const failures = unformattedTargets(request, result, targets);
@@ -259996,9 +260048,9 @@ function assertCheck(condition, message) {
   if (!condition)
     throw new Error(`format-staged-check self-test: ${message}`);
 }
-function writeFixtureFile(root2, relative3, content) {
-  const absolute = path21.join(root2, relative3);
-  fs12.mkdirSync(path21.dirname(absolute), { recursive: true });
+function writeFixtureFile(root2, relative4, content) {
+  const absolute = path22.join(root2, relative4);
+  fs12.mkdirSync(path22.dirname(absolute), { recursive: true });
   fs12.writeFileSync(absolute, content);
 }
 var FIXTURE_CONFIG = [
@@ -260013,7 +260065,7 @@ var FIXTURE_CONFIG = [
 ].join(`
 `);
 function createFixtureRepo() {
-  const root2 = fs12.mkdtempSync(path21.join(os9.tmpdir(), "format-staged-check-"));
+  const root2 = fs12.mkdtempSync(path22.join(os9.tmpdir(), "format-staged-check-"));
   writeFixtureFile(root2, "issues/config.yaml", FIXTURE_CONFIG);
   gitText(root2, ["init", "-b", "main"]);
   gitText(root2, ["config", "user.name", "Fixture"]);

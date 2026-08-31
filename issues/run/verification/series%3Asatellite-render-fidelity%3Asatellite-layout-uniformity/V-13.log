@@ -1,0 +1,66 @@
+packet worktree: self-test ok
+preflight-block: replaying "exit 1" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+preflight-block: replaying "exit 0" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+preflight-block: replaying "test 'quoted' = \"quoted\"" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+preflight-block: replaying "cd issues/.scripts && bun --no-install run quality:maintainer" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+preflight-block: adopted green maintainer certificate recorded 2026-01-01T00:00:00.000Z for "cd issues/.scripts && bun --no-install run quality:maintainer" (inputs unchanged, saved ~600s)
+preflight-block: replaying "cd issues/.scripts && bun --no-install run quality:maintainer" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+preflight-block: replaying "test -f lane-only-evidence.txt" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-4lPNsx\issues\worktrees\env-worktree-root
+preflight-block: replaying "test -f control-only-evidence.txt" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-EpGJjL
+open-block: probing "sleep 30" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-kw68WW against a 1s cutoff
+open-block: probe unterminated after 1s against a 1s cutoff (exit null)
+open-block: probing "exit 1" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-kw68WW against a 1s cutoff
+open-block: probe failed after 0s against a 1s cutoff (exit 1)
+open-block: probing "exit 0" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-kw68WW against a 1s cutoff
+open-block: probe passed after 0s against a 1s cutoff (exit 0)
+open-block: UNVERIFIED: this block names no verification entry, so its cause is the pass's own prose and no recorded run confirms it. Cite the failing run as `verification_entry` to have its output recorded here instead.
+open-block: UNVERIFIED: this block names no verification entry, so its cause is the pass's own prose and no recorded run confirms it. Cite the failing run as `verification_entry` to have its output recorded here instead.
+open-block: UNVERIFIED: this block names no verification entry, so its cause is the pass's own prose and no recorded run confirms it. Cite the failing run as `verification_entry` to have its output recorded here instead.
+preflight-block: replaying "cd issues/.scripts && bun --no-install run quality:maintainer" in C:\Users\ijura\AppData\Local\Temp\issues-lifecycle-JADrL7
+preflight-block: adopted green maintainer certificate recorded 2026-01-01T00:00:00.000Z for "cd issues/.scripts && bun --no-install run quality:maintainer" (inputs unchanged, saved ~600s)
+open-block: UNVERIFIED: this block names no verification entry, so its cause is the pass's own prose and no recorded run confirms it. Cite the failing run as `verification_entry` to have its output recorded here instead.
+open-block: UNVERIFIED: this block names no verification entry, so its cause is the pass's own prose and no recorded run confirms it. Cite the failing run as `verification_entry` to have its output recorded here instead.
+issues lifecycle: self-test ok
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'HANDOFF-dangling.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'HANDOFF-old.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'staged-unrelated.txt', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'HANDOFF-old.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'HANDOFF1.md', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/debt.yaml', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'issues/continuity/delegations.yaml', LF will be replaced by CRLF the next time Git touches it

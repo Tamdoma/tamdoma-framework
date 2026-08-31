@@ -37,6 +37,11 @@
       "tab_id": "wS:tQ",
       "pane_id": "wS:p11",
       "agent_id": "client-link-scope-b-0m4gu6w"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/client-link-scope",
+      "branch": "worktree-client-link-scope"
     }
   ]
 }

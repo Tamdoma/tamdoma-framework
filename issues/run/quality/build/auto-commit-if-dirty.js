@@ -2,7 +2,7 @@
 // issues/.scripts/auto-commit-if-dirty.ts
 import * as fs2 from "fs";
 import * as os from "os";
-import * as path3 from "path";
+import * as path4 from "path";
 
 // issues/.scripts/child-process.ts
 import {
@@ -3815,8 +3815,68 @@ rows: []
 
 // issues/.scripts/lifecycle/token-ledger-aggregate-codec.ts
 var TOTALS_KEYS = ["dispatches", "context_tokens", ...Object.values(USAGE_YAML_KEYS)];
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json";
+var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
 // issues/.scripts/task-recovery/recovery-fingerprint.ts
 var NUL = String.fromCharCode(0);
+
+// issues/.scripts/quality/maintainer-gate.ts
+import * as path3 from "path";
+
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+var QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_MAINTAINER_BUILD_PATHS = [
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+
+// issues/.scripts/quality/maintainer-gate.ts
+var MAINTAINER_STEP_DEFINITIONS = {
+  format: {
+    paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+    shape: "single",
+    command: (targets, scriptsDir) => ({
+      operation: path3.join(scriptsDir, "node_modules", ".bin", "prettier"),
+      args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+    })
+  },
+  docs: {
+    paths: QUALITY_MAINTAINER_DOCS_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+  },
+  "self-test": {
+    paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+  },
+  build: {
+    paths: QUALITY_MAINTAINER_BUILD_PATHS,
+    shape: "single",
+    command: (targets) => ({
+      operation: "bun",
+      args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+    })
+  }
+};
+var MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 // issues/.scripts/lifecycle/execution-packet-store.ts
 var IMPLEMENTER_CHILD_TASK_HEADER = [
   "You are an implementer child executing exactly one execution packet.",
@@ -4138,10 +4198,6 @@ var CONTEXT_PACKET_STEPS = {
   }
 };
 
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-
 // issues/.scripts/lifecycle/context-packet-repository.ts
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
@@ -4191,12 +4247,12 @@ function literalPathspec(repoPath) {
   return `:(literal)${repoPath}`;
 }
 function writeFixtureFile(root, repoPath, content) {
-  const absolutePath = path3.join(root, repoPath);
-  fs2.mkdirSync(path3.dirname(absolutePath), { recursive: true });
+  const absolutePath = path4.join(root, repoPath);
+  fs2.mkdirSync(path4.dirname(absolutePath), { recursive: true });
   fs2.writeFileSync(absolutePath, content, "utf8");
 }
 function createFixtureRepo() {
-  const root = fs2.mkdtempSync(path3.join(os.tmpdir(), "issues-auto-commit-"));
+  const root = fs2.mkdtempSync(path4.join(os.tmpdir(), "issues-auto-commit-"));
   writeFixtureFile(root, "issues/config.yaml", [
     "issues_root: issues",
     "scripts_dir: issues/.scripts",
@@ -4222,11 +4278,11 @@ created: '2026-05-31T08:17:17+02:00'
   execGitText(root, ["add", "."]);
   execGitText(root, ["commit", "-m", "fixture"]);
   execGitText(root, ["worktree", "add", "-b", "worktree-sample", "issues/worktrees/sample", "HEAD"]);
-  return { root, worktreePath: path3.join(root, "issues", "worktrees", "sample") };
+  return { root, worktreePath: path4.join(root, "issues", "worktrees", "sample") };
 }
 function runAutoCommit(execRoot, name, commitMessage) {
   const config = readConfig(execRoot);
-  const worktreePath = path3.join(execRoot, config.worktree_root, name);
+  const worktreePath = path4.join(execRoot, config.worktree_root, name);
   if (!fs2.existsSync(worktreePath)) {
     throw new AutoCommitError(`Worktree not found at ${worktreePath}`);
   }

@@ -1,0 +1,74 @@
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\stage1-happy\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\canonical-roots\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\snapshot-tamper\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\connector-shape\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\connector-shape\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\mixed-platform-stage2\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\mixed-platform-stage2\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\browser-core-shape\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\cooldown-refusal\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\stage2-failure\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\archive-partial-failure\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\missing-stage2-connector-env\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\bad-stage2-connector-entrypoint\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\missing-stage2-connector-output\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\stage2-happy\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\stage2-happy\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\manifest-left\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\manifest-right\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\abort-restore\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\abort-restore\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\abort-no-restore\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\abort-no-restore\framework-log.md
+DONE
+Log: D:\Code\Tamdoma\tamdoma-framework\issues\worktrees\client-link-scope\.temp\admin-satellite-network-decommission\cancel-pending\framework-log.md
+PASS tier1 legacy Pages tear-down report schema remains valid
+PASS tier1 missing handoff path
+PASS tier1 invalid handoff schema
+PASS tier1 missing confirm
+PASS tier1 fixture clock rejected outside fixture mode
+PASS tier1 schema version skew
+PASS tier1 scoped planner link plan remains fail-closed
+PASS tier1 live verify failure simulation
+PASS tier1 missing stage 1 deployer override
+PASS tier1 stage 1 happy path and snapshot immutability
+PASS tier1 canonical handoff root and log path fields
+PASS tier1 snapshot tampering refusal
+PASS tier2 connector handoff shape smoke
+PASS tier2 mixed platform stage 2 dispatch
+PASS tier2 browser-core invocation-shape lane
+PASS tier2 cooldown refusal
+PASS tier2 stage 2 retryable failure
+PASS tier2 cf archive partial failure
+PASS tier2 missing stage 2 connector env
+PASS tier2 bad stage 2 connector entrypoint
+PASS tier2 missing stage 2 connector output
+PASS tier2 stage 2 happy path
+PASS tier2 manifest byte identity across normalized roots
+PASS tier2 abort during cooldown with restore
+PASS tier2 abort during cooldown without restore
+PASS tier2 cancel pending without deploy logs
+PASS tier1 double tear-down archived refusal
+$ bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts

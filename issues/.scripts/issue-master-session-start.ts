@@ -4,7 +4,7 @@ import * as fs from 'node:fs';
 import { runSpawn } from './child-process';
 import { parseSnapshotEnvelope, type SessionSnapshot } from './pair-orchestrator';
 import { activateIssueMaster, type IssueMasterActivation } from './issue-master/issue-master-activation';
-import { selectDurableClaudeClaimant, observeProcessTable } from './issue-master/session-registry-process';
+import { selectDurableClaudeClaimant, observeProcessTableWithinBudget } from './issue-master/session-registry-process';
 import { SessionRegistryWriteError, writeSessionDeclaration } from './issue-master/session-registry-persistence';
 import type { ClaimantProcess, SessionTuple } from './issue-master/session-registry-model';
 import { highestRootHandoff, type OperatorClearMarker, type RotationState } from './issue-master-session-rotation';
@@ -14,6 +14,17 @@ import { BoundaryParseError as RegistryBoundaryParseError, CommandExecutionError
 
 export const REGISTRATION_HARD_BUDGET_MS = 2_000;
 const REGISTRATION_TARGET_MS = 1_000;
+// The claimant probe is the dominant cost of registration, so its bound is DERIVED from the hard
+// budget rather than written as a second free-standing number: the two cannot drift back into
+// contradiction, and `remaining` below always has this reserve left to bound the declaration write.
+// Unbounded, the same probe could spend 7.5x the whole budget and the overrun was only ever
+// detected after it had already been paid.
+// Measured on this Windows box over ~750-760 processes: 1120-1500ms per enumeration under load.
+// That is most of the budget for one full process-table scan to find ONE process's ancestor, so the
+// durable fix is to stop enumerating every process — see the handoff. This bound makes the cost
+// honest and refusable; it does not make it cheap.
+const REGISTRATION_WRITE_RESERVE_MS = 400;
+const REGISTRATION_CLAIMANT_BUDGET_MS = REGISTRATION_HARD_BUDGET_MS - REGISTRATION_WRITE_RESERVE_MS;
 
 interface SessionStartInput {
   readonly cwd: string;
@@ -117,7 +128,7 @@ function defaultDependencies(): SessionStartDependencies {
     activate: activateIssueMaster,
     reconcileLanes: startLaneReconciliation,
     captureClaimant: (hookPid: number): ClaimantProcess | null =>
-      selectDurableClaudeClaimant(observeProcessTable(), hookPid),
+      selectDurableClaudeClaimant(observeProcessTableWithinBudget(REGISTRATION_CLAIMANT_BUDGET_MS), hookPid),
     isIssueMasterTuple: (controlRoot: string, tuple: SessionTuple): boolean => {
       const raw = Bun.spawnSync({
         cmd: [process.env.HERDR_BIN_PATH ?? 'herdr', 'api', 'snapshot'],

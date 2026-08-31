@@ -1,0 +1,22 @@
+{
+  "protocol": "task-recovery/v1",
+  "targetKey": "series:satellite-producer-contracts:client-link-scope",
+  "semanticStep": "repair.execute",
+  "role": "implementer",
+  "status": "working",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/02p-client-link-scope/implementation/plan.md",
+  "planHash": "sha256:a3811eb4c7acd2f7086127ce10bc92089fa3c4feb63196f0fcb092a0daf4e69b",
+  "diffFingerprint": "sha256:b40645a5aa725bc477d0c68b480710d8cd220ad44fcf4eee8fc572c8277935a1",
+  "baseCommit": "f6e12537077e6cb5f8f6863bb6cfab2920ccda92",
+  "headCommit": "f64426c11eb2548e3e5f53e4b49fca898be9a5ed",
+  "changedFiles": [
+    "issues/open/satellite-producer-contracts/01-producer-contracts/02p-client-link-scope/implementation/plan.md"
+  ],
+  "completedChecklistIds": [],
+  "openChecklistIds": [],
+  "verificationEntryIds": [],
+  "findings": [],
+  "lastCompletedAction": "Full-scope bounded QA passed with no findings; audit and decommission acceptance suites passed; finalized the eligible quick-reference change and recorded the lifecycle-plan path as skipped.",
+  "nextExactAction": "Record repair.execute complete with check.review as the next lifecycle step.",
+  "updatedAt": "2026-08-25T08:27:34.853Z"
+}

@@ -1,0 +1,7 @@
+  ✓ the gate passes an independently sourced canonical path
+  ✓ a divergent emitted path halts before schema validation and names both paths
+  ✓ identical paths fall through to schema validation
+  ✓ a missing canonical file is reported as a location failure
+  ✓ the canonical path argument is required
+
+Results: 5 passed, 0 failed

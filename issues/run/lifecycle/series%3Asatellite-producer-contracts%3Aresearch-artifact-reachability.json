@@ -37,6 +37,11 @@
       "tab_id": "wS:tR",
       "pane_id": "wS:p13",
       "agent_id": "research-artifact-reac-b-0hnu3n3"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/research-artifact-reachability",
+      "branch": "worktree-research-artifact-reachability"
     }
   ]
 }

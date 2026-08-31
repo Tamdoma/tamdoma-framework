@@ -37,6 +37,11 @@
       "tab_id": "wS:tS",
       "pane_id": "wS:p15",
       "agent_id": "lossy-annotation-summa-b-0sn12rs"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/lossy-annotation-summary",
+      "branch": "worktree-lossy-annotation-summary"
     }
   ]
 }

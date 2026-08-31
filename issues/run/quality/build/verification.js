@@ -4188,28 +4188,6 @@ var init_environmental_probe = __esm(() => {
   init_repository_discovery();
 });
 
-// issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
-var init_run_status_block_operations = __esm(() => {
-  init_lifecycle_model();
-  init_run_status_protocol();
-  init_run_status_boundaries();
-  init_run_status_verdict();
-  init_run_status_store();
-  init_run_status_boundaries();
-  init_merge_status_reconciliation();
-  init_run_status_transitions();
-  init_creation_gate_policy();
-  init_config_state_codec();
-  init_environmental_probe();
-  init_run_status_block_contract();
-});
-
-// issues/.scripts/lifecycle/run-status-blocks.ts
-var init_run_status_blocks = __esm(() => {
-  init_run_status_block_contract();
-  init_run_status_block_operations();
-});
-
 // issues/.scripts/lifecycle/boundary-error.ts
 var BoundaryParseError;
 var init_boundary_error = __esm(() => {
@@ -4223,6 +4201,502 @@ var init_boundary_error = __esm(() => {
       this.source = source;
     }
   };
+});
+
+// issues/.scripts/task-recovery/recovery-model.ts
+function taskRecoveryCommits(request) {
+  const baseCommit = request.existingBaseCommit ?? request.observedHead;
+  return baseCommit === request.observedHead ? { baseCommit } : { baseCommit, headCommit: request.observedHead };
+}
+var init_recovery_model = () => {};
+
+// issues/.scripts/verification/verification-model.ts
+function verificationEntryIdentity(entry) {
+  return JSON.stringify([entry.command, entry.cwd, entry.tier]);
+}
+function nextVerificationEntryId(certificates) {
+  const highest = certificates.reduce((carry, entry) => {
+    const match = ENTRY_ID_PATTERN.exec(entry.id);
+    return match === null ? carry : Math.max(carry, Number(match[1]));
+  }, 0);
+  return `${VERIFICATION_ENTRY_ID_PREFIX}${String(highest + 1).padStart(2, "0")}`;
+}
+function verificationLedgerProtocol(ledger) {
+  return ledger.certificates.some((certificate) => certificate.coverageHash !== undefined || certificate.revisionFingerprint !== undefined) ? VERIFICATION_MEMO_LEDGER_PROTOCOL : VERIFICATION_LEDGER_PROTOCOL;
+}
+function assertVerificationCoverage(entry) {
+  if (entry.tier === "full" && entry.coveredPaths.length !== 0)
+    throw new Error("A full-tier verification entry covers the repository and declares no covered paths");
+  if (entry.tier !== "full" && entry.coveredPaths.length === 0)
+    throw new Error(`A ${entry.tier}-tier verification entry must declare the paths its command exercises`);
+}
+function verificationLedger(request) {
+  const { revision } = request;
+  const commits = taskRecoveryCommits({
+    ...request.existingBaseCommit === undefined ? {} : { existingBaseCommit: request.existingBaseCommit },
+    observedHead: revision.observedHead
+  });
+  return {
+    protocol: VERIFICATION_LEDGER_PROTOCOL,
+    targetKey: request.targetKey,
+    ...commits,
+    diffFingerprint: revision.diffFingerprint,
+    planHash: revision.planHash,
+    ...revision.payloadHash === undefined ? {} : { payloadHash: revision.payloadHash },
+    changedFiles: revision.changedFiles,
+    requirements: [],
+    certificates: []
+  };
+}
+function upsertVerificationEntry(request) {
+  assertVerificationCoverage(request.entry);
+  const identity = verificationEntryIdentity(request.entry);
+  const prior = request.ledger.certificates.find((candidate) => verificationEntryIdentity(candidate) === identity);
+  const entry = {
+    id: prior === undefined ? nextVerificationEntryId(request.ledger.certificates) : prior.id,
+    ...request.entry
+  };
+  const certificates = prior === undefined ? [...request.ledger.certificates, entry] : request.ledger.certificates.map((candidate) => candidate.id === entry.id ? entry : candidate);
+  return { ledger: { ...request.ledger, certificates }, entry };
+}
+function verificationTargetSegment(targetKey) {
+  if (targetKey.length === 0)
+    throw new Error("Verification target key must be a non-empty string");
+  return encodeURIComponent(targetKey);
+}
+function verificationLedgerRepoPath(targetKey) {
+  return `${VERIFICATION_DIRECTORY}/${verificationTargetSegment(targetKey)}/${VERIFICATION_LEDGER_FILE_NAME}`;
+}
+function verificationLegacyLedgerFileName(targetKey) {
+  return `${verificationTargetSegment(targetKey)}${VERIFICATION_LEDGER_EXTENSION}`;
+}
+function verificationOutputFileName(entryId) {
+  if (!ENTRY_ID_PATTERN.test(entryId))
+    throw new Error(`Verification entry id ${JSON.stringify(entryId)} is malformed`);
+  return `${entryId}${VERIFICATION_OUTPUT_EXTENSION}`;
+}
+var VERIFICATION_LEDGER_PROTOCOL = "verification-ledger/v2", VERIFICATION_MEMO_LEDGER_PROTOCOL = "verification-ledger/v3", VERIFICATION_LEDGER_PROTOCOLS, HIGHEST_VERIFICATION_LEDGER_VERSION = 3, VERIFICATION_DIRECTORY = "issues/run/verification", VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME, VERIFICATION_OUTPUT_EXTENSION = ".log", VERIFICATION_TIERS, VERIFICATION_FRESHNESS_STATES, VERIFICATION_STALE_REASONS, FULL_SUITE_RERUN_REASONS, VERIFICATION_REQUIREMENT_SOURCES, VERIFICATION_ENTRY_ID_PREFIX = "V-", ENTRY_ID_PATTERN, ADVISORY_FINDING_ID_PATTERN;
+var init_verification_model = __esm(() => {
+  init_recovery_model();
+  VERIFICATION_LEDGER_PROTOCOLS = [VERIFICATION_LEDGER_PROTOCOL, VERIFICATION_MEMO_LEDGER_PROTOCOL];
+  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
+  VERIFICATION_TIERS = ["focused", "affected", "full"];
+  VERIFICATION_FRESHNESS_STATES = ["fresh", "stale"];
+  VERIFICATION_STALE_REASONS = [
+    "diff-fingerprint-changed",
+    "plan-requirements-changed",
+    "generated-payload-changed",
+    "environment-changed",
+    "command-definition-changed",
+    "coverage-challenged"
+  ];
+  FULL_SUITE_RERUN_REASONS = [
+    "environment-changed",
+    "prior-output-incomplete",
+    "reviewer-requested-reproduction",
+    "flake-confirmation",
+    "command-definition-changed",
+    "diff-changed"
+  ];
+  VERIFICATION_REQUIREMENT_SOURCES = ["full-gate", "plan", "risk"];
+  ENTRY_ID_PATTERN = /^V-(\d{2,})$/;
+  ADVISORY_FINDING_ID_PATTERN = /^AQ-[A-Z][A-Z0-9]*-\d{2,}$/;
+});
+
+// issues/.scripts/verification/verification-requirements.ts
+function touchesDeclaredSurface(declared, changedPath) {
+  return declared.some((prefix) => prefix.endsWith("/") ? changedPath.startsWith(prefix) : changedPath === prefix);
+}
+function gateScopeFor(changedPaths) {
+  if (changedPaths.some((changedPath) => touchesDeclaredSurface(CRITICAL_GATE_PATHS, changedPath)))
+    return "critical";
+  if (changedPaths.some((changedPath) => touchesDeclaredSurface(PROTECTED_GATE_PATHS, changedPath)))
+    return "protected";
+  return "ordinary";
+}
+function fullGateRequirementFor(changedPaths) {
+  return { ...FULL_GATE_REQUIREMENT, command: GATE_COMMANDS[gateScopeFor(changedPaths)] };
+}
+function containsFullGate(command) {
+  return command === FULL_GATE_COMMAND || FULL_GATE_CONTAINING_COMMANDS.includes(command);
+}
+function directoryScaleCoveredPaths(coveredPaths) {
+  return coveredPaths.filter((coveredPath) => {
+    const segments = coveredPath.split("/").filter((segment) => segment.length !== 0);
+    const last = segments.at(-1);
+    return last !== undefined && !NAMES_FILE.test(last) && segments.length < PROPORTIONAL_COVERAGE_SEGMENTS;
+  });
+}
+function verificationRequirements(stored, changedPaths) {
+  return [fullGateRequirementFor(changedPaths), ...stored];
+}
+function nextVerificationRequirementId(stored) {
+  const highest = stored.reduce((carry, requirement) => {
+    const match = REQUIREMENT_ID_PATTERN.exec(requirement.id);
+    return match === null ? carry : Math.max(carry, Number(match[1]));
+  }, 0);
+  return `${VERIFICATION_REQUIREMENT_ID_PREFIX}${String(highest + 1).padStart(2, "0")}`;
+}
+function assertVerificationRequirementId(id) {
+  if (!REQUIREMENT_ID_PATTERN.test(id))
+    throw new Error(`Verification requirement id ${JSON.stringify(id)} is malformed`);
+  return id;
+}
+function registerVerificationRequirement(request) {
+  assertVerificationCoverage(request.draft);
+  const identity = verificationEntryIdentity(request.draft);
+  const prior = request.stored.find((candidate) => verificationEntryIdentity(candidate) === identity);
+  const requirement = {
+    id: prior === undefined ? nextVerificationRequirementId(request.stored) : prior.id,
+    ...request.draft
+  };
+  return {
+    requirements: prior === undefined ? [...request.stored, requirement] : request.stored.map((candidate) => candidate.id === requirement.id ? requirement : candidate),
+    requirement
+  };
+}
+function retireVerificationRequirement(request) {
+  if (request.id === FULL_GATE_REQUIREMENT_ID)
+    throw new Error(`The full-gate requirement ${FULL_GATE_REQUIREMENT_ID} is implicit and cannot be retired`);
+  const requirement = request.stored.find((candidate) => candidate.id === request.id);
+  if (requirement === undefined)
+    throw new Error(`Verification requirement ${JSON.stringify(request.id)} is not registered; registered ids are ${JSON.stringify(request.stored.map((candidate) => candidate.id))}`);
+  return { requirements: request.stored.filter((candidate) => candidate.id !== request.id), requirement };
+}
+function matchVerificationRequirement(request) {
+  if (request.tier === "full") {
+    if (request.statedId !== undefined && request.statedId !== FULL_GATE_REQUIREMENT_ID)
+      throw new Error(`A full-tier verification run answers ${FULL_GATE_REQUIREMENT_ID}, not ${JSON.stringify(request.statedId)}`);
+    return { kind: "matched", requirement: FULL_GATE_REQUIREMENT };
+  }
+  if (request.statedId === FULL_GATE_REQUIREMENT_ID)
+    throw new Error(`The full-gate requirement ${FULL_GATE_REQUIREMENT_ID} requires a full-tier verification run`);
+  if (request.statedId !== undefined) {
+    const stated = request.requirements.find((candidate) => candidate.id === request.statedId);
+    if (stated === undefined)
+      throw new Error(`Verification requirement ${JSON.stringify(request.statedId)} is not registered; registered ids are ${JSON.stringify(request.requirements.map((candidate) => candidate.id))}`);
+    return { kind: "matched", requirement: stated };
+  }
+  const byCommand = request.requirements.filter((candidate) => candidate.source !== "full-gate" && candidate.command === request.command);
+  if (byCommand.length === 1)
+    return { kind: "matched", requirement: byCommand[0] };
+  if (byCommand.length === 0)
+    return { kind: "unmatched" };
+  return { kind: "ambiguous", requirementIds: byCommand.map((candidate) => candidate.id) };
+}
+function certificateFor(request) {
+  return request.certificates.filter((certificate) => certificate.requirementId === request.requirementId).reduce((latest, certificate) => latest === undefined || latest.completedAt <= certificate.completedAt ? certificate : latest, undefined);
+}
+var VERIFICATION_REQUIREMENT_ID_PREFIX = "R-", VERIFICATION_RESET_VERB = "verification.ts reset", REQUIREMENT_ID_PATTERN, FULL_GATE_REQUIREMENT_ID = "R-00", FULL_GATE_COMMAND = "bun run quality", FULL_GATE_CWD = "issues/.scripts", FULL_GATE_REQUIREMENT, GATE_SCOPES, PROTECTED_GATE_PATHS, CRITICAL_GATE_PATHS, ORDINARY_GATE_COMMAND = "bun run quality:maintainer:diff", PROTECTED_GATE_COMMAND = "bun run quality:protected", GATE_COMMANDS, FULL_GATE_CONTAINING_COMMANDS, PROPORTIONAL_COVERAGE_SEGMENTS = 3, NAMES_FILE;
+var init_verification_requirements = __esm(() => {
+  init_verification_model();
+  REQUIREMENT_ID_PATTERN = /^R-(\d{2,})$/;
+  FULL_GATE_REQUIREMENT = {
+    id: FULL_GATE_REQUIREMENT_ID,
+    command: FULL_GATE_COMMAND,
+    cwd: FULL_GATE_CWD,
+    tier: "full",
+    source: "full-gate",
+    coveredPaths: []
+  };
+  GATE_SCOPES = ["ordinary", "protected", "critical"];
+  PROTECTED_GATE_PATHS = ["issues/.scripts/", "herdr/"];
+  CRITICAL_GATE_PATHS = [
+    "skills/",
+    "issues/.scripts/quality.ts",
+    "issues/.scripts/quality/",
+    "issues/.scripts/package.json"
+  ];
+  GATE_COMMANDS = {
+    ordinary: ORDINARY_GATE_COMMAND,
+    protected: PROTECTED_GATE_COMMAND,
+    critical: FULL_GATE_COMMAND
+  };
+  FULL_GATE_CONTAINING_COMMANDS = ["bun run quality:maintainer"];
+  NAMES_FILE = /[^./]\.[^./]+$/;
+});
+
+// issues/.scripts/verification/verification-codec.ts
+function fail(source, message) {
+  throw new BoundaryParseError("verification-ledger", source, message);
+}
+function objectAt(value, source, allowed) {
+  if (typeof value !== "object" || value === null || Array.isArray(value))
+    fail(source, "expected an object");
+  const record = value;
+  const unexpected = Object.keys(record).filter((key) => !allowed.includes(key)).sort();
+  if (unexpected.length !== 0)
+    fail(source, `unexpected fields ${JSON.stringify(unexpected)}`);
+  return record;
+}
+function text(record, key, source) {
+  const value = record[key];
+  if (typeof value !== "string" || value.length === 0)
+    fail(`${source}.${key}`, "expected a non-empty string");
+  return value;
+}
+function optional(record, key, source) {
+  return record[key] === undefined ? undefined : text(record, key, source);
+}
+function member(candidate, allowed, source) {
+  const match = allowed.find((option) => option === candidate);
+  if (match === undefined)
+    fail(source, `expected one of ${allowed.join(", ")}`);
+  return match;
+}
+function strings(record, key, source) {
+  const value = record[key];
+  if (!Array.isArray(value))
+    fail(`${source}.${key}`, "expected an array of strings");
+  return value.map((entry, index) => {
+    if (typeof entry !== "string" || entry.length === 0)
+      fail(`${source}.${key}[${index}]`, "expected a non-empty string");
+    return entry;
+  });
+}
+function array(record, key, source) {
+  const value = record[key];
+  if (!Array.isArray(value))
+    fail(`${source}.${key}`, "expected an array");
+  return value;
+}
+function exitCode(record, source) {
+  const value = record.exitCode;
+  if (typeof value !== "number" || !Number.isInteger(value))
+    fail(`${source}.exitCode`, "expected an integer");
+  return value;
+}
+function parseChangedFile(value, source) {
+  const record = objectAt(value, source, CHANGED_FILE_KEYS);
+  return { path: text(record, "path", source), contentHash: text(record, "contentHash", source) };
+}
+function parseFreshness(record, source) {
+  const freshness = member(text(record, "freshness", source), VERIFICATION_FRESHNESS_STATES, `${source}.freshness`);
+  const declared = optional(record, "staleReason", source);
+  if (freshness === "fresh") {
+    if (declared !== undefined)
+      fail(`${source}.staleReason`, "a fresh entry states no stale reason");
+    return { freshness };
+  }
+  if (declared === undefined)
+    fail(`${source}.staleReason`, "a stale entry states why it went stale");
+  return { freshness, staleReason: member(declared, VERIFICATION_STALE_REASONS, `${source}.staleReason`) };
+}
+function boolean(record, key, source) {
+  const value = record[key];
+  if (value === undefined)
+    return;
+  if (typeof value !== "boolean")
+    fail(`${source}.${key}`, "expected a boolean");
+  return value;
+}
+function parseRequirement(value, source) {
+  const record = objectAt(value, source, REQUIREMENT_KEYS);
+  const tier = member(text(record, "tier", source), VERIFICATION_TIERS, `${source}.tier`);
+  const coveredPaths = strings(record, "coveredPaths", source);
+  assertVerificationCoverage({ tier, coveredPaths });
+  const source_ = member(text(record, "source", source), VERIFICATION_REQUIREMENT_SOURCES, `${source}.source`);
+  if (source_ === "full-gate")
+    fail(`${source}.source`, "the full-gate requirement is implicit and never stored");
+  const riskCritical = boolean(record, "riskCritical", source);
+  return {
+    id: assertVerificationRequirementId(text(record, "id", source)),
+    command: text(record, "command", source),
+    cwd: text(record, "cwd", source),
+    tier,
+    source: source_,
+    coveredPaths,
+    ...riskCritical === undefined ? {} : { riskCritical }
+  };
+}
+function parseEntry(value, source) {
+  const record = objectAt(value, source, ENTRY_KEYS);
+  const tier = member(text(record, "tier", source), VERIFICATION_TIERS, `${source}.tier`);
+  const coveredPaths = strings(record, "coveredPaths", source);
+  assertVerificationCoverage({ tier, coveredPaths });
+  const rerunReason = optional(record, "rerunReason", source);
+  const requirementId = optional(record, "requirementId", source);
+  return {
+    id: text(record, "id", source),
+    ...requirementId === undefined ? {} : { requirementId: assertVerificationRequirementId(requirementId) },
+    command: text(record, "command", source),
+    cwd: text(record, "cwd", source),
+    tier,
+    purpose: text(record, "purpose", source),
+    checklistIds: strings(record, "checklistIds", source),
+    coveredPaths,
+    startedAt: text(record, "startedAt", source),
+    completedAt: text(record, "completedAt", source),
+    exitCode: exitCode(record, source),
+    outputDigest: text(record, "outputDigest", source),
+    ...optionalField(record, "outputPath", source),
+    ...optionalField(record, "environmentFingerprint", source),
+    ...optionalField(record, "commandDigest", source),
+    ...rerunReason === undefined ? {} : { rerunReason: member(rerunReason, FULL_SUITE_RERUN_REASONS, `${source}.rerunReason`) },
+    ...optionalField(record, "coverageHash", source),
+    ...optionalField(record, "revisionFingerprint", source),
+    ...parseFreshness(record, source)
+  };
+}
+function optionalField(record, key, source) {
+  const value = optional(record, key, source);
+  return value === undefined ? {} : { [key]: value };
+}
+function parseQualitySelfCheck(value, source) {
+  const record = objectAt(value, source, SELF_CHECK_KEYS);
+  const findingIds = strings(record, "findingIds", source);
+  const malformed = findingIds.filter((id) => !ADVISORY_FINDING_ID_PATTERN.test(id));
+  if (malformed.length !== 0)
+    fail(`${source}.findingIds`, `expected AQ-<DIMENSION>-<NN> ids, got ${JSON.stringify(malformed)}`);
+  return {
+    standardHash: text(record, "standardHash", source),
+    measuredAt: text(record, "measuredAt", source),
+    evidencePath: text(record, "evidencePath", source),
+    findingIds
+  };
+}
+function assertLedgerProtocol(declared, source) {
+  const known = VERIFICATION_LEDGER_PROTOCOLS.find((protocol) => protocol === declared);
+  if (known !== undefined)
+    return known;
+  const version = typeof declared === "string" ? LEDGER_VERSION_PATTERN.exec(declared) : null;
+  if (version !== null && Number(version[1]) > HIGHEST_VERIFICATION_LEDGER_VERSION)
+    fail(`${source}.protocol`, `unsupported-future ${JSON.stringify(declared)}; this reader knows up to ${VERIFICATION_MEMO_LEDGER_PROTOCOL}, so redeploy it rather than treating the store as malformed`);
+  return fail(`${source}.protocol`, `expected one of ${VERIFICATION_LEDGER_PROTOCOLS.join(", ")}; archive and restart this store with \`${VERIFICATION_RESET_VERB} <target>\``);
+}
+function assertCertificateInvariants(request) {
+  const { certificates, source } = request;
+  const ids = certificates.map((certificate) => certificate.id);
+  if (new Set(ids).size !== ids.length)
+    fail(`${source}.certificates`, "contains duplicate certificate ids");
+  const invalidFullGate = certificates.some((certificate) => certificate.tier === "full" && certificate.requirementId !== FULL_GATE_REQUIREMENT_ID || certificate.tier !== "full" && certificate.requirementId === FULL_GATE_REQUIREMENT_ID);
+  if (invalidFullGate)
+    fail(`${source}.certificates`, `full-tier certificates must answer ${FULL_GATE_REQUIREMENT_ID}, and only full-tier certificates may answer it`);
+  const dangling = certificates.map((certificate) => certificate.requirementId).filter((id) => id !== undefined && id !== FULL_GATE_REQUIREMENT_ID && !request.requirementIds.includes(id));
+  if (dangling.length !== 0)
+    fail(`${source}.certificates`, `cites unregistered requirement ids ${JSON.stringify([...new Set(dangling)])}`);
+  const memoKeyed = certificates.some((certificate) => certificate.coverageHash !== undefined || certificate.revisionFingerprint !== undefined);
+  if (request.declared === VERIFICATION_LEDGER_PROTOCOL && memoKeyed)
+    fail(`${source}.certificates`, `coverageHash and revisionFingerprint are ${VERIFICATION_MEMO_LEDGER_PROTOCOL} keys and cannot appear under ${VERIFICATION_LEDGER_PROTOCOL}`);
+}
+function parseVerificationLedger(raw, source) {
+  const parsed = JSON.parse(raw);
+  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
+    fail(source, "expected an object");
+  const declared = assertLedgerProtocol(parsed.protocol, source);
+  const record = objectAt(parsed, source, LEDGER_KEYS);
+  const requirements = array(record, "requirements", source).map((requirement, index) => parseRequirement(requirement, `${source}.requirements[${index}]`));
+  const requirementIds = requirements.map((requirement) => requirement.id);
+  if (new Set(requirementIds).size !== requirementIds.length)
+    fail(`${source}.requirements`, "contains duplicate requirement ids");
+  const certificates = array(record, "certificates", source).map((entry, index) => parseEntry(entry, `${source}.certificates[${index}]`));
+  assertCertificateInvariants({ certificates, requirementIds, declared, source });
+  return {
+    protocol: verificationLedgerProtocol({ certificates }),
+    targetKey: text(record, "targetKey", source),
+    baseCommit: text(record, "baseCommit", source),
+    ...optionalField(record, "headCommit", source),
+    diffFingerprint: text(record, "diffFingerprint", source),
+    planHash: text(record, "planHash", source),
+    ...optionalField(record, "payloadHash", source),
+    changedFiles: array(record, "changedFiles", source).map((file, index) => parseChangedFile(file, `${source}.changedFiles[${index}]`)),
+    requirements,
+    certificates,
+    ...record.qualitySelfCheck === undefined ? {} : { qualitySelfCheck: parseQualitySelfCheck(record.qualitySelfCheck, `${source}.qualitySelfCheck`) }
+  };
+}
+function ordered(keys, source) {
+  return keys.reduce((json, key) => source[key] === undefined ? json : { ...json, [key]: source[key] }, {});
+}
+function entryJson(entry) {
+  return ordered(ENTRY_KEYS, { ...entry });
+}
+function renderVerificationLedger(ledger) {
+  const json = ordered(LEDGER_KEYS, {
+    ...ledger,
+    protocol: verificationLedgerProtocol(ledger),
+    changedFiles: ledger.changedFiles.map((file) => ordered(CHANGED_FILE_KEYS, { ...file })),
+    requirements: ledger.requirements.map((requirement) => ordered(REQUIREMENT_KEYS, { ...requirement })),
+    certificates: ledger.certificates.map(entryJson),
+    ...ledger.qualitySelfCheck === undefined ? {} : { qualitySelfCheck: ordered(SELF_CHECK_KEYS, { ...ledger.qualitySelfCheck }) }
+  });
+  return `${JSON.stringify(json, null, 2)}
+`;
+}
+var LEDGER_KEYS, REQUIREMENT_KEYS, ENTRY_KEYS, SELF_CHECK_KEYS, CHANGED_FILE_KEYS, LEDGER_VERSION_PATTERN;
+var init_verification_codec = __esm(() => {
+  init_boundary_error();
+  init_verification_model();
+  init_verification_requirements();
+  LEDGER_KEYS = [
+    "protocol",
+    "targetKey",
+    "baseCommit",
+    "headCommit",
+    "diffFingerprint",
+    "planHash",
+    "payloadHash",
+    "changedFiles",
+    "requirements",
+    "certificates",
+    "qualitySelfCheck"
+  ];
+  REQUIREMENT_KEYS = ["id", "command", "cwd", "tier", "source", "coveredPaths", "riskCritical"];
+  ENTRY_KEYS = [
+    "id",
+    "requirementId",
+    "command",
+    "cwd",
+    "tier",
+    "purpose",
+    "checklistIds",
+    "coveredPaths",
+    "startedAt",
+    "completedAt",
+    "exitCode",
+    "outputDigest",
+    "outputPath",
+    "environmentFingerprint",
+    "commandDigest",
+    "rerunReason",
+    "coverageHash",
+    "revisionFingerprint",
+    "freshness",
+    "staleReason"
+  ];
+  SELF_CHECK_KEYS = ["standardHash", "measuredAt", "evidencePath", "findingIds"];
+  CHANGED_FILE_KEYS = ["path", "contentHash"];
+  LEDGER_VERSION_PATTERN = /^verification-ledger\/v(\d+)$/;
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/quality-failure-evidence.ts
+var init_quality_failure_evidence = __esm(() => {
+  init_verification_codec();
+  init_verification_model();
+  init_run_status_block_contract();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks/run-status-block-operations.ts
+var init_run_status_block_operations = __esm(() => {
+  init_lifecycle_model();
+  init_run_status_protocol();
+  init_run_status_boundaries();
+  init_run_status_verdict();
+  init_run_status_store();
+  init_run_status_boundaries();
+  init_merge_status_reconciliation();
+  init_run_status_transitions();
+  init_creation_gate_policy();
+  init_config_state_codec();
+  init_environmental_probe();
+  init_quality_failure_evidence();
+  init_run_status_block_contract();
+});
+
+// issues/.scripts/lifecycle/run-status-blocks.ts
+var init_run_status_blocks = __esm(() => {
+  init_run_status_block_contract();
+  init_run_status_block_operations();
 });
 // issues/.scripts/task-recovery/recovery-effects.ts
 function readRecoveryGitText(worktreePath, args) {
@@ -4310,15 +4784,43 @@ var init_gate_memo = __esm(() => {
   init_recovery_fingerprint();
 });
 
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS, QUALITY_MAINTAINER_DOCS_PATHS, QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_MAINTAINER_BUILD_PATHS, QUALITY_PRETTIER_ARGS;
+var init_quality_contract = __esm(() => {
+  QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+  QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+  QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+    "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+    "issues/.scripts/assert-jscpd-analysis.ts",
+    "issues/.scripts/auto-commit-if-dirty.ts",
+    "issues/.scripts/format-staged-check.ts",
+    "issues/.scripts/merge-branch.ts",
+    "issues/.scripts/prune-worktree.ts",
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_MAINTAINER_BUILD_PATHS = [
+    "herdr/plugin.ts",
+    "skills/consult-issue/scripts/derive-series-markers.ts",
+    "skills/init-issues/scripts/sync-payload.ts",
+    "skills/init-issues/scripts/doc-budget-lint.ts"
+  ];
+  QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+});
+
 // issues/.scripts/quality/quality-command.ts
 var init_quality_command = __esm(() => {
   init_child_process();
 });
 
 // issues/.scripts/quality/maintainer-gate.ts
-var MAINTAINER_CHAIN;
+import * as path5 from "path";
+var MAINTAINER_CHAIN, MAINTAINER_STEP_DEFINITIONS, MAINTAINER_STEP_NAMES;
 var init_maintainer_gate = __esm(() => {
   init_config_state_codec();
+  init_quality_contract();
   init_gate_memo();
   init_quality_command();
   MAINTAINER_CHAIN = [
@@ -4328,6 +4830,35 @@ var init_maintainer_gate = __esm(() => {
     "test:self:maintainer",
     "build:maintainer"
   ];
+  MAINTAINER_STEP_DEFINITIONS = {
+    format: {
+      paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+      shape: "single",
+      command: (targets, scriptsDir) => ({
+        operation: path5.join(scriptsDir, "node_modules", ".bin", "prettier"),
+        args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+      })
+    },
+    docs: {
+      paths: QUALITY_MAINTAINER_DOCS_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+    },
+    "self-test": {
+      paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+      shape: "per-target",
+      command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+    },
+    build: {
+      paths: QUALITY_MAINTAINER_BUILD_PATHS,
+      shape: "single",
+      command: (targets) => ({
+        operation: "bun",
+        args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+      })
+    }
+  };
+  MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 });
 
 // issues/.scripts/lifecycle/run-status-block-repository.ts
@@ -4823,472 +5354,6 @@ var init_context_packet_steps = __esm(() => {
       expectedPostconditions: ["The hold is reported to the operator; no merge is performed."]
     }
   };
-});
-
-// issues/.scripts/task-recovery/recovery-model.ts
-function taskRecoveryCommits(request) {
-  const baseCommit = request.existingBaseCommit ?? request.observedHead;
-  return baseCommit === request.observedHead ? { baseCommit } : { baseCommit, headCommit: request.observedHead };
-}
-var init_recovery_model = () => {};
-
-// issues/.scripts/verification/verification-model.ts
-function verificationEntryIdentity(entry) {
-  return JSON.stringify([entry.command, entry.cwd, entry.tier]);
-}
-function nextVerificationEntryId(certificates) {
-  const highest = certificates.reduce((carry, entry) => {
-    const match = ENTRY_ID_PATTERN.exec(entry.id);
-    return match === null ? carry : Math.max(carry, Number(match[1]));
-  }, 0);
-  return `${VERIFICATION_ENTRY_ID_PREFIX}${String(highest + 1).padStart(2, "0")}`;
-}
-function verificationLedgerProtocol(ledger) {
-  return ledger.certificates.some((certificate) => certificate.coverageHash !== undefined || certificate.revisionFingerprint !== undefined) ? VERIFICATION_MEMO_LEDGER_PROTOCOL : VERIFICATION_LEDGER_PROTOCOL;
-}
-function assertVerificationCoverage(entry) {
-  if (entry.tier === "full" && entry.coveredPaths.length !== 0)
-    throw new Error("A full-tier verification entry covers the repository and declares no covered paths");
-  if (entry.tier !== "full" && entry.coveredPaths.length === 0)
-    throw new Error(`A ${entry.tier}-tier verification entry must declare the paths its command exercises`);
-}
-function verificationLedger(request) {
-  const { revision } = request;
-  const commits = taskRecoveryCommits({
-    ...request.existingBaseCommit === undefined ? {} : { existingBaseCommit: request.existingBaseCommit },
-    observedHead: revision.observedHead
-  });
-  return {
-    protocol: VERIFICATION_LEDGER_PROTOCOL,
-    targetKey: request.targetKey,
-    ...commits,
-    diffFingerprint: revision.diffFingerprint,
-    planHash: revision.planHash,
-    ...revision.payloadHash === undefined ? {} : { payloadHash: revision.payloadHash },
-    changedFiles: revision.changedFiles,
-    requirements: [],
-    certificates: []
-  };
-}
-function upsertVerificationEntry(request) {
-  assertVerificationCoverage(request.entry);
-  const identity = verificationEntryIdentity(request.entry);
-  const prior = request.ledger.certificates.find((candidate) => verificationEntryIdentity(candidate) === identity);
-  const entry = {
-    id: prior === undefined ? nextVerificationEntryId(request.ledger.certificates) : prior.id,
-    ...request.entry
-  };
-  const certificates = prior === undefined ? [...request.ledger.certificates, entry] : request.ledger.certificates.map((candidate) => candidate.id === entry.id ? entry : candidate);
-  return { ledger: { ...request.ledger, certificates }, entry };
-}
-function verificationTargetSegment(targetKey) {
-  if (targetKey.length === 0)
-    throw new Error("Verification target key must be a non-empty string");
-  return encodeURIComponent(targetKey);
-}
-function verificationLedgerRepoPath(targetKey) {
-  return `${VERIFICATION_DIRECTORY}/${verificationTargetSegment(targetKey)}/${VERIFICATION_LEDGER_FILE_NAME}`;
-}
-function verificationLegacyLedgerFileName(targetKey) {
-  return `${verificationTargetSegment(targetKey)}${VERIFICATION_LEDGER_EXTENSION}`;
-}
-function verificationOutputFileName(entryId) {
-  if (!ENTRY_ID_PATTERN.test(entryId))
-    throw new Error(`Verification entry id ${JSON.stringify(entryId)} is malformed`);
-  return `${entryId}${VERIFICATION_OUTPUT_EXTENSION}`;
-}
-var VERIFICATION_LEDGER_PROTOCOL = "verification-ledger/v2", VERIFICATION_MEMO_LEDGER_PROTOCOL = "verification-ledger/v3", VERIFICATION_LEDGER_PROTOCOLS, HIGHEST_VERIFICATION_LEDGER_VERSION = 3, VERIFICATION_DIRECTORY = "issues/run/verification", VERIFICATION_LEDGER_EXTENSION = ".json", VERIFICATION_LEDGER_FILE_NAME, VERIFICATION_OUTPUT_EXTENSION = ".log", VERIFICATION_TIERS, VERIFICATION_FRESHNESS_STATES, VERIFICATION_STALE_REASONS, FULL_SUITE_RERUN_REASONS, VERIFICATION_REQUIREMENT_SOURCES, VERIFICATION_ENTRY_ID_PREFIX = "V-", ENTRY_ID_PATTERN, ADVISORY_FINDING_ID_PATTERN;
-var init_verification_model = __esm(() => {
-  init_recovery_model();
-  VERIFICATION_LEDGER_PROTOCOLS = [VERIFICATION_LEDGER_PROTOCOL, VERIFICATION_MEMO_LEDGER_PROTOCOL];
-  VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-  VERIFICATION_TIERS = ["focused", "affected", "full"];
-  VERIFICATION_FRESHNESS_STATES = ["fresh", "stale"];
-  VERIFICATION_STALE_REASONS = [
-    "diff-fingerprint-changed",
-    "plan-requirements-changed",
-    "generated-payload-changed",
-    "environment-changed",
-    "command-definition-changed",
-    "coverage-challenged"
-  ];
-  FULL_SUITE_RERUN_REASONS = [
-    "environment-changed",
-    "prior-output-incomplete",
-    "reviewer-requested-reproduction",
-    "flake-confirmation",
-    "command-definition-changed",
-    "diff-changed"
-  ];
-  VERIFICATION_REQUIREMENT_SOURCES = ["full-gate", "plan", "risk"];
-  ENTRY_ID_PATTERN = /^V-(\d{2,})$/;
-  ADVISORY_FINDING_ID_PATTERN = /^AQ-[A-Z][A-Z0-9]*-\d{2,}$/;
-});
-
-// issues/.scripts/verification/verification-requirements.ts
-function touchesDeclaredSurface(declared, changedPath) {
-  return declared.some((prefix) => prefix.endsWith("/") ? changedPath.startsWith(prefix) : changedPath === prefix);
-}
-function gateScopeFor(changedPaths) {
-  if (changedPaths.some((changedPath) => touchesDeclaredSurface(CRITICAL_GATE_PATHS, changedPath)))
-    return "critical";
-  if (changedPaths.some((changedPath) => touchesDeclaredSurface(PROTECTED_GATE_PATHS, changedPath)))
-    return "protected";
-  return "ordinary";
-}
-function fullGateRequirementFor(changedPaths) {
-  return { ...FULL_GATE_REQUIREMENT, command: GATE_COMMANDS[gateScopeFor(changedPaths)] };
-}
-function containsFullGate(command) {
-  return command === FULL_GATE_COMMAND || FULL_GATE_CONTAINING_COMMANDS.includes(command);
-}
-function directoryScaleCoveredPaths(coveredPaths) {
-  return coveredPaths.filter((coveredPath) => {
-    const segments = coveredPath.split("/").filter((segment) => segment.length !== 0);
-    const last = segments.at(-1);
-    return last !== undefined && !NAMES_FILE.test(last) && segments.length < PROPORTIONAL_COVERAGE_SEGMENTS;
-  });
-}
-function verificationRequirements(stored, changedPaths) {
-  return [fullGateRequirementFor(changedPaths), ...stored];
-}
-function nextVerificationRequirementId(stored) {
-  const highest = stored.reduce((carry, requirement) => {
-    const match = REQUIREMENT_ID_PATTERN.exec(requirement.id);
-    return match === null ? carry : Math.max(carry, Number(match[1]));
-  }, 0);
-  return `${VERIFICATION_REQUIREMENT_ID_PREFIX}${String(highest + 1).padStart(2, "0")}`;
-}
-function assertVerificationRequirementId(id) {
-  if (!REQUIREMENT_ID_PATTERN.test(id))
-    throw new Error(`Verification requirement id ${JSON.stringify(id)} is malformed`);
-  return id;
-}
-function registerVerificationRequirement(request) {
-  assertVerificationCoverage(request.draft);
-  const identity = verificationEntryIdentity(request.draft);
-  const prior = request.stored.find((candidate) => verificationEntryIdentity(candidate) === identity);
-  const requirement = {
-    id: prior === undefined ? nextVerificationRequirementId(request.stored) : prior.id,
-    ...request.draft
-  };
-  return {
-    requirements: prior === undefined ? [...request.stored, requirement] : request.stored.map((candidate) => candidate.id === requirement.id ? requirement : candidate),
-    requirement
-  };
-}
-function retireVerificationRequirement(request) {
-  if (request.id === FULL_GATE_REQUIREMENT_ID)
-    throw new Error(`The full-gate requirement ${FULL_GATE_REQUIREMENT_ID} is implicit and cannot be retired`);
-  const requirement = request.stored.find((candidate) => candidate.id === request.id);
-  if (requirement === undefined)
-    throw new Error(`Verification requirement ${JSON.stringify(request.id)} is not registered; registered ids are ${JSON.stringify(request.stored.map((candidate) => candidate.id))}`);
-  return { requirements: request.stored.filter((candidate) => candidate.id !== request.id), requirement };
-}
-function matchVerificationRequirement(request) {
-  if (request.tier === "full") {
-    if (request.statedId !== undefined && request.statedId !== FULL_GATE_REQUIREMENT_ID)
-      throw new Error(`A full-tier verification run answers ${FULL_GATE_REQUIREMENT_ID}, not ${JSON.stringify(request.statedId)}`);
-    return { kind: "matched", requirement: FULL_GATE_REQUIREMENT };
-  }
-  if (request.statedId === FULL_GATE_REQUIREMENT_ID)
-    throw new Error(`The full-gate requirement ${FULL_GATE_REQUIREMENT_ID} requires a full-tier verification run`);
-  if (request.statedId !== undefined) {
-    const stated = request.requirements.find((candidate) => candidate.id === request.statedId);
-    if (stated === undefined)
-      throw new Error(`Verification requirement ${JSON.stringify(request.statedId)} is not registered; registered ids are ${JSON.stringify(request.requirements.map((candidate) => candidate.id))}`);
-    return { kind: "matched", requirement: stated };
-  }
-  const byCommand = request.requirements.filter((candidate) => candidate.source !== "full-gate" && candidate.command === request.command);
-  if (byCommand.length === 1)
-    return { kind: "matched", requirement: byCommand[0] };
-  if (byCommand.length === 0)
-    return { kind: "unmatched" };
-  return { kind: "ambiguous", requirementIds: byCommand.map((candidate) => candidate.id) };
-}
-function certificateFor(request) {
-  return request.certificates.filter((certificate) => certificate.requirementId === request.requirementId).reduce((latest, certificate) => latest === undefined || latest.completedAt <= certificate.completedAt ? certificate : latest, undefined);
-}
-var VERIFICATION_REQUIREMENT_ID_PREFIX = "R-", VERIFICATION_RESET_VERB = "verification.ts reset", REQUIREMENT_ID_PATTERN, FULL_GATE_REQUIREMENT_ID = "R-00", FULL_GATE_COMMAND = "bun run quality", FULL_GATE_CWD = "issues/.scripts", FULL_GATE_REQUIREMENT, GATE_SCOPES, PROTECTED_GATE_PATHS, CRITICAL_GATE_PATHS, ORDINARY_GATE_COMMAND = "bun run quality:maintainer:diff", PROTECTED_GATE_COMMAND = "bun run quality:protected", GATE_COMMANDS, FULL_GATE_CONTAINING_COMMANDS, PROPORTIONAL_COVERAGE_SEGMENTS = 3, NAMES_FILE;
-var init_verification_requirements = __esm(() => {
-  init_verification_model();
-  REQUIREMENT_ID_PATTERN = /^R-(\d{2,})$/;
-  FULL_GATE_REQUIREMENT = {
-    id: FULL_GATE_REQUIREMENT_ID,
-    command: FULL_GATE_COMMAND,
-    cwd: FULL_GATE_CWD,
-    tier: "full",
-    source: "full-gate",
-    coveredPaths: []
-  };
-  GATE_SCOPES = ["ordinary", "protected", "critical"];
-  PROTECTED_GATE_PATHS = ["issues/.scripts/", "herdr/"];
-  CRITICAL_GATE_PATHS = [
-    "skills/",
-    "issues/.scripts/quality.ts",
-    "issues/.scripts/quality/",
-    "issues/.scripts/package.json"
-  ];
-  GATE_COMMANDS = {
-    ordinary: ORDINARY_GATE_COMMAND,
-    protected: PROTECTED_GATE_COMMAND,
-    critical: FULL_GATE_COMMAND
-  };
-  FULL_GATE_CONTAINING_COMMANDS = ["bun run quality:maintainer"];
-  NAMES_FILE = /[^./]\.[^./]+$/;
-});
-
-// issues/.scripts/verification/verification-codec.ts
-function fail(source, message) {
-  throw new BoundaryParseError("verification-ledger", source, message);
-}
-function objectAt(value, source, allowed) {
-  if (typeof value !== "object" || value === null || Array.isArray(value))
-    fail(source, "expected an object");
-  const record = value;
-  const unexpected = Object.keys(record).filter((key) => !allowed.includes(key)).sort();
-  if (unexpected.length !== 0)
-    fail(source, `unexpected fields ${JSON.stringify(unexpected)}`);
-  return record;
-}
-function text(record, key, source) {
-  const value = record[key];
-  if (typeof value !== "string" || value.length === 0)
-    fail(`${source}.${key}`, "expected a non-empty string");
-  return value;
-}
-function optional(record, key, source) {
-  return record[key] === undefined ? undefined : text(record, key, source);
-}
-function member(candidate, allowed, source) {
-  const match = allowed.find((option) => option === candidate);
-  if (match === undefined)
-    fail(source, `expected one of ${allowed.join(", ")}`);
-  return match;
-}
-function strings(record, key, source) {
-  const value = record[key];
-  if (!Array.isArray(value))
-    fail(`${source}.${key}`, "expected an array of strings");
-  return value.map((entry, index) => {
-    if (typeof entry !== "string" || entry.length === 0)
-      fail(`${source}.${key}[${index}]`, "expected a non-empty string");
-    return entry;
-  });
-}
-function array(record, key, source) {
-  const value = record[key];
-  if (!Array.isArray(value))
-    fail(`${source}.${key}`, "expected an array");
-  return value;
-}
-function exitCode(record, source) {
-  const value = record.exitCode;
-  if (typeof value !== "number" || !Number.isInteger(value))
-    fail(`${source}.exitCode`, "expected an integer");
-  return value;
-}
-function parseChangedFile(value, source) {
-  const record = objectAt(value, source, CHANGED_FILE_KEYS);
-  return { path: text(record, "path", source), contentHash: text(record, "contentHash", source) };
-}
-function parseFreshness(record, source) {
-  const freshness = member(text(record, "freshness", source), VERIFICATION_FRESHNESS_STATES, `${source}.freshness`);
-  const declared = optional(record, "staleReason", source);
-  if (freshness === "fresh") {
-    if (declared !== undefined)
-      fail(`${source}.staleReason`, "a fresh entry states no stale reason");
-    return { freshness };
-  }
-  if (declared === undefined)
-    fail(`${source}.staleReason`, "a stale entry states why it went stale");
-  return { freshness, staleReason: member(declared, VERIFICATION_STALE_REASONS, `${source}.staleReason`) };
-}
-function boolean(record, key, source) {
-  const value = record[key];
-  if (value === undefined)
-    return;
-  if (typeof value !== "boolean")
-    fail(`${source}.${key}`, "expected a boolean");
-  return value;
-}
-function parseRequirement(value, source) {
-  const record = objectAt(value, source, REQUIREMENT_KEYS);
-  const tier = member(text(record, "tier", source), VERIFICATION_TIERS, `${source}.tier`);
-  const coveredPaths = strings(record, "coveredPaths", source);
-  assertVerificationCoverage({ tier, coveredPaths });
-  const source_ = member(text(record, "source", source), VERIFICATION_REQUIREMENT_SOURCES, `${source}.source`);
-  if (source_ === "full-gate")
-    fail(`${source}.source`, "the full-gate requirement is implicit and never stored");
-  const riskCritical = boolean(record, "riskCritical", source);
-  return {
-    id: assertVerificationRequirementId(text(record, "id", source)),
-    command: text(record, "command", source),
-    cwd: text(record, "cwd", source),
-    tier,
-    source: source_,
-    coveredPaths,
-    ...riskCritical === undefined ? {} : { riskCritical }
-  };
-}
-function parseEntry(value, source) {
-  const record = objectAt(value, source, ENTRY_KEYS);
-  const tier = member(text(record, "tier", source), VERIFICATION_TIERS, `${source}.tier`);
-  const coveredPaths = strings(record, "coveredPaths", source);
-  assertVerificationCoverage({ tier, coveredPaths });
-  const rerunReason = optional(record, "rerunReason", source);
-  const requirementId = optional(record, "requirementId", source);
-  return {
-    id: text(record, "id", source),
-    ...requirementId === undefined ? {} : { requirementId: assertVerificationRequirementId(requirementId) },
-    command: text(record, "command", source),
-    cwd: text(record, "cwd", source),
-    tier,
-    purpose: text(record, "purpose", source),
-    checklistIds: strings(record, "checklistIds", source),
-    coveredPaths,
-    startedAt: text(record, "startedAt", source),
-    completedAt: text(record, "completedAt", source),
-    exitCode: exitCode(record, source),
-    outputDigest: text(record, "outputDigest", source),
-    ...optionalField(record, "outputPath", source),
-    ...optionalField(record, "environmentFingerprint", source),
-    ...optionalField(record, "commandDigest", source),
-    ...rerunReason === undefined ? {} : { rerunReason: member(rerunReason, FULL_SUITE_RERUN_REASONS, `${source}.rerunReason`) },
-    ...optionalField(record, "coverageHash", source),
-    ...optionalField(record, "revisionFingerprint", source),
-    ...parseFreshness(record, source)
-  };
-}
-function optionalField(record, key, source) {
-  const value = optional(record, key, source);
-  return value === undefined ? {} : { [key]: value };
-}
-function parseQualitySelfCheck(value, source) {
-  const record = objectAt(value, source, SELF_CHECK_KEYS);
-  const findingIds = strings(record, "findingIds", source);
-  const malformed = findingIds.filter((id) => !ADVISORY_FINDING_ID_PATTERN.test(id));
-  if (malformed.length !== 0)
-    fail(`${source}.findingIds`, `expected AQ-<DIMENSION>-<NN> ids, got ${JSON.stringify(malformed)}`);
-  return {
-    standardHash: text(record, "standardHash", source),
-    measuredAt: text(record, "measuredAt", source),
-    evidencePath: text(record, "evidencePath", source),
-    findingIds
-  };
-}
-function assertLedgerProtocol(declared, source) {
-  const known = VERIFICATION_LEDGER_PROTOCOLS.find((protocol) => protocol === declared);
-  if (known !== undefined)
-    return known;
-  const version = typeof declared === "string" ? LEDGER_VERSION_PATTERN.exec(declared) : null;
-  if (version !== null && Number(version[1]) > HIGHEST_VERIFICATION_LEDGER_VERSION)
-    fail(`${source}.protocol`, `unsupported-future ${JSON.stringify(declared)}; this reader knows up to ${VERIFICATION_MEMO_LEDGER_PROTOCOL}, so redeploy it rather than treating the store as malformed`);
-  return fail(`${source}.protocol`, `expected one of ${VERIFICATION_LEDGER_PROTOCOLS.join(", ")}; archive and restart this store with \`${VERIFICATION_RESET_VERB} <target>\``);
-}
-function assertCertificateInvariants(request) {
-  const { certificates, source } = request;
-  const ids = certificates.map((certificate) => certificate.id);
-  if (new Set(ids).size !== ids.length)
-    fail(`${source}.certificates`, "contains duplicate certificate ids");
-  const invalidFullGate = certificates.some((certificate) => certificate.tier === "full" && certificate.requirementId !== FULL_GATE_REQUIREMENT_ID || certificate.tier !== "full" && certificate.requirementId === FULL_GATE_REQUIREMENT_ID);
-  if (invalidFullGate)
-    fail(`${source}.certificates`, `full-tier certificates must answer ${FULL_GATE_REQUIREMENT_ID}, and only full-tier certificates may answer it`);
-  const dangling = certificates.map((certificate) => certificate.requirementId).filter((id) => id !== undefined && id !== FULL_GATE_REQUIREMENT_ID && !request.requirementIds.includes(id));
-  if (dangling.length !== 0)
-    fail(`${source}.certificates`, `cites unregistered requirement ids ${JSON.stringify([...new Set(dangling)])}`);
-  const memoKeyed = certificates.some((certificate) => certificate.coverageHash !== undefined || certificate.revisionFingerprint !== undefined);
-  if (request.declared === VERIFICATION_LEDGER_PROTOCOL && memoKeyed)
-    fail(`${source}.certificates`, `coverageHash and revisionFingerprint are ${VERIFICATION_MEMO_LEDGER_PROTOCOL} keys and cannot appear under ${VERIFICATION_LEDGER_PROTOCOL}`);
-}
-function parseVerificationLedger(raw, source) {
-  const parsed = JSON.parse(raw);
-  if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
-    fail(source, "expected an object");
-  const declared = assertLedgerProtocol(parsed.protocol, source);
-  const record = objectAt(parsed, source, LEDGER_KEYS);
-  const requirements = array(record, "requirements", source).map((requirement, index) => parseRequirement(requirement, `${source}.requirements[${index}]`));
-  const requirementIds = requirements.map((requirement) => requirement.id);
-  if (new Set(requirementIds).size !== requirementIds.length)
-    fail(`${source}.requirements`, "contains duplicate requirement ids");
-  const certificates = array(record, "certificates", source).map((entry, index) => parseEntry(entry, `${source}.certificates[${index}]`));
-  assertCertificateInvariants({ certificates, requirementIds, declared, source });
-  return {
-    protocol: verificationLedgerProtocol({ certificates }),
-    targetKey: text(record, "targetKey", source),
-    baseCommit: text(record, "baseCommit", source),
-    ...optionalField(record, "headCommit", source),
-    diffFingerprint: text(record, "diffFingerprint", source),
-    planHash: text(record, "planHash", source),
-    ...optionalField(record, "payloadHash", source),
-    changedFiles: array(record, "changedFiles", source).map((file, index) => parseChangedFile(file, `${source}.changedFiles[${index}]`)),
-    requirements,
-    certificates,
-    ...record.qualitySelfCheck === undefined ? {} : { qualitySelfCheck: parseQualitySelfCheck(record.qualitySelfCheck, `${source}.qualitySelfCheck`) }
-  };
-}
-function ordered(keys, source) {
-  return keys.reduce((json, key) => source[key] === undefined ? json : { ...json, [key]: source[key] }, {});
-}
-function entryJson(entry) {
-  return ordered(ENTRY_KEYS, { ...entry });
-}
-function renderVerificationLedger(ledger) {
-  const json = ordered(LEDGER_KEYS, {
-    ...ledger,
-    protocol: verificationLedgerProtocol(ledger),
-    changedFiles: ledger.changedFiles.map((file) => ordered(CHANGED_FILE_KEYS, { ...file })),
-    requirements: ledger.requirements.map((requirement) => ordered(REQUIREMENT_KEYS, { ...requirement })),
-    certificates: ledger.certificates.map(entryJson),
-    ...ledger.qualitySelfCheck === undefined ? {} : { qualitySelfCheck: ordered(SELF_CHECK_KEYS, { ...ledger.qualitySelfCheck }) }
-  });
-  return `${JSON.stringify(json, null, 2)}
-`;
-}
-var LEDGER_KEYS, REQUIREMENT_KEYS, ENTRY_KEYS, SELF_CHECK_KEYS, CHANGED_FILE_KEYS, LEDGER_VERSION_PATTERN;
-var init_verification_codec = __esm(() => {
-  init_boundary_error();
-  init_verification_model();
-  init_verification_requirements();
-  LEDGER_KEYS = [
-    "protocol",
-    "targetKey",
-    "baseCommit",
-    "headCommit",
-    "diffFingerprint",
-    "planHash",
-    "payloadHash",
-    "changedFiles",
-    "requirements",
-    "certificates",
-    "qualitySelfCheck"
-  ];
-  REQUIREMENT_KEYS = ["id", "command", "cwd", "tier", "source", "coveredPaths", "riskCritical"];
-  ENTRY_KEYS = [
-    "id",
-    "requirementId",
-    "command",
-    "cwd",
-    "tier",
-    "purpose",
-    "checklistIds",
-    "coveredPaths",
-    "startedAt",
-    "completedAt",
-    "exitCode",
-    "outputDigest",
-    "outputPath",
-    "environmentFingerprint",
-    "commandDigest",
-    "rerunReason",
-    "coverageHash",
-    "revisionFingerprint",
-    "freshness",
-    "staleReason"
-  ];
-  SELF_CHECK_KEYS = ["standardHash", "measuredAt", "evidencePath", "findingIds"];
-  CHANGED_FILE_KEYS = ["path", "contentHash"];
-  LEDGER_VERSION_PATTERN = /^verification-ledger\/v(\d+)$/;
 });
 
 // issues/.scripts/verification/verification-freshness.ts
@@ -5814,9 +5879,9 @@ var init_task_recovery = __esm(() => {
 
 // issues/.scripts/verification/verification-audit.ts
 import * as fs5 from "fs";
-import * as path5 from "path";
+import * as path6 from "path";
 function verificationAuditPath(targetDirectory) {
-  return path5.join(targetDirectory, VERIFICATION_AUDIT_FILE_NAME);
+  return path6.join(targetDirectory, VERIFICATION_AUDIT_FILE_NAME);
 }
 function renderVerificationAuditLine(line) {
   return `${JSON.stringify(line)}
@@ -5839,24 +5904,24 @@ var init_verification_audit = () => {};
 
 // issues/.scripts/verification/verification-store.ts
 import * as fs6 from "fs";
-import * as path6 from "path";
+import * as path7 from "path";
 function verificationDirectory(controlRoot) {
-  return path6.join(controlRoot, ...VERIFICATION_DIRECTORY.split("/"));
+  return path7.join(controlRoot, ...VERIFICATION_DIRECTORY.split("/"));
 }
 function verificationTargetDirectory(controlRoot, targetKey) {
-  return path6.join(verificationDirectory(controlRoot), verificationTargetSegment(targetKey));
+  return path7.join(verificationDirectory(controlRoot), verificationTargetSegment(targetKey));
 }
 function verificationLedgerPath(controlRoot, targetKey) {
-  return path6.join(verificationTargetDirectory(controlRoot, targetKey), VERIFICATION_LEDGER_FILE_NAME);
+  return path7.join(verificationTargetDirectory(controlRoot, targetKey), VERIFICATION_LEDGER_FILE_NAME);
 }
 function legacyVerificationLedgerPath(controlRoot, targetKey) {
-  return path6.join(verificationDirectory(controlRoot), verificationLegacyLedgerFileName(targetKey));
+  return path7.join(verificationDirectory(controlRoot), verificationLegacyLedgerFileName(targetKey));
 }
 function verificationOutputPath(controlRoot, targetKey, entryId) {
-  return path6.join(verificationTargetDirectory(controlRoot, targetKey), verificationOutputFileName(entryId));
+  return path7.join(verificationTargetDirectory(controlRoot, targetKey), verificationOutputFileName(entryId));
 }
 function parseLedgerAt(filePath, targetKey) {
-  const ledger = parseVerificationLedger(fs6.readFileSync(filePath, "utf8"), path6.basename(filePath));
+  const ledger = parseVerificationLedger(fs6.readFileSync(filePath, "utf8"), path7.basename(filePath));
   if (ledger.targetKey !== targetKey)
     throw new Error(`Verification ledger identity conflict ${JSON.stringify({ filePath, stored: ledger.targetKey, requested: targetKey })}`);
   return ledger;
@@ -5872,7 +5937,7 @@ function readVerificationLedger(request) {
 }
 function writeVerificationLedger(request) {
   const filePath = verificationLedgerPath(request.controlRoot, request.ledger.targetKey);
-  fs6.mkdirSync(path6.dirname(filePath), { recursive: true });
+  fs6.mkdirSync(path7.dirname(filePath), { recursive: true });
   const temporaryPath = `${filePath}.write-${process.pid}`;
   fs6.writeFileSync(temporaryPath, renderVerificationLedger(request.ledger), "utf8");
   renameAtomicSync(temporaryPath, filePath);
@@ -5880,8 +5945,8 @@ function writeVerificationLedger(request) {
   return filePath;
 }
 function ledgerLockRequest(controlRoot, filePath) {
-  fs6.mkdirSync(path6.dirname(filePath), { recursive: true });
-  return { filePath, displayPath: normalizeRepoPath(path6.relative(controlRoot, filePath)), purpose: "verification" };
+  fs6.mkdirSync(path7.dirname(filePath), { recursive: true });
+  return { filePath, displayPath: normalizeRepoPath(path7.relative(controlRoot, filePath)), purpose: "verification" };
 }
 function withRevisedLedger(request, apply) {
   const filePath = verificationLedgerPath(request.controlRoot, request.targetKey);
@@ -6019,7 +6084,7 @@ function resetVerificationLedger(request) {
     const auditPath = appendLedgerAudit({
       ...request,
       event: "reset",
-      detail: { archivedPath: normalizeRepoPath(path6.relative(request.controlRoot, storedPath)), ledger: archived }
+      detail: { archivedPath: normalizeRepoPath(path7.relative(request.controlRoot, storedPath)), ledger: archived }
     });
     const written = writeVerificationLedger({
       controlRoot: request.controlRoot,
@@ -6088,9 +6153,9 @@ function preserveOutput(request) {
     fs6.rmSync(filePath, { force: true });
     return {};
   }
-  fs6.mkdirSync(path6.dirname(filePath), { recursive: true });
+  fs6.mkdirSync(path7.dirname(filePath), { recursive: true });
   fs6.writeFileSync(filePath, request.preservedOutput, "utf8");
-  return { outputPath: normalizeRepoPath(path6.relative(request.controlRoot, filePath)) };
+  return { outputPath: normalizeRepoPath(path7.relative(request.controlRoot, filePath)) };
 }
 function recordVerificationQualitySelfCheck(request) {
   const write = withRevisedLedger(request, (ledger) => ({
@@ -6103,7 +6168,7 @@ function recordVerificationQualitySelfCheck(request) {
 function verificationLedgerEntries(directory) {
   if (!fs6.existsSync(directory))
     return [];
-  return fs6.readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isFile() && path6.extname(entry.name) !== "").map((entry) => entry.name.slice(0, -path6.extname(entry.name).length)).sort();
+  return fs6.readdirSync(directory, { withFileTypes: true }).filter((entry) => entry.isFile() && path7.extname(entry.name) !== "").map((entry) => entry.name.slice(0, -path7.extname(entry.name).length)).sort();
 }
 function clearVerificationLedger(request) {
   const directory = verificationTargetDirectory(request.controlRoot, request.targetKey);
@@ -6420,7 +6485,7 @@ var init_verification_self_test_fixtures = __esm(() => {
 
 // issues/.scripts/verification/verification-economy-self-test.ts
 import * as fs7 from "fs";
-import * as path7 from "path";
+import * as path8 from "path";
 function runMemoizationSelfTests() {
   const covered = { command: "bun test ./tests/lifecycle", cwd: "issues/.scripts", ...COVERED_SCOPE };
   const coverageHash = verificationCoverageHash({ coverage: COVERED_SCOPE, changedFiles: BASELINE_FILES });
@@ -6561,7 +6626,7 @@ function runProtocolRangeSelfTests() {
   assertThrows(() => parseVerificationLedger(JSON.stringify({ ...JSON.parse(plain), protocol: "verification-ledger/v9" }), "l.json"), "unsupported-future");
 }
 function runContainmentDriftSelfTests() {
-  const manifest = JSON.parse(fs7.readFileSync(path7.join(import.meta.dir, "..", "package.json"), "utf8"));
+  const manifest = JSON.parse(fs7.readFileSync(path8.join(import.meta.dir, "..", "package.json"), "utf8"));
   for (const command of FULL_GATE_CONTAINING_COMMANDS) {
     const scriptName = command.replace(/^bun run /, "");
     const script = manifest.scripts[scriptName];
@@ -6590,7 +6655,7 @@ var init_verification_economy_self_test = __esm(() => {
 
 // issues/.scripts/verification/verification-store-self-test.ts
 import * as fs8 from "fs";
-import * as path8 from "path";
+import * as path9 from "path";
 function fakeEffects(exitCode2, output, beforeReturn = () => {}) {
   return {
     runCommand: () => {
@@ -6757,7 +6822,7 @@ function runRequirementIdentitySelfTests(controlRoot) {
 }
 function runMissingRequirementSnapshotSelfTests(controlRoot) {
   const targetKey = "issue:missing-resolution-snapshot";
-  const missingBase = { controlRoot: path8.join(controlRoot, "missing-resolution"), targetKey, revision: revision() };
+  const missingBase = { controlRoot: path9.join(controlRoot, "missing-resolution"), targetKey, revision: revision() };
   const missing = registerStoredVerificationRequirement({ ...missingBase, draft: REQUIREMENT_DRAFT });
   assertThrows(() => recordVerificationEntry({
     ...missingBase,
@@ -6807,7 +6872,7 @@ function runRetiredOutputSelfTests(controlRoot) {
 }
 function runFreshnessBlindRequirementSelfTests(controlRoot) {
   const targetKey = "issue:requirement-cascade-freshness";
-  const freshBase = { controlRoot: path8.join(controlRoot, "freshness-blind"), targetKey, revision: revision() };
+  const freshBase = { controlRoot: path9.join(controlRoot, "freshness-blind"), targetKey, revision: revision() };
   const freshRequirement = registerStoredVerificationRequirement({ ...freshBase, draft: REQUIREMENT_DRAFT });
   const run = { ...REQUIREMENT_DRAFT, purpose: "requirement cascade", checklistIds: [], effects: fakeEffects(0, "ok") };
   const stale = ran({ ...freshBase, ...run });
@@ -6847,7 +6912,7 @@ function runResetSelfTests(controlRoot) {
     changedFiles: [{ path: LIFECYCLE_FILE, contentHash: "hash-1" }],
     entries: []
   };
-  fs8.writeFileSync(path8.join(directory, "ledger.json"), `${JSON.stringify(legacy, null, 2)}
+  fs8.writeFileSync(path9.join(directory, "ledger.json"), `${JSON.stringify(legacy, null, 2)}
 `, "utf8");
   assertThrows(() => readVerificationLedger({ controlRoot, targetKey }), VERIFICATION_RESET_VERB);
   assertThrows(() => clearVerificationLedger({ controlRoot, targetKey }), VERIFICATION_RESET_VERB);
@@ -6998,20 +7063,20 @@ function runContainmentStoreSelfTests(controlRoot) {
   }), "The full-gate requirement is already satisfied");
 }
 function runVerificationStoreSelfTests(root) {
-  runStoreSelfTests(path8.join(root, "store"));
-  runRequirementStoreSelfTests(path8.join(root, "requirements"));
-  runRequirementCascadeSelfTests(path8.join(root, "requirement-cascade"));
-  runConcurrentRequirementSelfTests(path8.join(root, "concurrent-record"));
-  runRequirementIdentitySelfTests(path8.join(root, "requirement-identity"));
-  runMissingRequirementSnapshotSelfTests(path8.join(root, "missing-resolution-snapshot"));
-  runRetiredOutputSelfTests(path8.join(root, "retired-output"));
-  runFreshnessBlindRequirementSelfTests(path8.join(root, "requirement-cascade-freshness"));
-  runResetSelfTests(path8.join(root, "reset"));
-  runExpiryAuditSelfTests(path8.join(root, "expiry-audit"));
-  runQualitySelfCheckSelfTests(path8.join(root, "self-check"));
-  runClearSelfTests(path8.join(root, "clear"));
-  runMemoizationStoreSelfTests(path8.join(root, "memoized"));
-  runContainmentStoreSelfTests(path8.join(root, "containment"));
+  runStoreSelfTests(path9.join(root, "store"));
+  runRequirementStoreSelfTests(path9.join(root, "requirements"));
+  runRequirementCascadeSelfTests(path9.join(root, "requirement-cascade"));
+  runConcurrentRequirementSelfTests(path9.join(root, "concurrent-record"));
+  runRequirementIdentitySelfTests(path9.join(root, "requirement-identity"));
+  runMissingRequirementSnapshotSelfTests(path9.join(root, "missing-resolution-snapshot"));
+  runRetiredOutputSelfTests(path9.join(root, "retired-output"));
+  runFreshnessBlindRequirementSelfTests(path9.join(root, "requirement-cascade-freshness"));
+  runResetSelfTests(path9.join(root, "reset"));
+  runExpiryAuditSelfTests(path9.join(root, "expiry-audit"));
+  runQualitySelfCheckSelfTests(path9.join(root, "self-check"));
+  runClearSelfTests(path9.join(root, "clear"));
+  runMemoizationStoreSelfTests(path9.join(root, "memoized"));
+  runContainmentStoreSelfTests(path9.join(root, "containment"));
 }
 var REQUIREMENT_DRAFT, REFUSING_EFFECTS;
 var init_verification_store_self_test = __esm(() => {
@@ -7039,12 +7104,12 @@ var init_verification_store_self_test = __esm(() => {
 
 // issues/.scripts/verification/verification-layout-self-test.ts
 import * as fs9 from "fs";
-import * as path9 from "path";
+import * as path10 from "path";
 function runLayoutSelfTests(controlRoot) {
   const targetKey = "issue:layout";
   const segment = verificationTargetSegment(targetKey);
   writeVerificationLedger({ controlRoot, ledger: verificationLedger({ targetKey, revision: revision() }) });
-  assert2(fs9.existsSync(path9.join(verificationTargetDirectory(controlRoot, targetKey), VERIFICATION_LEDGER_FILE_NAME)), "expected the ledger to sit inside the target directory");
+  assert2(fs9.existsSync(path10.join(verificationTargetDirectory(controlRoot, targetKey), VERIFICATION_LEDGER_FILE_NAME)), "expected the ledger to sit inside the target directory");
   assert2(JSON.stringify(fs9.readdirSync(verificationDirectory(controlRoot))) === JSON.stringify([segment]), "expected the store root to hold target directories only");
   assert2(verificationLedgerRepoPath(targetKey) === `issues/run/verification/${segment}/ledger.json`, "expected the cited locator to name the same path the store writes");
   assert2(JSON.stringify(verificationLedgerTargets(verificationDirectory(controlRoot))) === JSON.stringify([segment]), "expected the stored target to be listed by segment");
@@ -7055,8 +7120,8 @@ function runRelocationSelfTests(controlRoot) {
     ...verificationLedger({ targetKey, revision: revision() }),
     certificates: seeded([{}]).certificates
   };
-  const legacyPath = path9.join(verificationDirectory(controlRoot), `${verificationTargetSegment(targetKey)}.json`);
-  fs9.mkdirSync(path9.dirname(legacyPath), { recursive: true });
+  const legacyPath = path10.join(verificationDirectory(controlRoot), `${verificationTargetSegment(targetKey)}.json`);
+  fs9.mkdirSync(path10.dirname(legacyPath), { recursive: true });
   fs9.writeFileSync(legacyPath, renderVerificationLedger(seededLedger), "utf8");
   assert2(readVerificationLedger({ controlRoot, targetKey })?.certificates.length === 1, "expected a pre-move flat ledger to stay readable");
   const write = reviseStoredVerificationLedger({ controlRoot, targetKey, revision: revision() });
@@ -7066,17 +7131,17 @@ function runRelocationSelfTests(controlRoot) {
 }
 function runLegacyClearSelfTests(controlRoot) {
   const targetKey = "issue:stranded";
-  const legacyPath = path9.join(verificationDirectory(controlRoot), `${verificationTargetSegment(targetKey)}.json`);
-  fs9.mkdirSync(path9.dirname(legacyPath), { recursive: true });
+  const legacyPath = path10.join(verificationDirectory(controlRoot), `${verificationTargetSegment(targetKey)}.json`);
+  fs9.mkdirSync(path10.dirname(legacyPath), { recursive: true });
   fs9.writeFileSync(legacyPath, renderVerificationLedger(verificationLedger({ targetKey, revision: revision() })), "utf8");
   const cleared = clearVerificationLedger({ controlRoot, targetKey });
   assert2(cleared.outcome === "cleared", "expected a clear to reach a pre-move flat ledger");
   assert2(!fs9.existsSync(legacyPath), "expected the clear to remove the pre-move flat ledger");
 }
 function runVerificationLayoutSelfTests(root) {
-  runLayoutSelfTests(path9.join(root, "layout"));
-  runRelocationSelfTests(path9.join(root, "relocation"));
-  runLegacyClearSelfTests(path9.join(root, "legacy-clear"));
+  runLayoutSelfTests(path10.join(root, "layout"));
+  runRelocationSelfTests(path10.join(root, "relocation"));
+  runLegacyClearSelfTests(path10.join(root, "legacy-clear"));
 }
 var init_verification_layout_self_test = __esm(() => {
   init_verification_codec();
@@ -7206,7 +7271,7 @@ var init_verification_requirements_self_test = __esm(() => {
 
 // issues/.scripts/verification/verification-revision-gate-self-test.ts
 import * as fs10 from "fs";
-import * as path10 from "path";
+import * as path11 from "path";
 function fixtureGit(fixtureRoot, args) {
   runExecFileSync("git", ["-C", fixtureRoot, ...args], { encoding: "utf8" });
 }
@@ -7220,7 +7285,7 @@ function fixtureRevision(fixtureRoot, planPath) {
   return {
     observedHead,
     diffFingerprint: diffFingerprint(changedFiles),
-    planHash: contentDigest(fs10.readFileSync(path10.join(fixtureRoot, planPath))),
+    planHash: contentDigest(fs10.readFileSync(path11.join(fixtureRoot, planPath))),
     changedFiles,
     planRequirementsChanged: false,
     environmentFingerprint: nodeVerificationRunnerEffects.environmentFingerprint()
@@ -7240,14 +7305,14 @@ function seedFixtureGate(request) {
   return writeVerificationLedger({ controlRoot: request.fixtureRoot, ledger });
 }
 function createRevisionGateFixture(root) {
-  const fixtureRoot = path10.join(root, "revision-aware-gate");
+  const fixtureRoot = path11.join(root, "revision-aware-gate");
   const planPath = "plan.md";
   fs10.mkdirSync(fixtureRoot, { recursive: true });
-  fs10.writeFileSync(path10.join(fixtureRoot, planPath), `# plan
+  fs10.writeFileSync(path11.join(fixtureRoot, planPath), `# plan
 `, "utf8");
-  fs10.writeFileSync(path10.join(fixtureRoot, "tracked.txt"), `before
+  fs10.writeFileSync(path11.join(fixtureRoot, "tracked.txt"), `before
 `, "utf8");
-  fs10.writeFileSync(path10.join(fixtureRoot, ".gitignore"), `issues/run/
+  fs10.writeFileSync(path11.join(fixtureRoot, ".gitignore"), `issues/run/
 `, "utf8");
   fixtureGit(fixtureRoot, ["init", "--quiet"]);
   fixtureGit(fixtureRoot, ["config", "user.email", "verification-self-test@example.com"]);
@@ -7298,7 +7363,7 @@ function runGateStalenessSelfTests(fixtureRoot, planPath) {
   const environmentFingerprint = nodeVerificationRunnerEffects.environmentFingerprint();
   const staleKey = "issue:stale";
   seedFixtureGate({ fixtureRoot, targetKey: staleKey, planPath, entryOverrides: { environmentFingerprint } });
-  fs10.writeFileSync(path10.join(fixtureRoot, "tracked.txt"), `after
+  fs10.writeFileSync(path11.join(fixtureRoot, "tracked.txt"), `after
 `, "utf8");
   const stale = readRevisionAwareMergeGate({
     controlRoot: fixtureRoot,
@@ -7351,7 +7416,7 @@ __export(exports_verification_self_test, {
 });
 import * as fs11 from "fs";
 import * as os2 from "os";
-import * as path11 from "path";
+import * as path12 from "path";
 function runCodecSelfTests() {
   const ledger = seeded([{ requirementId: PLAN_REQUIREMENT.id }, { ...FULL_GATE_RUN, exitCode: 1 }], [PLAN_REQUIREMENT]);
   const withSelfCheck = {
@@ -7539,7 +7604,7 @@ function runCfixSelfTests() {
 function runAuditIsolationSelfTests() {
   const decisionModules = ["verification-freshness.ts", "verification-requirements.ts"];
   for (const moduleName of decisionModules) {
-    const source = fs11.readFileSync(path11.join(import.meta.dir, moduleName), "utf8");
+    const source = fs11.readFileSync(path12.join(import.meta.dir, moduleName), "utf8");
     assert2(!source.includes("verification-audit"), `expected ${moduleName} to reach no audit reader; obligations are derived from the ledger alone`);
   }
 }
@@ -7553,7 +7618,7 @@ function runIdentitySelfTests() {
   assert2(rerun.ledger.certificates[0].purpose === "edit-loop rerun", "expected the rerun to replace the superseded result");
 }
 function runVerificationSelfTest() {
-  const root = fs11.mkdtempSync(path11.join(os2.tmpdir(), "verification-"));
+  const root = fs11.mkdtempSync(path12.join(os2.tmpdir(), "verification-"));
   try {
     runCodecSelfTests();
     runInvariantSelfTests();
@@ -7591,7 +7656,7 @@ var init_verification_self_test = __esm(() => {
 });
 
 // issues/.scripts/verification.ts
-import * as path12 from "path";
+import * as path13 from "path";
 function parseVerificationFlags(args) {
   const values = new Map;
   let index = 0;
@@ -7644,7 +7709,7 @@ function controlRootFromCwd() {
   return resolveControlRoot(execRoot, readConfig(execRoot));
 }
 function readWorktreeBytes(worktreePath, relativePath) {
-  const bytes = nodeRecoveryEvidenceEffects.readFileBytes(path12.join(worktreePath, relativePath));
+  const bytes = nodeRecoveryEvidenceEffects.readFileBytes(path13.join(worktreePath, relativePath));
   if (bytes === undefined)
     throw new Error(`${relativePath} is absent in ${worktreePath}`);
   return bytes;
@@ -7718,7 +7783,7 @@ function runStatus(args) {
   const evidence = readRevisionAwareEvidence(revisionObservationRequestFromFlags(values, controlRoot, targetKey));
   emit({
     targetKey,
-    ledgerPath: normalizeRepoPath(path12.relative(controlRoot, verificationLedgerPath(controlRoot, targetKey))),
+    ledgerPath: normalizeRepoPath(path13.relative(controlRoot, verificationLedgerPath(controlRoot, targetKey))),
     recorded: evidence.recorded,
     observedFingerprint: evidence.revision.diffFingerprint,
     requirements: verificationRequirements(evidence.ledger.requirements, evidence.ledger.changedFiles.map((digest) => digest.path)),
@@ -7825,8 +7890,8 @@ ${USAGE}`);
   const result = resetVerificationLedger({ controlRoot, targetKey });
   emit(result.outcome === "absent" ? result : {
     ...result,
-    filePath: normalizeRepoPath(path12.relative(controlRoot, result.filePath)),
-    auditPath: normalizeRepoPath(path12.relative(controlRoot, result.auditPath))
+    filePath: normalizeRepoPath(path13.relative(controlRoot, result.filePath)),
+    auditPath: normalizeRepoPath(path13.relative(controlRoot, result.auditPath))
   });
 }
 function runSelfCheck(args) {

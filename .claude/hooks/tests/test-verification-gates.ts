@@ -65,7 +65,8 @@ function assertFalse(actual: boolean, msg: string): void {
 function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolean): string {
   fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
   const fixtureRoot = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-gate-phase-'));
-  const deliverableDir = path.join(fixtureRoot, 'deliverable');
+  const outputPath = path.join(fixtureRoot, 'site');
+  const deliverableDir = path.join(outputPath, '05-design-system');
   const handoffPath = path.join(fixtureRoot, 'handoff.json');
   fs.mkdirSync(deliverableDir, { recursive: true });
   if (validTokens) {
@@ -76,7 +77,7 @@ function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolea
     mode: phase === undefined ? 'direct' : 'blueprint',
     skill: 'design-create-design-system',
     ...(phase === undefined ? {} : { phase }),
-    inputs: {},
+    inputs: { output_path: outputPath },
     outputs: { deliverable_dir: deliverableDir }
   }));
   try {

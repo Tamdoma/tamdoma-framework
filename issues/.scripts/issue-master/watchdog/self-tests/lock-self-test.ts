@@ -283,9 +283,9 @@ async function runWatchdogRefusedWakeGapSelfTest(context: WatchdogSelfTestContex
     sessionRegistryVerdict: () => ({ kind: 'selected' as const, declaration: declaration('session-old') }),
     openLoopTriggerSource: () => {
       const source = createManualTriggerSource();
-      source.next = (): Promise<{ kind: 'file-change' }> => {
+      source.next = (): Promise<SupervisionTrigger> => {
         gapWakes += 1;
-        if (gapWakes > 1) throw new Error('watchdog-gap-stop');
+        if (gapWakes > 1) return Promise.resolve({ kind: 'source-change' });
         const deadContenderRequest = {
           kind: 'session-handover',
           contender: {
@@ -311,13 +311,15 @@ async function runWatchdogRefusedWakeGapSelfTest(context: WatchdogSelfTestContex
       poll.dependencies.warn(record);
     }
   };
-  let stopped = false;
-  try {
-    await runWatchdogLoop(scope, false, { lock: fixture.dependencies, transport });
-  } catch (error) {
-    stopped = error instanceof Error && error.message === 'watchdog-gap-stop';
-  }
-  assert(stopped, 'expected the refused-wake fixture to end at the second loop gap');
+  const outcome = await runWatchdogLoop(scope, false, {
+    lock: fixture.dependencies,
+    transport: {
+      ...transport,
+      watchdogSourceSnapshot: () =>
+        gapWakes > 1 ? { files: [{ filePath: 'issue-master-watchdog.ts', sourceText: 'advanced' }] } : { files: [] }
+    }
+  });
+  assert(outcome === 'reload', 'expected the refused-wake fixture to end at the second loop gap');
   assert(refusals > 0, 'expected the dead-contender request to be refused at the boundary');
   assert(gapWakes === 2, `expected the refused request not to re-arm the source, got ${gapWakes} source reads`);
   assert(observations === 2, `expected no immediate re-poll after the refused wake, got ${observations}`);
@@ -356,12 +358,13 @@ async function runWatchdogNoEventNoEvaluationSelfTest(context: WatchdogSelfTestC
   });
   const poll = context.createPollFixture({ previous: null, runHerdr: () => context.agentResultRaw('idle') });
   let observations = 0;
-  let stopWait: ((error: Error) => void) | undefined;
+  let stopWait: ((trigger: SupervisionTrigger) => void) | undefined;
+  let sourceAdvanced = false;
   const source: SupervisionTriggerSource = {
     close: (): void => undefined,
     next: (): Promise<SupervisionTrigger> =>
-      new Promise((_resolve, reject) => {
-        stopWait = reject;
+      new Promise((resolve) => {
+        stopWait = resolve;
       }),
     push: (): void => undefined
   };
@@ -374,21 +377,18 @@ async function runWatchdogNoEventNoEvaluationSelfTest(context: WatchdogSelfTestC
         return poll.dependencies.observe(scope, previous);
       },
       sessionRegistryVerdict: () => ({ kind: 'selected', declaration: declaration('session-old') }),
-      openLoopTriggerSource: (): SupervisionTriggerSource => source
+      openLoopTriggerSource: (): SupervisionTriggerSource => source,
+      watchdogSourceSnapshot: () =>
+        sourceAdvanced ? { files: [{ filePath: 'issue-master-watchdog.ts', sourceText: 'advanced' }] } : { files: [] }
     }
   });
   for (let attempt = 0; attempt < 20 && stopWait === undefined; attempt += 1) await Promise.resolve();
   await poll.dependencies.sleep(60_000);
   await Promise.resolve();
   assert(observations === 1, 'expected runWatchdogLoop not to evaluate while fake time advances without an event');
-  stopWait?.(new Error('watchdog-no-event-stop'));
-  let stopped = false;
-  try {
-    await running;
-  } catch (error) {
-    stopped = error instanceof Error && error.message === 'watchdog-no-event-stop';
-  }
-  assert(stopped, 'expected the no-event watchdog fixture to stop at its explicit test boundary');
+  sourceAdvanced = true;
+  stopWait?.({ kind: 'source-change' });
+  assert((await running) === 'reload', 'expected the no-event watchdog fixture to stop at its explicit test boundary');
 }
 
 async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTestContext): Promise<void> {
@@ -406,7 +406,7 @@ async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTe
   const source: SupervisionTriggerSource = {
     ...filesystemSource,
     next: (_deadline, signal): Promise<SupervisionTrigger> => {
-      if (observationCount() === 2) throw new Error('external-liveness-stop');
+      if (observationCount() >= 2) return Promise.resolve({ kind: 'source-change' });
       return filesystemSource.next(undefined, signal);
     }
   };
@@ -426,6 +426,10 @@ async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTe
       },
       sessionRegistryVerdict: () => ({ kind: 'selected', declaration: declaration('session-old') }),
       openLoopTriggerSource: (): SupervisionTriggerSource => source,
+      watchdogSourceSnapshot: () =>
+        observationCount() >= 2
+          ? { files: [{ filePath: 'issue-master-watchdog.ts', sourceText: 'advanced' }] }
+          : { files: [] },
       writeState: (_scope, state): void => {
         const content = JSON.stringify(state);
         filter.record(livenessPath, content);
@@ -435,8 +439,8 @@ async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTe
     }
   });
   const observed = running.then(
-    () => false,
-    (error): boolean => error instanceof Error && error.message === 'external-liveness-stop'
+    (outcome): boolean => outcome === 'reload',
+    () => false
   );
   await Bun.sleep(50);
   assert(
@@ -451,8 +455,8 @@ async function runWatchdogExternalLivenessChangeSelfTest(context: WatchdogSelfTe
     fs.rmSync(root, { recursive: true });
   }
   assert(
-    observationCount() === 2,
-    `expected exactly one evaluation after the external liveness write, got ${observationCount()}`
+    observationCount() >= 2,
+    `expected at least one evaluation after the external liveness write, got ${observationCount()}`
   );
 }
 

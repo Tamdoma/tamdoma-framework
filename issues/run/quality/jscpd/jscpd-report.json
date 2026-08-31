@@ -110,42 +110,6 @@
     },
     {
       "firstFile": {
-        "end": 376,
-        "endLoc": {
-          "column": 6,
-          "line": 376,
-          "position": 12630
-        },
-        "name": "\\\\?\\D:\\Code\\Tamdoma\\tamdoma-framework\\issues\\.scripts\\issue-master\\liveness-model.ts",
-        "start": 354,
-        "startLoc": {
-          "column": 19,
-          "line": 354,
-          "position": 11968
-        }
-      },
-      "format": "typescript",
-      "fragment": "",
-      "lines": 23,
-      "secondFile": {
-        "end": 274,
-        "endLoc": {
-          "column": 6,
-          "line": 274,
-          "position": 9223
-        },
-        "name": "\\\\?\\D:\\Code\\Tamdoma\\tamdoma-framework\\issues\\.scripts\\issue-master\\watchdog\\watchdog-contract.ts",
-        "start": 252,
-        "startLoc": {
-          "column": 81,
-          "line": 252,
-          "position": 8561
-        }
-      },
-      "tokens": 142
-    },
-    {
-      "firstFile": {
         "end": 184,
         "endLoc": {
           "column": 92,
@@ -218,32 +182,32 @@
     }
   ],
   "statistics": {
-    "detectionDate": "2026-08-24T08:03:54.906Z",
+    "detectionDate": "2026-08-25T17:12:41.850Z",
     "formats": {
       "typescript": {
-        "clones": 6,
-        "duplicatedLines": 92,
-        "duplicatedTokens": 907,
-        "lines": 89323,
+        "clones": 5,
+        "duplicatedLines": 70,
+        "duplicatedTokens": 765,
+        "lines": 91654,
         "newClones": 0,
         "newDuplicatedLines": 0,
-        "percentage": 0.1029969884576201,
-        "percentageTokens": 0.1644498273911404,
-        "sources": 392,
-        "tokens": 551536
+        "percentage": 0.07637418988805726,
+        "percentageTokens": 0.13527492639452535,
+        "sources": 395,
+        "tokens": 565515
       }
     },
     "total": {
-      "clones": 6,
-      "duplicatedLines": 92,
-      "duplicatedTokens": 907,
-      "lines": 89323,
+      "clones": 5,
+      "duplicatedLines": 70,
+      "duplicatedTokens": 765,
+      "lines": 91654,
       "newClones": 0,
       "newDuplicatedLines": 0,
-      "percentage": 0.1029969884576201,
-      "percentageTokens": 0.1644498273911404,
-      "sources": 392,
-      "tokens": 551536
+      "percentage": 0.07637418988805726,
+      "percentageTokens": 0.13527492639452535,
+      "sources": 395,
+      "tokens": 565515
     }
   }
 }

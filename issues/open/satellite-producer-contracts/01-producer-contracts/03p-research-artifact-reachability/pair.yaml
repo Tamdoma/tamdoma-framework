@@ -6,7 +6,7 @@ a:
   workspace_id: "wS"
   pane_id: "wS:p12"
   session_id: "dd8a99d2-580e-4c1b-b73a-16d8447fe0c7"
-  bootstrap_pending: true
+  model: "claude-opus-5"
   role: "strategist"
 b:
   runtime: "pi"

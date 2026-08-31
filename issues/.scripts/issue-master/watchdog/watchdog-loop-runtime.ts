@@ -241,31 +241,13 @@ function acceptHandoverAtBoundary(
 
 export type WatchdogLoopOutcome = 'completed' | 'reload';
 
+// The whole active iteration shares one failure streak. An error-free iteration resets it.
 export const WATCHDOG_CYCLE_FAILURE_CAP = 10;
+// Match WATCHDOG_HEALTHY_UPTIME_MS: one thirtieth of DEADMAN_MS, giving the cap a nine-minute floor.
+export const WATCHDOG_CYCLE_FAILURE_PACING_MS = 60_000;
 
-// Any failure inside one observation cycle is a degraded observation of the board, not a host
-// death: the cause is warned with its stack, and the loop keeps its deadman pacing with nothing
-// blocked. A cycle that fails persistently is a broken process, so the cap rethrows the last
-// error and hands recovery to the death log and the supervisor respawn.
-async function pollCycleTotal(
-  scope: WatchdogLaunchScope,
-  transport: TransportDependencies,
-  consecutiveFailures: number
-): Promise<{ blockedWorkspaceIds: ReadonlySet<string>; consecutiveFailures: number }> {
-  try {
-    const cycle = await pollWatchdogCycle(scope, transport);
-    return { blockedWorkspaceIds: cycle.blockedWorkspaceIds, consecutiveFailures: 0 };
-  } catch (error) {
-    const failures = consecutiveFailures + 1;
-    if (failures >= WATCHDOG_CYCLE_FAILURE_CAP) throw error;
-    transport.warn({
-      boundary: 'poll-cycle',
-      workspaceId: scope.workspaceId,
-      message: error instanceof Error ? error.message : String(error),
-      stack: error instanceof Error ? (error.stack ?? null) : null
-    });
-    return { blockedWorkspaceIds: new Set(), consecutiveFailures: failures };
-  }
+export function watchdogCycleDisposition(consecutiveFailures: number): 'skip' | 'raise' {
+  return consecutiveFailures >= WATCHDOG_CYCLE_FAILURE_CAP ? 'raise' : 'skip';
 }
 
 // A handover wake is accepted at this boundary, while a refused request that stays on disk must
@@ -311,21 +293,42 @@ export async function runWatchdogLoop(
       let running = true;
       let cycleFailures = 0;
       while (running) {
-        if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
-        const cycle = await pollCycleTotal(scope, dependencies.transport, cycleFailures);
-        cycleFailures = cycle.consecutiveFailures;
-        if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
-        running = !once;
-        if (!running) continue;
-        const gap = await spendLoopGap(scope, lock, dependencies, {
-          triggers,
-          blockedWorkspaceIds: cycle.blockedWorkspaceIds,
-          sourceAtLaunch
-        });
-        if (gap === 'retire') break;
-        if (gap === 'reload') {
-          outcome = 'reload';
-          break;
+        try {
+          if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
+          const cycle = await pollWatchdogCycle(scope, dependencies.transport);
+          if (acceptHandoverAtBoundary(scope, lock, dependencies)) break;
+          running = !once;
+          if (running) {
+            const gap = await spendLoopGap(scope, lock, dependencies, {
+              triggers,
+              blockedWorkspaceIds: cycle.blockedWorkspaceIds,
+              sourceAtLaunch
+            });
+            if (gap === 'retire') break;
+            if (gap === 'reload') {
+              outcome = 'reload';
+              break;
+            }
+          }
+          cycleFailures = 0;
+        } catch (error) {
+          const failures = cycleFailures + 1;
+          const message = error instanceof Error ? error.message : String(error);
+          const stack = error instanceof Error ? (error.stack ?? null) : null;
+          dependencies.transport.warn({
+            boundary: 'poll-cycle',
+            consecutive: failures,
+            workspaceId: scope.workspaceId,
+            message,
+            stack
+          });
+          if (watchdogCycleDisposition(failures) === 'raise') throw error;
+          cycleFailures = failures;
+          if (once) {
+            running = false;
+          } else {
+            await dependencies.transport.sleep(WATCHDOG_CYCLE_FAILURE_PACING_MS);
+          }
         }
       }
     } finally {

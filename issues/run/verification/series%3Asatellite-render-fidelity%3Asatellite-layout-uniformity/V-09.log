@@ -1,0 +1,25 @@
+PASS blueprint-frontmatter: foundation-init,per-site-persona,per-site-ia,per-site-design-system,per-site-design-system-impeccable-audit,per-site-schema-discovery,per-site-authority-links,per-site-image-bootstrap,per-site-image-bootstrap-impeccable-audit,per-site-content-weave,per-site-build,per-site-dom-anonymize,per-site-audit,network-preapproval-status,network-human-gate,per-site-domain-purchase,per-site-deploy,network-status-and-drip
+PASS handoff-phase-lock: foundation-init,per-site-persona,per-site-ia,per-site-design-system,per-site-design-system-impeccable-audit,per-site-schema-discovery,per-site-authority-links,per-site-image-bootstrap,per-site-image-bootstrap-impeccable-audit,per-site-content-weave,per-site-build,per-site-dom-anonymize,per-site-audit,network-preapproval-status,network-human-gate,per-site-domain-purchase,per-site-deploy,network-status-and-drip
+PASS admin-satellite-skills: missing= aliases= frontmatter=
+PASS image-bootstrap-page-kind-parity: kinds=14
+PASS no-parallel-command-or-registry: commands=false registry_json=false registry_fixture=true
+PASS coordination-registry-probes: 9 rows; unhonored=
+PASS fixture-shape: fixture-astro-builder.ts,fixture-browser-core.ts,fixture-clock.ts,fixture-deployer.ts,fixture-domain-purchaser.ts
+PASS fixture-stubs-executed: built=5 purchases=5 deploys=5
+PASS eighteen-phase-walk: walked=18
+PASS per-site-rejection: site-4=halted site-5=building
+PASS multi-site-simultaneous-halt: halted=site-1,site-5
+PASS idempotency-with-input-change: skip=true
+PASS idempotency-change-reruns: run=true
+PASS stable-window-status-regeneration: calls=1
+PASS force-reset-envelope: C:\Users\ijura\AppData\Local\Temp\satellite-network-blueprint-xHJ5A0\seo\satellite-network\blueprint-integration-fixture-test\site-2\08-audit.failed.event-21
+PASS force-reset-live-refusal: refused=true
+PASS gate-staleness: 2026-06-10T00:00:00.000Z
+PASS foundation-init-no-divergent-reinit: foundation-init canonical
+PASS approval-mode-independence: network/site
+PASS partial-deploy-recovery: failed site remains targetable
+PASS lifecycle-isolation: lifecycle commands absent from build phases
+PASS discoverability: aliases resolve through skill registry
+PASS stable-window-debounce: before=true stable=true hard=true
+PASS canonical-hash-semantics: json=true markdown=true dir=true
+$ bun .claude/workflow/scripts/test-satellite-network-blueprint.ts

@@ -1,0 +1,31 @@
+{
+  "protocol": "task-recovery/v1",
+  "targetKey": "series:satellite-producer-contracts:lossy-annotation-summary",
+  "semanticStep": "implementation.execute",
+  "role": "implementer",
+  "status": "completed",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/04p-lossy-annotation-summary/implementation/plan.md",
+  "planHash": "sha256:bb1850eae669b284a6a27b183f6796168cd42e3c65f679aa782cf796c8f443a4",
+  "diffFingerprint": "sha256:ab9000fe3f7c2e8addbb933346bf783b49a6249a2b3fb57ccc8e210f35480521",
+  "baseCommit": "e29599966f32759cc3dfdb4b171ec60008c420f0",
+  "headCommit": "8025a0dd7b2e8130fa8078ce45b573caa6339276",
+  "changedFiles": [
+    "issues/open/satellite-producer-contracts/01-producer-contracts/04p-lossy-annotation-summary/implementation/plan.md"
+  ],
+  "completedChecklistIds": [
+    "P1"
+  ],
+  "openChecklistIds": [],
+  "verificationEntryIds": [
+    "V-01",
+    "V-04",
+    "V-05",
+    "V-06",
+    "V-07",
+    "V-16"
+  ],
+  "findings": [],
+  "lastCompletedAction": "Committed the implementation files, recorded implementation.execute complete, and transitioned the leaf to C-ready.",
+  "nextExactAction": "Run check-issue in the peer slot to review the completed implementation.",
+  "updatedAt": "2026-08-25T07:25:59.471Z"
+}

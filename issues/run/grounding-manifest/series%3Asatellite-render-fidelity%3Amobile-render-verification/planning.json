@@ -1,0 +1,47 @@
+{
+  "protocol": "grounding-manifest/v1",
+  "targetKey": "series:satellite-render-fidelity:mobile-render-verification",
+  "phaseFolder": "planning",
+  "planPath": "issues/open/satellite-render-fidelity/01-rendered-output/02p-mobile-render-verification/planning/plan.md",
+  "planHash": "sha256:45a0e6861b54a4983a72745656ad9e23ae4f3feee70dc967c8c03966097b9bd5",
+  "groundingDocs": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "hash": "sha256:1aa504b9fd59935e372daa1fa00af13395bd30685f1f8cdff7e320bff0960387"
+    },
+    {
+      "path": ".claude/docs/llm-context.md",
+      "hash": "sha256:aa76c0d884b4d0043b5cd2c6e80eabcf7996e8a000e3b5bfbd5d9738845259aa"
+    },
+    {
+      "path": ".claude/docs/framework-overview.md",
+      "hash": "sha256:272ac95477148a7905b8d75613fea59410d72ebb20fa7df972894c0b8832af3f"
+    }
+  ],
+  "anchors": [
+    {
+      "path": ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+      "locator": "the desktop-only audit entry point this leaf extends.",
+      "hash": "sha256:729116c90e76497749ef95be5ea3938cf76c17a01ba6352c6877b1837328ad6c"
+    },
+    {
+      "path": ".claude/workspaces/seo/blueprints/satellite-network.md",
+      "locator": "the blueprint phase and verification contract.",
+      "hash": "sha256:d3352aec5722a04c690b3db870993b64df37702726f832199aabb02c165856ad"
+    },
+    {
+      "path": ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+      "locator": "the blueprint test that must cover the new step.",
+      "hash": "sha256:21ccd8cf939f3e56b876ddc8a1a4706449d611f3bb92094418e60f149a761571"
+    },
+    {
+      "path": "issue-series-structure.md",
+      "locator": "the structural reference this series materialization honors.",
+      "hash": "absent"
+    }
+  ],
+  "tensions": [
+    "None observed during the materialization grounding pass."
+  ],
+  "recordedAt": "2026-08-24T20:24:02.051Z"
+}

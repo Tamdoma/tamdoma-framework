@@ -1,0 +1,43 @@
+{
+  "protocol": "implementation-footprint/v1",
+  "targetKey": "series:satellite-render-fidelity:mobile-render-verification",
+  "origin": "worktree-diff",
+  "planFingerprint": "935aa090",
+  "phase": "I-ready",
+  "nextStep": "block.resolve",
+  "parked": true,
+  "clusters": [
+    ".claude.browser-core",
+    ".claude.browser-core.scripts",
+    ".claude.browser-core.tests.unit",
+    ".claude.docs",
+    ".claude.schemas",
+    ".claude.skills.test-audit-satellite-network",
+    ".claude.skills.test-audit-satellite-network.kit",
+    ".claude.skills.test-audit-satellite-network.scripts",
+    ".claude.skills.test-audit-satellite-network.subroutines.validation",
+    ".claude.skills.test-audit-satellite-network.test",
+    ".claude.workflow.scripts",
+    ".claude.workspaces.seo.blueprints"
+  ],
+  "paths": [
+    ".claude/browser-core/SKILL.md",
+    ".claude/browser-core/scripts/browser-core.mjs",
+    ".claude/browser-core/scripts/render.mjs",
+    ".claude/browser-core/tests/unit/adapter.test.mjs",
+    ".claude/browser-core/tests/unit/render.test.mjs",
+    ".claude/docs/browser-pack-authoring.md",
+    ".claude/docs/reference-index.md",
+    ".claude/schemas/browser-pack.schema.yaml",
+    ".claude/skills/test-audit-satellite-network/SKILL.md",
+    ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+    ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+    ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+    ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+    ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+    ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+    ".claude/workspaces/seo/blueprints/satellite-network.md"
+  ],
+  "separations": [],
+  "recordedAt": "2026-08-25T12:04:51.230Z"
+}

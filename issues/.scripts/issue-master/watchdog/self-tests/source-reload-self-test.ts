@@ -64,27 +64,24 @@ async function runWatchdogSpuriousSourceChangeSelfTest(context: WatchdogSelfTest
     next: (): Promise<SupervisionTrigger> => {
       gapReads += 1;
       if (gapReads === 1) return Promise.resolve({ kind: 'source-change' });
-      throw new Error('watchdog-spurious-stop');
+      return Promise.resolve({ kind: 'source-change' });
     }
   };
-  let stopped = false;
-  try {
-    await runWatchdogLoop(watchdogLaunchScope(context, 'session-old'), false, {
-      lock: fixture.dependencies,
-      transport: {
-        ...poll.dependencies,
-        observe: (scope, previous) => {
-          observations += 1;
-          return poll.dependencies.observe(scope, previous);
-        },
-        sessionRegistryVerdict: () => ({ kind: 'selected', declaration: watchdogSessionDeclaration('session-old') }),
-        openLoopTriggerSource: (): SupervisionTriggerSource => source
-      }
-    });
-  } catch (error) {
-    stopped = error instanceof Error && error.message === 'watchdog-spurious-stop';
-  }
-  assert(stopped, 'expected the spurious source-change fixture to end at the second gap read');
+  const outcome = await runWatchdogLoop(watchdogLaunchScope(context, 'session-old'), false, {
+    lock: fixture.dependencies,
+    transport: {
+      ...poll.dependencies,
+      observe: (scope, previous) => {
+        observations += 1;
+        return poll.dependencies.observe(scope, previous);
+      },
+      sessionRegistryVerdict: () => ({ kind: 'selected', declaration: watchdogSessionDeclaration('session-old') }),
+      openLoopTriggerSource: (): SupervisionTriggerSource => source,
+      watchdogSourceSnapshot: () =>
+        gapReads > 1 ? { files: [{ filePath: 'issue-master-watchdog.ts', sourceText: 'advanced' }] } : { files: [] }
+    }
+  });
+  assert(outcome === 'reload', 'expected the spurious source-change fixture to end at the second gap read');
   assert(gapReads === 2, `expected an unchanged snapshot to keep waiting in the gap, got ${gapReads} reads`);
   assert(observations === 1, `expected no reload and no re-poll on an unchanged snapshot, got ${observations}`);
   assert(fixture.removed() === 1, `expected exactly one lock release, got ${fixture.removed()}`);
@@ -104,32 +101,28 @@ async function runWatchdogDegradedCycleSelfTest(context: WatchdogSelfTestContext
     ...inner,
     next: (): Promise<SupervisionTrigger> => {
       gapReads += 1;
-      if (gapReads === 1) return Promise.resolve({ kind: 'deadman' });
-      throw new Error('watchdog-degraded-stop');
+      return Promise.resolve({ kind: 'source-change' });
     }
   };
-  let stopped = false;
-  try {
-    await runWatchdogLoop(watchdogLaunchScope(context, 'session-old'), false, {
-      lock: fixture.dependencies,
-      transport: {
-        ...poll.dependencies,
-        observe: (scope, previous) => {
-          observations += 1;
-          if (observations === 1) throw new Error('watchdog-degraded-cycle');
-          return poll.dependencies.observe(scope, previous);
-        },
-        warn: (record): void => {
-          if ('boundary' in record && record.boundary === 'poll-cycle') cycleWarnings.push(record.message);
-        },
-        sessionRegistryVerdict: () => ({ kind: 'selected', declaration: watchdogSessionDeclaration('session-old') }),
-        openLoopTriggerSource: (): SupervisionTriggerSource => source
-      }
-    });
-  } catch (error) {
-    stopped = error instanceof Error && error.message === 'watchdog-degraded-stop';
-  }
-  assert(stopped, 'expected the degraded-cycle fixture to end at the second gap read');
+  const outcome = await runWatchdogLoop(watchdogLaunchScope(context, 'session-old'), false, {
+    lock: fixture.dependencies,
+    transport: {
+      ...poll.dependencies,
+      observe: (scope, previous) => {
+        observations += 1;
+        if (observations === 1) throw new Error('watchdog-degraded-cycle');
+        return poll.dependencies.observe(scope, previous);
+      },
+      warn: (record): void => {
+        if ('boundary' in record && record.boundary === 'poll-cycle') cycleWarnings.push(record.message);
+      },
+      sessionRegistryVerdict: () => ({ kind: 'selected', declaration: watchdogSessionDeclaration('session-old') }),
+      openLoopTriggerSource: (): SupervisionTriggerSource => source,
+      watchdogSourceSnapshot: () =>
+        gapReads > 0 ? { files: [{ filePath: 'issue-master-watchdog.ts', sourceText: 'advanced' }] } : { files: [] }
+    }
+  });
+  assert(outcome === 'reload', 'expected the degraded-cycle fixture to end at the first gap read');
   assert(observations === 2, `expected the loop to survive a failed cycle and poll again, got ${observations}`);
   assert(
     JSON.stringify(cycleWarnings) === '["watchdog-degraded-cycle"]',

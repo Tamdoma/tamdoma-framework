@@ -1,0 +1,316 @@
+{
+  "protocol": "verification-ledger/v3",
+  "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
+  "baseCommit": "376a4043fc1975b3260348c0d22e5520a94c005d",
+  "headCommit": "739946f0e56b39fc1043faa0e6c42e18b0c01782",
+  "diffFingerprint": "sha256:3a5b1cd312326b7ea86e82a006a5e4ffd24eb2a86a6d3c5435f2088cb74476d2",
+  "planHash": "sha256:cb439d9e81776e8278a452eb707c7b81bb5b28f7be473a9f799653203856d90b",
+  "changedFiles": [
+    {
+      "path": ".claude/docs/reference-index.md",
+      "contentHash": "sha256:bae65b4fc22d9612f9ac5d0f51cad8a0feba59c421aaa84039876894ffbe41fd"
+    },
+    {
+      "path": ".claude/hooks/tests/test-content-research-routing.ts",
+      "contentHash": "sha256:cf4ffd36afc7f5bb7fbeac03632397f0fa560504526e6ec3e3825f9ab7511e22"
+    },
+    {
+      "path": ".claude/skills/write-content/SKILL.md",
+      "contentHash": "sha256:8445f115a7a7db9093f287fc3d082b90c69512f3fe80dbdd21845835cef80fa2"
+    },
+    {
+      "path": ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+      "contentHash": "sha256:5e47450e46cb517cda8684e495d42ccf18973acdea5ba9fb7dc096c88de9380c"
+    },
+    {
+      "path": ".claude/skills/write-content/subroutines/research/page-section-intelligence.md",
+      "contentHash": "sha256:7c0cbd1aa32cab4f883f26514fddb0a1989ee3cb7e0b5812e006b90b7c4a7288"
+    },
+    {
+      "path": ".claude/workflow/orchestrator/parallel.md",
+      "contentHash": "sha256:84bab918b4655fed269c886efdf2517063d32c420ca8ca4d0162b2d978e29412"
+    },
+    {
+      "path": ".dependency-cruiser-known-violations.json",
+      "contentHash": "sha256:f769c855e79fe75191e22d74c26e00a43a83ede6ffe1858fbc83c9dc875efc9c"
+    },
+    {
+      "path": ".dependency-cruiser-softened-edge-census.json",
+      "contentHash": "sha256:a31f57290e84407f08aa10d715f9fe29a39e036235daef523e19634ac05e42af"
+    },
+    {
+      "path": "issues/.scripts/quality/maintainer-gate.ts",
+      "contentHash": "sha256:63838462c2b4e256c05da98cecf1ca2bdb347f25a95f2d9439795eb170cba6e2"
+    },
+    {
+      "path": "issues/config.yaml",
+      "contentHash": "sha256:6e2a19aa44e199e1f220b971a94d5857556eda652ef3d280a25a09b3fa6a963b"
+    },
+    {
+      "path": "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md",
+      "contentHash": "sha256:cb439d9e81776e8278a452eb707c7b81bb5b28f7be473a9f799653203856d90b"
+    },
+    {
+      "path": "issues/run/quality/diff/depcruise.json",
+      "contentHash": "sha256:d43fe34ff1bb3aa09399e9e84ec7d356d6d74cb6278f81f8a90ce3c4e3bf712b"
+    },
+    {
+      "path": "issues/run/quality/diff/dependency-cruiser-report.json",
+      "contentHash": "sha256:7beabacce6af88157413633ba684626d4411f2a6a7db0fe5a05aff00973b77f8"
+    },
+    {
+      "path": "issues/run/quality/diff/tsconfig-full.json",
+      "contentHash": "sha256:f25fcfd4c593a791708a2a5e02728b8999aa9afdffe464a4a32f06e2cdcd4bff"
+    },
+    {
+      "path": "issues/run/quality/diff/tsconfig.json",
+      "contentHash": "sha256:47138abfd9cc1d599ecce983ac0f2c96fb3ac926da4edaa994778af1562d76a2"
+    },
+    {
+      "path": "package.json",
+      "contentHash": "sha256:44f8c938c646e3e66dd781708b3c6c2698222313eaec410cf55d44cf72cda18e"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-01",
+      "command": "git diff --exit-code -- .claude/hooks/tests/test-content-research-routing.ts && bun run test:content-research-routing && bun run hooks:verify",
+      "cwd": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/hooks/tests/test-content-research-routing.ts",
+        ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+        ".claude/workflow/orchestrator/parallel.md",
+        "package.json"
+      ]
+    },
+    {
+      "id": "R-02",
+      "command": "bun run skills:scan && bun run contracts:verify",
+      "cwd": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/skills/write-content/subroutines/research/page-section-intelligence.md"
+      ]
+    },
+    {
+      "id": "R-03",
+      "command": "bun run docs:audit-drift && bun run skills:scan && bun run test:content-research-routing",
+      "cwd": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/docs/reference-index.md",
+        ".claude/skills/write-content/SKILL.md",
+        ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md"
+      ]
+    }
+  ],
+  "certificates": [
+    {
+      "id": "V-01",
+      "requirementId": "R-01",
+      "command": "git diff --exit-code -- .claude/hooks/tests/test-content-research-routing.ts && bun run test:content-research-routing && bun run hooks:verify",
+      "cwd": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Packet P1 acceptance gate",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/hooks/tests/test-content-research-routing.ts",
+        ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+        ".claude/workflow/orchestrator/parallel.md",
+        "package.json"
+      ],
+      "startedAt": "2026-08-24T21:12:15.073Z",
+      "completedAt": "2026-08-24T21:14:22.283Z",
+      "exitCode": 1,
+      "outputDigest": "sha256:aa8beba511e57a0ee7c2a62c3971e4753a21d3315f494eeb02eefc59c04c500e",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-01.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:95dbdff0afb3217bdd9a506ce04cd63546547ddab4e73dce786b737608308e1a",
+      "revisionFingerprint": "sha256:d1592bed32a2e7d08d8970da3e9a94d87899aef33b07cbc27e0a002632e1ffe9",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-02",
+      "requirementId": "R-01",
+      "command": "git diff --exit-code -- .claude/hooks/tests/test-content-research-routing.ts && bun run test:content-research-routing && bun run hooks:verify",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Final affected verification for the content research routing contract and the repaired sandbox cleanup.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/hooks/tests/test-content-research-routing.ts",
+        ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",
+        ".claude/workflow/orchestrator/parallel.md",
+        "package.json"
+      ],
+      "startedAt": "2026-08-24T23:35:21.613Z",
+      "completedAt": "2026-08-24T23:40:38.762Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:ca10bc39a074652402de231301ff8ffcbd3aebbe8f3354670c6b0a7e8f11b31d",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-02.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:2044984ce3552518e4c4b6a789590ef881da4a0f6bf020745ee043bfaa4e224d",
+      "revisionFingerprint": "sha256:9e3d3866a06f0e33cd6d5c5bb77cbaee06067c2cafe289a0793b4fe9c723a2c9",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-03",
+      "requirementId": "R-02",
+      "command": "bun run skills:scan && bun run contracts:verify",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Final affected verification for the producer frontmatter and contract scan.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/skills/write-content/subroutines/research/page-section-intelligence.md"
+      ],
+      "startedAt": "2026-08-24T23:40:52.570Z",
+      "completedAt": "2026-08-24T23:40:53.517Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:2686a3fea91459098b82847da793e5cbdddc0cb828681885432b35e42ca5abda",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-03.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:5cc3e8c50d1b6eb6cffd9944e47a390fd1f13e3f74517f5dfedf87f95daaf2ba",
+      "revisionFingerprint": "sha256:9e3d3866a06f0e33cd6d5c5bb77cbaee06067c2cafe289a0793b4fe9c723a2c9",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-04",
+      "requirementId": "R-03",
+      "command": "bun run docs:audit-drift && bun run skills:scan && bun run test:content-research-routing",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Repair reference-index contract and routing regression",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/docs/reference-index.md",
+        ".claude/skills/write-content/SKILL.md",
+        ".claude/skills/write-content/subroutines/prep/extract-unit-specs.md"
+      ],
+      "startedAt": "2026-08-25T03:38:43.754Z",
+      "completedAt": "2026-08-25T03:38:44.446Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:5291a97a5b2d7461b73685e7aa84bd1ce96076fc5b607f0e499dcf106abb6588",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-04.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:7b4df87a2af39b13fe139ebdf0d5483a56e933f22607cb2de9317f91e079ddbf",
+      "revisionFingerprint": "sha256:35b63470f8886a8371e87a25d91070feb7c8e34906d6a489c549a4ef8c8b9e69",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-05",
+      "command": "bun run quality:maintainer:diff",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Affected-tier maintainer quality gate",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/docs/reference-index.md",
+        ".claude/hooks/tests/test-content-research-routing.ts",
+        ".claude/skills/write-content",
+        ".claude/workflow/orchestrator/parallel.md",
+        "package.json",
+        "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md"
+      ],
+      "startedAt": "2026-08-24T22:41:10.150Z",
+      "completedAt": "2026-08-24T22:41:10.865Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:64ed3516d88ad8f6834dc34abe870a6045fbdc74a238c12f9e0e82b6974cb263",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-05.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:a1e8d67a7ec4411a09afecdd4ceed53b562e3b09de7b602e693ccbab4918fa80",
+      "revisionFingerprint": "sha256:c766f200227b9cdb951df228b103f73e71b7506a019bd4e55bc1ed4da5b0b758",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-06",
+      "requirementId": "R-00",
+      "command": "bun run quality:maintainer:diff",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "full",
+      "purpose": "Final full-gate quality verification for the repaired implementation revision.",
+      "checklistIds": [],
+      "coveredPaths": [],
+      "startedAt": "2026-08-24T23:42:06.048Z",
+      "completedAt": "2026-08-24T23:42:06.910Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:02f86f1d87919252bf1c577b3aaa28debd40cafe70af7047460eedb9d0dfe3ac",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-06.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "revisionFingerprint": "sha256:9e3d3866a06f0e33cd6d5c5bb77cbaee06067c2cafe289a0793b4fe9c723a2c9",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-07",
+      "command": "awk 'BEGIN { in_skills=0 } /^## Skills$/ { in_skills=1; next } /^## / && in_skills { exit } in_skills && /^\\| `[^`]+`/ { path=$0; sub(/^\\| `/, \"\", path); sub(/`.*$/, \"\", path); if (path != \"---\") print path }' .claude/docs/reference-index.md | while IFS= read -r path; do compgen -G \"$path\" >/dev/null || { printf '%s\\n' \"$path\"; failed=1; }; done; test -z \"${failed:-}\"",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "focused",
+      "purpose": "Verify reference-index Skills paths resolve",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/docs/reference-index.md"
+      ],
+      "startedAt": "2026-08-25T03:39:41.868Z",
+      "completedAt": "2026-08-25T03:39:41.924Z",
+      "exitCode": 1,
+      "outputDigest": "sha256:0807e2f8727c91bfea49221a05c675296f22fc62ec7538990c3c16c8c4ac10ff",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-07.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:9cac22a7673afa5de4ba6c6bc32ca60933c169e2cae58f3aa09a42a4e6a822ac",
+      "revisionFingerprint": "sha256:35b63470f8886a8371e87a25d91070feb7c8e34906d6a489c549a4ef8c8b9e69",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-08",
+      "requirementId": "R-00",
+      "command": "bun run framework:verify",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "full",
+      "purpose": "D9 repository-scope merge gate",
+      "checklistIds": [],
+      "coveredPaths": [],
+      "startedAt": "2026-08-25T03:41:09.623Z",
+      "completedAt": "2026-08-25T03:42:40.882Z",
+      "exitCode": 1,
+      "outputDigest": "sha256:47cdcdfea43ccd51de8fbf5d14802e114a297612e32c92aa30f227d616c3d4f1",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-08.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "revisionFingerprint": "sha256:ca64abb55123bf3a86783c2a5196b8c0988a22e264b629d7e0a37b3cc721dd78",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-09",
+      "command": "bun run hooks:selftest",
+      "cwd": "issues/worktrees/research-artifact-reachability",
+      "tier": "affected",
+      "purpose": "Reproduce the pre-existing hook self-test failure independently",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/hooks"
+      ],
+      "startedAt": "2026-08-25T03:46:11.177Z",
+      "completedAt": "2026-08-25T03:49:47.717Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:82c7afd2ac7e30243826effb9d975578b12e78941b8b335feebc1157f5f3b93b",
+      "outputPath": "issues/run/verification/series%3Asatellite-producer-contracts%3Aresearch-artifact-reachability/V-09.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:7cc27db489f6c3159b1363b27fc63ce2dda97b256b4f7ea30a5376b21db5ef42",
+      "revisionFingerprint": "sha256:ca64abb55123bf3a86783c2a5196b8c0988a22e264b629d7e0a37b3cc721dd78",
+      "freshness": "fresh"
+    }
+  ],
+  "qualitySelfCheck": {
+    "standardHash": "sha256:0cd5fd27e8ea06683b2e9687fb6e28f848a89b042b89d77020cbed91b3036689",
+    "measuredAt": "2026-08-25T06:53:28.790Z",
+    "evidencePath": "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md",
+    "findingIds": []
+  }
+}

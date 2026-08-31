@@ -1,0 +1,2 @@
+audit-reference-index-drift: self-test ok
+$ bun issues/.scripts/audit-reference-index-drift.ts --self-test

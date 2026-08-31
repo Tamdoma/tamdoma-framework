@@ -1,0 +1,502 @@
+{
+  "protocol": "verification-ledger/v3",
+  "targetKey": "series:satellite-render-fidelity:mobile-render-verification",
+  "baseCommit": "8064b3282112da549da1743ae5176bc3d24042d4",
+  "headCommit": "59c30202908dc43a0e73faf84610ead08a76d148",
+  "diffFingerprint": "sha256:39455259ab6e06175e87bfd107eba4891fc8c1367d58edbbb88c4ce97661b146",
+  "planHash": "sha256:fc53bb0f74ca7446aaa45a33452098434a379ec040bb6ab335d1ae3b8aac05c8",
+  "changedFiles": [
+    {
+      "path": ".claude/browser-core/scripts/browser-core.mjs",
+      "contentHash": "sha256:700f270340bef1c7333d28b958930da96d9a9116b2f97ee63f1b9d4d6aa38ac6"
+    },
+    {
+      "path": ".claude/browser-core/scripts/render.mjs",
+      "contentHash": "sha256:b4c349df43c27e2ec3b90b71edf891974d19fe0c714a42133bffee10ae56c6fb"
+    },
+    {
+      "path": ".claude/browser-core/SKILL.md",
+      "contentHash": "sha256:3e0a5d44962d5fb7dae8f95a655783ccaebfeada912551bbdbf755e9f68bb9dd"
+    },
+    {
+      "path": ".claude/browser-core/tests/unit/adapter.test.mjs",
+      "contentHash": "sha256:e144e800454a0848fe5de1842071683dba04ed5beb38ef8f740a5cc7a2075ce3"
+    },
+    {
+      "path": ".claude/browser-core/tests/unit/render.test.mjs",
+      "contentHash": "sha256:cecfd3ba75f65cd80bf6784391c00eb6723fdf0e25d2421b12f20b5ece4389a3"
+    },
+    {
+      "path": ".claude/docs/browser-pack-authoring.md",
+      "contentHash": "sha256:78c6c730e911c1b8076a3e7b4852dc2aba254090a73db1e46126e498313297a7"
+    },
+    {
+      "path": ".claude/docs/reference-index.md",
+      "contentHash": "sha256:1827ae4c2f6709b688bf2a4dd822a9f96552155c6b94f86a3922c0459d3f3284"
+    },
+    {
+      "path": ".claude/schemas/browser-pack.schema.yaml",
+      "contentHash": "sha256:0b9a758677662d0b318b4bdfd4d1acfe9ae19dbb009f5c972989ded96a4aa830"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+      "contentHash": "sha256:f81aed63f6f3ccca1b248f4d29cc6f5e21d19a442e045f002a699c705ce49752"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+      "contentHash": "sha256:2e9bdf293a005f351a1de3099f61f73f9c194958bc340ee92abd577674b0866a"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+      "contentHash": "sha256:789ad30189c5981251e11cfa2b07708ff4daddc2e5da07205b2f98ba881d4e9a"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/SKILL.md",
+      "contentHash": "sha256:c3166374768b93c5aaa5c7ce114c971a790ab9690453b8a962b91db0aa819971"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+      "contentHash": "sha256:36f6a6d789fd0f09439c3c5ab67caff829db930ccb96fc860444d5c161fc43ed"
+    },
+    {
+      "path": ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+      "contentHash": "sha256:12ed94dde296d8fe9d0154c00805d6715f2af3aebdb4d643ae763b25dc7ba4b6"
+    },
+    {
+      "path": ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+      "contentHash": "sha256:0a78e25f733afe509b01620d92922642fbd8679237bb9faa63d112ad078afb1c"
+    },
+    {
+      "path": ".claude/workspaces/seo/blueprints/satellite-network.md",
+      "contentHash": "sha256:80e8eb4b2f2729ff991fcb7896261cad678032d2c7f5d82a619a05bbf46292ac"
+    },
+    {
+      "path": ".dependency-cruiser-known-violations.json",
+      "contentHash": "sha256:f769c855e79fe75191e22d74c26e00a43a83ede6ffe1858fbc83c9dc875efc9c"
+    },
+    {
+      "path": ".dependency-cruiser-softened-edge-census.json",
+      "contentHash": "sha256:a31f57290e84407f08aa10d715f9fe29a39e036235daef523e19634ac05e42af"
+    },
+    {
+      "path": "issues/.scripts/quality/maintainer-gate.ts",
+      "contentHash": "sha256:63838462c2b4e256c05da98cecf1ca2bdb347f25a95f2d9439795eb170cba6e2"
+    },
+    {
+      "path": "issues/config.yaml",
+      "contentHash": "sha256:6e2a19aa44e199e1f220b971a94d5857556eda652ef3d280a25a09b3fa6a963b"
+    },
+    {
+      "path": "issues/open/satellite-render-fidelity/01-rendered-output/02p-mobile-render-verification/implementation/plan.md",
+      "contentHash": "sha256:fc53bb0f74ca7446aaa45a33452098434a379ec040bb6ab335d1ae3b8aac05c8"
+    },
+    {
+      "path": "issues/run/quality/diff/depcruise.json",
+      "contentHash": "sha256:053b6b6a07a14e4f7f93946c74f2effdcaa9ff6d1f31846bd2c606f71b6f8a91"
+    },
+    {
+      "path": "issues/run/quality/diff/dependency-cruiser-report.json",
+      "contentHash": "sha256:5d6cafad516a650e16c5aa45a802c0c6506b218ff61b18a5a9a89bf9556439e9"
+    },
+    {
+      "path": "issues/run/quality/diff/tsconfig-full.json",
+      "contentHash": "sha256:c08197ab0c8ff22d746b4f409c7825c97708a48bd58dc4f4a1e6c236e04d0f4c"
+    },
+    {
+      "path": "issues/run/quality/diff/tsconfig.json",
+      "contentHash": "sha256:6d17a2f6706a96799f92bd15ebb42b8349e5ddc34d7a6eda103f4eaf07eb669c"
+    },
+    {
+      "path": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/advisory-quality-standards.md",
+      "contentHash": "sha256:0cd5fd27e8ea06683b2e9687fb6e28f848a89b042b89d77020cbed91b3036689"
+    }
+  ],
+  "requirements": [
+    {
+      "id": "R-01",
+      "command": "cd .claude/browser-core && node --test --test-concurrency=1 \"tests/unit/**/*.test.mjs\"",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/schemas/browser-pack.schema.yaml"
+      ]
+    },
+    {
+      "id": "R-02",
+      "command": "node .claude/browser-core/scripts/browser-core.mjs --self-check",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/schemas/browser-pack.schema.yaml"
+      ]
+    },
+    {
+      "id": "R-03",
+      "command": "bun run test:audit-satellite-network",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts"
+      ]
+    },
+    {
+      "id": "R-04",
+      "command": "bun run test:satellite-network-blueprint && bun run contracts:verify",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ]
+    },
+    {
+      "id": "R-05",
+      "command": "bun run docs:audit-drift",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/docs/reference-index.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md"
+      ]
+    },
+    {
+      "id": "R-06",
+      "command": "bun run quality:maintainer:diff",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "source": "plan",
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/docs/reference-index.md",
+        ".claude/schemas/browser-pack.schema.yaml",
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ]
+    }
+  ],
+  "certificates": [
+    {
+      "id": "V-11",
+      "requirementId": "R-01",
+      "command": "cd .claude/browser-core && node --test --test-concurrency=1 \"tests/unit/**/*.test.mjs\"",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Re-run browser-core unit verification after repairing mobile geometry extraction.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/schemas/browser-pack.schema.yaml"
+      ],
+      "startedAt": "2026-08-25T02:06:27.869Z",
+      "completedAt": "2026-08-25T02:06:30.935Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:49daeaca3f4a65ad84cc459e3019f8fa4ae8dbb157bae5ddec9ff5f9065850c0",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-11.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:f7726b2e0e9305b9a17e1a76fa5fbce39538fb4082f4bd789205ab3a223a0bec",
+      "revisionFingerprint": "sha256:62f479dc804b83cf91a996c578b41230b59d3938fe5f948afe17b91d7ad06338",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-12",
+      "requirementId": "R-02",
+      "command": "node .claude/browser-core/scripts/browser-core.mjs --self-check",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Re-run browser-core self-check after repairing mobile geometry extraction.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/schemas/browser-pack.schema.yaml"
+      ],
+      "startedAt": "2026-08-25T02:06:38.007Z",
+      "completedAt": "2026-08-25T02:06:38.173Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:82bbc2f2e3b4fca678274c5233d67e2585f1ce789e587eb08b7eb653e152a9cf",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-12.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:f7726b2e0e9305b9a17e1a76fa5fbce39538fb4082f4bd789205ab3a223a0bec",
+      "revisionFingerprint": "sha256:62f479dc804b83cf91a996c578b41230b59d3938fe5f948afe17b91d7ad06338",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-13",
+      "requirementId": "R-03",
+      "command": "bun run test:audit-satellite-network",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Reproduce the mobile audit and Lighthouse fixture acceptance after the delta repairs.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/skills/test-audit-satellite-network"
+      ],
+      "startedAt": "2026-08-25T11:58:25.630Z",
+      "completedAt": "2026-08-25T11:58:46.282Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:7a0d001ce7bd015191f1f21531a9071ecf14c45a5ba551c6248aa7898fff2e6a",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-13.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:510e2e96bdea7d3b94b1e627c51f6d75a4ec00fcec8a6a4c9130ccf13334be60",
+      "revisionFingerprint": "sha256:38e796fae27673685f8475ea57963bfd62475b88ebb9ebc6d97fde0e3628c15e",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-14",
+      "requirementId": "R-04",
+      "command": "bun run test:satellite-network-blueprint && bun run contracts:verify",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Final affected verification for the satellite-network Blocking contract and stable-source mobile-render probe.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ],
+      "startedAt": "2026-08-25T01:06:02.399Z",
+      "completedAt": "2026-08-25T01:06:03.759Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:752b9679db481a7eb1e80316d8dd88288f1a9557ac2981084da20a439def2de8",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-14.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:dc38cfd8a9459a9a14f3cbb006244b69ce08a9970c6cfd80a5d5af46018951eb",
+      "revisionFingerprint": "sha256:9a6e8ccfc2e47b65e85586d91cb8c288f85e999ee06809c3a314963c9d2c6e85",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-15",
+      "requirementId": "R-05",
+      "command": "bun run docs:audit-drift",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Final affected verification for reference-index and quick-reference documentation drift.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/docs/reference-index.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md"
+      ],
+      "startedAt": "2026-08-25T01:06:09.856Z",
+      "completedAt": "2026-08-25T01:06:10.024Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:7e9724b30225653437f8bd77189729fdf95c86120fcbef72a5d0c43ff12ea731",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-15.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:260564c3c8382852d9bfb49c1d1e262e29ad82e01b7597235dd0cff115962e94",
+      "revisionFingerprint": "sha256:9a6e8ccfc2e47b65e85586d91cb8c288f85e999ee06809c3a314963c9d2c6e85",
+      "freshness": "fresh"
+    },
+    {
+      "id": "V-16",
+      "requirementId": "R-06",
+      "command": "bun run quality:maintainer:diff",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Re-run the scoped maintainer diff gate after repairing the reviewed mobile render findings.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/docs/reference-index.md",
+        ".claude/schemas/browser-pack.schema.yaml",
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ],
+      "startedAt": "2026-08-25T02:07:23.305Z",
+      "completedAt": "2026-08-25T02:07:24.050Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:fc05699bda636bc52169b9ea33765ae2a6add3b15a82b3bab3be33be9604b46a",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-16.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:77d9b2d91aaf76b9d3bee771fc55355289787bad9ee2c756d4f182f463bc5245",
+      "revisionFingerprint": "sha256:62f479dc804b83cf91a996c578b41230b59d3938fe5f948afe17b91d7ad06338",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-17",
+      "command": "cd issues/.scripts && bun --no-install run duplication",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Quality self-check duplication analysis after the repaired implementation revision.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/docs/reference-index.md",
+        ".claude/schemas/browser-pack.schema.yaml",
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ],
+      "startedAt": "2026-08-25T02:08:30.607Z",
+      "completedAt": "2026-08-25T02:08:31.536Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:613f3c440eedc2b956c0631f6040adc7f036da4e235553471c28ea8dd4052495",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-17.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:77d9b2d91aaf76b9d3bee771fc55355289787bad9ee2c756d4f182f463bc5245",
+      "revisionFingerprint": "sha256:62f479dc804b83cf91a996c578b41230b59d3938fe5f948afe17b91d7ad06338",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-18",
+      "command": "cd issues/.scripts && bun --no-install run architecture",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Quality self-check architecture analysis after the repaired implementation revision; the baseline availability is assessed without inferring a result.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/docs/reference-index.md",
+        ".claude/schemas/browser-pack.schema.yaml",
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ],
+      "startedAt": "2026-08-25T02:08:41.951Z",
+      "completedAt": "2026-08-25T02:08:42.942Z",
+      "exitCode": 1,
+      "outputDigest": "sha256:a47f4e8af8e720db52d916df6022c11a1662476920e61adbf38f67274f13852e",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-18.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:77d9b2d91aaf76b9d3bee771fc55355289787bad9ee2c756d4f182f463bc5245",
+      "revisionFingerprint": "sha256:10b7d838e6294a7cf2fa4ac988078f4f3a506d21f0266c3a3abde20240f7b502",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-19",
+      "command": "cd issues/.scripts && bun --no-install run dead-code",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "affected",
+      "purpose": "Quality self-check dead-code analysis after the repaired implementation revision.",
+      "checklistIds": [],
+      "coveredPaths": [
+        ".claude/browser-core/SKILL.md",
+        ".claude/browser-core/scripts/browser-core.mjs",
+        ".claude/browser-core/scripts/render.mjs",
+        ".claude/browser-core/tests/unit/adapter.test.mjs",
+        ".claude/browser-core/tests/unit/render.test.mjs",
+        ".claude/docs/browser-pack-authoring.md",
+        ".claude/docs/reference-index.md",
+        ".claude/schemas/browser-pack.schema.yaml",
+        ".claude/skills/test-audit-satellite-network/SKILL.md",
+        ".claude/skills/test-audit-satellite-network/kit/quickref.md",
+        ".claude/skills/test-audit-satellite-network/scripts/audit-core.ts",
+        ".claude/skills/test-audit-satellite-network/scripts/check-mobile-render.ts",
+        ".claude/skills/test-audit-satellite-network/subroutines/validation/check-mobile-render.md",
+        ".claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
+        ".claude/workflow/scripts/test-satellite-network-blueprint.ts",
+        ".claude/workspaces/seo/blueprints/satellite-network.md"
+      ],
+      "startedAt": "2026-08-25T02:08:51.978Z",
+      "completedAt": "2026-08-25T02:08:54.438Z",
+      "exitCode": 0,
+      "outputDigest": "sha256:5d18a9e42dc6184440cd34c3ade8db6141343a7f54eae7a47048930ccefe7ad9",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-19.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "coverageHash": "sha256:77d9b2d91aaf76b9d3bee771fc55355289787bad9ee2c756d4f182f463bc5245",
+      "revisionFingerprint": "sha256:10b7d838e6294a7cf2fa4ac988078f4f3a506d21f0266c3a3abde20240f7b502",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    },
+    {
+      "id": "V-20",
+      "requirementId": "R-00",
+      "command": "bun run quality:maintainer",
+      "cwd": "issues/worktrees/mobile-render-verification",
+      "tier": "full",
+      "purpose": "Final full maintainer gate after post-rebase implementation and QA.",
+      "checklistIds": [],
+      "coveredPaths": [],
+      "startedAt": "2026-08-25T02:11:48.202Z",
+      "completedAt": "2026-08-25T02:12:32.969Z",
+      "exitCode": 1,
+      "outputDigest": "sha256:1c4f743fdbc2c8299dd34153768168db4e7086a8100d21015e1b8207a0045dd6",
+      "outputPath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/V-20.log",
+      "environmentFingerprint": "sha256:95938305e2806b9e88b03383432f98611769a01aae1a4b49ab51ddd60330af90",
+      "revisionFingerprint": "sha256:77b711cfd093825587f6ee2ec30f7734fea09dff4e0f7e01bc058ddf7975ec31",
+      "freshness": "stale",
+      "staleReason": "diff-fingerprint-changed"
+    }
+  ],
+  "qualitySelfCheck": {
+    "standardHash": "sha256:0cd5fd27e8ea06683b2e9687fb6e28f848a89b042b89d77020cbed91b3036689",
+    "measuredAt": "2026-08-25T12:02:56.352Z",
+    "evidencePath": "issues/run/verification/series%3Asatellite-render-fidelity%3Amobile-render-verification/quality-self-check.md",
+    "findingIds": [
+      "AQ-FUNCTIONSIZE-01"
+    ]
+  }
+}

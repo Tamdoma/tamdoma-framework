@@ -1,0 +1,251 @@
+integrations/tests/lens-annotation-assets.test.ts: OK
+bun test v1.3.4 (5eb2145b)
+$ bun test ./integrations/tests/
+
+integrations\tests\hyperframes.test.ts:
+(pass) hyperframes config-only integration > validates config and registers without an index module [625.00ms]
+(pass) hyperframes config-only integration > runner rejects config-only integrations before command lookup [16.00ms]
+
+integrations\tests\lens-annotation-assets.test.ts:
+(pass) lens annotation asset projection > projects the singular replacement_image key into the typed collection
+(pass) lens annotation asset projection > projects the plural replacement_images key in payload order
+(pass) lens annotation asset projection > yields an empty collection when neither documented key is present
+(pass) lens annotation asset projection > leaves the parsed target byte-identical to the producer payload
+(pass) lens annotation asset markdown > renders the attached-assets block between the target summary and the target payload
+(pass) lens annotation asset markdown > renders one nested url line per asset for a plural payload
+(pass) lens annotation asset markdown > renders an asset-free annotation with no attached-assets block
+
+integrations\tests\lens-closure-proof.test.ts:
+(pass) Lens closure proof parser > authorizes only an applied entry from the latest round and preserves the producer fingerprint [16.00ms]
+(pass) Lens closure proof parser > pins the fingerprint recipe: the manifest digest equals the shared recomputation of its snapshot annotation
+(pass) Lens closure proof parser > all-round audit lookup finds historic applied proof without weakening authorization
+(pass) Lens closure proof parser > rejects malformed JSON
+(pass) Lens closure proof parser > rejects wrong schema
+(pass) Lens closure proof parser > rejects empty rounds
+(pass) Lens closure proof parser > rejects invalid entry
+(pass) Lens closure proof parser > rejects duplicate ids
+(pass) Lens closure proof parser > rejects a non-hex fingerprint
+(pass) Lens closure proof parser > rejects a non-hex previous_fingerprint
+(pass) Lens closure proof parser > rejects an empty present array
+(pass) Lens closure proof parser > rejects a traversal evidence path
+(pass) Lens closure proof parser > rejects an absolute evidence path
+(pass) Lens closure proof parser > rejects a backslash evidence path
+(pass) Lens closure proof parser > rejects an evidence path outside touched_files
+(pass) Lens closure proof parser > rejects applied_content evidence that omits the rendered surface
+(pass) Lens closure proof parser > rejects applied_content evidence with no non-rendered surface
+(pass) Lens closure proof parser > rejects applied_content present that does not carry applied_text verbatim
+(pass) Lens closure proof parser > rejects an applied entry with an empty absent array
+(pass) Lens closure proof parser > rejects an applied entry omitting absent entirely
+(pass) Lens closure proof parser > rejects an empty present literal that would match every file
+(pass) Lens closure proof parser > rejects an empty absent literal that would fail every file
+(pass) Lens closure proof parser > rejects a whitespace-only present literal
+(pass) Lens closure proof parser > rejects an empty evidence path
+(pass) Lens closure proof parser > rejects an absent literal subsumed by a present literal
+(pass) Lens closure proof parser > parses a built-site round whose touched_files carry no rendered surface
+(pass) Lens closure proof parser > a text-extension edit authorizes once its absent anchor is widened past the replacement
+(pass) Lens closure proof parser > a legacy manifest with no edit_evidence still parses; only authorization refuses it
+(pass) Lens closure proof parser > a needs_operator entry may carry no edit_evidence and still parses
+(pass) Lens closure proof parser > the mockup producer reference round parses and authorizes against its own deliverable bytes
+(pass) Lens closure proof parser > rejects missing and non-applied latest-round ids without falling back to an older round
+(pass) Lens closure substance verifier > matches a present literal against the entity-decoded view of a rendered surface
+(pass) Lens closure substance verifier > fails an asserted-present literal that occurs in no listed path
+(pass) Lens closure substance verifier > fails an asserted-absent literal that survives escaped on the rendered surface
+(pass) Lens closure substance verifier > fails rather than passing vacuously when a listed path has no observed content
+(pass) Lens resolve closure boundary > requires a manifest before project lookup or PATCH
+(pass) Lens resolve closure boundary > requires a deliverable directory with the existing required-flag shape [15.00ms]
+(pass) Lens resolve closure boundary > rejects invalid proof before project lookup or PATCH
+(pass) Lens resolve closure boundary > retains the annotation id and resolved path for an unreadable proof manifest
+(pass) Lens resolve closure boundary > names the offending path and issues no PATCH when an evidence file is missing [16.00ms]
+(pass) Lens resolve closure boundary > refuses an undecodable evidence file rather than silently dropping it from the candidate set [31.00ms]
+(pass) Lens resolve closure boundary > refuses a resolve whose asserted-present literal is absent from the deliverable, and issues no PATCH [16.00ms]
+(pass) Lens resolve closure boundary > refuses a content edit whose escaped original survives on the rendered surface
+(pass) Lens resolve closure boundary > refuses a design edit whose escaped query-string asset URL survives on the rendered surface [16.00ms]
+(pass) Lens resolve closure boundary > authorizes an applied_text carrying & and " that landed escaped on HTML and raw in the writer deliverable [15.00ms]
+(pass) Lens resolve closure boundary > refuses a symlinked evidence path that escapes the deliverable root before reading it
+(pass) Lens resolve closure boundary > refuses a fingerprint that does not survive snapshot recomputation, and issues no PATCH [16.00ms]
+(pass) Lens resolve closure boundary > requires the durable annotations snapshot [15.00ms]
+(pass) Lens resolve closure boundary > PATCHes only after proof and returns the exact proof reference
+(pass) Lens resolve closure boundary > reports an unreachable served surface without converting a passing resolve into a failure [16.00ms]
+(pass) Lens resolve closure boundary > passes one canonical resolve through the spawned hook and runner with PATCH proof [313.00ms]
+(pass) Lens resolve closure boundary > canonical runner rejects a bare-id resolve after auth and before PATCH
+
+integrations\tests\lens-verify-closures.test.ts:
+(pass) verify-closures partitions every resolved annotation into exactly one of the four D7 states
+(pass) verify-closures names an annotation whose evidence file is gone instead of aborting the audit [15.00ms]
+(pass) verify-closures reports the served surface without moving an annotation between partitions
+(pass) verify-closures pins every partition meaning string byte-exactly [16.00ms]
+(pass) verify-closures evaluates the newest round per id on multi-round work
+(pass) verify-closures persists a deterministic audit under the scoped project artifact directory [15.00ms]
+(pass) verify-closures required and invalid errors route callers to the read-only audit subroutine
+
+integrations\tests\lens.test.ts:
+(pass) Lens review CSP contract metadata > exports the fixed script URLs, origins, request kinds, and fallback chains
+(pass) Lens review CSP contract metadata > keeps the README CSP table in parity with the module
+(pass) Lens review CSP evaluation > parses ordered directives and evaluates first occurrences through CSP fallback chains [16.00ms]
+(pass) Lens review CSP evaluation > treats an absent chain as unrestricted and honors element overrides and none
+(pass) Lens review CSP evaluation > requires both inline style sinks and reports their governing directives
+(pass) Lens review CSP source expressions > accepts host-source forms that permit the fixed Lens script origin
+(pass) Lens review CSP source expressions > accepts hyphen-edge host labels and validates every source before aggregating permission
+(pass) Lens review CSP source expressions > refuses strict-dynamic and reports malformed scheme-qualified host sources deterministically
+(pass) Lens review CSP policy occurrences > parses policy lists without merging policies and evaluates each occurrence
+(pass) Lens review CSP policy occurrences > fails malformed policies deterministically
+(pass) Lens review CSP policy occurrences > permits commas inside one policy and limits policy-list splitting to header parsing
+(pass) Lens review CSP policy occurrences > applies sandbox only to header script execution and accepts allow-scripts case-insensitively
+(pass) lens doctor > reports partial failure instead of throwing on env problems
+(pass) lens doctor > still performs its own diagnostic session probe when credentials exist
+(pass) lens project > returns project metadata mapped to the artifact shape
+(pass) lens pull > pulls the bounded annotation list and writes both artifact files
+(pass) lens pull > fails loudly on invalid target_json instead of writing artifacts
+(pass) lens pull > keeps snapshot bytes authoritative while markdown renders the complete target payload
+(pass) lens resolve > requires one explicit annotation id
+(pass) lens resolve > patches the annotation status and returns the generic Ok response [16.00ms]
+(pass) lens mint-key > module registers all commands with the right guards
+(pass) lens mint-key > runner refuses rotate-key without explicit confirmation
+(pass) lens mint-key > fresh mint reveals once on stdout and returns a plaintext-free result
+(pass) lens mint-key > existing active key yields masked metadata, no reveal, and no rotate call
+(pass) lens mint-key > missing partner key env var throws its specific error
+(pass) lens mint-key > missing partner_api_key_env declaration throws its specific error
+(pass) lens mint-key > failure-path error text stays plaintext-free
+(pass) lens mint-key > malformed success body error text stays plaintext-free
+(pass) lens rotate-key > rotates with the full scope set and reveals the new key once [15.00ms]
+(pass) lens rotate-key > malformed success body error text stays plaintext-free
+(pass) lens ensure-project > requires --name
+(pass) lens ensure-project > runner refuses provisioning write commands without explicit confirmation
+(pass) lens ensure-project > existing project is a no-op with no key material and no create call
+(pass) lens ensure-project > absent project creates once, reveals the key on stdout only, and scopes the exchange minimally [16.00ms]
+(pass) lens ensure-domain > fails naming ensure-mockup-host when the partner has no mockup_host
+(pass) lens ensure-domain > registers the partner mockup host with mode exact and the minimal scope set
+(pass) lens ensure-domain > treats a code-checked 409 DOMAIN_EXISTS as idempotent success
+(pass) lens ensure-domain > propagates every other error with full typed context
+(pass) lens ensure-site-domain > requires --host
+(pass) lens ensure-site-domain > registers the explicit site host with mode exact and no partner read scope
+(pass) lens ensure-site-domain > treats typed DOMAIN_EXISTS as idempotent for the explicit host [16.00ms]
+(pass) lens partner > reads the partner record with only partner.read and never mutates
+(pass) lens partner > dispatches through the runner without LENS_PROJECT_API_KEY_PROD or a write guard
+(pass) lens partner > propagates typed LensHttpError context on failure
+(pass) lens ensure-mockup-host > requires --host
+(pass) lens ensure-mockup-host > provisions a lifecycle hostname when no row exists
+(pass) lens ensure-mockup-host > never overwrites an active mockup_host and reports the current value
+(pass) lens ensure-mockup-host > safely re-PUTs the same pending hostname [15.00ms]
+(pass) lens ensure-mockup-host > refuses a different pending hostname without PUT
+(pass) lens refresh-mockup-host > reports promotion when the lifecycle becomes active
+(pass) lens refresh-mockup-host > reports wait states as success without promotion
+(pass) lens refresh-mockup-host > throws command failure when the parsed lifecycle status failed
+(pass) lens refresh-mockup-host > propagates lifecycle refresh LensHttpError responses literally
+(pass) lens ensure-review-link > requires --start-url
+(pass) lens ensure-review-link > reuses an active link whose normalized startUrl matches
+(pass) lens ensure-review-link > halts when multiple active links match the normalized start URL
+(pass) lens ensure-review-link > creates a link when no active one matches [16.00ms]
+(pass) lens ensure-review-link > START_URL_NOT_ALLOWED propagates naming the prerequisite commands
+(pass) lens upload pure helpers > validateMockupFiles reports the full violation matrix
+(pass) lens upload pure helpers > validateMockupFiles passes a clean set
+(pass) lens upload pure helpers > rejects every scalar URL attribute with a single-slash root reference [15.00ms]
+(pass) lens upload pure helpers > rejects root references in candidate and ASCII-whitespace lists [16.00ms]
+(pass) lens upload pure helpers > decodes, trims, normalizes, and preserves repeated root-reference occurrences
+(pass) lens upload pure helpers > rejects re-rooting base href forms independently of the scalar rule
+(pass) lens upload pure helpers > allows prefix-compatible and explicitly out-of-scope reference forms [16.00ms]
+(pass) lens upload pure helpers > accepts the generated-gallery reference shape
+(pass) lens upload pure helpers > sorts the complete aggregate by path, kind, tag, attribute, reference, and reason
+(pass) lens upload pure helpers > enumerateLocalMockupFiles walks recursively into sorted POSIX-relative paths
+(pass) lens upload pure helpers > splitUploadBatches honors the file-count boundary
+(pass) lens upload pure helpers > splitUploadBatches honors the byte boundary without splitting an exact fit
+(pass) lens upload pure helpers > diffMockupSets feeds both the prune set and the equality verdict
+(pass) lens upload > requires --dir with zero network calls
+(pass) lens upload > runner refuses upload without explicit confirmation
+(pass) lens upload > mirrors the local folder: upload, prune, verify, artifact with before/after evidence [15.00ms]
+(pass) lens upload > multipart request uses relative paths as field names and never sets content-type manually
+(pass) lens upload > refuses to mirror an empty folder with zero network calls
+(pass) lens upload > pre-validation failures name every violator and make zero network calls [16.00ms]
+(pass) lens upload > subpath-unsafe artifacts throw the typed exact-prefix error before transport
+(pass) lens upload > runner rejects subpath-unsafe artifacts before session exchange
+(pass) lens upload > oversize file fails pre-validation with zero network calls [16.00ms]
+(pass) lens upload > prune never runs after a failed upload and the error carries a paths-only descriptor [15.00ms]
+(pass) lens upload > fails loudly when the remote-after set does not equal the local set
+
+integrations\tests\runner.test.ts:
+(pass) integration config validation > names missing integration field
+(pass) integration config validation > rejects unknown root fields including the deleted kind taxonomy
+(pass) integration config validation > names invalid status field
+(pass) integration config validation > rejects auth without declared profiles
+(pass) integration config validation > rejects auth base_urls keys that are not declared profiles
+(pass) integration config validation > rejects declared profiles without an auth base URL
+(pass) integration config validation > requires doctor whenever commands are declared
+(pass) integration config validation > rejects an empty auth.exchange_path
+(pass) integration config validation > rejects an auth.exchange_path without a leading slash
+(pass) integration config validation > rejects an empty auth.token_field
+(pass) integration config validation > preserves configured auth.exchange_path and auth.token_field
+(pass) integration config validation > rejects a non-object settings bucket
+(pass) profile resolution > prefers CLI profile over env profile over default local
+(pass) profile resolution > defaults to the sole declared profile when neither flag nor env selects one
+(pass) profile resolution > rejects integrations that do not declare profiles
+(pass) runner guardrails > blocks write commands without explicit confirmation
+(pass) runner guardrails > normalizes pull artifact directory under .temp/integrations/<app>/<artifact-id>
+(pass) runner guardrails > keeps base artifact directory for commands that are not artifact-scoped
+(pass) runner guardrails > rejects unknown commands before running the integration [656.00ms]
+(pass) runner guardrails > runs doctor credential-tolerant when the credential env is missing
+(pass) runner guardrails > requires credentials for every non-doctor command on profile-declaring integrations [16.00ms]
+(pass) runner guardrails > skips session exchange for integrations without auth even when credentials exist
+(pass) runner guardrails > runs session exchange for auth-declaring integrations on non-doctor commands [15.00ms]
+(pass) runner guardrails > uses configured exchange_path and token_field for session exchange
+(pass) runner guardrails > names the configured token field when the exchange response omits it [16.00ms]
+(pass) runner guardrails > never runs session exchange for doctor even on auth-declaring integrations with credentials
+(pass) runner guardrails > runs declared credential-tolerant commands when the credential env is missing [16.00ms]
+(pass) runner guardrails > skips the runner-managed exchange for credential-tolerant commands on auth-declaring integrations
+(pass) runner guardrails > still requires credentials for commands outside credentialTolerantCommands
+(pass) runner guardrails > rejects config-only integrations before command lookup
+(pass) integration registry validation > accepts valid artifactScopedCommands entries [15.00ms]
+(pass) integration registry validation > rejects artifactScopedCommands entries that are not declared commands
+(pass) integration registry validation > accepts valid credentialTolerantCommands entries [16.00ms]
+(pass) integration registry validation > rejects credentialTolerantCommands entries that are not declared commands
+(pass) integration registry validation > rejects modules whose commands do not exactly match the declared config commands
+(pass) integration registry validation > rejects modules exporting commands the config does not declare [15.00ms]
+(pass) integration registry validation > registers config-only integrations with a null module
+(pass) integration registry validation > requires buildExchangePayload for auth-declaring integrations
+(pass) integration registry validation > rejects buildExchangePayload stubs on integrations without auth
+(pass) integration registry validation > preserves existing writeCommands validation behavior [16.00ms]
+
+integrations\tests\seo-spider-shared.test.ts:
+(pass) seo-spider shared helpers > normalizes site slugs from urls
+(pass) seo-spider shared helpers > extracts ssh params from settings env mapping
+(pass) seo-spider shared helpers > counts csv rows without loading the whole file
+(pass) seo-spider shared helpers > writes manifest and latest pointer from raw crawl files [16.00ms]
+(pass) seo-spider shared helpers > reads the typed seo-spider settings
+(pass) seo-spider shared helpers > resolves the remote Screaming Frog config dir from the SSH user placeholder
+(pass) seo-spider shared helpers > resolves the workspace artifact root from the seo workspace manifest
+(pass) seo-spider shared helpers > builds a crawl command that targets the Windows CLI and config directory
+(pass) seo-spider shared helpers > keeps core and extended export tiers stable while extending full
+(pass) seo-spider shared helpers > extends the full tier with URL and hreflang without adding conditional tabs
+
+integrations\tests\seo-spider-subroutines.test.ts:
+(pass) seo-spider blueprint and subroutine contracts > seo workspace blueprint wires the new analysis subroutines
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage subroutines declare the expected deliverables
+(pass) seo-spider blueprint and subroutine contracts > technical SEO skill defines the setup and crawl scopes used by the seo blueprint
+(pass) seo-spider blueprint and subroutine contracts > existing validation subroutines remain available alongside the spider additions
+(pass) seo-spider blueprint and subroutine contracts > ingest preserves the original handled finding contract and extends it additively
+(pass) seo-spider blueprint and subroutine contracts > ingest and triage keep conditional export gaps and classification gaps visible
+(pass) seo-spider blueprint and subroutine contracts > ingest gates structured-data findings on extraction capture evidence
+(pass) seo-spider blueprint and subroutine contracts > triage preserves severity expectations for the previously handled finding types
+(pass) seo-spider blueprint and subroutine contracts > every documented ingest category is classified in triage without runtime gaps
+
+integrations\tests\seo-spider.test.ts:
+(pass) seo-spider module shape > exports exactly the declared commands with resolve write-guarded and no auth stubs
+(pass) seo-spider doctor > stops at the first unresolved required check
+(pass) seo-spider doctor > reports all checks passing when the runtime succeeds
+(pass) seo-spider doctor > reports an ok remote step when retry recovered below the runtime mock
+(pass) seo-spider doctor > routes persistent SSH transport failures to SSH troubleshooting
+(pass) seo-spider doctor > keeps legitimate remote failures on VPS setup guidance
+(pass) seo-spider doctor > fails doctor when remote disk space is below the supported threshold
+(pass) seo-spider project > reports last crawl metadata and remote profiles for one site [16.00ms]
+(pass) seo-spider project > preserves project domain-failure behavior for remote profile listing
+(pass) seo-spider project > throws structured transport errors for project remote profile transport failures
+(pass) seo-spider pull and resolve > preserves streaming crawl execution as a single remote-exit outcome [16.00ms]
+(pass) seo-spider pull and resolve > preserves pull domain-failure behavior for legitimate remote crawl exits
+(pass) seo-spider pull and resolve > throws structured transport errors for pull crawl transport failures
+(pass) seo-spider pull and resolve > pull writes crawl artifacts under the seo workspace root [15.00ms]
+(pass) seo-spider pull and resolve > resolve always runs a crawl even when skip-crawl is requested [16.00ms]
+(pass) seo-spider pull and resolve > pull preserves full-tier runtime artifacts including URL and hreflang exports [31.00ms]
+
+ 225 pass
+ 0 fail
+ 743 expect() calls
+Ran 225 tests across 9 files. [2.43s]

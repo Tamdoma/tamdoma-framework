@@ -1,0 +1,3 @@
+quality maintainer: adopted green certificate from 2026-08-25T05:47:55.093Z (inputs unchanged, saved ~23s)
+$ cd issues/.scripts && bun --no-install run quality:maintainer
+$ bun --no-install quality.ts maintainer-gate

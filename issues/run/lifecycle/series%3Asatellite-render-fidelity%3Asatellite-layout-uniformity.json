@@ -37,6 +37,11 @@
       "tab_id": "wS:tM",
       "pane_id": "wS:pZ",
       "agent_id": "satellite-layout-unifo-b-1knk3ry"
+    },
+    {
+      "kind": "worktree",
+      "path": "D:/Code/Tamdoma/tamdoma-framework/issues/worktrees/satellite-layout-uniformity",
+      "branch": "worktree-satellite-layout-uniformity"
     }
   ]
 }

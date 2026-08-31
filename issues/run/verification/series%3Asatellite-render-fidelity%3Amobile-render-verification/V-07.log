@@ -1,0 +1,2 @@
+quality: step=duplication scope=issues/.scripts sources=395
+$ bun --no-install quality.ts duplication

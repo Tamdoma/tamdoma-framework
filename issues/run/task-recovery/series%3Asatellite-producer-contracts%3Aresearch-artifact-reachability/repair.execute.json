@@ -1,0 +1,41 @@
+{
+  "protocol": "task-recovery/v1",
+  "targetKey": "series:satellite-producer-contracts:research-artifact-reachability",
+  "semanticStep": "repair.execute",
+  "role": "implementer",
+  "status": "failed",
+  "planPath": "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md",
+  "planHash": "sha256:cb439d9e81776e8278a452eb707c7b81bb5b28f7be473a9f799653203856d90b",
+  "diffFingerprint": "sha256:403bff7a9674c82ae0c96fc605687c71aa9c1d28b0b91604b5188375672d4268",
+  "baseCommit": "705bdef3274111e96ac4b8f410cb8c33be3c382e",
+  "headCommit": "739946f0e56b39fc1043faa0e6c42e18b0c01782",
+  "changedFiles": [
+    ".claude/docs/reference-index.md",
+    ".dependency-cruiser-known-violations.json",
+    ".dependency-cruiser-softened-edge-census.json",
+    "issues/.scripts/quality/maintainer-gate.ts",
+    "issues/config.yaml",
+    "issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md"
+  ],
+  "completedChecklistIds": [
+    "reference-index-repair",
+    "plan-amendments",
+    "affected-verification",
+    "quality-self-check",
+    "delta-verifier-pass",
+    "qa-review"
+  ],
+  "openChecklistIds": [
+    "quality-maintainer-diff",
+    "framework-verify",
+    "review-checklist-closure"
+  ],
+  "verificationEntryIds": [
+    "V-04",
+    "V-08"
+  ],
+  "findings": [],
+  "lastCompletedAction": "Bounded delta verification, quality self-check, and the required QA reviewer pass completed. The quality:maintainer:diff check stalled in lifecycle self-test and the repository-scope block was opened.",
+  "nextExactAction": "Resolve block 6c7162c5-8851-4960-a343-87173eaa9c3f through the recorded block route, then resume repair.execute.",
+  "updatedAt": "2026-08-25T07:04:25.442Z"
+}

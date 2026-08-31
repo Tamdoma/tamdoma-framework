@@ -1,0 +1,36 @@
+{
+  "protocol": "implementation-footprint/v1",
+  "targetKey": "series:satellite-producer-contracts:design-tokens-path",
+  "origin": "worktree-diff",
+  "planFingerprint": "2fbc4611",
+  "phase": "D-merge",
+  "nextStep": "merge.park",
+  "parked": false,
+  "clusters": [
+    ".claude.docs",
+    ".claude.hooks.tests",
+    ".claude.skills.design-create-design-system",
+    ".claude.skills.design-create-design-system.scripts",
+    ".claude.skills.design-create-design-system.subroutines.finalize",
+    ".claude.workspaces.seo.blueprints",
+    ".claude.workspaces.seo.satellite-network"
+  ],
+  "paths": [
+    ".claude/docs/reference-index.md",
+    ".claude/hooks/tests/test-satellite-token-edge-registration.ts",
+    ".claude/hooks/tests/test-satellite-token-location-gate.ts",
+    ".claude/hooks/tests/test-satellite-token-output-contract.ts",
+    ".claude/hooks/tests/test-verification-gates.ts",
+    ".claude/skills/design-create-design-system/SKILL.md",
+    ".claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs",
+    ".claude/skills/design-create-design-system/subroutines/finalize/satellite-tokens.md",
+    ".claude/skills/design-create-design-system/verification-gates.json",
+    ".claude/workspaces/seo/blueprints/satellite-network.md",
+    ".claude/workspaces/seo/satellite-network/README.md"
+  ],
+  "separations": [
+    ".claude/hooks/infrastructure/shared-promotion.ts",
+    ".claude/workspaces/seo/satellite-network/phase-input-map.json"
+  ],
+  "recordedAt": "2026-08-25T11:24:30.988Z"
+}

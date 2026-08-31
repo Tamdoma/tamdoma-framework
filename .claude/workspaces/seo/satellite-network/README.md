@@ -122,6 +122,8 @@ Leaf 17 phase 1 enforces invariants that are not cleanly expressible in JSON Sch
 | `09-deploy/` | 11 | Cloudflare Pages deploy logs, deploy errors, custom-domain attachment evidence; failed runs quarantined to `09-deploy.failed.<ISO>/`. |
 | `09-maintenance/` | 15, 16 | Drip cadence page inventories, `drip-suggestions.json`, and maintenance-state evidence; tear-down archives this folder with the rest of the per-site footprint. |
 
+`05-design-system/` is the sole satellite token home. A `design-scratch/` or layout folder is not a valid phase result and is not a downstream token source.
+
 ## Operator Intent Vocabulary
 
 Downstream leaves reference these stable `intent_id` strings. They do not embed final slash-command filenames in foundation artifacts.

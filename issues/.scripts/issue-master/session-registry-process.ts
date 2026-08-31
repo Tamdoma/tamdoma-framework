@@ -104,26 +104,44 @@ function parseWindowsRows(raw: string): readonly ProcessRow[] {
 
 export const PROCESS_OBSERVATION_ATTEMPTS = 3;
 
-// A loaded machine can push one CIM/ps enumeration past its 5000ms bound or tear its output; a
+export interface ProcessObservationBound {
+  readonly timeoutMs: number;
+  readonly attempts: number;
+}
+
+// The supervising default. A watch host can afford to spend attempts x timeout because the
+// alternative is the supervisor dying on one transient enumeration.
+export const DEFAULT_PROCESS_OBSERVATION_BOUND: ProcessObservationBound = {
+  timeoutMs: 5_000,
+  attempts: PROCESS_OBSERVATION_ATTEMPTS
+};
+
+// A loaded machine can push one CIM/ps enumeration past its bound or tear its output; a
 // lone transient failure must not kill a supervising caller, so the whole observation attempt —
 // spawn and parse — retries together and only the exhausted last error propagates.
+//
+// The bound is the CALLER's, because the two callers have incompatible deadlines: a supervisor
+// tolerates attempts x timeout, while a deadline-bound caller such as SessionStart registration
+// must never be able to exceed its own budget. Leaving it fixed made the worst case 7.5x the
+// registration hard budget, and the overrun was only ever detected after it had been paid.
 export function observeProcessTable(
   dependencies: ProcessObservationDependencies = defaultDependencies(),
-  platform: NodeJS.Platform = process.platform
+  platform: NodeJS.Platform = process.platform,
+  bound: ProcessObservationBound = DEFAULT_PROCESS_OBSERVATION_BOUND
 ): ProcessObservation {
-  const request = processTableCommand(platform, 5_000);
+  const request = processTableCommand(platform, bound.timeoutMs);
   for (let attempt = 1; ; attempt += 1) {
     try {
       const raw = dependencies.run(request);
       return { rows: platform === 'win32' ? parseWindowsRows(raw) : parsePosixRows(raw) };
     } catch (error) {
       const transient = error instanceof CommandExecutionError || error instanceof TornProcessTableError;
-      if (!transient || attempt === PROCESS_OBSERVATION_ATTEMPTS) throw error;
+      if (!transient || attempt === bound.attempts) throw error;
       dependencies.warn(
         JSON.stringify({
           boundary: 'process-table',
           attempt,
-          attempts: PROCESS_OBSERVATION_ATTEMPTS,
+          attempts: bound.attempts,
           command: request.command,
           timeoutMs: request.timeoutMs,
           message: error.message
@@ -131,6 +149,12 @@ export function observeProcessTable(
       );
     }
   }
+}
+
+// One attempt, spending at most `budgetMs`. A caller that owns a deadline cannot also buy retries:
+// a second attempt is what turns a bounded observation back into an unbounded one.
+export function observeProcessTableWithinBudget(budgetMs: number): ProcessObservation {
+  return observeProcessTable(defaultDependencies(), process.platform, { timeoutMs: budgetMs, attempts: 1 });
 }
 
 export function selectDurableClaudeClaimant(observation: ProcessObservation, hookPid: number): ClaimantProcess | null {

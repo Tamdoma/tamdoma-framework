@@ -1,0 +1,3 @@
+diff gate: no gate-relevant changes (ignored=[".claude/docs/reference-index.md",".claude/hooks/tests/test-content-research-routing.ts",".claude/skills/write-content/SKILL.md",".claude/skills/write-content/subroutines/prep/extract-unit-specs.md",".claude/skills/write-content/subroutines/research/page-section-intelligence.md",".claude/workflow/orchestrator/parallel.md","issues/open/satellite-producer-contracts/01-producer-contracts/03p-research-artifact-reachability/implementation/plan.md","package.json"])
+$ cd issues/.scripts && bun --no-install run quality:maintainer:diff
+$ bun --no-install quality.ts maintainer-diff

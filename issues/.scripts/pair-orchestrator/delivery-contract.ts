@@ -99,6 +99,18 @@ export function workingAgentPromptResultFailure(raw: string, source: string): st
   }
 }
 
+// Only an idle agent matches herdr's own stalled-prompt shape, whose message states that the status
+// is idle. A done, blocked or unrecognized status is a different observation about a pane that was
+// never claimed to be waiting, so it keeps the failed-delivery path.
+export function deliveredIdleAgentPrompt(raw: string, source: string): boolean {
+  try {
+    return parseHerdrAgentResult(raw, source) === 'idle';
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return false;
+  }
+}
+
 function parseAgentPromptErrorCode(raw: string): AgentPromptErrorCode | null {
   if (raw.trim().length === 0) return null;
   try {

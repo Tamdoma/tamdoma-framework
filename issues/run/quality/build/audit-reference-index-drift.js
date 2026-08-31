@@ -3,7 +3,7 @@
 
 // issues/.scripts/audit-reference-index-drift.ts
 import * as fs2 from "fs";
-import * as path3 from "path";
+import * as path4 from "path";
 
 // issues/.scripts/child-process.ts
 import {
@@ -3817,8 +3817,68 @@ rows: []
 
 // issues/.scripts/lifecycle/token-ledger-aggregate-codec.ts
 var TOTALS_KEYS = ["dispatches", "context_tokens", ...Object.values(USAGE_YAML_KEYS)];
+// issues/.scripts/verification/verification-model.ts
+var VERIFICATION_LEDGER_EXTENSION = ".json";
+var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
 // issues/.scripts/task-recovery/recovery-fingerprint.ts
 var NUL = String.fromCharCode(0);
+
+// issues/.scripts/quality/maintainer-gate.ts
+import * as path3 from "path";
+
+// issues/.scripts/quality/quality-contract.ts
+var QUALITY_MAINTAINER_FORMAT_PATHS = ["docs", "issues/config.yaml", "README.md"];
+var QUALITY_MAINTAINER_DOCS_PATHS = ["skills/init-issues/scripts/doc-budget-lint.ts"];
+var QUALITY_MAINTAINER_SELF_TEST_PATHS = [
+  "issues/.scripts/assert-dependency-cruiser-analysis.ts",
+  "issues/.scripts/assert-jscpd-analysis.ts",
+  "issues/.scripts/auto-commit-if-dirty.ts",
+  "issues/.scripts/format-staged-check.ts",
+  "issues/.scripts/merge-branch.ts",
+  "issues/.scripts/prune-worktree.ts",
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_MAINTAINER_BUILD_PATHS = [
+  "herdr/plugin.ts",
+  "skills/consult-issue/scripts/derive-series-markers.ts",
+  "skills/init-issues/scripts/sync-payload.ts",
+  "skills/init-issues/scripts/doc-budget-lint.ts"
+];
+var QUALITY_PRETTIER_ARGS = ["--print-width", "120", "--single-quote", "--trailing-comma", "none"];
+
+// issues/.scripts/quality/maintainer-gate.ts
+var MAINTAINER_STEP_DEFINITIONS = {
+  format: {
+    paths: QUALITY_MAINTAINER_FORMAT_PATHS,
+    shape: "single",
+    command: (targets, scriptsDir) => ({
+      operation: path3.join(scriptsDir, "node_modules", ".bin", "prettier"),
+      args: [...QUALITY_PRETTIER_ARGS, "--check", ...targets]
+    })
+  },
+  docs: {
+    paths: QUALITY_MAINTAINER_DOCS_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets] })
+  },
+  "self-test": {
+    paths: QUALITY_MAINTAINER_SELF_TEST_PATHS,
+    shape: "per-target",
+    command: (targets) => ({ operation: "bun", args: ["--no-install", ...targets, "--self-test"] })
+  },
+  build: {
+    paths: QUALITY_MAINTAINER_BUILD_PATHS,
+    shape: "single",
+    command: (targets) => ({
+      operation: "bun",
+      args: ["build", ...targets, "--target", "bun", "--outdir", "issues/run/quality/maintainer-build"]
+    })
+  }
+};
+var MAINTAINER_STEP_NAMES = Object.keys(MAINTAINER_STEP_DEFINITIONS);
 // issues/.scripts/lifecycle/execution-packet-store.ts
 var IMPLEMENTER_CHILD_TASK_HEADER = [
   "You are an implementer child executing exactly one execution packet.",
@@ -4140,10 +4200,6 @@ var CONTEXT_PACKET_STEPS = {
   }
 };
 
-// issues/.scripts/verification/verification-model.ts
-var VERIFICATION_LEDGER_EXTENSION = ".json";
-var VERIFICATION_LEDGER_FILE_NAME = `ledger${VERIFICATION_LEDGER_EXTENSION}`;
-
 // issues/.scripts/lifecycle/context-packet-repository.ts
 var IMPLEMENTATION_LANE_SLOT = implementationLaneSlot();
 function implementationLaneSlot() {
@@ -4264,7 +4320,7 @@ function rowForChange(entry, rowsByPath, indexRows, scopes) {
 // issues/.scripts/audit-reference-index-drift.ts
 var __dirname = "D:\\Code\\Tamdoma\\tamdoma-framework\\issues\\.scripts";
 function defaultRoot2() {
-  return path3.resolve(__dirname, "../..");
+  return path4.resolve(__dirname, "../..");
 }
 function normalizeScope(value) {
   const normalized = normalizeRepoPath2(value);
@@ -4363,7 +4419,7 @@ function resolveWorktreeAuditInputs(slug, execRoot, scopeOverrides) {
   const baseRef = runExecFileSync("git", ["-C", execRoot, ...plan.mergeBaseArgs], { encoding: "utf8" }).trim();
   const porcelain = runExecFileSync("git", ["-C", execRoot, "worktree", "list", "--porcelain"], { encoding: "utf8" });
   const repoRoot = selectWorktreeRoot(parseWorktreeList(porcelain, config), slug, config);
-  const referenceIndexContent = fs2.readFileSync(path3.join(repoRoot, auditConfig.referenceIndexPath), "utf8");
+  const referenceIndexContent = fs2.readFileSync(path4.join(repoRoot, auditConfig.referenceIndexPath), "utf8");
   return { baseRef, headRef: plan.headRef, repoRoot, referenceIndexContent, scopes: auditConfig.scopes };
 }
 function parseArgs(argv) {
@@ -4381,7 +4437,7 @@ function parseArgs(argv) {
     if (arg === "--self-test") {
       options.selfTest = true;
     } else if (arg === "--repo") {
-      options.repoRoot = path3.resolve(argv[index + 1]);
+      options.repoRoot = path4.resolve(argv[index + 1]);
       index++;
     } else if (arg === "--worktree") {
       options.worktreeSlug = argv[index + 1];
@@ -4501,7 +4557,7 @@ function runCli() {
     throw new Error("Usage: audit-reference-index-drift.ts (<base-ref> <head-ref> | --worktree <slug>) [--repo <path>] [--scope <repo-prefix>]");
   }
   const auditConfig = resolveAuditConfig(readConfig(options.repoRoot), options.scopeOverrides);
-  const referenceIndexContent = fs2.readFileSync(path3.join(options.repoRoot, auditConfig.referenceIndexPath), "utf8");
+  const referenceIndexContent = fs2.readFileSync(path4.join(options.repoRoot, auditConfig.referenceIndexPath), "utf8");
   const report = auditReferenceIndexDriftFromInputs(options.baseRef, options.headRef, referenceIndexContent, gitDiffEntries(options.repoRoot, options.baseRef, options.headRef, auditConfig.scopes), auditConfig.scopes);
   console.log(JSON.stringify(report, null, 2));
 }

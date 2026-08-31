@@ -1,0 +1,15 @@
+bun test v1.3.4 (5eb2145b)
+
+integrations\tests\lens-annotation-assets.test.ts:
+(pass) lens annotation asset projection > projects the singular replacement_image key into the typed collection [16.00ms]
+(pass) lens annotation asset projection > projects the plural replacement_images key in payload order
+(pass) lens annotation asset projection > yields an empty collection when neither documented key is present
+(pass) lens annotation asset projection > leaves the parsed target byte-identical to the producer payload
+(pass) lens annotation asset markdown > renders the attached-assets block between the target summary and the target payload
+(pass) lens annotation asset markdown > renders one nested url line per asset for a plural payload
+(pass) lens annotation asset markdown > renders an asset-free annotation with no attached-assets block
+
+ 7 pass
+ 0 fail
+ 14 expect() calls
+Ran 7 tests across 1 file. [86.00ms]

@@ -1,0 +1,17 @@
+
+Shared Promotion Automation Tests
+==================================================
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from subroutine handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json ownership=shared source=subroutine
+  ✓ subroutine ownership wins over explicit handoff and skill manifest output scope
+[tamdoma][WARN][cross-entry-ownership-conflict] Selected subroutines declare conflicting output ownership; handoff ownership was not changed handoff=.spec/workspaces/website/orchestrator/handoffs/conflict.json
+  ✓ cross-entry ownership conflict is detected without writeback
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/brand-tokens -> .spec/shared/deliverables/design/brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/shared.json local_root=.sp…
+  ✓ promoteSharedDeliverableForHandoff moves canonical deliverable to shared and leaves markers
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as shared from skill-manifest handoff=.spec/workspaces/website/orchestrator/handoffs/direct-shared.json ownership=shared source=skill-manifest
+[tamdoma][INFO][shared-promotion-complete] Promoted shared deliverable .spec/workspaces/website/deliverables/design/direct-brand-tokens -> .spec/shared/deliverables/design/direct-brand-tokens handoff=.spec/workspaces/website/orchestrator/handoffs/direct-share…
+  ✓ skill manifest output scope resolves and auto-promotes without a subroutine
+  ✓ explicit handoff ownership overrides skill manifest output scope
+[tamdoma][INFO][handoff-ownership-resolved] Resolved handoff output ownership as workspace from default handoff=.spec/workspaces/website/orchestrator/handoffs/workspace-default.json ownership=workspace source=default
+  ✓ workspace-owned outputs remain local when no output scope is declared
+
+Results: 6 passed, 0 failed
