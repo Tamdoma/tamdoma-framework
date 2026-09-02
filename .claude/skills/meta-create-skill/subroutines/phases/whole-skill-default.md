@@ -36,7 +36,7 @@ When this phase selects sibling leaf procedures, read each selected leaf subrout
 
 Generate complete, ready-to-use skill folders following all framework robustness patterns. Skills are WHAT - specific deliverables with detailed processes, validation checklists, and quality criteria.
 
-**Convention:** Skills producing markdown deliverables MUST use the `<!-- METADATA -->` boundary convention to separate renderable content from internal metadata (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+**Convention:** Skills producing markdown deliverables must use the `<!-- METADATA -->` boundary convention to separate renderable content from internal metadata (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
 
 ## When This Skill Is Used
 
@@ -157,9 +157,9 @@ libraries:
 
 **Input Manifest Guidance:**
 - Add `inputs:` manifest only when the contract is known and accurate
-- Do NOT add manifest if unsure - skills work without it (backward compatible)
-- Do NOT mark object-valued inputs as `type: path`
-- Do NOT require values in handoff that can be derived from a required file input
+- Do not add manifest if unsure - skills work without it (backward compatible)
+- Do not mark object-valued inputs as `type: path`
+- Do not require values in handoff that can be derived from a required file input
 - See `/.claude/workflow/orchestrator/input-manifest.md` for full schema
 
 **Shared Output Opt-In:** Most skills should omit `output_scope`; omitted means project-local output that is not shared-promoted. Add `output_scope: shared` only when this skill's runtime outputs are reusable cross-workspace deliverables, such as design tokens, brand identity, shared configuration, or reusable identity assets. This field controls the generated skill's future runtime outputs, not the generated `SKILL.md` file.
@@ -176,7 +176,7 @@ Generated partitioned skills must run startup before targeted dispatch. When `ha
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -225,14 +225,14 @@ Extract patterns:
 Load template from `kit/skill-template.md` and populate:
 
 - Replace ALL placeholders with actual values
-- **CRITICAL:** Ensure Input Validation (BLOCKING) section is FIRST in Process
-- Input Validation MUST include the 2-step protocol:
+- Ensure the Input Validation (BLOCKING) section is first in Process
+- Input Validation must include the 2-step protocol:
   1. Check Provided Inputs (checklist with value or MISSING)
   2. HALT if Missing ("HALT: MISSING_INPUT: [list]")
-- Skills should NOT search for missing inputs - orchestrator resolves inputs before spawning
+- Skills should not search for missing inputs - orchestrator resolves inputs before spawning
 - Process steps must be numbered, specific, and actionable
 - Validation Checklist must have 7+ items (including 3+ domain-specific)
-- Validation Checklist MUST include Input Validation section
+- Validation Checklist must include Input Validation section
 - Quality Criteria must have Good AND Bad examples
 
 ### 4. Apply Semantic Description Optimization
@@ -277,7 +277,7 @@ Create the base kit/libraries structure:
 
 If the skill needs deep reference docs, also create `libraries/` and bind them in:
 - SKILL frontmatter `libraries.required`
-- SKILL frontmatter `context_loading.mode` (`legacy_full` by default)
+- SKILL frontmatter `context_loading` (`mode: conditional` with `always`, `targets.full`, and one `targets.subroutines` entry per subroutine)
 - `kit/quickref.md` frontmatter `bindings`
 
 **For unit-execution skills**, see Step 6a below.
@@ -318,11 +318,11 @@ Before creating unit-execution structure, answer these questions:
 ```
 kit/
 |-- quickref.md      # 80/20 guidance (default-loaded)
-|-- contracts.md     # Schemas and hard rules (MUST include Parallel Unit Contract)
+|-- contracts.md     # Schemas and hard rules (must include Parallel Unit Contract)
 \-- templates.md     # Unit skeletons (optional)
 ```
 
-   **IMPORTANT:** Create `kit/contracts.md` from `kit/contracts-template.md`. The template includes:
+   Create `kit/contracts.md` from `kit/contracts-template.md`. The template includes:
    - Parallel Unit Contract (Prep -> Units -> Finalize model)
    - Allowed/Forbidden Reads tables
    - Failure mode (fail-fast, not ad-hoc reads)
@@ -354,7 +354,7 @@ subroutines/
 
 4. Add to SKILL.md frontmatter:
 
-   **REQUIRED:** If `parallelizable: true`, you MUST include either `unit_execution.batching` or `parallel_mode: internal`.
+   If `parallelizable: true`, you must include either `unit_execution.batching` or `parallel_mode: internal`.
 
 ```yaml
 kit:
@@ -364,9 +364,18 @@ kit:
 libraries:
   required:
     - path: libraries/[name].md
-      default_load: true
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries: [libraries/[name].md]
+    subroutines:
+      prep/compute-batch-assignments:
+        libraries: []
+      batch/[unit]-batch:
+        libraries: [libraries/[name].md]
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
@@ -378,7 +387,7 @@ unit_execution:
     - "prep/compute-batch-assignments"
 ```
 
-5. Use `context_loading.mode: legacy_full` by default for generated library-bearing skills. Generate `conditional` only when complete `targets.full` and `targets.subroutines` bindings are provided.
+5. Generate `context_loading.mode: conditional` for every library-bearing skill, with `targets.full` and one `targets.subroutines` entry per generated subroutine listing exactly the libraries that subroutine uses.
 ```
 
 Use templates from `kit/skill-template.md` (single deliverable) or `kit/partitioned-skill-template.md` + `kit/quickref-template.md` + `kit/contracts-template.md` (unit execution).
@@ -509,13 +518,13 @@ Log must include:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Do NOT include:
+Do not include:
 - Content samples or excerpts
 - Explanations or summaries
 - Next steps or chaining instructions
@@ -547,7 +556,7 @@ Before completing, verify:
 - [ ] **Input Validation (BLOCKING) is FIRST section in Process**
 - [ ] **Input Validation has 2-step protocol: check inputs, HALT if missing**
 - [ ] **HALT format uses "HALT: MISSING_INPUT: [list]"**
-- [ ] **Skills do NOT search for inputs - orchestrator resolves before spawning**
+- [ ] **Skills do not search for inputs - orchestrator resolves before spawning**
 - [ ] Validation Checklist has 7+ items
 - [ ] Validation Checklist has 3+ domain-specific checks
 - [ ] **Validation Checklist has Input Validation section**
@@ -578,7 +587,7 @@ Before completing, verify:
 - 80-150 lines (enough detail, not bloated)
 - Input Validation (BLOCKING) is FIRST in Process
 - Input Validation has 2-step protocol (check, HALT if missing)
-- Skills do NOT search for inputs - orchestrator resolves before spawning
+- Skills do not search for inputs - orchestrator resolves before spawning
 - Process steps are numbered and actionable
 - Validation Checklist is specific to this skill's domain
 - Quality Criteria has concrete Good/Bad examples

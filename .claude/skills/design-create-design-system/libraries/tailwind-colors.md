@@ -135,7 +135,7 @@ text.muted:     choose a value that passes the configured AA threshold
 | Error | red-600 | red-400 |
 | Info | cyan-600 | cyan-400 |
 
-## Semantic Brand Tokens (MANDATORY)
+## Semantic Brand Tokens (required)
 
 Never use raw brand color scales directly in components. Instead, define semantic tokens that enforce accessibility:
 

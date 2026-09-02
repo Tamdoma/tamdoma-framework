@@ -4,7 +4,8 @@ description: |
   Produces a per-site JSON-LD schema map for client satellite-network pages by combining site type, sitemap page kinds, persona, geography, seed, site base URL, and operator-supplied entity intake. The skill writes `02-schema/schema.json` with page-slug keys, producer-bound literal values, and content-weaver `$ref` markers while preserving strict type-purity by site type. Business identity is never invented.
 version: "0.2.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write
 output-type: artifact
 workspace: architecture

@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   [Semantic description following 6 LLM-friendly principles: 40-80 words]
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep
 output-type: artifact
 workspace: [arch|cast|design|dev|meta|test|write]
@@ -22,9 +23,18 @@ kit:
 libraries:
   required:
     - path: libraries/[domain]-reference.md
-      default_load: true  # Inject for nuance - units still need methodology context
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries: [libraries/[domain]-reference.md]
+    subroutines:
+      prep/compute-batch-assignments:
+        libraries: []
+      batch/[unit]-batch:
+        libraries: [libraries/[domain]-reference.md]
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
@@ -155,7 +165,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -196,7 +206,7 @@ Load default context from kit/:
 - `kit/quickref.md` (always loaded)
 - `kit/contracts.md` (schemas and rules)
 
-Libraries are injected according to `context_loading`. `legacy_full` keeps all required `default_load: true` libraries in every worker; `conditional` requires explicit `full` and subroutine target bindings.
+Libraries are injected according to `context_loading`: the `always` set plus the set bound to the selected subroutine targets (or `full` for whole-skill runs). Every subroutine needs an explicit binding.
 
 ### 2. Dispatch from Handoff Targets or Local Plan
 
@@ -242,7 +252,7 @@ Return log path in Agent output: `Log: [path]`
 
 ## Output
 
-**Convention:** If unit deliverables are markdown files consumed by downstream skills, each unit MUST include the `<!-- METADATA -->` delimiter before internal metadata sections (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+**Convention:** If unit deliverables are markdown files consumed by downstream skills, each unit must include the `<!-- METADATA -->` delimiter before internal metadata sections (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
 
 ### Deliverable Location
 

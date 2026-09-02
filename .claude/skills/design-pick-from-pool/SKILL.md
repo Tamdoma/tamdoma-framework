@@ -4,7 +4,8 @@ description: |
   Selects one design system per satellite-network site from a shared industry pool with hash-seeded no-repeat selection. Emits chosen-ds.json with token snapshot hashes and layout-plan.json with deterministic per-page section variance. Supports POOL.md manifest mode and hand-curated tokens.yaml pools, mode-locked with loud halts for drift, incompleteness, and variance-floor failures.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: seo
@@ -44,8 +45,6 @@ inputs:
 kit:
   quickref: kit/quickref.md
   pool-curation-quickref: kit/pool-curation-quickref.md
-context_loading:
-  mode: legacy_full
 parallelizable: false
 sequential_only: true
 ---

@@ -103,7 +103,7 @@ Generate the file content. **No inference allowed** - use only spec values:
    ```
 5. **Procedure**: Use `procedure_steps` from spec (verbatim)
    - Convert array to numbered steps
-   - Do NOT add, modify, or invent steps
+   - Do not add, modify, or invent steps
    - If `procedure_steps` is empty or missing -> this should have been caught by validator
 6. **Outputs**: Build table from `outputs_written` array
 7. **Verification**: Convert `verification` array to checklist

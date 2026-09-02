@@ -53,9 +53,9 @@ Invoke during sub-phase 5.3 of dev-build-astro. Runs after the barrier (both 5.1
 
 ## Process
 
-### CRITICAL: Page File Strategy Gate
+### Page File Strategy Gate (BLOCKING)
 
-> **BLOCKING** — Complete this gate BEFORE creating any page files. The file strategy decision is irreversible once files are written.
+> Complete this gate before creating any page files. The file strategy decision is irreversible once files are written.
 
 Before branching on pageType, classify every page and map it to its file path:
 

@@ -1,5 +1,7 @@
 ---
 name: admin-pre-update-check
+model: claude-opus-5
+effort: low
 description: |
   Analyzes committed, staged, unstaged, and untracked local .claude/ divergence against an exact upstream commit. Returns VERIFIED_CLEAR, LOCAL_DIVERGENCE, AT_RISK, or NOT_DETERMINED and owns the blocking halt or aggregate confirmation policy before a framework update.
 disable-model-invocation: true

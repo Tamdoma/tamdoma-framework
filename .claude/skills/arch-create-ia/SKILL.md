@@ -4,7 +4,8 @@ description: |
   Designs website information architecture for any business scope: local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates URL hierarchies, page taxonomy, and navigation structure. Detects business scope automatically and loads the appropriate process kit. Does not write page content — this skill only defines site structure.
 version: "3.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: architecture
@@ -71,29 +72,83 @@ kit:
 libraries:
   required:
     - path: libraries/geo-hierarchy-guide.md
-      default_load: true
       purpose: Geographic hierarchy patterns (local SAB)
     - path: libraries/location-page-guide.md
-      default_load: true
       purpose: Location page structure (local PLB)
     - path: libraries/content-hub-guide.md
-      default_load: true
       purpose: Pillar-spoke methodology (national)
     - path: libraries/national-keyword-guide.md
-      default_load: true
       purpose: Topical authority keywords (national)
     - path: libraries/industry-page-guide.md
-      default_load: true
       purpose: Industry vertical structure (national B2B)
     - path: libraries/ecommerce-ia-guide.md
-      default_load: true
       purpose: Product catalog IA patterns (ecommerce)
     - path: libraries/product-page-guide.md
-      default_load: true
       purpose: Product page structure (ecommerce)
 
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/geo-hierarchy-guide.md
+        - libraries/location-page-guide.md
+        - libraries/content-hub-guide.md
+        - libraries/national-keyword-guide.md
+        - libraries/industry-page-guide.md
+        - libraries/ecommerce-ia-guide.md
+        - libraries/product-page-guide.md
+    subroutines:
+      detection/business-model:
+        libraries: []
+      detection/business-scope:
+        libraries: []
+      detection/business-type:
+        libraries: []
+      detection/ecommerce-model:
+        libraries: []
+      mapping/buying-guides:
+        libraries:
+          - libraries/ecommerce-ia-guide.md
+      mapping/commerce-pages:
+        libraries:
+          - libraries/ecommerce-ia-guide.md
+      mapping/content-hub:
+        libraries:
+          - libraries/content-hub-guide.md
+          - libraries/national-keyword-guide.md
+      mapping/industry-verticals:
+        libraries:
+          - libraries/industry-page-guide.md
+          - libraries/national-keyword-guide.md
+      mapping/plb-locations:
+        libraries:
+          - libraries/location-page-guide.md
+      mapping/product-catalog:
+        libraries:
+          - libraries/ecommerce-ia-guide.md
+          - libraries/product-page-guide.md
+      mapping/sab-service-areas:
+        libraries:
+          - libraries/geo-hierarchy-guide.md
+      mapping/solution-hierarchy:
+        libraries:
+          - libraries/national-keyword-guide.md
+      output/site-tree-diagram:
+        libraries: []
+      structure/url-design:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/geo-hierarchy-guide.md
+          - libraries/location-page-guide.md
+          - libraries/content-hub-guide.md
+          - libraries/national-keyword-guide.md
+          - libraries/industry-page-guide.md
+          - libraries/ecommerce-ia-guide.md
+          - libraries/product-page-guide.md
 produces:
   - key: ia_path
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"
@@ -107,18 +162,18 @@ produces:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `detection/business-model` | Classify business model within national scope to determine nav structure and page types. | Invoke after detection/business-scope returns `scope = NATIONAL`. This determines whether the IA follows B2... | yes | business_description, revenue_model, customer_type, business_model, confidence | Returns: - `business_model`: "B2B" / "B2C" / "B2B2C" / "D2C" |
-| `detection/business-scope` | Determine business scope for IA process routing: LOCAL vs NATIONAL vs ECOMMERCE, plus `has_ecommerce` flag. | Invoke before detection/business-type to determine which IA branch to follow. This is the first detection s... | yes | business_description, business_info.revenue_model, business_info.customer_type, business_info.delivery_mode... | Returns: - `scope`: "LOCAL" / "NATIONAL" / "ECOMMERCE" |
+| `detection/business-model` | Classify business model within national scope to determine nav structure and page types. | Invoke after detection/business-scope returns `scope = NATIONAL`. | yes | business_description, revenue_model, customer_type, business_model, confidence | Returns: - `business_model`: "B2B" / "B2C" / "B2B2C" / "D2C" |
+| `detection/business-scope` | Determine business scope for IA process routing: LOCAL vs NATIONAL vs ECOMMERCE, plus `has_ecommerce` flag. | Invoke before detection/business-type to determine which IA branch to follow. | yes | business_description, business_info.revenue_model, business_info.customer_type, business_info.delivery_model, business_info.geographic_focus | Returns: - `scope`: "LOCAL" / "NATIONAL" / "ECOMMERCE" |
 | `detection/business-type` | Detect whether business is Physical Location (PLB) or Service Area (SAB) type. | Invoke during Step 1 of arch-create-ia. | yes | business_description, business_type, confidence, clarification_needed | Returns: - `business_type`: "PLB" or "SAB" |
-| `detection/ecommerce-model` | Classify e-commerce model within ecommerce scope to determine catalog structure, page types, and navigation... | Invoke after detection/business-scope returns `scope = ECOMMERCE`. This determines whether the IA follows B... | yes | business_description, product_type, seller_model, ecommerce_model, confidence | Returns: - `ecommerce_model`: "B2C" / "DTC" / "MARKETPLACE" / "B2B" |
+| `detection/ecommerce-model` | Classify e-commerce model within ecommerce scope to determine catalog structure, page types, and navigation patterns. | Invoke after detection/business-scope returns `scope = ECOMMERCE`. This determines whether the IA follows B2C retail, DTC, marketplace, or B2B commerce patterns. | yes | business_description, product_type, seller_model, ecommerce_model, confidence | Returns: - `ecommerce_model`: "B2C" / "DTC" / "MARKETPLACE" / "B2B" |
 | `mapping/buying-guides` | Plan content-commerce pages that drive organic traffic to products. | Invoke during ECOM-4 step of the e-commerce IA process. | yes | product_categories, top_products, competitor_content | Returns: - Content-commerce page list with URLs |
 | `mapping/commerce-pages` | Define functional commerce pages for e-commerce IA. | Invoke during ECOM-3 step of the e-commerce IA process. | yes | catalog_size, has_accounts, has_wishlist, has_accounts = true, has_wishlist = true | Returns: - Complete list of functional pages with URLs |
-| `mapping/content-hub` | Design pillar-spoke content hub architecture for topical authority, mapping core topics into pillar pages w... | Invoke for any national or ecommerce scope business that needs a content strategy for organic traffic. Cont... | yes | core_topics, keyword_research, business_model | Returns: - Content hub map with 3-5 pillars |
-| `mapping/industry-verticals` | Build industry vertical pages for B2B national brands, mapping target industries to solutions, case studies... | Invoke after detection/business-model confirms `business_model = B2B` within national scope. Industry verti... | yes | target_industries, solutions, case_studies | Returns: - Industry list (4-8 industries) |
+| `mapping/content-hub` | Design pillar-spoke content hub architecture for topical authority, mapping core topics into pillar pages with supporting spoke articles. | Invoke for any national or ecommerce scope business that needs a content strategy for organic traffic. | yes | core_topics, keyword_research, business_model | Returns: - Content hub map with 3-5 pillars |
+| `mapping/industry-verticals` | Build industry vertical pages for B2B national brands, mapping target industries to solutions, case studies, and keywords. | Invoke after detection/business-model confirms `business_model = B2B` within national scope. | yes | target_industries, solutions, case_studies | Returns: - Industry list (4-8 industries) |
 | `mapping/plb-locations` | Map location structure and service hierarchy for Physical Location Businesses. | Invoke during PLB Branch (Steps PLB-1 through PLB-3) of arch-create-ia. | yes | headquarters_address, location_addresses, service_categories, services_per_location, competitive_services | Returns: - Location count and structure |
 | `mapping/product-catalog` | Build product catalog taxonomy for e-commerce IA. | Invoke during ECOM-1 step of the e-commerce IA process. | yes | products, product_categories, catalog_size | Returns: - Catalog taxonomy tree (departments, categories, subcategories) |
 | `mapping/sab-service-areas` | Map service areas and service hierarchy for Service Area Businesses. | Invoke during SAB Branch (Steps SAB-1 through SAB-4) of arch-create-ia. | yes | base_location, service_areas, service_categories, services_per_category, competitive_services | Returns: - Base location identified |
-| `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to personas, URLs, and cross-... | Invoke after detection/business-model confirms `scope = NATIONAL` and business model is identified. This ma... | yes | solutions, target_personas, business_model | Returns: - Solution hierarchy (3-7 core solutions with optional sub-solutions) |
+| `mapping/solution-hierarchy` | Build solution hierarchy for national brand IA, mapping solutions or products to personas, URLs, and cross-links. | Invoke after detection/business-model confirms `scope = NATIONAL` and business model is identified. | yes | solutions, target_personas, business_model | Returns: - Solution hierarchy (3-7 core solutions with optional sub-solutions) |
 | `output/site-tree-diagram` | Build complete ASCII site tree diagram for IA deliverable. Supports all scopes. | Invoke during Common Steps (Step 4) of any IA process scope. | yes | pages, scope, business_type | Returns complete ASCII tree diagram string. |
 | `structure/url-design` | Design URL hierarchy following SEO best practices and depth limits for all scopes. | Invoke during Common Steps (Step 3) of the IA process for any scope. | yes | pages, scope, business_type, max_depth, /locations/summit-nj/ | Returns: - Complete URL list |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing IA artifact edits. | A bounded structural IA change is requested without rerunning discovery and mapping. | yes | ia_path | affected_files |

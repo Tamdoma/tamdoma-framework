@@ -51,12 +51,7 @@ If `kit/contracts.md` exists:
 
 The hook injects libraries before the worker starts.
 
-**legacy_full**
-- Requires every `libraries.required[]` entry to declare `default_load: true`.
-- Loads every required library for full skill runs and subroutine runs.
-- Preserves the historical all-default-load behavior.
-
-**conditional**
+**conditional** (the only mode)
 - Rejects `default_load` on `libraries.required[]` entries.
 - Requires an explicit selected target: `targets.full` when no subroutine is selected, or `targets.subroutines[partition/name]` when `handoff.subroutines` is non-empty.
 - Loads `always.libraries[]` plus the selected target's `libraries[]`.
@@ -72,7 +67,6 @@ The hook injects libraries before the worker starts.
 | Code | Meaning |
 |------|---------|
 | `library-mode-missing` | Library-bearing skill lacks `context_loading.mode` |
-| `library-default-load-required` | `legacy_full` library lacks `default_load: true` |
 | `library-default-load-in-conditional` | Conditional library still declares `default_load` |
 | `library-inventory-orphan` | Conditional inventory entry is referenced by no load set |
 | `library-contract-phantom` | Load set references a library outside `libraries.required[]` |
@@ -93,10 +87,9 @@ The hook injects libraries before the worker starts.
 | `kit/quickref.md` | 1 | Always |
 | `kit/contracts.md` | 2 | If exists |
 | `kit/templates.md` | 3 | When needed by the skill |
-| `context_loading.always.libraries[]` | 4 | Conditional mode only |
-| Selected target libraries | 5 | Conditional mode only |
-| `libraries.required[]` with `default_load: true` | 6 | Legacy mode only |
-| `handoff.libraries.force_load[]` | 7 | Additive after coverage succeeds |
+| `context_loading.always.libraries[]` | 4 | Every run |
+| Selected target libraries | 5 | `targets.full` or the selected `targets.subroutines` sets |
+| `handoff.libraries.force_load[]` | 6 | Additive after coverage succeeds |
 
 ## Validation
 

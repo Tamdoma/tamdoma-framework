@@ -4,7 +4,8 @@ description: |
   Creates multiple homepage mockup variants in different visual styles so the client can choose a direction. Produces interactive, responsive HTML prototypes for browser preview, built with Tailwind and tiered animations (CSS/GSAP/Motion.js), exploring diverse aesthetic directions such as brutalist, luxury, minimal, and editorial.
 version: "3.1.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 context: fork
@@ -65,19 +66,85 @@ kit:
 libraries:
   required:
     - path: libraries/design-dna.md
-      default_load: true
       purpose: Multi-dimensional design classification system for variant generation
     - path: libraries/motion-patterns.md
-      default_load: true
       purpose: Motion.js animation patterns reference (Tier 3)
     - path: libraries/gsap-patterns.md
-      default_load: true
       purpose: GSAP animation patterns reference (Tier 2)
     - path: libraries/animation-strategy.md
-      default_load: true
       purpose: Tiered animation library selection strategy
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/design-dna.md
+        - libraries/motion-patterns.md
+        - libraries/gsap-patterns.md
+        - libraries/animation-strategy.md
+    subroutines:
+      batch/variant-batch:
+        libraries:
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      build/page-builder:
+        libraries:
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      build/variant-builder:
+        libraries:
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      finalize/page-assembler:
+        libraries:
+          - libraries/animation-strategy.md
+      finalize/variant-assembler:
+        libraries:
+          - libraries/animation-strategy.md
+      phases/whole-skill-homepage-variants:
+        libraries:
+          - libraries/design-dna.md
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      phases/whole-skill-mockup-refine:
+        libraries:
+          - libraries/design-dna.md
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      phases/whole-skill-page-mockups:
+        libraries:
+          - libraries/design-dna.md
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      prep/page-planner:
+        libraries:
+          - libraries/animation-strategy.md
+      prep/variant-planner:
+        libraries:
+          - libraries/design-dna.md
+      research/industry-trends:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/design-dna.md
+          - libraries/motion-patterns.md
+          - libraries/gsap-patterns.md
+          - libraries/animation-strategy.md
+      validation/above-the-fold:
+        libraries: []
+      validation/mobile-first:
+        libraries: []
+      validation/visual-validation:
+        libraries:
+          - libraries/animation-strategy.md
 parallelizable: true
 parallel_dimension: variants
 parallel_max: 5

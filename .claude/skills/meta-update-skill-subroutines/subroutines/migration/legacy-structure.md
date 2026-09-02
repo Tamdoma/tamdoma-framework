@@ -98,7 +98,7 @@ For each non-conflicting migration:
    - `preserve`: Leave legacy file unchanged
    - `rename`: Rename to `[original-path].legacy`
    - `delete`: Delete legacy file (only after confirming new file written)
-5. **Do NOT remove directories** - leave cleanup to manual review
+5. **Do not remove directories** - leave cleanup to manual review
 
 Track results:
 ```yaml

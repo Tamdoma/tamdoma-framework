@@ -4,7 +4,8 @@ description: |
   Produces per-page composition JSON files mapping written content to design components with rationale, image assignments, and sub-element design for each custom page and template type. Bridges the gap between component library and development by defining exactly which components appear on each page in what order.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 # CC2.x Skill Tool Configuration

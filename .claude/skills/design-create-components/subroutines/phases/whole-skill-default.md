@@ -72,8 +72,6 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -115,7 +113,7 @@ Before proceeding, verify ALL required inputs:
 - [ ] Pages array: [value or MISSING]
 
 If ANY required input is MISSING:
-1. DO NOT proceed with invented data
+1. Do not proceed with invented data
 2. Return immediately: "HALT: MISSING_INPUT: [list of missing]"
 3. Orchestrator will gather inputs and re-spawn
 
@@ -353,7 +351,7 @@ Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

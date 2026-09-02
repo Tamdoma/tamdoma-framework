@@ -6,7 +6,8 @@ description: |
   Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip artifacts and the operator-tooling design system, then composes network header, site table, per-site cards, maintenance suggestions, and risk-register summary. Atomic write, content-hash no-op, no scripts, no external resources.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: seo
@@ -18,8 +19,6 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
-context_loading:
-  mode: legacy_full
 ---
 
 # satellite network Status HTML Report

@@ -1,8 +1,8 @@
 # Tailwind-Only Rule
 
-All visual properties MUST be expressed as Tailwind utility classes in HTML `class` attributes. Components must NOT use `<style>` blocks for properties that Tailwind can express.
+All visual properties must be expressed as Tailwind utility classes in HTML `class` attributes. Components must not use `<style>` blocks for properties that Tailwind can express.
 
-**Allowed in `<style>` blocks (ONLY these):**
+**Allowed in `<style>` blocks (only these):**
 - `::before` / `::after` pseudo-elements with `content` other than empty string
 - `@keyframes` animations
 - `:global()` selectors (for styling slotted/external content, JS-toggled states, markdown output)

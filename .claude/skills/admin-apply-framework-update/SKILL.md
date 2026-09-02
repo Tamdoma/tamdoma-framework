@@ -7,7 +7,8 @@ description: |
   new handoff schema fields, blueprint phase changes, and new admin capabilities. Updates state.md
   to align completed-phase skill references with current generalized names. Produces a framework
   update log documenting all changes applied, skipped, or requiring manual attention.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
 workspace: admin
@@ -169,7 +170,7 @@ the final `DONE`/`Log:` envelope; it is not a second writer for the core log.
    - **unparseable** state → **HALT with a specific diagnostic**; never silently classified, never bucketed as live.
 
 **Field allowlist (BLOCKING):** repair rewrites only renamed skill references in
-the state body. It NEVER changes `phase`, `current_phase_index`, deliverables,
+the state body. It never changes `phase`, `current_phase_index`, deliverables,
 resume continuity, `active_agent`, or checkpoint state. Protected frontmatter is
 preserved verbatim by construction (the core splits frontmatter from body and
 substitutes in the body only).
@@ -204,12 +205,12 @@ If `revision` is not null, apply the same logic to `revision.phases_remaining`.
 **Post-reconcile invariant guards (BLOCKING):**
 - If `phase_reset`/`revision` is non-null after reconciliation, `phases_remaining` must be non-empty
 - The current `state.phase` must be present in the active block's `phases_remaining` if the block is active for the current phase
-- **If reconciliation would violate either invariant:** do NOT persist the destructive write. Instead, log the conflict and emit `MANUAL ATTENTION: active [phase_reset|revision] block would become invalid after reconciliation — orchestrator must resolve (close the block or re-map phases)`.
+- **If reconciliation would violate either invariant:** do not persist the destructive write. Instead, log the conflict and emit `MANUAL ATTENTION: active [phase_reset|revision] block would become invalid after reconciliation — orchestrator must resolve (close the block or re-map phases)`.
 
 **Safety rules:**
-- NEVER modify deliverable files — only state.md
-- NEVER change `phase` or `current_phase_index` — that's the orchestrator's job
-- NEVER delete completed phase entries
+- Never modify deliverable files — only state.md
+- Never change `phase` or `current_phase_index` — that's the orchestrator's job
+- Never delete completed phase entries
 - If `dry_run: true`, skip repaired-state writes and legacy-log moves; the reconciliation log is still produced with `mode: dry-run`, `status: rehearsal`, and would-be headings
 
 ### 6. Verify Deliverable Paths
@@ -220,7 +221,7 @@ Check that existing deliverables are at paths the updated blueprint/skills expec
 For each completed phase:
   expected_path = blueprint.phase[n].output_path_pattern
   actual_path = state.completed_phases[n].deliverable_path
-  If mismatch: include a warning in the operator-facing status (do NOT move files)
+  If mismatch: include a warning in the operator-facing status (do not move files)
 ```
 
 ### 7. Write Framework Update Log
@@ -259,7 +260,7 @@ Handoff Schema Fields`, `New Skills Available`, `New Subroutines`, `Enforcement
 Changes`, `Changes Skipped (Manual Attention)`, `Deliverable Path Verification`,
 and `Handoff Notes`. This status is terminal narration, not a second artifact.
 
-**CRITICAL: End with exactly this format:**
+End with exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

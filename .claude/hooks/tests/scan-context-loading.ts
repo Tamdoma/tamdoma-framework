@@ -15,7 +15,7 @@ interface Failure {
 interface SkillCoverage {
   skill: string;
   skillPath: string;
-  classification: 'legacy_full' | 'conditional' | 'no_libraries';
+  classification: 'conditional' | 'no_libraries';
   inventorySize: number;
   targetCount: number;
   targets: Array<{ target: string; libraries: string[] }>;
@@ -114,14 +114,6 @@ function validateLibraryFiles(failures: Failure[], skillPath: string, requiredLi
   for (const library of requiredLibraries) {
     if (!fs.existsSync(path.join(skillDir, library.path))) {
       addFailure(failures, 'library-path-missing', skillPath, library.path);
-    }
-  }
-}
-
-function validateLegacyFull(failures: Failure[], skillPath: string, requiredLibraries: RequiredLibrary[]): void {
-  for (const library of requiredLibraries) {
-    if (library.default_load !== true) {
-      addFailure(failures, 'library-default-load-required', skillPath, library.path);
     }
   }
 }
@@ -228,19 +220,6 @@ function main(): void {
 
     validateLibraryFiles(failures, skillPath, requiredLibraries);
 
-    if (fm.context_loading?.mode === 'legacy_full') {
-      validateLegacyFull(failures, skillPath, requiredLibraries);
-      coverage.push({
-        skill: skillName,
-        skillPath: normalizeRelative(skillPath),
-        classification: 'legacy_full',
-        inventorySize: requiredLibraries.length,
-        targetCount: 0,
-        targets: []
-      });
-      continue;
-    }
-
     if (fm.context_loading?.mode === 'conditional') {
       const targets = validateConditional(failures, skillPath, fm, requiredLibraries);
       coverage.push({
@@ -254,7 +233,7 @@ function main(): void {
       continue;
     }
 
-    addFailure(failures, 'library-mode-missing', skillPath, 'libraries.required present without context_loading.mode');
+    addFailure(failures, 'library-mode-missing', skillPath, 'libraries.required present without context_loading.mode: conditional');
   }
 
   coverage.sort((left, right) => left.skill.localeCompare(right.skill));

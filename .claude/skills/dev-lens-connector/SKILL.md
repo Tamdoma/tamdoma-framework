@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Consumes the Lens annotation integration through partitioned connector subroutines for mockup and built-site review: doctor, provision, publish, site-host registration, site-round opening, pull, resolve, and closure verification. Every Lens byte flows through the integration runner (`bun run integration lens ...`); the skill owns operator gates, durable review round artifacts, and typed halt codes.
-model: opus
+model: claude-opus-5
+effort: medium
 output-type: artifact
 workspace: development
 context: fork

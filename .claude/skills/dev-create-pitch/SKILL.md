@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Creates client-facing pitch presentation artifacts for the pitch workspace. It plans mode and sources, estimates narration cost, drafts outline and Hyperframes clip compositions, synthesizes narration, renders clips through the pinned Hyperframes CLI, assembles the Astro pitch page, atomically publishes staging, and emits a deploy handoff for the blueprint deploy phase.
-model: opus
+model: claude-opus-5
+effort: medium
 output-type: artifact
 workspace: pitch
 context: fork

@@ -40,11 +40,10 @@ interface SkillRegistryData {
 export interface LibraryInfo {
   path: string;
   digest: string | null;
-  default_load: boolean;
   content?: string | null;
 }
 
-export type SkillContextLoadingMode = 'legacy_full' | 'conditional';
+export type SkillContextLoadingMode = 'conditional';
 
 export interface SkillContextLoadingContract {
   mode: SkillContextLoadingMode | null;
@@ -330,7 +329,6 @@ function readSkillFrontmatter(skillName: string): { frontmatter: Frontmatter; sk
 interface RequiredLibraryFrontmatter {
   path: string;
   digest?: string;
-  default_load?: boolean;
 }
 
 function readRequiredLibraries(fm: Frontmatter): RequiredLibraryFrontmatter[] {
@@ -352,52 +350,13 @@ function readLibrarySet(value: unknown): string[] {
     : [];
 }
 
-export function getSkillLibraries(
-  skillName: string,
-  options: { loadContent?: boolean; defaultLoadOnly?: boolean } = {}
-): LibraryInfo[] | null {
-  const { loadContent = false, defaultLoadOnly = false } = options;
-  const skillFrontmatter = readSkillFrontmatter(skillName);
-  if (!skillFrontmatter) return null;
-
-  const requiredLibraries = readRequiredLibraries(skillFrontmatter.frontmatter);
-  if (requiredLibraries.length === 0) return null;
-
-  const skillDir = path.dirname(skillFrontmatter.skillPath);
-  let libraries: LibraryInfo[] = requiredLibraries.map(lib => ({
-    path: lib.path,
-    digest: lib.digest || null,
-    default_load: lib.default_load === true
-  }));
-
-  if (defaultLoadOnly) {
-    libraries = libraries.filter(lib => lib.default_load);
-  }
-
-  if (loadContent) {
-    libraries = libraries.map(lib => {
-      const libraryPath = path.join(skillDir, lib.path);
-      let content: string | null = null;
-      try {
-        content = fs.readFileSync(libraryPath, 'utf8');
-      } catch {
-        content = null;
-      }
-      return { ...lib, content };
-    });
-  }
-
-  return libraries.length > 0 ? libraries : null;
-}
-
 export function getSkillContextLoadingContract(skillName: string): SkillContextLoadingContract | null {
   const skillFrontmatter = readSkillFrontmatter(skillName);
   if (!skillFrontmatter) return null;
 
   const libraries: LibraryInfo[] = readRequiredLibraries(skillFrontmatter.frontmatter).map(lib => ({
     path: lib.path,
-    digest: lib.digest || null,
-    default_load: lib.default_load === true
+    digest: lib.digest || null
   }));
   if (libraries.length === 0) return null;
 
@@ -409,9 +368,7 @@ export function getSkillContextLoadingContract(skillName: string): SkillContextL
       subroutines?: Record<string, unknown>;
     };
   } | undefined;
-  const mode = contextLoading?.mode === 'legacy_full' || contextLoading?.mode === 'conditional'
-    ? contextLoading.mode
-    : null;
+  const mode = contextLoading?.mode === 'conditional' ? contextLoading.mode : null;
   const subroutines = Object.fromEntries(
     Object.entries(contextLoading?.targets?.subroutines || {})
       .map(([target, loadSet]) => [target, readLibrarySet(loadSet)])

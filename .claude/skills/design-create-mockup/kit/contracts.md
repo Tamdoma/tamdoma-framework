@@ -44,7 +44,7 @@ Every agent that loads `tokens.yaml` (prep for analysis, build for injection) mu
 | Google Fonts URL | single URL for all font imports |
 | Accessibility | contrast, focus, touch target, reduced motion |
 
-**CRITICAL: Inject ALL received tokens into the Tailwind config. Do NOT hardcode a subset.**
+Inject every received token into the Tailwind config. Do not hardcode a subset.
 
 ## Variant HTML Requirements
 

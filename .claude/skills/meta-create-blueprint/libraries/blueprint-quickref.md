@@ -65,7 +65,7 @@ Subroutines are optional exact targets within a phase skill.
 - Omit `subroutines:` to delegate target choice to SKILL.md local planning
 - Do not write an empty `subroutines` array
 - Blueprint Mode and Direct Mode use the same dispatch rule
-- Phase does NOT advance just because one subroutine ran
+- Phase does not advance just because one subroutine ran
 - Format: `[partition]/[name]` (e.g., `planning/meta-tag-generation`, `detection/business-type`)
 - Stored at: `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 

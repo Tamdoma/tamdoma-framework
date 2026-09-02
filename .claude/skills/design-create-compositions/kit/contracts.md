@@ -190,7 +190,7 @@ Used for named template types — shared structure for all pages of that type.
 
 ### Canonical Role Vocabulary
 
-Required `content_atoms[].role` and legacy section `shape` values MUST match the shared vocabulary at `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+Required `content_atoms[].role` and legacy section `shape` values must match the shared vocabulary at `.claude/skills/_shared/schemas/section-shape-contract.ts`.
 
 Current public role tokens:
 - `body-prose`
@@ -285,7 +285,7 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 - `drawer`: Full-screen slide-out navigation
 
 ### Validation Rules
-- `link` and `cta` items MUST have non-empty `href` values
+- `link` and `cta` items must have non-empty `href` values
 - `dropdown` and `mega-menu` parents MAY use `href: null` (or omit `href`) when non-clickable
 - Every non-null `href` must resolve to a URL in the IA site tree
 - Every non-null `href` must pass scheme safety checks: reject `javascript:`, `data:`, `vbscript:`, `file:`, protocol-relative `//`, and control characters
@@ -309,5 +309,5 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
 12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)
 13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, `dataSource.projection` must be a production projection registered in `.claude/docs/canonical-data-sources.md` (`county-grouped-cities`, `service-family-routes`, `location-family-routes`, `related-page-routes`), and `dataSource.variant` is optional with `"default"` as the absent-value identity — except for `related-page-routes`, which requires an explicit `--<page-route-slug>` variant. A `related-links` section must not supply `props.links`; `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection. `mediaSource` is media-assignment metadata and does not count as a content authority.
-14. **Section shape declaration:** Every content-rendering section MUST declare a role. Atom mode declares roles on `content_atoms[].role`; legacy non-atom mode declares a top-level `shape: "<role>"` field.
-15. **Section shape vocabulary:** Every declared role MUST resolve to an entry in `.claude/skills/_shared/schemas/section-shape-contract.ts`; unresolved or missing roles HALT as `SECTION_SHAPE_UNDECLARED`.
+14. **Section shape declaration:** Every content-rendering section must declare a role. Atom mode declares roles on `content_atoms[].role`; legacy non-atom mode declares a top-level `shape: "<role>"` field.
+15. **Section shape vocabulary:** Every declared role must resolve to an entry in `.claude/skills/_shared/schemas/section-shape-contract.ts`; unresolved or missing roles HALT as `SECTION_SHAPE_UNDECLARED`.

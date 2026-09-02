@@ -4,7 +4,8 @@ version: "2.2.0"
 _schema_version: "3.0.1"
 description: |
   Runs technical SEO planning, validation, and SEO Spider workflow support from handoff inputs. Planning produces title tags, meta descriptions, and schema recommendations for local, national, and e-commerce scopes; validation audits built sites for crawlability, indexation, architecture, canonical behavior, redirects, hreflang, security headers, and mobile readiness; spider modes drive doctor-first remote crawl execution.
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: testing
@@ -126,31 +127,139 @@ kit:
 libraries:
   required:
     - path: libraries/severity-classification.md
-      default_load: true
       purpose: Severity levels and verdict rules for findings
     - path: libraries/crawling-indexation-guide.md
-      default_load: true
       purpose: robots.txt, XML sitemap, canonical, and indexation analysis
     - path: libraries/international-seo-guide.md
-      default_load: true
       purpose: hreflang tags, language targeting, and regional content
     - path: libraries/mobile-indexing-guide.md
-      default_load: true
       purpose: Mobile-first readiness and viewport configuration
     - path: libraries/on-page-elements-guide.md
-      default_load: true
       purpose: Title tags, meta descriptions, and H1 hierarchy audit
     - path: libraries/schema-structured-data-guide.md
-      default_load: true
       purpose: JSON-LD schema validation and structured data checks
     - path: libraries/security-technical-guide.md
-      default_load: true
       purpose: HTTPS, security headers, status codes, and redirects
     - path: libraries/site-architecture-guide.md
-      default_load: true
       purpose: URL structure, internal linking, and site depth analysis
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/severity-classification.md
+        - libraries/crawling-indexation-guide.md
+        - libraries/international-seo-guide.md
+        - libraries/mobile-indexing-guide.md
+        - libraries/on-page-elements-guide.md
+        - libraries/schema-structured-data-guide.md
+        - libraries/security-technical-guide.md
+        - libraries/site-architecture-guide.md
+    subroutines:
+      batch/meta-tag-batch:
+        libraries:
+          - libraries/on-page-elements-guide.md
+      batch/schema-batch:
+        libraries:
+          - libraries/schema-structured-data-guide.md
+      finalize/audit-merge:
+        libraries:
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+          - libraries/site-architecture-guide.md
+      phases/whole-skill-crawl:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/international-seo-guide.md
+          - libraries/mobile-indexing-guide.md
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+          - libraries/security-technical-guide.md
+          - libraries/site-architecture-guide.md
+      phases/whole-skill-planning:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/international-seo-guide.md
+          - libraries/mobile-indexing-guide.md
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+          - libraries/security-technical-guide.md
+          - libraries/site-architecture-guide.md
+      phases/whole-skill-setup:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/international-seo-guide.md
+          - libraries/mobile-indexing-guide.md
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+          - libraries/security-technical-guide.md
+          - libraries/site-architecture-guide.md
+      phases/whole-skill-validation:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/international-seo-guide.md
+          - libraries/mobile-indexing-guide.md
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+          - libraries/security-technical-guide.md
+          - libraries/site-architecture-guide.md
+      planning/content-cluster-mapping:
+        libraries:
+          - libraries/site-architecture-guide.md
+      planning/ecommerce-meta-tag-generation:
+        libraries:
+          - libraries/on-page-elements-guide.md
+      planning/ecommerce-schema-recommendation:
+        libraries:
+          - libraries/schema-structured-data-guide.md
+      planning/meta-tag-generation:
+        libraries:
+          - libraries/on-page-elements-guide.md
+      planning/national-meta-tag-generation:
+        libraries:
+          - libraries/on-page-elements-guide.md
+      planning/national-schema-recommendation:
+        libraries:
+          - libraries/schema-structured-data-guide.md
+      planning/schema-recommendation:
+        libraries:
+          - libraries/schema-structured-data-guide.md
+      prep/compute-audit-batches:
+        libraries: []
+      prep/redirect-inventory:
+        libraries: []
+      validation/content-cluster-validation:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/site-architecture-guide.md
+      validation/crawling-analysis:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+      validation/ecommerce-seo-validation:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/on-page-elements-guide.md
+          - libraries/schema-structured-data-guide.md
+      validation/security-audit:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/crawling-indexation-guide.md
+          - libraries/mobile-indexing-guide.md
+          - libraries/security-technical-guide.md
+      validation/spider-findings-ingest:
+        libraries: []
+      validation/spider-findings-triage:
+        libraries:
+          - libraries/severity-classification.md
+          - libraries/international-seo-guide.md
 sources:
   - https://www.linkgraph.com/blog/technical-seo-checklist/
   - https://www.usiq.org/technical-seo-checklist-for-2025-a-complete-guide-for-better-rankings/

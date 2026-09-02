@@ -4,7 +4,8 @@ parent_skill: design-pick-from-pool
 description: Reports design-system pool capacity and exhaustion risk without writing artifacts.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Glob, Grep, Bash
 output-type: log
 workspace: seo

@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   [Clear, discoverable description. Write 2-4 sentences (40-80 words) with specific outputs, domains, and methods.]
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep
 output-type: artifact
 workspace: [arch|cast|design|dev|meta|test|write]
@@ -19,10 +20,7 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
-# If libraries.required is non-empty, add one context_loading block:
-# context_loading:
-#   mode: legacy_full
-# OR, only when every full/subroutine target is explicitly bound:
+# If libraries.required is non-empty, bind every full/subroutine target explicitly:
 # context_loading:
 #   mode: conditional
 #   always:
@@ -119,13 +117,13 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - [Optional input 1] (null if not provided)
 - [Optional input 2] (null if not provided)
 
-**Note:** This skill receives resolved inputs. It does NOT search for missing inputs. If required inputs are missing, it MUST HALT.
+**Note:** This skill receives resolved inputs. It does not search for missing inputs. If required inputs are missing, it must halt.
 
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`

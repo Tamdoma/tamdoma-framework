@@ -279,7 +279,7 @@ IF mode == "apply":
   Log: "Branch artifact written: {branch_artifact_path} (decision={decision})"
 ```
 
-**Never** place an OAuth secret value in this artifact. `missing_env` carries
+Never place an OAuth secret value in this artifact. `missing_env` carries
 variable NAMES only.
 
 ### Step 5: Return Credentials Status

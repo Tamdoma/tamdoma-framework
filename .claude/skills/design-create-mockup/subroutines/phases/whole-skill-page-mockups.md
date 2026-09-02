@@ -65,8 +65,6 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -89,7 +87,7 @@ Before proceeding, verify ALL required inputs:
 - [ ] Output path: [path or MISSING]
 
 If ANY required input is MISSING:
-1. DO NOT proceed with invented data
+1. Do not proceed with invented data
 2. Return immediately: "HALT: MISSING_INPUT: [list of missing]"
 
 ### Step 2: Read IA Page Inventory

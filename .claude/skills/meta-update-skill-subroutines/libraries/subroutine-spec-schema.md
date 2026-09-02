@@ -170,7 +170,7 @@ inputs_optional:
 ```yaml
 - path: string              # Required: Output path or pattern
   description: string       # Required: What this output contains
-  metadata_boundary: boolean  # Optional (default: false). Set true if output is a markdown deliverable consumed by downstream skills. When true, output MUST include <!-- METADATA --> delimiter.
+  metadata_boundary: boolean  # Optional (default: false). Set true if output is a markdown deliverable consumed by downstream skills. When true, output must include <!-- METADATA --> delimiter.
   ownership: string         # Optional. Omit for normal project-local output. Values: "workspace" | "shared"
 ```
 
@@ -195,7 +195,7 @@ outputs_written:
 - First step should be input validation
 - Each item must be a string
 
-**Purpose**: The writer uses these steps **verbatim** - it does NOT invent procedure content. This ensures deterministic output.
+**Purpose**: The writer uses these steps **verbatim** - it does not invent procedure content. This ensures deterministic output.
 
 **Valid Example**:
 ```yaml

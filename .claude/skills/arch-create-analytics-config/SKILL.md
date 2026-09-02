@@ -10,7 +10,8 @@ description: |
   Supports Microsoft Clarity for heatmaps/session recording.
   Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
   Plan mode previews; apply mode creates resources.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: architecture
@@ -31,17 +32,64 @@ kit:
 libraries:
   required:
     - path: libraries/consent-patterns.md
-      default_load: true
       purpose: Consent mode patterns for GDPR/CCPA
     - path: libraries/spa-tracking.md
-      default_load: true
       purpose: SPA page view tracking patterns
     - path: libraries/goal-event-mapping.md
-      default_load: true
       purpose: Deterministic goal to GA4/GTM mapping
 
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/consent-patterns.md
+        - libraries/spa-tracking.md
+        - libraries/goal-event-mapping.md
+    subroutines:
+      api/check-credentials:
+        libraries: []
+      api/fetch-docs:
+        libraries: []
+      api/gsc-site-check:
+        libraries: []
+      api/resolve-target:
+        libraries: []
+      api/workspace-resolver:
+        libraries: []
+      apply/execute-api-sequence:
+        libraries: []
+      decisions/clarity-decision:
+        libraries: []
+      decisions/container-type:
+        libraries: []
+      output/clarity-config:
+        libraries: []
+      output/security-hints:
+        libraries: []
+      output/write-deliverables:
+        libraries:
+          - libraries/consent-patterns.md
+          - libraries/spa-tracking.md
+          - libraries/goal-event-mapping.md
+      planning/generate-desired-state:
+        libraries:
+          - libraries/goal-event-mapping.md
+      planning/plan-summary:
+        libraries: []
+      prep/analyze-requirements:
+        libraries:
+          - libraries/consent-patterns.md
+          - libraries/spa-tracking.md
+      prep/load-handoff:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/consent-patterns.md
+          - libraries/spa-tracking.md
+          - libraries/goal-event-mapping.md
 inputs:
   required:
     - key: project_slug
@@ -103,21 +151,21 @@ produces:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. Checks both environm... | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
-| `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the impl... | After configuration is determined - Before writing implementation-guide.md | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
-| `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. This... | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
+| `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
+| `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the implementation guide. | After configuration is determined - Before writing implementation-guide.md | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
+| `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
 | `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
-| `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. Never hardcodes `... | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
-| `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. These operations are tigh... | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
-| `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. Only asks the user when C... | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
-| `decisions/container-type` | Determines the analytics container type and generates the container configuration. GTM is always preferred... | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_id_sink.path, container.public_id_sink.key, containe... | -- |
-| `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. This includes conf... | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |
-| `output/security-hints` | Generates CSP (Content Security Policy) hints based on the analytics providers being used. These hints tell... | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_hints.script_src, csp_hints.connect_src, csp_hints.img_src, csp_hints.style_src, csp_hints.frame_src | -- |
-| `output/write-deliverables` | Writes all output files to `deliverable_dir`. Assembles content from templates and previous subroutine resu... | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
-| `planning/generate-desired-state` | Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. This file is... | After goals are processed via `_shared/mapping/goal-to-gtm` - After Clarity decision is made | yes | goals, measurement_id, clarity_enabled, mode, project_slug | -- |
-| `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. This summary helps users underst... | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
-| `prep/analyze-requirements` | Parses the `analytics_requirements` object and determines configuration decisions for the analytics setup.... | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, goals, container, providers, consent | Returns normalized configuration object: --- |
-| `prep/load-handoff` | Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. This is the B... | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
+| `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
+| `apply/execute-api-sequence` | Executes the full API sequence to create GTM resources and publish the container. | Only when `mode=apply` AND `api_mode=enabled` - After desired state is generated | yes | desired_state, workspace_path, container_path, property_name, created_resources | -- |
+| `decisions/clarity-decision` | Determines if Microsoft Clarity (heatmaps + session recording) should be enabled. | After `prep/analyze-requirements` completes - Before generating GTM configuration | yes | providers.clarity, container.type, clarity_enabled, clarity_source, requires_gtm_variable | -- |
+| `decisions/container-type` | Determines the analytics container type and generates the container configuration. | After `prep/analyze-requirements` completes - Before generating analytics-config.yaml | yes | container.type, providers, container.public_id_sink.path, container.public_id_sink.key, container.load.strategy, container.load.inject | -- |
+| `output/clarity-config` | Generates all Clarity-specific configuration elements when Microsoft Clarity is enabled. | Only when `clarity_enabled == true` - After Clarity decision is made | yes | clarity_enabled, clarity_source, config_yaml, gtm_tag, guide_section | -- |
+| `output/security-hints` | Generates CSP (Content Security Policy) hints based on the analytics providers being used. | After all provider decisions are made - Before writing analytics-config.yaml | yes | container.type, clarity_enabled, providers, csp_hints.script_src, csp_hints.connect_src, csp_hints.img_src, csp_hints.style_src, csp_hints.frame_src | -- |
+| `output/write-deliverables` | Writes all output files to `deliverable_dir`. | After all processing is complete - After API execution (if apply mode) | yes | deliverable_dir, project_slug, mode, api_mode, config | -- |
+| `planning/generate-desired-state` | Generates the `gtm-desired-state.json` file containing all GTM resources that will be created. | After goals are processed via `_shared/mapping/goal-to-gtm` - After Clarity decision is made | yes | goals, measurement_id, clarity_enabled, mode, project_slug | -- |
+| `planning/plan-summary` | Generates a human-readable summary of what would be created in apply mode. | When `mode=plan` - After desired state is generated | yes | desired_state, config, clarity_enabled, goals, summary | -- |
+| `prep/analyze-requirements` | Parses the `analytics_requirements` object and determines configuration decisions for the analytics setup. | After `prep/load-handoff` completes successfully - Before making API calls or generating artifacts | yes | analytics_requirements, goals, container, providers, consent | Returns normalized configuration object: --- |
+| `prep/load-handoff` | Parses the handoff JSON file, validates its schema, and extracts all inputs and output paths. | Always first step in skill execution - Dispatcher calls this before any other subroutine | yes | handoff_path, project_slug, client_name, website_url, timezone | Returns extracted handoff data for use by subsequent subroutines: --- |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing analytics artifact edits. | A bounded analytics config, desired-state, tracking guide, implementation guide, or outputs artifact change is requested. | yes | project_slug | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
@@ -213,7 +261,7 @@ Execute: subroutines/api/check-credentials.md
 # check-credentials Step 4 owns the apply/decline election and is the sole
 # raiser of the apply-elected-but-missing HALT (MISSING_CREDENTIALS, with the
 # missing NAMES). A declined run is a deliberate "ship un-configured" branch:
-# it returns decision="declined" / plan_only_continue=true and must NOT halt —
+# it returns decision="declined" / plan_only_continue=true and must not halt —
 # it continues plan-only through Phase 5 (execute-api-sequence no-ops when
 # api_mode="disabled") to analytics-apply-execute completion, where the
 # analytics-apply-output gate reads decision="declined" and passes.

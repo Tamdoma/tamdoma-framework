@@ -3,7 +3,8 @@ name: test-content-quality
 description: Runs the deterministic content-quality gate after write-content finishes. It validates markdown page deliverables against pass-1 humanizer-contract rules, paragraph structure, proper-noun evidence, audience-language boundaries, content-depth advisories, and unit-spec SEO metadata, then emits grouped reports and blocks downstream phases until violations are resolved or approved at checkpoint.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Glob, Grep, Bash
 output-type: log
 workspace: testing
@@ -16,9 +17,21 @@ kit:
 libraries:
   required:
     - path: ../_shared/libraries/humanizer-validator/INDEX.md
-      default_load: true
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries:
+      - ../_shared/libraries/humanizer-validator/INDEX.md
+  targets:
+    full:
+      libraries: []
+    subroutines:
+      phases/whole-skill-default:
+        libraries: []
+      validation/proper-noun-source:
+        libraries: []
+      validation/run-content-quality:
+        libraries: []
 ---
 
 # Content Quality Test

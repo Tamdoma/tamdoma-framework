@@ -9,7 +9,7 @@ Phase 1: PREP (1 agent)                     Phase 2: BUILD (up to 5 parallel)   
 -------------------                          ------------------------                ----------------------
 subroutines: ["prep/page-planner"]           subroutines: ["build/page-builder"]     subroutines: ["finalize/page-assembler"]
                                              (one agent per page type)
-1. Read handoff + validate                   1. Read own page entry ONLY             1. Read assignments YAML
+1. Read handoff + validate                   1. Read own page entry only             1. Read assignments YAML
 2. Read IA page inventory                    2. Read IA section order                2. Verify all page files exist
 3. Read component library                    3. Read writer content                  3. Component class fidelity check
 4. Extract locked aesthetic                  4. Read component library               4. Placeholder content check
@@ -22,11 +22,11 @@ subroutines: ["prep/page-planner"]           subroutines: ["build/page-builder"]
 ## Orchestrator Flow
 
 1. Spawn prep agent with master handoff -> outputs `_page-assignments.yaml`
-   - Master handoff MUST include: `component_library_path`, `chosen_variant_path`, `ia_path`
+   - Master handoff must include: `component_library_path`, `chosen_variant_path`, `ia_path`
    - Prep handoff must include `outputs.deliverable_path` pointing to the assignments YAML
 2. Read `outputs.deliverable_path` from prep handoff to locate `_page-assignments.yaml`
 3. Read assignments YAML to get `meta.total_pages` and per-page entries
-4. Create per-page handoffs -- each MUST include:
+4. Create per-page handoffs -- each must include:
    - ALL manifest-required inputs: `pages`, `content_path`, `output_path`, `design_system_path` (from master handoff)
    - Subroutine-specific inputs: `page_type`, `assignments_path`, `master_handoff_path`
    - `subroutines: ["build/page-builder"]`

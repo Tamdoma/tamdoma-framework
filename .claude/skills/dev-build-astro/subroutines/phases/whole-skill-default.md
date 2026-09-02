@@ -111,8 +111,6 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -766,7 +764,7 @@ For each component derived from the mockup:
 - [ ] No added/removed/reordered elements/attributes
 - [ ] JSON/content strings are verbatim from the mockup (no paraphrase; preserve punctuation/casing)
 
-**If mismatch:** fix or halt (do not rationalize; do not "improve").
+**If mismatch:** fix the component to match the mockup, or halt. Fidelity means matching, not improving.
 
 **Automated gate:** Run the fidelity verifier before proceeding to layouts:
 ```bash
@@ -1019,9 +1017,7 @@ const tabData = await import('../data/tabs.json');
 
 ### CHECKPOINT GATE: Pre-Page Assembly (BLOCKING)
 
-**MANDATORY VERIFICATION BEFORE PHASE 10**
-
-This checkpoint MUST pass before building ANY pages. Failure here BLOCKS all subsequent phases.
+Run this gate before Phase 10. A non-zero exit blocks page assembly.
 
 **Run verification script:**
 ```bash
@@ -1054,7 +1050,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 | Few components | Phase 7 skipped | Return to Phase 7, create ALL section components |
 | Centralized bundles | Phase 4 misunderstanding | Split into per-page modules |
 
-**CRITICAL:** Pages are COMPOSITION ONLY. If you find yourself writing `<section>` tags in a page file, STOP - you skipped Phase 7.
+Pages compose components and data only. `<section>` markup belongs in Phase 7 components.
 
 ---
 
@@ -1361,8 +1357,6 @@ Write execution log to `handoff.outputs.log_path`.
 
 ### Phase 18: Post-Execution Architecture Verification (BLOCKING)
 
-**MANDATORY final verification before marking skill complete.**
-
 This phase runs the full architecture compliance check to ensure no violations were introduced during development.
 
 **Run verification:**
@@ -1469,7 +1463,7 @@ Final Status: [PASS/FAIL]
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

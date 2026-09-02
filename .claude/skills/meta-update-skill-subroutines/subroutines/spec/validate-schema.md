@@ -83,9 +83,9 @@ Validate required content fields:
 8. **Check `outputs_written`**: Must be non-empty array
    - Each item must have `path`, `description`
    - If `ownership` is present, it must be `workspace` or `shared`
-   - If `path` ends with `.md`, each item MUST include `metadata_boundary` as a boolean
-   - If `path` ends with `.md` and does NOT include `/logs/`, `metadata_boundary` MUST be `true`
-   - If `path` does NOT end with `.md`, `metadata_boundary` MUST be absent or `false`
+   - If `path` ends with `.md`, each item must include `metadata_boundary` as a boolean
+   - If `path` ends with `.md` and does not include `/logs/`, `metadata_boundary` must be `true`
+   - If `path` does not end with `.md`, `metadata_boundary` must be absent or `false`
 9. **Check `procedure_steps`**: Must be non-empty array
    - Each item must be a string describing a step
    - First step should be input validation

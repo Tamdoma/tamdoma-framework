@@ -112,11 +112,11 @@ unit_count = batch.unit_count
 **Validation:**
 - If batch not found: `HALT: Invalid batch_id`
 
-**Note:** `_batch-assignments.yaml` is IMMUTABLE during execution. Do NOT write to it - manifest is the single source of truth for status tracking.
+`_batch-assignments.yaml` is immutable during execution. Do not write to it. The manifest is the single source of truth for status tracking.
 
 ### Step 2: Process Each Unit Sequentially
 
-**CRITICAL: Execute unit subroutines INLINE, not via Agent spawn.**
+Execute unit subroutines inline, not via Agent spawn.
 
 ```
 FOR unit_id IN unit_ids:
@@ -228,7 +228,7 @@ Write detailed batch summary to `handoff.outputs.log_path`:
 
 ### Step 6: Return Minimal Output
 
-**CRITICAL: Return ONLY this format (per SKILL.md contract):**
+Return exactly this format (per SKILL.md contract):
 
 ```
 DONE

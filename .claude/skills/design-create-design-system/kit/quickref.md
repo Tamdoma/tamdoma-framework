@@ -33,13 +33,13 @@ Brand identity tokens only. No spacing, shadows, component specs, or DNA dimensi
 1. **Input Validation** — HALT if brand colors missing (no smart defaults)
 2. **Establish Brand Identity** — Vision, principles, archetype
 3. **Define Color System** — Brand scales, neutrals, semantic, surfaces, WCAG check
-4. **Establish Typography** — Google Fonts ONLY, heading + body + mono, unless `typography_class: "system-fonts-operator-tooling"`
+4. **Establish Typography** — Google Fonts only, heading + body + mono, unless `typography_class: "system-fonts-operator-tooling"`
 4.5. **Photo Treatment Tokens** — When `media_path` provided: overlay, filter, aspect ratios, object-fit, border radius
 5. **Generate Dual Output** — design-system.md + tokens.yaml
 
 ## Key Rules
 - HALT on missing brand colors (never use smart defaults)
-- Google Fonts ONLY — REJECTED: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI unless `typography_class: "system-fonts-operator-tooling"`
+- Google Fonts only. Rejected: system-ui, -apple-system, BlinkMacSystemFont, Segoe UI unless `typography_class: "system-fonts-operator-tooling"`
 - WCAG AA contrast: 4.5:1 body, 3:1 large text (at least 18px normal or 14px at weight 700+), verified across every reachable scheme × surface × foreground role
 - `meta.theme_mode` is exactly `light`, `dark`, or `both`; each emitted scheme defines `surface_foreground` mappings for `base`, `card`, and `elevated`
 - Include `business_type` in tokens.yaml metadata (mockup skill uses it for industry research)

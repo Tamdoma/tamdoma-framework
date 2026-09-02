@@ -31,7 +31,7 @@ For each component derived from mockup:
 - [ ] No added/removed/reordered elements/attributes
 - [ ] JSON/content strings are verbatim (no paraphrase)
 
-**If mismatch:** Fix or HALT (do not rationalize)
+**If mismatch:** fix the component to match the mockup, or HALT.
 
 **Automated check** (when `mockup_path` provided):
 ```bash
@@ -84,7 +84,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-content-specimen.js <_componen
 
 ### Gate 2: Pre-Page Assembly (CHECKPOINT - BLOCKING)
 
-**MANDATORY before building ANY pages.**
+Runs before page assembly.
 
 **Manual verification checklist:**
 
@@ -116,7 +116,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project
 
 ### Gate 3: Post-Execution Verification (BLOCKING)
 
-**MANDATORY before marking skill complete.**
+Runs before the skill reports completion.
 
 **Checks:**
 
@@ -341,7 +341,7 @@ This subroutine owns the executable prohibition-check commands.
 
 ## PROHIBITED Operations (BLOCKING)
 
-These operations MUST cause immediate skill failure. **Run verification before ANY phase completion.**
+Any of these fails the skill. Run verification before each phase completes.
 
 ### Prohibition 0: Raw Image Tags
 
@@ -498,7 +498,7 @@ grep -rn "<p.*set:html={md" src/components/
 
 ### Prohibition Enforcement Script
 
-**MANDATORY:** Run the strict `verify-astro-architecture.js` command from the Gate 3 Commands block above, before Phase 10 AND after Phase 15.
+Run the strict `verify-astro-architecture.js` command from the Gate 3 Commands block above, before Phase 10 and after Phase 15.
 
 **Exit code 0 = PASS, Exit code 1 = BLOCK (do not proceed)**
 

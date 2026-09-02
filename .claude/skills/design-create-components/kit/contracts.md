@@ -75,7 +75,7 @@ Render-time consumption of those standalone components is specified by `/.claude
 
 ### E-commerce Coverage Contract
 
-When the IA page metadata includes e-commerce `pageType` tokens, the component library MUST include every required component below even if the chosen variant is homepage-only or the variant lacks a visible shop section.
+When the IA page metadata includes e-commerce `pageType` tokens, the component library must include every required component below even if the chosen variant is homepage-only or the variant lacks a visible shop section.
 
 Classifier rules:
 
@@ -107,7 +107,7 @@ Classifier rules:
 
 ### Local-Business Coverage Contract
 
-When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes a homepage plus at least one service-detail or industry-detail page, the component library MUST include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
+When `handoff.inputs.business_scope` is `PLB` or `SAB`, `handoff.inputs.industry` is one of the picker-supported local-business industries, and the IA page metadata includes a homepage plus at least one service-detail or industry-detail page, the component library must include the canonical local-business sections below even if the chosen variant is homepage-only or lacks a visible gallery or service-area grid.
 
 Classifier rules:
 
@@ -280,9 +280,9 @@ Template pages (blog posts, legal pages, articles) may use prose freely.
 
 | Content Signal | Treatment |
 |---|---|
-| 2+ similar items (services, features, stats, team) | MUST be blocks |
-| Q&A pairs | MUST be blocks |
-| Numbered steps or process | MUST be blocks |
+| 2+ similar items (services, features, stats, team) | must be blocks |
+| Q&A pairs | must be blocks |
+| Numbered steps or process | must be blocks |
 | Single narrative with no repetition | May be prose |
 | Mixed | Blocks for repeated items, prose for narrative portion |
 

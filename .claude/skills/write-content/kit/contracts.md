@@ -22,7 +22,7 @@ Write complete specs       to read shared files           - Manifest rollup
 
 ### Spec-First Principle
 
-Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries are injected automatically by `context_loading`; this skill currently uses `legacy_full` with `default_load: true`.
+Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries are injected automatically by `context_loading`; each subroutine target declares the libraries it receives.
 
 **Token efficiency:** Comes from units not making READ tool calls to shared files—NOT from libraries being absent. Units have full methodology context; they just don't need to fetch input data.
 
@@ -380,7 +380,7 @@ Always at `[spec_output_path]/_batch-assignments.yaml` (alongside unit specs)
 
 ### Immutability
 
-**CRITICAL:** `_batch-assignments.yaml` is written ONCE during prep phase and is READ-ONLY during execution.
+`_batch-assignments.yaml` is written once during the prep phase and is read-only during execution.
 
 - Batch agents READ the file to get their unit assignments
 - Batch agents do NOT write status updates to this file

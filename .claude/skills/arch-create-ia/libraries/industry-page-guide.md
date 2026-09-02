@@ -61,7 +61,7 @@ Every industry page should include these sections in order:
 - Link to the full case study page
 - If no case study exists yet, use a testimonial quote with company name
 
-**Critical:** An industry page without social proof significantly underperforms. Prioritize getting at least one case study per industry page.
+An industry page without social proof significantly underperforms. Prioritize getting at least one case study per industry page.
 
 ### 5. Industry-Specific Features
 

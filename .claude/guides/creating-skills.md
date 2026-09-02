@@ -77,7 +77,16 @@ kit:
 libraries:
   required:
     - path: libraries/deep-guide.md
-      default_load: true         # legacy_full: load crucial methodology in every worker
+context_loading:               # required when libraries.required is non-empty
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries: [libraries/deep-guide.md]
+    subroutines:
+      units/service-page:
+        libraries: [libraries/deep-guide.md]
 ```
 
 ### Folder Structure

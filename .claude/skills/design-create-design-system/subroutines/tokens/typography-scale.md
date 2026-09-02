@@ -10,7 +10,7 @@ Invoke during Step 4 of design-create-design-system.
 
 ## Process
 
-### CRITICAL: Google Fonts Only
+### Google Fonts Only
 
 **Allowed Fonts (Google Fonts):**
 - Any font from fonts.google.com

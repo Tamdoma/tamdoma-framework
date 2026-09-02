@@ -58,8 +58,6 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -89,7 +87,7 @@ Verify ALL required inputs:
 - [ ] Output path: [path or MISSING]
 
 If ANY required input is MISSING:
-1. DO NOT proceed with invented data
+1. Do not proceed with invented data
 2. Return immediately: "HALT: MISSING_INPUT: [list of missing]"
 
 ### Step 2: Load Design Tokens (ALL of them)
@@ -107,7 +105,7 @@ Read `tokens.yaml` from `design_system_path` and inject **ALL** token values:
 
 Extract `business_type` from `meta.business_type` for industry research.
 
-**CRITICAL: Inject ALL received tokens into the Tailwind config. Do NOT hardcode a subset.**
+Inject every received token into the Tailwind config. Do not hardcode a subset.
 
 ### Step 3: Research Industry Trends
 
@@ -193,7 +191,7 @@ Log must include:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

@@ -4,7 +4,8 @@ description: |
   Drafts client-facing changelog artifacts from a session narrative and real workspace file changes. It reconciles every claim to changed files, derives canonical links when site URLs are needed, runs deterministic humanizer validation, and writes an unpublished markdown deliverable for operator review. Use it for honest client update notes, not developer release notes or Discord broadcast sending.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: sonnet
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: cast
@@ -16,8 +17,6 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
-context_loading:
-  mode: legacy_full
 ---
 
 # Client Changelog Draft

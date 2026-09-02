@@ -75,7 +75,7 @@ If ANY required input is MISSING: `HALT: MISSING_INPUT: [list of missing]`
 
 Read `tokens.yaml` from `design_system_path` and capture every token category listed in `kit/contracts.md` > "Required Token Categories" (brand colors, neutral scale, semantic colors, surface colors, typography colors, border colors, font families, Google Fonts URL, accessibility settings).
 
-**CRITICAL: Capture ALL tokens. Build agents will inject these into their Tailwind configs.**
+Capture every token. Build agents inject these into their Tailwind configs.
 
 ### Step 3: Extract Business Type
 

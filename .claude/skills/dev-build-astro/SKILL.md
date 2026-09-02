@@ -4,7 +4,8 @@ version: "2.3.0"
 _schema_version: "3.0.1"
 description: |
   Builds production-ready Astro websites with component-first architecture. Converts HTML/Tailwind mockups into Astro components by analyzing sections, extracting content to JSON, and building presentation-only components. Uses Svelte for islands (interactive components). Implements Content Collections, View Transitions, and modern security patterns (CSP, middleware auth). Includes BLOCKING checkpoint gates and post-execution verification to enforce architecture compliance.
-model: opus
+model: claude-opus-5
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
 workspace: development
@@ -130,46 +131,179 @@ kit:
 libraries:
   required:
     - path: libraries/astro-syntax-quickref.md
-      default_load: true
       purpose: Astro syntax quick reference
     - path: libraries/content-collections-guide.md
-      default_load: true
       purpose: Content Collections setup and usage
     - path: libraries/content-separation-patterns.md
-      default_load: true
       purpose: JSON data file patterns for content
     - path: libraries/csp-security-guide.md
-      default_load: true
       purpose: Content Security Policy configuration
     - path: libraries/islands-patterns.md
-      default_load: true
       purpose: Svelte islands architecture patterns
     - path: libraries/middleware-auth-patterns.md
-      default_load: true
       purpose: Middleware authentication patterns
     - path: libraries/mockup-to-components-guide.md
-      default_load: true
       purpose: Converting mockups to Astro components
     - path: libraries/performance-checklist.md
-      default_load: true
       purpose: Performance optimization checklist
     - path: libraries/seo-structured-data.md
-      default_load: true
       purpose: SEO and structured data implementation
     - path: libraries/schema-graph-rendering.md
-      default_load: true
       purpose: Spec-driven JSON-LD @graph rendering from bound schema recommendations
     - path: libraries/tailwind-integration.md
-      default_load: true
       purpose: Tailwind CSS v4 integration
     - path: libraries/testing-setup.md
-      default_load: true
       purpose: Vitest and Playwright test setup
     - path: libraries/view-transitions-guide.md
-      default_load: true
       purpose: View Transitions API usage
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries:
+      - libraries/astro-syntax-quickref.md
+  targets:
+    full:
+      libraries:
+        - libraries/content-collections-guide.md
+        - libraries/content-separation-patterns.md
+        - libraries/csp-security-guide.md
+        - libraries/islands-patterns.md
+        - libraries/middleware-auth-patterns.md
+        - libraries/mockup-to-components-guide.md
+        - libraries/performance-checklist.md
+        - libraries/seo-structured-data.md
+        - libraries/schema-graph-rendering.md
+        - libraries/tailwind-integration.md
+        - libraries/testing-setup.md
+        - libraries/view-transitions-guide.md
+    subroutines:
+      analytics/apply-config:
+        libraries:
+          - libraries/csp-security-guide.md
+          - libraries/view-transitions-guide.md
+      analytics/consent-lifecycle:
+        libraries: []
+      analytics/ga4-direct:
+        libraries:
+          - libraries/csp-security-guide.md
+          - libraries/view-transitions-guide.md
+      analytics/gtm:
+        libraries:
+          - libraries/csp-security-guide.md
+          - libraries/view-transitions-guide.md
+      batch/content-extraction-batch:
+        libraries:
+          - libraries/content-separation-patterns.md
+      batch/page-assembly-batch:
+        libraries:
+          - libraries/content-collections-guide.md
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+      finalize/content-extraction-finalize:
+        libraries:
+          - libraries/content-separation-patterns.md
+      finalize/page-assembly-finalize:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+      phases/build-mockup:
+        libraries:
+          - libraries/view-transitions-guide.md
+      phases/build-verify:
+        libraries:
+          - libraries/performance-checklist.md
+      phases/component-build:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/tailwind-integration.md
+      phases/component-library-analysis:
+        libraries:
+          - libraries/mockup-to-components-guide.md
+          - libraries/tailwind-integration.md
+      phases/content-extraction:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/seo-structured-data.md
+      phases/environment-check:
+        libraries:
+          - libraries/tailwind-integration.md
+      phases/font-setup:
+        libraries:
+          - libraries/csp-security-guide.md
+          - libraries/performance-checklist.md
+          - libraries/tailwind-integration.md
+      phases/image-prop-wiring:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/performance-checklist.md
+      phases/media-asset-integration:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/performance-checklist.md
+      phases/mockup-analysis:
+        libraries:
+          - libraries/mockup-to-components-guide.md
+      phases/page-assembly:
+        libraries:
+          - libraries/content-collections-guide.md
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+      phases/plugin-dependency-setup:
+        libraries:
+          - libraries/tailwind-integration.md
+      phases/team-data-integration:
+        libraries:
+          - libraries/content-separation-patterns.md
+      phases/verification-gates:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/csp-security-guide.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/performance-checklist.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+          - libraries/tailwind-integration.md
+          - libraries/view-transitions-guide.md
+      phases/whole-skill-default:
+        libraries:
+          - libraries/content-collections-guide.md
+          - libraries/content-separation-patterns.md
+          - libraries/csp-security-guide.md
+          - libraries/islands-patterns.md
+          - libraries/middleware-auth-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/performance-checklist.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+          - libraries/tailwind-integration.md
+          - libraries/testing-setup.md
+          - libraries/view-transitions-guide.md
+      prep/compute-batch-assignments:
+        libraries: []
+      prep/compute-content-batch-assignments:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/tailwind-integration.md
+      targeted/apply-site-annotations:
+        libraries:
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/seo-structured-data.md
 mcp_tools:
   - astro-docs
 
@@ -218,25 +352,25 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `analytics/apply-config` | Reads an analytics configuration YAML file (from `arch-create-analytics-config`) and coordinates the implementation of analytics tracking in an Astro project. This is the entry point subroutine that validates the config and dispatches to provider-specific subroutines. | Analytics implementation or provider configuration is requested. | ordered-only | - | see subroutine outputs |
-| `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Analytics implementation or provider configuration is requested. | ordered-only | - | see subroutine outputs |
-| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | Analytics implementation or provider configuration is requested. | ordered-only | - | see subroutine outputs |
-| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | Analytics implementation or provider configuration is requested. | ordered-only | - | see subroutine outputs |
-| `batch/content-extraction-batch` | Batch writer for content extraction. Processes a batch of page routes | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
+| `analytics/apply-config` | Reads an analytics configuration YAML file (from `arch-create-analytics-config`) and coordinates the implementation of analytics tracking in an Astro project. This is the entry point subroutine that validates the config and dispatches to provider-specific subroutines. | Analytics implementation is requested; entry point that dispatches to the provider subroutine. | ordered-only | - | see subroutine outputs |
+| `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Invoked by `analytics/gtm` or `analytics/ga4-direct`; not chosen directly. | ordered-only | - | see subroutine outputs |
+| `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | `analytics-config.yaml` provider is GA4 without a GTM container. | ordered-only | - | see subroutine outputs |
+| `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | `analytics-config.yaml` provider is GTM. | ordered-only | - | see subroutine outputs |
+| `batch/content-extraction-batch` | Extracts page-local content to JSON data files for one batch of page routes, inline with no Agent spawns. | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
 | `batch/page-assembly-batch` | Processes a batch of pages for Astro page assembly within a single agent context. | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
 | `finalize/content-extraction-finalize` | Finalize phase for content extraction batching. Runs media-asset-integration | Single-writer finalization is needed after batched work. | yes | manifest_path, output_path, media_manifest_path, media_manifest_mode | see subroutine outputs |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
 | `phases/build-mockup` | Build a routerless review dist, rewrite root-absolute references for prefix serving, and verify the transformed output. | A static Astro mockup will be published beneath a path prefix. | yes | project_path | mockup_dist |
-| `phases/component-build` | Build Astro components from the component library HTML. Converts comp-* | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
-| `phases/component-library-analysis` | Cross-reference component library comp-* definitions against existing Astro | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
-| `phases/content-extraction` | Extract all content from mockup to JSON data files. Includes writer content | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path, meta_mapping_path | see subroutine outputs |
-| `phases/environment-check` | Validate project state before any operations. Determines starting phase | The local plan needs the phases/environment-check phase. | yes | project_name, output_path, starting_phase, project_state | see subroutine outputs |
+| `phases/component-build` | Converts comp-* definitions from the component library HTML into .astro components with Props interfaces, Tailwind classes, and content-area wiring. | The local plan needs the phases/component-build phase. | yes | component_library_path, component_map, design_system_path, batch | see subroutine outputs |
+| `phases/component-library-analysis` | Cross-references component library comp-* definitions against existing Astro components to detect gaps and drift. | The local plan needs the phases/component-library-analysis phase. | yes | component_library_path, composition_maps_path, component_gap_report, updated_component_map | see subroutine outputs |
+| `phases/content-extraction` | Extracts all mockup content to JSON data files, including writer content integration for local-business-website. | The local plan needs the phases/content-extraction phase. | yes | component_map, mockup_path, writer_content_path, composition_maps_path, meta_mapping_path | see subroutine outputs |
+| `phases/environment-check` | Validates project state before any operations and determines the starting phase from existing artifacts. | The local plan needs the phases/environment-check phase. | yes | project_name, output_path, starting_phase, project_state | see subroutine outputs |
 | `phases/font-setup` | Bridge design system font data to working browser font delivery. | The local plan needs the phases/font-setup phase. | yes | design_system_path, project_path, delivery_method, preload_imports | see subroutine outputs |
 | `phases/image-prop-wiring` | Normalize image-bearing section entries to SectionImage[] and derive singular image aliases before page assembly. | The local plan needs image props wired from composition, media manifests, or satellite 06-images slots before pages render. | yes | data_files_path, component_map, composition_maps_path, media_manifest_path, image_slots_path | wired_data_files, wiring_report |
-| `phases/media-asset-integration` | Consume a media manifest JSON and map user-provided photos to service, | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
+| `phases/media-asset-integration` | Maps user-provided photos from a media manifest to service, location, and general page data files, with security and semantic validation. | The local plan needs the phases/media-asset-integration phase. | yes | media_manifest_path, media_manifest_mode, component_library_path, media_path | see subroutine outputs |
 | `phases/mockup-analysis` | Perform lossless translation from mockup HTML to Astro component map. | The local plan needs the phases/mockup-analysis phase. | yes | mockup_path, component_map, section_count | see subroutine outputs |
-| `phases/page-assembly` | Assemble pages from composition maps by reading composition JSON and generating | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |
+| `phases/page-assembly` | Generates Astro page files from composition JSON, rendering the specified components in order and branching on pageType. | The local plan needs the phases/page-assembly phase. | yes | composition_maps_path, pages, component_map, data_files_path | see subroutine outputs |
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
 | `phases/verification-gates` | Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation. | The local plan needs the phases/verification-gates phase. | yes | - | see subroutine outputs |

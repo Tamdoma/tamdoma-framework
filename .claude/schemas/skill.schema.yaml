@@ -118,10 +118,6 @@ fields:
             digest:
               type: string
               description: SHA256 prefix for binding verification
-            default_load:
-              type: boolean
-              description: Required as true in context_loading.mode legacy_full; absent in context_loading.mode conditional
-              default: false
           required: [path]
       optional:
         type: array
@@ -136,8 +132,8 @@ fields:
     properties:
       mode:
         type: enum
-        values: [legacy_full, conditional]
-        description: legacy_full loads every required default_load library; conditional loads explicit target sets
+        values: [conditional]
+        description: Loads the always set plus the explicit library set declared for the selected subroutine targets (or the full set for whole-skill runs)
       always:
         type: object
         nullable: true

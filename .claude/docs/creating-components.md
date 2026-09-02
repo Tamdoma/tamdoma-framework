@@ -64,7 +64,7 @@ inputs:
 kit:
   quickref: kit/quickref.md          # Required: 80/20 guidance
 libraries:
-  required: []                       # Optional: deep refs with default_load
+  required: []                       # Optional: deep refs, bound per subroutine via context_loading
 ---
 ```
 
@@ -175,7 +175,16 @@ The `libraries/` folder contains deep reference loaded when needed:
 libraries:
   required:
     - path: libraries/deep-guide.md
-      default_load: true    # legacy_full: load crucial methodology in every worker
+context_loading:
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries: [libraries/deep-guide.md]
+    subroutines:
+      units/service-page:
+        libraries: [libraries/deep-guide.md]
 ```
 
 Use libraries for:

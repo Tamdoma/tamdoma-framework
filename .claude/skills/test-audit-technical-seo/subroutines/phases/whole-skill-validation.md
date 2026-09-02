@@ -110,7 +110,7 @@ Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/testin
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

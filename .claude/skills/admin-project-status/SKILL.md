@@ -1,5 +1,7 @@
 ---
 name: admin-project-status
+model: claude-opus-5
+effort: low
 description: |
   Displays current project status from /.spec/config.md, the root activation sentinel, and workspace-aware runtime state. Reads the authoritative mode, the active workspace, and Blueprint runtime fields such as blueprint, phase, and active_skill, falling back to root runtime state only when no workspace is active. Reports mode, current phase, active agent, progress, recent actions, blockers, and the next action.
 disable-model-invocation: true

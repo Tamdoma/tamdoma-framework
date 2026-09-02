@@ -4,7 +4,8 @@ version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
   Validates skill deliverables against their specifications before handoff or phase transition. It checks completeness, quality criteria, category rules, and domain principles with parameterized rule packs, then writes structured QA reports with severity counts, concrete findings, and the existing pass, fail, or needs-revision verdict contract.
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep
 output-type: artifact
 workspace: testing
@@ -36,20 +37,52 @@ kit:
 libraries:
   required:
     - path: libraries/rules/architecture.md
-      default_load: true
     - path: libraries/rules/design.md
-      default_load: true
     - path: libraries/rules/development.md
-      default_load: true
     - path: libraries/rules/meta.md
-      default_load: true
     - path: libraries/rules/testing.md
-      default_load: true
     - path: libraries/rules/writing.md
-      default_load: true
 # PE2: Parallel Execution Flags
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/rules/architecture.md
+        - libraries/rules/design.md
+        - libraries/rules/development.md
+        - libraries/rules/meta.md
+        - libraries/rules/testing.md
+        - libraries/rules/writing.md
+    subroutines:
+      batch/check-batch:
+        libraries:
+          - libraries/rules/architecture.md
+          - libraries/rules/design.md
+          - libraries/rules/development.md
+          - libraries/rules/meta.md
+          - libraries/rules/testing.md
+          - libraries/rules/writing.md
+      checks/category-rules:
+        libraries:
+          - libraries/rules/architecture.md
+          - libraries/rules/design.md
+          - libraries/rules/development.md
+          - libraries/rules/meta.md
+          - libraries/rules/testing.md
+          - libraries/rules/writing.md
+      checks/quality-criteria:
+        libraries: []
+      checks/universal:
+        libraries: []
+      finalize/check-merge:
+        libraries: []
+      prep/compute-check-batches:
+        libraries: []
+      reporting/qa-report:
+        libraries: []
 parallelizable: true
 parallel_dimension: check-categories
 parallel_max: 3
@@ -126,7 +159,7 @@ If `handoff.subroutines` is omitted or empty, local-plan from the objective and 
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -234,12 +267,12 @@ Produce QA report at: `/.spec/workspaces/[workspace]/deliverables/testing/qa-rep
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/check-batch` | Executes one check category for the deliverable audit. Each batch agent handles a single check category, ru... |  | yes | batch_id, manifest_path, batch_assignments_path, target_skill, deliverable_paths |  |
+| `batch/check-batch` | Executes one check category for the deliverable audit. Each batch agent handles a single check category, running all checks within that category against all deliverables. |  | yes | batch_id, manifest_path, batch_assignments_path, target_skill, deliverable_paths |  |
 | `checks/category-rules` | Load and apply category-specific validation rules from rule pack. | Invoke during Phase 4 of test-audit-deliverable. | yes | category, target_skill, deliverable_content | Returns category rule findings. |
 | `checks/quality-criteria` | Compare deliverable against skill's Quality Criteria section. | Invoke during Phase 3 of test-audit-deliverable. | yes | deliverable_content, quality_criteria | Returns quality criteria findings and score. |
-| `checks/universal` | Run universal checks that apply to ALL deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec, [TODO], [TBD], [PLACEHOLDER] | Returns universal check findings with severity. |
-| `finalize/check-merge` | Aggregates findings from all three check category batch agents into a unified QA report. Handles cross-cate... |  | yes | manifest_path, output_path, target_skill, deliverable_paths, qa_report |  |
-| `prep/compute-check-batches` | Partitions the three independent check phases (universal, quality-criteria, category-rules) into batches fo... |  | yes | target_skill, deliverable_paths, category, scope, batch_assignments |  |
+| `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec, [TODO], [TBD], [PLACEHOLDER] | Returns universal check findings with severity. |
+| `finalize/check-merge` | Aggregates findings from all three check category batch agents into a unified QA report. Handles cross-category severity escalation and produces the final structured output. |  | yes | manifest_path, output_path, target_skill, deliverable_paths, qa_report |  |
+| `prep/compute-check-batches` | Partitions the three independent check phases (universal, quality-criteria, category-rules) into batches for concurrent execution. |  | yes | target_skill, deliverable_paths, category, scope, batch_assignments |  |
 | `reporting/qa-report` | Generate structured QA report with findings, verdict, and handoff notes. | Invoke during Phase 6 of test-audit-deliverable. | yes | universal_findings, quality_findings, category_findings, principle_findings | Returns complete QA report as markdown. |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
@@ -360,7 +393,7 @@ Return log path: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

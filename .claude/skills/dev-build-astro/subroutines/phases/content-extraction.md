@@ -132,7 +132,7 @@ Generate `src/data/shared/navigation.json` with full hierarchy:
 }
 ```
 
-**CRITICAL:** Structured navigation JSON must preserve:
+Structured navigation JSON must preserve:
 - Dropdown groupings with non-clickable headers
 - Mega-menu categories with featured flags
 - CTA button designation
@@ -319,7 +319,7 @@ When `writer_content_path` is provided:
    4. For unresolved non-conditional sections: **HALT** with `UNRESOLVED_CONTENT_SOURCE` error
    5. For unresolved conditional sections: skip with INFO log
    6. Emit WARN for parsed section IDs that no composition section references (orphan content)
-   7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries. This catches the failure mode where an agent skips composition-driven extraction entirely.
+   7. **HALT** with `COMPOSITION_IGNORED` if any composition-driven page produces zero structured entries.
    8. **Block Detection Gap Warning / HALT (deterministic):** After extracting content units for a section, if ALL of the following are true: (a) page is CUSTOM (composition JSON `pageType: "CUSTOM"`), (b) extraction found <= 1 content unit (no block structure), (c) raw markdown has paragraph_count >= 2 OR list_item_count >= 2 — emit: `WARNING: BLOCK_DETECTION_GAP: Section [sectionId] on [page] has [N] paragraphs / [M] list items but no block structure detected.` When the detected `shape_kind` is `paragraphs` and the declared role is structured (`list-items`, `faq`, `stats`, `process-steps`, `client-gallery`, `related-links`, or `service-area-grid`), escalate to `HALT: SECTION_SHAPE_MISMATCH` with declared role, detected shape, and writer pattern hint.
    9. For CUSTOM N:1 groups: if any consumer cannot be matched, if there are fewer H3 content units than consumers, or if two consumers derive the same key, **HALT** with `N1_SOURCE_UNRESOLVED` listing all unmatched consumers and the full available H3 heading set. If a source has extra H3 units after all consumers match, emit an orphan WARN. On success, emit `N1_SOURCE_SLICED` with source, consumer count, and derived keys.
 

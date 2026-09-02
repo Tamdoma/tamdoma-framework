@@ -317,7 +317,7 @@ Hooks use `work.items.length` to enforce parallel execution policy (instead of p
 
 ## Default-Load Libraries
 
-For `legacy_full` skills, the library-injection hook loads required `default_load: true` libraries automatically from skill frontmatter. For `conditional` skills, it loads `context_loading.always` plus the selected `targets.full` or `targets.subroutines[partition/name]` set. Use `libraries.force_load` only when you need to add extra libraries for a specific run:
+The library-injection hook loads `context_loading.always` plus the selected `targets.full` or `targets.subroutines[partition/name]` set. Use `libraries.force_load` only when you need to add extra libraries for a specific run:
 
 ## HTML Artifact Fidelity
 

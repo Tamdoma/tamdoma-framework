@@ -4,7 +4,8 @@ parent_skill: design-pick-from-pool
 description: Rebuilds only layout-plan.json from existing chosen-ds.json when site anatomy changed but the selected design system remains valid.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: seo

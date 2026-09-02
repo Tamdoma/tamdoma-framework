@@ -49,7 +49,7 @@ For each content section:
 
 #### Step 3: Determine Section Order
 
-**Wireframe order is authoritative.** When `wireframes_path` is available, use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but MUST NOT reorder sections.
+**Wireframe order is authoritative.** When `wireframes_path` is available, use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but must not reorder sections.
 
 When wireframes are not available, fall back to buyer journey principles:
 1. Hero/introduction (awareness)

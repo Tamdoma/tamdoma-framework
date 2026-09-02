@@ -33,7 +33,7 @@ Sentence categories by word count:
 | All short/medium (≤20 words each) | 1-3 |
 | Any composition | Max 3 sentences |
 
-**NEVER:** Two or more long sentences in one paragraph.
+Never put two or more long sentences in one paragraph.
 
 ### Step 3: Check Breaking Points
 

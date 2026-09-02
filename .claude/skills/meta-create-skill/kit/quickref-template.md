@@ -13,7 +13,7 @@ Default-loaded context for `[prefix]-[skill-name]`. Provides 80/20 guidance for 
 |---------|---------|
 | `libraries/[domain]-reference.md` | [Purpose description] |
 
-**Note:** Libraries are injected at spawn time from the skill's `context_loading` contract. Use `legacy_full` with `default_load: true` for every required library unless complete per-target bindings are supplied.
+**Note:** Libraries are injected at spawn time from the skill's `context_loading` contract. Bind every required library to the subroutines that use it; unbound subroutines block at spawn.
 
 ---
 
@@ -32,7 +32,7 @@ default       → [fallback-type]
 
 ### Kit Usage
 
-**Libraries:** Automatically injected at spawn time via `context_loading`. `legacy_full` gives units full methodology context; `conditional` loads only `always` plus the selected target.
+**Libraries:** Automatically injected at spawn time via `context_loading`. Workers receive the `always` set plus the libraries bound to the selected target.
 
 **Quickref purpose:**
 - Navigation index to library sections
@@ -49,7 +49,7 @@ default       → [fallback-type]
 
 ## Core Principles Summary
 
-These rules are extracted from `libraries/[domain]-reference.md` and MUST be applied in every unit execution. This section provides quick reference for library rules.
+These rules are extracted from `libraries/[domain]-reference.md` and must be applied in every unit execution. This section provides quick reference for library rules.
 
 ### Principle 1: [Name]
 

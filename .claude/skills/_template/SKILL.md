@@ -43,10 +43,7 @@ kit:
 libraries:
   # Optional: deep reference bindings (with digests)
   required: []
-# If libraries.required is non-empty, add one of:
-# context_loading:
-#   mode: legacy_full
-# OR, only with complete target bindings:
+# If libraries.required is non-empty, add complete target bindings (one entry per subroutine file):
 # context_loading:
 #   mode: conditional
 #   always:

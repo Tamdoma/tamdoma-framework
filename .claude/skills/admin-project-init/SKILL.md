@@ -1,5 +1,7 @@
 ---
 name: admin-project-init
+model: claude-opus-5
+effort: low
 description: |
   Initializes a new Tamdoma project by creating the root control-plane state for Direct mode. Adds the framework marker to root CLAUDE.md and copies /.spec/config.md, /.spec/orchestrator/state.md, and /.spec/patches/.gitkeep from the spec template, converging additively without overwriting existing files. Reports "Framework already configured" only when all four terminal signals are already true. Never writes workspace runtime state.
 disable-model-invocation: true
@@ -61,7 +63,7 @@ If this command receives `--blueprint`:
 2. Ensure root bootstrap exists first. This command still owns only the root `/.spec/` control plane.
 3. If a workspace is already active, delegate to `/admin-select-blueprint`.
 4. If no workspace is active, stop with: "Run `/admin-activate-workspace <name>` first, then `/admin-select-blueprint`."
-5. Do NOT add workspace activation behavior here.
+5. Do not add workspace activation behavior here.
 
 ## Integration Use
 

@@ -4,7 +4,8 @@ description: |
   Generates multi-phase workflow blueprints with skill sufficiency analysis. Creates project templates defining phase responsibilities, skill sequences, deliverable dependencies, and identifies skill gaps. Analyzes whether existing framework skills can execute the workflow and suggests new skills to create with reasoning. Use it when a reusable multi-phase workflow needs a pure blueprint manifest.
 version: 2.1.0
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: meta
@@ -45,13 +46,30 @@ kit:
 libraries:
   required:
     - path: libraries/blueprint-quickref.md
-      default_load: true
       purpose: Quick reference for blueprint structure and patterns
     - path: libraries/skill-gap-analysis.md
-      default_load: true
       purpose: Patterns for identifying and suggesting missing skills
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/blueprint-quickref.md
+        - libraries/skill-gap-analysis.md
+    subroutines:
+      analysis/semantic-matching:
+        libraries:
+          - libraries/skill-gap-analysis.md
+      analysis/skill-gap:
+        libraries:
+          - libraries/skill-gap-analysis.md
+      detection/subroutine-scanning:
+        libraries:
+          - libraries/blueprint-quickref.md
+      validation/skill-existence:
+        libraries: []
 ---
 
 # Create Blueprint
@@ -113,7 +131,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -165,7 +183,7 @@ When a blueprint requires co-located domain artifacts (JSON Schemas, reference e
 .claude/workspaces/<package>/<blueprint-name>/
 ```
 
-This umbrella folder is a sibling to `.claude/workspaces/<package>/blueprints/`, **NOT nested inside it**. Concretely:
+This umbrella folder is a sibling to `.claude/workspaces/<package>/blueprints/`, not nested inside it. Concretely:
 
 ```text
 GOOD:
@@ -256,13 +274,13 @@ Generate all sections:
 **Frontmatter Phase Contract:**
 - Keep phase keys flat: `name`, `skill`, `checkpoint`, optional `actor`, `scope`, `ownership`, `parallelizable`, `parallel-with`, `subroutines`
 - Do not add nested execution wrappers or a phase-level `agent` field
-- A phase that hard-pins targets MUST emit a non-empty ordered `subroutines:` array. A phase that delegates target choice MUST omit the `subroutines:` key entirely.
+- A phase that hard-pins targets must emit a non-empty ordered `subroutines:` array. A phase that delegates target choice must omit the `subroutines:` key entirely.
 - Never emit an empty `subroutines` array.
 - Blueprint Mode and Direct Mode use the same dispatch rule: non-empty `subroutines:` means mandatory exact ordered execution; omission delegates local planning to `SKILL.md`.
 - Do not produce a hidden internal execution order anywhere downstream of the parse step.
 - Use optional `ownership` values `workspace` or `shared` only when the phase should explicitly override the skill's declared `output_scope`. Should this phase's output be promoted to shared scope after QA?
 
-**Convention:** Producer skills with `output-type: artifact` that emit markdown deliverables MUST use the `<!-- METADATA -->` boundary convention (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+**Convention:** Producer skills with `output-type: artifact` that emit markdown deliverables must use the `<!-- METADATA -->` boundary convention (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
 
 **Subroutine Population in Frontmatter:**
 See `subroutines/detection/subroutine-scanning.md` for canonical rules.
@@ -275,7 +293,7 @@ Quick reference:
 
 ### 4.1 Generate Phase Contracts (BLOCKING)
 
-Every generated blueprint MUST include a `## Phase Contracts` section using the scaffold from `/.claude/workspaces/global/blueprints/_template.md`.
+Every generated blueprint must include a `## Phase Contracts` section using the scaffold from `/.claude/workspaces/global/blueprints/_template.md`.
 
 Rules:
 - Every frontmatter phase appears in exactly one of `### Blocking`, `### Advisory`, or `### No Blocking Cross-Phase Contract`.
@@ -284,7 +302,7 @@ Rules:
 - `source_artifact` and `consumer_artifact` are paired: both resolve on disk, or both use `-` when the contract is not artifact-file based.
 - `handoff-schema` evidence is `.claude/hooks/validation/validate-handoff-schema.ts`.
 - `deterministic-deliverable-verification` evidence is `.claude/workflow/orchestrator/verification.md`.
-- Every `parallel-with` cohort whose downstream phase depends on both branches MUST have paired blocking rows with `enforced_by: deterministic-deliverable-verification`, `blocks_at_kind: phase`, `evidence: .claude/workflow/orchestrator/verification.md`, and the same downstream `blocks_at_target`.
+- Every `parallel-with` cohort whose downstream phase depends on both branches must have paired blocking rows with `enforced_by: deterministic-deliverable-verification`, `blocks_at_kind: phase`, `evidence: .claude/workflow/orchestrator/verification.md`, and the same downstream `blocks_at_target`.
 - If a runtime owner does not exist yet, classify the boundary as advisory and include both `owner created by issue <slug>` and a `Promotion criterion:` sentence.
 - Phases with no blocking cross-phase promise use `### No Blocking Cross-Phase Contract` and must include a concrete reason.
 
@@ -315,8 +333,8 @@ Before finalizing the blueprint, evaluate each phase against the SPLIT/NO-SPLIT 
 - **SPLIT-01:** Skills with prep/batch/finalize lifecycle must split into sub-phases.
 - **SPLIT-02:** Internal DAGs with fork/join barriers must split at the barrier; pre-barrier sub-phases use `parallel-with`.
 - **SPLIT-03:** Hard gate subroutines (credentials, environment) must split into preflight + execution.
-- **NO-SPLIT-01:** Phases with ≤3 subroutines, no prep/batch, no DAG, no hard gates must NOT be split.
-- **NO-SPLIT-02:** Setup steps producing no verifiable disk artifacts must NOT be split.
+- **NO-SPLIT-01:** Phases with ≤3 subroutines, no prep/batch, no DAG, no hard gates must not be split.
+- **NO-SPLIT-02:** Setup steps producing no verifiable disk artifacts must not be split.
 
 Sub-phase naming convention: `[parent]-[purpose]` (e.g., `development-data-extraction`). Include `scope` field for duplicate-skill disambiguation and `parallel-with` for concurrent sub-phases.
 
@@ -355,13 +373,13 @@ Include:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Do NOT include:
+Do not include:
 - Content samples or excerpts
 - Explanations or summaries
 - Next steps or chaining instructions
@@ -424,7 +442,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - [ ] Hard-pinned frontmatter phases include non-empty ordered `subroutines` array when applicable
 - [ ] Delegated phases omit `subroutines`
 - [ ] No generated phase emits an empty `subroutines` array
-- [ ] Manual phases do NOT have `subroutines` field
+- [ ] Manual phases do not have `subroutines` field
 
 ### Verification Awareness
 - [ ] Blueprint documents explicit `test-verify` phases where verification is warranted

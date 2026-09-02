@@ -6,8 +6,8 @@ description: |
   Writes conversion-focused landing page copy using Joanna Wiebe's Copyhackers methodology.
   Applies Voice of Customer (VOC) research, the Rule of One, PAS formula, and the 7 Sweeps
   editing process to create copy that converts ad traffic into leads.
-model: claude-opus-4-8
-effort: medium
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 # CC2.x Skill Tool Configuration
@@ -21,11 +21,39 @@ kit:
 libraries:
   required:
     - path: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
-      default_load: true
       purpose: Complete Copyhackers conversion copywriting methodology
 # Input Manifest
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries:
+      - ../_shared/libraries/copywriting/joanna-wiebe-methodology.md
+  targets:
+    full:
+      libraries: []
+    subroutines:
+      extraction/voc-phrases:
+        libraries: []
+      framework/rule-of-one:
+        libraries: []
+      prep/awareness-stage-classifier:
+        libraries: []
+      prep/section-sequence-planner:
+        libraries: []
+      prep/trust-signal-planner:
+        libraries: []
+      prep/voc-research-synthesis:
+        libraries: []
+      sections/benefits:
+        libraries: []
+      sections/hero:
+        libraries: []
+      targeted/apply-change:
+        libraries: []
+      validation/rule-of-one:
+        libraries: []
+      validation/seven-sweeps:
+        libraries: []
 inputs:
   required:
     - key: wireframe_path
@@ -108,8 +136,6 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
-
-**CRITICAL: This step runs FIRST before any other work.**
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -243,7 +269,7 @@ Example only, not authoritative:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

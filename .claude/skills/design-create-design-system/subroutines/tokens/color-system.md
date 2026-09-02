@@ -56,7 +56,7 @@ Invoke during Step 3 of design-create-design-system.
 
 ### WCAG Contrast Verification
 
-All text colors MUST pass:
+All text colors must pass:
 - Body text: 4.5:1 contrast ratio (AA)
 - Large text (at least 18px normal or 14px at weight 700+): 3:1 contrast ratio
 - Interactive elements: 3:1 contrast ratio

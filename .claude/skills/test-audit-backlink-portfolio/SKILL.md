@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Dispatches backlink portfolio audit phases for the seo workspace. Setup validates input source, target resolution, source credentials, and justification; pull ingests target and competitor data; analysis runs detector, reporting, and validation lanes; review promotes approved curated outputs without changing the source-agnostic audit contract.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: test
@@ -49,19 +50,150 @@ kit:
 libraries:
   required:
     - path: libraries/free-text-stripping.md
-      default_load: true
       purpose: Shared residual-text and strip-evidence rules for anchor classification consumers.
     - path: libraries/patent-finding-contract.md
-      default_load: true
       purpose: Shared PatentFinding contract for the four analysis/patent-* detectors.
     - path: libraries/run-diff-contract.md
-      default_load: true
       purpose: Shared RunDiff contract for the diff-vs-prior-run producer and report renderers.
     - path: libraries/url-normalisation.md
-      default_load: true
       purpose: Shared procedural rules for canonical target_url and site_slug derivation.
+    - path: libraries/caveat-banner-contract.md
+      purpose: Shared disavow caveat banner contract for report renderers and citation validation.
+    - path: libraries/citation-resolver-contract.md
+      purpose: Shared render-time citation resolver contract for report renderers and citation validation.
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/free-text-stripping.md
+        - libraries/patent-finding-contract.md
+        - libraries/run-diff-contract.md
+        - libraries/url-normalisation.md
+        - libraries/caveat-banner-contract.md
+        - libraries/citation-resolver-contract.md
+    subroutines:
+      analysis/ahrefs-spam-signals:
+        libraries: []
+      analysis/anchor-classification:
+        libraries:
+          - libraries/free-text-stripping.md
+      analysis/anchor-cluster-keywords:
+        libraries:
+          - libraries/free-text-stripping.md
+      analysis/competitor-benchmark:
+        libraries: []
+      analysis/competitor-discovery:
+        libraries:
+          - libraries/url-normalisation.md
+      analysis/diff-vs-prior-run:
+        libraries:
+          - libraries/run-diff-contract.md
+      analysis/disavow-tail-build:
+        libraries:
+          - libraries/patent-finding-contract.md
+          - libraries/caveat-banner-contract.md
+      analysis/findings-consolidate:
+        libraries:
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+      analysis/patent-branded-share:
+        libraries:
+          - libraries/patent-finding-contract.md
+      analysis/patent-context-fingerprint:
+        libraries:
+          - libraries/patent-finding-contract.md
+      analysis/patent-source-topicality:
+        libraries:
+          - libraries/patent-finding-contract.md
+      analysis/patent-surge-detection:
+        libraries:
+          - libraries/patent-finding-contract.md
+      analysis/service-page-coverage:
+        libraries:
+          - libraries/url-normalisation.md
+      analysis/toxicity-tiering:
+        libraries:
+          - libraries/free-text-stripping.md
+      data/ahrefs-anchors-pull:
+        libraries: []
+      data/ahrefs-backlinks-pull:
+        libraries: []
+      data/ahrefs-competitor-pull:
+        libraries: []
+      data/ahrefs-referring-domains-pull:
+        libraries: []
+      data/csv-normalise:
+        libraries:
+          - libraries/url-normalisation.md
+      finalize/promote-deliverable:
+        libraries: []
+      phases/whole-skill-analysis:
+        libraries:
+          - libraries/free-text-stripping.md
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/url-normalisation.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      phases/whole-skill-pull:
+        libraries:
+          - libraries/free-text-stripping.md
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/url-normalisation.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      phases/whole-skill-review:
+        libraries:
+          - libraries/free-text-stripping.md
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/url-normalisation.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      phases/whole-skill-setup:
+        libraries:
+          - libraries/free-text-stripping.md
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/url-normalisation.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      prep/ahrefs-credentials-doctor:
+        libraries: []
+      prep/csv-ingest-doctor:
+        libraries: []
+      prep/input-source-select:
+        libraries: []
+      prep/justification-gate:
+        libraries: []
+      prep/target-resolution:
+        libraries:
+          - libraries/url-normalisation.md
+      report/render-client-report:
+        libraries:
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      report/render-team-report:
+        libraries:
+          - libraries/patent-finding-contract.md
+          - libraries/run-diff-contract.md
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      validation/anti-ai-smell:
+        libraries: []
+      validation/source-citation-check:
+        libraries:
+          - libraries/caveat-banner-contract.md
+          - libraries/citation-resolver-contract.md
+      validation/temporal-distribution-sanity:
+        libraries:
+          - libraries/patent-finding-contract.md
 ---
 
 # Backlink Portfolio Audit
@@ -146,7 +278,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: handoff_path`

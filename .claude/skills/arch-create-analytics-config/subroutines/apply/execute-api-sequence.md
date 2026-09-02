@@ -417,7 +417,7 @@ previous_version: {previous_version}
 | `previous_version` | string | Previous version ID |
 | `api_log` | array | Full API call log |
 
-## Execution Order (Critical)
+## Execution Order
 
 ```
 1. Variables  ─┐

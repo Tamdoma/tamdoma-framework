@@ -4,7 +4,8 @@ description: |
   Creates conversion-optimized wireframes for advertising landing pages designed to receive paid traffic. Focuses on single-page conversion funnels with no navigation, strong above-the-fold CTAs, compressed page length, and strategic social proof placement. Produces wireframe structures optimized for ad campaigns that guide content writing and mockup creation.
 version: "1.1.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: architecture
@@ -13,14 +14,34 @@ kit:
 libraries:
   required:
     - path: libraries/conversion-patterns.md
-      default_load: true
       purpose: High-converting layout patterns for landing pages
     - path: libraries/section-library.md
-      default_load: true
       purpose: Section types optimized for conversion funnels
 # CC2.x Skill Tool Configuration
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/conversion-patterns.md
+        - libraries/section-library.md
+    subroutines:
+      ascii/wireframe-generation:
+        libraries:
+          - libraries/conversion-patterns.md
+          - libraries/section-library.md
+      conversion/path-mapping:
+        libraries: []
+      layout/above-fold-strategy:
+        libraries:
+          - libraries/conversion-patterns.md
+          - libraries/section-library.md
+      social/proof-placement:
+        libraries:
+          - libraries/conversion-patterns.md
+          - libraries/section-library.md
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 disable-model-invocation: true

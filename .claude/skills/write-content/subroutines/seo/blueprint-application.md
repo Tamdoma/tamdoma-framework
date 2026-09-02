@@ -48,7 +48,7 @@ Apply each of the 12 principles from `libraries/seo-conversion-blueprint.md`:
 
 ### Documentation Requirement
 
-**CRITICAL:** As you write, note specific examples from your content for the SEO Principles Applied table.
+As you write, note specific examples from your content for the SEO Principles Applied table.
 
 Create evidence for each principle:
 

@@ -1,5 +1,7 @@
 ---
 name: meta-update-skill-subroutines
+model: claude-opus-5
+effort: low
 version: 1.1.0
 _schema_version: "3.0.1"
 description: |
@@ -79,7 +81,7 @@ It also preserves blueprint Phase Contracts when a created or updated subroutine
 - Updating an existing subroutine's definition (with explicit overwrite policy)
 - Migrating legacy subroutine structures to the flat format
 
-**Convention:** Subroutines producing markdown deliverables consumed by downstream skills MUST set `metadata_boundary: true` in their spec and include `<!-- METADATA -->` in output (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
+**Convention:** Subroutines producing markdown deliverables consumed by downstream skills must set `metadata_boundary: true` in their spec and include `<!-- METADATA -->` in output (per `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
 
 ## When NOT to Use
 
@@ -92,10 +94,10 @@ It also preserves blueprint Phase Contracts when a created or updated subroutine
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `migration/legacy-structure` | Migrate old subroutine patterns (nested folder structures like `subroutines/forms/formspark/SUBROUTINE.md`)... |  | yes | target_skill_path, migration_policy, preserve, rename, delete |  |
-| `spec/validate-schema` | Validate a subroutine spec YAML against the required schema, enforcing hard gates for ID format, target pat... |  | yes | spec_content, analytics/ga4, forms/contact/formspark, analytics, /.claude/skills/dev-build-astro |  |
-| `updater/skill-table` | Update the target skill's SKILL.md file to add or update an entry in the Subroutines table. Enforces stable... |  | yes | target_skill_path, subroutine_id, purpose, use_when, multi_fit |  |
-| `writer/subroutine-file` | Generate a subroutine markdown file from a validated spec by selecting the appropriate template, substituti... |  | yes | validated_spec, target_skill_path, partition, name, feature |  |
+| `migration/legacy-structure` | Migrate old subroutine patterns (nested folder structures like `subroutines/forms/formspark/SUBROUTINE.md`) to the new flat structure (`subroutines/forms/formspark.md`). Updates the SKILL.md table accordingly. |  | yes | target_skill_path, migration_policy, preserve, rename, delete |  |
+| `spec/validate-schema` | Validate a subroutine spec YAML against the required schema, enforcing hard gates for ID format, target path validity, and content completeness. Returns a validation report with pass/fail status and specific errors. |  | yes | spec_content, analytics/ga4, forms/contact/formspark, analytics, /.claude/skills/dev-build-astro |  |
+| `updater/skill-table` | Update the target skill's SKILL.md file to add or update an entry in the Subroutines table. Enforces stable ordering (lexicographic by ID) and respects the overwrite policy. |  | yes | target_skill_path, subroutine_id, purpose, use_when, multi_fit |  |
+| `writer/subroutine-file` | Generate a subroutine markdown file from a validated spec by selecting the appropriate template, substituting all placeholders with spec values, and writing to the dispatcher-compatible path. |  | yes | validated_spec, target_skill_path, partition, name, feature |  |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
@@ -132,7 +134,7 @@ If NEITHER input is provided:
 HALT: MISSING_INPUT: [subroutine_spec]
 ```
 
-**Do NOT search for specs.** The orchestrator resolves inputs; skills receive them.
+**Do not search for specs.** The orchestrator resolves inputs; skills receive them.
 
 ### Handoff JSON (CC2.x Pattern)
 
@@ -196,7 +198,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
+This step runs before any other work.
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -297,7 +299,7 @@ When the new subroutine requires additional inputs beyond the base skill's requi
 
 ### Step 8.1: Update Context Loading Contract When Conditional
 
-If the target skill has `context_loading.mode: conditional`, the subroutine spec MUST provide `context_targets` for every new or changed callable subroutine. Verify each target key is lowercase `partition/name`, each referenced library is already present in `libraries.required[]`, and every callable subroutine remains covered. If context targets are missing or incomplete, HALT:
+If the target skill has `context_loading.mode: conditional`, the subroutine spec must provide `context_targets` for every new or changed callable subroutine. Verify each target key is lowercase `partition/name`, each referenced library is already present in `libraries.required[]`, and every callable subroutine remains covered. If context targets are missing or incomplete, HALT:
 
 `HALT: MISSING_CONTEXT_TARGETS: conditional target skill requires explicit context_loading target bindings`
 
@@ -321,13 +323,13 @@ If `kit_updates` provided in spec:
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Do NOT include:
+Do not include:
 - Content samples or excerpts
 - Explanations or summaries
 - Next steps or chaining instructions

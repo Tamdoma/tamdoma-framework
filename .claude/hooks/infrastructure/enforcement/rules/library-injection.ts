@@ -26,7 +26,7 @@ import { repoRoot, resolveInClaude } from '../../paths';
 import { resolveRepoPath } from '../../handoff';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
-import { getSkillLibraries, getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
+import { getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
 import type { SkillContextLoadingContract } from '../../skill-registry';
 import { getCanonicalSubroutines } from '../../subroutine-registry';
 
@@ -46,7 +46,7 @@ interface LoadSelection {
   targetName: string;
 }
 
-type InjectionMode = 'no_libraries' | 'legacy_full' | 'conditional';
+type InjectionMode = 'no_libraries' | 'conditional';
 
 interface LibraryCollection {
   entries: LibraryEntry[];
@@ -63,7 +63,6 @@ interface PrinciplesLoad {
 
 interface InjectionPayload {
   block: string;
-  defaultLoadCount: number;
   alwaysLoadCount: number;
   targetLoadCount: number;
   forceLoadCount: number;
@@ -129,10 +128,6 @@ function pushLibraryEntry(entries: LibraryEntry[], injectedPaths: Set<string>, e
 }
 
 function selectedLoadSet(contract: SkillContextLoadingContract, handoff: HandoffObject | null): LoadSelection | null {
-  if (contract.mode !== 'conditional') {
-    return null;
-  }
-
   const entries = getCanonicalSubroutines(handoff).entries;
   if (entries.length > 0) {
     const missingEntries = entries.filter((entry) => !Object.prototype.hasOwnProperty.call(contract.subroutines, entry));
@@ -163,27 +158,6 @@ function selectedLoadSet(contract: SkillContextLoadingContract, handoff: Handoff
 function skillPathFor(skillName: string): string | null {
   const skill = getSkillByName(skillName);
   return skill?.path ? path.join(repoRoot(), skill.path.replace(/^\//, '')) : null;
-}
-
-function collectLegacyLibraries(context: CollectionContext): boolean {
-  const { result, skillName, contract, entries, injectedPaths } = context;
-  if (contract?.mode !== 'legacy_full') return true;
-  const missingDefaultLoad = contract.libraries.filter((library) => !library.default_load);
-  if (missingDefaultLoad.length > 0) {
-    pushBlock(result, 'library-default-load-required',
-      `Cannot inject libraries for ${skillName}: every libraries.required entry must declare default_load: true. Missing on: ${missingDefaultLoad.map((library) => library.path).join(', ')}`,
-      { skill: skillName, missing: missingDefaultLoad.map((library) => library.path) });
-    return false;
-  }
-  const defaultLoadLibraries = getSkillLibraries(skillName, { loadContent: true, defaultLoadOnly: true }) || [];
-  for (const library of defaultLoadLibraries) {
-    pushLibraryEntry(entries, injectedPaths, {
-      path: library.path,
-      content: library.content || null,
-      source: 'default_load'
-    });
-  }
-  return true;
 }
 
 function collectConditionalLibraries(context: CollectionContext): LoadSelection | null | undefined {
@@ -238,13 +212,12 @@ function collectLibraries(result: RuleResult, skillName: string, handoff: Handof
   const injectedPaths = new Set<string>();
   const skillPath = skillPathFor(skillName);
   const context: CollectionContext = { result, skillName, contract, handoff, skillPath, entries, injectedPaths };
-  if (!collectLegacyLibraries(context)) return null;
   const selection = collectConditionalLibraries(context);
   if (selection === null) return null;
   appendForceLoadLibraries(context);
   return {
     entries,
-    mode: contract?.mode === 'legacy_full' ? 'legacy_full' : contract?.mode === 'conditional' ? 'conditional' : 'no_libraries',
+    mode: contract?.mode === 'conditional' ? 'conditional' : 'no_libraries',
     selectedTarget: selection?.targetName || '',
     alwaysLoaded: selection?.always || [],
     targetLoaded: selection?.target || []
@@ -278,7 +251,6 @@ function hasReadableLibraries(result: RuleResult, skillName: string, entries: Li
 }
 
 function buildInjectionPayload(collection: LibraryCollection, principles: PrinciplesLoad): InjectionPayload {
-  const defaultLoadCount = collection.entries.filter((library) => library.source === 'default_load').length;
   const alwaysLoadCount = collection.entries.filter((library) => library.source === 'always').length;
   const targetLoadCount = collection.entries.filter((library) => library.source === 'target').length;
   const forceLoadCount = collection.entries.filter((library) => library.source === 'force_load').length;
@@ -295,12 +267,11 @@ function buildInjectionPayload(collection: LibraryCollection, principles: Princi
     sections.push(`## Required Libraries
 
 The files below are already loaded in this fork.
-${defaultLoadCount > 0 ? `- ${defaultLoadCount} libraries from default_load\n` : ''}${forceLoadCount > 0 ? `- ${forceLoadCount} libraries from force_load\n` : ''}
+${alwaysLoadCount > 0 ? `- ${alwaysLoadCount} libraries from always\n` : ''}${targetLoadCount > 0 ? `- ${targetLoadCount} libraries from target ${collection.selectedTarget}\n` : ''}${forceLoadCount > 0 ? `- ${forceLoadCount} libraries from force_load\n` : ''}
 ${libraryContents}`);
   }
   return {
     block: `\n${INJECTION_START_MARKER}\n${sections.join('\n\n---\n\n')}\n\n${INJECTION_END_MARKER}\n`,
-    defaultLoadCount,
     alwaysLoadCount,
     targetLoadCount,
     forceLoadCount
@@ -328,7 +299,7 @@ function addInjectionNotice(context: NoticeContext): void {
   const { result, skillName, collection, principles, payload } = context;
   const principlesNote = principles.content ? ', 1 principles' : '';
   const libraryCountNote = collection.entries.length > 0
-    ? ` (${payload.defaultLoadCount} default_load, ${payload.forceLoadCount} force_load)`
+    ? ` (${payload.alwaysLoadCount} always, ${payload.targetLoadCount} target, ${payload.forceLoadCount} force_load)`
     : '';
   pushNotice(result, 'library-injected',
     `Injected ${collection.entries.length} libraries${principlesNote} for ${skillName}${libraryCountNote}`,

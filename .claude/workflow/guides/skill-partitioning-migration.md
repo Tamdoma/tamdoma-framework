@@ -85,7 +85,7 @@ Move page/unit skeletons:
 ### Step 4: Move References to libraries/
 
 1. Copy reference files to `libraries/`
-2. When all workers need the methodology, use `context_loading.mode: legacy_full` and mark libraries with `default_load: true`
+2. Bind each library to the subroutines that use it in `context_loading.targets.subroutines`; put a library in `context_loading.always` only when every worker needs it
 
 ### Step 5: Create Prep Subroutines
 
@@ -141,7 +141,18 @@ kit:
 libraries:
   required:
     - path: libraries/[name].md
-      default_load: true  # legacy_full: load crucial methodology in every worker
+context_loading:
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries: [libraries/[name].md]
+    subroutines:
+      prep/compute-batch-assignments:
+        libraries: []
+      batch/[unit]-batch:
+        libraries: [libraries/[name].md]
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
@@ -222,5 +233,5 @@ See `write-content` for a complete migration example:
 2. **Always `kit/`** for contracts/templates/quickrefs
 3. **Always `libraries/`** for large external knowledge
 4. **Always `unit_type`** discriminator in specs and manifest
-5. **Always include `context_loading.mode`**; use `legacy_full` with `default_load: true` unless complete conditional targets are defined
+5. **Always include `context_loading`** with `mode: conditional` and one `targets.subroutines` entry per subroutine; the scanner blocks uncovered subroutines and orphan libraries
 6. **Always `[output_path]/manifest.yaml`** with `units:` list

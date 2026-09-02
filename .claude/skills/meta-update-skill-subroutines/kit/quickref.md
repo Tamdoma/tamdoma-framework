@@ -65,7 +65,7 @@ Every subroutine must have:
 1. `# Subroutine: [partition]/[name]`
 2. `## Purpose`
 3. `## Required Inputs`
-4. `## Procedure` (Step 1 MUST be input validation)
+4. `## Procedure` (Step 1 must be input validation)
 5. `## Outputs`
 6. `## Verification` (3+ items)
 7. `## HALT Conditions`

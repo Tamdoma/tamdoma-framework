@@ -135,7 +135,7 @@ variant_count = batch.variant_count
 
 ### Step 3: Process Each Variant Sequentially
 
-**CRITICAL: Execute variant building logic INLINE, not via Agent spawn.**
+Execute variant building logic inline in this context. Do not spawn an Agent for it.
 
 ```
 FOR variant_id IN variant_ids:

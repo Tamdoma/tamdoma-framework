@@ -37,7 +37,7 @@ Writes a single [unit-type] unit based on a pre-generated unit spec. Produces on
 ### Failure Mode
 
 If required data is missing from unit spec:
-1. **Do NOT** read shared files to find it
+1. **Do not** read shared files to find it
 2. **DO** update manifest: `status: failed`, `reason: "Missing [field]"`
 3. **DO** exit immediately (fail fast)
 

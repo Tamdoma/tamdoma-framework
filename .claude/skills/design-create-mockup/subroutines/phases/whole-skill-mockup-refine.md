@@ -71,8 +71,6 @@ Documentation only; execute the process below inline.
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -93,7 +91,7 @@ Before proceeding, verify ALL required inputs:
 - [ ] Output path: [path or MISSING]
 
 If ANY required input is MISSING:
-1. DO NOT proceed with invented data
+1. Do not proceed with invented data
 2. Return immediately: "HALT: MISSING_INPUT: [list of missing]"
 
 Then validate input content:
@@ -132,7 +130,7 @@ Map each annotation's `pageUrl` to the page identity of the chosen base (from `c
 For each in-scope annotation, diff against the ids recorded in prior manifest rounds:
 
 - Known id + identical fingerprint → disposition `already_applied`. Do not touch the HTML or content again.
-- Known id + changed fingerprint → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one. NEVER re-apply a changed annotation.
+- Known id + changed fingerprint → disposition `needs_operator`, recording both the prior fingerprint (`previous_fingerprint`) and the new one. Do not re-apply a changed annotation.
 - Unknown id → continue to classification.
 
 ### Step 5: Classification

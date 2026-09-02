@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, page-schema, design-token, and geography inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Bash
 output-type: artifact
 workspace: seo
@@ -16,8 +17,6 @@ argument-hint: "[handoff-json-path]"
 kit:
   quickref: kit/quickref.md
   helper-prompt-template: kit/helper-prompt-template.md
-context_loading:
-  mode: legacy_full
 inputs:
   required:
     - key: persona_path

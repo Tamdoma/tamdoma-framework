@@ -8,7 +8,8 @@ description: |
   Activates or reuses workspace runtime state from the resolved workspace package before blueprint execution.
   Handles package-qualified and unambiguous bare blueprint inputs, preserves the root-owned package model,
   and updates the root sentinel without running the blueprint itself or materializing a physical `/global/` folder.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep
 output-type: log
 workspace: admin

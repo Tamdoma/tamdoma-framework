@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Run universal checks that apply to ALL deliverables regardless of category.
+Run universal checks that apply to all deliverables regardless of category.
 
 ## When to Use
 

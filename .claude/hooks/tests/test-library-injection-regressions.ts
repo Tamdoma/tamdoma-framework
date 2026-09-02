@@ -7,7 +7,7 @@ import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
 
 const rule = require('../infrastructure/enforcement/rules/library-injection').default;
-const { getSkillLibraries } = require('../infrastructure/skill-registry');
+const { getSkillContextLoadingContract } = require('../infrastructure/skill-registry');
 const { resolveRepoPath } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
 const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement') as typeof import('../infrastructure/enforcement');
 const spawnGateRule = require('../infrastructure/enforcement/rules/spawn-gate').default;
@@ -83,11 +83,9 @@ function makeInvocation(
 console.log('Library Injection Regression Tests');
 console.log('==================================\n');
 
-test('dev-build-astro injects default-load libraries and principles', () => {
-  const expectedLibraries = getSkillLibraries('dev-build-astro', {
-    loadContent: false,
-    defaultLoadOnly: true
-  }) || [];
+test('dev-build-astro full target injects always plus full libraries and principles', () => {
+  const contract = getSkillContextLoadingContract('dev-build-astro');
+  const expectedLibraries = [...contract.always, ...contract.full].map((libraryPath: string) => ({ path: libraryPath }));
 
   const result = rule.run(makeInvocation('dev-build-astro'), { phase: 'pre' });
   assertNoBlocks(result);
@@ -96,7 +94,7 @@ test('dev-build-astro injects default-load libraries and principles', () => {
   assertContains(prompt, 'BEGIN INJECTED LIBRARIES', 'Expected injection marker');
   assertContains(prompt, '## Domain Principles', 'Expected principles section');
   assertContains(prompt, 'principles-dev.md', 'Expected dev principles file');
-  assertEqual(countOccurrences(prompt, '### Library:'), expectedLibraries.length, 'Expected one default-load section per library');
+  assertEqual(countOccurrences(prompt, '### Library:'), expectedLibraries.length, 'Expected one section per always+full library');
 
   for (const library of expectedLibraries) {
     assertContains(prompt, `### Library: ${path.basename(library.path)}`, `Expected injected section for ${library.path}`);
@@ -111,7 +109,6 @@ test('force_load libraries are merged, deduped, and tagged', () => {
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
-  assertContains(prompt, '- 3 libraries from default_load', 'Expected deduped default-load count');
   assertContains(prompt, '- 1 libraries from force_load', 'Expected force-load count');
   assertEqual(countOccurrences(prompt, '### Library: seo-conversion-blueprint.md'), 1, 'Expected default library only once');
   assertContains(prompt, '### Library: quickref.md (force_load)', 'Expected tagged force-load library');

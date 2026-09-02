@@ -4,7 +4,8 @@ description: |
   Creates the brand design system for a client: color palette, design tokens with full brand color scales, typography scale with font families, and a semantic Tailwind CSS token palette. Establishes the visual identity foundation that mockups, components, and builds consume.
 version: "3.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 # CC2.x Skill Tool Configuration
@@ -19,14 +20,36 @@ kit:
 libraries:
   required:
     - path: libraries/tailwind-colors.md
-      default_load: true
       purpose: Tailwind CSS color palette reference
     - path: libraries/wcag-contrast.md
-      default_load: true
       purpose: WCAG accessibility contrast requirements
 # PE2: Parallel Execution Flags (parallel-skill-execution-review.md)
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/tailwind-colors.md
+        - libraries/wcag-contrast.md
+    subroutines:
+      finalize/brand-tokens:
+        libraries:
+          - libraries/tailwind-colors.md
+      finalize/satellite-tokens:
+        libraries:
+          - libraries/tailwind-colors.md
+      targeted/apply-change:
+        libraries:
+          - libraries/tailwind-colors.md
+          - libraries/wcag-contrast.md
+      tokens/color-system:
+        libraries:
+          - libraries/tailwind-colors.md
+          - libraries/wcag-contrast.md
+      tokens/typography-scale:
+        libraries: []
 parallelizable: false
 parallel_reason: "Produces single coordinated design system with interdependent tokens"
 sequential_only: true
@@ -92,7 +115,7 @@ Before defining tokens, understand the context and commit to a BOLD aesthetic di
 - **Constraints**: Technical requirements (framework, performance, accessibility).
 - **Differentiation**: What makes this UNFORGETTABLE? What's the one thing someone will remember?
 
-**CRITICAL**: Choose a clear conceptual direction and execute it with precision. Bold maximalism and refined minimalism both work - the key is intentionality, not intensity.
+Choose a clear conceptual direction and execute it with precision. Bold maximalism and refined minimalism both work - the key is intentionality, not intensity.
 
 Then produce production-grade tokens (YAML + markdown) that are:
 - Production-grade and functional
@@ -109,17 +132,15 @@ Focus on:
 - **Spatial Composition**: Unexpected layouts. Asymmetry. Overlap. Diagonal flow. Grid-breaking elements. Generous negative space OR controlled density.
 - **Backgrounds & Visual Details**: Create atmosphere and depth rather than defaulting to solid colors. Add contextual effects and textures that match the overall aesthetic. Apply creative forms like gradient meshes, noise textures, geometric patterns, layered transparencies, dramatic shadows, decorative borders, custom cursors, and grain overlays.
 
-NEVER use generic AI-generated aesthetics like overused font families (Inter, Roboto, Arial, system fonts), cliched color schemes (particularly purple gradients on white backgrounds), predictable layouts and component patterns, and cookie-cutter design that lacks context-specific character.
+Do not use generic AI-generated aesthetics like overused font families (Inter, Roboto, Arial, system fonts), cliched color schemes (particularly purple gradients on white backgrounds), predictable layouts and component patterns, and cookie-cutter design that lacks context-specific character.
 
-Interpret creatively and make unexpected choices that feel genuinely designed for the context. No design should be the same. Vary between light and dark themes, different fonts, different aesthetics. NEVER converge on common choices (Space Grotesk, for example) across generations.
+Interpret creatively and make unexpected choices that feel genuinely designed for the context. No design should be the same. Vary between light and dark themes, different fonts, different aesthetics. Do not converge on common choices (Space Grotesk, for example) across generations.
 
-**IMPORTANT**: Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
-
-Remember: Claude is capable of extraordinary creative work. Don't hold back, show what can truly be created when thinking outside the box and committing fully to a distinctive vision.
+Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
 
 ## Purpose
 
-Defines brand identity guardrails: colors, typography, and accessibility. Produces both human-readable specification documents and machine-readable token files. This skill focuses ONLY on brand identity — it does NOT make aesthetic/industry decisions (those belong to the mockup skill's Design DNA library) and does NOT define spacing, shadows, border radius, or component specs (those are creative decisions made per-variant by the mockup skill).
+Defines brand identity guardrails: colors, typography, and accessibility. Produces both human-readable specification documents and machine-readable token files. This skill covers only brand identity. It does not make aesthetic or industry decisions (those belong to the mockup skill's Design DNA library) and does not define spacing, shadows, border radius, or component specs (those are creative decisions made per-variant by the mockup skill).
 
 ## When This Skill Is Used
 
@@ -205,8 +226,6 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 
 ### Step 0: Load Handoff (BLOCKING)
 
-**CRITICAL: This step runs FIRST before any other work.**
-
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
 3. Validate `$schema` is `handoff-v1`
@@ -235,7 +254,7 @@ Before proceeding, verify ALL required inputs:
 - [ ] Logo: [path or "text logo" flag or MISSING]
 
 If brand identity inputs are MISSING:
-1. DO NOT use smart defaults for brand colors
+1. Do not use smart defaults for brand colors
 2. Return immediately: "HALT: MISSING_INPUT: Brand colors and logo are required"
 3. Orchestrator will gather brand inputs from user and re-spawn
 
@@ -252,7 +271,7 @@ Complete palette: brand colors (primary, secondary, accent with full 50-950 scal
 
 ### Step 4: Establish Typography
 
-**CRITICAL: Google Fonts ONLY**
+Google Fonts only.
 - Primary font: Must be a Google Font
 - Secondary font: Must be a Google Font
 - Include Google Fonts import URL in output
@@ -309,7 +328,7 @@ Return log path in Agent output: `Log: /.spec/workspaces/[workspace]/logs/design
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

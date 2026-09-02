@@ -122,7 +122,7 @@ page_count = batch.page_count
 
 ### Step 2: Process Each Page Sequentially
 
-**CRITICAL: Execute content-shape-extraction logic INLINE, not via Agent spawn.**
+Execute content-shape-extraction logic inline in this context. Do not spawn an Agent for it.
 
 ```
 FOR page_path IN page_paths:
@@ -235,7 +235,7 @@ Write detailed batch summary to `handoff.outputs.log_path`:
 
 ### Step 6: Return Minimal Output
 
-**CRITICAL: Return ONLY this format (per SKILL.md contract):**
+Return exactly this format (per SKILL.md contract):
 
 ```
 DONE

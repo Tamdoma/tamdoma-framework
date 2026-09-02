@@ -8,7 +8,8 @@ description: |
   Runs the publish cadence cadence engine for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, passes through to write-satellite-publish-cadence with the active network handoff, appends the emitted cadence record to drip_history, and regenerates STATUS.html. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Bash
 output-type: artifact
 workspace: admin

@@ -4,7 +4,8 @@ description: |
   Extracts a reusable design component library from the chosen mockup variant. Defines comp-* components as isolated blocks, builds the component-map JSON with Astro mapping, categorizes components with the Atomic Design taxonomy, and produces the developer handoff component system for the build.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 context: fork
@@ -17,19 +18,64 @@ kit:
 libraries:
   required:
     - path: libraries/component-taxonomy.md
-      default_load: true
       purpose: Atomic Design taxonomy and category assignment rules
     - path: libraries/tailwind-rule.md
-      default_load: true
       purpose: Tailwind-only component library rule
     - path: libraries/naming-convention.md
-      default_load: true
       purpose: Design component naming and handoff convention
     - path: libraries/aesthetic-doctrine.md
-      default_load: true
       purpose: Variant-preserving frontend aesthetic doctrine
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/component-taxonomy.md
+        - libraries/tailwind-rule.md
+        - libraries/naming-convention.md
+        - libraries/aesthetic-doctrine.md
+    subroutines:
+      analysis/gap-analysis:
+        libraries:
+          - libraries/component-taxonomy.md
+          - libraries/naming-convention.md
+      analysis/section-extraction:
+        libraries: []
+      analysis/shape-merge:
+        libraries:
+          - libraries/naming-convention.md
+      batch/shape-extraction-batch:
+        libraries: []
+      build/component-construction:
+        libraries:
+          - libraries/component-taxonomy.md
+          - libraries/tailwind-rule.md
+          - libraries/naming-convention.md
+          - libraries/aesthetic-doctrine.md
+      phases/whole-skill-default:
+        libraries:
+          - libraries/component-taxonomy.md
+          - libraries/tailwind-rule.md
+          - libraries/naming-convention.md
+          - libraries/aesthetic-doctrine.md
+      prep/compute-batch-assignments:
+        libraries: []
+      prep/content-shape-extraction:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/component-taxonomy.md
+          - libraries/tailwind-rule.md
+          - libraries/naming-convention.md
+          - libraries/aesthetic-doctrine.md
+      validation/markdown-field-coverage:
+        libraries: []
+      validation/visual-validation:
+        libraries:
+          - libraries/tailwind-rule.md
+          - libraries/aesthetic-doctrine.md
 parallelizable: true
 parallel_max: 5
 parallel_reason: "Content shape extraction (prep round) is parallelizable; build and finalize are sequential"

@@ -153,7 +153,7 @@ analytics:
 | `gtm_tag` | object | Custom HTML tag payload |
 | `guide_section` | string | Implementation guide content |
 
-## Critical Requirements
+## Requirements
 
 ### Consent Gating
 

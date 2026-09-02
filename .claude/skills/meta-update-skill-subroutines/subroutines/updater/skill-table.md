@@ -67,7 +67,7 @@ If section not found:
 HALT: MISSING_SECTION: ## Subroutines section not found in [target_skill_path]/SKILL.md
 ```
 
-**Do NOT create sections heuristically.** The skill maintainer must add the `## Subroutines` section manually before using this tool.
+**Do not create sections heuristically.** The skill maintainer must add the `## Subroutines` section manually before using this tool.
 
 ### Step 4: Check for Existing Entry
 

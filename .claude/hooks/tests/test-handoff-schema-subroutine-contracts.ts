@@ -52,7 +52,7 @@ const {
   canonicalSubroutineMarkdownFiles,
   loadSubroutineHandoffOutputMode
 } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
-const { getSkillRegistry } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const { getSkillRegistry, getSkillContextLoadingContract } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 const {
   checkSubroutineOutputPosture,
   scanLiveSubroutineOutputPostures
@@ -1460,7 +1460,7 @@ test('plural selected subroutines with conflicting output ownership block valida
   assertContains(result.errors, 'cross-entry-ownership-conflict', 'Should block conflicting plural ownership');
 });
 
-test('schema-valid national brand IA handoff composes with legacy_full library injection', () => {
+test('schema-valid national brand IA handoff composes with conditional library injection', () => {
   const handoff = {
     $schema: 'handoff-v1',
     id: 'national-brand-ia',
@@ -1532,10 +1532,12 @@ test('schema-valid national brand IA handoff composes with legacy_full library i
   const prompt = String(injectionResult.updatedInput?.prompt || '');
   assertTrue(prompt.includes('<!-- BEGIN INJECTED LIBRARIES -->'), 'Expected injection start marker for the national-brand blueprint and arch-create-ia skill coupling');
   assertTrue(prompt.includes('<!-- END INJECTED LIBRARIES -->'), 'Expected injection end marker for the national-brand blueprint and arch-create-ia skill coupling');
+  const contract = getSkillContextLoadingContract('arch-create-ia')!;
+  const expectedLibraries = new Set([...contract.always, ...handoff.subroutines.flatMap((target) => contract.subroutines[target])]);
   assertEqual(
     prompt.split('### Library:').length - 1,
-    7,
-    'Expected seven injected library sections from .claude/skills/arch-create-ia/SKILL.md for .claude/workspaces/website/blueprints/national-brand-website.md'
+    expectedLibraries.size,
+    'Expected one injected library section per always+selected-subroutine library from .claude/skills/arch-create-ia/SKILL.md for .claude/workspaces/website/blueprints/national-brand-website.md'
   );
 });
 

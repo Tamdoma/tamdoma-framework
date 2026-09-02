@@ -3,8 +3,8 @@ name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
 description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
-model: claude-opus-4-8
-effort: medium
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 # CC2.x Skill Tool Configuration
@@ -143,14 +143,41 @@ kit:
   templates: kit/templates.md
 libraries:
   required:
-    - path: libraries/seo-conversion-blueprint.md
-      default_load: true
-    - path: ../_shared/libraries/humanizer-contract/INDEX.md
-      default_load: true
-    - path: libraries/humanizer-seo-reconciliation.md
-      default_load: true
+    - { path: libraries/seo-conversion-blueprint.md }
+    - { path: ../_shared/libraries/humanizer-contract/INDEX.md }
+    - { path: libraries/humanizer-seo-reconciliation.md }
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always: { libraries: [] }
+  targets:
+    full: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+    subroutines:
+      batch/batch-writer: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      conversion/cta-vectorization: { libraries: [libraries/seo-conversion-blueprint.md] }
+      prep/extract-unit-specs: { libraries: [] }
+      prep/init-manifest: { libraries: [] }
+      research/competitor-analysis: { libraries: [] }
+      research/entity-extraction: { libraries: [libraries/seo-conversion-blueprint.md] }
+      research/page-section-intelligence: { libraries: [libraries/seo-conversion-blueprint.md] }
+      seo/blueprint-application: { libraries: [libraries/seo-conversion-blueprint.md] }
+      structure/paragraph-validation: { libraries: [libraries/seo-conversion-blueprint.md] }
+      targeted/apply-change: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/buying-guide: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/case-study-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/category-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/commerce-functional: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/comparison-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/core-about: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/core-contact: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/core-homepage: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/core-pricing: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/industry-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/legal-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/location-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/product-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/resource-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/service-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      units/solution-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
@@ -250,37 +277,6 @@ Orchestrator spawns write-agent with this skill when:
 - Writing location-specific service pages
 - Developing page content from an information architecture
 
-## Input
-
-### Handoff JSON (CC2.x Pattern)
-
-This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
-
-**BLOCKING: Read Handoff First**
-```
-1. Read handoff JSON from path: $ARGUMENTS
-2. Validate: schema must be "handoff-v1"
-3. Extract inputs from handoff.inputs.*
-4. Extract output paths from handoff.outputs.*
-5. HALT if $ARGUMENTS is empty or handoff is invalid
-```
-
-**Required:**
-- `output_path`: Where to write deliverables
-
-**For Prep Phase:**
-- `ia_path`: Path to IA deliverable
-- `business_name`, `business_type`, `services`, `locations`
-- `wireframes_path` (required): Path to wireframe deliverables — provides canonical section names and order per template type. Section definitions come from wireframes.
-
-**For Unit Execution:**
-- `unit_spec_path`: Path to unit spec YAML (from prep phase)
-- `manifest_path`: Path to manifest.yaml
-
-**Optional:**
-- `brand_voice_path`: Path to brand voice guidelines file
-- `competitor_urls`: Skip WebSearch if provided
-
 ## Subroutine Execution Contract
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
@@ -292,8 +288,6 @@ If `handoff.subroutines` is omitted or empty, local-plan from the objective and 
 ## Process
 
 ### Step 0: Load Handoff (BLOCKING)
-
-**CRITICAL: This step runs FIRST before any other work.**
 
 1. Read handoff JSON from `$ARGUMENTS`
 2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: [handoff_path]`
@@ -392,7 +386,7 @@ Return log path: `Log: [handoff.outputs.log_path]`
 
 ### Return Format (CC2.x Uniform)
 
-**CRITICAL: Return ONLY this format:**
+Return exactly this format:
 ```
 DONE
 Log: [handoff.outputs.log_path]

@@ -91,13 +91,13 @@ When `media_context` is present in assignments (indicating client photography is
 3. When no suitable client photo exists for a section, fall back to the base variant (e.g., `comp-section-{root}`) which uses CSS gradient backgrounds. Do NOT use external stock photo URLs (unsplash.com, pexels.com, placeholder.com, etc.) — the same no-external-images policy applies in both variant and page flows
 4. Document which variant was chosen and why for each section (used by page-assembler notes)
 
-**Photo Path Resolution (MANDATORY):** When inserting `<img src>` for media files, compute the correct relative path from the HTML file's directory to the photo file:
+**Photo Path Resolution:** When inserting `<img src>` for media files, compute the correct relative path from the HTML file's directory to the photo file:
 1. Both `output_path` and `media_context.media_path` are relative to the project root.
 2. Find the longest common directory prefix shared by both paths.
 3. Count the remaining directory segments in `output_path` after the common prefix — each becomes one `../`.
 4. Append the remaining segments of the media file's path after the common prefix.
 - Example: `output_path` = `.spec/workspaces/[workspace]/deliverables/design/page-mockups/acme/`, `media_path` = `.spec/shared/business/media/photos/` -> common prefix `.spec/`, 4 remaining output segments -> `<img src="../../../../shared/business/media/photos/[file]">`
-- **DO NOT** traverse past the output depth and then re-enter `.spec/shared/business/` after leaving `.spec/`.
+- Do not traverse past the output depth and then re-enter `.spec/shared/business/` after leaving `.spec/`.
 
 When `media_context` is absent, use base variants for all sections.
 

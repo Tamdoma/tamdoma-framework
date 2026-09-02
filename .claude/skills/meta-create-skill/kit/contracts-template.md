@@ -1,6 +1,6 @@
 # [Skill Name] Contracts
 
-Hard rules and schemas for `[prefix]-[skill-name]`. All unit writers MUST follow these contracts.
+Hard rules and schemas for `[prefix]-[skill-name]`. All unit writers must follow these contracts.
 
 ---
 
@@ -31,7 +31,7 @@ Write complete specs       If spec complete → no shared    - Dedupe / link val
 
 Unit specs must contain all **INPUT DATA** the unit agent needs. Libraries are injected by the skill's `context_loading` contract; do not rely on unit agents reading shared source files to recover missing input data.
 
-**Token efficiency:** Comes from units not making READ tool calls to shared files—NOT from libraries being absent. Units have full methodology context; they just don't need to fetch input data.
+**Token efficiency:** Comes from units not making READ tool calls to shared files, not from libraries being absent. Units have full methodology context; they just don't need to fetch input data.
 
 ### Allowed Reads (Unit Execution)
 
@@ -46,7 +46,7 @@ These are FILE READS (tool calls). Libraries are injected separately and always 
 
 ### Forbidden Reads (Unit Execution)
 
-Do NOT make Read tool calls to these files. Their data should already be in the unit spec.
+Do not make Read tool calls to these files. Their data should already be in the unit spec.
 
 | File | Why Forbidden | Where It Belongs |
 |------|---------------|------------------|
@@ -58,8 +58,8 @@ Do NOT make Read tool calls to these files. Their data should already be in the 
 
 If unit spec is missing required data:
 
-1. **Do NOT** read shared files to find the data
-2. **Do NOT** ship partial output to stay under budget
+1. **Do not** read shared files to find the data
+2. **Do not** ship partial output to stay under budget
 3. **DO** set `status: failed` + `reason: "Missing [field]"` in manifest
 4. **DO** fail fast and let prep phase be corrected
 
@@ -118,7 +118,7 @@ batches:
 
 ### Batch Execution Rules
 
-1. **INLINE execution:** Batch agent executes unit subroutines directly, NOT via Agent spawn
+1. **INLINE execution:** Batch agent executes unit subroutines directly, not via Agent spawn
 2. **Continue on failure:** Mark failed units and continue to next unit
 3. **Manifest sync:** Update manifest after each unit completes
 4. **Immutable assignments:** _batch-assignments.yaml is read-only during execution
@@ -140,7 +140,7 @@ unit_id: "[slug]"            # Required: path-safe identifier
 
 ### Required Sections (All Units)
 
-Every unit MUST include:
+Every unit must include:
 
 1. **Content Sections** - Unit-type-specific
 2. **Handoff Notes** - `<!-- METADATA -->` delimiter followed by `## Handoff Notes` with Completed, Decisions, Open (per deliverable metadata boundary convention)

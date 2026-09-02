@@ -4,7 +4,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Dispatches the strategy workspace Journey Strategy audit producers from one scoped handoff. It records R0 intelligence, places the measured diffusion curve, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/journey-strategy through scope-keyed leaf subroutines with explicit deliverable paths.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: test
@@ -49,13 +50,80 @@ kit:
 libraries:
   required:
     - path: ../_shared/libraries/journey-strategy-methodology.md
-      default_load: true
       purpose: Shared Journey Strategy methodology spine and canonical term table.
     - path: ../_shared/libraries/journey-strategy-canon.md
-      default_load: true
       purpose: Shared R0-R7 journey order, checkpoints, and canon laws.
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries:
+      - ../_shared/libraries/journey-strategy-methodology.md
+  targets:
+    full:
+      libraries:
+        - ../_shared/libraries/journey-strategy-canon.md
+    subroutines:
+      finalize/distill-business-strategy:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      finalize/promote-deliverable:
+        libraries: []
+      phases/build-crm:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-diffusion-curve:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-identity:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-manifesto:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-nurture:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-reach:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-reality-audit:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-reality-pr:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-relatability:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-relevance:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      phases/build-reliance:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/extract-keywords:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/harvest-surfaces:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/pull-ahrefs-data:
+        libraries: []
+      r0/recon-category:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/record-intake:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/sweep-signals:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      r0/synthesize-substrate:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
+      report/build-report:
+        libraries:
+          - ../_shared/libraries/journey-strategy-canon.md
 ---
 
 # Journey Strategy Audit

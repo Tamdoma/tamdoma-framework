@@ -111,8 +111,8 @@ For each template composition file:
 For every content-rendering composition section:
 
 1. In atom mode, every `content_atoms[].role` value is the section-shape declaration for that atom.
-2. In legacy non-atom mode, the section MUST declare top-level `shape: "<role>"`.
-3. Every declared role MUST resolve to `.claude/skills/_shared/schemas/section-shape-contract.ts`.
+2. In legacy non-atom mode, the section must declare top-level `shape: "<role>"`.
+3. Every declared role must resolve to `.claude/skills/_shared/schemas/section-shape-contract.ts`.
 4. Missing or unresolved roles → `HALT: SECTION_SHAPE_UNDECLARED: [page]/[sectionId] role=[missing-or-value]`.
 
 ### Gate 5: Navigation Spec Validation

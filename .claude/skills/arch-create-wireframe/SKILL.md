@@ -5,7 +5,8 @@ description: |
   Creates simplified wireframes defining section names and order for each page template type. Produces a lightweight section-list artifact that serves as the single structural authority for content writing, design, and development. No element contracts, no paragraph mandates - just section identity and sequence.
 version: "3.0.0"
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 workspace: architecture
@@ -24,17 +25,56 @@ kit:
 libraries:
   required:
     - path: libraries/section-patterns.md
-      default_load: true
       purpose: Common section name reference (hero, CTA, footer, FAQ) - all scopes
     - path: libraries/national-section-patterns.md
-      default_load: true
       purpose: National section name reference (feature grids, pricing, case studies)
     - path: libraries/ecommerce-section-patterns.md
-      default_load: true
       purpose: E-commerce section name reference (product cards, checkout, cart)
 
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/section-patterns.md
+        - libraries/national-section-patterns.md
+        - libraries/ecommerce-section-patterns.md
+    subroutines:
+      batch/template-build-batch:
+        libraries:
+          - libraries/section-patterns.md
+          - libraries/national-section-patterns.md
+          - libraries/ecommerce-section-patterns.md
+      definition/section-skeleton:
+        libraries:
+          - libraries/section-patterns.md
+          - libraries/national-section-patterns.md
+          - libraries/ecommerce-section-patterns.md
+      extraction/ia-deliverable:
+        libraries: []
+      finalize/section-traceability:
+        libraries: []
+      finalize/wireframe-merge:
+        libraries:
+          - libraries/section-patterns.md
+          - libraries/national-section-patterns.md
+          - libraries/ecommerce-section-patterns.md
+      patterns/section-referencing:
+        libraries:
+          - libraries/section-patterns.md
+          - libraries/national-section-patterns.md
+          - libraries/ecommerce-section-patterns.md
+      prep/compute-template-batches:
+        libraries: []
+      research/page-section-intelligence:
+        libraries: []
+      targeted/apply-change:
+        libraries:
+          - libraries/section-patterns.md
+          - libraries/national-section-patterns.md
+          - libraries/ecommerce-section-patterns.md
 inputs:
   required:
     - key: ia_path
@@ -134,14 +174,14 @@ Do NOT include content samples, explanations, summaries, or next steps.
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/template-build-batch` | Processes definition and pattern-referencing steps for a batch of template types. Each template type receiv... |  | yes | batch_id, manifest_path, batch_assignments_path, output_path, section_research_path |  |
+| `batch/template-build-batch` | Processes definition and pattern-referencing steps for a batch of template types. |  | yes | batch_id, manifest_path, batch_assignments_path, output_path, section_research_path |  |
 | `definition/section-skeleton` | Define the section list (names and order) for each wireframe template type. | Invoke during Steps 4-5 of arch-create-wireframe. | yes | template_type, sections, section_research | Returns an ordered section list for the template type. |
 | `extraction/ia-deliverable` | Read and extract template types and sections from IA deliverable. | Invoke during Step 2 of arch-create-wireframe. | yes | ia_path, navigation_path | Returns: - Template type list with counts |
 | `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections. | Run after all batch templates are complete and before wireframe merge writes `_wireframe-notes.md`. | yes | manifest_path, output_path, section_research_path, ia_sections_path | PASS or HALT with `SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, or `UNADDRESSED_CONSENSUS_SECTION`. |
-| `finalize/wireframe-merge` | Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. Writes `... |  | yes | manifest_path, output_path, section_research_path, wireframe_notes, log |  |
+| `finalize/wireframe-merge` | Aggregates per-template wireframe outputs from batch agents into the final wireframe deliverables. |  | yes | manifest_path, output_path, section_research_path, wireframe_notes, log |  |
 | `patterns/section-referencing` | Reference standard section patterns from pattern library for consistency. | Invoke during Step 6 of arch-create-wireframe. | yes | sections | Returns: - Pattern assignments per section |
-| `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. This runs AFTER `research/page-sect... |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
-| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert... | Invoke during Step 2.5 of arch-create-wireframe, after IA extraction (Step 2) and before section definition... | yes | business_type, template_types, ia_sections, business_data_path, industry | Write `_section-research.yaml` to the wireframe output directory: research_status: complete / degraded / do... |
+| `prep/compute-template-batches` | Partitions template types into batches for parallel wireframe building. |  | yes | output_path, template_types, section_research_path, batch_assignments, manifest |  |
+| `research/page-section-intelligence` | Research competitive landscape, integrate domain knowledge from `/.spec/shared/business/`, and apply expert IA methodologies to produce a research-enriched section inventory. | Invoke during Step 2.5 of arch-create-wireframe, after IA extraction (Step 2) and before section definition (Step 4). | yes | business_type, template_types, ia_sections, business_data_path, industry | Write `_section-research.yaml` to the wireframe output directory: research_status, coverage, degraded_reasons, methodology_applied, templates |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing wireframe artifact edits. | A bounded section-list change is requested without rerunning research, batching, or merge. | yes | wireframes_path | affected_files |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.

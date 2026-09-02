@@ -2,12 +2,11 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
 
 const rule = require('../infrastructure/enforcement/rules/library-injection').default;
-const { getSkillLibraries, invalidateCache } = require('../infrastructure/skill-registry');
+const { invalidateCache } = require('../infrastructure/skill-registry');
 const { resolveRepoPath } = require('../infrastructure/handoff') as typeof import('../infrastructure/handoff');
 
 function assertHasBlock(result: any, code: string): void {
@@ -38,9 +37,8 @@ function assertNotContains(haystack: string, needle: string, msg: string): void 
 
 const SKILLS_ROOT = path.join(process.cwd(), '.claude', 'skills');
 const TEMP_SKILLS = [
-  'test-library-default-load-missing',
-  'test-library-default-load-valid',
-  'test-library-default-load-unreadable',
+  'test-library-legacy-mode',
+  'test-library-unreadable',
   'test-library-mode-missing',
   'test-library-conditional'
 ];
@@ -81,15 +79,6 @@ ${frontmatterTail}---
 `,
     'utf8'
   );
-}
-
-function legacyFrontmatter(defaultLoad: boolean): string {
-  return `libraries:
-  required:
-    - path: libraries/methodology.md
-${defaultLoad ? '      default_load: true\n' : ''}context_loading:
-  mode: legacy_full
-`;
 }
 
 function conditionalFrontmatter(full = true): string {
@@ -174,45 +163,25 @@ console.log('=======================\n');
 cleanupTempSkills();
 process.on('exit', cleanupTempSkills);
 
-test('missing default_load: true blocks legacy library injection fail-closed', () => {
-  writeTempSkill('test-library-default-load-missing', legacyFrontmatter(false));
+test('legacy_full mode is no longer accepted and blocks as mode-missing', () => {
+  writeTempSkill('test-library-legacy-mode', `libraries:
+  required:
+    - path: libraries/methodology.md
+context_loading:
+  mode: legacy_full
+`);
   invalidateCache();
 
-  const result = rule.run(makeInvocation('test-library-default-load-missing'), { phase: 'pre' });
-  assertHasBlock(result, 'library-default-load-required');
-  assertEqual(result.updatedInput, null, 'Blocked missing default_load spawn must not emit updatedInput');
+  const result = rule.run(makeInvocation('test-library-legacy-mode'), { phase: 'pre' });
+  assertHasBlock(result, 'library-mode-missing');
+  assertEqual(result.updatedInput, null, 'Blocked legacy-mode spawn must not emit updatedInput');
 });
 
-test('default_load: true allows legacy injection and updates the Agent prompt', () => {
-  writeTempSkill('test-library-default-load-valid', legacyFrontmatter(true));
+test('missing library file blocks fail-closed in conditional mode', () => {
+  writeTempSkill('test-library-unreadable', conditionalFrontmatter(true), false);
   invalidateCache();
 
-  const result = rule.run(makeInvocation('test-library-default-load-valid'), { phase: 'pre' });
-  assertNoBlocks(result);
-  assertContains(String(result.updatedInput?.prompt || ''), 'BEGIN INJECTED LIBRARIES', 'Expected injected library marker');
-  assertContains(String(result.updatedInput?.prompt || ''), 'The files below are already loaded in this fork.', 'Expected updated injection wording');
-});
-
-test('legacy_full injection accepts carried subroutines and loads the full default kit', () => {
-  writeTempSkill('test-library-default-load-valid', legacyFrontmatter(true));
-  invalidateCache();
-
-  const result = rule.run(makeInvocation('test-library-default-load-valid', { subroutines: ['units/one'] }), { phase: 'pre' });
-  assertNoBlocks(result);
-  assertEqual(result.notices.some((notice: { code: string }) => notice.code === 'library-injected'), true, 'Expected library-injected notice');
-
-  const prompt = String(result.updatedInput?.prompt || '');
-  assertContains(prompt, '<!-- BEGIN INJECTED LIBRARIES -->', 'Expected injection start marker');
-  assertContains(prompt, '<!-- END INJECTED LIBRARIES -->', 'Expected injection end marker');
-  assertContains(prompt, '### Library: methodology.md', 'Expected default-load library content');
-  assertEqual(countOccurrences(prompt, '### Library:'), 1, 'Expected exactly one injected library section');
-});
-
-test('missing library file still blocks fail-closed when legacy default_load is declared', () => {
-  writeTempSkill('test-library-default-load-unreadable', legacyFrontmatter(true), false);
-  invalidateCache();
-
-  const result = rule.run(makeInvocation('test-library-default-load-unreadable'), { phase: 'pre' });
+  const result = rule.run(makeInvocation('test-library-unreadable'), { phase: 'pre' });
   assertHasBlock(result, 'library-injection-missing');
   assertEqual(result.updatedInput, null, 'Blocked missing library spawn must not emit updatedInput');
 });
@@ -221,34 +190,11 @@ test('library-bearing skill without context_loading.mode blocks', () => {
   writeTempSkill('test-library-mode-missing', `libraries:
   required:
     - path: libraries/methodology.md
-      default_load: true
 `);
   invalidateCache();
 
   const result = rule.run(makeInvocation('test-library-mode-missing'), { phase: 'pre' });
   assertHasBlock(result, 'library-mode-missing');
-});
-
-test('write-content legacy injection remains byte-equivalent', () => {
-  const expectedPrompt = normalizeNewlines(fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'write-content.txt'), 'utf8'));
-  const result = rule.run(makeInvocation('write-content'), { phase: 'pre' });
-  assertNoBlocks(result);
-  assertEqual(normalizeNewlines(String(result.updatedInput?.prompt || '')), expectedPrompt, 'Expected write-content prompt snapshot equality');
-});
-
-test('dev-build-astro legacy injection remains byte-equivalent', () => {
-  const expectedLibraries = getSkillLibraries('dev-build-astro', {
-    loadContent: false,
-    defaultLoadOnly: true
-  }) || [];
-  const expectedPrompt = normalizeNewlines(fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'tests', 'fixtures', 'legacy-full-snapshots', 'dev-build-astro.txt'), 'utf8'));
-
-  const result = rule.run(makeInvocation('dev-build-astro'), { phase: 'pre' });
-  assertNoBlocks(result);
-
-  const prompt = String(result.updatedInput?.prompt || '');
-  assertEqual(normalizeNewlines(prompt), expectedPrompt, 'Expected dev-build-astro prompt snapshot equality');
-  assertEqual(countOccurrences(prompt, '### Library:'), expectedLibraries.length, 'Expected one injected section per dev-build-astro library');
 });
 
 test('conditional full target loads always set and explicit empty full target', () => {
@@ -343,16 +289,6 @@ test('meta-update-skill-subroutines conditional plural subroutine target narrows
 test('meta-update-skill-subroutines unknown conditional target blocks', () => {
   const result = rule.run(makeInvocation('meta-update-skill-subroutines', { subroutines: ['updater/missing'] }), { phase: 'pre' });
   assertHasBlock(result, 'library-target-uncovered');
-});
-
-test('principles read failure remains blocking in legacy mode', () => {
-  writeTempSkill('test-library-default-load-valid', legacyFrontmatter(true));
-  invalidateCache();
-
-  withPrinciplesReadFailure(() => {
-    const result = rule.run(makeInvocation('test-library-default-load-valid'), { phase: 'pre' });
-    assertHasBlock(result, 'principles-injection-read-error');
-  });
 });
 
 test('principles read failure remains blocking in conditional mode', () => {

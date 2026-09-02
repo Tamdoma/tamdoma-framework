@@ -4,7 +4,8 @@ description: |
   Builds new skills with complete folder structures and SKILL.md definitions. Generates validation checklists, numbered process steps, input specifications, and quality criteria. Scaffolds template directories and reference guides following framework robustness patterns. Use it whenever the framework needs a new skill folder rather than an edit to an existing skill.
 version: 1.1.0
 _schema_version: "3.0.1"
-model: opus
+model: claude-fable-5-1
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: meta
@@ -45,13 +46,28 @@ kit:
 libraries:
   required:
     - path: libraries/semantic-description-guide.md
-      default_load: true
       purpose: skill description writing guide
     - path: libraries/skill-quickref.md
-      default_load: true
       purpose: Quick reference for skill creation patterns
 context_loading:
-  mode: legacy_full
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    full:
+      libraries:
+        - libraries/semantic-description-guide.md
+        - libraries/skill-quickref.md
+    subroutines:
+      phases/whole-skill-default:
+        libraries:
+          - libraries/semantic-description-guide.md
+          - libraries/skill-quickref.md
+      semantic/description-generation:
+        libraries:
+          - libraries/semantic-description-guide.md
+      validation/placeholder-scanning:
+        libraries: []
 ---
 
 # Create Skill

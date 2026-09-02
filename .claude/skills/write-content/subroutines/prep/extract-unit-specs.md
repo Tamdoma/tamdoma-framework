@@ -134,7 +134,7 @@ Also read `team/overview.md` under `business_data_path` and emit `inputs.team` a
 
 ### Step 2.5: Read Meta-Mapping (SEO Data)
 
-**CRITICAL:** Read `meta_mapping_path` ONCE and build a lookup table.
+Read `meta_mapping_path` once and build a lookup table.
 
 From meta-mapping.md, extract for each route:
 - SEO title
@@ -579,7 +579,7 @@ status: pending
 reason: null
 ```
 
-**CRITICAL:** Every `inputs.*` field must be populated from source data. If data is missing:
+Every `inputs.*` field must be populated from source data. If data is missing:
 - Log which field is missing
 - Set field to `null` with a note
 - Unit will fail fast with clear reason rather than searching shared files

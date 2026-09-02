@@ -364,7 +364,7 @@ Headers must be clear entities or direct questions. Avoid abstract marketing hea
 
 The algorithm uses a specific "Layout Parser" for structured data.
 
-* **Rule:** NEVER present data (pricing, comparisons, ingredients) as a list or paragraph.
+* **Rule:** Never present data (pricing, comparisons, ingredients) as a list or paragraph.
 * **Requirement:** Use Markdown Tables (`| Col 1 | Col 2 |`).
 * **Captioning:** Every table must have a bold introductory sentence immediately before it (acting as the Table Caption).
 
@@ -484,7 +484,7 @@ Before finalizing ANY paragraph, verify:
 
 When paragraph limits conflict with other principles:
 
-1. **NEVER delete content to meet paragraph limits** — split into multiple paragraphs instead
+1. **Never delete content to meet paragraph limits** — split into multiple paragraphs instead
 2. **ALL 12 principles must be applied** — paragraph structure is achieved through restructuring, not removal
 3. **Conversion patterns (§10), specific data (§1), and structured content (§11) are required** — not optional
 

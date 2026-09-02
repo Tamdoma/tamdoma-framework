@@ -10,7 +10,7 @@ Invoke during the build phase of the three-phase parallel flow. The orchestrator
 
 ---
 
-> **ISOLATION RULE:** This agent reads ONLY its own variant assignment from `_variant-assignments.yaml`. It NEVER reads other variant HTML files. This is the core mechanism that prevents context pollution and ensures each variant is a fresh creative execution.
+> **Isolation rule:** This agent reads only its own variant assignment from `_variant-assignments.yaml` and does not read other variant HTML files. This keeps each variant a fresh creative execution.
 
 ---
 
@@ -32,7 +32,7 @@ Invoke during the build phase of the three-phase parallel flow. The orchestrator
 
 ### Step 1: Read Variant Assignment
 
-Read `_variant-assignments.yaml` from `assignments_path`. Extract ONLY the entry matching `variant_number`:
+Read `_variant-assignments.yaml` from `assignments_path`. Extract only the entry matching `variant_number`:
 
 - `style_name` -- kebab-case name for the output filename
 - `category` -- baseline / industry-recommended / adjacent / unconventional
@@ -57,7 +57,7 @@ Read master handoff from `master_handoff_path` to extract:
 
 Read `tokens.yaml` from `design_system_path` and load every token category listed in `kit/contracts.md` > "Required Token Categories" (brand colors, neutral scale, semantic colors, surface colors, typography colors, border colors, font families, Google Fonts URL, accessibility settings).
 
-**CRITICAL: Inject ALL received tokens into the Tailwind config. Do NOT hardcode a subset.**
+Inject every received token into the Tailwind config. Do not hardcode a subset.
 
 ### Step 4: Read Reference Files (Variant-01 Only)
 
@@ -155,7 +155,7 @@ Build the full homepage using Tailwind CDN + the selected animation tier:
 8. **Asset-mapped sections** (when `asset_map` present): For each section, check its `asset_map` entry before building the container. Reference the exact assets specified (file paths, YouTube IDs). Use `design_note` hints for layout decisions. Log which sections used `asset_map` guidance in the HTML comment block.
 9. **Photo integration** (when `media_path` present): Use the photo inventory built in Step 2 to replace gradient placeholders with real `<img>` tags. Match photos to sections using README best-for mappings, subdirectory category, filename heuristics, or keyword-search gap-fill matches. When design system `photo_treatment` tokens are available (in `tokens.yaml`), apply them as defaults for overlay, filter, object-fit, and aspect ratio — override per-section for creative effect when the variant's aesthetic demands it. When tokens are absent, use heuristic: `object-fit: cover` for hero/banner images, `object-fit: contain` for proof/screenshot images. Add meaningful `alt` text. Unmapped sections retain CSS gradient backgrounds. Do NOT use external stock photo URLs (unsplash.com, pexels.com, placeholder.com).
 
-   **Photo Path Resolution (MANDATORY):** Every `<img src>` must use a correct relative path from the HTML file's directory to the photo file. Compute this as follows:
+   **Photo Path Resolution:** Every `<img src>` must use a correct relative path from the HTML file's directory to the photo file. Compute this as follows:
    1. Both `output_path` and `media_path` are relative to the project root.
    2. Find the longest common directory prefix shared by both paths.
    3. Count the remaining directory segments in `output_path` after the common prefix — each becomes one `../`.
@@ -169,7 +169,7 @@ Build the full homepage using Tailwind CDN + the selected animation tier:
    - Remaining in media: `shared/business/media/photos/`
    - Result: `<img src="../../../../shared/business/media/photos/hero.jpg">`
 
-   **DO NOT** traverse past the output depth and then re-enter `.spec/shared/business/` again (e.g., `../../../../../shared/business/media/photos/` is WRONG).
+   Do not traverse past the output depth and then re-enter `.spec/shared/business/` again (e.g., `../../../../../shared/business/media/photos/` is WRONG).
 
 ### Step 9.5: Paragraph Census (advisory)
 

@@ -6,7 +6,8 @@ description: |
   Records the install's unique partner identity (the Lens partner id) in `.spec/shared/infrastructure/partner.yaml`.
   Idempotent activation: writes once on first run, reuses on rerun, and rewrites only behind an explicit
   warn-and-confirm correction lane. Never stores secrets or env-var values and never calls Lens APIs.
-model: sonnet
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep
 output-type: log
 workspace: admin

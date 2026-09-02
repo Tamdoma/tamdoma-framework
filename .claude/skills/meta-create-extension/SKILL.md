@@ -4,7 +4,8 @@ description: |
   Creates declarative extension definitions for blueprint composition. Normalizes extension intent into inserted phases and target-phase contributions, validates referenced skills and subroutines before writing, routes missing capabilities to the owning meta skill, and emits only the two registry files required for a schema-valid extension.
 version: 1.0.0
 _schema_version: "3.0.1"
-model: opus
+model: claude-opus-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: meta
@@ -37,8 +38,6 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for the whole-skill pipeline."
-context_loading:
-  mode: legacy_full
 ---
 
 # Create Extension

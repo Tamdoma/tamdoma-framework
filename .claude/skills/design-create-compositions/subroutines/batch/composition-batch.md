@@ -130,7 +130,7 @@ page_count = batch.page_count
 
 ### Step 3: Process Each Page Sequentially
 
-**CRITICAL: Execute composition logic INLINE, not via Agent spawn.**
+Execute composition logic inline in this context. Do not spawn an Agent for it.
 
 ```
 FOR page_id IN page_ids:
