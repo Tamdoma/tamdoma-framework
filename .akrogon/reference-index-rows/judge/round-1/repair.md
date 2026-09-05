@@ -1,0 +1,47 @@
+# Judge repair — reference-index-rows — round 1
+
+round: 1
+verdict: `.akrogon/reference-index-rows/judge/round-1/verdict.md`
+branch: worktree-reference-index-rows
+worktree: /home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows
+merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
+pre_repair_head: 015ef4427a71d3ebbdb345b2a99ca8da37c51d1d
+repair_commit: 077180ffd809e056fa5044c9574a76aadfa0bcfa
+seat: framework-verifier-0, role=repair-round-1, attempt 1
+
+spend: total=3570961 tokens (input=86, cache-write=166068, cache-read=3365773, output=39034), harness=Claude Code, source field `message.usage` summed over the 43 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/499beee4-28fd-4ddc-ba45-9515b8de1cac.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `499beee4-28fd-4ddc-ba45-9515b8de1cac`, role=repair-round-1, seat=framework-verifier-0, attempt 1, measured immediately before this artifact's commit.
+
+## Fixes
+
+- [x] F-judge-0-J1 077180ffd809e056fa5044c9574a76aadfa0bcfa ``for p in .claude/hooks/tests/test-satellite-token-output-contract.ts .claude/hooks/tests/test-satellite-token-location-gate.ts .claude/hooks/tests/test-satellite-token-edge-registration.ts; do test "$(grep -cF "| \`$p\` |" .claude/docs/reference-index.md)" = 1 || exit 1; done`` → `exit=0`; the same loop against `git show 587b98de:.claude/docs/reference-index.md` → `exit=1`. The check discriminates the fixed state from the unfixed one, which the audit does not. `brief.md:22` done-criterion 6, `chunk-01.md:44` A6 and the `chunk-01.md:32` verification bullet now name this check; the audit bullet is kept and labelled a no-regression check with the reason it cannot prove the criterion. No-regression re-run: `bun issues/.scripts/audit-reference-index-drift.ts --worktree reference-index-rows | grep -Fq '"rows": []'` → `exit=0`.
+- [x] F-judge-0-J2 077180ffd809e056fa5044c9574a76aadfa0bcfa `grep -c 'source of truth for row drift' .akrogon/reference-index-rows/chunk-01.md` → `0` (grep exit 1, no match), the finding's stated acceptance. The replacement premise at `chunk-01.md:58` names the exactly-one-row check in `## Verification`, which the line above shows exiting 1 against `587b98de:.claude/docs/reference-index.md` and 0 against `HEAD`.
+- [x] F-judge-0-J3 077180ffd809e056fa5044c9574a76aadfa0bcfa The finding's sweep script over every indexed `.claude/hooks/tests/test-*.ts` row against the concatenation of all `package.json` scripts. Red before, at `015ef442`: `3 unregistered indexed test rows lack the qualifier` / `.claude/hooks/tests/test-satellite-token-output-contract.ts` / `.claude/hooks/tests/test-satellite-token-location-gate.ts` / `.claude/hooks/tests/test-satellite-token-edge-registration.ts`, `exit=1`. Green after, at `077180ff`: `ok: every unregistered indexed test row carries the qualifier`, `exit=0`. Each of the three Purpose cells now ends ``Run directly with `bun <path>`; not chained into `hooks:selftest`.``, the sibling qualifier convention used at `reference-index.md:659` and `:663`. The qualifier text is measured, not assumed: `bun .claude/hooks/tests/test-satellite-token-output-contract.ts` → `Results: 6 passed, 0 failed` and `bun .claude/hooks/tests/test-satellite-token-edge-registration.ts` → `Results: 3 passed, 0 failed` both run with no preload; `bun .claude/hooks/tests/test-satellite-token-location-gate.ts` → `Results: 2 passed, 3 failed` on the inherited `js-yaml@5.4.1` environment defect the verdict records as open gap 1, unchanged by this repair.
+- [x] F-judge-0-J4 077180ffd809e056fa5044c9574a76aadfa0bcfa The `chunk-01.md:34` verification bullet is now two greps anchored on their own row keys. Against `HEAD`: `exit=0`. Against `git show 587b98de:.claude/docs/reference-index.md`: `exit=1`. The replaced form, `grep -Fq 'canonical-path' .claude/docs/reference-index.md`, was satisfied by the added `:655` row alone, per the verdict's own evidence for this finding; the anchored form cannot be, because it matches the verifier row's full Purpose prefix.
+- [x] F-judge-1-J1 077180ffd809e056fa5044c9574a76aadfa0bcfa `grep -c 'four-column' .akrogon/reference-index-rows/chunk-01.md` → `0` (grep exit 1, no match); before the repair the same command returned `3` at lines 5, 18 and 60. Column count re-measured against the file rather than carried: `sed -n '23,24p' .claude/docs/reference-index.md` → `| Path | Purpose | Related Docs |` and `|---|---|---|`, and a cell count over all five touched rows returns `cells=3` for each. `design.md:46` carries the same wrong count and is creation-locked; see `## Creation-locked text not edited` below.
+- [x] F-judge-0-J5 077180ffd809e056fa5044c9574a76aadfa0bcfa No repair action. The verdict accepts this CHECKED block as upheld. The repair does not touch the `:91` or `:92` Purpose cells; `git --no-pager diff 015ef442..077180ff -- .claude/docs/reference-index.md` changes only lines 654-656.
+- [x] F-judge-0-J6 077180ffd809e056fa5044c9574a76aadfa0bcfa No repair action beyond the F-judge-0-J3 qualifier, which lands inside the same three Purpose cells. A1-A3 re-measured after the repair: one row per test path, three cells each, still at `:654-656` immediately after `:653` `test-satellite-network-paths.ts`.
+- [x] F-judge-0-J7 077180ffd809e056fa5044c9574a76aadfa0bcfa No repair action. A7 re-run after the repair: `test "$(git --no-pager diff --name-only "$(git merge-base main HEAD)" -- . ':!.akrogon/reference-index-rows/')" = '.claude/docs/reference-index.md'` → `exit=0`.
+
+`F-judge-1-J2` is the verdict's one rejected finding. It is left as filed in `.akrogon/reference-index-rows/judge/reports/judge-1.md`; nothing was erased and no hunter report was edited by this seat.
+
+## Creation-locked text not edited
+
+Two accepted findings name lines in `design.md`, which is creation-locked. The verdict routes this explicitly: "the repair seat must either obtain a ruling to amend that line or record the correction in the item's own verification record instead of editing the locked design." No ruling was sought, because the verdict's second branch settles the choice without a question and taking the question route would have stalled the four repairs that need no ruling. `design.md` is byte-unchanged by this repair: `git --no-pager diff 015ef442..077180ff -- .akrogon/reference-index-rows/design.md` produces no output.
+
+The two corrections are recorded here verbatim so a later amendment ruling can apply them without re-deriving anything:
+
+1. `design.md:56`, from F-judge-0-J1. The sentence "The negative and edge-case testing line is satisfied by the drift audit itself, which fails on both a missing row and a spurious one" is false in both halves. `audit-reference-index-drift.ts` diffs `merge-base(main, HEAD)..HEAD` restricted to the indexed scopes, and `rowForChange` (`issues/.scripts/reference-index-change-classifier.ts:129-152`) returns `null` for every `modified` entry; the three test files entered the tree in `55deabad`, an ancestor of the merge base, so they never appear in the branch diff. The audit therefore returns `rows: []` for a missing row, and no classifier path emits a row for a spurious index entry unless the file was deleted in the same range. Corrected text: "The negative and edge-case testing line is satisfied by the exactly-one-row check in `chunk-01.md` `## Verification`, which exits 1 against `git show 587b98de:.claude/docs/reference-index.md` and 0 against `HEAD`. The drift audit is a no-regression check only; it returns `rows: []` for this branch in both states."
+2. `design.md:46`, from F-judge-1-J1. "New rows follow the four-column shape" should read "three-column shape". The table header at `.claude/docs/reference-index.md:23` is `| Path | Purpose | Related Docs |`.
+
+## Regressions checked in the repair delta
+
+The delta is `git --no-pager diff 015ef442..077180ff`: three Purpose cells in `.claude/docs/reference-index.md` and text in `brief.md` and `chunk-01.md`. No runtime path, no `issues/.scripts/` path and no test file changed.
+
+- All four `chunk-01.md` `## Verification` commands re-run at `077180ff` in this worktree: row proof `exit=0`, audit no-regression `exit=0`, both anchored Purpose greps `exit=0`, pathset `exit=0`.
+- Row shape unchanged: a cell count over the five touched rows returns `cells=3` and `rows=1` for each key, so the appended qualifier did not split a cell.
+- Index consumers reachable from the changed file: `grep -rln 'reference-index' .claude/hooks issues/.scripts package.json` lists two hook tests, both green after the repair — `bun .claude/hooks/tests/test-extension-selection-flow.ts` → `Results: 6 passed, 0 failed`, `bun .claude/hooks/tests/test-merge-docs-scripts.ts` → `Results: 30 passed, 0 failed`. `issues/.scripts/lifecycle/grounding-scan.ts:58` parses only a row's first cell, which this repair does not touch.
+- The `quality.ts gate` `architecture` step stays red for the inherited missing `.dependency-cruiser-known-violations.json` baseline recorded at `.akrogon/reference-index-rows/verification.md:9-28`. That is unchanged by this repair, which adds no source file and no gate configuration.
+
+## Status
+
+A completed repair returns this item to a fresh hunt round. It does not certify merge readiness and it changes no persistent lifecycle state.
