@@ -366,3 +366,285 @@ Verdict: FINDINGS (1)
 Verification: derived the window before reading its stated contract — `git --no-pager diff --stat df2af312 29693ce8` is seven files, all under `.akrogon/reference-index-rows/`, and `git --no-pager diff df2af312 29693ce8 -- . ':!.akrogon/'` is empty, so no code changed this round — then read `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `qa/chunk-01.md`, the round-2 verdict and repair, and my own `C1` and `C2`. I read no other hunting seat's report. Executed rather than traced wherever the path could be run: both C2 acceptance checks (`exit=0`, `exit=0`); all four `## Verification` commands at `29693ce8` (V1 0, V2 0, V3 0, V4 0) and the two discriminating ones against `git show 587b98de:.claude/docs/reference-index.md` (V1 1, V3 1); a duplicated-row mutation of the index (row proof `exit=1` on a count of 2); the reconciler's own `completionHalf(chunk-01.md, CHUNK_COMPLETION_FIELDS)` → `{"status":"filled"}` with `CHUNK_COMPLETION_FIELDS count = 8`; the two index-reading hook tests (`6 passed`, `30 passed`); `git --no-pager diff --check` (`exit=0`); `git status --porcelain` (empty). Static reading was used only where there is nothing to run: `PACKET_HEADINGS` at `packet.ts:18-29`, the gate call at `packet.ts:129`, and `rowForChange` at `reference-index-change-classifier.ts:132-152`. Reproduced the repair's own evidence rather than accepting it: its `F-framework-judge-0-8` line claims all four `## Verification` commands and both discriminating runs, which reproduce; its `F-framework-judge-0-9` line claims the corrections are carried verbatim, which reproduces for the substantive text with the two disclosed differences recorded in `F-framework-judge-0-18`; and its `## Attempt 2 re-verification` claim that `git --no-pager diff --name-only a16789c6..48bb6743` lists exactly `chunk-01.md`, `judge/round-2/repair.md`, `qa/chunk-01.md` and `verification.md` reproduces exactly. Checkpoint audit window for this seat: start `df2af312bfe7b5994ecbff292710dd6f6e02f740`, the terminal revision this seat reported in `C2`, end `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`, a named revision and not `HEAD`; `git --no-pager diff df2af312 29693ce8 -- .akrogon/reference-index-rows/` covers `chunk-01.md` (one proof cell), `qa/chunk-01.md`, `verification.md`, both hunter reports and both round-2 judge artifacts, and the non-report files were read in full. Terminal checkpoint revision read: `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`. Two carried items stay open and are not filed as findings, both unchanged by a window that touched no code: the inherited `js-yaml@5.4.1` resolution defect behind `test-satellite-token-location-gate.ts` (round-2 verdict open gap 1) and the inherited `.dependency-cruiser-known-violations.json` baseline behind the `quality.ts gate` `architecture` step (open gap 2). One unproven concern for a later round as a premise to measure: the seven no-change `- [x]` entries at `judge/round-2/repair.md:22-28` name `0c73f046` as their commit but were written by `29693ce8`, and neither commit appears in the artifact's `repair_commits:` field at `:9` — I could not establish that any consumer parses that field, so I filed nothing. No repository file was written by this seat other than this report.
 
 spend: total=6008571 tokens (input=110, cache-write=289043, cache-read=5637197, output=82221), harness=Claude Code, source field `message.usage` summed over the 55 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/a307fc9c-9811-4a9b-ae19-10c2a0772c73.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `a307fc9c-9811-4a9b-ae19-10c2a0772c73`, role=judge-hunt-round-3, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
+
+## C4
+
+Ids continue this seat's running count from 18. The branch was rebased after round 3, so my C3
+terminal revision `29693ce8` is no longer reachable. This round's window is
+`a6aed9a0c7e17e147aea89555178db634b283b12..dad00299a3ffad510a6253f3771e2232ab930915`, where
+`a6aed9a0` is the on-branch commit carrying the same patch as `29693ce8`
+(`git --no-pager diff <c>^ <c> | git patch-id --stable` → `7e9a807029760fb80233f8e85ad942e601f5d057`
+for both). The window carries no code change, so this round is the post-rebase repairs and the
+reachable regressions since that revision.
+
+Filed: Partly — `b67d8e84` and `dad00299` fix the one thing the rebase actually broke, the QA report's
+pin naming an unreachable commit, and both re-verifications reproduce under my own runs; `de7c43d3`
+repins round 1 on the same grounds but introduces a false retraction of a reproducing evidence line
+(F-framework-judge-0-19), a miscounted replacement figure (F-framework-judge-0-20), and leaves the one
+identity field the rebase invalidated that its sibling artifact corrected (F-framework-judge-0-21).
+Collateral: no — scope is the delta `a6aed9a0..dad00299`, whose
+`git --no-pager diff --name-only a6aed9a0 dad00299 -- . ':!.akrogon/'` is empty. The one non-item path
+that appears in a `29693ce8..HEAD` range, `issues/.scripts/lifecycle/execution-policy.ts`, is the
+advanced merge base's own commit and not branch work (evidence in F-framework-judge-0-24).
+Carry-over: sound — scope is `.akrogon/reference-index-rows/chunk-01.md` `## Completion` at
+`dad00299` (content hash `d2ee2743b81c19d9df50c7c4d7b66eab2dcd5233097ee96cbb807049579e7b23`,
+byte-identical to the revision I audited in C3). It is unchanged in the window, every field still
+reproduces against the commits and the committed reports, and the `587b98de` base references it
+carries still resolve and still discriminate after the merge base moved (evidence in
+F-framework-judge-0-22).
+Verdict: FINDINGS (3)
+
+### F-framework-judge-0-19 — MEDIUM — LOGIC — the round-1 repair retracts an evidence line that does reproduce, by re-running a different script than the one the finding filed
+
+- Where: `.akrogon/reference-index-rows/judge/round-1/repair.md:46` at
+  `dad00299a3ffad510a6253f3771e2232ab930915` (file content hash
+  `822343be2b2f3de745038829940f65e1d7cda822cb7f9156e9448176195f8573`), and the same claim in the
+  commit message of `de7c43d37b15ed4d7eca1e7e84d4c961551e3702`.
+- Contract requirement: the rulebook's evidence rule — a filed acceptance check is the standard a
+  repair is measured against, and an evidence line that does not reproduce voids its block. `:46`
+  asserts, verbatim: "attempt 1 recorded this as green under an unscoped sweep over *every* indexed
+  `.claude/hooks/tests/test-*.ts` row, reporting `ok: every unregistered indexed test row carries the
+  qualifier`. That claim does not reproduce." The commit message states it as fact: "F-judge-0-J3
+  claimed a green sweep over every unregistered indexed test row; that sweep is red on the inherited
+  test-lock-ownership.ts row".
+- What breaks: my C1 `F-J1`-series finding `F-J3` filed two different scripts. Its `Evidence` sweep
+  only lists unregistered rows; its `Fix and acceptance` script is the one that decides red or green,
+  and that script exempts a row carrying the sibling qualifier convention through the regex
+  `/not chained|documented preload|not package-script chained/`. `test-lock-ownership.ts:659` reads
+  "…when run with its documented preload command", which is the convention `F-J3`'s own text names as
+  the precedent, so the acceptance script exempts it by construction. Attempt 1 named "The finding's
+  sweep script" and quoted that script's own messages. Re-running the filed acceptance script at
+  `dad00299` returns `bad=0`, `ok: every unregistered indexed test row carries the qualifier`,
+  `exit=0`, and at the pre-repair revision `afd9dbe9` it returns `bad=3` naming exactly the three
+  paths attempt 1 recorded. Attempt 1's line reproduces item for item. What attempt 2 re-ran is the
+  evidence sweep with the exemption dropped, which is a different check. The consequence is not
+  cosmetic: this is the committed proof a verifier reads to judge whether the round-1 repair landed,
+  and it now records a sound acceptance as non-reproducing. It also reads directly against my C2
+  `F-framework-judge-0-11`, whose `total_indexed_test_rows=50 lacking_qualifier=0` the round-2 verdict
+  accepted, and it points a later seat at `:659`, an inherited row outside the chunk's owned write
+  path.
+- Trigger: read `:46`, then run the acceptance script quoted in `judge/reports/judge-0.md` `## C1`
+  `F-J3` `Fix and acceptance` at `HEAD`. It exits 0, not 1.
+- Evidence: both scripts run in this worktree at `dad00299`, and the filed one also run against the
+  pre-repair index.
+  ```
+  === the filed F-J3 acceptance script (exemption regex intact) @HEAD ===
+  bad=0
+  ok: every unregistered indexed test row carries the qualifier
+  sweep_a_exit=0
+
+  === the same script against git show afd9dbe9:.claude/docs/reference-index.md ===
+  bad=3
+    .claude/hooks/tests/test-satellite-token-output-contract.ts
+    .claude/hooks/tests/test-satellite-token-location-gate.ts
+    .claude/hooks/tests/test-satellite-token-edge-registration.ts
+  sweep_pre_exit=1
+
+  === the sweep attempt 2 actually re-ran (exemption dropped) @HEAD ===
+  total_indexed_test_rows=50 unregistered=4
+  .claude/hooks/tests/test-lock-ownership.ts
+  lacking=1
+  sweep_b_exit=1
+
+  $ grep -nF '| `.claude/hooks/tests/test-lock-ownership.ts` |' .claude/docs/reference-index.md
+  659:| `.claude/hooks/tests/test-lock-ownership.ts` | Lock ownership and concurrent-writer regression
+      fixture rooted through the sandbox-aware `.spec/` seam when run with its documented preload
+      command. | … |
+  ```
+  Executed rather than traced: both scripts are pure reads of the index and `package.json` and are
+  safely runnable here. `afd9dbe9` is the branch-reachable equivalent of the `015ef442` attempt 1
+  named (`git patch-id --stable` → `a10114282492809b0d4bc227a98da92362dc9dd2` for both), so the red
+  counterfactual is the same tree attempt 1 measured.
+- Attribution: introduced by this window. `git --no-pager blame -L 46,46 -- .akrogon/reference-index-rows/judge/round-1/repair.md`
+  → `de7c43d37`. The `:659` row itself is inherited and untouched, which `:46` states correctly.
+- Fix and acceptance: replace the `**Attempt-1 correction:**` sentence with what the two runs show —
+  attempt 1's line reproduces under the script `F-J3` filed; the unscoped evidence sweep, which the
+  finding did not file as its acceptance, is red on the inherited `:659` row because that row uses the
+  "documented preload" form of the same qualifier convention. Keep the scoped acceptance the repair
+  added; it is valid and green. Acceptance, red at `dad00299` and green after:
+  ```
+  grep -Fq 'That claim does not reproduce' .akrogon/reference-index-rows/judge/round-1/repair.md && exit 1 || exit 0
+  ```
+  paired with the state check that must stay green alongside it, the filed `F-J3` acceptance script
+  at `HEAD` → `exit=0` and against `git show afd9dbe9:.claude/docs/reference-index.md` → `exit=1`.
+
+### F-framework-judge-0-20 — LOW — LOGIC — the corrected index-consumer count is itself wrong
+
+- Where: `.akrogon/reference-index-rows/judge/round-1/repair.md:80` at
+  `dad00299a3ffad510a6253f3771e2232ab930915` (file content hash
+  `822343be2b2f3de745038829940f65e1d7cda822cb7f9156e9448176195f8573`).
+- Contract requirement: the same evidence rule. The bullet is written as a correction of a miscount:
+  "`grep -rln 'reference-index' .claude/hooks issues/.scripts package.json` lists 21 paths. Attempt 1
+  described this as "two hook tests", which is wrong and is corrected here."
+- What breaks: the command returns 20 paths, not 21, in this worktree and at the revision the bullet
+  names. A quoted output that does not reproduce voids the line it supports, and this line is the
+  bullet's whole basis for asserting the collateral surface was enumerated. The bullet's conclusion —
+  that no consumer reads the Purpose column — is correct and I confirm it separately, so this is a
+  right conclusion carrying a wrong number, in the one bullet whose stated purpose is fixing a wrong
+  number.
+- Trigger: run the quoted command at `HEAD` and count the lines.
+- Evidence:
+  ```
+  $ grep -rln 'reference-index' .claude/hooks issues/.scripts package.json | wc -l
+  20
+  $ grep -rln 'reference-index' .claude/hooks issues/.scripts package.json | nl | tail -3
+      18  issues/.scripts/quality/dependency-cruiser.config.cjs
+      19  issues/.scripts/quality/quality-contract.ts
+      20  package.json
+  ```
+  The count is stable across the revision the bullet names. The tracked trees are identical
+  (`git --no-pager diff --name-only 611c43cd dad00299 -- . ':!.akrogon/'` → empty) and
+  `git grep -l 'reference-index' <rev> -- .claude/hooks issues/.scripts package.json | wc -l` returns
+  `20` at both `611c43cd` and `HEAD`. The untracked tree `grep -r` also walks is unchanged in the
+  window and contributes nothing: `grep -rl 'reference-index' issues/.scripts/node_modules | wc -l` →
+  `0`, and `stat -c '%y' issues/.scripts/node_modules` → `2026-09-05 13:56:40`, before `de7c43d3` at
+  `18:08:27`.
+- Attribution: introduced by this window. `git --no-pager blame -L 80,80 -- .akrogon/reference-index-rows/judge/round-1/repair.md`
+  → `de7c43d37`. My own C2 `F-framework-judge-0-13` recorded the same command returning 20 paths one
+  round earlier.
+- Fix and acceptance: change `21 paths` to `20 paths` on `:80`. Nothing else in the bullet moves.
+  Acceptance, red at `dad00299` and green after:
+  ```
+  test "$(grep -oE 'lists [0-9]+ paths' .akrogon/reference-index-rows/judge/round-1/repair.md)" \
+     = "lists $(grep -rln 'reference-index' .claude/hooks issues/.scripts package.json | wc -l) paths"
+  ```
+
+### F-framework-judge-0-21 — LOW — LOGIC — the round-1 repair header keeps the pre-rebase merge base while repinning every field beside it
+
+- Where: `.akrogon/reference-index-rows/judge/round-1/repair.md:7` at
+  `dad00299a3ffad510a6253f3771e2232ab930915`, read against
+  `.akrogon/reference-index-rows/judge/round-2/repair.md:7` at the same revision (content hash
+  `5fe0ae475c5bfa71c21ebbb87a4750781714526cb2c5cb728070660918a1c8cb`).
+- Contract requirement: the artifact's own stated purpose for attempt 2, at `:15-22`, is that "every
+  checkbox therefore named a commit that is not on the item branch, which the step's own rule
+  forbids", and that the identity fields were rewritten to on-branch revisions. `merge_base:` is one
+  of those identity fields.
+- What breaks: `:7` reads `merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859`, and
+  `git merge-base main HEAD` is `05de8ad095080108599b60980ac63814dea1e9e2`. It is wrong at every
+  reachable revision of the file, not only at `HEAD`: the rebase moved the whole branch onto
+  `05de8ad0`, so `git merge-base main a7cc7edd` — the commit the line blames to — is also `05de8ad0`.
+  The sibling artifact `judge/round-2/repair.md:7` was corrected to `05de8ad0` in this same window, so
+  the two repair proofs on one branch now state different merge bases. No consumer parses the field
+  (`grep -n 'merge_base\|repair_commits\|pre_repair_head\|re_verified_at' /home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/*.ts`
+  → no output; `repairStatus` at `judge-proofs.ts:189-199` reads only the `- [x] <id> <commit>` shape),
+  so the harm is to a reader, and it is reachable: a successor re-deriving this round's base-index
+  comparisons from the header would use `587b98de` believing it is the branch's fork point. Those
+  comparisons still hold, but only by coincidence — `git rev-parse 587b98de:.claude/docs/reference-index.md`
+  and `05de8ad0:.claude/docs/reference-index.md` are the same blob `92636810`, so main did not touch
+  the index while advancing.
+- Trigger: read `:7` and run `git merge-base main HEAD`.
+- Evidence:
+  ```
+  $ sed -n '7p' .akrogon/reference-index-rows/judge/round-1/repair.md
+  merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
+  $ git merge-base main HEAD
+  05de8ad095080108599b60980ac63814dea1e9e2
+  $ git merge-base main a7cc7edd
+  05de8ad095080108599b60980ac63814dea1e9e2
+  $ grep -n '^merge_base:' .akrogon/reference-index-rows/judge/round-{1,2}/repair.md
+  .akrogon/reference-index-rows/judge/round-1/repair.md:7:merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
+  .akrogon/reference-index-rows/judge/round-2/repair.md:7:merge_base: 05de8ad095080108599b60980ac63814dea1e9e2
+  $ git rev-parse 587b98de:.claude/docs/reference-index.md 05de8ad0:.claude/docs/reference-index.md
+  92636810d6cf54c5cfad2c9d8cfe7140b8628c64
+  92636810d6cf54c5cfad2c9d8cfe7140b8628c64
+  ```
+- Attribution: the line is inherited — `git --no-pager blame -L 7,7 -- .akrogon/reference-index-rows/judge/round-1/repair.md`
+  → `a7cc7edd4`, the rebased attempt-1 commit. What is charged to `de7c43d3` is leaving it: the same
+  commit rewrote `pre_repair_head` and `repair_commit` and added `re_verified_at`, three lines below
+  and above it, on the stated grounds that the rebase invalidated them.
+- Fix and acceptance: set `:7` to `merge_base: 05de8ad095080108599b60980ac63814dea1e9e2`, and keep the
+  `587b98de` base-index comparisons in the body as they are — they are correct and the blob identity
+  above is why. Acceptance, red at `dad00299` and green after:
+  ```
+  test "$(sed -n 's/^merge_base: //p' .akrogon/reference-index-rows/judge/round-1/repair.md)" \
+     = "$(git merge-base main HEAD)"
+  ```
+
+### F-framework-judge-0-22 — INFO — CHECKED — the whole contract set survives the rebase and the base-index comparisons still discriminate
+
+- Where: `.akrogon/reference-index-rows/chunk-01.md:32-35` and `:44`, and `brief.md:22`, at
+  `dad00299a3ffad510a6253f3771e2232ab930915`.
+- What was checked: the premise every artifact in this window rests on — that moving the merge base
+  from `587b98de` to `05de8ad0` leaves the item's four `## Verification` commands green and leaves the
+  two discriminating ones red against the unfixed state, so the hardcoded `587b98de` base index the
+  contract names is still the right counterfactual.
+- Evidence: all four commands run in this worktree at `dad00299`, the two discriminating ones also run
+  against both candidate base indexes.
+  ```
+  V1 row proof      @HEAD exit=0 on counts 1,1,1
+                    @587b98de exit=1   @05de8ad0 exit=1
+  V2 drift audit    exit=0, {"base_ref":"05de8ad095080108599b60980ac63814dea1e9e2",
+                             "head_ref":"worktree-reference-index-rows","rows":[],"unscriptable_reasons":[]}
+  V3 anchored greps @HEAD exit=0       @587b98de exit=1
+  V4 pathset        .claude/docs/reference-index.md alone, exit=0
+  $ git --no-pager diff --check "$(git merge-base main HEAD)" HEAD   → exit=0
+  $ git status --porcelain                                          → empty
+  ```
+  The two candidate bases are interchangeable for this item because main did not touch the index while
+  advancing: `git rev-parse 587b98de:.claude/docs/reference-index.md` = `05de8ad0:…` = `main:…` =
+  `92636810d6cf54c5cfad2c9d8cfe7140b8628c64`, and `git merge-base --is-ancestor 587b98de HEAD` →
+  `exit=0`, so the contract's pinned base is still reachable. `git --no-pager diff main HEAD --
+  .claude/docs/reference-index.md` is the two Purpose rewrites and the three added rows and nothing
+  else.
+- Result: the contract set holds at `dad00299` and the row and Purpose proofs still go red against the
+  unfixed index. Bounded to these commands run in this worktree at this revision; it makes no claim
+  about the tests executing or about a future main that does touch the index.
+
+### F-framework-judge-0-23 — INFO — CHECKED — the QA repin lands on a branch-reachable commit and its acceptance probe still discriminates
+
+- Where: `.akrogon/reference-index-rows/qa/chunk-01.md:3` at `dad00299` (content hash
+  `c360662f2735bfc8a7914c399003b085dadab564bf318d3ed63b54c48e055cfb`), read against
+  `.akrogon/reference-index-rows/judge/round-2/repair.md` `## Attempt 3 re-verification`.
+- What was checked: the repair's central claim for this window — that the rebase left
+  `F-framework-judge-0-8`'s pin naming an unreachable commit, that `b67d8e84` repaired it, and that
+  the finding's filed acceptance probe is green again on an on-branch revision.
+- Evidence: the finding's own probe re-run by this seat, plus the reachability facts it now depends
+  on.
+  ```
+  $ bun -e '<the F-framework-judge-0-8 acceptance probe>'
+  pin 33fbf061646db0daf9c58d80f196956344f419a1
+  pinned-blob 20e80e345b4cabb76ea4660b96f6203bcc0e6024
+  head-blob   20e80e345b4cabb76ea4660b96f6203bcc0e6024 MATCH
+  qa_pin_exit=0
+  $ git merge-base --is-ancestor 33fbf061 HEAD   → YES
+  $ git merge-base --is-ancestor db7c1c59 HEAD   → NOT ancestor   (the pin the rebase broke)
+  $ git --no-pager log --oneline -- .akrogon/reference-index-rows/chunk-01.md
+  02ff389d  e5401989  230d5259  a7d519cc      (no change since 02ff389d, so the pin resolves uniquely)
+  ```
+  The report's own quoted audit output reproduces byte for byte, including the updated
+  `"base_ref": "05de8ad095080108599b60980ac63814dea1e9e2"`.
+- Result: the repin holds and the probe discriminates on a commit that survives a `git gc`. Bounded to
+  the probe and the reachability checks above. One wording residual I measured and am not filing: `:9`
+  calls `33fbf061` "the on-branch commit carrying this report", and the report was edited again at
+  `b67d8e84`, so `33fbf061` carries an earlier version of it. The pin's job is to name a `chunk-01.md`
+  revision and it does that correctly, so under the exclusion list there is no proven problem.
+
+### F-framework-judge-0-24 — INFO — CHECKED — the window changes no path outside the item folder, and the one non-item path in the range is the advanced merge base's own commit
+
+- Where: the delta `a6aed9a0c7e17e147aea89555178db634b283b12..dad00299a3ffad510a6253f3771e2232ab930915`.
+- What was checked: the `Collateral` question for this round. A naive `29693ce8..HEAD` range lists
+  `issues/.scripts/lifecycle/execution-policy.ts`, which would read as branch work touching the
+  lifecycle scripts; the check is whether the branch introduced it.
+- Evidence:
+  ```
+  $ git --no-pager diff --name-only a6aed9a0 dad00299 -- . ':!.akrogon/'
+  (no output)
+  $ git --no-pager log --oneline "$(git merge-base main HEAD)"..HEAD -- issues/.scripts/lifecycle/execution-policy.ts
+  (no output — the branch has no commit touching it)
+  $ git --no-pager log --oneline 29693ce8..HEAD -- issues/.scripts/lifecycle/execution-policy.ts
+  05de8ad0 docs: drop the stale pass-context comment; dispatch prompts carry the packet inline
+  $ git --no-pager show 05de8ad0 -- issues/.scripts/lifecycle/execution-policy.ts
+  one comment line rewritten, no statement changed
+  $ git --no-pager diff --name-only "$(git merge-base main HEAD)" HEAD
+  .akrogon/reference-index-rows/… (14 item records) and .claude/docs/reference-index.md
+  ```
+  The two executing index consumers are green at `dad00299` on the new base:
+  `bun .claude/hooks/tests/test-extension-selection-flow.ts` → `Results: 6 passed, 0 failed`;
+  `bun .claude/hooks/tests/test-merge-docs-scripts.ts` → `Results: 30 passed, 0 failed`.
+- Result: the collateral answer for this round is `no`. `execution-policy.ts` is inherited from the
+  merge base `05de8ad0` and is a comment-only change, so it is neither branch work nor a behaviour
+  change. Bounded to the diff ranges and the two hook tests above.
+
+Verification: derived the window before reading its stated contract — `git --no-pager diff --stat a6aed9a0 dad00299` is six files, all under `.akrogon/reference-index-rows/`, and the same range restricted to `':!.akrogon/'` is empty, so no code changed this round — then read `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `qa/chunk-01.md`, both repair artifacts, the round-3 verdict, and my own `C1`, `C2` and `C3`. I read no other hunting seat's report. Established the rebase first, because it invalidates every carried revision: `git merge-base --is-ancestor 29693ce8 HEAD` → `NO`, and my C3 terminal revision maps to the on-branch `a6aed9a0` by `git patch-id --stable` (`7e9a807029760fb80233f8e85ad942e601f5d057` for both), as my C3 report commit `c934a85e` maps to `910fc079` (`b01183f7005d0726e3cc90a739d2fa4738c64419` for both). Executed rather than traced wherever the path could be run: all four `## Verification` commands at `dad00299` (V1 0, V2 0, V3 0, V4 0), the two discriminating ones against both `git show 587b98de:.claude/docs/reference-index.md` (V1 1, V3 1) and `git show 05de8ad0:.claude/docs/reference-index.md` (V1 1); the filed `F-J3` acceptance script at `HEAD` (`bad=0`, exit 0) and against `git show afd9dbe9:.claude/docs/reference-index.md` (`bad=3`, exit 1); the unscoped variant attempt 2 re-ran (`total_indexed_test_rows=50 unregistered=4`, `lacking=1`, exit 1); the `F-framework-judge-0-8` pin probe (`MATCH`, exit 0); the index-consumer command (`20`, cross-checked with `git grep -l` at `611c43cd` and `HEAD`, both `20`, and `grep -rl … node_modules` → `0`); both index-reading hook tests (`6 passed`, `30 passed`); `git --no-pager diff --check` (exit 0); `git status --porcelain` (empty). Reproduced the window's own disputed evidence rather than accepting it: the round-1 artifact's patch-id equivalences `e5401989` ≡ `077180ff` and `afd9dbe9` ≡ `015ef442` both reproduce exactly, its `## Attempt-1 correction` does not (F-framework-judge-0-19) and its `21 paths` does not (F-framework-judge-0-20); the round-2 artifact's attempt-3 claims — the broken pin, the repin, the reachability of `587b98de`, the new `base_ref`, and the empty non-item diff — all reproduce. Static reading was used only where there is nothing safely runnable against this item's live lifecycle state: `repairStatus` at `judge-proofs.ts:189-199` and the field grep over `reconciler/*.ts`. Checkpoint audit window for this seat: start `a6aed9a0c7e17e147aea89555178db634b283b12`, the on-branch equivalent of the terminal revision this seat reported in `C3`, end `dad00299a3ffad510a6253f3771e2232ab930915`, a named revision and not `HEAD`; `git --no-pager diff a6aed9a0 dad00299 -- .akrogon/reference-index-rows/` shows `chunk-01.md`, `design.md`, `brief.md` and `verification.md` all untouched in the window, and the six changed files are both hunter reports, both repair artifacts, the round-3 verdict and `qa/chunk-01.md`; the non-report files were read in full. Terminal checkpoint revision read: `dad00299a3ffad510a6253f3771e2232ab930915`. Two carried items stay open and are not filed as findings, both inherited and both unchanged by a window that touched no code: the `js-yaml@5.4.1` resolution defect behind `test-satellite-token-location-gate.ts` and the missing `.dependency-cruiser-known-violations.json` baseline behind the `quality.ts gate` `architecture` step. One unproven concern for a later round as a premise to measure: `verification.md:3` still carries `revision: 2da00b8596b4fc0d5ae72628f0acc7aaef4a2ecd`, a pre-rebase commit that `git merge-base --is-ancestor` reports is not on the branch, and I could not establish that any consumer or reader routes off that field, so I filed nothing. No repository file was written by this seat other than this report.
+
+spend: total=6423529 tokens (input=112, cache-write=341535, cache-read=6003755, output=78127), harness=Claude Code, source field `message.usage` summed over the 56 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/4f162dd4-829b-4482-8a36-c1e0ad2dc2d0.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `4f162dd4-829b-4482-8a36-c1e0ad2dc2d0`, role=judge-hunt-round-4, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
