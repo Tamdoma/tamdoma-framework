@@ -31,4 +31,28 @@ Because neither `main` nor `HEAD` tracks the baseline and no untracked copy exis
 
 The gate rewrote tracked build outputs under `issues/run/quality/build/`, `issues/run/quality/jscpd/jscpd-report.json` and `issues/run/quality/tsconfig.json`. These are regenerated analyzer artifacts, not branch work; they were restored with `git restore` after the run so the only committed path is this file.
 
+## Corrections to creation-locked design lines
+
+`design.md` is creation-locked, so these two corrections are recorded here rather than applied to it.
+They are carried verbatim from `.akrogon/reference-index-rows/judge/round-1/repair.md:33-34`, where
+they were derived, and each names the command that measures it. Applying them to `design.md` requires
+an amendment ruling that has not been sought.
+
+1. `design.md:56`, from round-1 finding `judge-0/F-J1`. The sentence "The negative and edge-case
+   testing line is satisfied by the drift audit itself, which fails on both a missing row and a
+   spurious one" is false in both halves. `audit-reference-index-drift.ts` diffs
+   `merge-base(main, HEAD)..HEAD` restricted to the indexed scopes, and `rowForChange`
+   (`issues/.scripts/reference-index-change-classifier.ts:129-152`) returns `null` for every
+   `modified` entry; the three test files entered the tree in `55deabad`, an ancestor of the merge
+   base, so they never appear in the branch diff. The audit therefore returns `rows: []` for a
+   missing row, and no classifier path emits a row for a spurious index entry unless the file was
+   deleted in the same range. Corrected text: "The negative and edge-case testing line is satisfied
+   by the exactly-one-row check in `chunk-01.md` `## Verification`, which exits 1 against
+   `git show 587b98de:.claude/docs/reference-index.md` and 0 against `HEAD`. The drift audit is a
+   no-regression check only; it returns `rows: []` for this branch in both states."
+   Measuring command: ``for p in .claude/hooks/tests/test-satellite-token-output-contract.ts .claude/hooks/tests/test-satellite-token-location-gate.ts .claude/hooks/tests/test-satellite-token-edge-registration.ts; do test "$(grep -cF "| \`$p\` |" .claude/docs/reference-index.md)" = 1 || exit 1; done`` → `exit=0` at `HEAD`, `exit=1` when pointed at `git show 587b98de:.claude/docs/reference-index.md`.
+2. `design.md:46`, from round-1 finding `judge-1/F-J1`. "New rows follow the four-column shape"
+   should read "three-column shape". Measuring command: `sed -n '23,24p' .claude/docs/reference-index.md`
+   → `| Path | Purpose | Related Docs |` and `|---|---|---|`, three columns.
+
 spend: total=1708808 tokens (input=58, cache-write=144372, cache-read=1547003, output=17375), harness=Claude Code, field=`message.usage` summed over the 29 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/250c6de1-70c4-4a07-8141-0c08591abc23.jsonl`. The harness records no cost field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `250c6de1-70c4-4a07-8141-0c08591abc23`, role=verification, seat=framework-verifier-0, attempt 1.

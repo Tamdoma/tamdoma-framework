@@ -74,5 +74,5 @@ spend: item=reference-index-rows, chunk=chunk-01, date=2026-09-05, role=plan-syn
 ### Verification state
 | Work item | Status | Proof |
 |---|---|---|
-| Satellite token reference-index rows | PASS | `.akrogon/reference-index-rows/qa/chunk-01.md` |
+| Satellite token reference-index rows | PASS | `.akrogon/reference-index-rows/qa/chunk-01.md`, `.akrogon/reference-index-rows/judge/round-1/repair.md` |
 spend: $0.05677336 (Pi `usage.cost.total`, session `01a07148-bb3a-7532-8e7a-d390bbe7ef6d`, measured after QA report commit)
