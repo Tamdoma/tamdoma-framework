@@ -1,13 +1,13 @@
 # Verification — reference-index-rows
 
-revision: 2da00b8596b4fc0d5ae72628f0acc7aaef4a2ecd
+revision: 0dedd832361388f48928b764be2b51c6d0b679d8
 
-Gate run: `cd issues/.scripts && bun run quality` (`quality.ts gate`), worktree `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, branch `worktree-reference-index-rows`, merge base with `main` `587b98de829152fa9d83c3fe458f8f9bc3c57859`.
+Gate run: `cd issues/.scripts && bun run quality` (`quality.ts gate`), worktree `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, branch `worktree-reference-index-rows`, merge base with `main` `05de8ad095080108599b60980ac63814dea1e9e2`.
 
 ## Red runs
 
-- commit `2da00b8596b4fc0d5ae72628f0acc7aaef4a2ecd`, gate `quality.ts gate` step `architecture`, run 1, exit 1 — signature: `dependency-cruiser` status 1, stderr `ERROR: Can't open '.dependency-cruiser-known-violations.json' for reading. Does it exist?`, cwd `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, args `--config issues/.scripts/quality/dependency-cruiser.config.cjs --output-type json --output-to issues/run/quality/architecture/dependency-cruiser-report.json --ignore-known .dependency-cruiser-known-violations.json issues/.scripts`.
-- commit `2da00b8596b4fc0d5ae72628f0acc7aaef4a2ecd`, gate `quality.ts gate` step `architecture`, run 2, exit 1 — identical signature to run 1; the failure reproduces.
+- commit `0dedd832361388f48928b764be2b51c6d0b679d8`, gate `quality.ts gate` step `architecture`, run 1, exit 1 — signature: `dependency-cruiser` status 1, stderr `ERROR: Can't open '.dependency-cruiser-known-violations.json' for reading. Does it exist?`, cwd `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, args `--config <worktree>/issues/.scripts/quality/dependency-cruiser.config.cjs --output-type json --output-to issues/run/quality/architecture/dependency-cruiser-report.json --ignore-known .dependency-cruiser-known-violations.json <worktree>/issues/.scripts`.
+- commit `0dedd832361388f48928b764be2b51c6d0b679d8`, gate `quality.ts gate` step `architecture`, run 2, exit 1 — identical signature to run 1; the failure reproduces.
 
 No other gate step went red in either run. `format`, `typecheck`, `lint`, `test-self-unit`, `test-self-full`, `build`, `dead-code` and `duplication` all completed; `runGate` settles every step and aggregates failures, and each run reported `architecture` as the only failure.
 

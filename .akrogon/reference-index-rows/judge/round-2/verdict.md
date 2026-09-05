@@ -202,8 +202,10 @@ The round-1 finding-id collision is resolved by this round's dispatch scheme and
 ## Post-rebase revision mapping
 
 Added in round 4 under `F-framework-judge-0-21`. The item branch was rebased onto an advanced `main`
-after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and every
-revision this file named is now unreachable from `worktree-reference-index-rows`. The header identity
+after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and the
+revisions in the `Recorded here` column of the table below are no longer reachable from
+`worktree-reference-index-rows`. Revisions this file names outside that column are unaffected;
+`587b98de` remains an ancestor of `HEAD`. The header identity
 fields above are rewritten to the on-branch revisions. Quoted command transcripts and the `587b98de`
 base-index comparisons in the body are left exactly as they were run: `587b98de` is still an ancestor
 of `HEAD`, and `git rev-parse 587b98de:.claude/docs/reference-index.md` and

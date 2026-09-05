@@ -49,7 +49,8 @@ moved and no repair commit was needed. Two text defects in this artifact were re
 quoted command unrunnable as written, and the three literal paths now appear in it; and the header
 identity and spend fields are rewritten to this attempt.
 
-Every SHA this file names is reachable from the item branch. `git merge-base --is-ancestor` against
+Every SHA this file names is reachable from the item branch except the two pre-rebase revisions named
+in the patch-id equivalence above. `git merge-base --is-ancestor` against
 `HEAD` → exit 0 for `e5401989`, `afd9dbe9`, `611c43cd`, `587b98de`, `05de8ad0`, `8ed48fcc`.
 `git merge-base main HEAD` → `05de8ad095080108599b60980ac63814dea1e9e2`, matching the `merge_base`
 header. `015ef442` and `077180ff` remain unreachable and are named only in the patch-id equivalence

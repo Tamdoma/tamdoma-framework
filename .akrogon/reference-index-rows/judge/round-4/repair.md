@@ -78,10 +78,18 @@ red for the missing `.dependency-cruiser-known-violations.json` baseline recorde
 `.akrogon/reference-index-rows/verification.md:16-28`.
 
 Verdict open gaps 3 and 4 are not repair items and are left for the next hunt round as the verdict
-routes them: `verification.md:3` `revision: 2da00b85…` is an unmeasured premise no seat has
-established a consumer for, and the round-1 and round-2 verdict bodies have not been hunted since the
+routes them: `verification.md:3` `revision: 2da00b85…` is an unmeasured premise, and the round-1 and
+round-2 verdict bodies have not been hunted since the
 rebase. This repair rewrote only those two files' identity fields and appended their mapping sections;
 it made no claim about their body text.
+
+Correction, round 5 (`F-framework-judge-1-12`, `F-framework-judge-0-25`): the sentence above
+originally read that no seat had established a consumer for `verification.md`'s `revision:` field.
+That was false when written. The consumer is the reconciler's `verification` step, whose
+`revision-fingerprint` proof rule is declared at `issues/.scripts/reconciler/step-table.ts:149-154`
+and evaluated by `checkFingerprint` at `issues/.scripts/reconciler/proof-rules.ts:209-228`; it
+compares the named revision's non-`.akrogon` tree against the branch head's. The stale pin the
+sentence deferred was measured and repaired in round 5.
 
 ## Status
 
