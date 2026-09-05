@@ -1,9 +1,9 @@
 # Judge verdict — reference-index-rows — round 3
 
 round: 3
-code_sha: c934a85efeaebb662625d8f059eae1e917108fbc
-merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
-last_code_commit: 077180ffd809e056fa5044c9574a76aadfa0bcfa
+code_sha: 910fc0793651487ea58941e31fe4a201fef53764
+merge_base: 05de8ad095080108599b60980ac63814dea1e9e2
+last_code_commit: e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb
 branch: worktree-reference-index-rows
 worktree: /home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows
 seat: framework-verifier-0, role=judge-verdict-round-3, attempt 1
@@ -143,9 +143,11 @@ commit is warranted and none was made.
 ### Commits between the code SHA and this verdict
 
 The code SHA ruled on is branch HEAD before this seat's commits,
-`c934a85efeaebb662625d8f059eae1e917108fbc`. The last commit touching `.claude/` is
-`077180ffd809e056fa5044c9574a76aadfa0bcfa`, and every commit after it writes only this item's own
-folder:
+`910fc0793651487ea58941e31fe4a201fef53764`. The last commit touching `.claude/` is
+`e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb`, and every commit after it writes only this item's own
+folder. The transcript below was run before the rebase and names the pre-rebase revisions
+`c934a85e` and `077180ff` for those two commits; `## Post-rebase revision mapping` gives the
+on-branch equivalent of every revision it prints:
 
 ```
 $ git --no-pager log --name-only --format='%H %s' 077180ff..HEAD
@@ -190,7 +192,8 @@ implementation pathset by the merge-base diff, the index consumers by the two ho
 `F-framework-judge-0-16`. I executed rather than traced everywhere the path could be run, and used
 static reading only for the reconciler heading sets and the classifier, which are not safely callable
 against this item's live lifecycle state. Both seats' checkpoint audit windows chain without a gap
-from `df2af312` and both name the fixed terminal revision `29693ce8` rather than `HEAD`.
+from `df2af312` and both name the fixed terminal revision `29693ce8` rather than `HEAD`; on this
+branch those two revisions are `a7cc7edd` and `a6aed9a0`, per `## Post-rebase revision mapping`.
 
 Two gaps stay open, both inherited and both unchanged by a window that touched no code:
 
@@ -217,3 +220,33 @@ when three of them, `## Read first`, `## Symbols to change` and `## Ownership`, 
 packet assembler and dispatcher but not gate-enforced. The five that `CHUNK_GOAL_HEADINGS` does
 enforce are all named and all present. No consumer reads that sentence, so it is a wording note, not
 a defect.
+
+## Post-rebase revision mapping
+
+Added in round 4 under `F-framework-judge-1-9`. The item branch was rebased onto an advanced `main`
+after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and none of the
+revisions this file named is reachable from `worktree-reference-index-rows` any more. The header
+identity fields above are rewritten to the on-branch revisions. Quoted command transcripts and the
+`587b98de` base-index comparisons in the body are left exactly as they were run: `587b98de` is still
+an ancestor of `HEAD`, and `git rev-parse 587b98de:.claude/docs/reference-index.md` and
+`05de8ad0:.claude/docs/reference-index.md` are the same blob `92636810d6cf54c5cfad2c9d8cfe7140b8628c64`,
+so those comparisons still resolve and still discriminate.
+
+Each pair below has one stable patch id, from `git --no-pager show <c> | git patch-id --stable`:
+
+| Recorded here | On-branch equivalent | Stable patch id |
+|---|---|---|
+| `c934a85e` | `910fc0793651487ea58941e31fe4a201fef53764` | `b01183f7005d0726e3cc90a739d2fa4738c64419` |
+| `4b657b9c` | `35fc7b8440386e38571352c9b7290c9b3150ad75` | `93b55275a15df0ad39c5cd6eecff0dba9b4e7a4a` |
+| `29693ce8` | `a6aed9a0c7e17e147aea89555178db634b283b12` | `7e9a807029760fb80233f8e85ad942e601f5d057` |
+| `0c73f046` | `8da087f215a2f2cbffad8ec7471b82204a5e8952` | `705a35cac46e35673dcc70e5855ca36fe357a5b5` |
+| `48bb6743` | `a3fee58758e7afabe3b21f7e9ba75f5a9a0b4134` | `a9a373fceb7aff5ba9afeec60728b771f420fe4f` |
+| `b8f410db` | `33fbf061646db0daf9c58d80f196956344f419a1` | `90b9bf27fa19e261b6bc03c9c0905056751909ce` |
+| `db7c1c59` | `02ff389dd74947d69f5102cdfa2eb2266cc0eade` | `678c02833d582dcf3739634c7fd28f06e57188eb` |
+| `a16789c6` | `e7ebe15756ad7f4419b6b4340242d29757cdf2fe` | `9804b3f7f175ffc7de071d9d81712ef4cc328010` |
+| `f579310f` | `1a8ea1eab4af68a92b80ccc41703097421b31d65` | `a94d44aa439032bf2d601a35939c6338057a98b6` |
+| `c6ed3302` | `ddfc62f4652f0efbb911e4d207a9e63c4875bb3d` | `a1379cb8e32626eba12b3a9fa3add679fc54f746` |
+| `df2af312` | `a7cc7edd44e07b09eed4f238b2636eb3cc5a553a` | `c68c65f94db2fe71936b7632c064c2561b5e3be9` |
+| `077180ff` | `e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb` | `f52d69c69abb9988145192b5466b6ca367fade46` |
+
+No disposition, reason or evidence text in this verdict was changed.

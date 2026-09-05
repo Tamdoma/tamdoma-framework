@@ -1,8 +1,8 @@
 # Judge verdict — reference-index-rows — round 1
 
 round: 1
-code_sha: 3c628bc8a8593687b8129ac88880bbaf8da512b9
-merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
+code_sha: 8ed48fcc170fe426d8d400b7ff5707691647bb2a
+merge_base: 05de8ad095080108599b60980ac63814dea1e9e2
 branch: worktree-reference-index-rows
 worktree: /home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows
 seat: framework-verifier-0, role=judge-verdict-round-1, attempt 1
@@ -82,7 +82,8 @@ path.
 
 ## Final duty
 
-Run in this worktree, on `worktree-reference-index-rows`, at `3c628bc8`.
+Run in this worktree, on `worktree-reference-index-rows`, at `8ed48fcc` (recorded at the time as
+`3c628bc8`; see `## Post-rebase revision mapping`).
 
 ### Reference index
 
@@ -132,7 +133,7 @@ $ git --no-pager log --oneline 3c628bc8..HEAD
 (no output)
 ```
 
-None. The code SHA ruled on is branch HEAD, `3c628bc8a8593687b8129ac88880bbaf8da512b9`. The only
+None. The code SHA ruled on is branch HEAD, `8ed48fcc170fe426d8d400b7ff5707691647bb2a`. The only
 commit this seat makes is this verdict artifact under `.akrogon/reference-index-rows/judge/round-1/`,
 which is this item's own folder.
 
@@ -166,3 +167,27 @@ Two gaps stay open and are recorded rather than closed:
 
 The finding-id collision noted at the top of this file is a third open item, for the reconciler
 rather than for repair: two reports in one round each shipped `F-J1` and `F-J2`.
+
+## Post-rebase revision mapping
+
+Added in round 4 under `F-framework-judge-0-21`. The item branch was rebased onto an advanced `main`
+after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and every
+revision this file named is now unreachable from `worktree-reference-index-rows`. The header identity
+fields above are rewritten to the on-branch revisions. Quoted command transcripts and the `587b98de`
+base-index comparisons in the body are left exactly as they were run: `587b98de` is still an ancestor
+of `HEAD`, and `git rev-parse 587b98de:.claude/docs/reference-index.md` and
+`05de8ad0:.claude/docs/reference-index.md` are the same blob `92636810d6cf54c5cfad2c9d8cfe7140b8628c64`,
+so those comparisons still resolve and still discriminate.
+
+Each pair below has one stable patch id, from `git --no-pager show <c> | git patch-id --stable`:
+
+| Recorded here | On-branch equivalent | Stable patch id |
+|---|---|---|
+| `3c628bc8` | `8ed48fcc170fe426d8d400b7ff5707691647bb2a` | `2722c8ab1a82d4f36464159bda98996963ee9c1d` |
+| `2da00b85` | `230d5259dc9878a925d21671dbefe9e14f26cd51` | `730a30265373170c05cb856cd48a665df88c0027` |
+| `e2c22ad9` | `bc151299f362af3fe46e58ae188b3a2c182b9f6a` | `5cbd6964bf986665e3eede746d5f7acd696f6562` |
+| `23413423` | `5047249121f3972f288a8da2ddef7d66b630d348` | `2408b87df39366e3a5a3bce568fae61b687c23c0` |
+| `0d30ec96` | `4b92bbb29677dd04c6bed9bfb2201cb52806aa6c` | `a996479709baf4edb34efa51f10766045cced8a2` |
+| `9f3c6c51` | `a7d519cc5bfd09966eadcbe541dee2f7e1ba7773` | `935209900d76152810090182c9f8580405327d30` |
+
+No disposition, reason or evidence text in this verdict was changed.

@@ -1,9 +1,9 @@
 # Judge verdict — reference-index-rows — round 2
 
 round: 2
-code_sha: f579310fd8a7cc3f74aa8f95824605c45fb34f81
-merge_base: 587b98de829152fa9d83c3fe458f8f9bc3c57859
-last_code_commit: 077180ffd809e056fa5044c9574a76aadfa0bcfa
+code_sha: 1a8ea1eab4af68a92b80ccc41703097421b31d65
+merge_base: 05de8ad095080108599b60980ac63814dea1e9e2
+last_code_commit: e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb
 branch: worktree-reference-index-rows
 worktree: /home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows
 seat: framework-verifier-0, role=judge-verdict-round-2, attempt 1
@@ -157,9 +157,10 @@ $ git --no-pager log -1 --format='%H %s' -- .claude/
 077180ffd809e056fa5044c9574a76aadfa0bcfa repair(reference-index-rows): ...
 ```
 
-Every commit after the last code-touching commit `077180ff` writes only this item's own folder. The
-code SHA ruled on is branch HEAD before this seat's commits,
-`f579310fd8a7cc3f74aa8f95824605c45fb34f81`. The only commit this seat makes is this verdict artifact
+Every commit after the last code-touching commit — `077180ff` as recorded, `e5401989` on the branch
+today — writes only this item's own folder. The code SHA ruled on is branch HEAD before this seat's
+commits, `1a8ea1eab4af68a92b80ccc41703097421b31d65` (recorded at the time as `f579310f`; see
+`## Post-rebase revision mapping`). The only commit this seat makes is this verdict artifact
 under `.akrogon/reference-index-rows/judge/round-2/`. `git status --porcelain` was empty before it.
 
 ## Verification coverage and unresolved gaps
@@ -197,3 +198,28 @@ Three gaps stay open and are recorded rather than closed:
    if it did. It needs no further round.
 
 The round-1 finding-id collision is resolved by this round's dispatch scheme and is no longer open.
+
+## Post-rebase revision mapping
+
+Added in round 4 under `F-framework-judge-0-21`. The item branch was rebased onto an advanced `main`
+after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and every
+revision this file named is now unreachable from `worktree-reference-index-rows`. The header identity
+fields above are rewritten to the on-branch revisions. Quoted command transcripts and the `587b98de`
+base-index comparisons in the body are left exactly as they were run: `587b98de` is still an ancestor
+of `HEAD`, and `git rev-parse 587b98de:.claude/docs/reference-index.md` and
+`05de8ad0:.claude/docs/reference-index.md` are the same blob `92636810d6cf54c5cfad2c9d8cfe7140b8628c64`,
+so those comparisons still resolve and still discriminate.
+
+Each pair below has one stable patch id, from `git --no-pager show <c> | git patch-id --stable`:
+
+| Recorded here | On-branch equivalent | Stable patch id |
+|---|---|---|
+| `f579310f` | `1a8ea1eab4af68a92b80ccc41703097421b31d65` | `a94d44aa439032bf2d601a35939c6338057a98b6` |
+| `077180ff` | `e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb` | `f52d69c69abb9988145192b5466b6ca367fade46` |
+| `c6ed3302` | `ddfc62f4652f0efbb911e4d207a9e63c4875bb3d` | `a1379cb8e32626eba12b3a9fa3add679fc54f746` |
+| `df2af312` | `a7cc7edd44e07b09eed4f238b2636eb3cc5a553a` | `c68c65f94db2fe71936b7632c064c2561b5e3be9` |
+| `10f06402` | `c79272d8487fb676a2cda48fdc95cfcdceaf3a5d` | `102d9fd078e5e7180bfa8e9192eb06c520b27464` |
+| `2da00b85` | `230d5259dc9878a925d21671dbefe9e14f26cd51` | `730a30265373170c05cb856cd48a665df88c0027` |
+| `e2c22ad9` | `bc151299f362af3fe46e58ae188b3a2c182b9f6a` | `5cbd6964bf986665e3eede746d5f7acd696f6562` |
+
+No disposition, reason or evidence text in this verdict was changed.
