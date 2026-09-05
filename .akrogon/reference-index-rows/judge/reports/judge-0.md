@@ -247,3 +247,122 @@ Verdict: FINDINGS (2)
 Verification: derived the delta before reading its stated contract — `git --no-pager diff e2c22ad9..df2af312` is three Purpose cells in `.claude/docs/reference-index.md`, one line in `brief.md`, sixteen in `chunk-01.md`, and the three round-1 judge artifacts — then read `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `qa/chunk-01.md`, the round-1 verdict and repair, and my own C1. I read no other hunting seat's report. Executed rather than traced wherever the path could be run: all four current `## Verification` commands at `df2af312` (V1 0, V2 0, V3 0, V4 0) and the two discriminating ones against `git show 587b98de:.claude/docs/reference-index.md` (V1 1, V3 1); the F-J3 qualifier sweep (`total_indexed_test_rows=50 lacking_qualifier=0`, exit 0); a cell/uniqueness count over all five touched rows (`cells=3`, `rows=1` each); the three satellite-token tests run directly (`6 passed`, `2 passed 3 failed`, `3 passed`); the two index-reading hook tests (`6 passed`, `30 passed`); and the Related-column completeness measurement (`related_complete=34 related_incomplete=16` of 50). Static reading was used only where there is nothing to run: the row-parsing regex in `grounding-scan.ts:61-64` and the manifest validation in `reference-index-row-manifest.ts:64-65,155,195`. Reproduced the repair's own disputed evidence rather than accepting it: its `grep -rln 'reference-index' ...` line describes the result as "two hook tests", and the command actually returns 20 paths — the two hook tests are the only ones among them that execute, which is why the conclusion still holds, but the quoted characterisation of the output is not what the command prints. Checkpoint audit window for this seat: start `e2c22ad943dc0289fac71c04ff4eb3414d111de2`, the terminal revision this seat reported in C1, end `df2af312bfe7b5994ecbff292710dd6f6e02f740`, a named revision and not `HEAD`; `git --no-pager diff e2c22ad9..df2af312 -- .akrogon/reference-index-rows/` covers `brief.md`, `chunk-01.md` and the three judge artifacts, all read in full, and shows `design.md`, `verification.md` and `qa/chunk-01.md` untouched in the window. Terminal checkpoint revision read: `df2af312bfe7b5994ecbff292710dd6f6e02f740`. Two carried items stay open and are not filed as findings: the `js-yaml@5.4.1` environment defect (round-1 verdict open gap 1, inherited, unchanged by the repair) and the finding-id collision between the two round-1 hunter reports, which this round's dispatch id scheme resolves going forward. No repository file was written by this seat other than this report.
 
 spend: total=3779393 tokens (input=82, cache-write=238673, cache-read=3471077, output=69561), harness=Claude Code, source field `message.usage` summed over the 41 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/b67f33b6-6b7c-450a-bda1-f432dec726fa.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `b67f33b6-6b7c-450a-bda1-f432dec726fa`, role=judge-hunt-round-2, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
+
+## C3
+
+Ids continue this seat's running count from 13. Round 3's delta carries no code change, so this round
+is the repairs and the reachable regressions since `df2af312`, my C2 terminal revision.
+
+Filed: Yes — `db7c1c59` and `b8f410db` fix `F-framework-judge-0-8` and `F-framework-judge-0-9` on the surfaces the round-2 verdict named, and both acceptance checks are green under my own re-run; one row the `F-framework-judge-0-8` repair rewrote now names the wrong required-heading set (F-framework-judge-0-14).
+Collateral: no — scope is the delta `df2af312..29693ce8`, whose `git --no-pager diff --name-only df2af312 29693ce8 -- . ':!.akrogon/'` is empty, so no runtime, `issues/.scripts/`, test or index path is touched; the two index-reading hook tests stay green at `29693ce8` (evidence in F-framework-judge-0-17).
+Carry-over: sound — scope is `.akrogon/reference-index-rows/chunk-01.md` `## Completion` at `29693ce8`, whose only change in the window is the `### Verification state` proof cell. Every field reproduces against the commits and the committed reports, and `completionHalf(chunk-01.md, CHUNK_COMPLETION_FIELDS)` returns `{"status":"filled"}` (evidence in F-framework-judge-0-14). The defect this round is inside the QA artifact the cell cites, not in a claim the checkpoint itself makes, so it is filed as its own block rather than as a wrong carry-over.
+Verdict: FINDINGS (1)
+
+### F-framework-judge-0-14 — LOW — LOGIC — the repaired QA row names a required-heading set the reconciler does not enforce, and no committed proof measures the set it does
+
+- Where: `.akrogon/reference-index-rows/qa/chunk-01.md:22` at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865` (file content hash `19750a4db234c0e2a392f02bee5c593aef86fb9e58eaf9edefb9e7f5f04f33b6`), read against `.akrogon/reference-index-rows/chunk-01.md:74-77` at the same revision (hash `d2ee2743b81c19d9df50c7c4d7b66eab2dcd5233097ee96cbb807049579e7b23`).
+- Contract requirement: the checkpoint's `### Verification state` names `qa/chunk-01.md` as one of the item's two proofs, and that report's preamble at `:7-8` claims, verbatim, "every check below was re-run at the pinned revision by the round-2 repair seat". The `Completion headings` row is one of the five checks it makes that claim for.
+- What breaks: the round-2 repair replaced the inherited evidence text "All eight required headings are present in `chunk-01.md`" with a named set of eight `##` chunk-skeleton headings — `## Goal`, `## Read first`, `## Symbols to change`, `## Owned paths`, `## Must not change`, `## Verification`, `## Acceptance criteria`, `## Ownership`. That set is not a required-heading set anywhere in the lifecycle. The only eight-heading set the reconciler enforces is `CHUNK_COMPLETION_FIELDS` (`/home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/step-table.ts:84-93`), eight `###` completion-half fields, gated at `packet.ts:129` where `completionHalf(file.text, CHUNK_COMPLETION_FIELDS).status !== 'filled'` blocks the chunk. The other `##` set in the same file, `PACKET_HEADINGS` (`packet.ts:18-29`), has ten members, four of which `chunk-01.md` does not carry and three of the row's eight are not in it. The row's own label is `Completion headings`, and none of the eight names it lists is a completion heading. The inherited text was ambiguous and its count of eight matched the enforced set exactly; the repair resolved that ambiguity in the wrong direction, so the checkpoint's cited proof now asserts a check nobody defines, and the check the reconciler actually gates on is measured by no committed artifact. The underlying state is sound — the probe below returns `filled` — so this is a right conclusion resting on a claim that names the wrong thing, the same shape as the accepted `F-framework-judge-0-8`.
+- Trigger: read `chunk-01.md` `### Verification state` → `qa/chunk-01.md:22`, and check its eight names against `CHUNK_COMPLETION_FIELDS`. Zero of eight match.
+- Evidence: the reconciler's own functions, executed against the item's checkpoint, plus the two heading sets read at source.
+  ```
+  $ bun probe-completion.ts .akrogon/reference-index-rows/chunk-01.md
+  CHUNK_COMPLETION_FIELDS count = 8
+  ### Premises to examine, weakest first | ### Preserved invariants | ### Alternatives rejected | ### Decisions made | ### Done | ### Next | ### Surprises and gotchas | ### Verification state
+  completionHalf(chunk-01.md) = {"status":"filled"}
+  exit=0
+
+  $ grep -n 'Completion headings' .akrogon/reference-index-rows/qa/chunk-01.md
+  22:| Completion headings | PASS | The eight required chunk headings `## Goal`, `## Read first`, `## Symbols to change`, `## Owned paths`, `## Must not change`, `## Verification`, `## Acceptance criteria`, `## Ownership` are present in `chunk-01.md` |
+
+  $ grep -n 'PACKET_HEADINGS' -A 11 /home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/packet.ts
+  18:export const PACKET_HEADINGS = [ '## Item', '## How to work this chunk', '## Goal', '## Read first',
+     '## Symbols to change', '## Owned paths', '## Must not change', '## Decisions this item names',
+     '## Done means', '## Completion half — headings to fill' ]        (ten members, not eight)
+
+  $ grep -ni 'heading' .akrogon/reference-index-rows/judge/round-2/repair.md
+  (no output, exit 1 — the repair proof records no run of this check)
+  $ grep -ni 'heading' .akrogon/reference-index-rows/judge/round-2/verdict.md
+  (no output, exit 1)
+  ```
+  The probe source is held at `/tmp/claude-1000/-home-ivan-…/a307fc9c-9811-4a9b-ae19-10c2a0772c73/scratchpad/probe-completion.ts`; it imports `completionHalf` and `CHUNK_COMPLETION_FIELDS` from the akrogon checkout and writes nothing. Executed rather than traced because the gate is a pure function this worktree can call.
+- Attribution: the row itself is inherited from `10f06402 docs(reference-index-rows): add chunk QA report`, where it read "All eight required headings are present in `chunk-01.md`" (`git show 10f06402:.akrogon/reference-index-rows/qa/chunk-01.md` line 15). The wrong naming is introduced by this window's repair: `git --no-pager blame -L 22,22 -- .akrogon/reference-index-rows/qa/chunk-01.md` → `b8f410dbc`, and the "every check below was re-run" preamble at `:5-8` is `b8f410dbc` as well. Charged to `b8f410db`, not to `10f06402`.
+- Fix and acceptance: inside the same QA artifact, rewrite the `:22` evidence cell to the set the reconciler enforces and to what was measured — the eight `CHUNK_COMPLETION_FIELDS` `###` headings plus the spend line, with `completionHalf(chunk-01.md, CHUNK_COMPLETION_FIELDS)` → `{"status":"filled"}` as the evidence. No other row and no other file needs to move. Acceptance, red at `29693ce8` and green after:
+  ```
+  bun -e 'const q=await Bun.file(".akrogon/reference-index-rows/qa/chunk-01.md").text();
+    const row=q.split("\n").find(l=>l.startsWith("| Completion headings |")) ?? "";
+    const want=["### Premises to examine, weakest first","### Preserved invariants","### Alternatives rejected","### Decisions made","### Done","### Next","### Surprises and gotchas","### Verification state"];
+    const missing=want.filter(h=>!row.includes(h));
+    if(missing.length){console.error(missing.length+"/8 enforced completion fields absent from the row");process.exit(1)}'
+  ```
+  At `29693ce8` it prints `8/8 enforced completion fields absent from the row` and exits 1. It exits 0 only when the row names the set `packet.ts:129` actually gates on. The state check that must stay green alongside it is the probe above returning `{"status":"filled"}`.
+
+### F-framework-judge-0-15 — INFO — CHECKED — both round-2 repairs land on the surfaces the verdict named and their acceptance checks discriminate
+
+- Where: `.akrogon/reference-index-rows/qa/chunk-01.md`, `.akrogon/reference-index-rows/chunk-01.md:74-77` and `.akrogon/reference-index-rows/verification.md` `## Corrections to creation-locked design lines`, at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`.
+- What was checked: the two accepted defect findings from my C2 — `F-framework-judge-0-8` (the QA report is an unpinned moving reference) and `F-framework-judge-0-9` (the two creation-locked corrections were written outside the record the round-1 verdict named) — re-run as the filed acceptance checks rather than read from the repair proof.
+- Evidence: both filed acceptance checks executed by this seat at `29693ce8`.
+  ```
+  $ bun -e '...QA revision pin vs HEAD chunk-01.md blob...'
+  pinned db7c1c596dc573ca18c321a0bc8b45032e06d260 20e80e345b4cabb76ea4660b96f6203bcc0e6024 head 20e80e345b4cabb76ea4660b96f6203bcc0e6024 MATCH
+  exit=0
+
+  $ grep -q 'design.md:56' .akrogon/reference-index-rows/verification.md && grep -q 'design.md:46' .akrogon/reference-index-rows/verification.md
+  exit=0
+
+  $ git --no-pager log --oneline df2af312..HEAD -- .akrogon/reference-index-rows/chunk-01.md
+  db7c1c59 repair(reference-index-rows): checkpoint proof cell and creation-locked design corrections
+  ```
+  The pin resolves because `chunk-01.md` changed exactly once in the window and the pinned commit is that change, so the QA report covers the `## Verification` set now at `29693ce8`. `design.md` is byte-unchanged in the window, which is what the round-1 verdict required of this branch of its routing.
+- Result: both repairs hold on their own acceptance checks. Bounded to those two checks run in this worktree at this revision; it says nothing about the fifth QA row, which F-framework-judge-0-14 files separately.
+
+### F-framework-judge-0-16 — INFO — CHECKED — the row proof rejects a duplicated row, so the "exactly one" half of A6 is measured
+
+- Where: `.akrogon/reference-index-rows/chunk-01.md:32` and `:44` at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`.
+- What was checked: A6's stronger half. Rounds 1 and 2 measured that the row proof goes red against the base index, which proves it catches a *missing* row. Nothing had measured that it catches a *duplicate*, which is the half A6 and the corrected `design.md:56` text both rest on ("exactly one row", "fails on both a missing row and a spurious one").
+- Evidence: a mutated copy of the index rather than an argument — row `654` duplicated in a scratch copy, the contract command re-pointed at it.
+  ```
+  $ awk 'NR==654{print;print;next}{print}' .claude/docs/reference-index.md > dup-index.md
+  $ grep -cF '| `.claude/hooks/tests/test-satellite-token-output-contract.ts` |' dup-index.md
+  2
+  $ ( for p in <the three test paths>; do test "$(grep -cF "| \`$p\` |" dup-index.md)" = 1 || exit 1; done )
+  dup-index row proof exit=1
+  ```
+  Against the unmutated index the same command exits 0, and against `git show 587b98de:.claude/docs/reference-index.md` it exits 1 on a count of 0. So the check discriminates in all three directions: zero rows, one row, two rows.
+- Result: A6's "exactly one" wording is backed by the command it names, and the corrected `design.md:56` text recorded at `verification.md` is measured rather than asserted. Bounded to the three item paths and this command; no claim is made about the index's other 700-odd rows.
+
+### F-framework-judge-0-17 — INFO — CHECKED — the round-3 window changes no path outside the item folder and the item's contract set is still green
+
+- Where: the delta `df2af312bfe7b5994ecbff292710dd6f6e02f740..29693ce81d7ad4a25f4dde87ea3e1c5548da7865`.
+- What was checked: the `Collateral` question for this round, and whether the four `chunk-01.md` `## Verification` commands and the index consumers regressed across the window.
+- Evidence:
+  ```
+  $ git --no-pager diff df2af312 29693ce8 -- . ':!.akrogon/'
+  (no output — no path outside the item folder changed)
+
+  V1 row proof      @29693ce8 exit=0   @git show 587b98de:… exit=1
+  V2 drift audit    exit=0  {"base_ref":"587b98de829152fa9d83c3fe458f8f9bc3c57859","head_ref":"worktree-reference-index-rows","rows":[],"unscriptable_reasons":[]}
+  V3 anchored greps @29693ce8 exit=0   @git show 587b98de:… exit=1
+  V4 pathset        exit=0
+  $ git --no-pager diff --check "$(git merge-base main HEAD)" HEAD   → exit=0
+  $ bun .claude/hooks/tests/test-extension-selection-flow.ts   → Results: 6 passed, 0 failed
+  $ bun .claude/hooks/tests/test-merge-docs-scripts.ts         → Results: 30 passed, 0 failed
+  $ grep -o 'test-satellite-token-[a-z-]*' package.json        → no match
+  $ git status --porcelain                                     → empty
+  ```
+  The last two re-measure the three rows' qualifier claim from a second direction: `hooks:selftest` is an explicit `&&`-chained list of named test paths in `package.json`, not a directory scan, so "not chained into `hooks:selftest`" cannot be falsified by glob discovery, and none of the three paths appears in any script string.
+- Result: the collateral answer for this round is `no`, and the contract set holds at `29693ce8`. Bounded to the commands above; the two hook tests are the only executing index consumers, as `F-framework-judge-0-13` established.
+
+### F-framework-judge-0-18 — INFO — CHECKED — the corrections appended to `verification.md` carry the round-1 text and both cited facts reproduce
+
+- Where: `.akrogon/reference-index-rows/verification.md` `## Corrections to creation-locked design lines` at `29693ce8` (content hash `3c7fa6095374d457a7b2b33e4e75bbbd721eb2d44de1a2dc8f4354a009d83b83`), read against `.akrogon/reference-index-rows/judge/round-1/repair.md:33-34`.
+- What was checked: the repair's claim that both corrections are "carried verbatim" from `judge/round-1/repair.md:33-34`, and whether the correction text is itself true.
+- Evidence:
+  - Whitespace-normalised comparison of the `design.md:56` corrected-text quote in both files → identical. Item 2's substantive correction, "four-column" should read "three-column", is identical; the two differences are the finding-id spelling (`F-judge-1-J1` → `judge-1/F-J1`) and a supporting sentence replaced by the measuring command the verdict's routing asked each correction to name, which the section's own opening sentence discloses.
+  - The cited facts run: `sed -n '46p;56p' .akrogon/reference-index-rows/design.md` still prints the "four-column" sentence and the false drift-audit discharge, so both corrections still have a target; `sed -n '23,24p' .claude/docs/reference-index.md` → `| Path | Purpose | Related Docs |` and `|---|---|---|`, three columns.
+  - The classifier claim: `rowForChange` returns `null` for `modified` entries — read at `issues/.scripts/reference-index-change-classifier.ts:132-152`, whose final statement is `return entry.changeKind === 'renamed' ? renamedRow(...) : null`, with `added` and `deleted` handled above it. The three test files' first commit is `55deabad` for all three (`git log --oneline --diff-filter=A -1` per path) and `git merge-base --is-ancestor 55deabad 587b98de` → exit 0, so they are ancestors of the merge base and never enter the branch diff.
+- Result: the corrections are faithful to their source and both are true. The section's `:129-152` line range for `rowForChange` starts three lines above the function's `export`; the range contains the whole function and the claim it supports is correct, so I file no block for it. Bounded to the text comparison and the four commands above.
+
+Verification: derived the window before reading its stated contract — `git --no-pager diff --stat df2af312 29693ce8` is seven files, all under `.akrogon/reference-index-rows/`, and `git --no-pager diff df2af312 29693ce8 -- . ':!.akrogon/'` is empty, so no code changed this round — then read `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `qa/chunk-01.md`, the round-2 verdict and repair, and my own `C1` and `C2`. I read no other hunting seat's report. Executed rather than traced wherever the path could be run: both C2 acceptance checks (`exit=0`, `exit=0`); all four `## Verification` commands at `29693ce8` (V1 0, V2 0, V3 0, V4 0) and the two discriminating ones against `git show 587b98de:.claude/docs/reference-index.md` (V1 1, V3 1); a duplicated-row mutation of the index (row proof `exit=1` on a count of 2); the reconciler's own `completionHalf(chunk-01.md, CHUNK_COMPLETION_FIELDS)` → `{"status":"filled"}` with `CHUNK_COMPLETION_FIELDS count = 8`; the two index-reading hook tests (`6 passed`, `30 passed`); `git --no-pager diff --check` (`exit=0`); `git status --porcelain` (empty). Static reading was used only where there is nothing to run: `PACKET_HEADINGS` at `packet.ts:18-29`, the gate call at `packet.ts:129`, and `rowForChange` at `reference-index-change-classifier.ts:132-152`. Reproduced the repair's own evidence rather than accepting it: its `F-framework-judge-0-8` line claims all four `## Verification` commands and both discriminating runs, which reproduce; its `F-framework-judge-0-9` line claims the corrections are carried verbatim, which reproduces for the substantive text with the two disclosed differences recorded in `F-framework-judge-0-18`; and its `## Attempt 2 re-verification` claim that `git --no-pager diff --name-only a16789c6..48bb6743` lists exactly `chunk-01.md`, `judge/round-2/repair.md`, `qa/chunk-01.md` and `verification.md` reproduces exactly. Checkpoint audit window for this seat: start `df2af312bfe7b5994ecbff292710dd6f6e02f740`, the terminal revision this seat reported in `C2`, end `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`, a named revision and not `HEAD`; `git --no-pager diff df2af312 29693ce8 -- .akrogon/reference-index-rows/` covers `chunk-01.md` (one proof cell), `qa/chunk-01.md`, `verification.md`, both hunter reports and both round-2 judge artifacts, and the non-report files were read in full. Terminal checkpoint revision read: `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`. Two carried items stay open and are not filed as findings, both unchanged by a window that touched no code: the inherited `js-yaml@5.4.1` resolution defect behind `test-satellite-token-location-gate.ts` (round-2 verdict open gap 1) and the inherited `.dependency-cruiser-known-violations.json` baseline behind the `quality.ts gate` `architecture` step (open gap 2). One unproven concern for a later round as a premise to measure: the seven no-change `- [x]` entries at `judge/round-2/repair.md:22-28` name `0c73f046` as their commit but were written by `29693ce8`, and neither commit appears in the artifact's `repair_commits:` field at `:9` — I could not establish that any consumer parses that field, so I filed nothing. No repository file was written by this seat other than this report.
+
+spend: total=6008571 tokens (input=110, cache-write=289043, cache-read=5637197, output=82221), harness=Claude Code, source field `message.usage` summed over the 55 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/a307fc9c-9811-4a9b-ae19-10c2a0772c73.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `a307fc9c-9811-4a9b-ae19-10c2a0772c73`, role=judge-hunt-round-3, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
