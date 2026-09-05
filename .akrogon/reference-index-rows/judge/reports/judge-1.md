@@ -65,3 +65,28 @@ Verdict: FINDINGS (4)
 Verification: Reviewed repair delta `015ef4427a71d3ebbdb345b2a99ca8da37c51d1d..077180ffd809e056fa5044c9574a76aadfa0bcfa`; `git diff --check` produced no output. Checkpoint audit was pinned from judge-1's prior terminal `2da00b8596b4fc0d5ae72628f0acc7aaef4a2ecd` through terminal revision `df2af312bfe7b5994ecbff292710dd6f6e02f740`. Implementation pathset output was `.claude/docs/reference-index.md`, exit 0. Direct tests ended `6 passed, 0 failed`; `2 passed, 3 failed` on the inherited uninstalled-dependency error; `3 passed, 0 failed`. Reference-index consumers ended `6 passed, 0 failed` and `30 passed, 0 failed`.
 
 spend: USD=$1.161369, total=978256 tokens (input=76063, cache-write=0, cache-read=891008, output=11185), harness=Pi, session=01a071e8-f227-745e-8e6d-9aa4b0478b02, source=`message.usage.cost.total` and token fields summed from the session JSONL immediately before report write.
+
+## C3
+
+Filed: The round-2 repair fixes the accepted proof-routing and creation-locked-correction defects without changing the five implementation rows.
+Collateral: no — the repair commits change only the item checkpoint, QA report, and verification record; the reference index and runtime paths are unchanged since the last reviewed implementation revision.
+Carry-over: sound — the checkpoint proof cell now reaches the corrected, revision-pinned QA and the committed round-1 repair, while its premise and preserved-invariant text retain the measured row-proof and three-column corrections.
+Verdict: SOUND
+
+### F-framework-judge-1-7 — INFO — CHECKED — the repaired checkpoint reaches current proof
+
+- Where: `.akrogon/reference-index-rows/chunk-01.md:74-77`, `.akrogon/reference-index-rows/qa/chunk-01.md:3-40`, and `.akrogon/reference-index-rows/verification.md:34-56` at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`.
+- What was checked: The accepted round-2 repair must route a successor from the completion checkpoint to proof for the repaired verification set and to the two corrections that cannot be written into creation-locked `design.md`.
+- Evidence: The checkpoint audit over `df2af312bfe7b5994ecbff292710dd6f6e02f740..29693ce81d7ad4a25f4dde87ea3e1c5548da7865` produced one completion change, adding `.akrogon/reference-index-rows/judge/round-1/repair.md` beside the QA proof. The QA pin probe produced `qa_revision=db7c1c596dc573ca18c321a0bc8b45032e06d260`, `pinned_chunk_blob=20e80e345b4cabb76ea4660b96f6203bcc0e6024`, `head_chunk_blob=20e80e345b4cabb76ea4660b96f6203bcc0e6024`, `exit=0`. `grep -q 'design.md:56' verification.md && grep -q 'design.md:46' verification.md` produced `correction_pointer_exit=0`. The randomly selected repair evidence line was `F-framework-judge-0-8`; its independent re-run produced the same two blob ids and `exit=0`.
+- Result: The QA covers the current chunk verification commands, the checkpoint exposes the repair proof, and the verification record carries both creation-locked corrections. The checkpoint audit terminates at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`; its last content mutation is `db7c1c596dc573ca18c321a0bc8b45032e06d260`.
+
+### F-framework-judge-1-8 — INFO — CHECKED — the implementation contract remains satisfied after repair
+
+- Where: `.claude/docs/reference-index.md:91-92,654-656` at `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`.
+- What was checked: The repair must preserve exactly one row for each target test, the two source-accurate Purpose cells, the implementation-only pathset, and the no-regression audit result.
+- Evidence: The current row probe produced counts `1,1,1` and `current_row_probe_exit=0`; against `git show 587b98de:.claude/docs/reference-index.md` it produced `0,0,0` and `base_row_probe_exit=1`. The row-anchored Purpose pair produced `current_purpose_probe_exit=0` and `base_purpose_probe_exit=1`. The implementation path probe produced `implementation_paths=.claude/docs/reference-index.md` and `pathset_exit=0`. The drift audit returned `"rows": []`, `"unscriptable_reasons": []`, and `drift_exit=0`.
+- Result: All seven done-criteria remain met, and the repair introduces no reachable behavior outside item records.
+
+Verification: Reviewed repair range `a16789c6b56b0fa2d30cbf599d503fc48ebd8f0e..29693ce81d7ad4a25f4dde87ea3e1c5548da7865`; the repair implementation pathset through `b8f410db` was only `chunk-01.md`, `qa/chunk-01.md`, and `verification.md`. Checkpoint audit revisions for judge-1 were pinned from `df2af312bfe7b5994ecbff292710dd6f6e02f740` through terminal revision read `29693ce81d7ad4a25f4dde87ea3e1c5548da7865`. `git diff --check 587b98de..HEAD` ended `diff_check_exit=0`. Direct tests ended `6 passed, 0 failed`; `2 passed, 3 failed` on the inherited Bun auto-install `js-yaml@5.4.1` module error before the verifier ran; `3 passed, 0 failed`. Reachable reference-index tests ended `6 passed, 0 failed` and `30 passed, 0 failed`. The red location-gate environment remains an inherited verification gap and does not contradict this documentation-only repair.
+
+spend: USD=$1.523656, total=1465524 tokens (input=109648, cache-write=0, cache-read=1345792, output=10084), harness=Pi, session=01a0723d-7326-7234-b305-5fdf1413015c, source=`message.usage.cost.total` and token fields summed from the session JSONL immediately before report write.
