@@ -269,3 +269,38 @@ Verdict: SOUND
 Verification: Reviewed `2702675de2b04867aed33d80b1f1de5bacddb275..fb63549ee382447f69b7c1fbb1e2bbb4773dd9e1`, excluding the other hunting-seat report. Checkpoint audit revisions for judge-1 are prior terminal `4fb5541c117203708eeac7ea3196b284d4a734a2` and terminal revision read `fb63549ee382447f69b7c1fbb1e2bbb4773dd9e1`; both resolve checkpoint blob `e28f919c6ca6dd31687e80c1d5efb8a8b18f7a7c`. Contract probes, ancestry checks, QA pin, direct and isolated tests, topology-matched quality gate, drift audit, and `git diff --check 97f9481e..HEAD` produced the outputs quoted above; `diff_check_exit=0`.
 
 spend: USD=$2.823271, total=2952615 tokens (input=148259, cache-write=0, cache-read=2781312, output=23044), harness=Pi, session=01a076a0-6aef-71f0-80eb-f301fbc5eca8, source=`message.usage.cost.total` and token fields summed from 33 usage-bearing messages in the session JSONL immediately before final report write.
+
+## C9
+
+Filed: The round-8 verdict and procedural ruling preserve the filed five-row documentation fix and route the required new verdict without changing the implementation.
+Collateral: no — scope: `0b2d76f2..493bfb13` changes only committed proof artifacts under `.akrogon/reference-index-rows/`; no implementation, runtime, test, or checkpoint content changed.
+Carry-over: sound — scope: `chunk-01.md` is byte-identical between this seat's prior terminal revision and `493bfb13`, including its decisions, preserved invariants, and proof links.
+Verdict: SOUND
+
+### F-framework-judge-1-24 — INFO — CHECKED — the round-9 routing commits are proof-only
+
+- Where: `.akrogon/reference-index-rows/judge/round-8/verdict.md:4,163-176` and `.akrogon/reference-index-rows/rulings/reference-index-rows-procedure-9797ac14999732639b3603de44a565487aadc1a86451bcd8d75ee54a7a05a9f6-1.md:129-145` at `493bfb138df32f7dc39053cd563cf0a6f86cc464`.
+- Contract requirement: A later-round proof or ruling must not alter the accepted implementation, and its routing account must remain reproducible from branch ancestry.
+- What was checked: The round-8 verdict's `code_sha`, its creation parent, the ruling's parent, the round-8 verdict's ancestry, and every non-item path in the round-9 review range.
+- Evidence: `git rev-parse dcc7fedf^` and the verdict's `code_sha:` both produced `0b2d76f2d0bc958aa98f36717b2cda086df9d6ed`; `git rev-parse 493bfb13^` produced verdict commit `dcc7fedf248781ed21765ccbef4ca69dcef27198`; `git merge-base --is-ancestor dcc7fedf HEAD` returned `round8_verdict_ancestor_exit=0`. `git diff --name-only 0b2d76f2 HEAD -- . ':!.akrogon/reference-index-rows/'` produced no output and `round_non_item_exit=0`.
+- Result: The two new commits only record the clean verdict and the external merge-retry ruling. The ruling's prediction that its tip move requires C9 is consistent with the current ancestry, and neither commit changes the deliverable.
+
+### F-framework-judge-1-25 — INFO — CHECKED — all seven filed done-criteria remain satisfied
+
+- Where: `.claude/docs/reference-index.md:91-92,654-656` at `493bfb138df32f7dc39053cd563cf0a6f86cc464`.
+- Contract requirement: Each target test must have exactly one row, both Purpose cells must match the described source behavior, and `.claude/docs/reference-index.md` must remain the only implementation path.
+- What was checked: Current and unfixed row cardinality, both row-anchored Purpose requirements, source order and gate arguments, implementation scope, the drift audit, and diff hygiene.
+- Evidence: The current row probe printed counts `1,1,1` and `current_row_probe_exit=0`; against `git show 587b98de:.claude/docs/reference-index.md` it printed `0,0,0` and `base_row_probe_exit=1`. Both anchored Purpose greps printed their complete target rows and `purpose_probe_exit=0`. Static source trace printed `await assertSameFileIdentity(tokensPath, canonicalPath)` at `verify-satellite-tokens.mjs:25` before `loadSatelliteTokens` at `:27`, and `verification-gates.json:11` printed `--canonical-path`, `${output_path}/05-design-system/tokens.yaml`. The merge-base path probe printed `implementation_paths=.claude/docs/reference-index.md`, `pathset_exit=0`. The drift audit returned `"base_ref":"97f9481eb31834b637a1dcd6d323b5b5d20361ef"`, `"rows":[]`, `"unscriptable_reasons":[]`, `drift_exit=0`; `git diff --check` returned `diff_check_exit=0`.
+- Result: A1-A7 remain met at the reviewed revision. The discriminating row check is still red on the unfixed base and green on the branch.
+
+### F-framework-judge-1-26 — INFO — CHECKED — the checkpoint chain remains unchanged
+
+- Where: `.akrogon/reference-index-rows/chunk-01.md:55-78` at `493bfb138df32f7dc39053cd563cf0a6f86cc464`.
+- Contract requirement: The per-seat checkpoint audit must cover the delta from the seat's prior terminal revision through the named terminal revision without losing or changing carried decisions.
+- What was checked: The checkpoint blob and file diff from judge-1's C8 terminal revision `fb63549e` through the current terminal revision.
+- Evidence: `git rev-parse fb63549e:.akrogon/reference-index-rows/chunk-01.md` and `git rev-parse HEAD:.akrogon/reference-index-rows/chunk-01.md` both produced `e28f919c6ca6dd31687e80c1d5efb8a8b18f7a7c`; `git diff --quiet fb63549e HEAD -- .akrogon/reference-index-rows/chunk-01.md` returned `checkpoint_diff_exit=0`.
+- Result: The completion checkpoint is byte-identical and remains sound. Terminal checkpoint revision read: `493bfb138df32f7dc39053cd563cf0a6f86cc464`.
+
+Verification: Reviewed `0b2d76f2d0bc958aa98f36717b2cda086df9d6ed..493bfb138df32f7dc39053cd563cf0a6f86cc464`; the range changes only the round-8 verdict and procedural ruling. Re-ran the contract, ancestry, checkpoint, drift, and diff checks with the outputs quoted above. Direct tests ended `Results: 6 passed, 0 failed`, `Results: 2 passed, 3 failed` on the unchanged uninstalled-worktree `js-yaml@5.4.1` auto-install error, `Results: 3 passed, 0 failed`, `Results: 6 passed, 0 failed`, and `Results: 30 passed, 0 failed`. The location-gate environment gap is inherited and unchanged; the round-8 committed proof covers its green run under the locked dependency version. Checkpoint audit revisions for judge-1 are prior terminal `fb63549ee382447f69b7c1fbb1e2bbb4773dd9e1` and terminal revision read `493bfb138df32f7dc39053cd563cf0a6f86cc464`.
+
+spend: USD=$0.928277, total=737162 tokens (input=75951, cache-write=0, cache-read=653824, output=7387), harness=Pi, session=01a076c4-d08e-742e-879a-7040fe22dcaf, source=`message.usage.cost.total` and token fields summed from 16 usage-bearing messages in the session JSONL immediately before report write.
