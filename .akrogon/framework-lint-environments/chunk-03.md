@@ -1,0 +1,62 @@
+# Chunk 03: Correct remaining environment findings and reconcile debt
+
+## Goal
+
+Clear the seven remaining no-undef findings in five files: browser asset code, the DOM anonymizer fixture, the Worker wrapper and two intentionally broken sitemap fixtures. Finish the leaf with measured, honest residual-debt evidence.
+
+Plan directly from brief.md and design.md. No consult or approval hold. Implement only this chunk's bounded group, inspect each changed artifact and its consumer before advancing, and preserve earlier completions and QA evidence. Required independent machinery review remains in force.
+
+All commands run from the worktree root unless stated otherwise. Verification input declarations are intentionally omitted because these commands have transitive repository, dependency, and process inputs. Machinery must treat their inputs as unknown and rerun them at each completed repair snapshot. No live or paid checks belong in Verification.
+
+Read first: every owned source, `.claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js` (`verifyHelperTemplate`), `.claude/skills/dev-anonymize-dom/test/js-rewriting-boundary.test.ts`, its `_fixtures/build-dist-fixture.ts`, `.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`, `.claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts`, `.claude/skills/dev-build-astro/scripts/verify-astro-architecture.js` (`runSitemapFinalizerSelfTest`), and the sitemap-finalizer fixture expectations.
+
+Symbols to change: file-level environment annotations for `document` and `HTMLRewriter`, and exact fixture-line lint treatment for unbound `dir` and `finalizeSitemapOutput`. Trace the template-copy and class-rewriting consumers as well as the Worker wrapper's `fetch` path. Do not change the missing import or move the misplaced call into the build hook.
+
+D3 (advisory): Distinguish real environment declarations from deliberately unbound fixture names. A statement-specific no-undef directive explaining the negative premise preserves the sitemap test without falsely declaring those names as runtime globals.
+
+## Owned paths
+
+- `.claude/skills/dev-anonymize-dom/test/_fixtures/real-astro-dist/_astro/app.abc123.js`
+- `.claude/skills/dev-build-astro/kit/pattern-asset-base.js`
+- `.claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/misplaced-call/astro.config.mjs`
+- `.claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/missing-import/astro.config.mjs`
+- `.claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs`
+- `.akrogon/framework-lint-environments/lint-evidence.md`
+- `.akrogon/framework-lint-environments/chunk-03.md`
+- `.akrogon/framework-lint-environments/qa/chunk-03.md`
+
+## Must not change
+
+Preserve generated browser behavior, class rewriting, Worker deployment/authentication/CSP behavior, sitemap rejection behavior, all scopes and thresholds. No deployments, live services or external credentials are needed. Do not treat passing lane lint as proof that repository-wide lint, types, architecture or duplication are green. Do not expand into the hundreds of untouched informational findings.
+
+## Verification
+
+- `node .claude/skills/dev-build-astro/scripts/verify-mockup-prefix.js --self-test`
+- `node .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js --self-test-sitemap-finalizer`
+- `bun test ./.claude/skills/dev-anonymize-dom/test/js-rewriting-boundary.test.ts`
+
+## Acceptance criteria
+
+A7. Verify individually: pattern-asset-base.js has its three document findings cleared; app.abc123.js has its document finding cleared without changing its executable fixture content; lens-review-worker.mjs declares only its actual platform-provided HTMLRewriter reference. Existing template and rewriting consumers still pass.
+
+A8. Verify misplaced-call and missing-import separately. Each retains the original invalid call/import shape and original rejection by the architecture checker. Use justified line-specific fixture exemptions instead of pretending dir or finalizeSitemapOutput is a provided global. Neither fixture is removed from analysis.
+
+A9. Commit lint-evidence.md with a per-file table covering all four parser fixtures and all seventeen JavaScript files. Include original counts, final counts, commands, revision and statuses, mechanical corrections/exemptions with reasons, and evidence for each fixture's original outcome. Produce targeted ESLint JSON with all existing rules for the owned sources using the generated config. Confirm zero fatal membership errors and zero no-undef findings across the targeted set, and no unresolved incidental mechanical failures in touched code. Store bulky raw logs under gitignored .evidence and summarize sufficient results in the committed carrier.
+
+A10. Remeasure lint once after the changed evidence, retaining all nine scopes plus machinery. Record residual informational complexity and other findings by rule and relevant carrier. The planning probe returned lane lint exit 0 and 788 informational complexity findings, which is NOT a full repository quality pass. The historical carrier `/home/ivan/Work/infra/akrogon/issues/lessons/2026-09-07-framework-quality-coverage.json` reports 847 raw mechanical complexity-family findings, 30 no-undef, four parser failures, 345 typecheck errors, architecture violations and 48 duplicate clones / 950 lines. Preserve the distinction between historical counts and current measurements. Name inherited unrelated red checks and that carrier rather than claim they passed. Do not require their repair in this leaf. Full-gate reruns are owed only if existing machinery requires them, and never repeated without changed evidence.
+
+Mandatory leaf checks:
+
+- `bun test ./.claude/skills/dev-cf-workers-deploy/test/deploy-core.test.ts`
+- `bun run --cwd issues/.scripts lint`
+- `ISSUES_QUALITY_TSCONFIG="$PWD/issues/run/quality/tsconfig.json" issues/.scripts/node_modules/.bin/eslint --config issues/.scripts/quality/eslint.config.mjs --format json .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/masked-class/observer.js .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/masked-delay/observer.js .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/masked-reduced-query/observer.js .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/masked-selector/observer.js .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/modified-delay/observer.js .claude/skills/_shared/libraries/motion-vocabulary/fixtures/drift/modified-reduced-query/observer.js .claude/skills/dev-anonymize-dom/test/_fixtures/real-astro-dist/_astro/app.abc123.js .claude/skills/dev-build-astro/kit/pattern-asset-base.js .claude/skills/dev-build-astro/kit/pattern-motion-observer.js .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/fail/src/scripts/motion-observer.js .claude/skills/dev-build-astro/scripts/fixtures/motion-coverage/pass/src/scripts/motion-observer.js .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/misplaced-call/astro.config.mjs .claude/skills/dev-build-astro/test/sitemap-finalizer-fixtures/missing-import/astro.config.mjs .claude/skills/dev-cf-workers-deploy/kit/lens-review-worker.mjs .claude/skills/dev-create-pitch/kit/pattern-motion-observer.js .claude/skills/dev-create-pitch/scripts/fixtures/pitch-motion-coverage/fail/src/scripts/motion-observer.js .claude/skills/dev-create-pitch/scripts/fixtures/pitch-motion-coverage/pass/src/scripts/motion-observer.js .claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts .claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts .claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/scripts/red-team.ts .claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/scripts/red-team.ts`
+
+The deployment test is the existing local mocked suite, not a real deploy. These checks are leaf-level, not intermediate dependency checks. Independent review assesses all A1–A10, including raw targeted findings that a lane exit status can hide.
+
+The implementer fills Completion only after implementation, with `### Premises to examine, weakest first`, `### Preserved invariants`, `### Alternatives rejected`, `### Decisions made` (reasons shared with the checkpoint), `### Done`, `### Next`, `### Surprises and gotchas`, `### Verification state` (one Status/Proof row per work item), and a harness-sourced `spend:` line. Keep the decisions record within 8192 bytes. Commit the machinery QA certificate with the completed chunk. Do not fabricate approval or spend.
+
+## Ownership
+
+agent-owned
+
+## Completion
