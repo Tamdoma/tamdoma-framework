@@ -162,3 +162,40 @@ Verdict: FINDINGS (3)
 Verification: Reviewed `dad00299a3ffad510a6253f3771e2232ab930915..d93823fb25e3a6b56f19400cb242600e7b2b83b6`, excluding the other hunting-seat report. Checkpoint audit revisions for judge-1 were pinned from prior terminal `dad00299a3ffad510a6253f3771e2232ab930915` through terminal revision read `d93823fb25e3a6b56f19400cb242600e7b2b83b6`; both resolve `chunk-01.md` to blob `20e80e345b4cabb76ea4660b96f6203bcc0e6024`, and `checkpoint_diff_exit=0`. `git diff --check 05de8ad0..HEAD` returned `diff_check_exit=0`. Direct tests ended `6 passed, 0 failed`; `2 passed, 3 failed` on the inherited Bun `js-yaml@5.4.1` import error; `3 passed, 0 failed`. Reachable index-consumer tests ended `6 passed, 0 failed` and `30 passed, 0 failed`.
 
 spend: USD=$2.252248, total=2254864 tokens (input=139144, cache-write=0, cache-read=2098816, output=16904), harness=Pi, session=01a07371-671f-77ae-ae02-2553f0311228, source=`message.usage.cost.total` and token fields summed from the session JSONL immediately before report write.
+
+## C6
+
+Filed: The round-5 repair fixes the four accepted defects and preserves the five index edits, but its repinned verification record and one source citation retain stale proof.
+Collateral: no — since C5, only judge and verification artifacts under `.akrogon/reference-index-rows/` changed; implementation, runtime, tests, QA, and the chunk checkpoint did not.
+Carry-over: sound — `chunk-01.md` is byte-identical at the prior and current checkpoint audit revisions, so its decisions, invariants, and proof links did not move.
+Verdict: FINDINGS (3)
+
+### F-framework-judge-1-15 — LOW — LOGIC — the repinned verification record still quotes the old merge-base diff
+
+- Where: `.akrogon/reference-index-rows/verification.md:26` at `c37ae440179876f6d19d640be443e8739c0736de`.
+- Contract requirement: Repinning the live verification proof to the current code tree and merge base must keep its attribution evidence consistent with that revision and base.
+- What breaks: The record now identifies revision `0dedd832` and merge base `05de8ad0`, but line 26 still calls `587b98de` the merge base and quotes the seven-path output from the original run. At the recorded revision that command returns 19 paths, not the quoted list. The narrower conclusion that no gate configuration changed remains true, but the committed evidence for it is not the output of the command shown.
+- Trigger: Re-run line 26's quoted command at the record's `revision:` value after the rebase and judge rounds.
+- Evidence: `git diff --name-only 587b98de 0dedd832` produced 19 paths, including 12 judge artifacts and `issues/.scripts/lifecycle/execution-policy.ts`; `git diff --name-only 05de8ad0 0dedd832` produced 18 paths. The targeted current-base command `git diff --name-only 05de8ad0 0dedd832 -- issues/.scripts/quality.ts .dependency-cruiser-known-violations.json .dependency-cruiser-softened-edge-census.json` produced no output, exit 0. `git blame -L 26,26` attributes the stale line to `bc151299`, so `c37ae440` inherited rather than introduced it, but its repin made the surrounding identity current without updating this evidence.
+- Fix and acceptance: Replace line 26 with the targeted `05de8ad0..0dedd832` gate-configuration check and its empty output or exit 0. Accept when line 26 contains no `587b98de`, the targeted command exits 0, and its quoted output matches the run.
+
+### F-framework-judge-1-16 — LOW — LOGIC — the consumer citation is unpinned and its line range no longer proves the claim
+
+- Where: `.akrogon/reference-index-rows/judge/round-4/repair.md:89-91` at `c37ae440179876f6d19d640be443e8739c0736de`.
+- Contract requirement: A committed proof claim about a mutable external artifact must pin the artifact revision, and the cited range must contain the behavior claimed.
+- What breaks: The correction cites the external reconciler source without its repository revision. The named `checkFingerprint` range was already stale when `c37ae440` landed and has shifted twice since; at the current clean external checkout it covers only the start of the function and omits the equality result. The repair proof notices this discrepancy but leaves the live correction unpinned even though the external source has Git history.
+- Trigger: Follow the citation in the current `/home/ivan/Work/infra/akrogon` checkout to verify that the named and branch-head code trees are compared.
+- Evidence: At external repo `HEAD=d349243a329d99a9edb079af9e795e0be3936ae2`, `rg -n '^function checkFingerprint' issues/.scripts/reconciler/proof-rules.ts` produced `218:function checkFingerprint(` and the function ends at line 237, while the committed citation says `209-228`. File history produced `e7ce93cd start=209 end=228`, `65a7b736 start=213 end=232`, `2f34b72b start=216 end=235`, and `1c55deab start=218 end=237`; `c37ae440` introduced the unpinned citation. `git show e7ce93cd:issues/.scripts/reconciler/proof-rules.ts` contains the complete function at 209-228, and `proof-reader.ts:124-138` at that revision contains the `.akrogon` exclusion.
+- Fix and acceptance: Pin the external repository and full revision `e7ce93cd13ea72cc31aa530074fa23a1184b333d` beside the existing ranges and cite `proof-reader.ts:124-138` for the exclusion claim. Accept when `git -C /home/ivan/Work/infra/akrogon show e7ce93cd:issues/.scripts/reconciler/proof-rules.ts` places the complete function at 209-228 and the pinned `proof-reader.ts` range contains `!/\t\.akrogon$/`.
+
+### F-framework-judge-1-17 — INFO — CHECKED — the substantive repair and item contract survive
+
+- Where: `.akrogon/reference-index-rows/verification.md:3-14`, `.akrogon/reference-index-rows/judge/round-{1,2,3}/verdict.md` `## Post-rebase revision mapping`, and `.claude/docs/reference-index.md:91-92,654-656` at `90d1a12dcf180ec1342bc12409e19a63fc23b4e9`.
+- Contract requirement: The repair must make the verification fingerprint current, bound the mapping claims correctly, and preserve all seven item done-criteria.
+- What was checked: The repaired fingerprint, all 25 mapped revision rows, the bounded ancestry statements, row cardinality, Purpose text, drift output, and implementation pathset.
+- Evidence: The required random re-run selected repair line `F-framework-judge-1-12`; its fingerprint probe produced `fingerprint=MATCH exit=0 revision=0dedd832... head=90d1a12d...`, `revision_ancestor_exit=0`, `merge_base=05de8ad0...`, and zero full-hash references to the two replaced values. The mapping probe produced row counts `6`, `7`, `12`, `mapping_ok=25 mapping_bad=0`; `587b98de` and `55deabad` each returned `ancestor_exit=0`. V1 produced current counts `1,1,1`, exit 0, and both base indexes produced `0,0,0`, exit 1; V2 returned `"rows": []`; V3 and V4 returned exit 0 with `.claude/docs/reference-index.md` as the sole implementation path.
+- Result: The four accepted repairs work in substance and the original index contract remains satisfied. The two findings above are defects in committed proof text, not implementation regressions.
+
+Verification: Reviewed `d93823fb25e3a6b56f19400cb242600e7b2b83b6..90d1a12dcf180ec1342bc12409e19a63fc23b4e9`, excluding the other hunting-seat report. Checkpoint audit revisions for judge-1 are prior terminal `d93823fb25e3a6b56f19400cb242600e7b2b83b6` and terminal revision read `90d1a12dcf180ec1342bc12409e19a63fc23b4e9`; both resolve `chunk-01.md` to blob `20e80e345b4cabb76ea4660b96f6203bcc0e6024`, and `checkpoint_diff_exit=0`. `git diff --check 05de8ad0..90d1a12d` returned `diff_check_exit=0`. Direct tests ended `6 passed, 0 failed`; `2 passed, 3 failed` on the inherited Bun `js-yaml@5.4.1` import error; `3 passed, 0 failed`. Reachable index-consumer tests ended `6 passed, 0 failed` and `30 passed, 0 failed`.
+
+spend: USD=$1.523440, total=1362634 tokens (input=93276, cache-write=0, cache-read=1255040, output=14318), harness=Pi, session=01a0757b-a330-7304-8609-05ae36b760af, source=`message.usage.cost.total` and token fields summed from the session JSONL immediately before report write.
