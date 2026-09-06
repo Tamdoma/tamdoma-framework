@@ -86,10 +86,18 @@ it made no claim about their body text.
 Correction, round 5 (`F-framework-judge-1-12`, `F-framework-judge-0-25`): the sentence above
 originally read that no seat had established a consumer for `verification.md`'s `revision:` field.
 That was false when written. The consumer is the reconciler's `verification` step, whose
-`revision-fingerprint` proof rule is declared at `issues/.scripts/reconciler/step-table.ts:149-154`
-and evaluated by `checkFingerprint` at `issues/.scripts/reconciler/proof-rules.ts:209-228`; it
-compares the named revision's non-`.akrogon` tree against the branch head's. The stale pin the
-sentence deferred was measured and repaired in round 5.
+`revision-fingerprint` proof rule is declared at
+`issues/.scripts/reconciler/step-table.ts:149-154 at akrogon e7ce93cd13ea72cc31aa530074fa23a1184b333d`
+and evaluated by `checkFingerprint` at
+`issues/.scripts/reconciler/proof-rules.ts:209-228 at akrogon e7ce93cd13ea72cc31aa530074fa23a1184b333d`;
+it compares the named revision's non-`.akrogon` tree against the branch head's, the exclusion being
+`codeTreeListing`'s `!/\t\.akrogon$/` filter at
+`issues/.scripts/reconciler/proof-reader.ts:126-138 at akrogon e7ce93cd13ea72cc31aa530074fa23a1184b333d`.
+Each range is exact at the revision named beside it, in the repository
+`/home/ivan/Work/infra/akrogon`; that repository is tracked and its line numbers shift at later
+revisions, so each range is read with
+`git -C /home/ivan/Work/infra/akrogon show <rev>:<path>` and not against its working tree. The stale
+pin the sentence deferred was measured and repaired in round 5.
 
 ## Status
 

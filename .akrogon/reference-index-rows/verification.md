@@ -23,7 +23,7 @@ The `architecture` failure is inherited, not introduced by this branch. `.depend
 - `git log --oneline --diff-filter=D --all -- '*dependency-cruiser-known-violations.json'` → `55deabad add issues`; that commit is contained by both `main` and `worktree-reference-index-rows` (`git branch -a --contains 55deabad`). It was added by `e853c147` and deleted by `55deabad`, both ancestors of `main`.
 - The companion file `.dependency-cruiser-softened-edge-census.json`, read at `quality.ts:216`, is absent on the same terms.
 
-The branch diff against its merge base touches no gate configuration: `git --no-pager diff --name-only 587b98de HEAD` → `.akrogon/reference-index-rows/{brief.md,chunk-01.md,design.md,qa/chunk-01.md,questions/reference-index-rows-implement-chunk-chunk-01-1.md,rulings/reference-index-rows-implement-chunk-chunk-01-1.md}` and `.claude/docs/reference-index.md`.
+The branch diff against its merge base touches no gate configuration. Measured at this record's `revision:` against the merge base named on line 5: `git --no-pager diff --name-only 05de8ad095080108599b60980ac63814dea1e9e2 0dedd832361388f48928b764be2b51c6d0b679d8 -- issues/.scripts/quality.ts .dependency-cruiser-known-violations.json .dependency-cruiser-softened-edge-census.json` → no output, exit 0. The same range over every non-item path, `git --no-pager diff --name-only 05de8ad095080108599b60980ac63814dea1e9e2 0dedd832361388f48928b764be2b51c6d0b679d8 -- . ':!.akrogon/'` → `.claude/docs/reference-index.md` alone.
 
 Because neither `main` nor `HEAD` tracks the baseline and no untracked copy exists at the repo root, the `architecture` step is red for any checkout of either ref in this worktree, so the gate is red on the fork point as well as on the branch.
 

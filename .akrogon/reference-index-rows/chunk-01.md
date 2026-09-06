@@ -7,6 +7,7 @@ Restore the three missing satellite-token test rows in `.claude/docs/reference-i
 ## Read first
 
 - `.akrogon/reference-index-rows/{brief.md,design.md}` — locked scope and decisions.
+- `.akrogon/reference-index-rows/verification.md` `## Corrections to creation-locked design lines` — two measured corrections to `design.md` that the locked file itself does not carry; read it with `design.md`, not after.
 - `.claude/docs/reference-index.md` — row order and table shape.
 - `.claude/hooks/tests/{test-satellite-token-output-contract.ts,test-satellite-token-location-gate.ts,test-satellite-token-edge-registration.ts}` — test subjects and related paths.
 - `.claude/skills/design-create-design-system/{scripts/verify-satellite-tokens.mjs,verification-gates.json}` — described verifier and gate behavior.
