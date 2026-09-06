@@ -138,7 +138,7 @@ export {
 } from './issue-master/monitor-guard';
 export type { MonitorGuardLane, MonitorGuardVerdict } from './issue-master/monitor-guard';
 
-if (import.meta.main) {
+async function main(): Promise<void> {
   if (process.argv[2] === 'monitor-guard') {
     const { runMonitorGuardCli } = await import('./issue-master/monitor-guard');
     process.exit(runMonitorGuardCli(process.argv.slice(3)));
@@ -162,3 +162,5 @@ if (import.meta.main) {
     runStateUpdateFixture();
   }
 }
+
+if (import.meta.main) void main();
