@@ -1,13 +1,13 @@
 # Verification — reference-index-rows
 
-revision: 0dedd832361388f48928b764be2b51c6d0b679d8
+revision: 4e7fef2c758993175cff86abf157e02a47927e2f
 
-Gate run: `cd issues/.scripts && bun run quality` (`quality.ts gate`), worktree `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, branch `worktree-reference-index-rows`, merge base with `main` `05de8ad095080108599b60980ac63814dea1e9e2`.
+Gate run: `cd issues/.scripts && bun run quality` (`quality.ts gate`), worktree `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, branch `worktree-reference-index-rows`, merge base with `main` `97f9481eb31834b637a1dcd6d323b5b5d20361ef`.
 
 ## Red runs
 
-- commit `0dedd832361388f48928b764be2b51c6d0b679d8`, gate `quality.ts gate` step `architecture`, run 1, exit 1 — signature: `dependency-cruiser` status 1, stderr `ERROR: Can't open '.dependency-cruiser-known-violations.json' for reading. Does it exist?`, cwd `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, args `--config <worktree>/issues/.scripts/quality/dependency-cruiser.config.cjs --output-type json --output-to issues/run/quality/architecture/dependency-cruiser-report.json --ignore-known .dependency-cruiser-known-violations.json <worktree>/issues/.scripts`.
-- commit `0dedd832361388f48928b764be2b51c6d0b679d8`, gate `quality.ts gate` step `architecture`, run 2, exit 1 — identical signature to run 1; the failure reproduces.
+- commit `4e7fef2c758993175cff86abf157e02a47927e2f`, gate `quality.ts gate` step `architecture`, run 1, exit 1 — signature: `dependency-cruiser` status 1, stderr `ERROR: Can't open '.dependency-cruiser-known-violations.json' for reading. Does it exist?`, cwd `/home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows`, args `--config <worktree>/issues/.scripts/quality/dependency-cruiser.config.cjs --output-type json --output-to issues/run/quality/architecture/dependency-cruiser-report.json --ignore-known .dependency-cruiser-known-violations.json <worktree>/issues/.scripts`.
+- commit `4e7fef2c758993175cff86abf157e02a47927e2f`, gate `quality.ts gate` step `architecture`, run 2, exit 1 — identical signature to run 1; the failure reproduces byte for byte, `diff run1.log run2.log` → no output, exit 0.
 
 No other gate step went red in either run. `format`, `typecheck`, `lint`, `test-self-unit`, `test-self-full`, `build`, `dead-code` and `duplication` all completed; `runGate` settles every step and aggregates failures, and each run reported `architecture` as the only failure.
 
@@ -23,7 +23,7 @@ The `architecture` failure is inherited, not introduced by this branch. `.depend
 - `git log --oneline --diff-filter=D --all -- '*dependency-cruiser-known-violations.json'` → `55deabad add issues`; that commit is contained by both `main` and `worktree-reference-index-rows` (`git branch -a --contains 55deabad`). It was added by `e853c147` and deleted by `55deabad`, both ancestors of `main`.
 - The companion file `.dependency-cruiser-softened-edge-census.json`, read at `quality.ts:216`, is absent on the same terms.
 
-The branch diff against its merge base touches no gate configuration. Measured at this record's `revision:` against the merge base named on line 5: `git --no-pager diff --name-only 05de8ad095080108599b60980ac63814dea1e9e2 0dedd832361388f48928b764be2b51c6d0b679d8 -- issues/.scripts/quality.ts .dependency-cruiser-known-violations.json .dependency-cruiser-softened-edge-census.json` → no output, exit 0. The same range over every non-item path, `git --no-pager diff --name-only 05de8ad095080108599b60980ac63814dea1e9e2 0dedd832361388f48928b764be2b51c6d0b679d8 -- . ':!.akrogon/'` → `.claude/docs/reference-index.md` alone.
+The branch diff against its merge base touches no gate configuration. Measured at this record's `revision:` against the merge base named on line 5: `git --no-pager diff --name-only 97f9481eb31834b637a1dcd6d323b5b5d20361ef 4e7fef2c758993175cff86abf157e02a47927e2f -- issues/.scripts/quality.ts .dependency-cruiser-known-violations.json .dependency-cruiser-softened-edge-census.json` → no output, exit 0. The same range over every non-item path, `git --no-pager diff --name-only 97f9481eb31834b637a1dcd6d323b5b5d20361ef 4e7fef2c758993175cff86abf157e02a47927e2f -- . ':!.akrogon/'` → `.claude/docs/reference-index.md` alone.
 
 Because neither `main` nor `HEAD` tracks the baseline and no untracked copy exists at the repo root, the `architecture` step is red for any checkout of either ref in this worktree, so the gate is red on the fork point as well as on the branch.
 
