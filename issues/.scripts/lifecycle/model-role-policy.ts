@@ -3,7 +3,7 @@
 // Staffing roles, not models. `execution-policy.ts` states the policy minimum per semantic step;
 // this module applies configuration and risk on top of it and answers two questions the driver asks
 // at every dispatch: which role this step runs at, and whether the active rollout tier routes it.
-// A concrete model is named only by `orchestrator.model_roles`, which is configuration — nothing
+// A concrete model is named only by configuration; nothing
 // here, and nothing in `execution-policy.ts`, names a vendor, a model, or a slot-to-vendor binding.
 
 import type { ConfiguredPromptKey } from './execution-policy';

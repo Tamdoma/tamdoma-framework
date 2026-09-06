@@ -12,6 +12,7 @@ import {
   clonedFixtureRepo,
   createFixtureRepoFactory,
   execGitText,
+  runFixtureCleanupSelfTests,
   writeFixtureFile
 } from './self-tests/fixture-repository';
 
@@ -236,5 +237,6 @@ function runDrillTargetFormSelfTests(): void {
 export function runSelfTest(): void {
   runMergeHoldSelfTests();
   runDrillTargetFormSelfTests();
+  runFixtureCleanupSelfTests();
   runExistingSelfTest();
 }

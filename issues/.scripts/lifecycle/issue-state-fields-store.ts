@@ -6,6 +6,7 @@ import { issueDir, parseIssueState, parseSeriesState, readConfig, writeYaml } fr
 import { issuePostureYamlFields } from './creation-gate-policy';
 import { EXECUTION_PACKET_CONTRACT_GENERATIONS } from './lifecycle-model';
 import { issueStateTailYamlFields } from './issue-state-fields-codec';
+import { validateIssueDependencies } from './issue-dependencies';
 import type { ExecutionPacketContractGeneration } from './lifecycle-model';
 import type { RunStatusTarget } from './repository-discovery';
 import { normalizeRepoPath } from './run-status-protocol';
@@ -29,6 +30,7 @@ export function readExecutionPacketContractGeneration(target: RunStatusTarget): 
 
 export function writeIssueDependencies(execRoot: string, slug: string, dependsOn: readonly string[]): void {
   const config = readConfig(execRoot);
+  validateIssueDependencies(path.join(execRoot, config.issues_root), slug, dependsOn);
   const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
   const stateRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
   const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateRepoPath);

@@ -8,7 +8,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { RUN_STATUS_PROTOCOL_V6, RUN_STATUS_PROTOCOL_V7 } from '../../lifecycle-model';
-import { parseIssuesConfig } from '../../config-state-codec';
 import { assert, createIssueState } from '../../repository-discovery';
 import { runStatusBlockedLedger } from '../../run-status-boundaries';
 import { execGit, invalidatedRecordsForResolvedBlock, openRunStatusBlock } from '../../run-status-blocks';
@@ -23,7 +22,6 @@ import { readConfig } from '../../config-state-codec';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining, writeFixtureFile } from '../../self-test-support';
 import { advanceIssueToReady } from '../../run-status-self-test-support';
-import { fixtureConfigYaml } from '../fixture-repository';
 import { frozenV6ReaderVerdict } from '../run-status-fixtures';
 
 // The four standing walls from the plan-lint-migration overnight run (2026-08-19/20): none of them
@@ -115,20 +113,6 @@ function runEnvironmentalParkSelfTest(fixture: FixtureRepo): void {
     'expected the environmental vocabulary to be refused inside a v6 file'
   );
 }
-
-// The house-rule table cannot cover the environmental kind: the config parser refuses it as a key,
-// so no rule can override the park.
-function runEnvironmentalHouseRuleRefusalSelfTest(): void {
-  assertThrowsContaining(
-    () =>
-      parseIssuesConfig(
-        fixtureConfigYaml.replace('pre-existing-quality-failure: record-debt-and-proceed', 'environmental: park'),
-        'environmental-house-rule.yaml'
-      ),
-    ['orchestrator.house_rules']
-  );
-}
-
 // No amendment closes an environmental block: only the preflight action may, and only the
 // environmental kind may claim that action.
 function runResolutionPairingSelfTests(fixture: FixtureRepo): void {
@@ -408,7 +392,6 @@ function runOvernightReplaySelfTest(fixture: FixtureRepo): void {
 export function runEnvironmentalBlockSelfTests(createFixture: FixtureRepoFactory): void {
   const fixture = createFixture();
   runEnvironmentalParkSelfTest(fixture);
-  runEnvironmentalHouseRuleRefusalSelfTest();
   runResolutionPairingSelfTests(fixture);
   runPreflightVerbSelfTests(fixture);
   runPreflightPosixQuotingSelfTest(fixture);

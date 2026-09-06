@@ -2,7 +2,7 @@
 
 import * as os from 'os';
 import { runSpawnSync } from '../child-process';
-import { contentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest } from './recovery-fingerprint';
 import type { VerificationCommandOutcome } from './verification-runner';
 
 export function runVerificationCommand(request: { command: string; cwd: string }): VerificationCommandOutcome {

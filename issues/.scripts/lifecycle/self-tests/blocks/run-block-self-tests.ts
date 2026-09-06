@@ -11,11 +11,12 @@ import { runFenceExemptionBlockSelfTests } from './fence-exemption-self-test';
 import { runImplementationBlockSelfTests } from './implementation-self-test';
 import { runMixedBlockSelfTests } from './mixed-self-test';
 import { runPlanningBlockSelfTests } from './planning-self-test';
-import { runPreflightReadySelfTests } from './preflight-ready-self-test';
 import { runQueueBlockSelfTests } from './queue-self-test';
 import { runSeriesBlockSelfTests } from './series-self-test';
+import { runSettledConditionBlockSelfTests } from './settled-condition-self-test';
 export function runRunStatusBlockSelfTests(createFixture: FixtureRepoFactory): void {
   runBaseBlockSelfTests(createFixture);
+  runSettledConditionBlockSelfTests(createFixture);
   runPlanningBlockSelfTests(createFixture);
   runImplementationBlockSelfTests(createFixture);
   runQueueBlockSelfTests(createFixture);
@@ -26,6 +27,5 @@ export function runRunStatusBlockSelfTests(createFixture: FixtureRepoFactory): v
   runEnvironmentalProbeSelfTests(createFixture);
   runQualityFailureEvidenceSelfTests(createFixture);
   runFenceExemptionBlockSelfTests(createFixture);
-  runPreflightReadySelfTests(createFixture);
   runMixedBlockSelfTests(createFixture);
 }

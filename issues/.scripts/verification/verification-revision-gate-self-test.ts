@@ -3,8 +3,8 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { runExecFileSync } from '../child-process';
-import { contentDigest } from '../task-recovery/recovery-fingerprint';
-import { diffFingerprint, nodeRecoveryEvidenceEffects, observeBaseChangedFiles } from '../task-recovery';
+import { contentDigest } from './recovery-fingerprint';
+import { diffFingerprint, nodeRecoveryEvidenceEffects, observeBaseChangedFiles } from './recovery-fingerprint';
 import { readRevisionAwareMergeGate } from '../verification';
 import type { VerificationEntry, VerificationLedger, VerificationRevision } from './verification-model';
 import { upsertVerificationEntry, verificationLedger } from './verification-model';

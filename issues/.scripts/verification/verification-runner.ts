@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { contentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest } from './recovery-fingerprint';
 import type { FullSuiteGuardVerdict, VerificationMemoVerdict } from './verification-freshness';
 import {
   fullSuiteRepeatGuard,

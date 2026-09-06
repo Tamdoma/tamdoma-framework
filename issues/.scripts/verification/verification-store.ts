@@ -19,7 +19,7 @@ import type {
   VerificationRevision,
   VerificationTier
 } from './verification-model';
-import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
+import type { ChangedFileDigest } from './recovery-fingerprint';
 import {
   VERIFICATION_DIRECTORY,
   VERIFICATION_ENTRY_ID_PREFIX,

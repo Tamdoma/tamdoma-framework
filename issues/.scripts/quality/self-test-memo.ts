@@ -1,10 +1,12 @@
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { gateInputDigest, gateMemoStorePath } from './gate-memo.ts';
+import { gateInputDigest, gateRunStoreDir } from './gate-memo.ts';
+import { formatEntryExecutionLine } from './entry-execution.ts';
+import { runGuardedEntry, runZeroAssertionGuardSelfTest } from './zero-assertion-guard.ts';
 import { staticClosure } from './quality-size-audit.ts';
 import { QualityCommandError, spawnSyncCommand, type CommandRequest, type CommandRunner } from './quality-command.ts';
-import type { QualityReport, QualityStep } from './quality-contract.ts';
+import type { GateStep, QualityReport } from './quality-contract.ts';
 
 // Per-entrypoint certificates for the self-test tiers: an entry whose static import closure hashed
 // identical to its last green run adopts that result instead of spawning, so a rerun after one red
@@ -13,7 +15,7 @@ import type { QualityReport, QualityStep } from './quality-contract.ts';
 // canary from the adopted set (a canary red under a standing certificate is a keying alarm, not a
 // flake), and a repeatedly red entry is quarantined out of adoption until it proves itself twice.
 
-const SELF_TEST_STEPS: readonly QualityStep[] = ['test-self-unit', 'test-self-full'];
+const SELF_TEST_STEPS: readonly GateStep[] = ['test-self-unit', 'test-self-full'];
 // M1: a stitched certificate is evidence with a shelf life; past it the entry runs live again.
 const CERT_TTL_MS = 24 * 60 * 60 * 1000;
 const CERT_STORE_LIMIT = 400;
@@ -41,7 +43,7 @@ interface FlakeRow {
 }
 
 function storeFile(repoRoot: string, name: string): string {
-  return path.join(path.dirname(gateMemoStorePath(repoRoot)), name);
+  return path.join(gateRunStoreDir(repoRoot), name);
 }
 
 function readRows<T>(file: string): readonly T[] {
@@ -208,7 +210,7 @@ async function runLive(request: {
 }): ReturnType<CommandRunner> {
   const at = new Date((request.options.now ?? Date.now)()).toISOString();
   try {
-    const result = await request.options.runner(request.command);
+    const result = await runGuardedEntry(request.options.runner, request.command, request.options.report);
     recordGreen({
       stores: request.stores,
       repoRoot: request.options.repoRoot,
@@ -244,9 +246,17 @@ function memoBypassed(command: CommandRequest): boolean {
   );
 }
 
+// Past the memo but not past the guard: a self-test entry forced live still reports its execution.
+function unmemoizedRun(options: SelfTestMemoOptions, command: CommandRequest): ReturnType<CommandRunner> {
+  return SELF_TEST_STEPS.includes(command.step)
+    ? runGuardedEntry(options.runner, command, options.report)
+    : options.runner(command);
+}
+
 // The memoizing decorator over the gate's command runner. Only self-test tier requests are touched;
 // everything else passes through. QUALITY_GATE_MEMO=off or QUALITY_SELF_TEST_MEMO=off forces every
-// entry live, which is also how the parity and count self-tests see an undecorated world.
+// entry live, which is also how the parity and count self-tests see an undecorated world. Every
+// live self-test entry, memoized or forced, runs under the zero-assertion guard.
 export function memoizedSelfTestRunner(options: SelfTestMemoOptions): CommandRunner {
   const stores: MemoStores = {
     certPath: storeFile(options.repoRoot, 'self-test-certificates.jsonl'),
@@ -254,14 +264,12 @@ export function memoizedSelfTestRunner(options: SelfTestMemoOptions): CommandRun
   };
   let canaryQuota = CANARY_QUOTA;
   return async (command) => {
-    if (memoBypassed(command) || command.entry === undefined) {
-      return options.runner(command);
-    }
+    if (memoBypassed(command) || command.entry === undefined) return unmemoizedRun(options, command);
     const entryAbs = command.args[1];
     const scopes = closureScopes(options.repoRoot, entryAbs);
     if (scopes === undefined) {
       options.report(command.step, `quality: step=${command.step} self-test-memo=fail-closed entry=${command.entry}`);
-      return options.runner(command);
+      return runGuardedEntry(options.runner, command, options.report);
     }
     const digest = gateInputDigest({ repoRoot: options.repoRoot, scopes, anchored: false });
     const certificate = readRows<SelfTestCertificate>(stores.certPath).findLast(
@@ -345,7 +353,7 @@ function createSelfTestMemoFixture(parent: string): MemoFixture {
           new QualityCommandError(result, `Quality command failed: ${JSON.stringify({ ...request, ...result })}`)
         );
       }
-      return Promise.resolve({ status: 0, signal: null, stdout: '', stderr: '' });
+      return Promise.resolve({ status: 0, signal: null, stdout: `${formatEntryExecutionLine(1)}\n`, stderr: '' });
     }
   };
   return fixture;
@@ -460,6 +468,7 @@ export async function runSelfTestMemoSelfTest(): Promise<void> {
     'hang text is environmental'
   );
   assertMemoTest(classifyRedKind('expected 1 to equal 2') === 'assertion', 'assertion text is an assertion red');
+  await runZeroAssertionGuardSelfTest();
   const parent = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-self-test-memo-'));
   // The suite tests the memo itself, so it runs with the ambient off switches cleared.
   const previousGate = process.env.QUALITY_GATE_MEMO;

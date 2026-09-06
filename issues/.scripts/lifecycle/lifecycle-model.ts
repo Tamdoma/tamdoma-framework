@@ -1,5 +1,25 @@
 #!/usr/bin/env bun
 
+import type {
+  IssuesRepo,
+  IssuesRoles,
+  IssuesRuntimeGrammar,
+  IssuesReconciler,
+  ModelEffort
+} from './runtime-config-model';
+export { MODEL_EFFORTS } from './runtime-config-model';
+export type {
+  IssuesRepo,
+  IssuesRuntime,
+  IssuesPaneBinding,
+  IssuesRoleSeat,
+  IssuesRoles,
+  IssuesRuntimeLaunch,
+  IssuesRuntimeGrammar,
+  IssuesReconciler,
+  ModelEffort
+} from './runtime-config-model';
+
 export const ISSUE_PHASES = [
   'P-draft',
   'P-synth',
@@ -134,9 +154,13 @@ export interface IssuesConfig {
   scripts_dir: string;
   worktree_root: string;
   branch_prefix: string;
+  repos?: Record<string, IssuesRepo>;
   grounding: IssuesGrounding;
   quality?: IssuesQuality;
   broadcast?: IssuesBroadcast;
+  roles?: IssuesRoles;
+  grammar?: Record<string, IssuesRuntimeGrammar>;
+  reconciler?: IssuesReconciler;
   orchestrator?: IssuesOrchestrator;
 }
 
@@ -178,7 +202,7 @@ export const ISSUE_PHASE_DEPTHS = ['unified', 'split'] as const;
 export type IssuePhaseDepth = (typeof ISSUE_PHASE_DEPTHS)[number];
 
 // The risk posture the grill locks at creation (W4). It names the ROLE the second inspector runs at,
-// never a model — the binding is `orchestrator.model_roles`. The check phase does not consume it
+// never a model. The check phase does not consume it
 // until W5; until then it parses, defaults, and round-trips, and nothing reads it.
 export const ISSUE_INSPECTOR_ROLES = ['implementer', 'judge'] as const;
 
@@ -237,15 +261,10 @@ export interface IssuesOrchestratorGrammar {
   effort_flag?: string;
 }
 
-// The staffing vocabulary is abstract and closed at three. A concrete model is named only by
-// `model_roles`, which is configuration; no domain module resolves a role to a vendor.
+// The staffing vocabulary is abstract and closed at three; no domain module resolves a role to a vendor.
 export const MODEL_ROLES = ['judge', 'consultant', 'implementer'] as const;
 
 export type ModelRole = (typeof MODEL_ROLES)[number];
-
-export const MODEL_EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
-
-export type ModelEffort = (typeof MODEL_EFFORTS)[number];
 
 // The staged rollout, in order. `shadow` routes nothing and only records what it would have done;
 // each later tier additionally routes every role at or below itself in the same order.
@@ -256,11 +275,6 @@ export type ModelRoutingTier = (typeof MODEL_ROUTING_TIERS)[number];
 // What one role costs to staff on one runtime. `effort` is a property of the bound model, not of the
 // role, so it moves with the binding when models change; omitting it falls back to the in-code
 // per-role default table.
-export interface IssuesOrchestratorModelRoleBinding {
-  model: string;
-  effort?: ModelEffort;
-}
-
 // The optional cheap child seats a runtime may bind for the bounded children a step spawns: the
 // docs-freshness lens, the delta verifier, and utility work (seed filing, format repairs). A seat
 // left absent means those children ride their step's seat — today's behavior. Pane dispatch, the
@@ -273,21 +287,11 @@ export type ChildModelSeat = (typeof CHILD_MODEL_SEATS)[number];
 // One runtime's role-to-binding adapter. Every pane role is bound, so a routed dispatch never falls
 // back to the pane's current model; the child seats are optional and only ever staff child spawns.
 // `merger` staffs the on-demand dedicated merger host: absent means that runtime cannot provision
-// one, and merge-drain refuses the launch naming this key instead of falling back to a constant.
-export interface IssuesOrchestratorModelRoles {
-  judge: IssuesOrchestratorModelRoleBinding;
-  consultant: IssuesOrchestratorModelRoleBinding;
-  implementer: IssuesOrchestratorModelRoleBinding;
-  docs_lens?: IssuesOrchestratorModelRoleBinding;
-  delta_verifier?: IssuesOrchestratorModelRoleBinding;
-  utility?: IssuesOrchestratorModelRoleBinding;
-  merger?: IssuesOrchestratorModelRoleBinding;
-}
-
+// one, and a merger launch naming this key is refused instead of falling back to a constant.
 // The effort a same-role escalation runs at on one runtime. It is deliberately not part of the role
 // binding: the binding states what the role costs on the happy path, and this states the one tier
 // the risk ladder is allowed to buy above it before it leaves the role entirely. Roles and tiers
-// only — the model stays whatever `model_roles` bound the role to.
+// only; the model stays whatever the role seat binds.
 export interface IssuesOrchestratorModelEscalation {
   effort: ModelEffort;
 }
@@ -302,23 +306,8 @@ export type IssuesOrchestratorStepOverride = Partial<Record<RunStatusSlot, Issue
 export type OrchestratorSlotRuntime = 'claude' | 'pi';
 
 // A slot names its runtime and nothing else. What the pane launches on is the runtime's own
-// `model_roles` binding, so there is exactly one place a model name is written and a slot can never
+// role binding, so there is exactly one place a model name is written and a slot can never
 // disagree with the role table the driver routes against.
-export interface IssuesOrchestratorSlot {
-  runtime: OrchestratorSlotRuntime;
-}
-
-// Required pair composition: slot a is the strategist pane, slot b the implementer pane.
-// Pair construction reads this instead of choosing runtimes ad hoc.
-export interface IssuesOrchestratorSlots {
-  a: IssuesOrchestratorSlot;
-  b: IssuesOrchestratorSlot;
-}
-
-export interface IssuesOrchestratorCheckpointContextThreshold {
-  claude: number;
-}
-
 // How aggressively a pane resets its context between dispatches. `ceiling-only` keeps the historic
 // behaviour (reset only when the ceiling is exceeded); `per-phase` also resets at every durable
 // lifecycle boundary; `per-step` resets before every dispatch.
@@ -369,16 +358,12 @@ export interface IssuesOrchestrator {
   gates?: IssuesOrchestratorGates;
   prompts?: Record<string, string>;
   grammar?: Record<string, IssuesOrchestratorGrammar>;
-  slots?: IssuesOrchestratorSlots;
   // Per-semantic-step, per-slot staffing overrides. Keyed by the configured prompt key space, so
   // an unknown step name is a parse error rather than a silently ignored map entry.
   steps?: Record<string, IssuesOrchestratorStepOverride>;
-  model_roles?: Record<string, IssuesOrchestratorModelRoles>;
   model_escalation?: Record<string, IssuesOrchestratorModelEscalation>;
   model_routing?: ModelRoutingTier;
   issue_master_context_threshold: number;
-  checkpoint_context_threshold: IssuesOrchestratorCheckpointContextThreshold;
-  context_ceiling?: Record<string, number | 'auto'>;
   context_policy?: OrchestratorContextPolicy;
   c_fix_loop_cap?: number;
   escalation?: IssuesOrchestratorEscalation;

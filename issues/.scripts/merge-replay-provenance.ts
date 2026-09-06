@@ -173,6 +173,10 @@ function readStage(execRoot: string, filePath: string): MergeReplayStage {
 
 type StageRequest = {
   execRoot: string;
+  // The run store's root, since the per-repo lanes amendment: the stage file lives beside the leaf
+  // folder in the akrogon checkout while the notes stay in the checkout the merge lands in. For the
+  // fork both are the same checkout, which is the default every carried caller keeps.
+  leafRoot?: string;
   target: ArtifactTarget;
   rootPath: string;
   branch: string;
@@ -214,7 +218,8 @@ function stageConflicts(existing: MergeReplayStage, stage: MergeReplayStage): bo
 export function stageMergeReplayProvenance(request: StageRequest): MergeReplayStage {
   const targetKey = artifactTargetKey(request.target);
   const stage = createPreparedStage(request, targetKey);
-  const filePath = mergeReplayStagePath(request.execRoot, targetKey);
+  const leafRoot = request.leafRoot ?? request.execRoot;
+  const filePath = mergeReplayStagePath(leafRoot, targetKey);
   if (fs.existsSync(filePath)) {
     const existing = readStage(request.execRoot, filePath);
     if (existing.phase === 'landed')
@@ -222,7 +227,7 @@ export function stageMergeReplayProvenance(request: StageRequest): MergeReplaySt
     if (stageConflicts(existing, stage)) throw new Error(`Merge replay stage conflict ${targetKey}`);
     return existing;
   }
-  writeStage(request.execRoot, stage);
+  writeStage(leafRoot, stage);
   return stage;
 }
 
@@ -329,8 +334,8 @@ function earliestLandedHead(execRoot: string, stage: MergeReplayStage): string |
   return landed;
 }
 
-export function isMergeReplayLanded(execRoot: string, targetKey: string): boolean {
-  const filePath = mergeReplayStagePath(execRoot, targetKey);
+export function isMergeReplayLanded(execRoot: string, targetKey: string, leafRoot: string = execRoot): boolean {
+  const filePath = mergeReplayStagePath(leafRoot, targetKey);
   if (!fs.existsSync(filePath)) return false;
   const stage = readStage(execRoot, filePath);
   if (stage.phase === 'landed') {
@@ -348,26 +353,31 @@ export function isMergeReplayLanded(execRoot: string, targetKey: string): boolea
 
 export function finalizeStagedMergeReplay(request: {
   execRoot: string;
+  leafRoot?: string;
   targetKey: string;
   headCommit?: string;
   patch?: string;
   recordedAt?: string;
   writeNote?: (execRoot: string, record: MergeReplayProvenance) => void;
 }): MergeReplayProvenance {
-  const filePath = mergeReplayStagePath(request.execRoot, request.targetKey);
+  const leafRoot = request.leafRoot ?? request.execRoot;
+  const filePath = mergeReplayStagePath(leafRoot, request.targetKey);
   if (!fs.existsSync(filePath)) throw new Error(`Expected staged merge replay ${filePath}`);
   const stage = readStage(request.execRoot, filePath);
   const landed = landedStage(request.execRoot, stage, request);
-  writeStage(request.execRoot, landed);
+  writeStage(leafRoot, landed);
   const record = recordFromStage(landed, date(request.recordedAt ?? landed.recordedAt, 'recordedAt'));
   validateReachability(request.execRoot, record);
   (request.writeNote ?? writeNote)(request.execRoot, record);
-  clearMergeReplay({ controlRoot: request.execRoot, targetKey: request.targetKey });
+  clearMergeReplay({ controlRoot: leafRoot, targetKey: request.targetKey });
   return record;
 }
 
-export function finalizePendingMergeReplay(execRoot: string): readonly MergeReplayProvenance[] {
-  const directory = mergeReplayDirectory(execRoot);
+export function finalizePendingMergeReplay(
+  execRoot: string,
+  leafRoot: string = execRoot
+): readonly MergeReplayProvenance[] {
+  const directory = mergeReplayDirectory(leafRoot);
   if (!fs.existsSync(directory)) return [];
   return fs
     .readdirSync(directory, { withFileTypes: true })
@@ -379,7 +389,7 @@ export function finalizePendingMergeReplay(execRoot: string): readonly MergeRepl
       const headCommit = stage.phase === 'landed' ? stage.headCommit : earliestLandedHead(execRoot, stage);
       return headCommit === undefined
         ? []
-        : [finalizeStagedMergeReplay({ execRoot, targetKey: stage.targetKey, headCommit })];
+        : [finalizeStagedMergeReplay({ execRoot, leafRoot, targetKey: stage.targetKey, headCommit })];
     });
 }
 
@@ -387,8 +397,8 @@ function execGitText(execRoot: string, args: readonly string[]): string {
   return readMergeReplayText(execRoot, args).trim();
 }
 
-export function discardStagedMergeReplay(execRoot: string, targetKey: string): void {
-  clearMergeReplay({ controlRoot: execRoot, targetKey });
+export function discardStagedMergeReplay(execRoot: string, targetKey: string, leafRoot: string = execRoot): void {
+  clearMergeReplay({ controlRoot: leafRoot, targetKey });
 }
 
 export interface MergeReplayClearResult {

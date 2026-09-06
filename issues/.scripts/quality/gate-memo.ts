@@ -2,7 +2,10 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { runSpawnSync } from '../child-process';
-import { contentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest } from '../verification/recovery-fingerprint';
+import { artifactState, evidenceDirOf, leafDigestsOf, leafOf, parseDigest } from './evidence-digest.ts';
+import { readCertificatePath, readGateConfigIfDeclared } from './gate-config.ts';
+import { SECRETS_SCANNER } from './secrets-step.ts';
 
 // A green gate run is a fact about the gate's inputs, not about the moment it ran. The memo keys
 // that fact by a content digest of everything the gate reads — the tracked index over the analyzed
@@ -11,9 +14,10 @@ import { contentDigest } from '../task-recovery/recovery-fingerprint';
 // the runtime version — so a rerun with an identical digest adopts the recorded result instead of
 // re-paying the full run. Only green runs
 // are recorded: a red result can come from repo state the digest does not see (process contention,
-// transient filesystem errors), and memoizing it would freeze a flake into a wall. The store lives
-// under the control checkout's gitignored run directory via the shared git common dir, so every
-// worktree of one repository reads and writes the same certificates.
+// transient filesystem errors), and memoizing it would freeze a flake into a wall. The certificate
+// store is the tracked file issues/config.yaml names under `gate.certificate_path`, relative to the
+// checkout that ran the gate, so a certificate is committed with the item and carries to another
+// checkout through git; the gate's other run outputs stay in the gitignored run tree.
 
 export interface GateMemoEntry {
   readonly check: string;
@@ -142,7 +146,52 @@ function memoWorkingBlobs(repoRoot: string, paths: readonly string[]): ReadonlyM
 // landed by overlapping issues whose content never touched this check's inputs. The manifest is the
 // effective content: index rows overridden by working-tree state, keyed so that committing unchanged
 // content leaves the digest unmoved.
-export function gateInputDigest(request: { repoRoot: string; scopes: readonly string[]; anchored?: boolean }): string {
+// What the whole gate's two extra steps read beyond the code scopes (round-1 F11): the leaf's
+// evidence digests with the measured state of every artifact they name, and the installed scanner
+// as the pin resolves it. A certificate recorded with an artifact present does not stand in a
+// checkout without it, and a removed or replaced scanner re-keys the gate.
+export type ScannerProbe = (repoRoot: string, pin: string) => string;
+
+function probeOutput(operation: string, args: readonly string[], cwd: string): string {
+  const result = runSpawnSync(operation, [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+  return result.status === 0 ? result.stdout.trim() : `${operation} status=${result.status ?? 'none'}`;
+}
+
+export const liveScannerProbe: ScannerProbe = (repoRoot, pin) => {
+  const home = probeOutput('mise', ['where', `${SECRETS_SCANNER}@${pin}`], repoRoot);
+  return path.isAbsolute(home) ? probeOutput(path.join(home, SECRETS_SCANNER), ['--version'], repoRoot) : home;
+};
+
+// The certificates that stand in for the whole gate (round-2 F11): the gate's own, the maintainer
+// chain's outer and diff certificates, and every maintainer stage's. Any of them adopting green
+// skips the aggregate gate, so every one of them is keyed by the gate's extra inputs.
+export function gateCheckInputsApply(check: string | undefined): boolean {
+  return check !== undefined && /^(gate|maintainer)(:.+|-diff)?$/.test(check);
+}
+
+export function gateCheckInputs(repoRoot: string, probe: ScannerProbe): string {
+  const config = readGateConfigIfDeclared(repoRoot);
+  if (config === undefined) return 'no-gate-config';
+  const leaf = leafOf(memoGitText(repoRoot, ['rev-parse', '--abbrev-ref', 'HEAD']).trim(), config.branchPrefix);
+  const evidenceDir = evidenceDirOf(repoRoot);
+  const digests = leafDigestsOf(repoRoot, config.issuesRoot, leaf).map((digestPath) => {
+    const raw = fs.readFileSync(digestPath, 'utf8');
+    const record = parseDigest(raw);
+    return [
+      path.relative(repoRoot, digestPath).replace(/\\/g, '/'),
+      contentDigest(Buffer.from(raw, 'utf8')),
+      record === undefined ? 'unparsed' : artifactState(evidenceDir, record.path)
+    ];
+  });
+  return JSON.stringify({ leaf: leaf ?? null, digests, scanner: probe(repoRoot, config.secretsScannerVersion) });
+}
+
+export function gateInputDigest(request: {
+  repoRoot: string;
+  scopes: readonly string[];
+  anchored?: boolean;
+  check?: string;
+}): string {
   const { repoRoot, scopes } = request;
   const entries = memoTrackedEntries(repoRoot, scopes);
   const statusZ = memoGitScopedText(repoRoot, ['status', '--porcelain', '-z', '--untracked-files=all'], scopes);
@@ -158,16 +207,22 @@ export function gateInputDigest(request: { repoRoot: string; scopes: readonly st
     [...entries.entries()].sort(([left], [right]) => left.localeCompare(right)),
     request.anchored === false ? 'unanchored' : memoAnchorSlice(repoRoot, scopes),
     fs.existsSync(configPath) ? contentDigest(fs.readFileSync(configPath)) : 'no-config',
-    Bun.version
+    Bun.version,
+    gateCheckInputsApply(request.check) ? gateCheckInputs(repoRoot, liveScannerProbe) : 'no-check-inputs'
   ]);
   return contentDigest(Buffer.from(manifest, 'utf8'));
 }
 
-// One store per repository, shared by every worktree: the common git dir names the control
-// checkout, and the store sits in its gitignored run tree next to the other gate outputs.
+// The tracked certificate store of this checkout, at the config-held path leaf 4's proof engine reads.
 export function gateMemoStorePath(repoRoot: string): string {
+  return path.join(repoRoot, ...readCertificatePath(repoRoot).split('/'));
+}
+
+// The per-repository run store, shared by every worktree: the common git dir names the control
+// checkout, and the directory sits in its gitignored run tree next to the other gate outputs.
+export function gateRunStoreDir(repoRoot: string): string {
   const commonDir = memoGitText(repoRoot, ['rev-parse', '--path-format=absolute', '--git-common-dir']).trim();
-  return path.join(path.dirname(commonDir), 'issues', 'run', 'quality', 'gate-memo.jsonl');
+  return path.join(path.dirname(commonDir), 'issues', 'run', 'quality');
 }
 
 // Entries written before check identity existed are all quality-gate certificates.
@@ -194,7 +249,12 @@ export function resolveGateMemo(request: {
 }): GateMemoResolution | undefined {
   if (process.env.QUALITY_GATE_MEMO === 'off') return undefined;
   const storePath = gateMemoStorePath(request.repoRoot);
-  const digest = gateInputDigest({ repoRoot: request.repoRoot, scopes: request.scopes, anchored: request.anchored });
+  const digest = gateInputDigest({
+    repoRoot: request.repoRoot,
+    scopes: request.scopes,
+    anchored: request.anchored,
+    check: request.check
+  });
   // Last match wins without Array.prototype.findLast: consumer repos type-check this stamped file
   // under their own tsconfigs, which may sit below the ES2023 lib that method requires.
   const entry = [...readGateMemoEntries(storePath)]
@@ -223,7 +283,7 @@ export async function withGateMemo(request: {
   }
   const startedAt = performance.now();
   await request.run();
-  if (memo !== undefined && gateInputDigest({ repoRoot, scopes, anchored }) === memo.digest) {
+  if (memo !== undefined && gateInputDigest({ repoRoot, scopes, anchored, check }) === memo.digest) {
     recordGateMemoEntry({
       storePath: memo.storePath,
       entry: {
@@ -236,20 +296,25 @@ export async function withGateMemo(request: {
   }
 }
 
-function assertMemo(condition: boolean, message: string): void {
+export function assertMemo(condition: boolean, message: string): void {
   if (!condition) throw new Error(`quality gate memo self-test: ${message}`);
 }
 
-function memoFixtureGit(root: string, args: readonly string[]): void {
+const MEMO_FIXTURE_CONFIG =
+  'issues_root: issues\nbranch_prefix: worktree-\ngate:\n  secrets_scanner_version: 0.0.0-fixture\n  certificate_path: issues/certificates/gate.jsonl\n';
+
+export function memoFixtureGit(root: string, args: readonly string[]): void {
   memoGitText(root, args);
 }
 
-function createMemoFixture(root: string): void {
+export function createMemoFixture(root: string): void {
   memoFixtureGit(root, ['init', '-b', 'work']);
   memoFixtureGit(root, ['config', 'user.email', 'memo@fixture']);
   memoFixtureGit(root, ['config', 'user.name', 'memo fixture']);
   fs.mkdirSync(path.join(root, 'scope'), { recursive: true });
   fs.mkdirSync(path.join(root, 'other'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'issues', 'config.yaml'), MEMO_FIXTURE_CONFIG);
   fs.writeFileSync(path.join(root, 'scope', 'a.ts'), 'export const a = 1;\n');
   fs.writeFileSync(path.join(root, 'other', 'c.ts'), 'export const c = 1;\n');
   memoFixtureGit(root, ['add', '.']);
@@ -364,9 +429,9 @@ async function runMemoConvergenceSelfTest(root: string): Promise<void> {
   assertMemo(runs === 1, 'a repeated convergence call adopts its own certificate');
 }
 
-// An anchor-free certificate carries across worktrees of one repository: recorded from one checkout,
-// adopted from another whose content is identical, because the store lives in the shared common dir
-// and the digest sees only content.
+// An anchor-free certificate carries across checkouts through git: recorded and committed from one
+// checkout, adopted from a worktree of that commit whose content is identical, because the store is
+// a tracked file and the digest sees only content.
 function runMemoCarryOverSelfTest(root: string): void {
   const resolved = resolveGateMemo({ repoRoot: root, check: 'carry', scopes: ['scope'], anchored: false });
   assertMemo(resolved !== undefined, 'carry-over resolution is available');
@@ -375,6 +440,9 @@ function runMemoCarryOverSelfTest(root: string): void {
     storePath: resolved.storePath,
     entry: { check: 'carry', digest: resolved.digest, recordedAt: '2026-01-01T00:00:00.000Z', durationMs: 7 }
   });
+  memoFixtureGit(root, ['add', path.relative(root, resolved.storePath)]);
+  memoFixtureGit(root, ['commit', '-m', 'certificate']);
+  memoFixtureGit(root, ['branch', '-f', 'main', 'HEAD']);
   const worktree = `${root}-carry-wt`;
   memoFixtureGit(root, ['worktree', 'add', worktree, 'main']);
   try {
@@ -391,8 +459,12 @@ function runMemoCarryOverSelfTest(root: string): void {
 function runMemoStoreSelfTest(root: string): void {
   const storePath = gateMemoStorePath(root);
   assertMemo(
-    storePath === path.join(root, 'issues', 'run', 'quality', 'gate-memo.jsonl'),
-    'store resolves into the control checkout run tree'
+    storePath === path.join(root, 'issues', 'certificates', 'gate.jsonl'),
+    'store resolves to the configured tracked certificate path'
+  );
+  assertMemo(
+    gateRunStoreDir(root) === path.join(root, 'issues', 'run', 'quality'),
+    'the run store resolves into the control checkout run tree'
   );
   const entry: GateMemoEntry = { check: 'gate', digest: 'd-1', recordedAt: '2026-01-01T00:00:00.000Z', durationMs: 5 };
   recordGateMemoEntry({ storePath, entry });

@@ -1,9 +1,23 @@
+import * as fs from 'node:fs';
 import { createRequire } from 'node:module';
+import * as path from 'node:path';
 
 const require = createRequire(new URL('../package.json', import.meta.url));
 const eslint = require('@eslint/js');
+const globals = require('globals');
 const sonarjs = require('eslint-plugin-sonarjs');
 const tseslint = require('typescript-eslint');
+
+// The complexity thresholds are config values: the gate writes issues/config.yaml's gate.thresholds
+// block beside the effective tsconfig it hands this config, and nothing here carries a number.
+function gateThresholds() {
+  const tsconfig = process.env.ISSUES_QUALITY_TSCONFIG;
+  if (tsconfig === undefined) throw new Error('eslint.config.mjs: ISSUES_QUALITY_TSCONFIG is required');
+  const source = path.join(path.dirname(tsconfig), 'gate-thresholds.json');
+  return JSON.parse(fs.readFileSync(source, 'utf8'));
+}
+
+const thresholds = gateThresholds();
 
 export default tseslint.config(
   {
@@ -12,6 +26,24 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   {
+    files: ['**/*.{js,mjs,cjs}'],
+    ...tseslint.configs.disableTypeChecked,
+    languageOptions: { ...tseslint.configs.disableTypeChecked.languageOptions, globals: globals.node },
+    rules: { ...tseslint.configs.disableTypeChecked.rules, '@typescript-eslint/no-require-imports': 'off' }
+  },
+  {
+    files: ['**/*.{ts,tsx,js,mjs,cjs}'],
+    plugins: { sonarjs },
+    rules: {
+      complexity: ['error', thresholds.cyclomatic],
+      'max-depth': ['error', thresholds.max_depth],
+      'max-lines-per-function': ['error', { max: thresholds.function_lines, skipBlankLines: true, skipComments: true }],
+      'max-params': ['error', thresholds.params],
+      'sonarjs/cognitive-complexity': ['error', thresholds.cognitive],
+      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }]
+    }
+  },
+  {
     files: ['**/*.ts', '**/*.tsx'],
     languageOptions: {
       parserOptions: {
@@ -19,13 +51,7 @@ export default tseslint.config(
         tsconfigRootDir: import.meta.dirname
       }
     },
-    plugins: { sonarjs },
     rules: {
-      complexity: ['error', 10],
-      'max-depth': ['error', 4],
-      'max-lines': ['error', { max: 500, skipBlankLines: true, skipComments: true }],
-      'max-lines-per-function': ['error', { max: 80, skipBlankLines: true, skipComments: true }],
-      'max-params': ['error', 4],
       'no-restricted-syntax': [
         'error',
         {
@@ -33,7 +59,6 @@ export default tseslint.config(
           message: 'Double type assertions are not allowed.'
         }
       ],
-      'sonarjs/cognitive-complexity': ['error', 15],
       '@typescript-eslint/consistent-type-imports': ['error', { prefer: 'type-imports' }],
       '@typescript-eslint/no-explicit-any': 'error',
       '@typescript-eslint/no-floating-promises': 'error',
@@ -50,13 +75,7 @@ export default tseslint.config(
     }
   },
   {
-    files: [
-      '**/issues/.scripts/issue-master-context-statusline.ts',
-      '**/issues/.scripts/issue-master-session-start.ts',
-      '**/issues/.scripts/issue-master-stop-hook.ts',
-      '**/issues/.scripts/verification/verification-runner.ts',
-      '**/issues/.scripts/**/*.ts'
-    ],
+    files: ['**/issues/.scripts/verification/verification-runner.ts', '**/issues/.scripts/**/*.ts'],
     rules: {
       'no-restricted-syntax': [
         'error',

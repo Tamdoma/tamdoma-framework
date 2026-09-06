@@ -5,12 +5,10 @@ import * as fs from 'fs';
 import * as yaml from 'js-yaml';
 import * as path from 'path';
 import type * as LifecycleModel from './lifecycle-model';
-import { ISSUE_PHASE_DEPTHS, ORCHESTRATOR_CONTEXT_POLICIES, ORCHESTRATOR_PHASE_DEPTHS } from './lifecycle-model';
-import { issuePostureYamlFields, parseHouseRuleFields, parseIssuePosture } from './creation-gate-policy';
-import { parseModelRoleFields } from './model-role-codec';
+import { ISSUE_PHASE_DEPTHS } from './lifecycle-model';
+import { issuePostureYamlFields, parseIssuePosture } from './creation-gate-policy';
+import { parseRoles } from './model-role-codec';
 import { parseQuality } from './quality-config-codec';
-import { assertModelRoleConfiguration } from './model-role-validation';
-import { parseOptionalOrchestratorDrill } from './orchestrator-drill-codec';
 import {
   ISSUE_STATE_KEYS,
   SERIES_LEAF_STATE_KEYS,
@@ -140,245 +138,111 @@ export function parseBroadcast(value: YamlNode, field: string): LifecycleModel.I
   return { discord: { webhook_env: webhookEnv } };
 }
 
-// Every gate is the same shape — absent, or one of a closed list — so the value set is the only thing
-// stated per key. `planning_synth` reads `auto` when absent (W3); the parser records only what the
-// file says, and the default lives with the consumer that derives the successor.
-const ORCHESTRATOR_GATE_VALUES = {
-  park_after_scaffold: ['operator'],
-  planning_synth: ['operator', 'auto'],
-  implementation_synth: ['operator', 'auto'],
-  implementation_rebuttal: ['always', 'auto'],
-  merge: ['operator-release', 'auto-drain']
-} as const satisfies {
-  [Key in keyof LifecycleModel.IssuesOrchestratorGates]-?: readonly NonNullable<
-    LifecycleModel.IssuesOrchestratorGates[Key]
-  >[];
-};
-
-type OrchestratorGateKey = keyof typeof ORCHESTRATOR_GATE_VALUES;
-
-const ORCHESTRATOR_GATE_KEYS = Object.keys(ORCHESTRATOR_GATE_VALUES) as OrchestratorGateKey[];
-
-function parseOrchestratorGate<Key extends OrchestratorGateKey>(
-  record: YamlMap,
-  key: Key,
-  field: string
-): Pick<LifecycleModel.IssuesOrchestratorGates, Key> {
-  const gate =
-    record[key] === undefined
-      ? {}
-      : { [key]: asClosedString(record[key], `${field}.${key}`, ORCHESTRATOR_GATE_VALUES[key]) };
-  return gate as Pick<LifecycleModel.IssuesOrchestratorGates, Key>;
-}
-
-export function parseOrchestratorGates(value: YamlNode, field: string): LifecycleModel.IssuesOrchestratorGates {
-  const record = asMap(value, field);
-  assertExactKeys(record, ORCHESTRATOR_GATE_KEYS, field);
+function parseRuntimeLaunch(value: YamlNode, field: string): LifecycleModel.IssuesRuntimeLaunch {
+  const launch = asMap(value, field);
+  assertExactKeys(launch, ['agent_kind', 'command', 'args', 'config_home_env', 'env'], field);
   return {
-    ...parseOrchestratorGate(record, 'park_after_scaffold', field),
-    ...parseOrchestratorGate(record, 'planning_synth', field),
-    ...parseOrchestratorGate(record, 'implementation_synth', field),
-    ...parseOrchestratorGate(record, 'implementation_rebuttal', field),
-    ...parseOrchestratorGate(record, 'merge', field)
+    agent_kind: asClosedString(launch.agent_kind, `${field}.agent_kind`, ['claude', 'pi', 'codex'] as const),
+    command: asString(launch.command, `${field}.command`),
+    args: asStringArray(launch.args, `${field}.args`),
+    config_home_env: asString(launch.config_home_env, `${field}.config_home_env`),
+    ...(launch.env === undefined
+      ? {}
+      : {
+          env: Object.fromEntries(
+            Object.entries(asMap(launch.env, `${field}.env`)).map(([key, value]) => [
+              key,
+              asString(value, `${field}.env.${key}`)
+            ])
+          )
+        })
   };
 }
 
-export function parseStringRecord(value: YamlNode, field: string): Record<string, string> {
-  const record = asMap(value, field);
-  return Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, asString(entry, `${field}.${key}`)]));
-}
-
-export function parseOrchestratorGrammar(
+export function parseRuntimeGrammar(
   value: YamlNode,
   field: string
-): Record<string, LifecycleModel.IssuesOrchestratorGrammar> {
-  const record = asMap(value, field);
-  return Object.fromEntries(
-    Object.entries(record).map(([runtime, entry]) => {
-      const grammar = asMap(entry, `${field}.${runtime}`);
-      assertExactKeys(
-        grammar,
-        ['invocation', 'clear_command', 'model_command', 'effort_command', 'model_flag', 'effort_flag'],
-        `${field}.${runtime}`
-      );
-      const clearCommand = asString(grammar.clear_command, `${field}.${runtime}.clear_command`);
-      // Pi renamed /clear to /new for *new sessions*: /new rotates the session file and
-      // strands pair.yaml on a dead id, so it is never a legal clear command.
-      if (runtime === 'pi' && clearCommand === '/new') {
-        throw new Error(`Expected ${field}.${runtime}.clear_command to be /clear, not /new (rotates the pi session)`);
+): Record<string, LifecycleModel.IssuesRuntimeGrammar> {
+  const entries = Object.entries(asMap(value, field)).map(([runtime, entry]) => {
+    const grammar = asMap(entry, `${field}.${runtime}`);
+    assertExactKeys(
+      grammar,
+      ['invocation', 'clear_command', 'model_command', 'effort_command', 'model_flag', 'effort_flag', 'launch'],
+      `${field}.${runtime}`
+    );
+    return [
+      runtime,
+      {
+        invocation: asString(grammar.invocation, `${field}.${runtime}.invocation`),
+        clear_command: asString(grammar.clear_command, `${field}.${runtime}.clear_command`),
+        model_command: asString(grammar.model_command, `${field}.${runtime}.model_command`),
+        effort_command: asString(grammar.effort_command, `${field}.${runtime}.effort_command`),
+        model_flag: asString(grammar.model_flag, `${field}.${runtime}.model_flag`),
+        effort_flag: asString(grammar.effort_flag, `${field}.${runtime}.effort_flag`),
+        launch: parseRuntimeLaunch(grammar.launch, `${field}.${runtime}.launch`)
       }
+    ] as const;
+  });
+  return Object.fromEntries(entries);
+}
+
+function parseRepos(value: YamlNode, field: string): Record<string, LifecycleModel.IssuesRepo> {
+  return Object.fromEntries(
+    Object.entries(asMap(value, field)).map(([name, entry]) => {
+      const repo = asMap(entry, `${field}.${name}`);
+      assertExactKeys(
+        repo,
+        ['path', 'remote', 'default_branch', 'worktree_root', 'env_source', 'tab'],
+        `${field}.${name}`
+      );
       return [
-        runtime,
+        name,
         {
-          invocation: asString(grammar.invocation, `${field}.${runtime}.invocation`),
-          clear_command: clearCommand,
-          ...(grammar.model_command === undefined
-            ? {}
-            : { model_command: asString(grammar.model_command, `${field}.${runtime}.model_command`) }),
-          ...(grammar.effort_command === undefined
-            ? {}
-            : { effort_command: asString(grammar.effort_command, `${field}.${runtime}.effort_command`) }),
-          ...(grammar.model_flag === undefined
-            ? {}
-            : { model_flag: asString(grammar.model_flag, `${field}.${runtime}.model_flag`) }),
-          ...(grammar.effort_flag === undefined
-            ? {}
-            : { effort_flag: asString(grammar.effort_flag, `${field}.${runtime}.effort_flag`) })
+          path: asString(repo.path, `${field}.${name}.path`),
+          remote: asString(repo.remote, `${field}.${name}.remote`),
+          default_branch: asString(repo.default_branch, `${field}.${name}.default_branch`),
+          worktree_root: asString(repo.worktree_root, `${field}.${name}.worktree_root`),
+          env_source: asString(repo.env_source, `${field}.${name}.env_source`),
+          tab: asString(repo.tab, `${field}.${name}.tab`)
         }
       ];
     })
   );
 }
 
-function parseOrchestratorSlot(value: YamlNode, field: string): LifecycleModel.IssuesOrchestratorSlot {
-  const record = asMap(value, field);
-  assertExactKeys(record, ['runtime'], field);
-  return { runtime: asClosedString(record.runtime, `${field}.runtime`, ['claude', 'pi'] as const) };
-}
-
-export function parseOrchestratorSlots(value: YamlNode, field: string): LifecycleModel.IssuesOrchestratorSlots {
-  const record = asMap(value, field);
-  assertExactKeys(record, ['a', 'b'], field);
+function parseReconciler(value: YamlNode, field: string): LifecycleModel.IssuesReconciler {
+  const reconciler = asMap(value, field);
+  const keys = [
+    'tick_interval_seconds',
+    'step_timeout_minutes',
+    'median_machine_time_hours',
+    'examine_machine_time_hours',
+    'median_cost_usd',
+    'queue_start_hours',
+    'judge_round_cap',
+    'herdr_version',
+    'questions_path'
+  ];
+  assertExactKeys(reconciler, keys, field);
   return {
-    a: parseOrchestratorSlot(record.a, `${field}.a`),
-    b: parseOrchestratorSlot(record.b, `${field}.b`)
+    tick_interval_seconds: asPositiveInteger(reconciler.tick_interval_seconds, `${field}.tick_interval_seconds`),
+    step_timeout_minutes: asPositiveInteger(reconciler.step_timeout_minutes, `${field}.step_timeout_minutes`),
+    median_machine_time_hours: asPositiveInteger(
+      reconciler.median_machine_time_hours,
+      `${field}.median_machine_time_hours`
+    ),
+    examine_machine_time_hours: asPositiveInteger(
+      reconciler.examine_machine_time_hours,
+      `${field}.examine_machine_time_hours`
+    ),
+    median_cost_usd: asPositiveInteger(reconciler.median_cost_usd, `${field}.median_cost_usd`),
+    queue_start_hours: asPositiveInteger(reconciler.queue_start_hours, `${field}.queue_start_hours`),
+    ...(reconciler.judge_round_cap === undefined
+      ? {}
+      : { judge_round_cap: asPositiveInteger(reconciler.judge_round_cap, `${field}.judge_round_cap`) }),
+    herdr_version: asString(reconciler.herdr_version, `${field}.herdr_version`),
+    questions_path: asString(reconciler.questions_path, `${field}.questions_path`)
   };
-}
-
-export function parseContextCeiling(value: YamlNode, field: string): Record<string, number | 'auto'> {
-  const record = asMap(value, field);
-  return Object.fromEntries(
-    Object.entries(record).map(([runtime, ceiling]) => [
-      runtime,
-      ceiling === 'auto' ? ('auto' as const) : asPositiveInteger(ceiling, `${field}.${runtime}`)
-    ])
-  );
-}
-
-export function parseCheckpointContextThreshold(
-  value: YamlNode,
-  field: string
-): LifecycleModel.IssuesOrchestratorCheckpointContextThreshold {
-  const record = asMap(value, field);
-  assertExactKeys(record, ['claude'], field);
-  // Absolute token count, independent of the model's native context window.
-  return {
-    claude: asPositiveInteger(record.claude, `${field}.claude`)
-  };
-}
-
-export function parseContextPolicy(value: YamlNode, field: string): LifecycleModel.OrchestratorContextPolicy {
-  return asClosedString(value, field, ORCHESTRATOR_CONTEXT_POLICIES);
-}
-
-export function parseOrchestratorEscalation(
-  value: YamlNode,
-  field: string
-): LifecycleModel.IssuesOrchestratorEscalation {
-  const record = asMap(value, field);
-  assertExactKeys(record, ['hold_minutes', 'repeat_minutes'], field);
-  return {
-    hold_minutes: asPositiveInteger(record.hold_minutes, `${field}.hold_minutes`),
-    repeat_minutes: asPositiveInteger(record.repeat_minutes, `${field}.repeat_minutes`)
-  };
-}
-
-export function parseOrchestratorBoardPush(value: YamlNode, field: string): LifecycleModel.IssuesOrchestratorBoardPush {
-  const record = asMap(value, field);
-  const keys = 'threshold age_floor_minutes phase_weight next_step_weight slot_weight queue_weight'.split(' ');
-  assertExactKeys(record, keys, field);
-  return Object.fromEntries(
-    Object.entries(record).map(([key, value]) => [key, asPositiveInteger(value, `${field}.${key}`)])
-  );
-}
-
-export function parsePhaseDepth(value: YamlNode, field: string): LifecycleModel.OrchestratorPhaseDepth {
-  return asClosedString(value, field, ORCHESTRATOR_PHASE_DEPTHS);
-}
-
-export function parseRebuttalRounds(value: YamlNode, field: string): LifecycleModel.OrchestratorRebuttalRounds {
-  if (value === 1 || value === 2 || value === 'auto') return value;
-  throw new Error(`Expected ${field} to be one of 1, 2, auto`);
-}
-
-// The exact key list, written as one string for the same reason `board_push` is: a closed vocabulary
-// reads as a vocabulary, and a key added here is one edit rather than a line in a column.
-const ORCHESTRATOR_KEYS =
-  'enabled drill house_rules rebuttal_rounds phases gates prompts grammar slots steps model_roles model_escalation model_routing issue_master_context_threshold checkpoint_context_threshold context_ceiling context_policy c_fix_loop_cap escalation board_push'.split(
-    ' '
-  );
-
-export function parseOrchestrator(value: YamlNode, field = 'orchestrator'): LifecycleModel.IssuesOrchestrator {
-  const record = asMap(value, field);
-  assertExactKeys(record, ORCHESTRATOR_KEYS, field);
-  const enabled = record.enabled === undefined ? undefined : asBoolean(record.enabled, `${field}.enabled`);
-  const gates = record.gates === undefined ? undefined : parseOrchestratorGates(record.gates, `${field}.gates`);
-  // Absolute token count, independent of the model's native context window.
-  const issueMasterContextThreshold = asPositiveInteger(
-    record.issue_master_context_threshold,
-    `${field}.issue_master_context_threshold`
-  );
-  const checkpointContextThreshold = parseCheckpointContextThreshold(
-    record.checkpoint_context_threshold,
-    `${field}.checkpoint_context_threshold`
-  );
-  const optional = parseOptionalOrchestratorFields(record, field, enabled, gates);
-  assertEnabledOrchestratorRequirements(enabled, gates, optional.prompts, field);
-  assertModelRoleConfiguration(optional, field);
-  return {
-    ...optional,
-    issue_master_context_threshold: issueMasterContextThreshold,
-    checkpoint_context_threshold: checkpointContextThreshold,
-    ...(record.context_ceiling === undefined
-      ? {}
-      : { context_ceiling: parseContextCeiling(record.context_ceiling, `${field}.context_ceiling`) }),
-    ...(record.c_fix_loop_cap === undefined
-      ? {}
-      : { c_fix_loop_cap: asPositiveInteger(record.c_fix_loop_cap, `${field}.c_fix_loop_cap`) }),
-    ...(record.escalation === undefined
-      ? {}
-      : { escalation: parseOrchestratorEscalation(record.escalation, `${field}.escalation`) })
-  };
-}
-
-function parseOptionalOrchestratorFields(
-  record: YamlMap,
-  field: string,
-  enabled: boolean | undefined,
-  gates: LifecycleModel.IssuesOrchestratorGates | undefined
-): Partial<LifecycleModel.IssuesOrchestrator> {
-  return {
-    ...(enabled === undefined ? {} : { enabled }),
-    ...(record.rebuttal_rounds === undefined
-      ? {}
-      : { rebuttal_rounds: parseRebuttalRounds(record.rebuttal_rounds, `${field}.rebuttal_rounds`) }),
-    ...(record.phases === undefined ? {} : { phases: parsePhaseDepth(record.phases, `${field}.phases`) }),
-    ...parseOptionalOrchestratorDrill(record, field),
-    ...parseHouseRuleFields(record, field),
-    ...(gates === undefined ? {} : { gates }),
-    ...(record.prompts === undefined ? {} : { prompts: parseStringRecord(record.prompts, `${field}.prompts`) }),
-    ...(record.grammar === undefined ? {} : { grammar: parseOrchestratorGrammar(record.grammar, `${field}.grammar`) }),
-    ...(record.slots === undefined ? {} : { slots: parseOrchestratorSlots(record.slots, `${field}.slots`) }),
-    ...parseModelRoleFields(record, field),
-    ...(record.context_policy === undefined
-      ? {}
-      : { context_policy: parseContextPolicy(record.context_policy, `${field}.context_policy`) }),
-    ...(record.board_push === undefined
-      ? {}
-      : { board_push: parseOrchestratorBoardPush(record.board_push, `${field}.board_push`) })
-  };
-}
-
-function assertEnabledOrchestratorRequirements(
-  enabled: boolean | undefined,
-  gates: LifecycleModel.IssuesOrchestratorGates | undefined,
-  prompts: Readonly<Record<string, string>> | undefined,
-  field: string
-): void {
-  if (enabled === true && gates?.merge === undefined)
-    throw new Error(`Expected ${field}.gates.merge when ${field}.enabled is true; add merge: operator-release`);
-  if (enabled === true && prompts?.seed_import === undefined)
-    throw new Error(`Expected ${field}.prompts.seed_import when ${field}.enabled is true`);
 }
 
 export function parseSeriesState(raw: string, filePath = 'state.yaml'): LifecycleModel.SeriesState {
@@ -401,12 +265,15 @@ export function parseIssuesConfig(raw: string, filePath = 'config.yaml'): Lifecy
     scripts_dir: asString(record.scripts_dir, `${filePath}.scripts_dir`),
     worktree_root: asString(record.worktree_root, `${filePath}.worktree_root`),
     branch_prefix: asString(record.branch_prefix, `${filePath}.branch_prefix`),
+    ...(record.repos === undefined ? {} : { repos: parseRepos(record.repos, `${filePath}.repos`) }),
     grounding: parseGrounding(record.grounding, `${filePath}.grounding`),
     ...(record.quality === undefined ? {} : { quality: parseQuality(record.quality, `${filePath}.quality`) }),
     ...(record.broadcast === undefined ? {} : { broadcast: parseBroadcast(record.broadcast, `${filePath}.broadcast`) }),
-    ...(record.orchestrator === undefined
+    ...(record.roles === undefined ? {} : { roles: parseRoles(record.roles, `${filePath}.roles`) }),
+    ...(record.grammar === undefined ? {} : { grammar: parseRuntimeGrammar(record.grammar, `${filePath}.grammar`) }),
+    ...(record.reconciler === undefined
       ? {}
-      : { orchestrator: parseOrchestrator(record.orchestrator, `${filePath}.orchestrator`) })
+      : { reconciler: parseReconciler(record.reconciler, `${filePath}.reconciler`) })
   };
 }
 
@@ -549,8 +416,12 @@ export function parseSeriesRows(markdown: string, filePath: string): SeriesRow[]
       throw new Error(`Expected state-free SERIES.md row in ${filePath}; re-materialize state-free: ${line}`);
     }
     if (cells.length !== 4) return [];
-    const artifactMatch = /`(.+?)`/.exec(cells[3]);
-    if (artifactMatch === null) throw new Error(`Expected artifact path in ${filePath}: ${line}`);
+    // Anchored to the whole cell: the unanchored form took the first backticked span anywhere in it,
+    // so an aside an agent added ahead of the path silently became the artifact path and the row
+    // pointed at a leaf that does not exist. The File cell holds one backticked path and nothing else.
+    const artifactMatch = /^`([^`]+)`$/u.exec(cells[3]);
+    if (artifactMatch === null)
+      throw new Error(`Expected the File cell in ${filePath} to be exactly one backticked artifact path: ${line}`);
     return [
       {
         leaf: cells[2],

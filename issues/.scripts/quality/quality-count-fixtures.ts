@@ -56,6 +56,10 @@ export function countFixtureWorld(root: string): CountFixtureWorld {
   const positive = fixtureContext(root, [scriptsDir, sourceDir]);
   fs.mkdirSync(positive.runDir, { recursive: true });
   fs.writeFileSync(
+    path.join(root, 'issues', 'config.yaml'),
+    'issues_root: issues\nbranch_prefix: worktree-\ngate:\n  secrets_scanner_version: 0.0.0-fixture\n  certificate_path: issues/certificates/gate.jsonl\n'
+  );
+  fs.writeFileSync(
     positive.effectiveKnip,
     '{"entry":["./**/*.ts","../../src/**/*.ts"],"project":["./**/*.ts","../../src/**/*.ts"],"ignore":[]}\n'
   );

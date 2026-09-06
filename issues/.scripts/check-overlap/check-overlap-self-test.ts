@@ -23,7 +23,7 @@ const PLAN = [
   '#### Fix Checklist',
   '- [ ] `issues/.scripts/lifecycle/run-status-store.ts` drops the lock on the error path',
   '  - [ ] add the regression test',
-  '- [x] `issues/.scripts/reap.ts:118` clears the wrong store',
+  '- [x] `issues/.scripts/verification.ts:118` clears the wrong store',
   '- [ ] `docs/operations.md` does not state the new gate',
   '',
   '### Review - B',
@@ -32,7 +32,7 @@ const PLAN = [
   '',
   '#### Fix Checklist',
   '- [ ] The lock is released twice in `issues/.scripts/lifecycle/run-status-store.ts`',
-  '- [ ] `issues/.scripts/reap.ts:124` names a store the contract does not carry',
+  '- [ ] `issues/.scripts/verification.ts:124` names a store the contract does not carry',
   '',
   '## Addendum Log',
   '',
@@ -57,9 +57,9 @@ function runParseSelfTests(): void {
 }
 
 function runRootFileAnchorSelfTests(): void {
-  const anchors = findingAnchors('`issues/.scripts/reap.ts:118` clears the wrong store');
+  const anchors = findingAnchors('`issues/.scripts/verification.ts:118` clears the wrong store');
   assert(
-    anchors.length === 1 && anchors[0].kind === 'band' && anchors[0].path === 'issues/.scripts/reap.ts',
+    anchors.length === 1 && anchors[0].kind === 'band' && anchors[0].path === 'issues/.scripts/verification.ts',
     'expected a path:line citation to anchor to a line band of that file'
   );
   assert(

@@ -19,6 +19,9 @@ import {
   type MergedCommitTerminalProof,
   type WorktreeArtifactRecord
 } from './artifact-registry-model';
+function normalizeAbsolutePath(value: string): string {
+  return value.replace(/\\/g, '/');
+}
 
 export interface ArtifactMutationRequest {
   execRoot: string;
@@ -115,14 +118,14 @@ export function recordArtifact(request: ArtifactMutationRequest): ArtifactMutati
       if (existing !== undefined) {
         if (!sameArtifactRecord(existing, request.artifact)) {
           throw new Error(
-            `Artifact identity conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeRepoPath(filePath), existing, requested: request.artifact })}`
+            `Artifact identity conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeAbsolutePath(filePath), existing, requested: request.artifact })}`
           );
         }
         return {
           outcome: 'unchanged',
           targetKey: current.targetKey,
           artifact: request.artifact,
-          filePath: normalizeRepoPath(filePath)
+          filePath: normalizeAbsolutePath(filePath)
         };
       }
       writeFileAtomic(
@@ -135,7 +138,7 @@ export function recordArtifact(request: ArtifactMutationRequest): ArtifactMutati
         outcome: 'recorded',
         targetKey: current.targetKey,
         artifact: request.artifact,
-        filePath: normalizeRepoPath(filePath)
+        filePath: normalizeAbsolutePath(filePath)
       };
     }
   );
@@ -157,7 +160,7 @@ function retirementTerminalProof(
     (current.terminalProof.kind !== requested.kind || current.terminalProof.commit !== requested.commit)
   )
     throw new Error(
-      `Artifact terminal proof conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeRepoPath(filePath), existing: current.terminalProof, requested })}`
+      `Artifact terminal proof conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeAbsolutePath(filePath), existing: current.terminalProof, requested })}`
     );
   return requested;
 }
@@ -176,7 +179,7 @@ function retireRegistryArtifact(retirement: ArtifactRetirement): ArtifactMutatio
           outcome: 'absent',
           targetKey: artifactTargetKey(request.target),
           artifact: request.artifact,
-          filePath: normalizeRepoPath(filePath)
+          filePath: normalizeAbsolutePath(filePath)
         };
       const existing = current.artifacts.find(
         (artifact) => artifactIdentity(artifact) === artifactIdentity(request.artifact)
@@ -186,11 +189,11 @@ function retireRegistryArtifact(retirement: ArtifactRetirement): ArtifactMutatio
           outcome: 'absent',
           targetKey: current.targetKey,
           artifact: request.artifact,
-          filePath: normalizeRepoPath(filePath)
+          filePath: normalizeAbsolutePath(filePath)
         };
       if (!sameArtifactRecord(existing, request.artifact))
         throw new Error(
-          `Artifact retirement conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeRepoPath(filePath), existing, requested: request.artifact })}`
+          `Artifact retirement conflict ${JSON.stringify({ target: current.targetKey, filePath: normalizeAbsolutePath(filePath), existing, requested: request.artifact })}`
         );
       const terminalProof = retirementTerminalProof(retirement, current, filePath);
       const artifacts = current.artifacts.filter(
@@ -206,7 +209,7 @@ function retireRegistryArtifact(retirement: ArtifactRetirement): ArtifactMutatio
         outcome: 'retired',
         targetKey: current.targetKey,
         artifact: request.artifact,
-        filePath: normalizeRepoPath(filePath)
+        filePath: normalizeAbsolutePath(filePath)
       };
     }
   );

@@ -3,6 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { clonedFixtureRepo, writeFixtureFile } from '../self-test-support';
+import { assertThrows } from './fixture-repository';
 import {
   GROUNDING_MANIFEST_PROTOCOL,
   clearGroundingManifests,
@@ -59,7 +60,7 @@ const INDEX_FIXTURE = [
   '| Path                          | Responsibility | Consult when |',
   '| ----------------------------- | -------------- | ------------ |',
   '| `issues/.scripts/lifecycle.ts` | Lifecycle CLI. | Transitions. |',
-  '| `issues/.scripts/reap.ts`      | Run-store sweep. | Sweeping.  |',
+  '| `issues/.scripts/verification.ts` | Verification ledger. | Verifying. |',
   '',
   '## issues/.scripts/lifecycle/',
   '',
@@ -110,6 +111,18 @@ function runScanSelfTests(): void {
     'expected the tension rows to be carried verbatim'
   );
   assert(parseGroundingAnchorRows('# Brief\n').length === 0, 'expected a plan without anchors to yield none');
+  // Regression: an anchor row separating path from reason with an em dash was dropped, so a plan
+  // whose rows all did that yielded a manifest that reported grounding while carrying no anchors.
+  assertThrows(
+    () => parseGroundingAnchorRows('## Grounding Anchors\n\n- issues/.scripts/lifecycle.ts — transition authority\n'),
+    'Expected a grounding anchor row shaped'
+  );
+  assert(
+    parseGroundingAnchorRows(
+      '## Grounding Anchors\n\n- External method sources: *Software Engineering at Google* ch. 11-12\n'
+    ).length === 0,
+    'expected a prose row that names no path to stay ignored rather than refused'
+  );
 }
 
 function runSliceSelfTests(): void {
@@ -153,7 +166,7 @@ function runSliceSelfTests(): void {
   );
   // Row-level matching inside a selected scope: only the rows the observed paths name are carried.
   assert(
-    !rendered.includes('`issues/.scripts/reap.ts`'),
+    !rendered.includes('`issues/.scripts/verification.ts`'),
     `expected an unmatched row inside a selected scope to be excluded, observed ${rendered}`
   );
   assert(
@@ -170,7 +183,7 @@ function runSliceSelfTests(): void {
   const renderedUnlisted = unlisted.sections.map((section) => section.body).join('\n');
   assert(
     !renderedUnlisted.includes('`issues/.scripts/lifecycle.ts`') &&
-      !renderedUnlisted.includes('`issues/.scripts/reap.ts`'),
+      !renderedUnlisted.includes('`issues/.scripts/verification.ts`'),
     `expected a scope with no matching row to carry no unrelated rows, observed ${renderedUnlisted}`
   );
 
@@ -204,7 +217,7 @@ function runNestedScopeSelfTests(): void {
   // that silently drops the unsectioned rows.
   const halfUpgraded = sliceGroundingIndex({
     markdown: INDEX_FIXTURE,
-    indexedScopes: [...INDEXED_SCOPES, 'issues/.scripts/reap/'],
+    indexedScopes: [...INDEXED_SCOPES, 'issues/.scripts/verification/'],
     touchedPaths: ['issues/.scripts/lifecycle/grounding-scan.ts']
   });
   assert(halfUpgraded.sections.length === 0, 'expected a scope without an index section to leave the index whole');

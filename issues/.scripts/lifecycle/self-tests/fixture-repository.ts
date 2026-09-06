@@ -12,6 +12,21 @@ import { assert } from '../repository-discovery';
 import type { RunStatusCurrentToken } from '../run-status-transitions';
 import { execGit } from '../run-status-blocks';
 
+const fixtureRoots: string[] = [];
+
+export function cleanupFixtureRoots(): void {
+  sharedFixtureFactory = undefined;
+  for (const root of fixtureRoots.splice(0)) fs.rmSync(root, { recursive: true, force: true });
+}
+
+process.on('exit', cleanupFixtureRoots);
+
+function createFixtureRoot(): string {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-lifecycle-'));
+  fixtureRoots.push(root);
+  return root;
+}
+
 export function execGitText(root: string, args: string[], env: NodeJS.ProcessEnv = process.env): string {
   return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8', env }).trim();
 }
@@ -49,94 +64,72 @@ export const fixtureConfigYaml = [
   'scripts_dir: issues/.scripts',
   'worktree_root: issues/worktrees',
   'branch_prefix: worktree-',
+  'repos:',
+  '  fixture:',
+  '    path: /fixture',
+  '    remote: origin',
+  '    default_branch: main',
+  '    worktree_root: issues/worktrees',
+  '    env_source: /fixture',
+  '    tab: fixture',
   'broadcast:',
   '  discord:',
-  '    webhook_env:',
-  '      - DISCORD_WEBHOOK_URL',
+  '    webhook_env: [DISCORD_WEBHOOK_URL]',
   'grounding:',
   '  index: .claude/docs/reference-index.md',
-  '  docs:',
-  '    - .claude/docs/llm-context.md',
-  '    - .claude/docs/project-overview.md',
-  '  surfaces:',
-  '    - issues/.scripts/lifecycle.ts',
-  '    - issues/config.yaml',
-  'orchestrator:',
-  '  enabled: true',
-  '  drill:',
-  '    enabled: false',
-  '    window: 20',
-  '    floor: 0.8',
-  '  house_rules:',
-  '    pre-existing-quality-failure: record-debt-and-proceed',
-  '  rebuttal_rounds: auto',
-  '  gates:',
-  '    park_after_scaffold: operator',
-  '    planning_synth: auto',
-  '    implementation_synth: auto',
-  '    merge: operator-release',
-  '  prompts:',
-  '    seed_import: "{skill} {target_path} slot {slot}"',
-  '    planning_position: "{skill} {phase_folder}"',
-  '  grammar:',
-  '    claude:',
-  '      invocation: "/{skill}"',
-  '      clear_command: "/clear"',
-  '      model_command: "/model {model}"',
-  '      effort_command: "/effort {effort}"',
-  '      model_flag: "--model"',
-  '      effort_flag: "--effort"',
-  '    pi:',
-  '      invocation: "skill:{skill}"',
-  '      clear_command: "/clear"',
-  '      model_command: "/model {model}"',
-  '      effort_command: "/effort {effort}"',
-  '      model_flag: "--model"',
-  '      effort_flag: "--thinking"',
-  '  slots:',
-  '    a:',
-  '      runtime: claude',
-  '    b:',
-  '      runtime: pi',
-  '  model_roles:',
-  '    claude:',
-  '      judge:',
-  '        model: "claude-opus-5[1m]"',
-  '      consultant:',
-  '        model: "claude-opus-5[1m]"',
-  '        effort: medium',
-  '      implementer:',
-  '        model: "claude-opus-5[1m]"',
-  '    pi:',
-  '      judge:',
-  '        model: openai-codex/gpt-5.6-sol',
-  '        effort: high',
-  '      consultant:',
-  '        model: openai-codex/gpt-5.6-sol',
-  '        effort: medium',
-  '      implementer:',
-  '        model: openai-codex/gpt-5.6-luna',
-  '        effort: max',
-  '  issue_master_context_threshold: 150000',
-  '  checkpoint_context_threshold:',
-  '    claude: 120000',
-  '  context_ceiling:',
-  '    claude: 150000',
-  '    pi: 150000',
-  '  context_policy: per-phase',
-  '  c_fix_loop_cap: 3',
-  '  board_push:',
-  '    threshold: 6',
-  '    age_floor_minutes: 45',
-  '    phase_weight: 3',
-  '    next_step_weight: 2',
-  '    slot_weight: 1',
-  '    queue_weight: 1',
+  '  docs: [.claude/docs/llm-context.md, .claude/docs/project-overview.md, issues/precedents.md]',
+  '  surfaces: [issues/.scripts/lifecycle.ts, issues/config.yaml]',
+  'roles:',
+  '  consultant:',
+  '    - runtime: claude',
+  '      model: model-consultant',
+  '      effort: medium',
+  '      pane: {agent_kind: claude, create: {tab: repo}}',
+  '  implementer:',
+  '    - runtime: pi',
+  '      model: model-implementer',
+  '      effort: max',
+  '      pane: {agent_kind: pi, create: {tab: repo}}',
+  '  judge:',
+  '    - runtime: claude',
+  '      model: model-judge',
+  '      effort: high',
+  '      pane: {agent_kind: claude, create: {tab: repo}}',
+  '  verifier:',
+  '    - runtime: claude',
+  '      model: model-verifier',
+  '      effort: medium',
+  '      pane: {agent_kind: claude, create: {tab: repo}}',
+  '  synthesizer:',
+  '    - {runtime: claude, model: model-s, effort: high, pane: {agent_kind: claude, create: {tab: repo}}}',
+  '  docs_lens:',
+  '    - runtime: claude',
+  '      model: model-docs',
+  '      effort: low',
+  '      pane: {agent_kind: claude, create: {tab: repo}}',
+  'grammar:',
+  '  claude:',
+  '    invocation: "/{skill}"',
+  '    clear_command: "/clear"',
+  '    model_command: "/model {model}"',
+  '    effort_command: "/effort {effort}"',
+  '    model_flag: "--model"',
+  '    effort_flag: "--effort"',
+  '    launch: {agent_kind: claude, command: claude, args: [--print], config_home_env: CLAUDE_CONFIG_DIR}',
+  'reconciler:',
+  '  tick_interval_seconds: 45',
+  '  step_timeout_minutes: 60',
+  '  median_machine_time_hours: 4',
+  '  examine_machine_time_hours: 8',
+  '  median_cost_usd: 15',
+  '  queue_start_hours: 24',
+  '  herdr_version: 0.8.2',
+  '  questions_path: issues/QUESTIONS.md',
   ''
 ].join('\n');
 
 export function createFixtureRepo(): { root: string; config: IssuesConfig; created: string } {
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-lifecycle-'));
+  const root = createFixtureRoot();
   const created = '2026-05-31T08:17:17+02:00';
   const config = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
   writeFixtureFile(root, 'issues/config.yaml', fixtureConfigYaml);
@@ -190,7 +183,7 @@ export type FixtureRepoFactory = () => FixtureRepo;
 export function createFixtureRepoFactory(): FixtureRepoFactory {
   const template = createFixtureRepo();
   return () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-lifecycle-'));
+    const root = createFixtureRoot();
     fs.cpSync(template.root, root, { recursive: true });
     return { root, config: template.config, created: template.created };
   };
@@ -282,6 +275,30 @@ export function assertRunStatusRecordSuccessorError(
     return;
   }
   throw new Error(`Expected throw starting with ${prefix}`);
+}
+
+export function runFixtureCleanupSelfTests(): void {
+  const owned = createFixtureRepo();
+  const foreign = fs.mkdtempSync(path.join(os.tmpdir(), 'issues-lifecycle-'));
+  try {
+    cleanupFixtureRoots();
+    assert(!fs.existsSync(owned.root), 'expected cleanup to remove fixture roots created by this process');
+    assert(fs.existsSync(foreign), 'expected cleanup to preserve directories it did not create');
+    cleanupFixtureRoots();
+  } finally {
+    fs.rmSync(foreign, { recursive: true, force: true });
+  }
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fixture-cleanup-probe-'));
+  try {
+    const script = `import { createFixtureRepo } from ${JSON.stringify(import.meta.path)}; createFixtureRepo(); throw new Error('probe failure');`;
+    assertThrows(
+      () => runExecFileSync('bun', ['-e', script], { env: { ...process.env, TMPDIR: scratch }, stdio: 'pipe' }),
+      'Command failed'
+    );
+    assert(fs.readdirSync(scratch).length === 0, 'expected a failing run to remove its fixture roots on exit');
+  } finally {
+    fs.rmSync(scratch, { recursive: true, force: true });
+  }
 }
 
 export function runIssueParsingCoreSelfTests(): void {

@@ -408,6 +408,23 @@ function runSeriesRowValidationSelfTests(): void {
       ),
     're-materialize state-free'
   );
+  // Regression: the File cell used to be matched unanchored, so the first backticked span anywhere in
+  // it won and an aside placed ahead of the path became the artifact path.
+  assert(
+    parseSeriesRows(
+      '| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | sample | `01-phase/01p-sample/` |\n',
+      'series.md'
+    )[0].artifact === '01-phase/01p-sample',
+    'expected a lone backticked File cell to yield its artifact path without its trailing slash'
+  );
+  assertThrows(
+    () =>
+      parseSeriesRows(
+        '| Order | Mode | Leaf | File |\n|---|---|---|---|\n| 01 | p | sample | `see below` `01-phase/01p-sample/` |\n',
+        'series.md'
+      ),
+    'exactly one backticked artifact path'
+  );
   runMarkerCodecSelfTests();
   runSeriesTableRowSelfTests();
 }

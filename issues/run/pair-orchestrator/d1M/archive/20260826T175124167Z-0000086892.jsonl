@@ -1,1 +1,0 @@
-{"reference":"d1","kind":"pass-boundary","timestamp":"2026-08-26T17:51:27.268Z","host":"wake","outcome":"contended","counts":{"targetsEvaluated":0,"actionsAuthorized":0,"dispatchesMade":0,"suppressions":0},"blocker":{"pid":83948,"startedAt":"2026-08-26T17:51:16.7327260Z","sessionName":"infra","workspaceId":"wS","execRoot":"d:\\code\\tamdoma\\tamdoma-framework","paneId":"wS:p12"}}

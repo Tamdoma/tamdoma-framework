@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
-import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
-import { taskRecoveryCommits } from '../task-recovery/recovery-model';
+import type { ChangedFileDigest } from './recovery-fingerprint';
+import { taskRecoveryCommits } from './recovery-model';
 
 // Mechanical evidence, recorded once per diff revision. The ledger holds what a deterministic
 // command did — never whether the diff meets its contract, which stays duplicated across reviewers

@@ -107,12 +107,20 @@ export interface DecisionClaim {
   body: string;
 }
 
+// `## Position Shape` closes `# Position` with the author's own `Weakest premise:` line, and it is a
+// line rather than a heading, so it falls inside the last claim's span unless the extractor stops at
+// it. It is the author's nomination of its own weakest point, not the content of whichever claim
+// happens to be written last, and the peer reads these bodies as the claims they are attributed to.
+const POSITION_CLOSING_PATTERN = /^ *Weakest premise:/;
+
 // The claim bodies a scoped round is allowed to read out of the peer's position: one `### C<n>`
 // subsection each, in the file's own order, and nothing that surrounds them. A cited claim the file
 // does not declare yields no section rather than an error — the table's own parse is where an
 // unresolvable citation is refused.
 export function extractDeclaredClaims(markdown: string, ids: readonly DecisionClaimId[]): readonly DecisionClaim[] {
   const position = sectionBody(markdown.split(/\r?\n/), '# Position') ?? [];
+  const closing = position.findIndex((line) => POSITION_CLOSING_PATTERN.test(line));
+  const bodyEnd = closing === -1 ? position.length : closing;
   const starts = position.flatMap((line, index) => {
     const match = CLAIM_DECLARATION_PATTERN.exec(line);
     return match === null || !isDecisionClaimId(match[1]) ? [] : [{ id: match[1], heading: line.trimEnd(), index }];
@@ -125,7 +133,7 @@ export function extractDeclaredClaims(markdown: string, ids: readonly DecisionCl
         id: start.id,
         heading: start.heading,
         body: position
-          .slice(start.index + 1, next === undefined ? position.length : next.index)
+          .slice(start.index + 1, Math.min(next === undefined ? position.length : next.index, bodyEnd))
           .join('\n')
           .replace(/\s+$/, '')
       };

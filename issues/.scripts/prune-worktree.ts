@@ -154,42 +154,63 @@ function removeObservedWorktree(request: {
   }
 }
 
-export function removeManagedWorktree(
-  execRoot: string,
+// Two roots, explicit since the per-repo lanes amendment: the worktree list, its removal, and the
+// merged-commit proof are git operations in the item's repo checkout, while ownership and the
+// artifact registry are leaf-root reads. For the fork both are the same checkout, which is the
+// default every carried caller keeps.
+function ownedArtifactTarget(ownership: IssueArtifactOwnership): ArtifactTarget {
+  return ownership.kind === 'standalone'
+    ? { target: 'issue', slug: ownership.slug }
+    : { target: 'series', series: ownership.series, leaf: ownership.slug };
+}
+
+// The registered worktree as the checkout actually shows it. An entry at the recorded path on
+// another branch is a conflicting artifact, never proof of completion; no registration at all
+// proves a prior removal already deleted the worktree, so prune settles the stranded record
+// instead of refusing.
+function observedManagedWorktree(
+  entries: readonly WorktreeEntry[],
+  record: { readonly path: string; readonly branch: string },
   name: string,
-  runRemoveCommand: (execRoot: string, args: string[]) => RemoveCommandResult = runGitRemoveCommand
+  target: ArtifactTarget
+): WorktreeEntry | undefined {
+  const observed = matchingWorktreeEntry(entries, record.path, record.branch);
+  if (observed !== undefined) return observed;
+  if (entries.some((entry) => path.resolve(entry.path) === path.resolve(record.path)))
+    throw new Error(
+      `Refusing to remove unproven recorded worktree ${JSON.stringify({ name, target, path: record.path, branch: record.branch })}`
+    );
+  return undefined;
+}
+
+export function removeManagedWorktree(
+  repoRoot: string,
+  name: string,
+  runRemoveCommand: (execRoot: string, args: string[]) => RemoveCommandResult = runGitRemoveCommand,
+  leafRoot: string = repoRoot
 ): PruneResult {
-  const ownership = resolveIssueArtifactOwnership(execRoot, name);
-  const target: ArtifactTarget =
-    ownership.kind === 'standalone'
-      ? { target: 'issue', slug: ownership.slug }
-      : { target: 'series', series: ownership.series, leaf: ownership.slug };
-  const entries = parseWorktrees(gitText(execRoot, ['worktree', 'list', '--porcelain']));
-  const record = readArtifactRegistry(execRoot, target)?.artifacts.find((artifact) => artifact.kind === 'worktree');
+  const ownership = resolveIssueArtifactOwnership(leafRoot, name);
+  const target = ownedArtifactTarget(ownership);
+  const entries = parseWorktrees(gitText(repoRoot, ['worktree', 'list', '--porcelain']));
+  const record = readArtifactRegistry(leafRoot, target)?.artifacts.find((artifact) => artifact.kind === 'worktree');
   if (record === undefined) throw unrecordedWorktreeError(entries, name, target);
   const dir = record.path;
   const branch = record.branch;
-  const observed = matchingWorktreeEntry(entries, dir, branch);
-  // An entry at the recorded path on another branch is a conflicting artifact, never proof of
-  // completion; no registration at all proves a prior removal already deleted the worktree, so
-  // prune settles the stranded record instead of refusing.
-  if (observed === undefined && entries.some((entry) => path.resolve(entry.path) === path.resolve(dir)))
-    throw new Error(
-      `Refusing to remove unproven recorded worktree ${JSON.stringify({ name, target, path: dir, branch })}`
-    );
+  const observed = observedManagedWorktree(entries, record, name, target);
   const forced = observed === undefined ? false : ownedDirtForcesRemoval(name, dir, branch, ownership);
 
-  const terminalProof = mergedCommitProof(execRoot, target, branch);
+  const terminalProof = mergedCommitProof(repoRoot, target, branch);
 
-  if (observed !== undefined) removeObservedWorktree({ execRoot, name, dir, branch, forced, runRemoveCommand });
+  if (observed !== undefined)
+    removeObservedWorktree({ execRoot: repoRoot, name, dir, branch, forced, runRemoveCommand });
   if (terminalProof !== undefined)
     retireMergedWorktreeArtifact({
-      execRoot,
+      execRoot: leafRoot,
       target,
       artifact: record,
       proof: terminalProof
     });
-  else retireArtifact({ execRoot, target, artifact: record });
+  else retireArtifact({ execRoot: leafRoot, target, artifact: record });
   return { name, path: dir.replace(/\\/g, '/'), branch, forced };
 }
 

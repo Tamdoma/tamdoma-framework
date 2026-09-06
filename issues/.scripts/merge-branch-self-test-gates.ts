@@ -4,7 +4,6 @@ import * as path from 'path';
 import { resolveManagedWorktree } from './lifecycle';
 import type { MergeBranchGuardEffects } from './merge-branch';
 import { assert, assertThrows, type MergeBranchSelfTestOperations } from './merge-branch-self-test-support';
-import { verificationLedgerRepoPath } from './verification';
 import { mergeReplayStagePath, readMergeReplayProvenance, stageMergeReplayProvenance } from './merge-replay-provenance';
 
 interface PreparedReplayFixture {
@@ -61,9 +60,9 @@ function testHeldTargetRefusal(operations: MergeBranchSelfTestOperations): void 
       replayProbeRead = true;
       return true;
     },
-    readMergeGate: () => {
+    readChunkGate: () => {
       gateRead = true;
-      return { kind: 'satisfied', entryId: 'held-test', command: 'held-test' };
+      return { kind: 'satisfied' };
     }
   };
   assertThrows(() => runMergeWithGuardEffects(prepared.root, 'clean', effects), 'merge hold');
@@ -89,12 +88,12 @@ function testFailedVerificationGateRefusal(operations: MergeBranchSelfTestOperat
   let gateRead = false;
   const effects: MergeBranchGuardEffects = {
     ...operations.guardEffects,
-    readMergeGate: () => {
+    readChunkGate: () => {
       gateRead = true;
-      return { kind: 'blocked', reason: 'failed-full-entry' };
+      return { kind: 'blocked', missing: ['.akrogon/clean/qa/chunk-01.md'] };
     }
   };
-  assertThrows(() => runMergeWithGuardEffects(root, 'clean', effects), verificationLedgerRepoPath('issue:clean'));
+  assertThrows(() => runMergeWithGuardEffects(root, 'clean', effects), '.akrogon/clean/qa/chunk-01.md');
   assert(gateRead, 'expected the verification gate to be read');
   assert(execGitText(root, ['rev-parse', 'HEAD']) === headBefore, 'expected gate refusal to preserve HEAD');
   assert(
@@ -117,9 +116,9 @@ function testMissingManagedWorktree(operations: MergeBranchSelfTestOperations): 
   const effects: MergeBranchGuardEffects = {
     ...operations.guardEffects,
     resolveManagedWorktree: () => undefined,
-    readMergeGate: () => {
+    readChunkGate: () => {
       gateRead = true;
-      throw new Error('verification gate must not be read');
+      throw new Error('chunk gate must not be read');
     }
   };
   assertThrows(() => runMergeWithGuardEffects(root, 'clean', effects), '"target":"issue:clean","worktree":"clean"');
@@ -137,7 +136,9 @@ function testProductionVerificationGate(operations: MergeBranchSelfTestOperation
   execGitText(root, ['commit', '-m', 'clean plan']);
   const baseBranch = execGitText(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
   execGitText(root, ['checkout', '-b', 'worktree-clean']);
-  execGitText(root, ['commit', '--allow-empty', '-m', 'production gate source']);
+  writeFixtureFile(root, '.akrogon/clean/chunk-01.md', '# Chunk 01\n');
+  execGitText(root, ['add', '.akrogon/clean/chunk-01.md']);
+  execGitText(root, ['commit', '-m', 'production gate source']);
   const sourceBefore = execGitText(root, ['rev-parse', 'worktree-clean']);
   execGitText(root, ['checkout', baseBranch]);
   const headBefore = execGitText(root, ['rev-parse', 'HEAD']);
@@ -154,9 +155,11 @@ function testProductionVerificationGate(operations: MergeBranchSelfTestOperation
       assert(error instanceof Error, 'expected production gate refusal to throw an Error');
       thrown = error;
     }
-    assert(thrown !== undefined, 'expected production verification gate refusal');
-    assert(thrown.message.includes('no-full-entry'), 'expected production gate reason');
-    assert(thrown.message.includes(verificationLedgerRepoPath('issue:clean')), 'expected production gate ledger path');
+    assert(thrown !== undefined, 'expected production chunk gate refusal');
+    assert(
+      thrown.message.includes('.akrogon/clean/qa/chunk-01.md'),
+      'expected the production gate to name the missing certificate'
+    );
     assert(execGitText(root, ['rev-parse', 'HEAD']) === headBefore, 'expected gate refusal to preserve HEAD');
     assert(
       execGitText(root, ['rev-parse', 'worktree-clean']) === sourceBefore,
@@ -178,12 +181,12 @@ function testPreparedReplayRefusal(operations: MergeBranchSelfTestOperations): v
   let gateRead = false;
   const effects: MergeBranchGuardEffects = {
     ...operations.guardEffects,
-    readMergeGate: () => {
+    readChunkGate: () => {
       gateRead = true;
-      return { kind: 'blocked', reason: 'stale-full-entry' };
+      return { kind: 'blocked', missing: ['.akrogon/clean/qa/chunk-02.md'] };
     }
   };
-  assertThrows(() => runMergeWithGuardEffects(prepared.root, 'clean', effects), 'stale-full-entry');
+  assertThrows(() => runMergeWithGuardEffects(prepared.root, 'clean', effects), '.akrogon/clean/qa/chunk-02.md');
   assert(gateRead, 'expected a merely prepared replay to require the gate');
   assert(fs.readFileSync(stagePath, 'utf8') === stageBefore, 'expected prepared replay refusal to preserve the stage');
   assert(execGitText(prepared.root, ['rev-parse', 'HEAD']) === headBefore, 'expected prepared replay to preserve HEAD');
@@ -202,9 +205,9 @@ function testLandedReplayExemption(operations: MergeBranchSelfTestOperations): v
   const effects: MergeBranchGuardEffects = {
     ...operations.guardEffects,
     resolveManagedWorktree: () => undefined,
-    readMergeGate: () => {
+    readChunkGate: () => {
       gateRead = true;
-      return { kind: 'blocked', reason: 'failed-full-entry' };
+      return { kind: 'blocked', missing: ['.akrogon/clean/qa/chunk-01.md'] };
     }
   };
   const result = runMergeWithGuardEffects(prepared.root, 'clean', effects);
@@ -243,24 +246,31 @@ function testRealManagedWorktreeRecovery(operations: MergeBranchSelfTestOperatio
   }
 }
 
-function testParkedTargetRefusal(operations: MergeBranchSelfTestOperations): void {
-  const { createFixtureRepo, execGitText, runMerge, writeFixtureFile } = operations;
-  const parkedRoot = createFixtureRepo();
-  const parkedBaseBranch = execGitText(parkedRoot, ['rev-parse', '--abbrev-ref', 'HEAD']);
-  execGitText(parkedRoot, ['checkout', '-b', 'worktree-clean']);
-  writeFixtureFile(parkedRoot, 'src/feature.txt', 'feature\n');
-  execGitText(parkedRoot, ['add', 'src/feature.txt']);
-  execGitText(parkedRoot, ['commit', '-m', 'feature']);
-  execGitText(parkedRoot, ['checkout', parkedBaseBranch]);
-  const parkedHead = execGitText(parkedRoot, ['rev-parse', 'HEAD']);
-  writeFixtureFile(parkedRoot, 'issues/open/clean/run-status.yaml', 'next_step: merge.park\n');
-  assertThrows(() => runMerge(parkedRoot, 'clean'), 'not released');
-  fs.rmSync(path.join(parkedRoot, 'issues/open/clean/run-status.yaml'));
-  assertThrows(() => runMerge(parkedRoot, 'clean'), 'not released');
-  assert(
-    execGitText(parkedRoot, ['rev-parse', 'HEAD']) === parkedHead,
-    'expected the parked refusal to leave HEAD unchanged'
+// The verdict-and-freshness precondition replaces the merge-drain release: a verdict that is no
+// longer the branch tip, and a base that has moved, are both stale attempts.
+function testStalePreconditionRefusal(operations: MergeBranchSelfTestOperations): void {
+  const { createFixtureRepo, execGitText, runMergeWithPrecondition, writeFixtureFile } = operations;
+  const root = createFixtureRepo();
+  const baseBranch = execGitText(root, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  execGitText(root, ['checkout', '-b', 'worktree-clean']);
+  writeFixtureFile(root, 'src/feature.txt', 'feature\n');
+  execGitText(root, ['add', 'src/feature.txt']);
+  execGitText(root, ['commit', '-m', 'feature']);
+  const staleVerdict = execGitText(root, ['rev-parse', 'HEAD~1']);
+  const verdictCommit = execGitText(root, ['rev-parse', 'HEAD']);
+  execGitText(root, ['checkout', baseBranch]);
+  const head = execGitText(root, ['rev-parse', 'HEAD']);
+  assertThrows(
+    () => runMergeWithPrecondition(root, 'clean', { verdictCommit: staleVerdict, baseCommit: head }),
+    'the merge-ready verdict is not the item branch tip'
   );
+  assertThrows(
+    () => runMergeWithPrecondition(root, 'clean', { verdictCommit, baseCommit: verdictCommit }),
+    'the checked base is stale'
+  );
+  assert(execGitText(root, ['rev-parse', 'HEAD']) === head, 'expected the stale refusal to leave HEAD unchanged');
+  assert(!fs.existsSync(mergeReplayStagePath(root, 'issue:clean')), 'expected the stale refusal before replay staging');
+  fs.rmSync(root, { recursive: true, force: true });
 }
 
 function testDrillMergeRejection(operations: MergeBranchSelfTestOperations): void {
@@ -289,6 +299,6 @@ export function runMergeBranchGateSelfTests(operations: MergeBranchSelfTestOpera
   testPreparedReplayRefusal(operations);
   testLandedReplayExemption(operations);
   testRealManagedWorktreeRecovery(operations);
-  testParkedTargetRefusal(operations);
+  testStalePreconditionRefusal(operations);
   testDrillMergeRejection(operations);
 }

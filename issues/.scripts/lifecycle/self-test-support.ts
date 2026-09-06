@@ -14,14 +14,6 @@ export {
   writeFixtureFile
 } from './self-tests/fixture-repository';
 export { auditLiveSeries } from './repository-audit';
-export {
-  issueMasterEventHooks,
-  issueMasterHookContainer,
-  planIssueMasterHookEntry,
-  planIssueMasterStatusLine,
-  stampIssueMasterSettings,
-  writeIssueMasterSettings
-} from './issue-master-settings';
 export type {
   FixtureRepo,
   FixtureRepoFactory,

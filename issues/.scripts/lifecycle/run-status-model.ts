@@ -386,7 +386,7 @@ export const RUN_STATUS_ALLOWED_SENTENCES = [
   'Next step: Follow the recorded block recovery route, or release the parked block.',
   'Next step: Run merge-issue to merge and clean up the issue.',
   'Next step: Merge landed — finalization pending; run merge-issue.',
-  'Next step: Parked for merge. Release through merge-drain to the merger.',
+  'Next step: Parked for merge. Released when next_step is written as merge.execute.',
   "Next step: Await the peer's merge-readiness verdict before running merge-issue.",
   'Next step: None.'
 ] as const;
@@ -432,7 +432,7 @@ export const RUN_STATUS_SENTENCES: Record<RunStatusToken, string> = {
   'repair.execute': 'Next step: Run implement-issue to execute the implementation plan.',
   'block.resolve': 'Next step: Follow the recorded block recovery route, or release the parked block.',
   'merge.approve': 'Next step: None.',
-  'merge.park': 'Next step: Parked for merge. Release through merge-drain to the merger.',
+  'merge.park': 'Next step: Parked for merge. Released when next_step is written as merge.execute.',
   'merge.execute': 'Next step: Run merge-issue to merge and clean up the issue.',
   'merge.shared-logic-hold': 'Next step: None.'
 };

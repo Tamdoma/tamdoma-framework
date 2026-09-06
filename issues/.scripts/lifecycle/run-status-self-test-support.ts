@@ -14,22 +14,12 @@ export {
   advanceIssueToReady,
   assertVersionedStatus,
   createSeriesFixture,
-  createSettingsFixtureRoot,
   frozenPredecessorReaderVerdict,
   frozenScalarV2ReaderVerdict,
   migrationResultLabel,
   migrationResultPath,
-  readSettingsFixture,
   runCommitContainmentSelfTests,
-  runIssueMasterSettingsCreateSelfTests,
   runRunStatusPathSelfTests,
-  seedSettingsFixture,
   writeDMergeIssueFixture
 } from './self-tests/run-status-fixtures';
 export type { SeriesFixtureRequest } from './self-tests/run-status-fixtures';
-export {
-  runIssueMasterSettingsCanonicalValueSelfTests,
-  runIssueMasterSettingsPreservationSelfTests,
-  runIssueMasterSettingsRefusalSelfTests,
-  runIssueMasterSettingsSelfTests
-} from './self-tests/settings-self-test';

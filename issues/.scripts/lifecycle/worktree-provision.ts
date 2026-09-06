@@ -1,9 +1,8 @@
 #!/usr/bin/env bun
 
 // One provisioning rule for every worktree a pass can run verification in: the issue-scoped managed
-// worktree (`create-worktree.ts`) and the packet-scoped scratch worktree
-// (`packet-scratch-worktree.ts`) both resolve their verification commands against the worktree's own
-// script manifest, so both must install the locked dependencies at creation.
+// worktree (`create-worktree.ts`) resolves its verification commands against the worktree's own
+// script manifest, so it must install the locked dependencies at creation.
 
 import * as fs from 'fs';
 import * as path from 'path';

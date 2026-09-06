@@ -40,13 +40,10 @@ export type {
   IssuesGrounding,
   IssuesGroundingPaths,
   IssuesOrchestrator,
-  IssuesOrchestratorCheckpointContextThreshold,
   IssuesOrchestratorDrill,
   IssuesOrchestratorGates,
   IssuesOrchestratorGrammar,
   IssueState,
-  IssuesOrchestratorModelRoleBinding,
-  IssuesOrchestratorModelRoles,
   IssuesOrchestratorStepOverride,
   MergeCandidateEvidence,
   ModelEffort,
@@ -217,6 +214,7 @@ export {
   GROUNDING_MANIFEST_PROTOCOL,
   clearGroundingManifests,
   groundingManifestDirectory,
+  groundingManifestTargetSegment,
   groundingManifestPhases,
   readGroundingManifest,
   recordGroundingManifest
@@ -282,7 +280,6 @@ export {
   tokenLedgerDispatchRows,
   tokenLedgerProtocolFor
 } from './lifecycle/token-ledger-model';
-export { reportExecutionPackets } from './lifecycle/execution-packet-store';
 export {
   TOKEN_LEDGER_HEADER,
   parseTokenLedgerDocument,
@@ -306,8 +303,6 @@ export type { WorkflowRunStatusRecordOwner } from './lifecycle/run-status-transi
 export { openRunStatusBlock, writeRunStatusMergeVerdict } from './lifecycle/run-status-blocks';
 export {
   isOwnedIssueArtifactPath,
-  ISSUE_MASTER_SETTINGS_ENTRIES,
-  IssueMasterSettingsError,
   listActivePairTargets,
   listPairTargetsResult,
   listPairTargets,
@@ -318,7 +313,7 @@ export {
   resolveRunStatusBlock,
   transitionSeriesLeaf
 } from './lifecycle/lifecycle-repository';
-export type { IssueMasterSettingsStamp, PairTargetDiscoveryResult } from './lifecycle/lifecycle-repository';
+export type { PairTargetDiscoveryResult } from './lifecycle/lifecycle-repository';
 export type {
   ResolveSeriesLeafArtifactResult,
   SeriesInconsistency,
@@ -364,7 +359,6 @@ export {
   parseLifecycleBroadcastTarget
 } from './lifecycle/broadcast-boundary';
 export { auditLiveSeries } from './lifecycle/repository-audit';
-export { stampIssueMasterSettings } from './lifecycle/issue-master-settings';
 
 if (require.main === module) {
   if (process.argv.includes('--self-test')) {

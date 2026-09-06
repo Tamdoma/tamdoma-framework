@@ -7,10 +7,7 @@ export const MERGE_FINALIZE_STAGES = [
   'worktree-issue-artifacts',
   'prune-worktree',
   'token-rollup',
-  'task-recovery-clear',
-  'child-registry-clear',
   'grounding-manifest-clear',
-  'implementation-footprint-clear',
   'verification-ledger-clear',
   'control-root-cleanup',
   'dependent-preflight',
@@ -50,7 +47,12 @@ export interface MergeFinalizeResult {
 }
 
 export interface MergeFinalizeRequest {
-  readonly controlRoot: string;
+  // Two roots, explicit since the per-repo lanes amendment: `repoRoot` is the checkout the merge
+  // landed in (branch tips, branch deletion, the worktree registry's git side), `leafRoot` the
+  // akrogon checkout holding config, the leaf folder, the registry, the ledgers, and the run store.
+  // For the fork both are the same checkout.
+  readonly repoRoot: string;
+  readonly leafRoot: string;
   readonly target: ArtifactTarget;
   // The managed worktree name; defaults to the target's own slug or leaf at the CLI boundary.
   readonly worktreeName: string;
@@ -64,7 +66,8 @@ export interface MergeFinalizeArchive {
 }
 
 export interface MergeFinalizeContext {
-  readonly controlRoot: string;
+  readonly repoRoot: string;
+  readonly leafRoot: string;
   readonly receiptPath: string;
   readonly completedStages: readonly MergeFinalizeStage[];
   readonly target: ArtifactTarget;

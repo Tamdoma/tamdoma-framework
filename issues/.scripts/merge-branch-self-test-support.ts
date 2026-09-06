@@ -1,4 +1,4 @@
-import type { MergeBranchGuardEffects } from './merge-branch';
+import type { MergeBranchGuardEffects, MergePrecondition } from './merge-branch';
 import type { MergeReplayProvenanceSelfTestOperations } from './merge-replay-provenance-self-test';
 
 export interface MergeBranchSelfTestOperations extends MergeReplayProvenanceSelfTestOperations {
@@ -12,6 +12,13 @@ export interface MergeBranchSelfTestOperations extends MergeReplayProvenanceSelf
     effects: MergeBranchGuardEffects
   ): MergeBranchResult;
   runProductionMerge(this: void, execRoot: string, worktreeName: string): MergeBranchResult;
+  // The only entry point that takes a precondition the fixture chose, for the tests that make it stale.
+  runMergeWithPrecondition(
+    this: void,
+    execRoot: string,
+    worktreeName: string,
+    precondition: MergePrecondition
+  ): MergeBranchResult;
 }
 
 export interface MergeBranchResult {

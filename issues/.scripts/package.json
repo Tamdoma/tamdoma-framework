@@ -2,13 +2,15 @@
   "name": "@tamdoma/issues-lifecycle-scripts",
   "private": true,
   "type": "module",
+  "bin": {
+    "akrogon": "reconciler/akrogon.ts"
+  },
   "scripts": {
     "format:check": "bun --no-install quality.ts format",
     "typecheck": "bun --no-install quality.ts typecheck",
     "lint": "bun --no-install quality.ts lint",
     "architecture": "bun --no-install quality.ts architecture",
     "docs": "bun --no-install quality.ts maintainer-step docs",
-    "docs:pass-load": "cd ../.. && bun --no-install skills/init-issues/scripts/doc-budget-lint.ts --pass-load",
     "test": "bun test ./tests",
     "test:coverage": "bun test ./tests --coverage --coverage-reporter=text",
     "test:self:unit": "bun --no-install quality.ts test-self-unit",
@@ -37,6 +39,7 @@
     "dependency-cruiser": "18.1.1",
     "eslint": "10.8.0",
     "eslint-plugin-sonarjs": "4.2.0",
+    "globals": "17.9.0",
     "jscpd": "5.0.14",
     "knip": "6.31.0",
     "prettier": "3.9.6",

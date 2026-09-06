@@ -45,6 +45,7 @@ import { houseRuleForBlockRoute } from '../creation-gate-policy';
 import { readConfig } from '../config-state-codec';
 import { judgeEnvironmentalOpen } from './environmental-probe';
 import { QUALITY_FAILURE_UNVERIFIED_NOTICE, qualityFailureEvidence } from './quality-failure-evidence';
+import { runStatusBlockConditionKey, settledRunStatusBlockConditions } from './settled-block-conditions';
 import type {
   OpenRunStatusBlockInput,
   OpenRunStatusBlockRequest,
@@ -269,6 +270,18 @@ export function assertOpenRunStatusBlockSource(
   params: string,
   input: OpenRunStatusBlockInput
 ): void {
+  const settled = settledRunStatusBlockConditions(runStatusBlockedLedger(current)?.events ?? []);
+  if (settled.has(runStatusBlockConditionKey(input))) {
+    throwRunStatusBlockCommandError(
+      'open-block',
+      target,
+      params,
+      'open-block.params.blocking_clause',
+      'An operator already resolved this condition, so it cannot open a new block',
+      input.blocking_clause,
+      [`a clause not already settled for ${input.source_step}/${input.slot}/${input.route.kind}`]
+    );
+  }
   if (!legalRunStatusSuccessors[target.phase].includes(input.source_step)) {
     throwRunStatusBlockCommandError(
       'open-block',

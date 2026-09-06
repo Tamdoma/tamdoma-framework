@@ -31,7 +31,7 @@ export const CONTEXT_PACKET_ADVISORY_BYTES = 65_536;
 // truncated, because a truncated packet silently withholds input the step's read rules declare legal
 // and the consumer cannot tell the difference.
 //
-// Derived rather than fitted: `orchestrator.context_ceiling` declares 150,000 tokens per runtime,
+// Derived rather than fitted from the former 150,000-token runtime limit,
 // ~600,000 bytes at this series' 4-bytes-per-token convention, and a consult pass's instruction load
 // is 57-66KB. At this stop the start cost is ~55% of the pane, leaving room for the live judgment
 // reads and the 20-55KB artifact the pass writes — the point at which delivering the packet stops
@@ -65,8 +65,7 @@ export type ContextPacketSlotSection = (typeof CONTEXT_PACKET_SLOT_SECTIONS)[num
 // `block.resolve` is deliberately absent. One token stands for all four `block_recovery_*` semantic
 // keys, and only the open block's route (`consult-round` / `plan-amendment` x `planning` /
 // `implementation`) distinguishes them — so a block-recovery packet is a route-qualified request,
-// not a token-qualified one. That routing lives in `context-packet-routing.ts`, which resolves the
-// oldest unresolved opening to its semantic key and assembles the packet with the block report.
+// not a token-qualified one.
 export const CONTEXT_PACKET_STEP_KEYS = [
   'unified.position.a',
   'unified.position.b',

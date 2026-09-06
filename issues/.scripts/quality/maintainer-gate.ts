@@ -36,6 +36,7 @@ export const MAINTAINER_CHAIN = [
 const MAINTAINER_STEP_SCOPES: Record<string, readonly string[]> = {
   quality: ['dependency-cruiser.config.cjs'],
   'quality:chunk:maintainer': ['docs', 'README.md', 'skills'],
+  docs: ['docs', 'README.md', 'skills'],
   test: [],
   'test:self:maintainer': ['docs', 'README.md', 'skills', 'dependency-cruiser.config.cjs'],
   'build:maintainer': ['skills']
@@ -45,33 +46,6 @@ const MAINTAINER_STEP_SCOPES: Record<string, readonly string[]> = {
 // inside this ceiling on a healthy machine, and the hang-retry policy kills and retries once
 // before raising for an environmental block.
 const MAINTAINER_STEP_TIMEOUT_MS = 1_800_000;
-
-// The same contract `planMaintainerStep` applies to its operand list, applied to whole stages: the
-// stage list is canonical, the repository is not. A consumer receives the gate but not every surface
-// the canonical repository runs it over — `tests/` carries no payload files and the repository-root
-// dependency-cruiser config is canonical-only — so a stage whose own input is absent records the
-// skip and continues instead of failing a chain over content the consumer was never given.
-function absentStepInputs(request: { repoRoot: string; scriptsDir: string }, script: string): string[] {
-  const hasTestFiles = (directory: string): boolean =>
-    fs.existsSync(directory) && fs.readdirSync(directory).some((entry) => entry.includes('.test.'));
-  const required: Record<string, readonly { present: boolean; path: string }[]> = {
-    test: [
-      {
-        present: hasTestFiles(path.join(request.scriptsDir, 'tests')),
-        path: path.join(request.scriptsDir, 'tests')
-      }
-    ],
-    'test:self:maintainer': [
-      {
-        present: fs.existsSync(path.join(request.repoRoot, 'dependency-cruiser.config.cjs')),
-        path: path.join(request.repoRoot, 'dependency-cruiser.config.cjs')
-      }
-    ]
-  };
-  return (required[script] ?? [])
-    .filter((entry) => !entry.present)
-    .map((entry) => path.relative(request.repoRoot, entry.path).replace(/\\/g, '/'));
-}
 
 // Only the quality stage selects lane-scoped findings against main; every other stage is a pure
 // function of its content scopes, so its certificate survives unrelated commits to main.
@@ -85,13 +59,6 @@ function runMaintainerStep(
     scopes: [...request.scopes, ...MAINTAINER_STEP_SCOPES[script]],
     anchored: script === 'quality',
     run: () => {
-      // Named rather than silent, matching `runMaintainerStepCli`: a stage that quietly covers
-      // nothing must not read as a stage that ran and passed.
-      const absent = absentStepInputs(request, script);
-      if (absent.length !== 0) {
-        console.log(`maintainer:${script}: skipped absent ${absent.join(' ')}`);
-        return Promise.resolve();
-      }
       runWithHangRetry({
         label: `maintainer:${script}`,
         operation: 'bun',
@@ -104,21 +71,32 @@ function runMaintainerStep(
   });
 }
 
-// The outer whole-chain certificate stays anchored: its quality stage is, and an adoption here must
-// never survive an anchor move that stage would have seen.
-export async function runMaintainerGate(request: {
+// One certificate over a whole chain, keyed by the check name so a chain that omits a stage never
+// certifies the chain that runs it. The outer certificate stays anchored: its quality stage is,
+// and an adoption here must never survive an anchor move that stage would have seen.
+export async function runMaintainerChain(request: {
+  repoRoot: string;
+  scriptsDir: string;
+  scopes: readonly string[];
+  check: string;
+  chain: readonly string[];
+}): Promise<void> {
+  await withGateMemo({
+    repoRoot: request.repoRoot,
+    check: request.check,
+    scopes: [...request.scopes, ...MAINTAINER_EXTRA_SCOPES],
+    run: async () => {
+      for (const script of request.chain) await runMaintainerStep(request, script);
+    }
+  });
+}
+
+export function runMaintainerGate(request: {
   repoRoot: string;
   scriptsDir: string;
   scopes: readonly string[];
 }): Promise<void> {
-  await withGateMemo({
-    repoRoot: request.repoRoot,
-    check: 'maintainer',
-    scopes: [...request.scopes, ...MAINTAINER_EXTRA_SCOPES],
-    run: async () => {
-      for (const script of MAINTAINER_CHAIN) await runMaintainerStep(request, script);
-    }
-  });
+  return runMaintainerChain({ ...request, check: 'maintainer', chain: MAINTAINER_CHAIN });
 }
 
 // The analyzed scopes as the gate keys them, normalized to posix form so a certificate recorded

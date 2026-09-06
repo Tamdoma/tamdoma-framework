@@ -12,6 +12,7 @@ import { assertThrows, auditLiveSeries, execGitText, writeFixtureFile } from '..
 import { advanceIssueToReady } from '../run-status-self-test-support';
 import { advanceSeriesLeafToReady } from '../run-status-transition-self-tests';
 import { runCliCore } from '../cli/cli-core';
+import { STATE_FILE_OWNER_RULE } from '../lifecycle-cli';
 import { EXECUTION_PACKET_CONTRACT_CURRENT } from '../lifecycle-model';
 
 export function runAuditAndTransitionSelfTests(createFixture: FixtureRepoFactory): void {
@@ -120,13 +121,48 @@ function runIssueTransitionSelfTest(createFixture: FixtureRepoFactory): void {
   writeFixtureFile(transitionFixture.root, 'unrelated.txt', 'unrelated\n');
   execGit(transitionFixture.root, ['add', 'unrelated.txt']);
   writeFixtureFile(transitionFixture.root, 'issues/open/sample/planning/plan.md', '# Plan\n');
+  const controlStatePath = path.join(transitionFixture.root, 'issues', 'open', 'sample', 'state.yaml');
+  const worktreeStatePath = path.join(transitionWorktreeRoot, 'issues', 'open', 'sample', 'state.yaml');
+  const controlStateBefore = fs.readFileSync(controlStatePath);
+  const worktreeStateBefore = fs.readFileSync(worktreeStatePath);
+  for (const verb of [
+    ['phase', 'issue', 'sample'],
+    ['transition', 'issue', 'sample', 'C-ready', '--message', 'transition issue sample']
+  ]) {
+    let refusal = '';
+    const exitCode = runCliCore(verb, transitionWorktreeRoot, (message) => {
+      refusal = message;
+    });
+    assert(exitCode === 1, `expected ${verb[0]} issue to exit 1 inside a linked worktree, got ${exitCode}`);
+    assert(
+      refusal.includes(STATE_FILE_OWNER_RULE),
+      `expected ${verb[0]} issue refusal to name the rule, got ${refusal}`
+    );
+  }
+  assert(
+    fs.readFileSync(controlStatePath).equals(controlStateBefore) &&
+      fs.readFileSync(worktreeStatePath).equals(worktreeStateBefore),
+    'expected the linked-worktree refusal to leave both state.yaml copies byte-identical'
+  );
+  assert(
+    execGitText(transitionFixture.root, ['rev-parse', 'HEAD']) === transitionInitialCommit,
+    'expected the linked-worktree refusal to add no commit'
+  );
+  assertControlRootIssueTransition(transitionFixture.root, transitionWorktreeRoot, transitionInitialCommit);
+}
+
+function assertControlRootIssueTransition(
+  fixtureRoot: string,
+  transitionWorktreeRoot: string,
+  transitionInitialCommit: string
+): void {
   runCliCore(
     ['transition', 'issue', 'sample', 'C-ready', '--message', 'transition issue sample'],
-    transitionWorktreeRoot,
+    fixtureRoot,
     () => undefined
   );
   const transitionIssueState = parseIssueState(
-    fs.readFileSync(path.join(transitionFixture.root, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'),
+    fs.readFileSync(path.join(fixtureRoot, 'issues', 'open', 'sample', 'state.yaml'), 'utf8'),
     'issues/open/sample/state.yaml'
   );
   const transitionWorktreeIssueState = parseIssueState(
@@ -149,7 +185,7 @@ function runIssueTransitionSelfTest(createFixture: FixtureRepoFactory): void {
     'expected issue phase helper to read control-root state from worktree'
   );
   let transitionPhaseOutput = '';
-  runCliCore(['phase', 'issue', 'sample'], transitionWorktreeRoot, (message) => {
+  runCliCore(['phase', 'issue', 'sample'], fixtureRoot, (message) => {
     transitionPhaseOutput = message;
   });
   assert(
@@ -160,14 +196,14 @@ function runIssueTransitionSelfTest(createFixture: FixtureRepoFactory): void {
         phase: 'C-ready',
         stateFilePath: 'issues/open/sample/state.yaml'
       }),
-    'expected phase CLI to read control-root state from worktree'
+    'expected phase CLI to read control-root state from the main checkout'
   );
   assert(
-    execGitText(transitionFixture.root, ['rev-list', '--count', `${transitionInitialCommit}..HEAD`]) === '1',
+    execGitText(fixtureRoot, ['rev-list', '--count', `${transitionInitialCommit}..HEAD`]) === '1',
     'expected transition issue to add one control-root commit'
   );
   assert(
-    execGitText(transitionFixture.root, ['show', '--name-only', '--format=', 'HEAD'])
+    execGitText(fixtureRoot, ['show', '--name-only', '--format=', 'HEAD'])
       .split('\n')
       .filter((line) => line.length > 0)
       .sort()
@@ -175,12 +211,12 @@ function runIssueTransitionSelfTest(createFixture: FixtureRepoFactory): void {
     'expected transition issue commit to checkpoint the dirty issue artifact alongside state.yaml'
   );
   assert(
-    execGitText(transitionFixture.root, ['status', '--short', '--', 'unrelated.txt']) === 'A  unrelated.txt',
+    execGitText(fixtureRoot, ['status', '--short', '--', 'unrelated.txt']) === 'A  unrelated.txt',
     'expected transition issue to leave unrelated staged changes uncommitted'
   );
-  assertThrows(() => runCliCore(['phase', 'issue'], transitionWorktreeRoot), 'Usage: lifecycle.ts phase issue <slug>');
+  assertThrows(() => runCliCore(['phase', 'issue'], fixtureRoot), 'Usage: lifecycle.ts phase issue <slug>');
   assertThrows(
-    () => runCliCore(['transition', 'issue', 'sample', 'D-merge'], transitionWorktreeRoot),
+    () => runCliCore(['transition', 'issue', 'sample', 'D-merge'], fixtureRoot),
     'Usage: lifecycle.ts transition issue <slug> <to-phase> --message <message>'
   );
 }

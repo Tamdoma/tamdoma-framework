@@ -70,6 +70,14 @@ export function runContestedRowSelfTests(request: ContestedRowSelfTestRequest): 
     !claims.includes('UNCITED-CLAIM') && !claims.includes('position body'),
     'expected the peer claim block to carry the cited claim alone'
   );
+  // The author's own `Weakest premise:` line closes `# Position` as a line rather than a heading, so
+  // it sits inside the last claim's span. Published, it reaches the peer attributed to whichever
+  // claim happens to be written last — a wrong attribution, and a nomination of what to attack that
+  // the author never aimed at that claim.
+  assert(
+    claims.includes('LAST-CLAIM-BODY') && !claims.includes('PREMISE-SENTINEL'),
+    'expected the last cited claim body to carry its own content and stop before the position closing line'
+  );
   assert(
     !carriesScopedArtifacts(request.packetFor('planning.align')),
     'expected the matcher to read the two tables and nothing it writes itself'

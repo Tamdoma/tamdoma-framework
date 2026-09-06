@@ -46,15 +46,17 @@ export function parseMergeFinalizeInvocation(argv: readonly string[]): MergeFina
   throw new Error(USAGE);
 }
 
-function controlRootFromCwd(): string {
+// The CLI's two roots: git runs in the checkout it was invoked from, control state in that
+// checkout's resolved control root. For the fork they are the same path.
+function rootsFromCwd(): { repoRoot: string; leafRoot: string } {
   const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
-  return resolveControlRoot(execRoot, readConfig(execRoot));
+  return { repoRoot: execRoot, leafRoot: resolveControlRoot(execRoot, readConfig(execRoot)) };
 }
 
 export function runMergeFinalizeCli(argv: readonly string[]): number {
   const invocation = parseMergeFinalizeInvocation(argv);
   try {
-    const result = runMergeFinalize({ controlRoot: controlRootFromCwd(), ...invocation });
+    const result = runMergeFinalize({ ...rootsFromCwd(), ...invocation });
     process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
     return result.outcome === 'finalized' ? 0 : 1;
   } catch (error) {

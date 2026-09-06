@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
 import { BoundaryParseError } from '../lifecycle/boundary-error';
-import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
+import type { ChangedFileDigest } from './recovery-fingerprint';
 import type {
   VerificationEntry,
   VerificationLedger,

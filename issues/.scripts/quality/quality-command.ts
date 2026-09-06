@@ -1,5 +1,5 @@
 import { runSpawn, runSpawnSync } from '../child-process';
-import type { QualityStep } from './quality-contract.ts';
+import type { GateStep } from './quality-contract.ts';
 
 export interface CommandResult {
   status: number | null;
@@ -9,7 +9,7 @@ export interface CommandResult {
 }
 
 export interface CommandRequest {
-  step: QualityStep;
+  step: GateStep;
   operation: string;
   args: string[];
   cwd: string;

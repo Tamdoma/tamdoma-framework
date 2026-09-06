@@ -657,9 +657,9 @@ function testErrorSummaryMismatch(root: string): void {
 function testBaselineIdentityValidation(root: string): void {
   const exact = {
     type: 'dependency',
-    from: 'issues/.scripts/pair-orchestrator/node-effects.ts',
-    to: 'issues/.scripts/issue-master/session-registry-process.ts',
-    rule: { name: 'pair-domain-does-not-depend-on-supervisors', severity: 'ignore' }
+    from: 'issues/.scripts/merge-finalize/merge-finalize-effects.ts',
+    to: 'issues/.scripts/lifecycle/lifecycle-model.ts',
+    rule: { name: 'child-process-capability-imports-are-adapted', severity: 'ignore' }
   };
   const report = (violations: unknown[], modules: unknown[] = []): string =>
     JSON.stringify({ summary: { totalCruised: 3, error: 0, ignore: violations.length, violations }, modules });
@@ -672,16 +672,16 @@ function testBaselineIdentityValidation(root: string): void {
   const removedOutcome = decodeDependencyCruiserArchitectureOutcome(fs.readFileSync(removed, 'utf8'), removed);
   assertDependencyCruiserBaselineIdentities(removedOutcome, [exact], removed);
 
-  const changedTo = { ...exact, to: 'issues/.scripts/issue-master/liveness-policy.ts' };
+  const changedTo = { ...exact, to: 'issues/.scripts/lifecycle/lifecycle-repository.ts' };
   const changed = writeFixture(root, 'identity-changed.json', report([changedTo]));
   const changedOutcome = decodeDependencyCruiserArchitectureOutcome(fs.readFileSync(changed, 'utf8'), changed);
   assertExpectedError(
     () => assertDependencyCruiserBaselineIdentities(changedOutcome, [exact], changed),
     DependencyCruiserBaselineIdentityError,
-    ['liveness-policy.ts']
+    ['lifecycle-repository.ts']
   );
 
-  const moduleEntry = { type: 'module', from: 'issues/.scripts/reap/reap-effects.ts', rule: { name: 'reap-internals-are-private' } };
+  const moduleEntry = { type: 'module', from: 'issues/.scripts/verification/verification-effects.ts', rule: { name: 'child-process-capability-imports-are-adapted' } };
   const moduleReport = writeFixture(root, 'identity-module.json', report([]));
   const moduleOutcome = decodeDependencyCruiserArchitectureOutcome(fs.readFileSync(moduleReport, 'utf8'), moduleReport);
   assertExpectedError(
@@ -690,7 +690,7 @@ function testBaselineIdentityValidation(root: string): void {
     ['module']
   );
 
-  const transient = { ...exact, from: '../../.scripts/pair-orchestrator/node-effects.ts' };
+  const transient = { ...exact, from: '../../.scripts/merge-finalize/merge-finalize-effects.ts' };
   const transientReport = writeFixture(root, 'identity-transient.json', report([transient]));
   const transientOutcome = decodeDependencyCruiserArchitectureOutcome(
     fs.readFileSync(transientReport, 'utf8'),

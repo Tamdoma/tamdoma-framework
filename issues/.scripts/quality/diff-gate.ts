@@ -2,11 +2,25 @@ import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { readConfig } from '../lifecycle/config-state-codec';
-import { runWithHangRetry, spawnSyncCommand, type SyncCommandSpawner } from './quality-command.ts';
-import { QUALITY_MAINTAINER_SELF_TEST_PATHS, QUALITY_PRETTIER_ARGS } from './quality-contract.ts';
+import {
+  formatQualityGateHangLine,
+  QualityGateHangError,
+  runWithHangRetry,
+  spawnSyncCommand,
+  type SyncCommandSpawner
+} from './quality-command.ts';
+import { complexityOutputLines, findingLine, parseLintResults, scopeLintOutput } from './complexity-scope.ts';
+import { TANGLED } from './complexity-scope-checks.ts';
+import { QUALITY_MAINTAINER_SELF_TEST_PATHS } from './quality-contract.ts';
 import { selfTestPlan } from './quality-discovery.ts';
+import { readGateThresholds, writeEffectiveThresholds } from './gate-thresholds.ts';
 import { staticClosure } from './quality-size-audit.ts';
-import { maintainerAnalyzedScopes, resolveInitializedRepoRoot, runMaintainerGateCli } from './maintainer-gate.ts';
+import {
+  MAINTAINER_CHAIN,
+  maintainerAnalyzedScopes,
+  resolveInitializedRepoRoot,
+  runMaintainerChain
+} from './maintainer-gate.ts';
 import {
   directDependents,
   effectiveTsconfigContent,
@@ -16,7 +30,7 @@ import {
   type DiffPartition
 } from './diff-scope.ts';
 
-// The mid-cycle diff gate: format, lint, and typecheck over the changed files against main plus
+// The mid-cycle diff gate: lint and typecheck over the changed files against main plus
 // their direct dependents from the dependency cruise, and the self-test entrypoints whose static
 // import closure owns a changed file. It answers intermediate verdicts — repair acceptance,
 // rechecks, block clears — while the full maintainer gate stays where the merge boundary needs it:
@@ -60,12 +74,36 @@ export function measureChangedFiles(repoRoot: string, spawner: SyncCommandSpawne
   ].sort();
 }
 
-interface DiffGateContext {
+export interface DiffGateContext {
   repoRoot: string;
   scriptsDir: string;
   scopes: readonly string[];
   runDir: string;
   spawner: SyncCommandSpawner;
+  // The unattributable route's full-gate fallback, injected so a fixture can prove the route is
+  // taken without spending the chain.
+  runFallback: (context: DiffGateContext) => Promise<void>;
+}
+
+// Formatting never blocks: the maintainer chain's chunk aggregate (`quality:chunk:maintainer`) runs
+// `format:check:maintainer` ahead of `docs`, so the diff gate's routes take the docs step alone and
+// keep every other stage. The chain itself stays as the maintainer gate runs it.
+const DOCS_SCRIPT = 'docs';
+const FORMAT_BEARING_SCRIPT = 'quality:chunk:maintainer';
+export const DIFF_GATE_FALLBACK_CHAIN: readonly string[] = MAINTAINER_CHAIN.map((script) =>
+  script === FORMAT_BEARING_SCRIPT ? DOCS_SCRIPT : script
+);
+
+// Certified under its own name: a green fallback omits the chain's format stage, so it must never
+// be adopted where the whole maintainer chain is expected.
+function runFallbackChain(context: DiffGateContext): Promise<void> {
+  return runMaintainerChain({
+    repoRoot: context.repoRoot,
+    scriptsDir: context.scriptsDir,
+    scopes: context.scopes,
+    check: 'maintainer-diff',
+    chain: DIFF_GATE_FALLBACK_CHAIN
+  });
 }
 
 function binPath(context: DiffGateContext, tool: string): string {
@@ -132,6 +170,81 @@ function batchByArgLength(targets: readonly string[]): readonly (readonly string
   }, []);
 }
 
+// One eslint batch, captured as JSON: a non-zero status is eslint's verdict on the batch, judged
+// below rather than raised here; a hang or a non-JSON failure is raised as the command failure.
+export function lintBatch(context: DiffGateContext, batch: readonly string[], env: NodeJS.ProcessEnv): string {
+  const request = {
+    label: 'diff-gate lint',
+    operation: binPath(context, 'eslint'),
+    args: ['--config', path.join(context.scriptsDir, 'quality', 'eslint.config.mjs'), '--format', 'json', ...batch],
+    cwd: context.repoRoot,
+    env,
+    timeoutMs: DIFF_COMMAND_TIMEOUT_MS,
+    capture: true
+  };
+  for (const attempt of [1, 2] as const) {
+    const outcome = context.spawner(request);
+    if (outcome.hung) {
+      if (attempt === 2) {
+        const hang = new QualityGateHangError(request);
+        console.log(formatQualityGateHangLine(hang));
+        throw hang;
+      }
+      console.error(`gate: ${request.label} hung at ${request.timeoutMs}ms; killed, retrying once`);
+      continue;
+    }
+    if (outcome.status !== 0 && parseLintResults(outcome.stdout) === undefined) {
+      throw new Error(`Gate command failed: ${JSON.stringify({ label: request.label, status: outcome.status })}`);
+    }
+    return outcome.stdout;
+  }
+  throw new Error(`Gate command retry loop exited without an outcome: ${request.label}`);
+}
+
+// The source route judges lint through the shared complexity scope: touched-function findings red,
+// untouched ones print as information, and the carried rules red on their own surviving errors.
+function runScopedLint(context: DiffGateContext, targets: readonly string[]): void {
+  const fullTsconfig = path.join(context.runDir, 'tsconfig-full.json');
+  writeEffectiveThresholds(fullTsconfig, readGateThresholds(context.repoRoot));
+  const lintEnv = { ...process.env, ISSUES_QUALITY_TSCONFIG: fullTsconfig };
+  // The eslint bin resolves through a cmd shim on Windows, whose 8191-character command line dies
+  // silently (observed exit 5, no output) once a widely-imported source drags in enough dependents.
+  // Batching by cumulative argument length keeps every invocation under that ceiling.
+  const results = batchByArgLength(targets).flatMap(
+    (batch) => parseLintResults(lintBatch(context, batch, lintEnv)) ?? []
+  );
+  const scoped = scopeLintOutput({
+    repoRoot: context.repoRoot,
+    stdout: JSON.stringify(results),
+    spawner: context.spawner
+  });
+  if (scoped === undefined) throw new Error('diff gate: lint output was not eslint JSON');
+  for (const line of complexityOutputLines(context.repoRoot, scoped, context.runDir)) console.log(`diff gate: ${line}`);
+  if (scoped.touched.length > 0) {
+    throw new Error(
+      `Gate command failed: ${JSON.stringify({
+        label: 'diff-gate lint',
+        complexityRed: scoped.touched.map((finding) => findingLine(context.repoRoot, finding))
+      })}`
+    );
+  }
+  const failing = scoped.carried.filter((result) => result.errorCount > 0);
+  if (failing.length === 0) return;
+  for (const result of failing) {
+    for (const message of result.messages) {
+      console.log(
+        `diff gate: lint ${path.relative(context.repoRoot, result.filePath)}:${message.line} ${message.ruleId ?? ''} ${message.message}`
+      );
+    }
+  }
+  throw new Error(
+    `Gate command failed: ${JSON.stringify({
+      label: 'diff-gate lint',
+      files: failing.map((result) => path.relative(context.repoRoot, result.filePath).replace(/\\/g, '/'))
+    })}`
+  );
+}
+
 function runSourceChecks(context: DiffGateContext, partition: DiffPartition): void {
   const dependents = cruiseDependents(context, partition.sources);
   const targets = [...partition.sources, ...dependents].map((repoPath) => absoluteRepoPath(context, repoPath));
@@ -144,19 +257,7 @@ function runSourceChecks(context: DiffGateContext, partition: DiffPartition): vo
       context.spawner
     );
   };
-  run('diff-gate format', binPath(context, 'prettier'), [
-    ...QUALITY_PRETTIER_ARGS,
-    '--check',
-    ...partition.sources.map((repoPath) => absoluteRepoPath(context, repoPath))
-  ]);
-  // The eslint bin resolves through a cmd shim on Windows, whose 8191-character command line dies
-  // silently (observed exit 5, no output) once a widely-imported source drags in enough dependents.
-  // Batching by cumulative argument length keeps every invocation under that ceiling.
-  const lintEnv = { ...process.env, ISSUES_QUALITY_TSCONFIG: path.join(context.runDir, 'tsconfig-full.json') };
-  const lintConfigArgs = ['--config', path.join(context.scriptsDir, 'quality', 'eslint.config.mjs')];
-  for (const batch of batchByArgLength(targets)) {
-    run('diff-gate lint', binPath(context, 'eslint'), [...lintConfigArgs, ...batch], lintEnv);
-  }
+  runScopedLint(context, targets);
   const scopedTsconfig = path.join(context.runDir, 'tsconfig.json');
   fs.writeFileSync(
     scopedTsconfig,
@@ -217,10 +318,14 @@ export async function runDiffGateCli(): Promise<void> {
     scriptsDir: path.join(repoRoot, ...config.scripts_dir.split('/')),
     scopes: maintainerAnalyzedScopes(config),
     runDir: path.join(repoRoot, 'issues', 'run', 'quality', 'diff'),
-    spawner: spawnSyncCommand
+    spawner: spawnSyncCommand,
+    runFallback: runFallbackChain
   };
   fs.mkdirSync(context.runDir, { recursive: true });
-  const changed = measureChangedFiles(repoRoot);
+  await runDiffGate(context, measureChangedFiles(repoRoot));
+}
+
+async function runDiffGate(context: DiffGateContext, changed: readonly string[]): Promise<void> {
   const partition = partitionChangedFiles({
     changed,
     scopes: context.scopes,
@@ -230,7 +335,7 @@ export async function runDiffGateCli(): Promise<void> {
     console.log(
       `diff gate: cannot attribute ${JSON.stringify(partition.unattributable)}; falling back to the full maintainer gate`
     );
-    await runMaintainerGateCli();
+    await context.runFallback(context);
     return;
   }
   if (partition.sources.length === 0 && partition.docs.length === 0) {
@@ -247,7 +352,7 @@ export async function runDiffGateCli(): Promise<void> {
       {
         label: 'diff-gate docs chunk',
         operation: process.execPath,
-        args: ['run', 'quality:chunk:maintainer'],
+        args: ['run', DOCS_SCRIPT],
         cwd: context.scriptsDir,
         timeoutMs: DIFF_COMMAND_TIMEOUT_MS
       },
@@ -273,7 +378,149 @@ function fixtureGit(root: string, args: string[]): void {
   if (outcome.status !== 0) throw new Error(`quality diff gate self-test: git ${args.join(' ')} failed`);
 }
 
-export function runDiffGateSelfTest(): void {
+function isFormatCommand(request: { operation: string; args: string[] }): boolean {
+  return request.operation.includes('prettier') || request.args.some((arg) => arg.includes('format'));
+}
+
+// Both non-source routes run with a misformatted docs surface on disk: the docs route must spawn
+// the docs step alone, and the unattributable route must take a fallback chain that carries no
+// format stage. Neither may reach prettier.
+async function runDiffGateRouteSelfTest(root: string): Promise<void> {
+  fs.mkdirSync(path.join(root, 'issues', '.scripts'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'issues', 'config.yaml'), 'issues_root:    issues\n');
+  const spawned: { operation: string; args: string[] }[] = [];
+  let fallbacks = 0;
+  const context: DiffGateContext = {
+    repoRoot: root,
+    scriptsDir: path.join(root, 'issues', '.scripts'),
+    scopes: ['issues/.scripts'],
+    runDir: path.join(root, 'run'),
+    spawner: (request) => {
+      spawned.push({ operation: request.operation, args: request.args });
+      return { status: 0, signal: null, stdout: '', hung: false };
+    },
+    runFallback: () => {
+      fallbacks += 1;
+      return Promise.resolve();
+    }
+  };
+  await runDiffGate(context, ['issues/config.yaml']);
+  assertGate(
+    spawned.length === 1 && spawned[0].args.join(' ') === `run ${DOCS_SCRIPT}`,
+    `docs route spawns the docs step alone: ${JSON.stringify(spawned)}`
+  );
+  assertGate(!spawned.some(isFormatCommand), 'docs route reaches no format command');
+  await runDiffGate(context, ['issues/.scripts/settings.json']);
+  assertGate(fallbacks === 1 && spawned.length === 1, 'unattributable route takes the fallback and spawns nothing');
+  assertGate(
+    DIFF_GATE_FALLBACK_CHAIN.join('|') ===
+      MAINTAINER_CHAIN.map((s) => (s === FORMAT_BEARING_SCRIPT ? DOCS_SCRIPT : s)).join('|') &&
+      !DIFF_GATE_FALLBACK_CHAIN.includes(FORMAT_BEARING_SCRIPT) &&
+      DIFF_GATE_FALLBACK_CHAIN.includes(DOCS_SCRIPT) &&
+      DIFF_GATE_FALLBACK_CHAIN.length === MAINTAINER_CHAIN.length,
+    `fallback chain keeps every stage but the format-bearing one: ${DIFF_GATE_FALLBACK_CHAIN.join('|')}`
+  );
+}
+
+const FIXTURE_CONFIG =
+  'gate:\n  thresholds:\n    cyclomatic: 3\n    cognitive: 50\n    max_depth: 50\n    function_lines: 500\n    params: 50\n';
+
+// A real repository run through the source route with the real cruise, eslint and tsc: b.ts is a
+// direct dependent of the changed a.ts and carries its own untouched violation.
+function createSourceRouteFixture(): DiffGateContext {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-diff-gate-source-'));
+  fs.mkdirSync(path.join(root, 'issues'), { recursive: true });
+  fs.mkdirSync(path.join(root, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'issues', 'config.yaml'), FIXTURE_CONFIG);
+  fs.writeFileSync(path.join(root, 'src', 'a.ts'), TANGLED);
+  fs.writeFileSync(
+    path.join(root, 'src', 'b.ts'),
+    [
+      "import { plain } from './a.ts';",
+      '',
+      'export function dependentTangled(value: number): number {',
+      '  let total = plain(value);',
+      '  if (value > 1) total += 1;',
+      '  if (value > 2) total += 2;',
+      '  if (value > 3) total += 3;',
+      '  if (value > 4) total += 4;',
+      '  return total;',
+      '}',
+      ''
+    ].join('\n')
+  );
+  fs.writeFileSync(path.join(root, '.gitignore'), 'run/\n');
+  fixtureGit(root, ['init', '-b', 'main']);
+  fixtureGit(root, ['config', 'user.name', 'Fixture']);
+  fixtureGit(root, ['config', 'user.email', 'fixture@example.com']);
+  fixtureGit(root, ['add', '.']);
+  fixtureGit(root, ['commit', '-q', '-m', 'fixture']);
+  return {
+    repoRoot: root,
+    scriptsDir: path.resolve(import.meta.dir, '..'),
+    scopes: ['src'],
+    runDir: path.join(root, 'run'),
+    spawner: spawnSyncCommand,
+    runFallback: () => Promise.reject(new Error('quality diff gate self-test: unexpected fallback'))
+  };
+}
+
+async function sourceRouteVerdict(context: DiffGateContext): Promise<{ red: string | undefined; output: string[] }> {
+  const output: string[] = [];
+  const log = console.log;
+  console.log = (line: string): void => {
+    output.push(line);
+  };
+  try {
+    fs.mkdirSync(context.runDir, { recursive: true });
+    await runDiffGate(context, ['src/a.ts']);
+    return { red: undefined, output };
+  } catch (error) {
+    if (!(error instanceof Error)) throw error;
+    return { red: error.message, output };
+  } finally {
+    console.log = log;
+  }
+}
+
+// Through the real route both ways: the changed file's untouched violation and the dependent's
+// violation print as information and the route is green; the touched function reds with its
+// signature and the dependent's finding stays out of it.
+async function runSourceRouteSelfTest(): Promise<void> {
+  const context = createSourceRouteFixture();
+  try {
+    const source = path.join(context.repoRoot, 'src', 'a.ts');
+    fs.writeFileSync(source, TANGLED.replace('return value + 1;', 'return value + 2;'));
+    const untouched = await sourceRouteVerdict(context);
+    assertGate(untouched.red === undefined, `untouched violations keep the source route green: ${untouched.red}`);
+    assertGate(
+      untouched.output.some((line) => line.includes('dependents=1')) &&
+        untouched.output.some((line) => line.includes('diff gate: complexity-red count=0')) &&
+        untouched.output.some((line) => /diff gate: complexity-info count=3 report=/.test(line)),
+      `source route prints the dependent's finding as information: ${untouched.output.join('|')}`
+    );
+    fs.writeFileSync(source, TANGLED.replace('total += 1;', 'total += 10;'));
+    const touched = await sourceRouteVerdict(context);
+    assertGate(
+      touched.red !== undefined &&
+        touched.red.includes('"label":"diff-gate lint"') &&
+        touched.red.includes('src/a.ts:1 rule=complexity measured=5 threshold=3') &&
+        !touched.red.includes('src/b.ts'),
+      `touched function reds the source route alone: ${touched.red}`
+    );
+  } finally {
+    fs.rmSync(context.repoRoot, { recursive: true, force: true });
+  }
+}
+
+export async function runDiffGateSelfTest(): Promise<void> {
+  const routeRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-diff-gate-routes-'));
+  try {
+    await runDiffGateRouteSelfTest(routeRoot);
+  } finally {
+    fs.rmSync(routeRoot, { recursive: true, force: true });
+  }
+  await runSourceRouteSelfTest();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-diff-gate-'));
   try {
     fs.writeFileSync(path.join(root, 'tracked.ts'), 'export const tracked = 1;\n');

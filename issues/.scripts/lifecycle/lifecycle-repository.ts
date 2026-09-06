@@ -10,7 +10,6 @@ import type {
   PairTarget,
   SeriesState
 } from './lifecycle-model';
-import type { JsonYamlMap, JsonYamlValue } from './run-status-model';
 import { isAllowedTransition, loadYamlMap, normalizeRepoPath } from './run-status-protocol';
 import { issuePostureYamlFields } from './creation-gate-policy';
 import { reviewRoundsYamlField } from './issue-state-fields-codec';
@@ -39,17 +38,24 @@ import {
   validateSeriesMatchesPhysical
 } from './repository-discovery';
 import type { SeriesInconsistency } from './repository-discovery';
-import { resolveSlug } from './run-status-boundaries';
+import { discoverSlugIdentityCandidates, renderSlugIdentityRefusal } from './bootstrap-identity';
 
 export { listManagedWorktrees, resolveManagedWorktree } from './repository-discovery';
 export { preflightRunStatusBlock, resolveRunStatusBlock } from './run-status-block-repository';
-export { preflightReady } from './preflight-ready';
-export type { PreflightReadyReport } from './preflight-ready';
 
-export function resolveIssueArtifactOwnership(execRoot: string, slug: string): IssueArtifactOwnership {
-  const resolved = resolveSlug(execRoot, slug);
-  const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
+// Leaf root only, named so by the per-repo lanes amendment: ownership is config and leaf folders,
+// never a git operation, so a consumer item resolves it in the akrogon checkout while its git work
+// runs in the repo block's own checkout.
+export function resolveIssueArtifactOwnership(leafRoot: string, slug: string): IssueArtifactOwnership {
+  const controlRoot = resolveControlRoot(leafRoot, readConfig(leafRoot));
   const config = readConfig(controlRoot);
+  // Identity, not phase: which folders a slug owns is a fact about the folders. Reading the phase to
+  // answer it made ownership refuse every item whose state.yaml the reconciler owns, so the same
+  // candidate discovery the phase reader starts from answers it directly.
+  const candidates = discoverSlugIdentityCandidates(controlRoot, config, slug);
+  if (candidates.lifecycle.length !== 1)
+    throw new Error(renderSlugIdentityRefusal(controlRoot, config, candidates, candidates.lifecycle.length));
+  const resolved = candidates.lifecycle[0];
   if (resolved.target === 'issue') {
     return {
       kind: 'standalone',
@@ -216,120 +222,4 @@ export function transitionSeriesLeaf(
     config,
     parseSeriesState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath)
   );
-}
-
-export const ISSUE_MASTER_SCRIPTS_DIR = '${CLAUDE_PROJECT_DIR}/issues/.scripts';
-
-export const ISSUE_MASTER_HOOK_TIMEOUT_SECONDS = 120;
-
-export const ISSUE_MASTER_HOOK_EVENTS = ['SessionStart', 'Stop'] as const;
-
-export type IssueMasterHookEvent = (typeof ISSUE_MASTER_HOOK_EVENTS)[number];
-
-export const ISSUE_MASTER_SETTINGS_ENTRIES: Record<'statusLine' | IssueMasterHookEvent, JsonYamlMap> = {
-  statusLine: {
-    type: 'command',
-    command: `bun "${ISSUE_MASTER_SCRIPTS_DIR}/issue-master-context-statusline.ts"`
-  },
-  SessionStart: {
-    matcher: '',
-    hooks: [
-      {
-        type: 'command',
-        command: 'bun',
-        args: [`${ISSUE_MASTER_SCRIPTS_DIR}/issue-master-session-start.ts`],
-        timeout: ISSUE_MASTER_HOOK_TIMEOUT_SECONDS
-      }
-    ]
-  },
-  Stop: {
-    matcher: '',
-    hooks: [
-      {
-        type: 'command',
-        command: 'bun',
-        args: [`${ISSUE_MASTER_SCRIPTS_DIR}/issue-master-stop-hook.ts`],
-        timeout: ISSUE_MASTER_HOOK_TIMEOUT_SECONDS
-      }
-    ]
-  }
-};
-
-export interface IssueMasterSettingsStamp {
-  readonly status: 'created' | 'updated' | 'unchanged';
-  readonly added: readonly string[];
-}
-
-export interface IssueMasterSettingsPlan {
-  readonly settings: JsonYamlMap;
-  readonly added: readonly string[];
-}
-
-export interface IssueMasterEntryCheck {
-  readonly settingsPath: string;
-  readonly entryKey: string;
-  readonly expected: JsonYamlValue;
-  readonly actual: JsonYamlValue;
-}
-
-export class IssueMasterSettingsError extends Error {}
-
-export function isJsonYamlMap(value: JsonYamlValue): value is JsonYamlMap {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-export function jsonArraysEqual(left: JsonYamlValue[], right: JsonYamlValue[]): boolean {
-  return left.length === right.length && left.every((item, index) => jsonValuesEqual(item, right[index]));
-}
-
-export function jsonMapsEqual(left: JsonYamlMap, right: JsonYamlMap): boolean {
-  const keys = Object.keys(left);
-  return (
-    keys.length === Object.keys(right).length &&
-    keys.every((key) => key in right && jsonValuesEqual(left[key], right[key]))
-  );
-}
-
-export function jsonValuesEqual(left: JsonYamlValue, right: JsonYamlValue): boolean {
-  if (Array.isArray(left) || Array.isArray(right))
-    return Array.isArray(left) && Array.isArray(right) && jsonArraysEqual(left, right);
-  if (isJsonYamlMap(left) || isJsonYamlMap(right))
-    return isJsonYamlMap(left) && isJsonYamlMap(right) && jsonMapsEqual(left, right);
-  return left === right;
-}
-
-export function issueMasterSettingsPath(repoRoot: string): string {
-  return path.join(repoRoot, '.claude', 'settings.json');
-}
-
-export function assertIssueMasterEntryMatches(check: IssueMasterEntryCheck): void {
-  if (jsonValuesEqual(check.expected, check.actual)) return;
-  throw new IssueMasterSettingsError(
-    `Refusing to overwrite a divergent issue-master settings entry ${JSON.stringify({
-      file: normalizeAbsolutePath(check.settingsPath),
-      entry: check.entryKey,
-      expected: check.expected,
-      actual: check.actual
-    })}`
-  );
-}
-
-export function parseIssueMasterSettings(raw: string, settingsPath: string): JsonYamlMap {
-  const parsed = ((): JsonYamlValue => {
-    try {
-      return JSON.parse(raw) as JsonYamlValue;
-    } catch (error) {
-      throw new IssueMasterSettingsError(
-        `Unable to parse ${normalizeAbsolutePath(settingsPath)}: ${error instanceof Error ? error.message : String(error)}`
-      );
-    }
-  })();
-  if (!isJsonYamlMap(parsed))
-    throw new IssueMasterSettingsError(`Expected a JSON object in ${normalizeAbsolutePath(settingsPath)}`);
-  return parsed;
-}
-
-export function readIssueMasterSettings(settingsPath: string): JsonYamlMap | null {
-  if (!fs.existsSync(settingsPath)) return null;
-  return parseIssueMasterSettings(fs.readFileSync(settingsPath, 'utf8'), settingsPath);
 }

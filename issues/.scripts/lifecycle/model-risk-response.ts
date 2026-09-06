@@ -5,7 +5,7 @@
 // facts about the target while the response is policy about cost and quality.
 //
 // Roles and effort tiers only. Which model a role binds to, and which effort the escalation runs at,
-// are configuration (`orchestrator.model_roles`, `orchestrator.model_escalation`) — nothing here
+// are configuration concerns; nothing here
 // names a vendor, a model, or an effort level.
 
 import type { ConfiguredPromptKey } from './execution-policy';

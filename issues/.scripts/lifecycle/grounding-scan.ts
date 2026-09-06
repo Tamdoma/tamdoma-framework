@@ -87,10 +87,24 @@ function slicedSectionBody(markdown: string, heading: string, touchedPaths: read
 
 // `## Grounding Anchors` rows are `<path> - <minimal reason it grounds>` (consult-issue `SKILL.md`
 // `## Anchor Capture Format`).
+const ANCHOR_ROW = /^- `?([^`\s]+)`? - (.+)$/u;
+
+// A row leading with a repo path is an anchor and must spell the documented form. Such a row used to
+// be dropped when it did not, so a plan separating path from reason with an em dash produced a
+// manifest reporting grounding while carrying no anchors at all. The section also holds ordinary
+// prose rows, which lead with a word rather than a path and are still ignored rather than refused.
+const ANCHOR_PATH_LEAD = /^- `?[^`\s]*\/[^`\s]*`?(?:\s|$)/u;
+
 export function parseGroundingAnchorRows(planMarkdown: string): readonly GroundingAnchorRow[] {
   return sectionBodyLines(planMarkdown, '## Grounding Anchors').flatMap((line) => {
-    const row = /^- `?([^`\s]+)`? - (.+)$/.exec(line.trim());
-    return row === null ? [] : [{ path: row[1], locator: row[2].trim() }];
+    const trimmed = line.trim();
+    const row = ANCHOR_ROW.exec(trimmed);
+    if (row === null) {
+      if (ANCHOR_PATH_LEAD.test(trimmed))
+        throw new Error(`Expected a grounding anchor row shaped \`<path> - <reason>\`, got: ${trimmed}`);
+      return [];
+    }
+    return [{ path: row[1], locator: row[2].trim() }];
   });
 }
 

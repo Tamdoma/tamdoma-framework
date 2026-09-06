@@ -16,7 +16,7 @@ import { invalidatedRecordsForResolvedBlock, openRunStatusBlock } from '../../ru
 import { resolveRunStatusBlock } from '../../lifecycle-repository';
 import { judgeRunStatus } from '../../run-status-store';
 import { asPresentRunStatusRead } from '../../merge-status-reconciliation';
-import { writeRunStatusRecord } from '../../run-status-transitions';
+import { writeRunStatusNextStep, writeRunStatusRecord } from '../../run-status-transitions';
 import { pendingResolvedBlockRecovery } from '../../run-status-verdict';
 import type { FixtureRepo, FixtureRepoFactory } from '../../self-test-support';
 import { assertThrowsContaining } from '../../self-test-support';
@@ -42,6 +42,11 @@ function openFenceClassBlock(fixture: FixtureRepo): OpenedRunStatusBlockEvent {
     locator: { target: 'issue', slug: 'fence-exemption' },
     recordKey: 'implementation.synthesize',
     recordValue: 'complete',
+    nextStep: 'implementation.approve'
+  });
+  writeRunStatusNextStep({
+    execRoot: fixture.root,
+    locator: { target: 'issue', slug: 'fence-exemption' },
     nextStep: 'implementation.execute'
   });
   writeIssuePhase(fixture.root, 'fence-exemption', 'I-ready');

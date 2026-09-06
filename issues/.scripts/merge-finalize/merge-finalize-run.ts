@@ -24,10 +24,7 @@ import {
 import { readMergeFinalizeGit } from './merge-finalize-effects';
 import {
   cleanControlRootArtifacts,
-  clearTargetChildRegistry,
   clearTargetGroundingManifests,
-  clearTargetImplementationFootprint,
-  clearTargetTaskRecovery,
   clearTargetVerificationLedger,
   deleteRecordedBranch,
   preflightParkedDependents,
@@ -43,10 +40,7 @@ const STAGE_RUNNERS: Readonly<Record<MergeFinalizeStage, MergeFinalizeStageRunne
   'worktree-issue-artifacts': removeWorktreeIssueArtifacts,
   'prune-worktree': pruneRecordedWorktree,
   'token-rollup': rollUpTargetTokenLedger,
-  'task-recovery-clear': clearTargetTaskRecovery,
-  'child-registry-clear': clearTargetChildRegistry,
   'grounding-manifest-clear': clearTargetGroundingManifests,
-  'implementation-footprint-clear': clearTargetImplementationFootprint,
   'verification-ledger-clear': clearTargetVerificationLedger,
   'control-root-cleanup': cleanControlRootArtifacts,
   'dependent-preflight': preflightParkedDependents,
@@ -174,16 +168,18 @@ function parseReceipt(raw: string, filePath: string): MergeFinalizeReceipt {
   };
 }
 
-export function mergeFinalizeReceiptDirectory(controlRoot: string): string {
-  return path.join(controlRoot, readConfig(controlRoot).issues_root, 'run', 'merge-finalize');
+// The run store is leaf-root: a consumer item's receipt lives in the akrogon checkout beside its
+// leaf folder, never in the repo checkout the merge lands in.
+export function mergeFinalizeReceiptDirectory(leafRoot: string): string {
+  return path.join(leafRoot, readConfig(leafRoot).issues_root, 'run', 'merge-finalize');
 }
 
-function mergeFinalizeReceiptTargetDirectory(controlRoot: string, targetKey: string): string {
-  return path.join(mergeFinalizeReceiptDirectory(controlRoot), encodeURIComponent(targetKey));
+export function mergeFinalizeReceiptTargetDirectory(leafRoot: string, targetKey: string): string {
+  return path.join(mergeFinalizeReceiptDirectory(leafRoot), encodeURIComponent(targetKey));
 }
 
-function receiptPath(controlRoot: string, targetKey: string): string {
-  return path.join(mergeFinalizeReceiptTargetDirectory(controlRoot, targetKey), 'receipt.json');
+function receiptPath(leafRoot: string, targetKey: string): string {
+  return path.join(mergeFinalizeReceiptTargetDirectory(leafRoot, targetKey), 'receipt.json');
 }
 
 export function mergeFinalizeReceiptEntries(directory: string): readonly string[] {
@@ -207,7 +203,8 @@ function contextFromReceipt(
       `Merge finalize receipt does not match the invocation ${JSON.stringify({ filePath: normalizeRepoPath(filePath), expected: { targetKey, worktreeName: request.worktreeName }, observed: { targetKey: receipt.targetKey, worktreeName: receipt.worktreeName } })}`
     );
   return {
-    controlRoot: request.controlRoot,
+    repoRoot: request.repoRoot,
+    leafRoot: request.leafRoot,
     receiptPath: filePath,
     completedStages: receipt.completedStages,
     target: request.target,
@@ -219,8 +216,8 @@ function contextFromReceipt(
   };
 }
 
-function gitValue(controlRoot: string, args: readonly string[]): string {
-  const result = readMergeFinalizeGit(controlRoot, args);
+function gitValue(repoRoot: string, args: readonly string[]): string {
+  const result = readMergeFinalizeGit(repoRoot, args);
   if (result.status !== 0)
     throw new Error(
       `git archive identity read failed ${JSON.stringify({ args, status: result.status, stdout: result.stdout, stderr: result.stderr })}`
@@ -231,18 +228,20 @@ function gitValue(controlRoot: string, args: readonly string[]): string {
   return value;
 }
 
+// The archive destination is a leaf-root path; the merged head and target branch are the repo
+// checkout's, since that is where the merge commit landed.
 function archiveIdentity(
-  controlRoot: string,
+  roots: { readonly repoRoot: string; readonly leafRoot: string },
   ownership: IssueArtifactOwnership,
   closedAt: string = new Date().toISOString().replace(/[-:.]/gu, '')
 ): MergeFinalizeArchive {
-  const issuesRoot = readConfig(controlRoot).issues_root;
+  const issuesRoot = readConfig(roots.leafRoot).issues_root;
   const identity = ownership.kind === 'standalone' ? ownership.slug : ownership.series;
   return {
     closedAt,
     destination: normalizeRepoPath(path.join(issuesRoot, 'closed', identity, closedAt)),
-    mergedHead: gitValue(controlRoot, ['rev-parse', 'HEAD']),
-    targetBranch: gitValue(controlRoot, ['branch', '--show-current'])
+    mergedHead: gitValue(roots.repoRoot, ['rev-parse', 'HEAD']),
+    targetBranch: gitValue(roots.repoRoot, ['branch', '--show-current'])
   };
 }
 
@@ -253,14 +252,14 @@ function writeReceipt(filePath: string, receipt: MergeFinalizeReceipt): void {
 }
 
 function createReceipt(request: MergeFinalizeRequest, filePath: string): MergeFinalizeContext {
-  const { controlRoot, target, worktreeName } = request;
-  const ownership = resolveIssueArtifactOwnership(controlRoot, worktreeName);
+  const { repoRoot, leafRoot, target, worktreeName } = request;
+  const ownership = resolveIssueArtifactOwnership(leafRoot, worktreeName);
   const targetKey = artifactTargetKey(target);
   if (artifactTargetKey(ownedTarget(ownership)) !== targetKey)
     throw new Error(
       `Managed worktree does not own the finalize target ${JSON.stringify({ worktreeName, targetKey, owns: artifactTargetKey(ownedTarget(ownership)) })}`
     );
-  const worktree = readArtifactRegistry(controlRoot, target)?.artifacts.find(
+  const worktree = readArtifactRegistry(leafRoot, target)?.artifacts.find(
     (artifact) => artifact.kind === 'worktree'
   );
   const receipt: MergeFinalizeReceipt = {
@@ -269,7 +268,7 @@ function createReceipt(request: MergeFinalizeRequest, filePath: string): MergeFi
     worktreeName,
     ownership,
     worktree: worktree ?? null,
-    archive: archiveIdentity(controlRoot, ownership),
+    archive: archiveIdentity({ repoRoot, leafRoot }, ownership),
     completedStages: []
   };
   writeReceipt(filePath, receipt);
@@ -277,14 +276,14 @@ function createReceipt(request: MergeFinalizeRequest, filePath: string): MergeFi
 }
 
 export function prepareMergeFinalize(request: MergeFinalizeRequest): MergeFinalizeContext {
-  const filePath = receiptPath(request.controlRoot, artifactTargetKey(request.target));
+  const filePath = receiptPath(request.leafRoot, artifactTargetKey(request.target));
   const directory = path.dirname(filePath);
   fs.mkdirSync(directory, { recursive: true });
   try {
     return withFileLock(
       {
         filePath,
-        displayPath: normalizeRepoPath(path.relative(request.controlRoot, filePath)),
+        displayPath: normalizeRepoPath(path.relative(request.leafRoot, filePath)),
         purpose: 'merge-finalize'
       },
       () =>
@@ -301,7 +300,7 @@ function removeFinalizeReceipt(context: MergeFinalizeContext): void {
   withFileLock(
     {
       filePath: context.receiptPath,
-      displayPath: normalizeRepoPath(path.relative(context.controlRoot, context.receiptPath)),
+      displayPath: normalizeRepoPath(path.relative(context.leafRoot, context.receiptPath)),
       purpose: 'merge-finalize'
     },
     () => {
@@ -309,7 +308,8 @@ function removeFinalizeReceipt(context: MergeFinalizeContext): void {
       const receipt = parseReceipt(fs.readFileSync(context.receiptPath, 'utf8'), context.receiptPath);
       contextFromReceipt(
         {
-          controlRoot: context.controlRoot,
+          repoRoot: context.repoRoot,
+          leafRoot: context.leafRoot,
           target: context.target,
           worktreeName: context.worktreeName
         },
@@ -322,12 +322,12 @@ function removeFinalizeReceipt(context: MergeFinalizeContext): void {
   fs.rmdirSync(path.dirname(context.receiptPath));
 }
 
-export function clearMergeFinalizeReceipt(request: { controlRoot: string; targetKey: string }): {
+export function clearMergeFinalizeReceipt(request: { leafRoot: string; targetKey: string }): {
   outcome: 'cleared' | 'absent';
   targetKey: string;
   removed: readonly string[];
 } {
-  const directory = mergeFinalizeReceiptTargetDirectory(request.controlRoot, request.targetKey);
+  const directory = mergeFinalizeReceiptTargetDirectory(request.leafRoot, request.targetKey);
   if (!fs.existsSync(directory)) return { outcome: 'absent', targetKey: request.targetKey, removed: [] };
   const removed = mergeFinalizeReceiptEntries(directory);
   fs.rmSync(directory, { recursive: true, force: true });
@@ -344,14 +344,15 @@ function recordCompletedStage(context: MergeFinalizeContext, stage: MergeFinaliz
   withFileLock(
     {
       filePath: context.receiptPath,
-      displayPath: normalizeRepoPath(path.relative(context.controlRoot, context.receiptPath)),
+      displayPath: normalizeRepoPath(path.relative(context.leafRoot, context.receiptPath)),
       purpose: 'merge-finalize'
     },
     () => {
       const receipt = parseReceipt(fs.readFileSync(context.receiptPath, 'utf8'), context.receiptPath);
       contextFromReceipt(
         {
-          controlRoot: context.controlRoot,
+          repoRoot: context.repoRoot,
+          leafRoot: context.leafRoot,
           target: context.target,
           worktreeName: context.worktreeName
         },

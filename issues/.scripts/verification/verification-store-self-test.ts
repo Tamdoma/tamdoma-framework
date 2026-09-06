@@ -2,7 +2,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { contentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest } from './recovery-fingerprint';
 import { reviseVerificationLedger, verificationEvidenceSummary, verificationMergeGate } from './verification-freshness';
 import { verificationAuditPath } from './verification-audit';
 import { FULL_GATE_REQUIREMENT_ID, VERIFICATION_RESET_VERB } from './verification-requirements';

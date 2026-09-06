@@ -35,19 +35,10 @@ import {
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 import { commitCheckpoint, openRunStatusBlock, writeRunStatusMergeVerdict } from '../run-status-blocks';
 import {
-  listActivePairTargets,
-  preflightReady,
   preflightRunStatusBlock,
-  resolveManagedWorktree,
   resolveRunStatusBlock,
   transitionSeriesLeaf
 } from '../lifecycle-repository';
-import {
-  parsePacketRestoreInput,
-  restoreAndVerifyPacketWorktree,
-  snapshotPacketWorktree,
-  type PacketRestoreInput
-} from '../packet-worktree';
 import { STATUS_RECORD_USAGE } from './cli-usage';
 import type { ContextPacketPhaseFolder } from '../context-packet-model';
 import { clearGroundingManifests, recordGroundingManifest } from '../grounding-manifest';
@@ -62,7 +53,6 @@ import {
   rollUpTokenLedger
 } from '../token-ledger-store';
 import { parseTokenLedgerChildRowParams } from '../token-ledger-codec';
-import { reportExecutionPackets } from '../execution-packet-store';
 import { checkArtifactBudgets } from '../artifact-budget-store';
 import { mergeDecisionsForTarget } from '../decisions-merge-store';
 import type { CliContext, CliOutcome, TransitionCliContext } from './cli-interface';
@@ -73,9 +63,6 @@ import {
   DEPENDENCY_SET_USAGE,
   GROUNDING_MANIFEST_USAGE,
   LEDGER_CHILD_ADD_USAGE,
-  PACKET_RESTORE_AND_VERIFY_USAGE,
-  PACKET_SNAPSHOT_USAGE,
-  PACKETS_USAGE,
   PAUSE_FLAG_PATH_USAGE,
   STATUS_MIGRATE_USAGE,
   STATUS_READ_USAGE,
@@ -86,8 +73,6 @@ import {
   TOKEN_ROLLUP_USAGE
 } from './cli-interface';
 
-export { runPassContextCli } from './pass-context-cli';
-
 export const OPEN_BLOCK_USAGE =
   'Usage: lifecycle.ts open-block <slug> <json> OR lifecycle.ts open-block issue <slug> <json> OR lifecycle.ts open-block series <series> <leaf> <json>';
 
@@ -96,11 +81,6 @@ export const RESOLVE_BLOCK_USAGE =
 
 export const PREFLIGHT_BLOCK_USAGE =
   'Usage: lifecycle.ts preflight-block <slug> OR lifecycle.ts preflight-block issue <slug> OR lifecycle.ts preflight-block series <series> <leaf>';
-
-export const PREFLIGHT_READY_USAGE =
-  'Usage: lifecycle.ts preflight-ready <slug> OR lifecycle.ts preflight-ready issue <slug> OR lifecycle.ts preflight-ready series <series> <leaf>';
-
-export const PAIR_TARGETS_USAGE = 'Usage: lifecycle.ts pair-targets';
 
 export const UNHANDLED_CLI_OUTCOME: CliOutcome = { handled: false, exitCode: 0 };
 
@@ -167,13 +147,6 @@ export function runResolveBootstrapCli(args: string[], context: CliContext): Cli
   context.log(
     JSON.stringify(resolveBootstrapIdentity(context.execRoot, controlRoot, readConfig(controlRoot), args[1]))
   );
-  return handledCliOutcome();
-}
-
-export function runPairTargetsCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'pair-targets') return UNHANDLED_CLI_OUTCOME;
-  if (args.length !== 1) throw new Error(PAIR_TARGETS_USAGE);
-  context.log(JSON.stringify(listActivePairTargets(context.execRoot)));
   return handledCliOutcome();
 }
 
@@ -266,15 +239,6 @@ export function runTokenReportCli(args: string[], context: CliContext): CliOutco
   return handledCliOutcome();
 }
 
-// The lane's entry read: what the plan's execution contract actually is, answered by the codec
-// rather than by the session's reading of the markdown.
-export function runPacketsCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'packets') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PACKETS_USAGE);
-  context.log(JSON.stringify(reportExecutionPackets({ execRoot: context.execRoot, locator })));
-  return handledCliOutcome();
-}
-
 // The W7 lane's own write surface: the supervising session records one implementer child per packet
 // through this verb, so the ledger is never hand-edited YAML.
 export function runLedgerChildAddCli(args: string[], context: CliContext): CliOutcome {
@@ -302,49 +266,6 @@ export function runDependencySetCli(args: string[], context: CliContext): CliOut
   writeIssueDependencies(context.execRoot, args[2], dependencies);
   context.log(JSON.stringify({ slug: args[2], depends_on: dependencies }));
   return handledCliOutcome();
-}
-
-export function resolvePacketWorktreeRoot(context: CliContext, locator: RunStatusLocator): string {
-  const target = resolveRunStatusTarget({ execRoot: context.execRoot, locator });
-  const config = readConfig(target.controlRoot);
-  const worktree = resolveManagedWorktree(target.controlRoot, config, target.slug);
-  if (worktree === undefined) throw new Error(`Expected managed worktree ${target.slug} for ${target.repoPath}`);
-  return path.join(target.controlRoot, worktree.path);
-}
-
-function parsePacketRestoreParams(params: string): PacketRestoreInput {
-  try {
-    return parsePacketRestoreInput(params, 'packet-restore-and-verify.params');
-  } catch (error) {
-    if (error instanceof SyntaxError)
-      throw new SyntaxError(`Expected packet-restore-and-verify.params to parse as JSON: ${error.message}`, {
-        cause: error
-      });
-    throw error;
-  }
-}
-
-export function runPacketSnapshotCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'packet-snapshot') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PACKET_SNAPSHOT_USAGE);
-  context.log(JSON.stringify(snapshotPacketWorktree(resolvePacketWorktreeRoot(context, locator))));
-  return handledCliOutcome();
-}
-
-export function runPacketRestoreAndVerifyCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'packet-restore-and-verify') return UNHANDLED_CLI_OUTCOME;
-  const {
-    locator,
-    tail: [params]
-  } = parseRunStatusLocatorWithTail(args.slice(1), 1, PACKET_RESTORE_AND_VERIFY_USAGE);
-  const input = parsePacketRestoreParams(params);
-  const result = restoreAndVerifyPacketWorktree(
-    resolvePacketWorktreeRoot(context, locator),
-    input.baseline,
-    input.attempt
-  );
-  context.log(JSON.stringify(result));
-  return handledCliOutcome(result.outcome === 'mismatch' ? 1 : 0);
 }
 
 export function runTokenRollUpCli(args: string[], context: CliContext): CliOutcome {
@@ -483,16 +404,6 @@ export function runPreflightBlockCli(args: string[], context: CliContext): CliOu
   return handledCliOutcome();
 }
 
-// The I-ready dispatch gate (P6 D3): blocked answers exit 1 the way packet-restore-and-verify
-// answers mismatch, so a driver can gate the dispatch on the exit code alone.
-export function runPreflightReadyCli(args: string[], context: CliContext): CliOutcome {
-  if (args[0] !== 'preflight-ready') return UNHANDLED_CLI_OUTCOME;
-  const { locator } = parseRunStatusLocatorWithTail(args.slice(1), 0, PREFLIGHT_READY_USAGE);
-  const report = preflightReady({ execRoot: context.execRoot, locator });
-  context.log(JSON.stringify(report));
-  return handledCliOutcome(report.verdict === 'clear' ? 0 : 1);
-}
-
 export function firstHandledCliOutcome(...outcomes: CliOutcome[]): CliOutcome {
   return outcomes.find((outcome) => outcome.handled) ?? UNHANDLED_CLI_OUTCOME;
 }
@@ -508,8 +419,7 @@ export function runStatusCli(args: string[], context: CliContext): CliOutcome {
     runStatusVerdictCli(args, context),
     runOpenBlockCli(args, context),
     runResolveBlockCli(args, context),
-    runPreflightBlockCli(args, context),
-    runPreflightReadyCli(args, context)
+    runPreflightBlockCli(args, context)
   );
 }
 

@@ -3,12 +3,14 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { runSpawnSync } from '../child-process';
 import type { QualityContext, QualityStep } from './quality-contract.ts';
-import { QualityCommandError, type CommandRequest } from './quality-command.ts';
+import { QualityCommandError, type CommandRequest, type CommandResult } from './quality-command.ts';
 import { staticClosure } from './quality-size-audit.ts';
+import { complexityOutputLines, findingLine, scopeLintOutput, type ScopedLint } from './complexity-scope.ts';
+import { runComplexityScopeSelfTest } from './complexity-scope-checks.ts';
 
-// A lane gate runs from a managed worktree, where repo-wide format or lint debt would fail every
-// lane regardless of what its issue changed, and the full self-test tier re-pays its whole cost on
-// every lane run. The lane scope narrows exactly those steps: format and lint findings outside the
+// A lane gate runs from a managed worktree, where repo-wide lint debt would fail every lane
+// regardless of what its issue changed, and the full self-test tier re-pays its whole cost on
+// every lane run. The lane scope narrows exactly those steps: lint findings outside the
 // lane's changed files become advisory report lines, and the self-test tiers run only the entries
 // whose static import closure intersects the changed sources. Repo-global steps and every gate run
 // outside a managed worktree are untouched.
@@ -85,73 +87,65 @@ function raiseLaneFindings(request: LaneFindingsRequest): void {
   context.report(step, `quality: step=${step} lane-advisory repoWideFindings=${JSON.stringify(advisory)}`);
 }
 
-// Prettier colors its warn markers, so the lines are matched with ANSI escapes stripped. The
-// escape byte is built at runtime so no control character appears in this source.
-const ANSI_COLOR_PATTERN = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, 'g');
-
-function prettierFindingFiles(request: CommandRequest, stderr: string, targets: readonly string[]): string[] {
-  const targetSet = new Set(targets.map((target) => path.resolve(target)));
-  return stderr
-    .replace(ANSI_COLOR_PATTERN, '')
-    .split(/\r?\n/)
-    .filter((line) => line.startsWith('[warn] '))
-    .map((line) => path.resolve(request.cwd, line.slice('[warn] '.length)))
-    .filter((file) => targetSet.has(file));
+interface LintOutcome {
+  readonly result: CommandResult;
+  readonly error: QualityCommandError | undefined;
 }
 
-export async function runLaneScopedFormat(
-  context: LaneCommandContext,
-  targets: readonly string[],
-  request: CommandRequest
-): Promise<void> {
-  const lane = resolveLaneScope(context.repoRoot);
-  if (lane === undefined) {
-    await context.runCommand(request);
-    return;
-  }
+async function lintOutcome(context: LaneCommandContext, request: CommandRequest): Promise<LintOutcome> {
   try {
-    await context.runCommand(request);
+    return { result: await context.runCommand(request), error: undefined };
   } catch (error) {
     if (!(error instanceof QualityCommandError)) throw error;
-    raiseLaneFindings({
-      context,
-      step: 'format',
-      lane,
-      findingFiles: prettierFindingFiles(request, error.result.stderr, targets),
-      error
-    });
+    return { result: error.result, error };
   }
 }
 
-function lintFailureFiles(stdout: string): string[] | undefined {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(stdout);
-  } catch {
-    return undefined;
+// The complexity family is judged here, in every tree: touched-function findings are the only red
+// path, the untouched list only ever reaches a report line.
+function reportComplexity(context: LaneCommandContext, request: CommandRequest, scoped: ScopedLint): void {
+  const effectiveTsconfig = request.env?.ISSUES_QUALITY_TSCONFIG;
+  const reportDir = effectiveTsconfig === undefined ? undefined : path.dirname(effectiveTsconfig);
+  if (scoped.untouched.length > 0 && reportDir === undefined) {
+    throw new Error('quality lint: ISSUES_QUALITY_TSCONFIG is required to write the complexity report');
   }
-  if (!Array.isArray(parsed)) return undefined;
-  const failing: string[] = [];
-  for (const entry of parsed) {
-    const record = entry as { filePath?: unknown; errorCount?: unknown };
-    if (typeof record.filePath !== 'string' || typeof record.errorCount !== 'number') return undefined;
-    if (record.errorCount > 0) failing.push(record.filePath);
+  for (const line of complexityOutputLines(context.repoRoot, scoped, reportDir ?? '')) {
+    context.report('lint', `quality: step=lint ${line}`);
   }
-  return failing;
 }
 
 export async function runLaneScopedLint(context: LaneCommandContext, request: CommandRequest): Promise<string> {
   const lane = resolveLaneScope(context.repoRoot);
-  if (lane === undefined) return (await context.runCommand(request)).stdout;
-  try {
-    return (await context.runCommand(request)).stdout;
-  } catch (error) {
-    if (!(error instanceof QualityCommandError)) throw error;
-    const failing = lintFailureFiles(error.result.stdout);
-    if (failing === undefined) throw error;
-    raiseLaneFindings({ context, step: 'lint', lane, findingFiles: failing.map((file) => path.resolve(file)), error });
-    return error.result.stdout;
+  const outcome = await lintOutcome(context, request);
+  const scoped = scopeLintOutput({ repoRoot: context.repoRoot, stdout: outcome.result.stdout });
+  if (scoped === undefined) {
+    if (outcome.error !== undefined) throw outcome.error;
+    return outcome.result.stdout;
   }
+  reportComplexity(context, request, scoped);
+  if (scoped.touched.length > 0) {
+    throw new QualityCommandError(
+      outcome.result,
+      `Quality command failed: ${JSON.stringify({
+        step: 'lint',
+        complexityRed: scoped.touched.map((finding) => findingLine(context.repoRoot, finding)),
+        status: outcome.result.status
+      })}`,
+      { cause: outcome.error }
+    );
+  }
+  const carriedStdout = JSON.stringify(scoped.carried);
+  const failing = scoped.carried.filter((result) => result.errorCount > 0).map((result) => result.filePath);
+  if (failing.length === 0 || outcome.error === undefined) return carriedStdout;
+  if (lane === undefined) throw outcome.error;
+  raiseLaneFindings({
+    context,
+    step: 'lint',
+    lane,
+    findingFiles: failing.map((file) => path.resolve(file)),
+    error: outcome.error
+  });
+  return carriedStdout;
 }
 
 interface LaneChangeAttribution {
@@ -282,43 +276,6 @@ async function expectLaneFailure(run: () => Promise<unknown>, marker: string, me
   throw new Error(`quality lane scope self-test: ${message} did not raise`);
 }
 
-async function runLaneFormatSelfTest(worktreePath: string, reports: string[]): Promise<void> {
-  const changedTarget = path.join(worktreePath, 'src', 'a.ts');
-  const unrelatedTarget = path.join(worktreePath, 'src', 'unrelated.ts');
-  const request: CommandRequest = { step: 'format', operation: 'prettier', args: [], cwd: worktreePath };
-  const failing = (stderr: string): LaneCommandContext => ({
-    repoRoot: worktreePath,
-    runCommand: () =>
-      Promise.reject(
-        new QualityCommandError(
-          { status: 1, signal: null, stdout: '', stderr },
-          'Quality command failed: fixture-format'
-        )
-      ),
-    report: (_step, line) => {
-      reports.push(line);
-    }
-  });
-  const summary = '[warn] Code style issues found in 1 file. Run Prettier with --write to fix.';
-  const esc = String.fromCharCode(27);
-  const coloredWarn = `[${esc}[33mwarn${esc}[39m]`;
-  await expectLaneFailure(
-    () => runLaneScopedFormat(failing(`${coloredWarn} src/a.ts\n${summary}\n`), [changedTarget], request),
-    'laneChangedFindings',
-    'changed format finding fails the lane through colored output'
-  );
-  await runLaneScopedFormat(failing(`[warn] src/unrelated.ts\n${summary}\n`), [unrelatedTarget], request);
-  assertLane(
-    reports.some((line) => line.includes('step=format lane-advisory') && line.includes('src/unrelated.ts')),
-    'repo-wide format finding reported as advisory'
-  );
-  await expectLaneFailure(
-    () => runLaneScopedFormat(failing('prettier exploded\n'), [changedTarget], request),
-    'fixture-format',
-    'format crash rethrows the original failure'
-  );
-}
-
 async function runLaneLintSelfTest(worktreePath: string, reports: string[]): Promise<void> {
   const request: CommandRequest = { step: 'lint', operation: 'eslint', args: [], cwd: worktreePath };
   const failing = (stdout: string): LaneCommandContext => ({
@@ -332,7 +289,9 @@ async function runLaneLintSelfTest(worktreePath: string, reports: string[]): Pro
     }
   });
   const results = (rows: { file: string; errors: number }[]): string =>
-    JSON.stringify(rows.map((row) => ({ filePath: path.join(worktreePath, row.file), errorCount: row.errors })));
+    JSON.stringify(
+      rows.map((row) => ({ filePath: path.join(worktreePath, row.file), messages: [], errorCount: row.errors }))
+    );
   await expectLaneFailure(
     () =>
       runLaneScopedLint(
@@ -350,7 +309,7 @@ async function runLaneLintSelfTest(worktreePath: string, reports: string[]): Pro
   const advisoryStdout = results([{ file: 'src/unrelated.ts', errors: 2 }]);
   assertLane(
     (await runLaneScopedLint(failing(advisoryStdout), request)) === advisoryStdout,
-    'advisory lint failure returns the result stdout'
+    'advisory lint failure returns the carried stdout'
   );
   assertLane(
     reports.some((line) => line.includes('step=lint lane-advisory') && line.includes('src/unrelated.ts')),
@@ -376,13 +335,9 @@ export async function runLaneScopeSelfTest(): Promise<void> {
       },
       report: () => {}
     };
-    const request: CommandRequest = { step: 'format', operation: 'prettier', args: [], cwd: plain };
-    await runLaneScopedFormat(plainContext, [], request);
-    assertLane(
-      (await runLaneScopedLint(plainContext, { ...request, step: 'lint' })) === '[]',
-      'non-lane lint returns command stdout'
-    );
-    assertLane(passthrough.length === 2, 'non-lane wrappers pass the command through');
+    const request: CommandRequest = { step: 'lint', operation: 'eslint', args: [], cwd: plain };
+    assertLane((await runLaneScopedLint(plainContext, request)) === '[]', 'non-lane lint returns command stdout');
+    assertLane(passthrough.length === 1, 'non-lane wrapper passes the command through');
   } finally {
     fs.rmSync(plain, { recursive: true, force: true });
   }
@@ -391,10 +346,10 @@ export async function runLaneScopeSelfTest(): Promise<void> {
     const reports: string[] = [];
     const lane = runLaneDetectionSelfTest(fixture);
     runLaneSelectionSelfTest(fixture.worktreePath, lane, reports);
-    await runLaneFormatSelfTest(fixture.worktreePath, reports);
     await runLaneLintSelfTest(fixture.worktreePath, reports);
   } finally {
     fs.rmSync(fixture.controlRoot, { recursive: true, force: true });
   }
+  await runComplexityScopeSelfTest(runLaneScopedLint);
   console.log('quality lane scope: self-test ok');
 }

@@ -122,21 +122,40 @@ function recordObserved(execRoot: string, target: ArtifactTarget, observed: Work
   }
 }
 
-export function createManagedWorktree(execRoot: string, name: string): CreateWorktreeResult {
-  const controlRoot = createControlRoot(execRoot);
-  const target = resolveWorktreeTarget(controlRoot, name);
-  const config = readConfig(controlRoot);
-  const branch = branchForSlug(name, config);
-  const dir = path.join(controlRoot, config.worktree_root, name);
+// The surfaces the reconciler's per-repo lanes vary: the repo the worktree is added to, the
+// directory it lands in, the ref its branch starts from, and the leaf root holding config, the leaf
+// folder, and the artifact registry. Omitted, each keeps the fork's own behaviour.
+//
+// `target` is the fifth: the lifecycle target the created worktree is registered against. The
+// default resolver reads the leaf's state.yaml through the legacy issue codec, which refuses the
+// reconciler's own state schema; a caller that already knows the target passes it and the worktree
+// is still registered exactly as before.
+export interface ManagedWorktreeOptions {
+  repoRoot?: string;
+  worktreeRoot?: string;
+  branchBase?: string;
+  leafRoot?: string;
+  target?: ArtifactTarget;
+}
+
+interface WorktreeSlot {
+  readonly repoRoot: string;
+  readonly name: string;
+  readonly dir: string;
+  readonly branch: string;
+}
+
+// The registration this name already holds: the matching worktree's path, or nothing. A worktree
+// sitting on the path under another branch, or on the branch at another path, is refused rather
+// than adopted.
+function registeredWorktree(slot: WorktreeSlot): string | undefined {
+  const { repoRoot, name, dir, branch } = slot;
   const normalizedDir = normalizePath(path.resolve(dir));
-  const before = worktreeList(controlRoot);
+  const before = worktreeList(repoRoot);
   const exact = before.find(
     (entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch
   );
-  if (exact !== undefined) {
-    provisionWorktreeDependencies(exact.path);
-    return { name, path: normalizePath(path.relative(controlRoot, exact.path)), branch };
-  }
+  if (exact !== undefined) return exact.path;
   const pathConflict = before.find((entry) => normalizePath(path.resolve(entry.path)) === normalizedDir);
   if (pathConflict !== undefined)
     throw new CreateWorktreeError(
@@ -147,28 +166,56 @@ export function createManagedWorktree(execRoot: string, name: string): CreateWor
     throw new CreateWorktreeError(
       `Worktree branch conflict for "${name}": expected ${branch} at ${dir}, found at ${branchConflict.path}.`
     );
+  return undefined;
+}
 
+// The worktree git adds: an existing branch is checked out where it stands, and a new one is cut
+// from the configured base.
+function addWorktree(slot: WorktreeSlot, branchBase: string): void {
+  const { repoRoot, name, dir, branch } = slot;
   fs.mkdirSync(path.dirname(dir), { recursive: true });
   const branchExists =
-    runSpawnSync('git', ['-C', controlRoot, 'rev-parse', '--verify', `refs/heads/${branch}`], { stdio: 'ignore' })
+    runSpawnSync('git', ['-C', repoRoot, 'rev-parse', '--verify', `refs/heads/${branch}`], { stdio: 'ignore' })
       .status === 0;
-  const addArgs = branchExists ? ['worktree', 'add', dir, branch] : ['worktree', 'add', '-b', branch, dir, 'HEAD'];
-  const add = runSpawnSync('git', ['-C', controlRoot, ...addArgs], { stdio: 'inherit' });
+  const addArgs = branchExists ? ['worktree', 'add', dir, branch] : ['worktree', 'add', '-b', branch, dir, branchBase];
+  const add = runSpawnSync('git', ['-C', repoRoot, ...addArgs], { stdio: 'inherit' });
   if (add.status !== 0)
     throw new CreateWorktreeError(
       `git ${addArgs.join(' ')} failed for worktree "${name}" at ${dir} on branch "${branch}"`
     );
+}
 
-  const observed = worktreeList(controlRoot).find(
+export function createManagedWorktree(
+  execRoot: string,
+  name: string,
+  options: ManagedWorktreeOptions = {}
+): CreateWorktreeResult {
+  const leafRoot = options.leafRoot === undefined ? createControlRoot(execRoot) : path.resolve(options.leafRoot);
+  const target = options.target ?? resolveWorktreeTarget(leafRoot, name);
+  const config = readConfig(leafRoot);
+  const repoRoot = options.repoRoot === undefined ? leafRoot : path.resolve(options.repoRoot);
+  const worktreeRoot = options.worktreeRoot ?? config.worktree_root;
+  const branchBase = options.branchBase ?? 'HEAD';
+  const branch = branchForSlug(name, config);
+  const dir = path.join(repoRoot, worktreeRoot, name);
+  const normalizedDir = normalizePath(path.resolve(dir));
+  const existing = registeredWorktree({ repoRoot, name, dir, branch });
+  if (existing !== undefined) {
+    provisionWorktreeDependencies(existing);
+    return { name, path: normalizePath(path.relative(repoRoot, existing)), branch };
+  }
+
+  addWorktree({ repoRoot, name, dir, branch }, branchBase);
+  const observed = worktreeList(repoRoot).find(
     (entry) => normalizePath(path.resolve(entry.path)) === normalizedDir && branchName(entry.branch) === branch
   );
   if (observed === undefined)
     throw new CreateWorktreeError(
       `git worktree add succeeded but its result was not observed ${JSON.stringify({ name, path: normalizedDir, branch })}`
     );
-  recordObserved(controlRoot, target, observed);
+  recordObserved(leafRoot, target, observed);
   provisionWorktreeDependencies(observed.path);
-  return { name, path: normalizePath(path.relative(controlRoot, observed.path)), branch: branchName(observed.branch) };
+  return { name, path: normalizePath(path.relative(repoRoot, observed.path)), branch: branchName(observed.branch) };
 }
 
 function assertSelfTest(condition: boolean, message: string): asserts condition {

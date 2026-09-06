@@ -7,13 +7,12 @@ import * as path from 'path';
 import {
   artifactTargetKey,
   groundingManifestDirectory,
+  groundingManifestTargetSegment,
   openRunStatusBlock,
   recordArtifact,
   writeRunStatusNextStep,
   type ArtifactTarget
 } from '../lifecycle';
-import { childRegistryTargetDirectory, implementationFootprintTargetDirectory } from '../pair-orchestrator';
-import { taskRecoveryTargetDirectory } from '../task-recovery';
 import { verificationLedger, verificationTargetDirectory, writeVerificationLedger } from '../verification';
 import { SPLIT_ROW, seedLedger } from '../lifecycle/self-tests/token-ledger-fixtures';
 import { MERGE_FINALIZE_STAGES, MergeFinalizeStageError } from './merge-finalize-model';
@@ -108,7 +107,7 @@ function addFixtureWorktree(fixture: Fixture, name: string, target: ArtifactTarg
 }
 
 function targetSegment(target: ArtifactTarget): string {
-  return path.basename(taskRecoveryTargetDirectory('.', artifactTargetKey(target)));
+  return groundingManifestTargetSegment(artifactTargetKey(target));
 }
 
 function writeStoreEntry(directory: string, fileName: string, content: string): void {
@@ -120,10 +119,7 @@ function writeStoreEntry(directory: string, fileName: string, content: string): 
 // double-counted a rerun is observable rather than assumed.
 function seedRunStores(root: string, target: ArtifactTarget): void {
   const targetKey = artifactTargetKey(target);
-  writeStoreEntry(taskRecoveryTargetDirectory(root, targetKey), 'merge.json', '{"protocol":"task-recovery/v1"}');
-  writeStoreEntry(childRegistryTargetDirectory(root, targetKey), `${'a'.repeat(64)}.json`, '{}');
   writeStoreEntry(path.join(groundingManifestDirectory(root), targetSegment(target)), 'implementation.yaml', '{}');
-  writeStoreEntry(implementationFootprintTargetDirectory(root, targetKey), 'footprint.json', '{}');
   writeVerificationLedger({
     controlRoot: root,
     ledger: verificationLedger({
@@ -142,10 +138,7 @@ function seedRunStores(root: string, target: ArtifactTarget): void {
 function runStoresPresent(root: string, target: ArtifactTarget): boolean {
   const targetKey = artifactTargetKey(target);
   return [
-    taskRecoveryTargetDirectory(root, targetKey),
-    childRegistryTargetDirectory(root, targetKey),
     path.join(groundingManifestDirectory(root), targetSegment(target)),
-    implementationFootprintTargetDirectory(root, targetKey),
     verificationTargetDirectory(root, targetKey)
   ].every((directory) => fs.existsSync(directory));
 }
@@ -188,10 +181,7 @@ function cleanedStatuses(
     'worktree-issue-artifacts': 'done',
     'prune-worktree': 'done',
     'token-rollup': 'done',
-    'task-recovery-clear': 'done',
-    'child-registry-clear': 'done',
     'grounding-manifest-clear': 'done',
-    'implementation-footprint-clear': 'done',
     'verification-ledger-clear': 'done',
     'control-root-cleanup': 'done',
     'dependent-preflight': 'absent',
@@ -208,7 +198,7 @@ function runIssueCleanChainSelfTest(): void {
   seedRunStores(fixture.root, ISSUE_TARGET);
   seedRunStores(fixture.root, SERIES_TARGET);
   seedLedger(fixture.root, 'issues/open/sample', [SPLIT_ROW]);
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(result.outcome === 'finalized', `expected a finalized chain, received ${result.outcome}`);
   assertStageOrder(result);
   assertStatuses(result, cleanedStatuses({}));
@@ -249,7 +239,7 @@ function runSeriesLeafRerunSelfTest(): void {
   seedRunStores(fixture.root, SERIES_TARGET);
   seedRunStores(fixture.root, ISSUE_TARGET);
   seedLedger(fixture.root, 'issues/open/series/01-leaf/01p-leaf', [SPLIT_ROW]);
-  const first = runMergeFinalize({ controlRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
+  const first = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
   assert(first.outcome === 'finalized', `expected a finalized series chain, received ${first.outcome}`);
   assertStageOrder(first);
   assertStatuses(first, cleanedStatuses({}));
@@ -262,7 +252,7 @@ function runSeriesLeafRerunSelfTest(): void {
   const aggregatePath = path.join(fixture.root, 'issues/token-ledger.yaml');
   const aggregate = fs.readFileSync(aggregatePath, 'utf8');
 
-  const rerun = runMergeFinalize({ controlRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
+  const rerun = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
   assert(rerun.outcome === 'finalized', `expected an idempotent rerun to finalize, received ${rerun.outcome}`);
   assertStageOrder(rerun);
   assertStatuses(
@@ -270,10 +260,7 @@ function runSeriesLeafRerunSelfTest(): void {
     cleanedStatuses({
       'worktree-issue-artifacts': 'absent',
       'prune-worktree': 'absent',
-      'task-recovery-clear': 'absent',
-      'child-registry-clear': 'absent',
       'grounding-manifest-clear': 'absent',
-      'implementation-footprint-clear': 'absent',
       'verification-ledger-clear': 'absent',
       'branch-delete': 'absent'
     })
@@ -292,16 +279,13 @@ function runSeriesLeafRerunSelfTest(): void {
 function runSeriesLastLeafSelfTest(): void {
   const fixture = createFixtureRepo('D-merge');
   addFixtureWorktree(fixture, 'leaf', SERIES_TARGET);
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: SERIES_TARGET, worktreeName: 'leaf' });
   assert(result.outcome === 'finalized', `expected a finalized last-leaf chain, received ${result.outcome}`);
   assertStatuses(
     result,
     cleanedStatuses({
       'token-rollup': 'absent',
-      'task-recovery-clear': 'absent',
-      'child-registry-clear': 'absent',
       'grounding-manifest-clear': 'absent',
-      'implementation-footprint-clear': 'absent',
       'verification-ledger-clear': 'absent'
     })
   );
@@ -333,7 +317,7 @@ function runDirectConsultArchiveSelfTest(): void {
   execGit(fixture.root, ['add', '-A']);
   execGit(fixture.root, ['commit', '-m', 'direct consult fixture'], fixture.env);
   addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(result.outcome === 'finalized', 'expected direct consult issue without a seed to archive');
   const archive = archivedRun(fixture.root, 'sample');
   assert(!fs.existsSync(path.join(archive, 'seed.md')), 'expected no invented seed for direct consult work');
@@ -350,7 +334,7 @@ function runSlugReuseArchiveSelfTest(): void {
   execGit(fixture.root, ['add', '.']);
   execGit(fixture.root, ['commit', '-m', 'prior closed run'], fixture.env);
   addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(result.outcome === 'finalized', 'expected slug reuse to create another closed run');
   const runs = fs.readdirSync(path.join(fixture.root, 'issues', 'closed', 'sample'));
   assert(runs.length === 2, `expected two timestamped runs for a reused slug, received ${runs.join(', ')}`);
@@ -362,7 +346,7 @@ function runUnexpectedUntrackedRefusalSelfTest(): void {
   addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
   writeFixtureFile(fixture.root, 'issues/open/sample/operator-note.txt', 'untracked decision\n');
   try {
-    runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+    runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
     throw new Error('Expected an unexpected untracked issue file to stop archival');
   } catch (error) {
     assert(error instanceof MergeFinalizeStageError, `expected a typed archive failure, received ${String(error)}`);
@@ -386,17 +370,14 @@ function runUnreachableBranchStopSelfTest(): void {
   writeFixtureFile(worktree, 'branch-only.txt', 'branch only\n');
   execGit(worktree, ['add', 'branch-only.txt']);
   execGit(worktree, ['commit', '-m', 'branch only'], fixture.env);
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(result.outcome === 'stopped', `expected an unreachable branch to stop the chain, received ${result.outcome}`);
   assertStageOrder(result);
   assertStatuses(
     result,
     cleanedStatuses({
       'token-rollup': 'absent',
-      'task-recovery-clear': 'absent',
-      'child-registry-clear': 'absent',
       'grounding-manifest-clear': 'absent',
-      'implementation-footprint-clear': 'absent',
       'verification-ledger-clear': 'absent',
       'branch-delete': 'blocked',
       'retire-artifact': 'not-run'
@@ -411,7 +392,7 @@ function runUnreachableBranchStopSelfTest(): void {
   execGit(fixture.root, ['add', '-A']);
   execGit(fixture.root, ['commit', '-m', 'partial cleanup'], fixture.env);
   execGit(fixture.root, ['merge', '--no-edit', 'worktree-sample'], fixture.env);
-  const rerun = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const rerun = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(rerun.outcome === 'finalized', `expected the partial cleanup receipt to resume, received ${rerun.outcome}`);
   assert(
     runExecFileSync('git', ['-C', fixture.root, 'branch', '--list', 'worktree-sample'], {
@@ -431,7 +412,7 @@ function runFailingStageSelfTest(): void {
   // narrowest real failure available to the second stage.
   execGit(fixture.root, ['worktree', 'lock', 'issues/worktrees/sample']);
   try {
-    runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+    runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
     throw new Error('Expected the locked worktree to fail the prune stage');
   } catch (error) {
     assert(error instanceof MergeFinalizeStageError, `expected a typed stage error, received ${String(error)}`);
@@ -443,10 +424,7 @@ function runFailingStageSelfTest(): void {
       cleanedStatuses({
         'prune-worktree': 'failed',
         'token-rollup': 'not-run',
-        'task-recovery-clear': 'not-run',
-        'child-registry-clear': 'not-run',
         'grounding-manifest-clear': 'not-run',
-        'implementation-footprint-clear': 'not-run',
         'verification-ledger-clear': 'not-run',
         'control-root-cleanup': 'not-run',
         'dependent-preflight': 'not-run',
@@ -465,7 +443,7 @@ function runFailingStageSelfTest(): void {
   );
   assert(fs.existsSync(path.join(fixture.root, 'issues/open/sample')), 'expected the issue root preserved on failure');
   execGit(fixture.root, ['worktree', 'unlock', 'issues/worktrees/sample']);
-  const rerun = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const rerun = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(rerun.outcome === 'finalized', `expected a failed-stage rerun to resume, received ${rerun.outcome}`);
   fs.rmSync(fixture.root, { recursive: true, force: true });
 }
@@ -474,7 +452,7 @@ function runFailingStageSelfTest(): void {
 function runForeignWorktreeRefusalSelfTest(): void {
   const fixture = createFixtureRepo('I-ready');
   try {
-    runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'leaf' });
+    runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'leaf' });
     throw new Error('Expected a worktree name owned by another target to be refused');
   } catch (error) {
     assert(
@@ -522,7 +500,7 @@ function runDependentPreflightSelfTest(): void {
   addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
   seedParkedDependent(fixture, 'cleared-dep', 'git --version');
   seedParkedDependent(fixture, 'walled-dep', 'git rev-parse --verify --quiet no-such-ref-anywhere');
-  const result = runMergeFinalize({ controlRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  const result = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
   assert(result.outcome === 'finalized', `expected a finalized chain, received ${result.outcome}`);
   assert(statusOf(result, 'dependent-preflight') === 'done', 'expected the dependent preflight stage to run');
   const detail = result.stages.find((stage) => stage.stage === 'dependent-preflight')?.detail ?? '';
@@ -540,7 +518,20 @@ function runDependentPreflightSelfTest(): void {
   fs.rmSync(fixture.root, { recursive: true, force: true });
 }
 
+function runNativeDependentPreflightSelfTest(): void {
+  const fixture: Fixture = createFixtureRepo('I-ready');
+  addFixtureWorktree(fixture, 'sample', ISSUE_TARGET);
+  fs.appendFileSync(path.join(fixture.root, 'issues/config.yaml'), '\nreconciler: {tick_interval_seconds: 45, step_timeout_minutes: 240, median_machine_time_hours: 1, examine_machine_time_hours: 2, median_cost_usd: 1, queue_start_hours: 1, herdr_version: "test", questions_path: "issues/QUESTIONS.md"}\n');
+  writeFixtureFile(fixture.root, 'issues/open/native/state.yaml', 'slug: native\nrepo: akrogon\nphase: repair\nready: 2026-09-06T12:00:00Z\n');
+  const result: MergeFinalizeResult = runMergeFinalize({ repoRoot: fixture.root, leafRoot: fixture.root, target: ISSUE_TARGET, worktreeName: 'sample' });
+  assert(result.outcome === 'finalized', 'native sibling state must not block merge finalization through the legacy reader');
+  assert(statusOf(result, 'dependent-preflight') === 'absent', 'native procedural recovery stays with the reconciler');
+  assert(fs.existsSync(path.join(fixture.root, 'issues/open/native/state.yaml')), 'native sibling remains untouched');
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
 export function runMergeFinalizeSelfTest(): void {
+  runNativeDependentPreflightSelfTest();
   runIssueCleanChainSelfTest();
   runSeriesLeafRerunSelfTest();
   runSeriesLastLeafSelfTest();

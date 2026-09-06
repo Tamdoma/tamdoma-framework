@@ -1,11 +1,8 @@
 #!/usr/bin/env bun
 
-/* eslint-disable max-lines -- the quality runner keeps step orchestration and its self-tests in one boundary. */
-
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { getFileInfo } from 'prettier';
 import {
   assertDependencyCruiserBaselineIdentities,
   assertDependencyCruiserNoErrors,
@@ -20,7 +17,6 @@ import { decodeJscpdSourceCount } from './assert-jscpd-analysis.ts';
 import { readConfig } from './lifecycle.ts';
 import {
   QUALITY_COMMAND_BUDGET,
-  QUALITY_PRETTIER_ARGS,
   QUALITY_STEPS,
   type QualityContext,
   type QualityReport,
@@ -60,7 +56,6 @@ import {
 import {
   laneSelfTestEntries,
   runLaneScopeSelfTest,
-  runLaneScopedFormat,
   runLaneScopedLint
 } from './quality/quality-lane-scope.ts';
 import { runGateMemoSelfTest, withGateMemo } from './quality/gate-memo.ts';
@@ -75,7 +70,10 @@ import { runDiffScopeSelfTest } from './quality/diff-scope.ts';
 import { runDiffGateCli, runDiffGateSelfTest } from './quality/diff-gate.ts';
 import { memoizedSelfTestRunner, runSelfTestMemoSelfTest } from './quality/self-test-memo.ts';
 
-export function resolveQualityScopes(config: ReturnType<typeof readConfig>, scriptsDir: string): string[] {
+export function resolveQualityScopes(
+  config: Pick<ReturnType<typeof readConfig>, 'quality'>,
+  scriptsDir: string
+): string[] {
   return [scriptsDir, ...(config.quality?.analyzed_scopes ?? [])].map((scope) =>
     path.posix.normalize(scope.replace(/\\/g, '/'))
   );
@@ -87,14 +85,6 @@ function assertPositive(context: QualityContext, step: QualityStep, source: stri
   }
   context.report(step, `quality: step=${step} scope=${context.scopes.join(',')} ${source}=${count}`);
   return count;
-}
-
-async function resolvedFormatFiles(context: QualityContext): Promise<string[]> {
-  const files = context.absoluteScopes.flatMap(walkFiles);
-  const fileInfo = await Promise.all(
-    files.map((file) => getFileInfo(file, { ignorePath: path.join(context.repoRoot, '.prettierignore') }))
-  );
-  return files.filter((_, index) => !fileInfo[index].ignored && fileInfo[index].inferredParser !== null);
 }
 
 function lintResultCount(content: string): number {
@@ -145,17 +135,6 @@ function createRunContext(report: QualityReport): QualityContext {
     fs.mkdirSync(stepDir(context, step), { recursive: true });
   }
   return context;
-}
-
-async function runFormat(context: QualityContext): Promise<void> {
-  const targets = await resolvedFormatFiles(context);
-  assertPositive(context, 'format', 'targets', targets.length);
-  await runLaneScopedFormat(context, targets, {
-    step: 'format',
-    operation: path.join(context.scriptsDir, 'node_modules', '.bin', 'prettier'),
-    args: [...QUALITY_PRETTIER_ARGS, '--check', ...context.absoluteScopes],
-    cwd: context.repoRoot
-  });
 }
 
 async function runTypecheck(context: QualityContext): Promise<void> {
@@ -302,7 +281,6 @@ async function runDuplication(context: QualityContext): Promise<void> {
 }
 
 const RUNNERS: QualityRunners = {
-  format: runFormat,
   typecheck: runTypecheck,
   lint: runLint,
   architecture: runArchitecture,
@@ -334,12 +312,11 @@ function assertCountFixture(
   }
 }
 
-async function countFixtures(
+function countFixtures(
   world: ReturnType<typeof countFixtureWorld>
-): Promise<readonly [QualityStep, string, [number, number]][]> {
-  const { positive, empty, absent, ignoredOnly } = world;
+): readonly [QualityStep, string, [number, number]][] {
+  const { positive, absent, ignoredOnly } = world;
   return [
-    ['format', 'targets', [(await resolvedFormatFiles(positive)).length, (await resolvedFormatFiles(empty)).length]],
     ['typecheck', 'sourceFiles', [sourceFiles(positive).length, sourceFiles(absent).length]],
     ['lint', 'resultFiles', [lintResultCount('[{}]'), lintResultCount('[]')]],
     [
@@ -366,11 +343,11 @@ async function countFixtures(
   ];
 }
 
-async function runCountSourceSelfTests(): Promise<void> {
+function runCountSourceSelfTests(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-count-self-test-'));
   try {
     const world = countFixtureWorld(root);
-    for (const [step, source, counts] of await countFixtures(world)) {
+    for (const [step, source, counts] of countFixtures(world)) {
       assertCountFixture(world.positive, step, source, counts);
     }
     for (const step of QUALITY_STEPS) {
@@ -407,28 +384,23 @@ function runRecursionAuditSelfTest(): void {
 
 async function runSelfTestChecks(): Promise<void> {
   const expected = ['issues/.scripts', 'herdr', 'skills/consult-issue/scripts', 'skills/init-issues/scripts'];
-  const config: ReturnType<typeof readConfig> = {
-    issues_root: 'issues',
-    scripts_dir: 'issues/.scripts',
-    worktree_root: 'issues/worktrees',
-    branch_prefix: 'worktree-',
-    grounding: 'none',
+  const config: Pick<ReturnType<typeof readConfig>, 'quality'> = {
     quality: { analyzed_scopes: expected.slice(1) }
   };
   if (
-    resolveQualityScopes(config, config.scripts_dir).join('|') !== expected.join('|') ||
-    resolveQualityScopes({ ...config, quality: undefined }, config.scripts_dir).join('|') !== 'issues/.scripts'
+    resolveQualityScopes(config, 'issues/.scripts').join('|') !== expected.join('|') ||
+    resolveQualityScopes({ ...config, quality: undefined }, 'issues/.scripts').join('|') !== 'issues/.scripts'
   ) {
     throw new Error('quality self-test: configured scope mismatch');
   }
-  await runCountSourceSelfTests();
+  runCountSourceSelfTests();
   runEffectiveConfigSelfTest();
   runRecursionAuditSelfTest();
   runRecursionAuditFixtureSelfTest();
   runDiscoveryFixtureSelfTest();
   runQualitySizeAuditSelfTest();
   runDiffScopeSelfTest();
-  runDiffGateSelfTest();
+  await runDiffGateSelfTest();
   runMaintainerStepSelfTest();
   runHangRetrySelfTest();
   await runGateMemoSelfTest();

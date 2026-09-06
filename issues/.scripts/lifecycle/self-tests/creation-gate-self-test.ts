@@ -7,8 +7,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseIssueState, parseIssuesConfig, parseSeriesState, readConfig } from '../config-state-codec';
-import { RUN_STATUS_PROTOCOL_V6 } from '../lifecycle-model';
+import { parseIssueState, parseSeriesState, readConfig } from '../config-state-codec';
 import { assert, createIssueState, writeIssuePhase, writeSeriesLeafPosture } from '../repository-discovery';
 import { writeIssueDependencies } from '../issue-state-fields-store';
 import { transitionSeriesLeaf } from '../lifecycle-repository';
@@ -16,16 +15,13 @@ import { runStatusBlockedLedger } from '../run-status-boundaries';
 import { execGit, openRunStatusBlock } from '../run-status-blocks';
 import { asPresentRunStatusRead } from '../merge-status-reconciliation';
 import { writeRunStatusNextStep } from '../run-status-transitions';
-import { houseRuleForBlockRoute, resolveIssueInspectorRole, resolveIssueMergeHold } from '../creation-gate-policy';
-import { judgeRunStatus } from '../run-status-store';
+import { resolveIssueInspectorRole, resolveIssueMergeHold } from '../creation-gate-policy';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
-import { assertThrows, assertThrowsContaining, fixtureConfigYaml, writeFixtureFile } from './fixture-repository';
+import { assertThrows, assertThrowsContaining, writeFixtureFile } from './fixture-repository';
 import { advanceIssueToReady } from '../run-status-self-test-support';
-import { createSeriesFixture, frozenV5ReaderVerdict } from './run-status-fixtures';
+import { createSeriesFixture } from './run-status-fixtures';
 
 const POSTURE_SLUG = 'posture-import';
-
-const JUDGE_CONTEXT = { phase: 'I-ready', stateFilePath: 'issues/open/house-rule-debt/state.yaml' } as const;
 
 function issueStateYaml(created: string, tail: string): string {
   return `slug: ${POSTURE_SLUG}\nphase: P-draft\ncreated: '${created}'\n${tail}`;
@@ -106,43 +102,6 @@ function runSeriesLeafPostureCarrySelfTest(fixture: FixtureRepo): void {
   );
 }
 
-const HOUSE_RULE_CONFIG_BLOCK = '  house_rules:\n    pre-existing-quality-failure: record-debt-and-proceed\n';
-
-function runHouseRuleConfigSelfTests(): void {
-  const configured = parseIssuesConfig(fixtureConfigYaml, 'fixture-config.yaml');
-  assert(
-    houseRuleForBlockRoute(configured, 'pre-existing-quality-failure') === 'record-debt-and-proceed',
-    'expected the shipped first house rule to parse'
-  );
-  assert(
-    houseRuleForBlockRoute(configured, 'operator-decision') === 'park',
-    'expected an unlisted block-route kind to park'
-  );
-
-  const absent = parseIssuesConfig(fixtureConfigYaml.replace(HOUSE_RULE_CONFIG_BLOCK, ''), 'absent-house-rules.yaml');
-  assert(absent.orchestrator?.house_rules === undefined, 'expected an absent house-rule table to parse as undefined');
-  assert(
-    houseRuleForBlockRoute(absent, 'pre-existing-quality-failure') === 'park',
-    'expected an absent table to park every route'
-  );
-
-  assertThrowsContaining(
-    () =>
-      parseIssuesConfig(
-        fixtureConfigYaml.replace('pre-existing-quality-failure: record-debt-and-proceed', 'consult-round: park'),
-        'recovery-route-house-rule.yaml'
-      ),
-    ['orchestrator.house_rules']
-  );
-  assertThrowsContaining(
-    () =>
-      parseIssuesConfig(
-        fixtureConfigYaml.replace('record-debt-and-proceed', 'ask-the-operator'),
-        'free-text-house-rule-action.yaml'
-      ),
-    ['orchestrator.house_rules.pre-existing-quality-failure']
-  );
-}
 
 function openBlock(
   fixture: FixtureRepo,
@@ -174,53 +133,6 @@ function readyIssue(fixture: FixtureRepo, slug: string): void {
   });
 }
 
-// The whole point of `record-debt-and-proceed`: the block is opened and closed in the same write, so
-// the pass that reported it reads its own source step back and carries on, and the debt is on the
-// ledger for `check.review` to re-verify.
-function runDebtRecordedSelfTest(fixture: FixtureRepo): void {
-  readyIssue(fixture, 'house-rule-debt');
-  const opened = openBlock(fixture, 'house-rule-debt', { kind: 'pre-existing-quality-failure' });
-  assert(
-    opened.status.next_step === 'implementation.execute',
-    'expected a house-rule debt to return the target to its source step rather than block.resolve'
-  );
-  assert(
-    opened.status.protocol === RUN_STATUS_PROTOCOL_V6,
-    'expected the W4 blocked-ledger vocabulary to raise the status to v6'
-  );
-  const ledger = runStatusBlockedLedger(opened.status);
-  if (ledger === undefined) throw new Error('expected a blocked ledger after open-block');
-  assert(ledger.events.length === 2, 'expected one opened and one resolved event in the same write');
-  assert(
-    ledger.events[0].event === 'opened' && ledger.events[0].route.kind === 'pre-existing-quality-failure',
-    'expected the opened event to name the house rule route kind'
-  );
-  assert(
-    ledger.events[1].event === 'resolved' &&
-      ledger.events[1].resolution_action === 'house-rule-debt' &&
-      ledger.events[1].resume_step === 'implementation.execute',
-    'expected the debt record to name the house rule and resume at the source step'
-  );
-
-  const raw = fs.readFileSync(path.join(fixture.root, opened.runStatusFilePath), 'utf8');
-  assert(
-    judgeRunStatus(raw, opened.runStatusFilePath, JUDGE_CONTEXT).verdict === 'current',
-    'expected a v6 debt record to read as current'
-  );
-  assert(
-    frozenV5ReaderVerdict(raw, opened.runStatusFilePath) === 'unsupported-future',
-    'expected a reader frozen at v5 to answer unsupported-future rather than malformed'
-  );
-  assert(
-    judgeRunStatus(
-      raw.replace(RUN_STATUS_PROTOCOL_V6, 'completion-records/v5'),
-      opened.runStatusFilePath,
-      JUDGE_CONTEXT
-    ).verdict === 'malformed',
-    'expected the W4 vocabulary to be refused inside a v5 file'
-  );
-}
-
 // Everything the table does not name parks: the block stays open at `block.resolve`, which is the
 // evidence the driver benches on and the board renders as parked.
 function runUncoveredBlockParksSelfTest(fixture: FixtureRepo): void {
@@ -233,30 +145,6 @@ function runUncoveredBlockParksSelfTest(fixture: FixtureRepo): void {
   const ledger = runStatusBlockedLedger(opened.status);
   if (ledger === undefined) throw new Error('expected a blocked ledger after open-block');
   assert(ledger.events.length === 1, 'expected a parked block to leave exactly one unresolved opening');
-}
-
-// A debt route opened behind an unresolved block records its debt but does not un-park the target.
-// `record-debt-and-proceed` proceeds past its own block, never past someone else's: resuming here
-// would return the lane to a source step the earlier opening still contradicts.
-function runDebtBehindOpenBlockParksSelfTest(fixture: FixtureRepo): void {
-  readyIssue(fixture, 'house-rule-debt-parked');
-  openBlock(fixture, 'house-rule-debt-parked', {
-    kind: 'operator-decision',
-    necessity: 'The surviving choice changes operator scope.'
-  });
-  const opened = openBlock(fixture, 'house-rule-debt-parked', { kind: 'pre-existing-quality-failure' });
-  assert(
-    opened.status.next_step === 'block.resolve',
-    'expected a debt opened behind an unresolved block to hold at block.resolve'
-  );
-  const ledger = runStatusBlockedLedger(opened.status);
-  if (ledger === undefined) throw new Error('expected a blocked ledger after open-block');
-  assert(
-    ledger.events.length === 3 &&
-      ledger.events[2].event === 'resolved' &&
-      ledger.events[2].resolution_action === 'house-rule-debt',
-    'expected the debt recorded in the same write even though the target stays parked'
-  );
 }
 
 // The cross-issue ordering declaration, on the same fail-closed terms as the posture keys: absent
@@ -297,6 +185,7 @@ function runDependsOnSelfTests(fixture: FixtureRepo): void {
     parseIssueState(fs.readFileSync(stateFilePath, 'utf8')).depends_on?.join(',') === 'packet-lane-turn-overhead',
     'expected a phase transition to carry the declaration forward'
   );
+  createIssueState(fixture.root, 'packet-lane-turn-overhead', fixture.created);
   writeIssueDependencies(fixture.root, slug, ['packet-lane-turn-overhead']);
   assert(
     parseIssueState(fs.readFileSync(stateFilePath, 'utf8')).depends_on?.join(',') === 'packet-lane-turn-overhead',
@@ -314,8 +203,5 @@ export function runCreationGateSelfTests(createFixture: FixtureRepoFactory): voi
   runPostureDefaultSelfTests(fixture.created);
   runDependsOnSelfTests(createFixture());
   runPostureRoundTripSelfTest(fixture);
-  runHouseRuleConfigSelfTests();
-  runDebtRecordedSelfTest(fixture);
   runUncoveredBlockParksSelfTest(fixture);
-  runDebtBehindOpenBlockParksSelfTest(fixture);
 }

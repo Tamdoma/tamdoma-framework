@@ -7,16 +7,12 @@ import { BoundaryParseError } from './boundary-error';
 import { readConfig } from './config-state-codec';
 import type { ContextPacketGroundingAnchor, ContextPacketPhaseFolder } from './context-packet-model';
 import { parseDocCodeTensions, parseGroundingAnchorRows } from './grounding-scan';
-import { contentDigest, pathContentDigest } from '../task-recovery/recovery-fingerprint';
+import { contentDigest, pathContentDigest } from '../verification/recovery-fingerprint';
 
 // The grounding both positions did, recorded once and keyed by the revision it was done against.
 // Every later pass of the phase compares its own live anchor hashes with the ones recorded here and
 // reopens only what moved. The manifest holds locators, hashes, and the tension rows the plan
 // already carries — never a conclusion, which keeps living in `plan.md`.
-//
-// The task-recovery domain is reached through its leaf fingerprint module rather than through the
-// `task-recovery.ts` facade, for the reason `context-packet-repository.ts` states: that facade
-// imports `lifecycle.ts`, and the lifecycle CLI is what writes this record.
 
 export const GROUNDING_MANIFEST_PROTOCOL = 'grounding-manifest/v1' as const;
 

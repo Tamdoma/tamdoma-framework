@@ -6,7 +6,6 @@
   "ignoreBinaries": ["bun", "leaf", "status-write"],
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {
-    "issue-master/watchdog/watchdog-infrastructure.ts": ["exports", "types"],
     "lifecycle/cli/cli-self-test-contract.ts": ["exports", "types"],
     "lifecycle/lifecycle-cli.ts": ["exports", "types"],
     "lifecycle/lifecycle-model.ts": ["duplicates"],
@@ -14,9 +13,7 @@
     "lifecycle/run-status-self-test-support.ts": ["exports", "types"],
     "lifecycle/run-status-transition-self-tests.ts": ["exports", "types"],
     "lifecycle/run-status-verdict.ts": ["exports", "types"],
-    "lifecycle/self-test-support.ts": ["exports", "types"],
-    "pair-orchestrator/reconciliation-contract.ts": ["exports", "types"],
-    "pair-orchestrator/reducer-policy.ts": ["exports", "types"]
+    "lifecycle/self-test-support.ts": ["exports", "types"]
   },
-  "ignoreDependencies": ["@eslint/js", "@types/js-yaml", "eslint-plugin-sonarjs", "typescript-eslint"]
+  "ignoreDependencies": ["@eslint/js", "@types/js-yaml", "eslint-plugin-sonarjs", "globals", "typescript-eslint"]
 }

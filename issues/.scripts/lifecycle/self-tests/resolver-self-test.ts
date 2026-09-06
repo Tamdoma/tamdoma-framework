@@ -20,7 +20,6 @@ import { isOwnedIssueArtifactPath, resolveIssueArtifactOwnership } from '../life
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
 import { assertThrows, createFixtureRepoFactory, writeFixtureFile } from '../self-test-support';
 import {
-  runIssueMasterSettingsSelfTests,
   runParsingSelfTests,
   runStateSelfTests
 } from '../run-status-self-test-support';
@@ -38,25 +37,16 @@ import { runDecisionTableSelfTests } from './decision-table-self-test';
 import { runDecisionsMergeCliSelfTest, runDecisionsMergeSelfTests } from './decisions-merge-self-test';
 import { runRiskClaimsSelfTests } from './risk-claims-self-test';
 import { runCheckOverlapSelfTests } from '../../check-overlap/check-overlap-self-test';
-import { runExecutionPacketSelfTests } from './execution-packet-self-test';
 import { runTokenLedgerSelfTests } from './token-ledger-self-test';
-import { runContextPacketSelfTests } from './context-packet-self-test';
-import { runContextPacketScaleSelfTests } from './context-packet-scale-self-test';
-import { runVerificationIntegrationSelfTests } from './verification-integration-self-test';
 import { runGroundingManifestSelfTests } from './grounding-manifest-self-test';
 import { runPayloadMirrorSelfTests } from './payload-mirror-self-test';
 import { runModelRoleSelfTests } from './model-role-self-test';
-import { runUnifiedLaneSelfTests } from './unified-lane-self-test';
-import { runContinuitySelfTests } from './continuity-self-test';
-import { runPacketWorktreeSelfTests } from './packet-worktree-self-test';
-import { runActivePairTargetSelfTests } from './resolver-pair-target-self-test';
 
 export function runResolverSelfTests(fixture: FixtureRepo, createFixture: FixtureRepoFactory): void {
   runSeriesCreationSelfTests(fixture);
   const resolveFixture = createFixture();
   runResolverShapeSelfTests(resolveFixture);
   runArtifactOwnershipSelfTests(resolveFixture);
-  runActivePairTargetSelfTests(resolveFixture);
   runResolverFailureSelfTests(resolveFixture, createFixture);
   runBootstrapResolverSelfTests(resolveFixture);
   runResolveCliSelfTest(resolveFixture);
@@ -419,7 +409,7 @@ function runResolverFailureSelfTests(resolveFixture: FixtureRepo, createFixture:
   );
   assertThrows(
     () => resolveIssueArtifactOwnership(malformedSeriesFixture.root, 'folder'),
-    'Expected artifact path in issues/open/series/SERIES.md'
+    'Expected the File cell in issues/open/series/SERIES.md to be exactly one backticked artifact path'
   );
 }
 
@@ -451,21 +441,13 @@ export function runSelfTest(): void {
   runDecisionsMergeSelfTests();
   runRiskClaimsSelfTests();
   runCheckOverlapSelfTests();
-  runExecutionPacketSelfTests();
-  runContextPacketSelfTests();
-  runContextPacketScaleSelfTests();
-  runVerificationIntegrationSelfTests();
   runGroundingManifestSelfTests();
   runPayloadMirrorSelfTests();
   runModelRoleSelfTests();
-  runContinuitySelfTests();
-  runPacketWorktreeSelfTests();
   const createFixture = createFixtureRepoFactory();
   runParsingSelfTests();
   runStateSelfTests();
-  runIssueMasterSettingsSelfTests();
   runRunStatusSelfTests(createFixture);
-  runUnifiedLaneSelfTests(createFixture());
   runCreationGateSelfTests(createFixture);
   const fixture = runFixtureLifecycleSelfTests(createFixture);
   runApprovalSelfTests(createFixture);

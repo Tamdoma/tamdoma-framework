@@ -3,7 +3,12 @@
 import { runExecFileSync } from './child-process';
 import * as path from 'path';
 import { artifactTargetKey, normalizeRepoPath, readConfig, resolveControlRoot } from './lifecycle';
-import { contentDigest, diffFingerprint, nodeRecoveryEvidenceEffects, observeBaseChangedFiles } from './task-recovery';
+import {
+  contentDigest,
+  diffFingerprint,
+  nodeRecoveryEvidenceEffects,
+  observeBaseChangedFiles
+} from './verification/recovery-fingerprint';
 import {
   reviseVerificationLedger,
   verificationEvidenceSummary,

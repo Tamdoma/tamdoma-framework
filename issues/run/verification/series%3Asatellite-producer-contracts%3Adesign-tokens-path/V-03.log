@@ -1,8 +1,0 @@
-  ✓ the satellite finalize subroutine declares workspace ownership of the site token folder
-  ✓ a satellite handoff selecting that subroutine resolves workspace ownership from the subroutine
-  ✓ the same skill without the subroutine keeps shared ownership for the client-brand dispatch
-  ✓ the shared producer input keeps no workspace-artifact-root path class
-  ✓ the blueprint selects the subroutine on the per-site-design-system phase
-  ✓ the producer documents the satellite token home beside the client-brand home
-
-Results: 6 passed, 0 failed

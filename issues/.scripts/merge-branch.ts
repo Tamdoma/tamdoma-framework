@@ -1,4 +1,4 @@
-// Usage: bun issues/.scripts/merge-branch.ts <name>
+// Usage: bun issues/.scripts/merge-branch.ts <name> --verdict <commit> --base <commit>
 // Merge worktree-<name> into the current branch (normally main).
 // Detect merge type: fast-forward, merge-commit, or conflict.
 // Output: JSON { type: "fast-forward" | "merge-commit" | "conflict", commits: number }
@@ -6,10 +6,10 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import * as yaml from 'js-yaml';
 import { runExecFileSync } from './child-process';
 import { runSpawnSync } from './child-process';
 import {
+  ISSUE_PHASES,
   activeIssuesRoot,
   artifactTargetKey,
   branchForSlug,
@@ -33,8 +33,8 @@ import {
   stageMergeReplayProvenance,
   type MergeReplayProvenance
 } from './merge-replay-provenance';
+import { loadYamlMap } from './lifecycle/run-status-protocol';
 import type { ArtifactTarget } from './lifecycle/artifact-registry-model';
-import { readRevisionAwareMergeGate, verificationLedgerRepoPath, type VerificationMergeGate } from './verification';
 import { runMergeBranchSelfTest } from './merge-branch-self-test';
 
 interface MergeResult {
@@ -51,18 +51,20 @@ class MergeConflictError extends Error {
 
 export interface MergeBranchGuardEffects {
   isMergeHeldTarget(this: void, execRoot: string, target: ArtifactTarget): boolean;
-  isMergeReplayLanded(this: void, execRoot: string, targetKey: string): boolean;
+  isMergeReplayLanded(this: void, execRoot: string, targetKey: string, leafRoot: string): boolean;
   resolveManagedWorktree(this: void, execRoot: string, config: IssuesConfig, name: string): ManagedWorktree | undefined;
-  readMergeGate(
-    this: void,
-    request: {
-      controlRoot: string;
-      targetKey: string;
-      worktreePath: string;
-      planPath: string;
-    }
-  ): VerificationMergeGate;
+  readChunkGate(this: void, request: { repoRoot: string; branch: string; slug: string }): ChunkGateVerdict;
 }
+
+// The caller's committed proof that this merge is allowed to run: the verifier's merge-ready verdict
+// commit, and the default-branch commit its freshness check passed against. Both are asserted against
+// git here, so the script never reads the verdict itself.
+export interface MergePrecondition {
+  readonly verdictCommit: string;
+  readonly baseCommit: string;
+}
+
+export type ChunkGateVerdict = { kind: 'satisfied' } | { kind: 'blocked'; missing: readonly string[] };
 
 export function execGitText(root: string, args: string[]): string {
   return runExecFileSync('git', ['-C', root, ...args], { encoding: 'utf8' }).trim();
@@ -89,6 +91,26 @@ function branchExists(root: string, branch: string): boolean {
     stdio: ['ignore', 'ignore', 'ignore']
   });
   return result.status === 0;
+}
+
+// The fork's gate artifacts: the chunk-gate leaf commits a chunk file and its QA certificate side by
+// side on the item branch, so the merge gate is a tree read of that branch rather than a ledger entry.
+export function readChunkGate(request: { repoRoot: string; branch: string; slug: string }): ChunkGateVerdict {
+  const dir = `.akrogon/${request.slug}`;
+  const listed = execGitText(request.repoRoot, [
+    'ls-tree',
+    '-r',
+    '--name-only',
+    request.branch,
+    '--',
+    `${dir}/`
+  ]);
+  const paths = listed.length === 0 ? [] : listed.split(/\r?\n/u);
+  const missing = paths
+    .filter((repoPath) => /^chunk-\d\d\.md$/u.test(repoPath.slice(dir.length + 1)))
+    .map((repoPath) => `${dir}/qa/${path.basename(repoPath)}`)
+    .filter((certificate) => !paths.includes(certificate));
+  return missing.length === 0 ? { kind: 'satisfied' } : { kind: 'blocked', missing };
 }
 
 interface BranchIssueArtifactDeltas {
@@ -160,35 +182,48 @@ function mergeOwnIssueArtifactDeltas(execRoot: string, branch: string, ownership
 
 interface MergeGuardRequest {
   execRoot: string;
+  leafRoot: string;
+  branch: string;
   worktreeName: string;
   ownership: IssueArtifactOwnership;
   target: ArtifactTarget;
   targetKey: string;
   config: ReturnType<typeof readConfig>;
+  precondition: MergePrecondition;
+  // Whether the item's state.yaml is the carried codec's shape, which is what the drill and hold
+  // gates read; a reconciler-owned item carries neither flag.
+  carried: boolean;
   effects: MergeBranchGuardEffects;
 }
 
-// Parking is mandatory: only a merge-drain release (merge.park -> merge.execute) opens this gate.
-function assertMergeReleased(request: MergeGuardRequest): void {
-  const { execRoot, worktreeName, ownership, target, targetKey, config, effects } = request;
-  const runStatusPath = path.join(execRoot, ownership.artifactRoot, 'run-status.yaml');
-  const record = fs.existsSync(runStatusPath)
-    ? (yaml.load(fs.readFileSync(runStatusPath, 'utf8')) as { next_step?: unknown })
-    : undefined;
-  const nextStep = record?.next_step;
-  if (nextStep !== 'merge.execute') {
+// The caller's verdict-and-freshness proof, re-derived from git: the verdict commit must still be the
+// item branch tip, and the base it was formed against must still be this checkout's HEAD. Either
+// mismatch is a stale attempt, never something the script resolves.
+function assertMergePrecondition(request: MergeGuardRequest): void {
+  const { execRoot, branch, worktreeName, targetKey, precondition } = request;
+  const branchHead = branchExists(execRoot, branch) ? execGitText(execRoot, ['rev-parse', branch]) : 'absent';
+  if (branchHead !== precondition.verdictCommit)
     throw new MergeError(
-      `Merge for "${worktreeName}" is not released: run-status next_step is ${JSON.stringify(nextStep ?? 'absent')}. Parking is mandatory; release the parked target through "bun issues/.scripts/merge-drain.ts release".`
+      `Merge for ${JSON.stringify({ target: targetKey, worktree: worktreeName })} is refused: the merge-ready verdict is not the item branch tip ${JSON.stringify({ branch, verdictCommit: precondition.verdictCommit, branchHead })}`
     );
-  }
-  if (effects.isMergeHeldTarget(execRoot, target)) {
+  const head = execGitText(execRoot, ['rev-parse', 'HEAD']);
+  if (head !== precondition.baseCommit)
+    throw new MergeError(
+      `Merge for ${JSON.stringify({ target: targetKey, worktree: worktreeName })} is refused: the checked base is stale ${JSON.stringify({ baseCommit: precondition.baseCommit, head })}`
+    );
+}
+
+function assertMergeReleased(request: MergeGuardRequest): void {
+  const { execRoot, leafRoot, branch, worktreeName, target, targetKey, config, effects } = request;
+  assertMergePrecondition(request);
+  if (request.carried && effects.isMergeHeldTarget(leafRoot, target)) {
     const targetArguments =
       target.target === 'issue' ? `issue ${target.slug}` : `series ${target.series} ${target.leaf}`;
     throw new MergeError(
       `Merge for ${JSON.stringify({ target: targetKey, hold: 'yes' })} is refused by merge hold. Clear it with "bun issues/.scripts/lifecycle.ts merge-hold ${targetArguments} no --message <reason>".`
     );
   }
-  const landedReplay = effects.isMergeReplayLanded(execRoot, targetKey);
+  const landedReplay = effects.isMergeReplayLanded(execRoot, targetKey, leafRoot);
   if (landedReplay) return;
   const managedWorktree = effects.resolveManagedWorktree(execRoot, config, worktreeName);
   if (managedWorktree === undefined) {
@@ -196,15 +231,10 @@ function assertMergeReleased(request: MergeGuardRequest): void {
       `Merge for ${JSON.stringify({ target: targetKey, worktree: worktreeName, managedRoot: config.worktree_root })} requires a concrete managed worktree.`
     );
   }
-  const gate = effects.readMergeGate({
-    controlRoot: execRoot,
-    targetKey,
-    worktreePath: path.resolve(execRoot, managedWorktree.path),
-    planPath: path.join(ownership.artifactRoot, 'implementation', 'plan.md')
-  });
+  const gate = effects.readChunkGate({ repoRoot: execRoot, branch, slug: worktreeName });
   if (gate.kind !== 'satisfied') {
     throw new MergeError(
-      `Merge for ${JSON.stringify({ target: targetKey, worktree: worktreeName })} is blocked by verification gate ${JSON.stringify({ reason: gate.reason, ledgerPath: verificationLedgerRepoPath(targetKey) })}.`
+      `Merge for ${JSON.stringify({ target: targetKey, worktree: worktreeName })} is blocked by the chunk gate ${JSON.stringify({ missing: gate.missing })}.`
     );
   }
 }
@@ -215,10 +245,11 @@ function ownershipTarget(ownership: IssueArtifactOwnership): ArtifactTarget {
     : { target: 'series', series: ownership.series, leaf: ownership.slug };
 }
 
-function recordMergedHead(execRoot: string, targetKey: string): void {
+function recordMergedHead(execRoot: string, leafRoot: string, targetKey: string): void {
   const headCommit = execGitText(execRoot, ['rev-parse', 'HEAD']);
   finalizeStagedMergeReplay({
     execRoot,
+    leafRoot,
     targetKey,
     headCommit
   });
@@ -226,21 +257,23 @@ function recordMergedHead(execRoot: string, targetKey: string): void {
 
 function mergeOwnWithProvenance(request: {
   execRoot: string;
+  leafRoot: string;
   branch: string;
   ownership: IssueArtifactOwnership;
   targetKey: string;
 }): MergeResult {
   try {
     const result = mergeOwnIssueArtifactDeltas(request.execRoot, request.branch, request.ownership);
-    recordMergedHead(request.execRoot, request.targetKey);
+    recordMergedHead(request.execRoot, request.leafRoot, request.targetKey);
     return result;
   } catch (error) {
-    if (error instanceof MergeError) discardStagedMergeReplay(request.execRoot, request.targetKey);
+    if (error instanceof MergeError)
+      discardStagedMergeReplay(request.execRoot, request.targetKey, request.leafRoot);
     throw error;
   }
 }
 
-function mergeRegularWithProvenance(execRoot: string, branch: string, targetKey: string): MergeResult {
+function mergeRegularWithProvenance(execRoot: string, leafRoot: string, branch: string, targetKey: string): MergeResult {
   const commitLog = execGitText(execRoot, ['log', `HEAD..${branch}`, '--oneline']);
   const commits = commitLog ? commitLog.split('\n').length : 0;
   const mergeType =
@@ -250,13 +283,13 @@ function mergeRegularWithProvenance(execRoot: string, branch: string, targetKey:
     stdio: ['ignore', 'pipe', 'pipe']
   });
   if (result.status === 0) {
-    recordMergedHead(execRoot, targetKey);
+    recordMergedHead(execRoot, leafRoot, targetKey);
     return { type: mergeType, commits };
   }
   if (mergeFailedWithConflict(result)) {
     throw new MergeConflictError({ type: 'conflict', commits });
   }
-  discardStagedMergeReplay(execRoot, targetKey);
+  discardStagedMergeReplay(execRoot, targetKey, leafRoot);
   throw new MergeError(`Merge failed: ${result.stderr || result.stdout}`);
 }
 
@@ -277,26 +310,64 @@ function recoveredMergeResult(
   return { type: 'merge-commit', commits: 0 };
 }
 
+// The two carried per-item gates — the drill marker and the merge hold — read state.yaml fields the
+// reconciler's own state schema cannot represent. Shape decides rather than the caller: a state file
+// the carried codec reads is a carried item and keeps both gates, while a reconciler-owned item
+// carries neither flag and holds its work through its own park and phase instead.
+function isCarriedIssueState(leafRoot: string, config: IssuesConfig, target: ArtifactTarget): boolean {
+  if (target.target !== 'issue') return true;
+  const filePath = path.join(leafRoot, activeIssuesRoot(config), target.slug, 'state.yaml');
+  const record = loadYamlMap(fs.readFileSync(filePath, 'utf8'), normalizeRepoPath(path.relative(leafRoot, filePath)));
+  return (ISSUE_PHASES as readonly unknown[]).includes(record.phase);
+}
+
 const productionMergeGuardEffects: MergeBranchGuardEffects = {
   isMergeHeldTarget,
   isMergeReplayLanded,
   resolveManagedWorktree,
-  readMergeGate: readRevisionAwareMergeGate
+  readChunkGate
 };
 
+// Two roots, explicit since the per-repo lanes amendment: `execRoot` is the checkout the merge lands
+// in, `leafRoot` the akrogon checkout holding config, ownership, the registry, and the run store. For
+// the fork both are the same checkout, which is what `mergeCheckouts` fills in for a lone root.
+interface MergeCheckouts {
+  readonly execRoot: string;
+  readonly leafRoot: string;
+}
+
+function mergeCheckouts(execRoot: string, leafRoot: string = execRoot): MergeCheckouts {
+  return { execRoot, leafRoot };
+}
+
 function runMergeWithGuardEffects(
-  execRoot: string,
+  checkouts: MergeCheckouts,
   worktreeName: string,
-  effects: MergeBranchGuardEffects
+  effects: MergeBranchGuardEffects,
+  precondition: MergePrecondition
 ): MergeResult {
-  const config = readConfig(execRoot);
+  const { execRoot, leafRoot } = checkouts;
+  const config = readConfig(leafRoot);
   const branch = branchForSlug(worktreeName, config);
-  const ownership = resolveIssueArtifactOwnership(execRoot, worktreeName);
+  const ownership = resolveIssueArtifactOwnership(leafRoot, worktreeName);
   const target = ownershipTarget(ownership);
   const targetKey = artifactTargetKey(target);
-  assertNotDrillTarget(execRoot, target, 'merge');
-  assertMergeReleased({ execRoot, worktreeName, ownership, target, targetKey, config, effects });
-  const pending = finalizePendingMergeReplay(execRoot);
+  const carried = isCarriedIssueState(leafRoot, config, target);
+  if (carried) assertNotDrillTarget(leafRoot, target, 'merge');
+  assertMergeReleased({
+    execRoot,
+    leafRoot,
+    branch,
+    worktreeName,
+    ownership,
+    target,
+    targetKey,
+    config,
+    precondition,
+    carried,
+    effects
+  });
+  const pending = finalizePendingMergeReplay(execRoot, leafRoot);
   const recovered = recoveredMergeResult(execRoot, targetKey, pending);
   if (recovered !== undefined) return recovered;
   if (!branchExists(execRoot, branch)) {
@@ -315,6 +386,7 @@ function runMergeWithGuardEffects(
   const sourcePatch = execGitOutput(execRoot, ['diff', '--binary', '--full-index', baseCommit, sourceCommit]);
   stageMergeReplayProvenance({
     execRoot,
+    leafRoot,
     target,
     rootPath: ownership.artifactRoot,
     branch,
@@ -323,12 +395,17 @@ function runMergeWithGuardEffects(
     patch: sourcePatch
   });
   return issueArtifactDeltas.own.length > 0
-    ? mergeOwnWithProvenance({ execRoot, branch, ownership, targetKey })
-    : mergeRegularWithProvenance(execRoot, branch, targetKey);
+    ? mergeOwnWithProvenance({ execRoot, leafRoot, branch, ownership, targetKey })
+    : mergeRegularWithProvenance(execRoot, leafRoot, branch, targetKey);
 }
 
-export function runMerge(execRoot: string, worktreeName: string): MergeResult {
-  return runMergeWithGuardEffects(execRoot, worktreeName, productionMergeGuardEffects);
+export function runMerge(
+  execRoot: string,
+  worktreeName: string,
+  precondition: MergePrecondition,
+  leafRoot: string = execRoot
+): MergeResult {
+  return runMergeWithGuardEffects(mergeCheckouts(execRoot, leafRoot), worktreeName, productionMergeGuardEffects, precondition);
 }
 
 export function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -389,16 +466,6 @@ export function createFixtureRepo(): string {
   );
   writeFixtureFile(root, 'issues/open/series/02-sibling/02p-sibling/implementation/plan.md', '# Sibling plan\n');
   writeFixtureFile(root, 'issues/open/series.md', '# Series seed\n');
-  for (const releasedRunStatusRoot of [
-    'issues/open/sample',
-    'issues/open/clean',
-    'issues/open/blocked',
-    'issues/open/other',
-    'issues/open/series/01-leaf/01p-leaf',
-    'issues/open/series/02-sibling/02p-sibling'
-  ]) {
-    writeFixtureFile(root, `${releasedRunStatusRoot}/run-status.yaml`, 'next_step: merge.execute\n');
-  }
   writeFixtureFile(root, 'src/base.txt', 'base\n');
   runExecFileSync('git', ['init'], { cwd: root, stdio: 'ignore' });
   execGitText(root, ['config', 'user.name', 'Fixture']);
@@ -418,7 +485,16 @@ if (import.meta.main) {
         path: normalizeRepoPath(path.join(config.worktree_root, name)),
         branch: branchForSlug(name, config)
       }),
-      readMergeGate: () => ({ kind: 'satisfied', entryId: 'fixture', command: 'fixture' })
+      readChunkGate: () => ({ kind: 'satisfied' })
+    };
+    // The reconciler supplies the precondition from the verdict it read; a fixture that is not testing
+    // the precondition itself derives the same pair from the checkout it just built.
+    const currentPrecondition = (execRoot: string, worktreeName: string): MergePrecondition => {
+      const branch = branchForSlug(worktreeName, readConfig(execRoot));
+      return {
+        verdictCommit: branchExists(execRoot, branch) ? execGitText(execRoot, ['rev-parse', branch]) : 'absent',
+        baseCommit: execGitText(execRoot, ['rev-parse', 'HEAD'])
+      };
     };
     runMergeBranchSelfTest({
       conflictedPaths,
@@ -426,21 +502,34 @@ if (import.meta.main) {
       execGitText,
       isAncestor,
       guardEffects: fixtureGuardEffects,
-      runMerge: (execRoot, worktreeName) => runMergeWithGuardEffects(execRoot, worktreeName, fixtureGuardEffects),
-      runProductionMerge: runMerge,
-      runMergeWithGuardEffects,
+      runMerge: (execRoot, worktreeName) =>
+        runMergeWithGuardEffects(
+          mergeCheckouts(execRoot),
+          worktreeName,
+          fixtureGuardEffects,
+          currentPrecondition(execRoot, worktreeName)
+        ),
+      runProductionMerge: (execRoot, worktreeName) =>
+        runMerge(execRoot, worktreeName, currentPrecondition(execRoot, worktreeName)),
+      runMergeWithGuardEffects: (execRoot, worktreeName, effects) =>
+        runMergeWithGuardEffects(mergeCheckouts(execRoot), worktreeName, effects, currentPrecondition(execRoot, worktreeName)),
+      runMergeWithPrecondition: (execRoot, worktreeName, precondition) =>
+        runMergeWithGuardEffects(mergeCheckouts(execRoot), worktreeName, fixtureGuardEffects, precondition),
       writeFixtureFile
     });
   } else {
-    const name = process.argv[2];
-    if (!name || process.argv.length !== 3) {
-      console.error('Usage: merge-branch.ts <worktree-name>');
+    // The verdict and base commits are arguments, never something this script reads for itself: the
+    // reconciler holds the merge-ready verdict and ran the freshness check.
+    const [, , name, verdictFlag, verdictCommit, baseFlag, baseCommit] = process.argv;
+    if (!name || process.argv.length !== 7 || verdictFlag !== '--verdict' || baseFlag !== '--base') {
+      console.error('Usage: merge-branch.ts <worktree-name> --verdict <commit> --base <commit>');
       process.exit(2);
     }
 
     const execRoot = runExecFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+    const precondition: MergePrecondition = { verdictCommit, baseCommit };
     try {
-      console.log(JSON.stringify(runMerge(execRoot, name)));
+      console.log(JSON.stringify(runMerge(execRoot, name, precondition)));
     } catch (error) {
       if (error instanceof MergeConflictError) {
         console.log(JSON.stringify(error.result));

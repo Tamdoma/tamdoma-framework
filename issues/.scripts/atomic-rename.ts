@@ -16,6 +16,15 @@ export interface AsyncRenameEffects {
   sleep: (ms: number) => Promise<void>;
 }
 
+// The staging path a store writes before publishing it with `renameAtomicSync`. It carries the
+// writing process's id because a name shared by every writer is not staging at all: two processes
+// staging different content write the same file, so one overwrites the other's bytes and then
+// renames them into place believing it published its own. Readers address stores by their exact
+// name, so a leftover from a crash between the write and the rename is inert.
+export function pendingSiblingPath(filePath: string): string {
+  return `${filePath}.${process.pid}.pending`;
+}
+
 function isTransientRenameError(error: unknown): boolean {
   const code = (error as NodeJS.ErrnoException).code;
   return code === 'EPERM' || code === 'EACCES';

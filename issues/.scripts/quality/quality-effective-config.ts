@@ -9,9 +9,11 @@ import { jsonObject, objectValue } from './json-values.ts';
 import { effectiveTsconfigContent } from './diff-scope.ts';
 import { fixtureContext } from './quality-count-fixtures.ts';
 import { walkFiles } from './quality-discovery.ts';
+import { readEffectiveThresholds, readGateThresholds, writeEffectiveThresholds } from './gate-thresholds.ts';
 
 export function writeEffectiveConfigs(context: QualityContext): void {
   fs.mkdirSync(context.runDir, { recursive: true });
+  writeEffectiveThresholds(context.effectiveTsconfig, readGateThresholds(context.repoRoot));
   fs.writeFileSync(
     context.effectiveTsconfig,
     effectiveTsconfigContent({
@@ -57,10 +59,17 @@ export function runEffectiveConfigSelfTest(): void {
       '{"compilerOptions":{"paths":{"js-yaml":["./issues/.scripts/node_modules/js-yaml"],"fixture":["./src/fixture"]}},"include":[]}\n'
     );
     fs.writeFileSync(path.join(scriptsDir, 'quality', 'knip.json'), '{"entry":[],"project":[]}\n');
+    fs.writeFileSync(
+      path.join(root, 'issues', 'config.yaml'),
+      'gate:\n  thresholds:\n    cyclomatic: 7\n    cognitive: 15\n    max_depth: 4\n    function_lines: 80\n    params: 4\n'
+    );
     const context = fixtureContext(root, [scriptsDir, path.join(root, 'src')]);
     writeEffectiveConfigs(context);
     const files = walkFiles(runDir).map((file) => path.basename(file));
-    if (files.join('|') !== 'knip.json|tsconfig.json') throw new Error('quality self-test: effective config outputs');
+    if (files.join('|') !== 'gate-thresholds.json|knip.json|tsconfig.json')
+      throw new Error(`quality self-test: effective config outputs ${files.join('|')}`);
+    if (readEffectiveThresholds(context.effectiveTsconfig).cyclomatic !== 7)
+      throw new Error('quality self-test: effective thresholds carry the config value');
     const effectiveTsconfig = jsonObject(fs.readFileSync(context.effectiveTsconfig, 'utf8'), 'effective tsconfig');
     const effectiveKnip = jsonObject(fs.readFileSync(context.effectiveKnip, 'utf8'), 'effective knip');
     if (

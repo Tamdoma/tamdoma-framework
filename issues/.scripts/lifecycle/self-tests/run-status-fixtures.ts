@@ -1,7 +1,6 @@
 #!/usr/bin/env bun
 
 import * as fs from 'fs';
-import * as os from 'os';
 import * as path from 'path';
 import type { MergeCandidateEvidence, RunStatusBlockedLedger, RunStatusToken } from '../lifecycle-model';
 import {
@@ -15,7 +14,7 @@ import {
   RUN_STATUS_PROTOCOL_V7,
   RUN_STATUS_PROTOCOL_V8
 } from '../lifecycle-model';
-import type { JsonYamlMap, RunStatusMergeVerdicts, RunStatusRecords, VersionedRunStatus } from '../run-status-model';
+import type { RunStatusMergeVerdicts, RunStatusRecords, VersionedRunStatus } from '../run-status-model';
 import { RUN_STATUS_SENTENCES } from '../run-status-model';
 import { loadYamlMap } from '../run-status-protocol';
 import { writeYaml } from '../config-state-codec';
@@ -32,21 +31,8 @@ import { createVersionedRunStatus, issueStateToYamlMap, readRunStatus } from '..
 import { asPresentRunStatusRead, classifyCommitContainment } from '../merge-status-reconciliation';
 import { writeRunStatusNextStep } from '../run-status-transitions';
 import { execGit } from '../run-status-blocks';
-import {
-  ISSUE_MASTER_HOOK_EVENTS,
-  ISSUE_MASTER_SETTINGS_ENTRIES,
-  issueMasterSettingsPath,
-  jsonValuesEqual,
-  parseIssueMasterSettings
-} from '../lifecycle-repository';
 import type { FixtureRepo, FixtureRepoFactory } from '../self-test-support';
-import {
-  execGitText,
-  issueMasterEventHooks,
-  issueMasterHookContainer,
-  stampIssueMasterSettings,
-  writeFixtureFile
-} from '../self-test-support';
+import { execGitText, writeFixtureFile } from '../self-test-support';
 import { asNonCurrentRunStatusRead, writeRunStatusFixture } from './model-codec-self-test';
 
 export function assertVersionedStatus(
@@ -355,49 +341,3 @@ export function advanceIssueToReady(root: string, slug: string): void {
   writeIssuePhase(root, slug, 'I-ready');
 }
 
-export function createSettingsFixtureRoot(): string {
-  return fs.mkdtempSync(path.join(os.tmpdir(), 'issues-settings-'));
-}
-
-export function seedSettingsFixture(repoRoot: string, raw: string): string {
-  const settingsPath = issueMasterSettingsPath(repoRoot);
-  fs.mkdirSync(path.dirname(settingsPath), { recursive: true });
-  fs.writeFileSync(settingsPath, raw, 'utf8');
-  return settingsPath;
-}
-
-export function readSettingsFixture(repoRoot: string): JsonYamlMap {
-  return parseIssueMasterSettings(fs.readFileSync(issueMasterSettingsPath(repoRoot), 'utf8'), 'fixture');
-}
-
-export function runIssueMasterSettingsCreateSelfTests(): void {
-  const root = createSettingsFixtureRoot();
-  const created = stampIssueMasterSettings(root);
-  assert(created.status === 'created', 'Expected an absent settings file to be created');
-  assert(
-    created.added.join('|') === 'statusLine|hooks.SessionStart[matcher=""]|hooks.Stop[matcher=""]',
-    `Unexpected created entry keys ${created.added.join('|')}`
-  );
-  const written = readSettingsFixture(root);
-  assert(
-    jsonValuesEqual(written.statusLine, ISSUE_MASTER_SETTINGS_ENTRIES.statusLine),
-    'Expected the canonical statusLine entry'
-  );
-  for (const event of ISSUE_MASTER_HOOK_EVENTS) {
-    const entries = issueMasterEventHooks(issueMasterHookContainer(written, 'fixture'), 'fixture', event);
-    assert(
-      entries.length === 1 && jsonValuesEqual(entries[0], ISSUE_MASTER_SETTINGS_ENTRIES[event]),
-      `Expected the canonical ${event} hook entry`
-    );
-  }
-  const rerunBefore = fs.readFileSync(issueMasterSettingsPath(root), 'utf8');
-  const rerun = stampIssueMasterSettings(root);
-  assert(
-    rerun.status === 'unchanged' && rerun.added.length === 0,
-    'Expected a current settings file to report unchanged'
-  );
-  assert(
-    fs.readFileSync(issueMasterSettingsPath(root), 'utf8') === rerunBefore,
-    'Expected an unchanged stamp to perform zero writes'
-  );
-}

@@ -86,11 +86,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'planning.rebuttal.round1.a',
       recordValue: 'complete',
-      nextStep: 'planning.rebuttal.round2.classify'
+      nextStep: 'planning.synthesize'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['planning.rebuttal.round1.a'].clearedKeys,
     clearMergeVerdicts: false,
-    expectedNextStep: 'planning.rebuttal.round2.classify'
+    expectedNextStep: 'planning.synthesize'
   },
   {
     slug: 'planning-classify',
@@ -198,11 +198,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'implementation.rebuttal.round1.a',
       recordValue: 'complete',
-      nextStep: 'implementation.rebuttal.round2.classify'
+      nextStep: 'implementation.synthesize'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['implementation.rebuttal.round1.a'].clearedKeys,
     clearMergeVerdicts: false,
-    expectedNextStep: 'implementation.rebuttal.round2.classify'
+    expectedNextStep: 'implementation.synthesize'
   },
   {
     slug: 'implementation-classify',
@@ -240,11 +240,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'implementation.synthesize',
       recordValue: 'complete',
-      nextStep: 'implementation.execute'
+      nextStep: 'implementation.approve'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['implementation.synthesize'].clearedKeys,
     clearMergeVerdicts: true,
-    expectedNextStep: 'implementation.execute'
+    expectedNextStep: 'implementation.approve'
   },
   {
     slug: 'fidelity-audit-drift',
@@ -263,11 +263,11 @@ const RUN_STATUS_INVALIDATION_CASES: RunStatusInvalidationCase[] = [
       kind: 'record',
       recordKey: 'fidelity.audit',
       recordValue: 'faithful',
-      nextStep: 'implementation.execute'
+      nextStep: 'implementation.approve'
     },
     clearedKeys: RUN_STATUS_RECORD_INVALIDATION_RULES['fidelity.audit'].clearedKeys,
     clearMergeVerdicts: false,
-    expectedNextStep: 'implementation.execute'
+    expectedNextStep: 'implementation.approve'
   },
   {
     slug: 'fidelity-repair',

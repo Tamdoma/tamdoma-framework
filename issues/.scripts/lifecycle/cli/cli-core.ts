@@ -4,19 +4,15 @@ import { defaultRoot } from '../config-state-codec';
 import { runLedgerDispatchAddCli } from './cli-ledger-handlers';
 import { auditLiveSeries } from '../repository-audit';
 import type { CliContext } from '../lifecycle-cli';
+import { stateFileOwnerRefusal } from '../lifecycle-cli';
 import {
   firstHandledCliOutcome,
   runArtifactCli,
   runBudgetCheckCli,
   runDecisionsMergeCli,
-  runPairTargetsCli,
   runGroundingManifestCli,
   runLedgerChildAddCli,
-  runPacketsCli,
-  runPassContextCli,
   runPauseFlagPathCli,
-  runDeltaVerifierPacketCli,
-  runQaPacketCli,
   runPhaseCli,
   runResolveCli,
   runResolveBootstrapCli,
@@ -25,11 +21,9 @@ import {
   runTokenRollUpCli
 } from '../lifecycle-cli';
 import { runTransitionCli } from '../transition-cli';
-import { runContinuityAddCli, runContinuityCommitCli, runContinuityNormalizeCli } from './cli-continuity-handlers';
-import { runDependencySetCli, runPacketRestoreAndVerifyCli, runPacketSnapshotCli } from './cli-handlers';
+import { runDependencySetCli } from './cli-handlers';
 import { runMergeHoldCli } from './cli-merge-hold';
 import { runSeedDeferredCli } from './cli-seed-deferred';
-import { runPacketParallelPlanCli, runPacketScratchCli } from './packet-parallel-cli';
 
 function rejectRetiredAdvanceCommand(args: readonly string[]): void {
   if (args[0] === 'advance')
@@ -47,30 +41,23 @@ export function runCliCore(
     return 0;
   }
   rejectRetiredAdvanceCommand(args);
+  const refusal = stateFileOwnerRefusal(args, execRoot);
+  if (refusal !== null) {
+    log(refusal);
+    return 1;
+  }
   const context: CliContext = { execRoot, log };
   const outcome = firstHandledCliOutcome(
     runPhaseCli(args, context),
     runPauseFlagPathCli(args, context),
     runResolveCli(args, context),
     runResolveBootstrapCli(args, context),
-    runPairTargetsCli(args, context),
-    runPassContextCli(args, context),
-    runQaPacketCli(args, context),
-    runDeltaVerifierPacketCli(args, context),
     runGroundingManifestCli(args, context),
     runArtifactCli(args, context),
     runTokenReportCli(args, context),
     runLedgerChildAddCli(args, context),
     runLedgerDispatchAddCli(args, context),
-    runContinuityAddCli(args, context),
-    runContinuityCommitCli(args, context),
-    runContinuityNormalizeCli(args, context),
     runDependencySetCli(args, context),
-    runPacketSnapshotCli(args, context),
-    runPacketRestoreAndVerifyCli(args, context),
-    runPacketParallelPlanCli(args, context),
-    runPacketScratchCli(args, context),
-    runPacketsCli(args, context),
     runTokenRollUpCli(args, context),
     runBudgetCheckCli(args, context),
     runDecisionsMergeCli(args, context),
@@ -81,7 +68,7 @@ export function runCliCore(
   );
   if (outcome.handled) return outcome.exitCode;
   log(
-    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, pause-flag-path, resolve, resolve-bootstrap, pair-targets, pass-context, qa-packet, delta-verifier-packet, grounding-manifest, record-artifact, retire-artifact, token-report, token-rollup, packets, ledger-child-add, ledger-dispatch-add, debt-add, delegation-add, continuity-commit, continuity-normalize, dependency-set, packet-snapshot, packet-restore-and-verify, packet-parallel-plan, packet-scratch, budget-check, decisions-merge, merge-hold, seed-deferred, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, preflight-block, preflight-ready, or transition'
+    'issues lifecycle module is inert; run with --self-test, --audit-bridge, phase, pause-flag-path, resolve, resolve-bootstrap, grounding-manifest, record-artifact, retire-artifact, token-report, token-rollup, ledger-child-add, ledger-dispatch-add, dependency-set, budget-check, decisions-merge, merge-hold, seed-deferred, status-read, status-migrate, status-migrate-all, reconcile-merge, status-write, status-record, status-verdict, open-block, resolve-block, preflight-block, or transition'
   );
   return 0;
 }

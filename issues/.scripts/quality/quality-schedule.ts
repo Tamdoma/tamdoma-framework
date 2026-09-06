@@ -5,7 +5,20 @@ import {
   DEPENDENCY_CRUISER_SOFTENED_EDGE_CENSUS_PATH,
   readDependencyCruiserSoftenedEdgeCensus
 } from '../assert-dependency-cruiser-analysis.ts';
-import { QUALITY_STEPS, type QualityContext, type QualityReport, type QualityStep } from './quality-contract.ts';
+import {
+  GATE_EXTRA_STEPS,
+  GATE_STEPS,
+  QUALITY_STEPS,
+  type GateExtraStep,
+  type GateStep,
+  type QualityContext,
+  type QualityReport,
+  type QualityStep
+} from './quality-contract.ts';
+import { runEvidenceDigestSelfTest, runEvidenceDigestStep } from './evidence-digest.ts';
+import { runLintHangMarkerSelfTest } from './diff-gate-hang-checks.ts';
+import { runGateMemoEvidenceSelfTest } from './gate-memo-evidence-checks.ts';
+import { runSecretsStep, runSecretsStepSelfTest, SECRETS_SCANNER } from './secrets-step.ts';
 import { buildEntries, repoPath, selfTestPlan } from './quality-discovery.ts';
 import { countFixtureWorld } from './quality-count-fixtures.ts';
 import {
@@ -17,11 +30,17 @@ import {
 
 export type QualityRunners = Record<QualityStep, (context: QualityContext) => Promise<void>>;
 
+// The gate-only steps run beside the runner steps inside the aggregate and nowhere else.
+const GATE_EXTRA_RUNNERS: Record<GateExtraStep, (context: QualityContext) => Promise<void>> = {
+  secrets: runSecretsStep,
+  'evidence-digest': runEvidenceDigestStep
+};
+
 // Reports are collected per step and rendered in contract order once the run settles: the aggregate
 // gate overlaps independent commands, so completion order is a property of the machine while the
 // observable order stays the step contract's.
 export function createReportSink(): { report: QualityReport; flush: () => void } {
-  const lines = new Map<QualityStep, string[]>();
+  const lines = new Map<GateStep, string[]>();
   return {
     report: (step, line) => {
       const collected = lines.get(step);
@@ -29,7 +48,7 @@ export function createReportSink(): { report: QualityReport; flush: () => void }
       else collected.push(line);
     },
     flush: () => {
-      for (const step of QUALITY_STEPS) for (const line of lines.get(step) ?? []) console.log(line);
+      for (const step of GATE_STEPS) for (const line of lines.get(step) ?? []) console.log(line);
     }
   };
 }
@@ -58,7 +77,12 @@ export async function settleEntries(
 // settles, and the failures are raised together in contract order so the exit result is the first
 // one the contract names rather than the first the machine happened to finish.
 export async function runGate(context: QualityContext, runners: QualityRunners): Promise<void> {
-  const failures = settledFailures(await Promise.allSettled(QUALITY_STEPS.map((step) => runners[step](context))));
+  const failures = settledFailures(
+    await Promise.allSettled([
+      ...QUALITY_STEPS.map((step) => runners[step](context)),
+      ...GATE_EXTRA_STEPS.map((step) => GATE_EXTRA_RUNNERS[step](context))
+    ])
+  );
   if (failures.length > 0) throw new QualityAggregateError(failures);
 }
 
@@ -90,10 +114,20 @@ function writeSimulatedArtifact(request: CommandRequest): void {
   if (request.step === 'build') write(valueAfter('--outfile'), '');
 }
 
+// The gate-only steps read answers rather than artifacts: the scanner resolves to a fixture home
+// reporting the fixture config's pin, the checkout sits on a non-item branch, and git sees no diff.
+function simulatedStdout(request: CommandRequest): string {
+  if (request.step === 'lint') return '[{}]';
+  if (request.step === 'secrets' && request.operation === 'mise') return `${path.join(request.cwd, 'scanner-home')}\n`;
+  if (request.step === 'secrets' && request.args[0] === '--version') return `${SECRETS_SCANNER} 0.0.0-fixture\n`;
+  if (request.step === 'evidence-digest') return 'main\n';
+  return '';
+}
+
 // A recorded stand-in for the analyzers: it produces the minimum artifact each step reads back, so
 // the parity comparison measures what the gate schedules rather than what the machine can run.
 interface FailureFixture {
-  readonly step: QualityStep;
+  readonly step: GateStep;
   readonly entry: string;
   readonly status: number;
   readonly stdout: string;
@@ -116,7 +150,7 @@ function recordingRunner(records: CommandRequest[], failing: readonly FailureFix
       throw new QualityCommandError(result, `Quality command failed: ${JSON.stringify({ ...request, ...result })}`);
     }
     writeSimulatedArtifact(request);
-    return { status: 0, signal: null, stdout: request.step === 'lint' ? '[{}]' : '', stderr: '' };
+    return { status: 0, signal: null, stdout: simulatedStdout(request), stderr: '' };
   };
 }
 
@@ -225,6 +259,10 @@ async function assertConcurrentFailureEvidence(base: QualityContext, runners: Qu
 // contract order. Both sides are derived from the generated contract, never from a list written
 // here, and both run against one fixture repository so the comparison measures scheduling.
 export async function runSuiteParitySelfTest(runners: QualityRunners): Promise<void> {
+  runLintHangMarkerSelfTest();
+  await runSecretsStepSelfTest();
+  await runEvidenceDigestSelfTest();
+  await runGateMemoEvidenceSelfTest();
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-suite-parity-'));
   try {
     const { positive } = countFixtureWorld(root);
@@ -236,6 +274,7 @@ export async function runSuiteParitySelfTest(runners: QualityRunners): Promise<v
     const stepRecords: CommandRequest[] = [];
     const stepContext = probeContext(positive, stepRecords, []);
     for (const step of QUALITY_STEPS) await runners[step](stepContext);
+    for (const step of GATE_EXTRA_STEPS) await GATE_EXTRA_RUNNERS[step](stepContext);
     if (stepRecords.map((request) => request.step).join('|') !== stepModeContractOrder(stepRecords)) {
       throw new Error('quality self-test: step-mode records are not in contract order');
     }
@@ -260,6 +299,6 @@ export async function runSuiteParitySelfTest(runners: QualityRunners): Promise<v
 // The gate's completion order is deliberately not asserted: overlap is the point, and parity is
 // asserted on the order-independent fingerprint instead.
 function stepModeContractOrder(records: readonly CommandRequest[]): string {
-  const present = QUALITY_STEPS.filter((step) => records.some((request) => request.step === step));
+  const present = GATE_STEPS.filter((step) => records.some((request) => request.step === step));
   return present.flatMap((step) => records.filter((request) => request.step === step).map(() => step)).join('|');
 }

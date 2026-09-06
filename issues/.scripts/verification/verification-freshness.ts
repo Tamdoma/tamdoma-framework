@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
 
-import type { ChangedFileDigest } from '../task-recovery/recovery-fingerprint';
-import { contentDigest, diffFingerprint } from '../task-recovery/recovery-fingerprint';
+import type { ChangedFileDigest } from './recovery-fingerprint';
+import { contentDigest, diffFingerprint } from './recovery-fingerprint';
 import type {
   FullSuiteRerunReason,
   VerificationEntry,
