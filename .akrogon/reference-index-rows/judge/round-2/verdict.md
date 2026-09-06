@@ -1,9 +1,9 @@
 # Judge verdict — reference-index-rows — round 2
 
 round: 2
-code_sha: 1a8ea1eab4af68a92b80ccc41703097421b31d65
-merge_base: 05de8ad095080108599b60980ac63814dea1e9e2
-last_code_commit: e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb
+code_sha: 4b3fd8755b3a72bfc1c2cfd0fbb4ef21919379c9
+merge_base: 97f9481eb31834b637a1dcd6d323b5b5d20361ef
+last_code_commit: 760dd95ae7c1b0de159b3e43ea40c0a69092b4fe
 branch: worktree-reference-index-rows
 worktree: /home/ivan/Work/infra/akrogon-repos/framework/issues/worktrees/reference-index-rows
 seat: framework-verifier-0, role=judge-verdict-round-2, attempt 1
@@ -201,27 +201,30 @@ The round-1 finding-id collision is resolved by this round's dispatch scheme and
 
 ## Post-rebase revision mapping
 
-Added in round 4 under `F-framework-judge-0-21`. The item branch was rebased onto an advanced `main`
-after this verdict was written, so the merge base moved from `587b98de` to `05de8ad0` and the
-revisions in the `Recorded here` column of the table below are no longer reachable from
-`worktree-reference-index-rows`. Revisions this file names outside that column are unaffected;
-`587b98de` remains an ancestor of `HEAD`. The header identity
-fields above are rewritten to the on-branch revisions. Quoted command transcripts and the `587b98de`
-base-index comparisons in the body are left exactly as they were run: `587b98de` is still an ancestor
-of `HEAD`, and `git rev-parse 587b98de:.claude/docs/reference-index.md` and
-`05de8ad0:.claude/docs/reference-index.md` are the same blob `92636810d6cf54c5cfad2c9d8cfe7140b8628c64`,
-so those comparisons still resolve and still discriminate.
+Added in round 4 under `F-framework-judge-0-21`, and repinned in round 4 attempt 3 after a second
+rebase. The item branch has been rebuilt twice since this verdict was written, so the merge base moved
+from `587b98de` to `05de8ad0` and then to `97f9481e`, and each rebuild left the previous generation's
+revisions unreachable from `worktree-reference-index-rows`. The header identity fields above name the
+current generation. Quoted command transcripts and the `587b98de` base-index comparisons in the body
+are left exactly as they were run: `587b98de`, `05de8ad0` and `97f9481e` are all still ancestors of
+`HEAD`, and
+`git rev-parse 587b98de:.claude/docs/reference-index.md 05de8ad0:… 97f9481e:… main:…` returns the same
+blob `92636810d6cf54c5cfad2c9d8cfe7140b8628c64` four times, so those comparisons still resolve and
+still discriminate.
 
-Each pair below has one stable patch id, from `git --no-pager show <c> | git patch-id --stable`:
+Each row below is one commit in three generations sharing one stable patch id, from
+`git --no-pager show <c> | git patch-id --stable`. Only the `On-branch now` column is reachable from
+`HEAD`; the two superseded columns still resolve as objects (`git cat-file -t` → `commit`) so the
+older text can be traced.
 
-| Recorded here | On-branch equivalent | Stable patch id |
-|---|---|---|
-| `f579310f` | `1a8ea1eab4af68a92b80ccc41703097421b31d65` | `a94d44aa439032bf2d601a35939c6338057a98b6` |
-| `077180ff` | `e5401989cf95e0450b91fdf1e3c4b8ca9440ccdb` | `f52d69c69abb9988145192b5466b6ca367fade46` |
-| `c6ed3302` | `ddfc62f4652f0efbb911e4d207a9e63c4875bb3d` | `a1379cb8e32626eba12b3a9fa3add679fc54f746` |
-| `df2af312` | `a7cc7edd44e07b09eed4f238b2636eb3cc5a553a` | `c68c65f94db2fe71936b7632c064c2561b5e3be9` |
-| `10f06402` | `c79272d8487fb676a2cda48fdc95cfcdceaf3a5d` | `102d9fd078e5e7180bfa8e9192eb06c520b27464` |
-| `2da00b85` | `230d5259dc9878a925d21671dbefe9e14f26cd51` | `730a30265373170c05cb856cd48a665df88c0027` |
-| `e2c22ad9` | `bc151299f362af3fe46e58ae188b3a2c182b9f6a` | `5cbd6964bf986665e3eede746d5f7acd696f6562` |
+| Recorded here | Superseded (rebase 1) | On-branch now | Stable patch id |
+|---|---|---|---|
+| `f579310f` | `1a8ea1ea` | `4b3fd8755b3a72bfc1c2cfd0fbb4ef21919379c9` | `a94d44aa439032bf2d601a35939c6338057a98b6` |
+| `077180ff` | `e5401989` | `760dd95ae7c1b0de159b3e43ea40c0a69092b4fe` | `f52d69c69abb9988145192b5466b6ca367fade46` |
+| `c6ed3302` | `ddfc62f4` | `77c7c9ba2e65074628dc0796eda19b0630ac970c` | `a1379cb8e32626eba12b3a9fa3add679fc54f746` |
+| `df2af312` | `a7cc7edd` | `ab15f0e79f674514906d81a8a14f61e130459542` | `c68c65f94db2fe71936b7632c064c2561b5e3be9` |
+| `10f06402` | `c79272d8` | `c73e712d35f309826e8a337a7d792b86a98579d0` | `102d9fd078e5e7180bfa8e9192eb06c520b27464` |
+| `2da00b85` | `230d5259` | `f251cff1fc15dc09a32da1cc1ce46a0a058cf819` | `730a30265373170c05cb856cd48a665df88c0027` |
+| `e2c22ad9` | `bc151299` | `6ff81ae630e5ce11165d4f6e46d820e5635ed26d` | `5cbd6964bf986665e3eede746d5f7acd696f6562` |
 
 No disposition, reason or evidence text in this verdict was changed.
