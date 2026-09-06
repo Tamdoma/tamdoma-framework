@@ -943,3 +943,344 @@ Verdict: FINDINGS (2)
 Verification: derived the delta before reading any stated contract — `git --no-pager diff --stat dad00299 4d01aaef` is eight files, all under `.akrogon/reference-index-rows/judge/`, and the same range under `':!.akrogon/'` is empty — then read `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `qa/chunk-01.md`, `judge/round-4/verdict.md`, `judge/round-4/repair.md`, the three verdict bodies with their new mapping sections, `judge/round-1/repair.md`, and my own `C1`–`C4`. I read no other hunting seat's report; `4d01aaef` touches only `judge/reports/judge-1.md` and I established that by `--name-only` alone. Executed rather than traced wherever the path could be run: the `verification` step's own proof rule replayed through the reconciler's exported readers (`VERDICT failed`, with the branch head resolving to `4d01aaef`), `computeItemStep` for this item (`dispatch judge-hunt-round-5 -> judge [seat-dispatch]`), a code-tree digest sweep over all 37 commits in `05de8ad0..HEAD` (`MATCH` first at `e5401989`), all four `## Verification` commands at `4d01aaef` (V1 0, V2 0, V3 0, V4 0) with V1 and V3 red against `git show 587b98de:.claude/docs/reference-index.md` and V1 also red against `git show 05de8ad0:…`, the three round-4 acceptance checks (`exit=0`, `exit=0`, `exit=0`), an 18-field ancestry sweep over the five judge artifacts (18 OK, 0 BAD), the 25-row mapping check (`OK=25 BAD=0`), exhaustive SHA-ancestry sweeps over the pre-window text of all three verdicts and over `round-1/repair.md`, four patch-id derivations, both index-reading hook tests (`6 passed`, `30 passed`), `git --no-pager diff --check` (exit 0) and `git status --porcelain` (empty). Static reading was used only for the two reconciler paths that cannot be exercised without moving this item's live lifecycle state: `judge-stage.ts:172` and `engine.ts` `consistencyPark`, which is why `F-framework-judge-0-25`'s routing claim is bounded to the measured `failed` verdict and makes no merge-step assertion. Attribution established by `git log -S` for both findings: `F-framework-judge-0-26`'s paragraph is introduced by this window's `f596387b`; `F-framework-judge-0-25`'s line is inherited from `bc151299` and is in scope because the round-4 verdict routes it here and it is the item's own verification proof. Checkpoint audit window for this seat: start `dad00299a3ffad510a6253f3771e2232ab930915`, the terminal revision this seat reported in `C4`, end `4d01aaef200cacad7bc7f800f3f8d7c274c0be32`, a named revision and not `HEAD`; `git --no-pager diff --name-only dad00299 4d01aaef -- .akrogon/reference-index-rows/` lists eight files and none of them is `chunk-01.md`, `brief.md`, `design.md` or `verification.md`, so the checkpoint is unchanged across the window and its claims were re-measured rather than re-read. Terminal checkpoint revision read: `4d01aaef200cacad7bc7f800f3f8d7c274c0be32`. Two inherited items stay open, both unchanged by a window that touched no code and neither filed as a finding: the `js-yaml@5.4.1` Bun auto-install `SyntaxError` behind `test-satellite-token-location-gate.ts`, and the missing `.dependency-cruiser-known-violations.json` baseline behind the red `quality.ts gate` `architecture` step recorded at `verification.md:16-28`. One unproven concern for a later round as a premise to measure: `design.md:46` still reads "four-column" and `design.md:56` still discharges the mandatory negative-testing line with the claim the round-1 verdict proved false, with both corrections recorded in `verification.md` instead; I could not establish that any consumer reads the locked design text, so I filed nothing and note it here. No repository file was written by this seat other than this report.
 
 spend: total=13466002 tokens (input=228, cache-write=418016, cache-read=12960385, output=87373), harness=Claude Code, source field `message.usage` summed over the 114 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/60ba7156-5e4d-4fd6-b2cc-4013dfeea157.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `60ba7156-5e4d-4fd6-b2cc-4013dfeea157`, role=judge-hunt-round-5, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
+
+## C6
+
+Ids continue this seat's running count from 30. This round's window is
+`4d01aaef200cacad7bc7f800f3f8d7c274c0be32..90d1a12dcf180ec1342bc12409e19a63fc23b4e9`, from the
+terminal revision this seat reported in `C5` to a named revision, not `HEAD`. I derived the window
+before reading any stated contract: `git --no-pager diff --stat 4d01aaef 90d1a12d` is nine files, all
+under `.akrogon/reference-index-rows/`, and the same range restricted to `':!.akrogon/'` is empty, so
+no code changed. The window is the round-5 verdict `0dedd832`, its repair `c37ae440`, the repair proof
+`90d1a12d`, and my own `C5` report commit `6f878f10`. This round is therefore the four accepted
+round-5 fixes, the artifacts the repair wrote, and the reachable regressions since `4d01aaef`. I read
+no other hunting seat's report; `judge/reports/judge-1.md` is not in this window's changed-file list.
+
+Filed: Yes for the four accepted findings — `F-framework-judge-0-25`'s remedy is verified by executing
+the reconciler's own proof rule, which now returns `pass` at branch head where it returned `failed` in
+`C5` (`F-framework-judge-0-34`); `F-framework-judge-0-26` and `F-framework-judge-1-13`'s bounded
+sentences are exhaustively true under my own sweeps (`F-framework-judge-0-35`); and
+`F-framework-judge-1-12`'s no-consumer premise is corrected in place. Not clean on two counts the
+window itself created or left: `c37ae440` repinned `verification.md:5`'s merge base and left the same
+pre-rebase base twenty-one lines below it in the same file, where it now backs the item's only red
+gate step with an output that no longer reproduces (`F-framework-judge-0-31`); and the two repair
+artifacts added three cross-repo line citations with no revision pin, all three of which already
+resolve to the wrong function, behind a stated reason for not pinning that is false
+(`F-framework-judge-0-32`).
+Collateral: no — scope is the delta `4d01aaef..90d1a12d`, whose
+`git --no-pager diff --name-only 4d01aaef 90d1a12d -- . ':!.akrogon/'` is empty. The chunk's four
+`## Verification` commands are green at `90d1a12d`, both discriminating ones are red against both base
+indexes, and both index-reading hook tests pass (evidence in `F-framework-judge-0-36`).
+Carry-over: sound — scope is `.akrogon/reference-index-rows/chunk-01.md` `## Completion` at
+`90d1a12d` (section content hash
+`1f51104b2448328f8930d9f88cd20c4e49387586acba19517640631f5313d58d`, byte-identical to the hash this
+seat recorded in `C5`). The file is not in the window's changed-file list
+(`git --no-pager diff --name-only 4d01aaef 90d1a12d` lists nine files, none of them `chunk-01.md`),
+no round-5 finding retracted a claim it carries, and its three re-measurable claims still reproduce at
+`90d1a12d`: the vacuous-audit premise (V2 `"rows": []` on base `05de8ad0` while V1 is red against both
+base indexes), the three-column invariant (`sed -n '23,24p' .claude/docs/reference-index.md` →
+`| Path | Purpose | Related Docs |`, and each of the three added rows measures three columns), and the
+single-path implementation set (V4 exit 0). Its `### Verification state` proof cell cites
+`qa/chunk-01.md` and `judge/round-1/repair.md`; `round-1/repair.md` was edited in this window and the
+edit is the accepted `F-framework-judge-1-13` fix, which `F-framework-judge-0-35` verifies, so the
+citation still holds.
+Verdict: FINDINGS (3)
+
+### F-framework-judge-0-31 — MEDIUM — LOGIC — the verification record keeps a pre-rebase merge base in the evidence for its only red gate step, twenty-one lines below the merge base this window repinned
+
+- Where: `.akrogon/reference-index-rows/verification.md:26` at
+  `90d1a12dcf180ec1342bc12409e19a63fc23b4e9` (file content hash
+  `78136f5fbf3cbf35f2ca312fae0e8d6df99cacbd258b4279cc41e8083ebe4457`). The line was introduced by
+  `bc151299f362af3fe46e58ae188b3a2c182b9f6a`
+  (`git --no-pager log --oneline -S 'The branch diff against its merge base touches no gate configuration' -- .akrogon/reference-index-rows/verification.md`),
+  so it is inherited and was not introduced by this window. It is in scope three times over: it is
+  this item's `verification` proof artifact, `c37ae440` in this window repaired the identical defect
+  class on line 5 of the same file, and it is the evidence backing the attribution of the item's only
+  red gate step.
+- Contract requirement: round-4 finding `F-framework-judge-0-21`, accepted by the round-4 verdict,
+  established that an artifact repinned after the rebase must not keep a pre-rebase merge base beside
+  the fields that were repinned. `c37ae440` applied that to `verification.md:5`
+  (`merge base with main 587b98de…` → `05de8ad0…`) and to `verification.md:3`, and stopped there.
+- What breaks: line 26 reads "The branch diff against its merge base touches no gate configuration:
+  `git --no-pager diff --name-only 587b98de HEAD` → `.akrogon/reference-index-rows/{brief.md,chunk-01.md,design.md,qa/chunk-01.md,questions/…,rulings/…}` and `.claude/docs/reference-index.md`".
+  Two things are wrong. `587b98de` is not this branch's merge base — line 5 of the same file now says
+  `05de8ad0…`, and `git merge-base main HEAD` agrees — so "its merge base" names the wrong revision.
+  And the quoted output does not reproduce: the command returns twenty paths, including
+  `issues/.scripts/lifecycle/execution-policy.ts`, which the rebase pulled in from the advanced `main`
+  and which sits under the very directory tree the sentence is claiming the branch does not touch.
+  A merge reviewer checking whether this branch introduced the red `architecture` step runs the quoted
+  command, sees an `issues/.scripts/` path that the quoted output does not list, and cannot tell from
+  this file whether the branch moved gate configuration.
+- Trigger: run the command exactly as quoted, at `90d1a12d`, in this worktree.
+- Evidence:
+  ```
+  $ git merge-base main HEAD
+  05de8ad095080108599b60980ac63814dea1e9e2
+  $ grep -n '587b98de' .akrogon/reference-index-rows/verification.md
+  26: … `git --no-pager diff --name-only 587b98de HEAD` → …
+  51: …`git show 587b98de:.claude/docs/reference-index.md` and 0 against `HEAD`. The drift audit is a
+  53: … `exit=1` when pointed at `git show 587b98de:.claude/docs/reference-index.md`.
+  $ git --no-pager diff --name-only 587b98de HEAD | wc -l
+  20
+  $ git --no-pager diff --name-only 587b98de HEAD | grep -v '^\.akrogon/'
+  .claude/docs/reference-index.md
+  issues/.scripts/lifecycle/execution-policy.ts
+  $ git --no-pager diff --name-only 05de8ad0 HEAD | grep -v '^\.akrogon/'
+  .claude/docs/reference-index.md
+  ```
+  The two surviving `587b98de` references at lines 51 and 53 are the base-index blob comparisons the
+  round-1 mapping section deliberately preserves, and they still resolve; line 26 is not one of them.
+  The sentence's conclusion survives against the correct base — the diff from `05de8ad0` touches no
+  gate configuration — so the defect is the named revision and the quoted output, not the claim.
+- Fix and acceptance: repoint line 26 at the branch's actual merge base and restrict it to the paths
+  the sentence is about, so the quoted output is the one path the claim rests on:
+  `git --no-pager diff --name-only 05de8ad0 HEAD -- . ':!.akrogon/'` →
+  `.claude/docs/reference-index.md`. Acceptance, both green after the fix and the first red before it:
+  `grep -c '587b98de HEAD' .akrogon/reference-index-rows/verification.md` → `0`, and
+  `test "$(git --no-pager diff --name-only "$(git merge-base main HEAD)" HEAD -- . ':!.akrogon/')" = '.claude/docs/reference-index.md'`
+  → exit 0.
+
+### F-framework-judge-0-32 — MEDIUM — LOGIC — this window added three cross-repo line citations with no revision pin, all three already resolve to the wrong function, and the repair forecloses the fix with a premise that is false
+
+- Where: `.akrogon/reference-index-rows/judge/round-4/repair.md:86-92` (file content hash
+  `81925c261376725d04c06e3a8a6e112390518679abcb48421046284dc8af0b4a`), introduced by
+  `c37ae440179876f6d19d640be443e8739c0736de`
+  (``git --no-pager log --oneline -S 'evaluated by `checkFingerprint` at' -- .akrogon/reference-index-rows/judge/round-4/repair.md``);
+  and `.akrogon/reference-index-rows/judge/round-5/repair.md` `## Fixes`, first and fourth bullets
+  (file content hash `a342d771a18721f19b225be9d8634fff974c4e294e8bd78ee41ab4951cde5c14`), introduced
+  by `90d1a12dcf180ec1342bc12409e19a63fc23b4e9`
+  (`git --no-pager log --oneline -S 'repinning to an unversioned external line number' -- .akrogon/reference-index-rows/judge/round-5/repair.md`).
+  Both sites are introduced by this window, not inherited.
+- Contract requirement: the rulebook's `Evidence` bar requires a re-runnable artifact, and the
+  `Where` rule requires the read to be pinned to a revision so a later reader can tell which version
+  was reviewed. A bare `file:line` in a repository outside this branch's history pins nothing.
+- What breaks: three ranges are cited, and every one of them now names the wrong lines.
+  `round-4/repair.md:90-91` cites `checkFingerprint` at `proof-rules.ts:209-228`;
+  `round-5/repair.md` `## Fixes` bullet 1 cites `checkFingerprint` at `proof-rules.ts:216-235` and
+  `codeTreeListing` at `proof-reader.ts:126-138`. At the akrogon repo's current revision
+  `1c3a5386848655bc88fc3d86e1ccdb7b20c32d1e`, `checkFingerprint` spans `218-237` and `codeTreeListing`
+  spans `130-142`. A reader opening `proof-rules.ts:209` lands inside `checkChunkCompletion`, not the
+  function the paragraph is describing. Worse, `round-5/repair.md`'s fourth bullet writes the reason
+  the pin was not applied as settled fact — that `/home/ivan/Work/infra/akrogon/` is "outside this
+  branch's history, so I cannot establish whether the file shifted between the verdict's read and
+  mine, and repinning to an unversioned external line number would restate the same unpinnable
+  claim". That is false in both halves: the path is a git repository, both files are tracked in it,
+  and the shift is directly measurable per revision — which is how I established below that `209` was
+  exact at `e7ce93cd` and `216` was exact at `2f34b72b`. The false premise is the part that persists:
+  it tells the next reader the citation cannot be pinned, so nobody repins it.
+- Trigger: open any of the three cited ranges in the named file today.
+- Evidence:
+  ```
+  $ git -C /home/ivan/Work/infra/akrogon rev-parse --is-inside-work-tree
+  true
+  $ git -C /home/ivan/Work/infra/akrogon rev-parse HEAD
+  1c3a5386848655bc88fc3d86e1ccdb7b20c32d1e
+  $ git -C /home/ivan/Work/infra/akrogon status --porcelain -- issues/.scripts/reconciler/
+  (empty — worktree matches HEAD)
+  $ git -C /home/ivan/Work/infra/akrogon ls-files --error-unmatch \
+        issues/.scripts/reconciler/proof-rules.ts issues/.scripts/reconciler/proof-reader.ts
+  issues/.scripts/reconciler/proof-reader.ts
+  issues/.scripts/reconciler/proof-rules.ts
+  $ grep -n '^function checkFingerprint' /home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/proof-rules.ts
+  218
+  $ grep -n '^export function codeTreeListing' /home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/proof-reader.ts
+  130
+  $ for r in 1c55deab 2f34b72b 65a7b736 e7ce93cd; do echo "$r start=$(git -C … show $r:…/proof-rules.ts | grep -n '^function checkFingerprint' | cut -d: -f1)"; done
+  1c55deab start=218
+  2f34b72b start=216
+  65a7b736 start=213
+  e7ce93cd start=209
+  $ git -C /home/ivan/Work/infra/akrogon show 1c55deab:issues/.scripts/reconciler/proof-reader.ts \
+      | grep -n '^export function codeTreeListing'
+  126
+  ```
+  So each cited range was exact at some revision of that repo and none is exact now: `209-228` at
+  `e7ce93cd`, `216-235` at `2f34b72b`, `126-138` at `1c55deab`. The substantive claims the paragraphs
+  make are unaffected — the consumer exists, it compares non-`.akrogon` trees, and I confirmed both by
+  executing the rule (`F-framework-judge-0-34`). The defect is the unpinned citation and the false
+  statement that pinning is impossible.
+- Fix and acceptance: append the revision to each of the three citations, in the form
+  `proof-rules.ts:218-237 at akrogon 1c3a5386`, and replace the fourth bullet's unpinnability sentence
+  with the measured statement that the file is tracked in `/home/ivan/Work/infra/akrogon` and the
+  range was repinned. Acceptance, each red before the fix and green after: for every
+  `<path>:<start>-<end> at akrogon <rev>` citation in the two files,
+  `git -C /home/ivan/Work/infra/akrogon show <rev>:issues/.scripts/reconciler/<path> | sed -n '<start>p'`
+  prints the declaration line of the function the sentence names; and
+  `grep -c 'unversioned external line number' .akrogon/reference-index-rows/judge/round-5/repair.md`
+  → `0`.
+
+### F-framework-judge-0-33 — LOW — LOGIC — the locked design still discharges a mandatory standing line with a claim round 1 proved false, and the correction lives in a file no committed read-first surface names
+
+- Where: `.akrogon/reference-index-rows/design.md:56` and `:46` at `90d1a12d` (file content hash
+  `19f4252dc0c5fb1fd79ceeb19f5deb5600da42ffc36cb9218924b518e4839441`). Both lines were introduced by
+  `4b92bbb29677dd04c6bed9bfb2201cb52806aa6c`
+  (`git --no-pager log --oneline -S 'New rows follow the four-column shape' -- .akrogon/reference-index-rows/design.md`
+  and `-S 'is satisfied by the drift audit itself'`), so they are inherited, not introduced by this
+  window. In scope because `design.md` is named in the round's premises and in this item's own
+  `## Read first`.
+- Contract requirement: `design.md:11` carries the standing creation-locked line "Mandatory negative
+  and edge-case tests"; `design.md:56` is the sentence that discharges it for this item.
+- What breaks: `design.md:56` states the negative and edge-case testing line "is satisfied by the
+  drift audit itself, which fails on both a missing row and a spurious one". Round 1 proved both
+  halves false and the round-1 verdict accepted it; `chunk-01.md` `## Verification` now says outright
+  that the audit "reports `rows: []` for this branch whether or not the three rows exist".
+  `design.md:46` separately calls the table "four-column" when it has three. Rounds 4 and 5 both
+  deferred this for want of an established consumer of the locked text. This round measures the
+  consumer question and the answer does not clear the sentence: there is no mechanical consumer, and
+  there is a committed instructed reader. `itemDecisions`
+  (`/home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/packet.ts:90-107` at akrogon `1c3a5386`)
+  is the only selector over `design.md`, and it copies only `### Method rules` and `## Amendment*`
+  sections into the dispatch packet; this `design.md` has neither, so nothing mechanical carries the
+  wrong lines. But `chunk-01.md:9` `## Read first` names `design.md` as "locked scope and decisions"
+  and names no other file for that, and the corrections sit in
+  `verification.md:34-56`, which no committed read-first surface names. So a seat sent to the locked
+  scope reads the false discharge and never reaches its retraction.
+- Trigger: any future seat following `chunk-01.md:9` `## Read first`.
+- Evidence:
+  ```
+  $ grep -c '^### Method rules\|^## Amendment' .akrogon/reference-index-rows/design.md
+  0
+  $ grep -n '^#' .akrogon/reference-index-rows/design.md | tail -5
+  30:### Grounding verified at creation
+  42:### Shape of the change
+  50:### Exclusions
+  58:### Rollout and risk
+  $ sed -n '9p' .akrogon/reference-index-rows/chunk-01.md
+  - `.akrogon/reference-index-rows/{brief.md,design.md}` — locked scope and decisions.
+  $ grep -c 'verification.md' .akrogon/reference-index-rows/chunk-01.md
+  0
+  $ sed -n '23,24p' .claude/docs/reference-index.md
+  | Path | Purpose | Related Docs |
+  |---|---|---|
+  $ for n in 654 655 656; do sed -n "${n}p" .claude/docs/reference-index.md | awk -F'|' '{print NF-2}'; done
+  3
+  3
+  3
+  $ bun issues/.scripts/audit-reference-index-drift.ts --worktree reference-index-rows
+  {"base_ref":"05de8ad0…","head_ref":"worktree-reference-index-rows","rows":[],"unscriptable_reasons":[]}
+  ```
+  The audit returns zero rows at `HEAD` with the rows present, and `chunk-01.md` `## Verification`
+  records that it returns zero rows without them too, so it cannot be what satisfies a
+  negative-testing line. Three columns, not four, and the three landed rows are three-column rows.
+- Fix and acceptance: seek the amendment ruling `verification.md:36-38` already says is required, and
+  apply both corrections to `design.md`; failing that, the smaller change is to name
+  `verification.md` `## Corrections to creation-locked design lines` beside `design.md` on the
+  item's read-first surface so the retraction travels with the locked text. Acceptance for the first:
+  `grep -c 'four-column' .akrogon/reference-index-rows/design.md` → `0` and
+  `grep -c 'satisfied by the drift audit itself' .akrogon/reference-index-rows/design.md` → `0`, with
+  a committed ruling under `.akrogon/reference-index-rows/rulings/`. Acceptance for the second:
+  `grep -c 'Corrections to creation-locked design lines' <the read-first surface>` → `1`.
+
+### F-framework-judge-0-34 — INFO — CHECKED — the `verification` step's proof rule now passes at branch head, so the `F-framework-judge-0-25` repin is effective
+
+- Where: `.akrogon/reference-index-rows/verification.md:3` at `90d1a12d`, and the `verification` row
+  of the reconciler step table at
+  `/home/ivan/Work/infra/akrogon/issues/.scripts/reconciler/step-table.ts:149-154` (akrogon
+  `1c3a5386`).
+- What was checked: the round-5 verdict's premise that repinning `revision:` to `0dedd832` satisfies
+  the `revision-fingerprint` rule, where `2da00b85` did not. In `C5` I ran this same rule and it
+  returned `failed`.
+- Evidence: executed rather than traced. I evaluated the rule through the reconciler's own exported
+  `checkProof`, taking the rule object from `STEP_TABLE.verification.proof` rather than restating it:
+  ```
+  $ bun scratchpad/fp.ts
+  branchHead = 90d1a12dcf180ec1342bc12409e19a63fc23b4e9
+  rule = {"kind":"revision-fingerprint","path":".akrogon/{slug}/verification.md","field":"revision"}
+  VERDICT {"status":"pass"}
+  ```
+  Independently, reproducing `codeTreeListing`'s filter by hand:
+  ```
+  $ a=$(git ls-tree --full-tree 0dedd832… | grep -v $'\t\.akrogon$')
+  $ b=$(git ls-tree --full-tree $(git rev-parse HEAD) | grep -v $'\t\.akrogon$')
+  $ [ "$a" = "$b" ] && echo MATCH
+  MATCH
+  $ git merge-base --is-ancestor 0dedd832… HEAD ; echo $?
+  0
+  $ for r in 2da00b85 230d5259 e5401989 90d1a12d; do git ls-tree --full-tree $r | grep -E $'\t(\.claude|issues)$'; done
+  2da00b85  .claude=c8ee538e issues=0e2b9951
+  230d5259  .claude=c8ee538e issues=505579b2
+  e5401989  .claude=556ff21a issues=505579b2
+  90d1a12d  .claude=556ff21a issues=505579b2
+  ```
+- Result: the premise holds. The rule the `verification` row declares returns `{"status":"pass"}` at
+  branch head `90d1a12d`, against `failed` at `4d01aaef`, and the round-5 verdict's reason for
+  rejecting `F-framework-judge-1-12`'s alternative remedy reproduces — `230d5259`'s `.claude` tree
+  still differs from head's. Bounded strictly to the fingerprint rule and to that tree comparison. It
+  makes no claim that the gate run recorded at `verification.md:7-9` happened: re-running
+  `cd issues/.scripts && bun run quality` rewrites tracked artifacts under `issues/run/quality/`, and
+  restoring them is a repository write that would void this review, so I did not run it and the
+  recorded run stays unmeasured by this seat.
+
+### F-framework-judge-0-35 — INFO — CHECKED — both bounded-provenance repairs are exhaustively true, not merely true of the revisions they list
+
+- Where: `.akrogon/reference-index-rows/judge/round-{1,2,3}/verdict.md` `## Post-rebase revision
+  mapping` and `.akrogon/reference-index-rows/judge/round-1/repair.md:52` (file content hash
+  `bf1c61f97537c2cb322d31b6f0bfa91e02efe70ff0233ee633fb8e10c80308a6`), at `90d1a12d`.
+- What was checked: the round-5 verdict's premise that replacing the four universal reachability
+  sentences with statements bounded to the mapping tables makes them true. The repair's own evidence
+  sweeps its named lists; I swept every commit-resolving token in each file instead, so a revision the
+  repair did not think to list would show up.
+- Evidence:
+  ```
+  $ # per file: every 8-40 hex token, kept if `git cat-file -t` is `commit`, split by whether it
+  $ # appears in that file's own `Recorded here` column, then `git merge-base --is-ancestor <s> HEAD`
+  $ bash sweep.sh
+  === round-1/verdict.md ===  recorded-here cells: 0d30ec96 23413423 2da00b85 3c628bc8 9f3c6c51 e2c22ad9
+    commits examined=20 outside-column-unreachable=0
+  === round-2/verdict.md ===  recorded-here cells: 077180ff 10f06402 2da00b85 c6ed3302 df2af312 e2c22ad9 f579310f
+    commits examined=24 outside-column-unreachable=0
+  === round-3/verdict.md ===  recorded-here cells: 077180ff 0c73f046 29693ce8 48bb6743 4b657b9c a16789c6 b8f410db c6ed3302 c934a85e db7c1c59 df2af312 f579310f
+    commits examined=32 outside-column-unreachable=0
+  $ # and the other half of each sentence: every `Recorded here` cell must be unreachable
+  round-1: 3c628bc8 2da00b85 e2c22ad9 23413423 0d30ec96 9f3c6c51  → all unreachable
+  round-2: f579310f 077180ff c6ed3302 df2af312 10f06402 2da00b85 e2c22ad9  → all unreachable
+  round-3: c934a85e 4b657b9c 29693ce8 0c73f046 48bb6743 b8f410db db7c1c59 a16789c6 f579310f c6ed3302 df2af312 077180ff  → all unreachable
+  $ # round-1/repair.md, every commit-resolving token in the whole file
+  015ef442 UNREACHABLE ; 077180ff UNREACHABLE
+  02fc5568 05de8ad0 05de8ad0…(40) 55deabad 587b98de 611c43cd 8ed48fcc afd9dbe9 e5401989 e5401989…(40)
+  f596387b f596387b…(40)  → all reachable
+  $ grep -nE 'revisions? this file named is (now unreachable|reachable)' \
+      .akrogon/reference-index-rows/judge/round-{1,2,3}/verdict.md ; echo $?
+  1
+  ```
+- Result: both premises hold, and they hold exhaustively rather than by list. In all three verdicts
+  every `Recorded here` cell is unreachable and no revision named outside that column is unreachable,
+  so both halves of the replacement sentence are true. In `round-1/repair.md` exactly two commits in
+  the entire file are unreachable, `015ef442` and `077180ff`, and they are exactly the pair the
+  patch-id equivalence at lines 25-33 names, so the bounded sentence's exception clause is exact. The
+  old universal phrasing is gone from all three verdicts. Bounded to reachability from `HEAD` at
+  `90d1a12d`; the mapping tables' patch-id column was checked in `C5` and was not re-derived here.
+
+### F-framework-judge-0-36 — INFO — CHECKED — the window changes no path outside the item folder and the item's whole contract set is still green and still discriminating
+
+- Where: the delta
+  `4d01aaef200cacad7bc7f800f3f8d7c274c0be32..90d1a12dcf180ec1342bc12409e19a63fc23b4e9`, and
+  `.akrogon/reference-index-rows/chunk-01.md` `## Verification`.
+- What was checked: the `Collateral` question for this round, and whether a window of four markdown
+  commits moved anything the chunk's contract measures.
+- Evidence:
+  ```
+  $ git --no-pager diff --name-only 4d01aaef 90d1a12d -- . ':!.akrogon/'
+  (no output)
+  $ git --no-pager diff --stat 4d01aaef 90d1a12d
+  9 files changed, 550 insertions(+), 13 deletions(-)   — all .akrogon/reference-index-rows/
+  V1 row proof   @90d1a12d exit=0  (counts 1 1 1)
+                 @git show 587b98de:.claude/docs/reference-index.md exit=1  (count 0 on the first path)
+                 @git show 05de8ad0:.claude/docs/reference-index.md exit=1  (count 0 on the first path)
+  V2 drift audit exit=0  {"base_ref":"05de8ad095080108599b60980ac63814dea1e9e2",
+                          "head_ref":"worktree-reference-index-rows","rows":[],"unscriptable_reasons":[]}
+  V3 anchored Purpose greps @90d1a12d exit=0
+  V4 pathset     exit=0   (.claude/docs/reference-index.md alone)
+  $ bun .claude/hooks/tests/test-extension-selection-flow.ts → Results: 6 passed, 0 failed
+  $ bun .claude/hooks/tests/test-merge-docs-scripts.ts       → Results: 30 passed, 0 failed
+  $ git status --porcelain → empty
+  ```
+- Result: the collateral answer for this round is `no`. Both discriminating commands stay red against
+  both unfixed base indexes, so the contract set still measures what it names. Bounded to the diff
+  range, the four contract commands and the two index-reading hook tests above; it makes no claim
+  about the two inherited red surfaces named on the verification line below.
+
+Verification: derived the delta before reading any stated contract — `git --no-pager diff --stat 4d01aaef 90d1a12d` is nine files, all under `.akrogon/reference-index-rows/`, and the same range under `':!.akrogon/'` is empty — then read `git show c37ae440` and `git show 90d1a12d` in full, and only afterwards `brief.md`, `design.md`, `chunk-01.md`, `verification.md`, `judge/round-5/verdict.md`, `judge/round-5/repair.md`, `judge/round-1/repair.md`, the three verdicts' mapping sections, and my own `C1`-`C5`. I read no other hunting seat's report; `judge/reports/judge-1.md` is not in this window's changed-file list. Executed rather than traced wherever the path could be run: the `verification` step's own proof rule replayed through the reconciler's exported `checkProof` with the rule object taken from `STEP_TABLE.verification.proof` (`VERDICT {"status":"pass"}`, branch head `90d1a12d`), a hand-reproduced `codeTreeListing` fingerprint probe (`MATCH`), `git ls-tree --full-tree` over `2da00b85`, `230d5259`, `e5401989` and `90d1a12d`, all four `## Verification` commands at `90d1a12d` (V1 0, V2 0, V3 0, V4 0) with V1 red against both `git show 587b98de:.claude/docs/reference-index.md` and `git show 05de8ad0:…`, exhaustive commit-ancestry sweeps over all three verdict bodies (20, 24 and 32 commit-resolving tokens; zero outside-column unreachable) and over `round-1/repair.md` (14 commits, exactly two unreachable), a `Recorded here` reachability sweep over all 25 mapping cells, the three added rows' column counts (3, 3, 3), the current line numbers of `checkFingerprint` and `codeTreeListing` at akrogon `1c3a5386` plus their per-revision history at `1c55deab`, `2f34b72b`, `65a7b736` and `e7ce93cd`, `itemDecisions`'s section selector at `packet.ts:90-107`, both index-reading hook tests (`6 passed`, `30 passed`) and `git status --porcelain` (empty). Static reading only where execution would write to the repository: I did not re-run `cd issues/.scripts && bun run quality`, because it rewrites tracked artifacts under `issues/run/quality/` and restoring them is a repository write that voids a hunter's review, so the gate run recorded at `verification.md:7-9` is unmeasured by this seat and `F-framework-judge-0-34` is bounded to the fingerprint rule. Attribution established by `git log -S` for all three findings: `F-framework-judge-0-31`'s line is inherited from `bc151299` and is in scope as the item's own verification proof and as the same defect class `c37ae440` repaired twenty-one lines above it; `F-framework-judge-0-32`'s three citations are introduced by this window's `c37ae440` and `90d1a12d`; `F-framework-judge-0-33`'s two lines are inherited from `4b92bbb2` and are in scope as a round premise. Checkpoint audit window for this seat: start `4d01aaef200cacad7bc7f800f3f8d7c274c0be32`, the terminal revision this seat reported in `C5`, end `90d1a12dcf180ec1342bc12409e19a63fc23b4e9`, a named revision and not `HEAD`; `git --no-pager diff --name-only 4d01aaef 90d1a12d -- .akrogon/reference-index-rows/` lists nine files and none of them is `chunk-01.md`, `brief.md` or `design.md`, so the chunk completion checkpoint is unchanged across the window and its claims were re-measured rather than re-read; `verification.md` did change in the window and is filed against under `F-framework-judge-0-31`. Terminal checkpoint revision read: `90d1a12dcf180ec1342bc12409e19a63fc23b4e9`. Two inherited items stay open, both unchanged by a window that touched no code and neither filed as a finding: the `js-yaml@5.4.1` Bun auto-install `SyntaxError` behind `test-satellite-token-location-gate.ts`, and the missing `.dependency-cruiser-known-violations.json` baseline behind the red `quality.ts gate` `architecture` step recorded at `verification.md:16-28`. One unproven concern for a later round as a premise to measure: `verification.md:7-9` now records a gate run at `0dedd832` that no seat other than the one that ran it has reproduced, and a hunter cannot reproduce it without writing to the repository, so the item's only gate evidence rests on a single unrepeated run. No repository file was written by this seat other than this report.
+
+
+spend: total=7875092 tokens (input=146, cache-write=277738, cache-read=7477543, output=119665), harness=Claude Code, source field `message.usage` summed over the 73 assistant messages in the session transcript `~/.claude/projects/-home-ivan-Work-infra-akrogon-repos-framework-issues-worktrees-reference-index-rows/cc0deddd-5077-48a6-bdbf-e90299443da9.jsonl`. The harness records no `costUSD` field for this session, so no USD figure exists to report. Model `claude-opus-5[1m]`, session `cc0deddd-5077-48a6-bdbf-e90299443da9`, role=judge-hunt-round-6, seat=framework-judge-0, attempt 1, measured immediately before the report commit.
