@@ -1,14 +1,21 @@
 # QA report: chunk 01
 
-revision: 33fbf061646db0daf9c58d80f196956344f419a1
+revision: 9383ab06a155651a775543c07e3d9c0b7f9ff214
+chunk_blob: e28f919c6ca6dd31687e80c1d5efb8a8b18f7a7c
 
 The `## Verification` command set this report covers is the one in
 `.akrogon/reference-index-rows/chunk-01.md` at the revision pinned above. The original QA run
 (`10f06402`) covered the superseded set that `077180ff` replaced; every check below was re-run at the
-pinned revision by the round-2 repair seat. The branch was rebased after the round-2 repair attempts,
-so the earlier pin `db7c1c59` is no longer reachable from the branch; the pin above is the on-branch
-commit carrying this report, and `git rev-parse <pin>:.akrogon/reference-index-rows/chunk-01.md`
-equals the blob at `HEAD`.
+pinned revision by the round-2 repair seat. The branch has been rebased twice since those attempts, so
+the two earlier pins `db7c1c59` and `33fbf061` are no longer reachable from it. The pin above is the
+branch-reachable revision whose `.akrogon/reference-index-rows/chunk-01.md` is the blob at `HEAD`:
+`git rev-parse 9383ab06:.akrogon/reference-index-rows/chunk-01.md` and
+`git rev-parse HEAD:.akrogon/reference-index-rows/chunk-01.md` both return `chunk_blob` above. That
+blob differs from the one at `33fbf061` only in one added `## Read first` bullet; the `## Verification`
+section is byte-identical across the two (`sha256` of the section in both blobs →
+`ebe01b7352991d835ce86a31aa646e5098a8a47a3f1a284d1acedd9c75541646`), so the four commands this report
+covers are unchanged. `chunk_blob` is the rebase-stable form of the same pin: a rebase rewrites
+`revision:` but not the blob id.
 
 ## Result
 
@@ -28,20 +35,20 @@ PASS
 
 ```json
 {
-  "base_ref": "05de8ad095080108599b60980ac63814dea1e9e2",
+  "base_ref": "97f9481eb31834b637a1dcd6d323b5b5d20361ef",
   "head_ref": "worktree-reference-index-rows",
   "rows": [],
   "unscriptable_reasons": []
 }
 ```
 
-`base_ref` is `git merge-base main HEAD`, which the post-rebase branch resolves to `05de8ad0`. The
-earlier run recorded `587b98de` for the same command before main advanced. The `rows: []` result is
-unchanged and remains a no-regression check only.
+`base_ref` is `git merge-base main HEAD`, which the branch resolves to `97f9481e` after the second
+rebase. Earlier runs of the same command recorded `587b98de` and then `05de8ad0` as main advanced. The
+`rows: []` result is unchanged in all three and remains a no-regression check only.
 
 ## Verification commands
 
-The four commands in `chunk-01.md` `## Verification` at `33fbf061646db0daf9c58d80f196956344f419a1`
+The four commands in `chunk-01.md` `## Verification` at `9383ab06a155651a775543c07e3d9c0b7f9ff214`
 were re-run in this worktree: row proof `exit=0`, drift audit `exit=0`, anchored Purpose greps
 `exit=0`, implementation pathset `exit=0`. The two discriminating commands were also run against
 `git show 587b98de:.claude/docs/reference-index.md`, where both exit 1. `git --no-pager diff --check`
