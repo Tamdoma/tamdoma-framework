@@ -7,9 +7,9 @@ import {
   lineChanged,
   UNTRACKED_ARGS,
   type ChangedLines
-} from './complexity-scope.ts';
-import { readGateConfig } from './gate-config.ts';
-import { assertCommandSucceeded, QualityCommandError, type CommandRunner } from './quality-command.ts';
+} from './complexity-scope';
+import { readGateConfig } from './gate-config';
+import { assertCommandSucceeded, QualityCommandError, type CommandRunner } from './quality-command';
 import type { QualityContext } from './quality-contract.ts';
 
 // The verified-secrets scan: TruffleHog over the item's changed files, judged against the item's

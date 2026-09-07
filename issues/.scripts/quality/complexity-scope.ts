@@ -1,8 +1,8 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as ts from 'typescript';
-import { COMPLEXITY_RULES } from './gate-thresholds.ts';
-import { spawnSyncCommand, type SyncCommandSpawner } from './quality-command.ts';
+import { COMPLEXITY_RULES } from './gate-thresholds';
+import { spawnSyncCommand, type SyncCommandSpawner } from './quality-command';
 
 // Complexity is a diff-scoped regression ceiling: a complexity-family finding reds the gate only when
 // the function it sits in overlaps a line the item changed. Every other complexity finding is

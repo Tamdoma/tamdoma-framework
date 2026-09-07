@@ -2,7 +2,7 @@ import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { readGateConfig } from './gate-config.ts';
+import { readGateConfig } from './gate-config';
 import type { QualityContext } from './quality-contract.ts';
 
 // The evidence-digest step: every `<leaf>/evidence/*.digest.md` under the item's leaf names a bulk

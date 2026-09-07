@@ -3,9 +3,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { runSpawnSync } from '../child-process';
 import { contentDigest } from '../verification/recovery-fingerprint';
-import { artifactState, evidenceDirOf, leafDigestsOf, leafOf, parseDigest } from './evidence-digest.ts';
-import { readCertificatePath, readGateConfigIfDeclared } from './gate-config.ts';
-import { SECRETS_SCANNER } from './secrets-step.ts';
+import { artifactState, evidenceDirOf, leafDigestsOf, leafOf, parseDigest } from './evidence-digest';
+import { readCertificatePath, readGateConfigIfDeclared } from './gate-config';
+import { SECRETS_SCANNER } from './secrets-step';
 
 // A green gate run is a fact about the gate's inputs, not about the moment it ran. The memo keys
 // that fact by a content digest of everything the gate reads — the tracked index over the analyzed
