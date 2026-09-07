@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import * as ts from 'typescript';
 import { absoluteCompilerPaths, jsonObject, jsoncObject, objectValue } from './json-values.ts';
 
 // The diff gate's pure selection layer: which changed files the mid-cycle gate can attribute, which
@@ -101,11 +102,24 @@ export function selectByClosure(request: {
 }
 
 export type TsconfigSelection =
-  { kind: 'include'; absoluteScopes: readonly string[] } | { kind: 'files'; files: readonly string[] };
+  { kind: 'full'; files: readonly string[] } | { kind: 'files'; files: readonly string[] };
+
+function isExcludedFromFullProject(file: string, repoRoot: string, scriptsDir: string): boolean {
+  const absoluteFile = path.resolve(file);
+  return [
+    path.join(scriptsDir, 'node_modules'),
+    path.join(scriptsDir, '.build-check'),
+    path.join(repoRoot, 'issues', 'worktrees'),
+    path.join(repoRoot, 'skills', 'init-issues', 'payload')
+  ].some((excludedRoot) => {
+    const absoluteRoot = path.resolve(excludedRoot);
+    return absoluteFile === absoluteRoot || absoluteFile.startsWith(`${absoluteRoot}${path.sep}`);
+  });
+}
 
 // The gate's effective tsconfig: the checked-in quality tsconfig rebased onto the repository root,
-// with either the whole-scope include set the full gate checks or the explicit file list the diff
-// gate narrows to. One definition, so the two gates cannot drift on compiler options.
+// with either the discovered whole-project file set the full gate checks or the explicit file list
+// the diff gate narrows to. One definition, so the two gates cannot drift on compiler options.
 export function effectiveTsconfigContent(request: {
   raw: string;
   repoRoot: string;
@@ -117,10 +131,11 @@ export function effectiveTsconfigContent(request: {
   if (typeof compilerOptions !== 'object' || compilerOptions === null || Array.isArray(compilerOptions)) {
     throw new TypeError('Expected generated tsconfig compilerOptions');
   }
-  const selection =
-    request.selection.kind === 'include'
-      ? { include: request.selection.absoluteScopes.map((scope) => `${scope.replace(/\\/g, '/')}/**/*.ts`) }
-      : { include: [], files: [...request.selection.files] };
+  const files =
+    request.selection.kind === 'full'
+      ? request.selection.files.filter((file) => !isExcludedFromFullProject(file, request.repoRoot, request.scriptsDir))
+      : [...request.selection.files];
+  const selection = { include: [], files };
   return `${JSON.stringify(
     {
       ...tsconfig,
@@ -141,6 +156,18 @@ export function effectiveTsconfigContent(request: {
     null,
     2
   )}\n`;
+}
+
+export function parseTsconfigProjectFiles(content: string, repoRoot: string): readonly string[] {
+  const parsed = ts.parseJsonConfigFileContent(JSON.parse(content), ts.sys, repoRoot);
+  if (parsed.errors.length > 0) {
+    throw new Error(
+      `quality tsconfig self-test: ${parsed.errors
+        .map((diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\\n'))
+        .join('; ')}`
+    );
+  }
+  return parsed.fileNames.map((file) => path.resolve(file)).sort();
 }
 
 function assertScope(condition: boolean, message: string): void {
@@ -222,21 +249,32 @@ function runTsconfigSelfTest(): void {
     effectiveTsconfigContent({ raw, repoRoot, scriptsDir, selection: { kind: 'files', files } }),
     'scoped tsconfig'
   );
+  const fullFiles = [
+    path.join(scriptsDir, 'ordinary.ts'),
+    path.join(scriptsDir, '.hidden', 'nested.ts'),
+    path.join(scriptsDir, 'component.tsx'),
+    path.join(scriptsDir, 'node_modules', 'excluded.ts'),
+    path.join(scriptsDir, '.build-check', 'excluded.ts'),
+    path.join(repoRoot, 'issues', 'worktrees', 'excluded.ts'),
+    path.join(repoRoot, 'skills', 'init-issues', 'payload', 'excluded.ts')
+  ];
   const full = jsonObject(
-    effectiveTsconfigContent({
-      raw,
-      repoRoot,
-      scriptsDir,
-      selection: { kind: 'include', absoluteScopes: [scriptsDir] }
-    }),
+    effectiveTsconfigContent({ raw, repoRoot, scriptsDir, selection: { kind: 'full', files: fullFiles } }),
     'full tsconfig'
   );
   assertScope(JSON.stringify(scoped.files) === JSON.stringify(files), 'scoped tsconfig carries the file list');
   assertScope(JSON.stringify(scoped.include) === '[]', 'scoped tsconfig includes nothing beyond its files');
-  assertScope(
-    JSON.stringify(full.include) === JSON.stringify([`${scriptsDir.replace(/\\/g, '/')}/**/*.ts`]),
-    'full tsconfig includes the whole scope'
-  );
+  const fullFilesParsed = parseTsconfigProjectFiles(JSON.stringify(full), repoRoot);
+  assertScope(fullFilesParsed.length === 3, `full tsconfig project files: ${fullFilesParsed.join('|')}`);
+  for (const file of fullFiles.slice(0, 3)) {
+    assertScope(
+      fullFilesParsed.filter((candidate) => candidate === path.resolve(file)).length === 1,
+      `full tsconfig includes ${file}`
+    );
+  }
+  for (const file of fullFiles.slice(3)) {
+    assertScope(!fullFilesParsed.includes(path.resolve(file)), `full tsconfig excludes ${file}`);
+  }
   const compilerOptions = objectValue(scoped.compilerOptions, 'scoped compilerOptions');
   assertScope(
     JSON.stringify(compilerOptions.paths) ===

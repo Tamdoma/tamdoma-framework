@@ -57,3 +57,55 @@ spend: 748740 tokens; harness field `event_msg.payload.info.total_token_usage.to
 agent-owned
 
 ## Completion
+
+### Premises to examine, weakest first
+
+- TypeScript wildcard `include` should discover nested hidden directories: disproved against TypeScript 5.9.3, which omitted all four fixtures.
+- The existing `sourceFiles` walk is the intended full-project source set: confirmed at `quality-discovery.ts`, including hidden directories and `.ts`/`.tsx` selection.
+- Explicit `files` selection must retain the narrow diff route: confirmed by the scoped self-test and unchanged target list behavior.
+
+### Preserved invariants
+
+- All nine configured quality scopes, strict compiler options, path rebasing, thresholds, scanner allowlists, dependency/worktree exclusions, Knip patterns, and diff attribution remain unchanged.
+- Full configs now use discovered explicit files. Narrow configs still use the caller-provided explicit files without full-project filtering.
+- The four scanner imports and require expression remain present. The fixture-only TypeScript directives and `void` uses address missing dependencies and unused bindings without changing scanner outcomes.
+
+### Alternatives rejected
+
+- Wildcard include patterns: rejected because the installed TypeScript parser omits nested hidden directories.
+- Installing Playwright or Puppeteer: rejected because the imports are intentional scanner fixtures, not runtime dependencies.
+- File-wide lint disables or changing scanner allowlists: rejected because they would hide findings or alter scanner behavior.
+
+### Decisions made
+
+- D1: Full-project generated configs use `sourceFiles` as an explicit `files` list because it shares the existing effectful discovery and includes hidden `.ts` and `.tsx` files.
+- D2: Full-project config generation filters the existing node_modules, `.build-check`, worktree, and payload exclusions because TypeScript does not apply `exclude` to explicit `files` entries.
+- D3: Fixture repairs use statement-scoped `@ts-expect-error` directives and exact inline `require` declaration because missing optional packages must not become dependencies and scanner text must remain unchanged in meaning.
+
+### Done
+
+- Updated full and diff full-project generated tsconfig callers and added parser-level membership regression coverage.
+- Repaired all four nested fixtures for typed analysis while preserving positive and negative scanner cases.
+- Completed independent machinery QA. The reviewer found no code or behavior defect after the completion-artifact finding was resolved.
+
+### Next
+
+- Run the independent check phase on the committed chunk.
+
+### Surprises and gotchas
+
+- A comment containing the scanner marker `forbidden` suppressed a positive fixture through the scanner's adjacent-line context rule. The final directive wording avoids scanner markers.
+- Repository-wide typecheck remains red on inherited files outside this chunk. No full-gate pass is claimed.
+
+### Verification state
+
+| Work item                                         | Status | Proof                                           |
+| ------------------------------------------------- | ------ | ----------------------------------------------- |
+| Full generated-config membership                  | PASS   | QA report, V1/V6                                |
+| Diff full-project membership and narrow selection | PASS   | QA report, V2/V4/V6                             |
+| Four fixture typed analysis and scanner behavior  | PASS   | QA report, V3/V7/V9                             |
+| Changed quality machinery lint                    | PASS   | QA report, V8                                   |
+| Required self-tests and diff gate                 | PASS   | QA report, V1/V2/V4                             |
+| Repository-wide typecheck                         | FAIL   | QA report, inherited errors explicitly recorded |
+
+spend: 748740 tokens (harness field `event_msg.payload.info.total_token_usage.total_tokens`, session `01a07922-87cf-7920-bc1d-73cf1dfd21dc`, snapshot `2026-09-06T23:56:24.766Z`)

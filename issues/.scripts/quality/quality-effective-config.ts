@@ -6,9 +6,9 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import type { QualityContext } from './quality-contract.ts';
 import { jsonObject, objectValue } from './json-values.ts';
-import { effectiveTsconfigContent } from './diff-scope.ts';
+import { effectiveTsconfigContent, parseTsconfigProjectFiles } from './diff-scope.ts';
 import { fixtureContext } from './quality-count-fixtures.ts';
-import { walkFiles } from './quality-discovery.ts';
+import { sourceFiles, walkFiles } from './quality-discovery.ts';
 import { readEffectiveThresholds, readGateThresholds, writeEffectiveThresholds } from './gate-thresholds.ts';
 
 export function writeEffectiveConfigs(context: QualityContext): void {
@@ -20,7 +20,7 @@ export function writeEffectiveConfigs(context: QualityContext): void {
       raw: fs.readFileSync(path.join(context.scriptsDir, 'quality', 'tsconfig.json'), 'utf8'),
       repoRoot: context.repoRoot,
       scriptsDir: context.scriptsDir,
-      selection: { kind: 'include', absoluteScopes: context.absoluteScopes }
+      selection: { kind: 'full', files: sourceFiles(context) }
     })
   );
   const knip = jsonObject(fs.readFileSync(path.join(context.scriptsDir, 'quality', 'knip.json'), 'utf8'), 'knip');
@@ -48,6 +48,56 @@ export function writeEffectiveConfigs(context: QualityContext): void {
   );
 }
 
+interface ConfigMembershipFixture {
+  readonly scope: string;
+  readonly files: readonly string[];
+  readonly excluded: readonly string[];
+}
+
+function createConfigMembershipFixture(root: string, scriptsDir: string): ConfigMembershipFixture {
+  const scope = path.join(root, '.claude', 'hooks');
+  const files = [
+    '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/scripts/red-team.ts',
+    '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/scripts/red-team.ts',
+    '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts',
+    '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts',
+    '.claude/hooks/ordinary.ts',
+    '.claude/hooks/.hidden/nested.ts',
+    '.claude/hooks/component.tsx'
+  ];
+  for (const relativeFile of files) {
+    const file = path.join(root, relativeFile);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'export const fixture = 1;\n');
+  }
+  const excluded = [
+    path.join(scriptsDir, 'node_modules', 'excluded.ts'),
+    path.join(scriptsDir, '.build-check', 'excluded.ts'),
+    path.join(root, 'issues', 'worktrees', 'excluded.ts'),
+    path.join(root, 'skills', 'init-issues', 'payload', 'excluded.ts')
+  ];
+  for (const file of excluded) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'export const excluded = 1;\n');
+  }
+  return { scope, files, excluded };
+}
+
+function assertConfigMembership(content: string, root: string, fixture: ConfigMembershipFixture): void {
+  const parsedFiles = parseTsconfigProjectFiles(content, root);
+  for (const relativeFile of fixture.files) {
+    const absoluteFile = path.resolve(root, relativeFile);
+    if (parsedFiles.filter((file) => file === absoluteFile).length !== 1) {
+      throw new Error(`quality self-test: effective tsconfig membership for ${relativeFile}`);
+    }
+  }
+  for (const file of fixture.excluded) {
+    if (parsedFiles.includes(path.resolve(file))) {
+      throw new Error(`quality self-test: effective tsconfig included excluded file ${file}`);
+    }
+  }
+}
+
 export function runEffectiveConfigSelfTest(): void {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'quality-self-test-'));
   try {
@@ -63,7 +113,8 @@ export function runEffectiveConfigSelfTest(): void {
       path.join(root, 'issues', 'config.yaml'),
       'gate:\n  thresholds:\n    cyclomatic: 7\n    cognitive: 15\n    max_depth: 4\n    function_lines: 80\n    params: 4\n'
     );
-    const context = fixtureContext(root, [scriptsDir, path.join(root, 'src')]);
+    const fixture = createConfigMembershipFixture(root, scriptsDir);
+    const context = fixtureContext(root, [scriptsDir, fixture.scope]);
     writeEffectiveConfigs(context);
     const files = walkFiles(runDir).map((file) => path.basename(file));
     if (files.join('|') !== 'gate-thresholds.json|knip.json|tsconfig.json')
@@ -72,16 +123,15 @@ export function runEffectiveConfigSelfTest(): void {
       throw new Error('quality self-test: effective thresholds carry the config value');
     const effectiveTsconfig = jsonObject(fs.readFileSync(context.effectiveTsconfig, 'utf8'), 'effective tsconfig');
     const effectiveKnip = jsonObject(fs.readFileSync(context.effectiveKnip, 'utf8'), 'effective knip');
+    assertConfigMembership(JSON.stringify(effectiveTsconfig), root, fixture);
     if (
-      JSON.stringify(effectiveTsconfig.include) !==
-        JSON.stringify(context.absoluteScopes.map((scope) => `${scope.replace(/\\/g, '/')}/**/*.ts`)) ||
       JSON.stringify(objectValue(effectiveTsconfig.compilerOptions, 'effective compilerOptions').paths) !==
         JSON.stringify({
           'js-yaml': [path.resolve(root, './issues/.scripts/node_modules/js-yaml')],
           fixture: [path.resolve(root, './src/fixture')]
         }) ||
-      JSON.stringify(effectiveKnip.entry) !== JSON.stringify(['./**/*.ts', '../../src/**/*.ts']) ||
-      JSON.stringify(effectiveKnip.project) !== JSON.stringify(['./**/*.ts', '../../src/**/*.ts'])
+      JSON.stringify(effectiveKnip.entry) !== JSON.stringify(['./**/*.ts', '../../.claude/hooks/**/*.ts']) ||
+      JSON.stringify(effectiveKnip.project) !== JSON.stringify(['./**/*.ts', '../../.claude/hooks/**/*.ts'])
     ) {
       throw new Error('quality self-test: effective config file-set matrix');
     }

@@ -12,7 +12,7 @@ import {
 import { complexityOutputLines, findingLine, parseLintResults, scopeLintOutput } from './complexity-scope.ts';
 import { TANGLED } from './complexity-scope-checks.ts';
 import { QUALITY_MAINTAINER_SELF_TEST_PATHS } from './quality-contract.ts';
-import { selfTestPlan } from './quality-discovery.ts';
+import { selfTestPlan, sourceFiles } from './quality-discovery.ts';
 import { readGateThresholds, writeEffectiveThresholds } from './gate-thresholds.ts';
 import { staticClosure } from './quality-size-audit.ts';
 import {
@@ -24,6 +24,7 @@ import {
 import {
   directDependents,
   effectiveTsconfigContent,
+  parseTsconfigProjectFiles,
   parseCruiseModules,
   partitionChangedFiles,
   selectByClosure,
@@ -125,7 +126,12 @@ function cruiseDependents(context: DiffGateContext, changed: readonly string[]):
       raw: fs.readFileSync(path.join(context.scriptsDir, 'quality', 'tsconfig.json'), 'utf8'),
       repoRoot: context.repoRoot,
       scriptsDir: context.scriptsDir,
-      selection: { kind: 'include', absoluteScopes: context.scopes.map((scope) => absoluteRepoPath(context, scope)) }
+      selection: {
+        kind: 'full',
+        files: sourceFiles({
+          absoluteScopes: context.scopes.map((scope) => absoluteRepoPath(context, scope))
+        })
+      }
     })
   );
   const cruiseConfigPath = path.join(context.runDir, 'depcruise.json');
@@ -425,6 +431,13 @@ async function runDiffGateRouteSelfTest(root: string): Promise<void> {
 const FIXTURE_CONFIG =
   'gate:\n  thresholds:\n    cyclomatic: 3\n    cognitive: 50\n    max_depth: 50\n    function_lines: 500\n    params: 50\n';
 
+const BROWSER_POLICY_FIXTURE_PATHS = [
+  '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/scripts/red-team.ts',
+  '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/scripts/red-team.ts',
+  '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts',
+  '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts'
+] as const;
+
 // A real repository run through the source route with the real cruise, eslint and tsc: b.ts is a
 // direct dependent of the changed a.ts and carries its own untouched violation.
 function createSourceRouteFixture(): DiffGateContext {
@@ -433,6 +446,15 @@ function createSourceRouteFixture(): DiffGateContext {
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'issues', 'config.yaml'), FIXTURE_CONFIG);
   fs.writeFileSync(path.join(root, 'src', 'a.ts'), TANGLED);
+  for (const relativeFile of [
+    ...BROWSER_POLICY_FIXTURE_PATHS,
+    '.claude/hooks/.hidden/nested.ts',
+    '.claude/hooks/component.tsx'
+  ]) {
+    const file = path.join(root, relativeFile);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'export const fixture = 1;\n');
+  }
   fs.writeFileSync(
     path.join(root, 'src', 'b.ts'),
     [
@@ -458,7 +480,7 @@ function createSourceRouteFixture(): DiffGateContext {
   return {
     repoRoot: root,
     scriptsDir: path.resolve(import.meta.dir, '..'),
-    scopes: ['src'],
+    scopes: ['src', '.claude/hooks'],
     runDir: path.join(root, 'run'),
     spawner: spawnSyncCommand,
     runFallback: () => Promise.reject(new Error('quality diff gate self-test: unexpected fallback'))
@@ -493,6 +515,20 @@ async function runSourceRouteSelfTest(): Promise<void> {
     fs.writeFileSync(source, TANGLED.replace('return value + 1;', 'return value + 2;'));
     const untouched = await sourceRouteVerdict(context);
     assertGate(untouched.red === undefined, `untouched violations keep the source route green: ${untouched.red}`);
+    const fullProjectFiles = parseTsconfigProjectFiles(
+      fs.readFileSync(path.join(context.runDir, 'tsconfig-full.json'), 'utf8'),
+      context.repoRoot
+    );
+    for (const relativeFile of [
+      ...BROWSER_POLICY_FIXTURE_PATHS,
+      '.claude/hooks/.hidden/nested.ts',
+      '.claude/hooks/component.tsx'
+    ]) {
+      assertGate(
+        fullProjectFiles.filter((file) => file === path.resolve(context.repoRoot, relativeFile)).length === 1,
+        `diff full tsconfig includes ${relativeFile}`
+      );
+    }
     assertGate(
       untouched.output.some((line) => line.includes('dependents=1')) &&
         untouched.output.some((line) => line.includes('diff gate: complexity-red count=0')) &&
