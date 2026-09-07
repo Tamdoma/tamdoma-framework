@@ -25,7 +25,9 @@ export function runMergeHoldCli(args: string[], context: CliContext): CliOutcome
   const controlConfig = readConfig(target.controlRoot);
   if (target.resolved.target === 'issue') {
     writeIssueMergeHold(target.controlRoot, target.resolved.slug, mergeHold);
-    const stateRepoPath = normalizeRepoPath(path.join(issueDir(controlConfig, target.resolved.slug), 'state.yaml'));
+    const stateRepoPath = normalizeRepoPath(
+      path.join(issueDir(controlConfig, target.resolved.slug, target.controlRoot), 'state.yaml')
+    );
     commitCheckpoint(target.controlRoot, [stateRepoPath], reason);
     context.log(`issues lifecycle: merge hold ${target.resolved.slug} -> ${mergeHold}`);
     return handledCliOutcome();

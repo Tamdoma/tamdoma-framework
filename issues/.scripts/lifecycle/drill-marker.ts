@@ -3,7 +3,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import type { ArtifactTarget } from './artifact-registry-model';
-import { activeIssuesRoot, parseIssueState, parseSeriesState, readConfig } from './config-state-codec';
+import { activeIssuesRoot, issueDir, parseIssueState, parseSeriesState, readConfig } from './config-state-codec';
 import { resolveIssueMergeHold } from './creation-gate-policy';
 import type { IssuesConfig } from './lifecycle-model';
 import { loadYamlMap, normalizeRepoPath } from './run-status-protocol';
@@ -13,7 +13,7 @@ export class DrillTargetError extends Error {}
 function statePath(controlRoot: string, target: ArtifactTarget, config: IssuesConfig): string {
   const root = path.join(controlRoot, activeIssuesRoot(config));
   return target.target === 'issue'
-    ? path.join(root, target.slug, 'state.yaml')
+    ? path.join(controlRoot, issueDir(config, target.slug, controlRoot), 'state.yaml')
     : path.join(root, target.series, 'state.yaml');
 }
 

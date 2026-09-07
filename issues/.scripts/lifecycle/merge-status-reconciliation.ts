@@ -442,7 +442,7 @@ export function writeIssueDMergeCandidate(target: RunStatusTarget, evidence: Mer
   if (current.phase === 'D-merge' && JSON.stringify(current.merge_candidate) === JSON.stringify(evidence)) return false;
   if (current.phase !== 'D-merge' && !isAllowedTransition(current.phase, 'D-merge')) {
     throw new Error(
-      `Illegal issue transition ${JSON.stringify({ artifactPath: issueDir(readConfig(target.controlRoot), target.resolved.slug), from: current.phase, to: 'D-merge', stateFilePath: target.resolved.stateFilePath })}`
+      `Illegal issue transition ${JSON.stringify({ artifactPath: issueDir(readConfig(target.controlRoot), target.resolved.slug, target.controlRoot), from: current.phase, to: 'D-merge', stateFilePath: target.resolved.stateFilePath })}`
     );
   }
   writeYaml(stateFilePath, issueStateToYamlMap({ ...current, phase: 'D-merge', merge_candidate: evidence }));

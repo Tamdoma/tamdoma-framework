@@ -279,7 +279,7 @@ export function resolveRunStatusArtifactRoot(execRoot: string, resolved: IssuePh
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const config = readConfig(controlRoot);
   return resolved.target === 'issue'
-    ? normalizeRepoPath(issueDir(config, resolved.slug))
+    ? normalizeRepoPath(issueDir(config, resolved.slug, controlRoot))
     : (() => {
         const result = resolveSeriesLeafArtifactResult(controlRoot, config, resolved.series, resolved.leaf);
         if (result.outcome === 'inconsistent') refuseSeriesInconsistency(result);

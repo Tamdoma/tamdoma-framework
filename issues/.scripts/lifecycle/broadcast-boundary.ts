@@ -58,7 +58,7 @@ function issueDrillMarker(
   config: IssuesConfig,
   target: Extract<ArtifactTarget, { target: 'issue' }>
 ): boolean {
-  const filePath = path.join(execRoot, issueDir(config, target.slug), 'state.yaml');
+  const filePath = path.join(execRoot, issueDir(config, target.slug, execRoot), 'state.yaml');
   const state = parseIssueState(stateContent(execRoot, filePath), filePath);
   if (state.slug !== target.slug)
     throw new BroadcastTargetError(`Broadcast target state identity mismatch ${filePath}`);

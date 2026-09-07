@@ -34,11 +34,7 @@ import {
 } from '../run-status-migration';
 import { writeRunStatusNextStep, writeRunStatusRecord } from '../run-status-transitions';
 import { commitCheckpoint, openRunStatusBlock, writeRunStatusMergeVerdict } from '../run-status-blocks';
-import {
-  preflightRunStatusBlock,
-  resolveRunStatusBlock,
-  transitionSeriesLeaf
-} from '../lifecycle-repository';
+import { preflightRunStatusBlock, resolveRunStatusBlock, transitionSeriesLeaf } from '../lifecycle-repository';
 import { STATUS_RECORD_USAGE } from './cli-usage';
 import type { ContextPacketPhaseFolder } from '../context-packet-model';
 import { clearGroundingManifests, recordGroundingManifest } from '../grounding-manifest';
@@ -430,7 +426,11 @@ export function runIssueTransitionCli(args: string[], transition: TransitionCliC
   assertPhaseTransitionKeepsRunStatusDrivable(transition.controlRoot, { target: 'issue', slug: args[2] }, args[3]);
   writeIssuePhase(transition.controlRoot, args[2], args[3]);
   reconcileRunStatusAfterPhaseTransition(transition.controlRoot, { target: 'issue', slug: args[2] });
-  commitCheckpoint(transition.controlRoot, [normalizeRepoPath(issueDir(transition.controlConfig, args[2]))], message);
+  commitCheckpoint(
+    transition.controlRoot,
+    [normalizeRepoPath(issueDir(transition.controlConfig, args[2], transition.controlRoot))],
+    message
+  );
   transition.context.log(`issues lifecycle: transitioned issue ${args[2]} -> ${args[3]}`);
   return handledCliOutcome();
 }

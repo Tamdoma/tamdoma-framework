@@ -1,6 +1,7 @@
 {
   "name": "@tamdoma/issues-lifecycle-scripts",
   "private": true,
+  "version": "0.1.0",
   "type": "module",
   "bin": {
     "akrogon": "reconciler/akrogon.ts"

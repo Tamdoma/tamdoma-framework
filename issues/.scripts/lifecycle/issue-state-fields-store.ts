@@ -31,7 +31,7 @@ export function readExecutionPacketContractGeneration(target: RunStatusTarget): 
 export function writeIssueDependencies(execRoot: string, slug: string, dependsOn: readonly string[]): void {
   const config = readConfig(execRoot);
   validateIssueDependencies(path.join(execRoot, config.issues_root), slug, dependsOn);
-  const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
+  const stateFilePath = path.join(execRoot, issueDir(config, slug, execRoot), 'state.yaml');
   const stateRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
   const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateRepoPath);
   const updated = { ...current, depends_on: dependsOn.length === 0 ? undefined : dependsOn };

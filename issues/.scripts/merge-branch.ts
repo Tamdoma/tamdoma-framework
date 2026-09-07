@@ -11,6 +11,7 @@ import { runSpawnSync } from './child-process';
 import {
   ISSUE_PHASES,
   activeIssuesRoot,
+  issueDir,
   artifactTargetKey,
   branchForSlug,
   classifyCommitContainment,
@@ -97,14 +98,7 @@ function branchExists(root: string, branch: string): boolean {
 // side on the item branch, so the merge gate is a tree read of that branch rather than a ledger entry.
 export function readChunkGate(request: { repoRoot: string; branch: string; slug: string }): ChunkGateVerdict {
   const dir = `.akrogon/${request.slug}`;
-  const listed = execGitText(request.repoRoot, [
-    'ls-tree',
-    '-r',
-    '--name-only',
-    request.branch,
-    '--',
-    `${dir}/`
-  ]);
+  const listed = execGitText(request.repoRoot, ['ls-tree', '-r', '--name-only', request.branch, '--', `${dir}/`]);
   const paths = listed.length === 0 ? [] : listed.split(/\r?\n/u);
   const missing = paths
     .filter((repoPath) => /^chunk-\d\d\.md$/u.test(repoPath.slice(dir.length + 1)))
@@ -267,13 +261,17 @@ function mergeOwnWithProvenance(request: {
     recordMergedHead(request.execRoot, request.leafRoot, request.targetKey);
     return result;
   } catch (error) {
-    if (error instanceof MergeError)
-      discardStagedMergeReplay(request.execRoot, request.targetKey, request.leafRoot);
+    if (error instanceof MergeError) discardStagedMergeReplay(request.execRoot, request.targetKey, request.leafRoot);
     throw error;
   }
 }
 
-function mergeRegularWithProvenance(execRoot: string, leafRoot: string, branch: string, targetKey: string): MergeResult {
+function mergeRegularWithProvenance(
+  execRoot: string,
+  leafRoot: string,
+  branch: string,
+  targetKey: string
+): MergeResult {
   const commitLog = execGitText(execRoot, ['log', `HEAD..${branch}`, '--oneline']);
   const commits = commitLog ? commitLog.split('\n').length : 0;
   const mergeType =
@@ -316,7 +314,7 @@ function recoveredMergeResult(
 // carries neither flag and holds its work through its own park and phase instead.
 function isCarriedIssueState(leafRoot: string, config: IssuesConfig, target: ArtifactTarget): boolean {
   if (target.target !== 'issue') return true;
-  const filePath = path.join(leafRoot, activeIssuesRoot(config), target.slug, 'state.yaml');
+  const filePath = path.join(leafRoot, issueDir(config, target.slug, leafRoot), 'state.yaml');
   const record = loadYamlMap(fs.readFileSync(filePath, 'utf8'), normalizeRepoPath(path.relative(leafRoot, filePath)));
   return (ISSUE_PHASES as readonly unknown[]).includes(record.phase);
 }
@@ -405,7 +403,12 @@ export function runMerge(
   precondition: MergePrecondition,
   leafRoot: string = execRoot
 ): MergeResult {
-  return runMergeWithGuardEffects(mergeCheckouts(execRoot, leafRoot), worktreeName, productionMergeGuardEffects, precondition);
+  return runMergeWithGuardEffects(
+    mergeCheckouts(execRoot, leafRoot),
+    worktreeName,
+    productionMergeGuardEffects,
+    precondition
+  );
 }
 
 export function writeFixtureFile(root: string, repoPath: string, content: string): void {
@@ -512,7 +515,12 @@ if (import.meta.main) {
       runProductionMerge: (execRoot, worktreeName) =>
         runMerge(execRoot, worktreeName, currentPrecondition(execRoot, worktreeName)),
       runMergeWithGuardEffects: (execRoot, worktreeName, effects) =>
-        runMergeWithGuardEffects(mergeCheckouts(execRoot), worktreeName, effects, currentPrecondition(execRoot, worktreeName)),
+        runMergeWithGuardEffects(
+          mergeCheckouts(execRoot),
+          worktreeName,
+          effects,
+          currentPrecondition(execRoot, worktreeName)
+        ),
       runMergeWithPrecondition: (execRoot, worktreeName, precondition) =>
         runMergeWithGuardEffects(mergeCheckouts(execRoot), worktreeName, fixtureGuardEffects, precondition),
       writeFixtureFile

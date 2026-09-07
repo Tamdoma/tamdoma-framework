@@ -26,7 +26,7 @@ export function discoverSlugIdentityCandidates(
   inputSlug: string
 ): SlugIdentityCandidates {
   const lookupSlug = isMarkerSlug(inputSlug) ? markerSlugToLeaf(inputSlug) : inputSlug;
-  const standaloneStatePath = path.join(controlRoot, issueDir(config, lookupSlug), 'state.yaml');
+  const standaloneStatePath = path.join(controlRoot, issueDir(config, lookupSlug, controlRoot), 'state.yaml');
   const seriesStates = discoverSeriesStates(controlRoot, config);
   const standaloneIsIssueShaped =
     fs.existsSync(standaloneStatePath) &&

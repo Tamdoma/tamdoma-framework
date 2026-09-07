@@ -60,7 +60,7 @@ export function resolveIssueArtifactOwnership(leafRoot: string, slug: string): I
     return {
       kind: 'standalone',
       slug: resolved.slug,
-      artifactRoot: normalizeRepoPath(issueDir(config, resolved.slug)),
+      artifactRoot: normalizeRepoPath(issueDir(config, resolved.slug, controlRoot)),
       sharedArtifactPaths: []
     };
   }
@@ -101,7 +101,7 @@ export function listPairTargetsResult(execRoot: string): PairTargetDiscoveryResu
           const record = loadYamlMap(fs.readFileSync(stateFilePath, 'utf8'), repoStatePath);
           if (typeof record.slug !== 'string') return [];
           const phase = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), repoStatePath).phase;
-          const artifactRoot = normalizeRepoPath(issueDir(config, entry.name));
+          const artifactRoot = normalizeRepoPath(issueDir(config, entry.name, controlRoot));
           const pairRoot = artifactRootRepoPath(controlRoot, artifactRoot);
           const pairFilePath = `${pairRoot}/pair.yaml`;
           return fs.existsSync(path.join(controlRoot, pairFilePath))

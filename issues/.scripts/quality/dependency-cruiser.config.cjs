@@ -42,6 +42,7 @@ module.exports = {
           '(?:^|/)(?:issues/)?\\.scripts/merged-issue-root-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/reconciler/akrogon\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/reconciler/commit-lock\\.ts$',
+          '(?:^|/)(?:issues/)?\\.scripts/reconciler/broadcast-effects\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/reconciler/fixture\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/reconciler/item-start\\.ts$',
           '(?:^|/)(?:issues/)?\\.scripts/reconciler/materialize-pi-seats\\.ts$',

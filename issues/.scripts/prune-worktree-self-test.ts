@@ -3,6 +3,8 @@ import { runExecFileSync, runSpawn, runSpawnSync } from './child-process';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
+import { createHash } from 'node:crypto';
+import { gateRunStoreDir } from './quality/gate-memo';
 import {
   readArtifactRegistry,
   recordArtifact,
@@ -181,11 +183,19 @@ function runRecordedForcePruneSelfTest(): void {
 function runMergedProofPruneSelfTest(): void {
   const fixture = createFixtureRepo();
   const target: ArtifactTarget = { target: 'issue', slug: 'sample' };
+  writeFixtureFile(fixture.root, 'issues/certificates/gate.jsonl', '{}\n');
+  execGit(fixture.root, ['add', 'issues/certificates/gate.jsonl']);
+  execGit(fixture.root, ['commit', '-m', 'tracked certificate'], fixture.env);
   execGit(fixture.root, ['worktree', 'add', '-b', 'worktree-sample', 'issues/worktrees/sample', 'HEAD'], fixture.env);
   registerFixtureWorktree(fixture.root, 'sample');
   const tab = { kind: 'tab' as const, workspaceId: 'workspace', tabId: 'tab' };
   recordArtifact({ execRoot: fixture.root, target, artifact: tab });
   const commit = gitText(fixture.root, ['rev-parse', 'worktree-sample']).trim();
+  writeFixtureFile(
+    path.join(fixture.root, 'issues/worktrees/sample'),
+    'issues/certificates/gate.jsonl',
+    '{"fresh":true}\n'
+  );
   removeManagedWorktree(fixture.root, 'sample');
   const registry = readArtifactRegistry(fixture.root, target);
   assert(
@@ -212,6 +222,10 @@ function runNonMergedPruneSelfTest(): void {
   writeFixtureFile(path.join(fixture.root, 'issues', 'worktrees', 'sample'), 'branch-only.txt', 'branch only\n');
   execGit(path.join(fixture.root, 'issues', 'worktrees', 'sample'), ['add', 'branch-only.txt']);
   execGit(path.join(fixture.root, 'issues', 'worktrees', 'sample'), ['commit', '-m', 'branch only'], fixture.env);
+  const certificate: string = path.join(fixture.root, 'issues/worktrees/sample/issues/certificates/gate.jsonl');
+  writeFixtureFile(path.join(fixture.root, 'issues/worktrees/sample'), 'issues/certificates/gate.jsonl', '{}\n');
+  assertThrows(() => removeManagedWorktree(fixture.root, 'sample'), 'Refusing to remove dirty worktree');
+  fs.unlinkSync(certificate);
   removeManagedWorktree(fixture.root, 'sample');
   const registry = readArtifactRegistry(fixture.root, target);
   assert(
@@ -369,6 +383,29 @@ function runForeignDirtPruneSelfTest(): void {
   fs.rmSync(foreignFixture.root, { recursive: true, force: true });
 }
 
+function runCertificatePruneSelfTest(): void {
+  const fixture = createFixtureRepo();
+  const dir: string = path.join(fixture.root, 'issues', 'worktrees', 'sample');
+  const certificate: string = 'issues/certificates/gate.jsonl';
+  const bytes: string = '{"digest":"preserved-measurement"}\n';
+  execGit(fixture.root, ['worktree', 'add', '-b', 'worktree-sample', dir, 'HEAD'], fixture.env);
+  registerFixtureWorktree(fixture.root, 'sample');
+  writeFixtureFile(dir, certificate, bytes);
+  writeFixtureFile(dir, 'foreign.txt', 'must survive\n');
+  assertThrows(() => removeManagedWorktree(fixture.root, 'sample'), 'Refusing to remove dirty worktree');
+  assert(fs.readFileSync(path.join(dir, certificate), 'utf8') === bytes, 'refusal preserves original certificate');
+  fs.unlinkSync(path.join(dir, 'foreign.txt'));
+  execGit(dir, ['add', certificate]);
+  assertThrows(() => removeManagedWorktree(fixture.root, 'sample'), 'Refusing to remove dirty worktree');
+  execGit(dir, ['reset', 'HEAD', '--', certificate]);
+  const digest: string = createHash('sha256').update(bytes).digest('hex');
+  const backup: string = path.join(gateRunStoreDir(dir), 'certificate-sync', `${digest}.jsonl`);
+  const result = removeManagedWorktree(fixture.root, 'sample');
+  assert(result.forced && !fs.existsSync(dir), 'merged certificate-only worktree retires');
+  assert(fs.readFileSync(backup, 'utf8') === bytes, 'certificate bytes survive outside retired worktree');
+  fs.rmSync(fixture.root, { recursive: true, force: true });
+}
+
 function runSeriesForcePruneSelfTest(): void {
   const seriesForceFixture = createFixtureRepo();
   execGit(
@@ -425,6 +462,7 @@ export function runSelfTest(): void {
   runFailedRemovalEntryGonePruneSelfTest();
   runRerunAbsentArtifactPruneSelfTest();
   runForeignDirtPruneSelfTest();
+  runCertificatePruneSelfTest();
   runSeriesForcePruneSelfTest();
   runSiblingDirtPruneSelfTest();
   console.log('prune-worktree: self-test ok');

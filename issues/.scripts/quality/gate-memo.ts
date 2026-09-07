@@ -241,6 +241,15 @@ export function recordGateMemoEntry(request: { storePath: string; entry: GateMem
   fs.writeFileSync(request.storePath, `${entries.map((entry) => JSON.stringify(entry)).join('\n')}\n`);
 }
 
+export function mergeGateMemoStore(storePath: string, savedPath: string): void {
+  const entries: readonly GateMemoEntry[] = [...readGateMemoEntries(storePath), ...readGateMemoEntries(savedPath)];
+  const unique: readonly string[] = [...new Set(entries.map((entry) => JSON.stringify(entry)))].slice(
+    -GATE_MEMO_ENTRY_LIMIT
+  );
+  fs.mkdirSync(path.dirname(storePath), { recursive: true });
+  fs.writeFileSync(storePath, `${unique.join('\n')}\n`);
+}
+
 export function resolveGateMemo(request: {
   repoRoot: string;
   check: string;

@@ -55,7 +55,7 @@ export function advanceDualMergeReadyPhase(target: RunStatusTarget, evidence: Me
 function checkpointTargetPaths(target: RunStatusTarget): string[] {
   const config = readConfig(target.controlRoot);
   if (target.resolved.target === 'issue') {
-    return [normalizeRepoPath(issueDir(config, target.resolved.slug))];
+    return [normalizeRepoPath(issueDir(config, target.resolved.slug, target.controlRoot))];
   }
   const seriesStateRepoPath = normalizeRepoPath(path.join(seriesDir(config, target.resolved.series), 'state.yaml'));
   const artifactResult = resolveSeriesLeafArtifactResult(

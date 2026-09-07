@@ -251,6 +251,7 @@ export function spawnSyncCommand(request: SyncCommandRequest): SyncCommandOutcom
     cwd: request.cwd,
     env: request.env,
     encoding: 'utf8' as const,
+    maxBuffer: 64 * 1024 * 1024,
     stdio: request.capture === true ? (['ignore', 'pipe', 'inherit'] as const) : ('inherit' as const),
     ...(request.timeoutMs === undefined ? {} : { timeout: request.timeoutMs, killSignal: 'SIGKILL' as const })
   });

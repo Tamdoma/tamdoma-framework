@@ -17,6 +17,8 @@ import {
   type MergedCommitTerminalProof
 } from './lifecycle.ts';
 import { parseWorktrees } from './create-worktree';
+import { readCertificatePath } from './quality/gate-config';
+import { backupGateCertificates } from './quality/certificate-backup';
 import {
   readWorktreeBranchTip,
   readWorktreeCliRoot,
@@ -117,10 +119,27 @@ function unrecordedWorktreeError(entries: readonly WorktreeEntry[], name: string
   return new Error(`Refusing to remove unrecorded worktree ${JSON.stringify({ name, target, recovery })}`);
 }
 
-function ownedDirtForcesRemoval(name: string, dir: string, branch: string, ownership: IssueArtifactOwnership): boolean {
-  const porcelain = gitText(dir, ['status', '--porcelain', '-z']);
+interface RemovalBoundary {
+  readonly name: string;
+  readonly dir: string;
+  readonly branch: string;
+  readonly ownership: IssueArtifactOwnership;
+  readonly terminalProof: MergedCommitTerminalProof | undefined;
+}
+
+function preserveRetiringCertificate(dir: string, outside: readonly string[]): boolean {
+  const certificate: string = readCertificatePath(dir);
+  if (outside.length !== 1 || outside[0] !== certificate) return false;
+  if (gitText(dir, ['diff', '--cached', '--name-only', 'HEAD', '--', certificate]) !== '') return false;
+  backupGateCertificates(dir, path.join(dir, certificate));
+  return true;
+}
+
+function ownedDirtForcesRemoval(boundary: RemovalBoundary): boolean {
+  const { name, dir, branch, ownership, terminalProof } = boundary;
+  const porcelain = gitText(dir, ['status', '--porcelain', '--untracked-files=all', '-z']);
   const outside = dirtOutsideBoundary(porcelain, ownership);
-  if (outside.length > 0) {
+  if (outside.length > 0 && !(terminalProof !== undefined && preserveRetiringCertificate(dir, outside))) {
     throw new Error(
       `Refusing to remove dirty worktree ${JSON.stringify({ name, path: dir.replace(/\\/g, '/'), branch, offendingPaths: outside })}`
     );
@@ -197,9 +216,9 @@ export function removeManagedWorktree(
   const dir = record.path;
   const branch = record.branch;
   const observed = observedManagedWorktree(entries, record, name, target);
-  const forced = observed === undefined ? false : ownedDirtForcesRemoval(name, dir, branch, ownership);
-
   const terminalProof = mergedCommitProof(repoRoot, target, branch);
+  const forced =
+    observed === undefined ? false : ownedDirtForcesRemoval({ name, dir, branch, ownership, terminalProof });
 
   if (observed !== undefined)
     removeObservedWorktree({ execRoot: repoRoot, name, dir, branch, forced, runRemoveCommand });

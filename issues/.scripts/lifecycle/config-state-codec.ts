@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import * as fs from 'fs';
 import * as yaml from 'js-yaml';
 import * as path from 'path';
+import { itemDirectory } from './item-locations';
 import type * as LifecycleModel from './lifecycle-model';
 import { ISSUE_PHASE_DEPTHS } from './lifecycle-model';
 import { issuePostureYamlFields, parseIssuePosture } from './creation-gate-policy';
@@ -324,8 +325,8 @@ export function activeIssuesRoot(config: LifecycleModel.IssuesConfig): string {
   return path.join(config.issues_root, 'open');
 }
 
-export function issueDir(config: LifecycleModel.IssuesConfig, slug: string): string {
-  return path.join(activeIssuesRoot(config), slug);
+export function issueDir(config: LifecycleModel.IssuesConfig, slug: string, execRoot: string): string {
+  return path.relative(execRoot, itemDirectory(execRoot, config.issues_root, slug));
 }
 
 export function seriesDir(config: LifecycleModel.IssuesConfig, series: string): string {

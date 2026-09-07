@@ -95,7 +95,7 @@ export function assertSeriesLeafRetirementAllowed(seriesState: SeriesState, leaf
 
 export function writeIssuePhase(execRoot: string, slug: string, to: IssuePhase): void {
   const config = readConfig(execRoot);
-  const issueRoot = normalizeRepoPath(issueDir(config, slug));
+  const issueRoot = normalizeRepoPath(issueDir(config, slug, execRoot));
   const stateFilePath = path.join(execRoot, issueRoot, 'state.yaml');
   const current = parseIssueState(
     fs.readFileSync(stateFilePath, 'utf8'),
@@ -144,7 +144,7 @@ export function createIssueState(
 ): void {
   const [created, seedPath, posture = DEFAULT_ISSUE_POSTURE] = options;
   const config = readConfig(execRoot);
-  const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
+  const stateFilePath = path.join(execRoot, issueDir(config, slug, execRoot), 'state.yaml');
   if (fs.existsSync(stateFilePath))
     throw new Error(
       `Refusing to overwrite existing issue state ${normalizeRepoPath(path.relative(execRoot, stateFilePath))}`
@@ -174,7 +174,7 @@ export function createIssueState(
 
 export function writeIssuePosture(execRoot: string, slug: string, posture: IssueCreationPosture): void {
   const config = readConfig(execRoot);
-  const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
+  const stateFilePath = path.join(execRoot, issueDir(config, slug, execRoot), 'state.yaml');
   const current = parseIssueState(
     fs.readFileSync(stateFilePath, 'utf8'),
     normalizeRepoPath(path.relative(execRoot, stateFilePath))
@@ -206,7 +206,7 @@ export function writeIssuePosture(execRoot: string, slug: string, posture: Issue
 
 export function writeIssueMergeHold(execRoot: string, slug: string, mergeHold: IssueMergeHold): void {
   const config = readConfig(execRoot);
-  const stateFilePath = path.join(execRoot, issueDir(config, slug), 'state.yaml');
+  const stateFilePath = path.join(execRoot, issueDir(config, slug, execRoot), 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(execRoot, stateFilePath));
   const current = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
   if (resolveIssueMergeHold(current.merge_hold) === mergeHold)
@@ -278,7 +278,7 @@ export function writeSeriesLeafMergeHold(
 export function readIssuePhase(execRoot: string, slug: string): IssuePhaseRead {
   const controlRoot = resolveControlRoot(execRoot, readConfig(execRoot));
   const controlConfig = readConfig(controlRoot);
-  const stateFilePath = path.join(controlRoot, issueDir(controlConfig, slug), 'state.yaml');
+  const stateFilePath = path.join(controlRoot, issueDir(controlConfig, slug, controlRoot), 'state.yaml');
   const stateFileRepoPath = normalizeRepoPath(path.relative(controlRoot, stateFilePath));
   if (!fs.existsSync(stateFilePath)) throw new Error(`Expected issue state ${stateFileRepoPath}`);
   const state = parseIssueState(fs.readFileSync(stateFilePath, 'utf8'), stateFileRepoPath);
