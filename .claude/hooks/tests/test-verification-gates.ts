@@ -90,7 +90,7 @@ function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolea
       encoding: 'utf8',
       input: JSON.stringify({
         tool_name: 'Skill',
-        tool_input: { skill: 'design-create-design-system', args: handoffPath },
+        tool_input: { skill: 'design-create-design-system', args: path.relative(process.cwd(), handoffPath) },
         tool_result: 'DONE'
       })
     });
@@ -350,7 +350,7 @@ test('verification-gates.json uses phases array (not phase string)', () => {
 
 test('satellite token gate runner selects only per-site-design-system', () => {
   const matching = runDesignSystemGatePhase('per-site-design-system', true);
-  assertTrue(matching.includes('verification-gate-pass'), 'Satellite phase should execute the token gate');
+  assertTrue(matching.includes('verification-gate-pass'), `Satellite phase should execute the token gate: ${matching}`);
 
   for (const phase of ['design-system', 'operator-design-system', undefined]) {
     const nonMatching = runDesignSystemGatePhase(phase, false);

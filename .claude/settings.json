@@ -179,40 +179,6 @@
           }
         ]
       }
-    ],
-    "SessionStart": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/issues/.scripts/issue-master-session-start.ts"
-            ],
-            "timeout": 120
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "matcher": "",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun",
-            "args": [
-              "${CLAUDE_PROJECT_DIR}/issues/.scripts/issue-master-stop-hook.ts"
-            ],
-            "timeout": 120
-          }
-        ]
-      }
     ]
-  },
-  "statusLine": {
-    "type": "command",
-    "command": "bun \"${CLAUDE_PROJECT_DIR}/issues/.scripts/issue-master-context-statusline.ts\""
   }
 }

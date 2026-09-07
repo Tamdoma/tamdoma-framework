@@ -16,7 +16,7 @@ fs.mkdirSync(path.join(tempRoot, '.spec', 'orchestrator'), { recursive: true });
 fs.mkdirSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs'), { recursive: true });
 fs.writeFileSync(path.join(tempRoot, '.spec', 'config.md'), '---\nmode: blueprint\n---\n', 'utf8');
 
-for (const schema of ['resume-state.schema.yaml', 'state-workspace.schema.yaml']) {
+for (const schema of ['resume-state.schema.yaml', 'state-workspace.schema.yaml', 'operator-invariant.schema.yaml']) {
   fs.copyFileSync(
     path.join(__dirname, '..', '..', 'schemas', schema),
     path.join(tempRoot, '.claude', 'schemas', schema)
