@@ -44,7 +44,7 @@ Original targeted counts were 30 `no-undef`, 8 `@typescript-eslint/no-unused-var
 - The browser policy harness still reports 7 passed and 0 failed. Its positive cases remain violations, negative cases remain clean, and malformed MCP input remains a path-specific failure. The four parser fixtures have no targeted ESLint errors before or after the leaf.
 - The mockup-prefix self-test passes. Its representative Astro calibration is unavailable because Astro is not installed in this repository.
 - The sitemap architecture self-test still rejects both `misplaced-call` and `missing-import` while retaining their original invalid call/import shapes.
-- The anonymizer boundary suite passes 4 tests with 27 expectations. The app fixture's executable `document.body.classList.add("bg-red");` line is unchanged.
+- The anonymizer boundary suite passes 4 tests with 27 expectations. The app fixture's executable statement is unchanged in behavior and now reads `document.body.classList.add('bg-red');`: the required `--single-quote` formatter normalized its string quoting when the file was touched.
 - The mocked Worker deployment suite passes 136 tests with 732 expectations. No deployment or live credential was used.
 
 ## Corrections and exemptions
