@@ -173,3 +173,67 @@ The implementer fills Completion only after implementation, with `### Premises t
 Prior implementation: commit 30d795b140f5748a84636197995ddda81eca4e40 completed the former chunk-01 nested lint-fixture membership repair. Its independent historical report remains at .akrogon/framework-lint-environments/qa/chunk-01.md. Read that report, the commit and history/chunks/chunk-01.md before editing. Former clause sets 02 and 03 remain owed. The whole-leaf Completion is intentionally empty; prior chunk-01 evidence does not certify the whole leaf.
 
 ## Completion
+
+### Premises to examine, weakest first
+
+- A line-specific lint directive can preserve an intentionally invalid fixture without changing its analyzer input. Confirmed by the six drift checks and both sitemap negative cases.
+- Browser globals are execution-provided only in the files that use them. Confirmed by targeted ESLint and the browser, asset, motion, anonymizer, and Worker tests.
+- The completed chunk-01 membership repair remains valid after the chunk-02 and chunk-03 source changes. Confirmed by the effective-config, diff-scope, and browser-policy self-tests.
+
+### Preserved invariants
+
+- All nine quality scopes, existing thresholds, typed analysis, exclusions, import resolution, scanner behavior, and narrow diff selection remain unchanged.
+- Motion selectors, classes, delay handling, reduced-motion behavior, canonical kit equivalence, and all six drift contracts remain unchanged.
+- Browser asset rewriting, generated fixture content, Worker authentication/CSP behavior, sitemap rejection behavior, and mocked deployment behavior remain unchanged.
+- No dependency, live service, credential, deployment, threshold, or global lint configuration was added or changed.
+
+### Alternatives rejected
+
+- A shared browser environment was rejected because it would grant globals to Node scripts and hide environment mismatches.
+- Removing masked constants, rewriting the bare expression, repairing the missing import, or moving the misplaced call was rejected because each would erase a negative fixture premise.
+- Installing Playwright or Puppeteer was rejected because the missing imports are scanner fixtures, not runtime dependencies.
+- A file-wide or shared lint suppression was rejected. The remaining exemptions are statement-specific and name the preserved premise.
+- A repository-wide green claim was rejected because current lint still reports 788 informational findings and the historical carrier records unrelated typecheck, architecture, and duplication debt.
+
+### Decisions made
+
+- D1: Declare only the browser globals actually referenced by each browser-executed file. This clears environment findings without changing Node analysis.
+- D2: Keep masked constants, the bare delay expression, and invalid sitemap shapes, using narrow directives where a code repair would change the test.
+- D3: Reuse the diff-gate fixture path set and shorten one self-test assertion. This clears the owned machinery `max-lines` finding without changing the gate route.
+- D4: Use the planning-finalization harness spend record supplied by the packet. It is recorded token usage, not a dollar estimate.
+
+### Done
+
+- Cleared the 30 targeted `no-undef`, 8 unused-variable, and 1 unused-expression findings. All 21 targeted files report zero errors and zero fatal parser errors.
+- Completed the chunk-02 and chunk-03 behavior repairs and retained the chunk-01 membership/scanner evidence.
+- Committed source and machinery repairs in `41ae8bae`, then prepared the committed lint evidence, whole-leaf completion, and single leaf QA report.
+- Measured residual lint debt honestly in `lint-evidence.md`.
+
+### Next
+
+- Run the reconciler-owned independent check and merge lifecycle actions.
+
+### Surprises and gotchas
+
+- The first full lint after the fixture repairs exposed an existing `diff-gate.ts` `max-lines` failure because chunk-01 had increased that owned file. The self-test fixture setup was shortened and the final lint passed.
+- The mockup-prefix self-test passes its fixture checks but reports that representative Astro calibration is unavailable because Astro is not installed.
+- The planning carrier's 847 raw complexity-family findings and the current carrier's 788 informational findings are different measurements and are recorded separately.
+
+### Verification state
+
+| Work item                                            | Status  | Proof                                                                              |
+| ---------------------------------------------------- | ------- | ---------------------------------------------------------------------------------- |
+| A1 membership and narrow selection                   | PASS    | effective-config and diff-scope self-tests passed, plus prior chunk-01 QA evidence |
+| A2 targeted parser and lint findings                 | PASS    | final JSON has 21 reports, 0 errors, 0 warnings, and 0 fatal errors                |
+| A3 scanner and malformed-input behavior              | PASS    | browser-policy harness: 7 passed, 0 failed                                         |
+| A4 browser globals and kit equivalence               | PASS    | targeted ESLint and motion vocabulary runner passed                                |
+| A5 six drift artifacts                               | PASS    | motion vocabulary runner passed 60 corpus and 9 drift cases                        |
+| A6 Astro and pitch coverage                          | PASS    | both runners passed and retained expected negative findings                        |
+| A7 asset, generated fixture, and Worker environments | PASS    | mockup-prefix, anonymizer, and Worker tests passed                                 |
+| A8 sitemap negative fixtures                         | PASS    | sitemap finalizer architecture self-test passed                                    |
+| A9 committed per-file lint evidence                  | PASS    | `lint-evidence.md`, raw JSON under `.evidence`, and 21-file table                  |
+| A10 residual debt measurement                        | PASS    | repository lint exit 0, 788 informational findings recorded, no full-gate claim    |
+| Mandatory diff-gate self-test                        | PASS    | `runDiffGateSelfTest` exited 0                                                     |
+| Historical repository-wide typecheck/full gate       | NOT_RUN | inherited carrier records 345 typecheck errors; this leaf makes no full-gate claim |
+
+spend: 748740 tokens (harness field `event_msg.payload.info.total_token_usage.total_tokens`, snapshot `2026-09-06T23:56:24.766Z`, session `01a07922-87cf-7920-bc1d-73cf1dfd21dc`; planning-finalization record, not a dollar estimate)
