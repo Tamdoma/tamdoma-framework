@@ -1,0 +1,10 @@
+## C1
+
+Filed: fixes the problem as filed; nested hidden TypeScript fixtures join both full-project configs, and the owned environment findings clear without changing fixture outcomes.
+Collateral: no — checked generated-config selection, all changed runtime/fixture consumers, scanner behavior, and the unchanged quality policy.
+Carry-over: sound — audited the whole-leaf completion record from `9cc65bf3a7df338b5f857766e24ac6095433f71e` through `92d4f06141c9206ccc15de167d51be6455b5c737`; terminal revision `92d4f06141c9206ccc15de167d51be6455b5c737`, completion blob `accc769f020c410527d50f31c24e35b351e6d750`.
+Verdict: SOUND
+
+spend: 1574994 tokens; harness field `message.usage.totalTokens` summed over 24 assistant messages in session transcript `2026-09-07T09-48-22-279Z_01a07b44-cf86-701e-94f2-1049b2c477a1.jsonl`, snapshot `2026-09-07T11:57:55+02:00` before this report was written; token usage, not a dollar figure.
+
+Verification: Current membership probe: `projectFiles=883` and each of the four browser-policy fixtures had `count=1`; original-route mutation probe: `oldFiles=["ordinary.ts"]`, explicit-file route: `newFiles=[".hidden/nested.ts","component.tsx","ordinary.ts","tests/fixture/.claude/scripts/red-team.ts"]`. Effective-config and diff-scope self-tests exited 0; browser policy reported `Results: 7 passed, 0 failed`; targeted fixture `tsc` exited 0; targeted ESLint reported `{"reports":21,"errors":0,"warnings":0,"fatals":0,"uniqueFiles":21}`. Motion vocabulary reported `PASS motion vocabulary fixtures (60 corpus, 9 drift)`; Astro and pitch motion runners retained one expected negative finding each; mockup-prefix and sitemap checks reported PASS; anonymizer reported `4 pass, 0 fail, 27 expect() calls`; Worker tests reported `136 pass, 0 fail, 732 expect() calls`. Diff-gate ended `quality diff gate: self-test ok`; repository lint ended `complexity-red count=0`, `complexity-info count=788`, `resultFiles=1127`; `git diff --check` was clean; canonical motion kits were byte-identical; non-proof source delta from verified `3aeb64e7ba3fe87bc2213f15617c894e71bfa9bc` to terminal `92d4f06141c9206ccc15de167d51be6455b5c737` was 0 files.
