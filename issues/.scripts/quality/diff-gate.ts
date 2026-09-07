@@ -435,7 +435,9 @@ const BROWSER_POLICY_FIXTURE_PATHS = [
   '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/scripts/red-team.ts',
   '.claude/hooks/tests/fixtures/browser-policy/scanner-positive/.claude/workspaces/site/scripts/red-team.ts',
   '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts',
-  '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts'
+  '.claude/hooks/tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts',
+  '.claude/hooks/.hidden/nested.ts',
+  '.claude/hooks/component.tsx'
 ] as const;
 
 // A real repository run through the source route with the real cruise, eslint and tsc: b.ts is a
@@ -446,11 +448,7 @@ function createSourceRouteFixture(): DiffGateContext {
   fs.mkdirSync(path.join(root, 'src'), { recursive: true });
   fs.writeFileSync(path.join(root, 'issues', 'config.yaml'), FIXTURE_CONFIG);
   fs.writeFileSync(path.join(root, 'src', 'a.ts'), TANGLED);
-  for (const relativeFile of [
-    ...BROWSER_POLICY_FIXTURE_PATHS,
-    '.claude/hooks/.hidden/nested.ts',
-    '.claude/hooks/component.tsx'
-  ]) {
+  for (const relativeFile of BROWSER_POLICY_FIXTURE_PATHS) {
     const file = path.join(root, relativeFile);
     fs.mkdirSync(path.dirname(file), { recursive: true });
     fs.writeFileSync(file, 'export const fixture = 1;\n');
@@ -519,11 +517,7 @@ async function runSourceRouteSelfTest(): Promise<void> {
       fs.readFileSync(path.join(context.runDir, 'tsconfig-full.json'), 'utf8'),
       context.repoRoot
     );
-    for (const relativeFile of [
-      ...BROWSER_POLICY_FIXTURE_PATHS,
-      '.claude/hooks/.hidden/nested.ts',
-      '.claude/hooks/component.tsx'
-    ]) {
+    for (const relativeFile of BROWSER_POLICY_FIXTURE_PATHS) {
       assertGate(
         fullProjectFiles.filter((file) => file === path.resolve(context.repoRoot, relativeFile)).length === 1,
         `diff full tsconfig includes ${relativeFile}`
@@ -568,8 +562,7 @@ export async function runDiffGateSelfTest(): Promise<void> {
     fixtureGit(root, ['commit', '-m', 'fixture']);
     fs.writeFileSync(path.join(root, 'tracked.ts'), 'export const tracked = 2;\n');
     fs.writeFileSync(path.join(root, 'fresh.ts'), 'export const fresh = 1;\n');
-    const changed = measureChangedFiles(root);
-    assertGate(changed.join('|') === 'fresh.ts|tracked.ts', `measured changed files: ${changed.join('|')}`);
+    assertGate(measureChangedFiles(root).join('|') === 'fresh.ts|tracked.ts', 'measured changed files');
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }

@@ -1,1 +1,3 @@
-document.body.classList.add("bg-red");
+/* global document */
+
+document.body.classList.add('bg-red');

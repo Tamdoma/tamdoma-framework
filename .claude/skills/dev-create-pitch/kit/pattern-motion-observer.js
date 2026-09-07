@@ -1,3 +1,5 @@
+/* global document, window, IntersectionObserver */
+
 const motionSelector = '[data-animate]';
 const visibleClass = 'motion-visible';
 const reducedMotionQuery = '(prefers-reduced-motion: reduce)';
@@ -26,14 +28,17 @@ export function initMotion() {
     return;
   }
 
-  const observer = new IntersectionObserver((entries) => {
-    entries
-      .filter(entry => entry.isIntersecting)
-      .forEach((entry) => {
-        revealElement(entry.target);
-        observer.unobserve(entry.target);
-      });
-  }, { rootMargin: '0px 0px -10% 0px', threshold: 0.1 });
+  const observer = new IntersectionObserver(
+    (entries) => {
+      entries
+        .filter((entry) => entry.isIntersecting)
+        .forEach((entry) => {
+          revealElement(entry.target);
+          observer.unobserve(entry.target);
+        });
+    },
+    { rootMargin: '0px 0px -10% 0px', threshold: 0.1 }
+  );
   activeObserver = observer;
 
   elements.forEach((element, index) => {

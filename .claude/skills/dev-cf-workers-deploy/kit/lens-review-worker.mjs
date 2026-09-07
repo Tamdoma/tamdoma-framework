@@ -1,3 +1,5 @@
+/* global HTMLRewriter */
+
 import {
   REVIEW_RUNTIME_URL as RUNTIME_URL,
   REVIEW_WIDGET_URL as WIDGET_URL,
