@@ -19,10 +19,12 @@ printf 'agent_id\tlabel\tstarted\tended\tminutes\tturns\ttool_calls\tinput_token
 printf 'agent_id\ttool\tcalls\tresult_bytes\n' > "$OUT/tool-calls.tsv"
 printf 'agent_id\tbytes\ttool\ttarget\n' > "$OUT/big-results.tsv"
 
-for f in $TASK_GLOB; do
+for f in $TASK_GLOB "$SESSION_DIR"/*/subagents/*.jsonl; do
   [ -f "$f" ] || continue
   head -c1 "$f" | grep -q '{' || continue   # skip background Bash outputs, only agent JSONL transcripts
-  id="$(basename "$f" .output)"
+  id="$(basename "$f" .output)"; id="${id%.jsonl}"; id="${id#agent-}"
+  # The same run can appear as tasks/<id>.output and subagents/agent-<id>.jsonl; count it once.
+  grep -q "^$id	" "$OUT/agent-runs.tsv" && continue
   label="$(jq -r 'select(.type=="user") | .message.content | if type=="string" then . else (map(.text // "") | join("")) end' "$f" 2>/dev/null | { grep -o 'handoffs/[^ ]*\.json' || true; } | head -1 | sed 's#handoffs/##; s#\.json##')"
   [ -n "$label" ] || label="(no handoff)"
   # Pair each tool_use with its tool_result by id to attribute result bytes to tools.
@@ -37,10 +39,12 @@ for f in $TASK_GLOB; do
     $1=="RES" { bytes[tool[$2]]+=$3; total+=$3; if ($3>8192) printf "%s\t%d\t%s\t%s\n", id, $3, tool[$2], target[$2] >> (out "/big-results.tsv") }
     END { for (t in calls) printf "%s\t%s\t%d\t%d\n", id, t, calls[t], bytes[t] >> (out "/tool-calls.tsv") }' "$OUT/.pairs.$id"
   rm -f "$OUT/.pairs.$id"
-  jq -r 'select(.type=="assistant") | .message.usage | "\(.input_tokens // 0) \(.cache_read_input_tokens // 0) \(.cache_creation_input_tokens // 0) \(.output_tokens // 0)"' "$f" 2>/dev/null \
+  # One row per API request: the transcript repeats the usage object for every streamed chunk, so key by message id.
+  jq -r 'select(.type=="assistant") | "\(.message.id) \(.message.usage.input_tokens // 0) \(.message.usage.cache_read_input_tokens // 0) \(.message.usage.cache_creation_input_tokens // 0) \(.message.usage.output_tokens // 0)"' "$f" 2>/dev/null \
     | awk -v id="$id" -v label="$label" -v f="$f" -v out="$OUT" '
-      { n++; i+=$1; cr+=$2; cc+=$3; o+=$4; ctx=$1+$2+$3; if (ctx>mx) mx=ctx }
+      { if (!($1 in ri)) n++; ri[$1]=$2; rc[$1]=$3; rw[$1]=$4; if ($5>ro[$1]) ro[$1]=$5 }
       END {
+        for (k in ri) { i+=ri[k]; cr+=rc[k]; cc+=rw[k]; o+=ro[k]; ctx=ri[k]+rc[k]+rw[k]; if (ctx>mx) mx=ctx }
         cmd="jq -r \"select(.timestamp) | .timestamp\" \"" f "\" | sort | sed -n \"1p;\\$p\""; cmd | getline s; cmd | getline e; close(cmd)
         cmd2="jq -r \"select(.type==\\\"assistant\\\") | .message.content[]? | select(.type==\\\"tool_use\\\") | .name\" \"" f "\" | wc -l"; cmd2 | getline tc; close(cmd2)
         cmd3="jq -r \"select(.type==\\\"assistant\\\") | .message.content[]? | select(.type==\\\"tool_use\\\" and .name==\\\"Write\\\") | .input.file_path\" \"" f "\" | grep -c deliverables"; cmd3 | getline fw; close(cmd3)
@@ -54,8 +58,8 @@ done
 # Orchestrator session usage (the main conversation).
 ORCH="$(ls -t "$SESSION_DIR"/*.jsonl 2>/dev/null | head -1)"
 if [ -n "$ORCH" ]; then
-  jq -r 'select(.type=="assistant") | .message.usage | "\(.input_tokens // 0) \(.cache_read_input_tokens // 0) \(.cache_creation_input_tokens // 0) \(.output_tokens // 0)"' "$ORCH" \
-    | awk -v out="$OUT" '{ n++; i+=$1; cr+=$2; cc+=$3; o+=$4; ctx=$1+$2+$3; if (ctx>mx) mx=ctx } END { printf "orchestrator\t(main session)\t\t\t\t%d\t\t%d\t%d\t%d\t%d\t%d\t\t\n", n, i, cr, cc, o, mx >> (out "/agent-runs.tsv") }'
+  jq -r 'select(.type=="assistant") | "\(.message.id) \(.message.usage.input_tokens // 0) \(.message.usage.cache_read_input_tokens // 0) \(.message.usage.cache_creation_input_tokens // 0) \(.message.usage.output_tokens // 0)"' "$ORCH" \
+    | awk -v out="$OUT" '{ if (!($1 in ri)) n++; ri[$1]=$2; rc[$1]=$3; rw[$1]=$4; if ($5>ro[$1]) ro[$1]=$5 } END { for (k in ri) { i+=ri[k]; cr+=rc[k]; cc+=rw[k]; o+=ro[k]; ctx=ri[k]+rc[k]+rw[k]; if (ctx>mx) mx=ctx }; printf "orchestrator\t(main session)\t\t\t\t%d\t\t%d\t%d\t%d\t%d\t%d\t\t\n", n, i, cr, cc, o, mx >> (out "/agent-runs.tsv") }'
 fi
 
 {

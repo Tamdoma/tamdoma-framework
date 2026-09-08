@@ -112,3 +112,30 @@ High. This is the path to the operator's stated intent and the biggest measured 
 - `.claude/hooks/infrastructure/enforcement/rules/library-injection.ts` line 323 (`tools: ['Agent']`)
 - `.claude/hooks/validation/validate-handoff-schema.ts` line 1265 (skill mismatch)
 - `.claude/hooks/infrastructure/skill-registry.ts` `isValidSkillName`
+
+## Round 3 result, five forked workers, 25 pages, 0 failed
+
+Counting each API request once (the transcript repeats the usage object per streamed chunk; the collector in `learnings/analytics/` now keys by `message.id` and also reads `~/.claude/projects/<slug>/<session>/subagents/*.jsonl`). The round 2 Agent-lane numbers in the table above were overcounted the same way and are corrected here.
+
+| Per worker, 5 location pages | Agent lane r2 (5 workers) | Fork lane r3 (5 workers) |
+|---|---|---|
+| Model / effort, every request | claude-opus-5 / low (session default) | claude-opus-4-6 / medium (skill frontmatter) |
+| API requests | 18 | 3 to 4 |
+| Tool calls | 17 | 11 |
+| Cache read tokens | 1.16M to 1.18M | 0.10M to 0.18M |
+| Cache create tokens | 0.08M to 0.10M | 0.06M to 0.08M |
+| Output tokens | 19k to 22k | 13k to 15k |
+| Max context | 102k to 105k | 73k to 76k |
+| Wall time | 4.0 to 4.7 min | 3.5 to 4.6 min |
+| Est. cost at Opus 4.6 list price | about $1.69 | about $0.84 |
+
+Total input processed per 5 pages: about 1.26M against 0.19M, a factor of 6.6. Per page on the fork lane: about 38k input tokens and 2.7k output tokens. The floor is the first prompt (46k: about 30k Claude Code subagent baseline, system prompt, tool schemas, CLAUDE.md, git status; about 15k injected handoff, libraries and skill body) sent 3 times.
+
+Two-turn instruction ("read all specs in one message, then write all pages and the log in one message") took the worker from 4 requests to 3.
+
+## More nuisances from the parallel round
+
+9. `pending-log` (priority 10) serializes Skill dispatch. It marks every launched handoff's `log_path` pending until the orchestrator reads it with the Read tool (a Bash `cat` does not count). Five Skill calls in one message: the first launches, a second may complete inside the call and create its log, and every later call in the same message is blocked with "Read pending logs before invoking more skills". Round 3 needed three dispatch messages and two log-reading rounds for five batches.
+10. `background: true` did not hold for every fork. Batches 3 and 5 completed inside the Skill tool call while 2 and 4 ran in the background. The docs list cases where Claude Code waits regardless, none obviously applied; unresolved.
+11. `posttool-skill` advanced the workspace phase from `content-writing-execution` to `content-writing-verify` after one batch completed, because it treats a completed Skill call as a completed phase. The blueprint marks the phase `parallelizable: true`; the hook does not consult that. Reset by hand.
+12. Analytics: forked workers leave two transcripts, `tasks/<id>.output` and `subagents/agent-<id>.jsonl`; a collector must count one.
