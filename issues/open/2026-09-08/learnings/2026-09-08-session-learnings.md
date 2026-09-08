@@ -64,6 +64,23 @@ Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → s
 ### L15. Edit on any frontmatter file was blocked when index.ts could not reconstruct the post-edit content.
 - The Edit reconstruction treated every leading-slash path as a framework path and resolved `/home/...` under the repo root, so the file was "missing", content became empty, and the yaml validator said "requires YAML frontmatter". Fixed: use the path as given when it exists. Same class as L3.
 
+### L16. Pending-log gate set at async launch blocked parallel spawns.
+- Same root as L1. `posttool-agent.ts` proceeded past the launch receipt (now a non-empty string because of L2's fix) and registered the worker's log as pending-read. The fifth parallel spawn was then blocked with "read pending logs before invoking more Tasks" for logs that did not exist. Fixed: on an async launch the post-hook exits right after deferring the window and admission. Nothing downstream of "agent output" may run at launch.
+- This is the third symptom of one missing design decision: there is no completion event for async agents. Fix L1 once and L16, the window, and pending-log all fall out.
+
+### L17. `batch-not-found` rejected a valid batch file over YAML list syntax.
+- The manifest-enforcement rule scanned lines for `batch_id: N` at line start. The prep worker wrote `- batch_id: 1` (list item), which is the natural YAML form. Fixed: regex accepts an optional `- ` prefix. Better: parse the YAML instead of scanning lines.
+
+### L18. Blueprint phase lacked the subroutine the skill requires.
+- `write-content` requires dispatch with `subroutines: [batch/batch-writer]` for execution, but the `content-writing-execution` phase in `local-business-website.md` declared no subroutines, so the handoff failed `handoff-subroutines-without-phase-controller`. Fixed in the blueprint. Same class as L6: skill contract and blueprint drift with no check between them.
+
+### L19. Bash pre-enforcement crashed on `$(...)` command substitution.
+- `pretool-bash-astro-init.ts` threw "null is not an object (evaluating command.slice(offset).match...)" on a command containing `F=$(ls ...)`. Crash became a BLOCK. Not fixed; avoided by not using substitution. The classifier needs a null guard on the offset scan or a real shell tokenizer.
+
+### Why so many issues today
+- One cause covers most of them: Claude Code 2.1.263 runs `Agent` asynchronously. Every hook that assumed "Agent returns with the worker's output" (window close, admission, log tracking, pending-read, progression) now fires on a launch receipt instead. On Windows the framework ran under the older synchronous Agent, so none of this triggered.
+- The rest are pre-existing form checks that only real data exposed (L6, L17, L18), tests never run in the hermetic mode (L7, L13, L14), and path handling that was tolerant on Windows (L3, L15).
+
 ## State of the repo after today
 - Local project has all fixes and passes: declared-output-window 24, workspace-state-scoping 16, spawn-authorization 13, gates-integration 21.
 - Framework repo has commits `7781279e2`, `975fe2e3f`, `0aa829337` (first pass). The `normalizeRepoRelative` refactor is synced in the commit that adds this file.

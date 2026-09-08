@@ -179,7 +179,7 @@ function validateBatchExecution(invocation: NormalizedInvocation): RuleResult {
   const batchLines = batchContent.split('\n');
   const batchFound = batchLines.some(line => {
     const trimmed = line.trim();
-    const match = trimmed.match(/^batch_id:\s*(\d+)\s*$/);
+    const match = trimmed.match(/^(?:-\s*)?batch_id:\s*(\d+)\s*$/);
     return match !== null && match[1] === batchIdStr;
   });
   if (!batchFound) {

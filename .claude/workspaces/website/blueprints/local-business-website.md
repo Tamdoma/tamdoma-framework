@@ -15,7 +15,7 @@ phases:
   - name: info-gathering
     skill: manual
     checkpoint: true
-    actor: user
+    actor: system
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
@@ -44,6 +44,8 @@ phases:
     checkpoint: false
     scope: execution
     parallelizable: true
+    subroutines:
+      - batch/batch-writer
   - name: content-writing-verify
     skill: test-verify
     checkpoint: false

@@ -482,6 +482,13 @@ async function main(): Promise<void> {
     const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput), hookData.raw);
     finalizeDetectedSpawnAdmission(handoffPath);
 
+    if (isAsyncAgentLaunch(hookData.raw)) {
+      // No agent output exists at launch: log tracking, progression and pending-read
+      // gates would all act on the launch receipt instead of the worker's result.
+      emit('NOTICE', 'agent-launch-deferred', 'Async Agent launch: output processing deferred until the log is read', { handoffPath });
+      drainAndExitAllow();
+    }
+
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {
       drainAndExitAllow();
     }
