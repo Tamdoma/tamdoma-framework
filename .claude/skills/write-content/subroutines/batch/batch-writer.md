@@ -1,29 +1,29 @@
 ---
 name: batch/batch-writer
 parent_skill: write-content
-version: "1.0.0"
+version: "2.0.0"
 description: |
-  Processes a batch of units sequentially within single agent context.
+  Writes the units named in the handoff, one page per unit, inside a single agent context.
   Part of bounded parallelization - parallel_max agents × N units instead of N agents.
-  Executes unit subroutines INLINE (not via Agent spawn) for token efficiency.
+  Executes unit subroutines INLINE (not via Agent spawn). Never touches the manifest.
 inputs:
   required:
     - key: batch_id
       type: number
-      description: "Batch number to process (1-based)"
+      description: "Batch number this handoff belongs to (1-based)"
     - key: manifest_path
       type: path
-      description: "Path to manifest.yaml"
+      description: "Path to manifest.yaml (orchestrator-owned; the writer does not read or write it)"
     - key: batch_assignments_path
       type: path
-      description: "Path to _batch-assignments.yaml"
+      description: "Path to _batch-assignments.yaml (orchestrator-owned; the writer does not read it)"
+    - key: units
+      type: array
+      description: "Exact units to write: [{unit_id, unit_type, spec_path, output_path}]"
 outputs:
   - key: artifact_files
     type: path
-    description: "Written artifact files for each completed unit"
-  - key: manifest
-    type: path
-    description: "Updated manifest.yaml with unit statuses"
+    description: "One page file per unit at units[].output_path"
   - key: log
     type: path
     description: "Execution log at handoff.outputs.log_path"
@@ -33,272 +33,94 @@ outputs:
 
 ## Purpose
 
-Processes an assigned batch of units sequentially, executing each unit's subroutine inline without spawning additional Agent workers. This is the core of bounded parallelization - instead of spawning N agents for N units, the orchestrator spawns `parallel_max` (default 5) batch-writer agents that each process ~N/5 units.
+Writes every unit listed in `handoff.inputs.units`, sequentially, executing each unit's subroutine inline without spawning agents. The orchestrator spawns up to `parallel_max` batch-writers per round, each with `units_per_agent_per_round` units.
 
-**Token savings:** ~90% reduction in spawn overhead (5 spawns vs N spawns).
+## Cost Contract
 
-## When to Use
+Cost is context size multiplied by turns. Both are bounded here.
 
-- Orchestrator dispatches with `subroutine: batch/batch-writer`
-- Part of bounded parallel execution (see `orchestrator/parallel.md`)
-- Batch assignments exist at `batch_assignments_path`
+1. **Fixed context is the handoff, the injected libraries sidecar, `kit/quickref.md` and `kit/contracts.md`.** Nothing else is read up front.
+2. **Per unit, exactly two reads and one write:** the unit spec, the unit subroutine for its type (once per type, reuse for later units of the same type), then one Write of the page.
+3. **One turn per page.** No verification reads, no re-reads of written pages, no status bookkeeping.
+4. **Use the Read tool for every file, one file per call.** No `cat`, no multi-file `cat`, no `ls`, no `find`, no `grep -r`. Large Bash output is spilled to a file and pulls the whole thing into context.
+5. **Never read or write `manifest.yaml` or `_batch-assignments.yaml`.** The orchestrator marks status from the files on disk after the round.
+6. **Never read `/.spec/shared/business/`, the IA, meta-mapping, directives, other unit specs, `kit/templates.md` or anything under `libraries/`.** Everything a page needs is in its spec. The libraries the writer needs are already in the injected sidecar.
 
----
-
-## Batch Execution Contract
-
-**This subroutine processes multiple units sequentially within a single agent context.**
-
-### Key Principles
-
-1. **INLINE execution:** Execute unit subroutines directly (not via Agent tool)
-2. **Continue on failure:** If a unit fails, mark it failed and continue to next unit
-3. **Manifest sync:** Update manifest after each unit completes
-4. **No cross-unit reads:** Each unit is self-contained via its unit spec
-5. **Paragraph validation included:** Each unit subroutine includes a Paragraph Validation Pass step before metadata output. This runs automatically during inline execution — the batch writer does not need a separate validation step.
-
-### Allowed Operations
-
-| Operation | Purpose |
-|-----------|---------|
-| Read _batch-assignments.yaml | Get list of units for this batch |
-| Read unit spec YAML | All data for current unit |
-| Read manifest.yaml | Status tracking |
-| Write artifact | One per unit |
-| Update manifest | After each unit |
-
-### Forbidden Operations
-
-| Operation | Why Forbidden |
-|-----------|---------------|
-| Agent spawn for units | Defeats purpose of bounded parallelization |
-| Read shared files (IA, meta-mapping) | Data should be in unit specs |
-| Cross-batch coordination | Each batch is independent |
-
----
+Where a unit subroutine says "update manifest" (its Step 2, Step 14, or failure mode), skip that step. Where it says to read `kit/contracts.md` or the humanizer files, use what is already in context.
 
 ## Input
 
-**Required (from handoff):**
-- `batch_id`: Batch number to process (1-based, e.g., 3)
-- `manifest_path`: Path to manifest.yaml
-- `batch_assignments_path`: Path to _batch-assignments.yaml
+**From handoff:**
+- `units`: ordered list of `{unit_id, unit_type, spec_path, output_path}`
+- `batch_id`, `manifest_path`, `batch_assignments_path`: identity only, not read
 
-**Derived:**
-- `unit_ids`: List of unit IDs from batch assignments
-- `unit_spec_base_path`: Base path for unit specs (from manifest)
-
-**From Kit (pre-loaded):**
-- `kit/quickref.md`: SEO principles summary
-- `kit/contracts.md`: Parallel Unit Contract rules
-
----
+**Already in context at spawn:** the `.libraries.md` sidecar (principles, humanizer contract, reconciliation). Read it once if it is not present; never read `libraries/*.md` directly.
 
 ## Process
 
-### Step 1: Load Batch Assignments
+### Step 1: Load fixed context
 
-Read `batch_assignments_path` and find this batch:
+Read `kit/quickref.md` and `kit/contracts.md` with the Read tool. Do nothing else before Step 2.
 
-```yaml
-# Find batch entry
-batch = batches.find(b => b.batch_id === inputs.batch_id)
-
-# Extract unit list
-unit_ids = batch.unit_ids
-unit_count = batch.unit_count
-```
-
-**Validation:**
-- If batch not found: `HALT: Invalid batch_id`
-
-`_batch-assignments.yaml` is immutable during execution. Do not write to it. The manifest is the single source of truth for status tracking.
-
-### Step 2: Process Each Unit Sequentially
-
-Execute unit subroutines inline, not via Agent spawn.
+### Step 2: Write each unit
 
 ```
-FOR unit_id IN unit_ids:
-  // Step 2.1: Check unit status in manifest
-  unit = manifest.units.find(u => u.unit_id === unit_id)
-  IF unit.status !== 'pending':
-    LOG: "Skipping {unit_id}: status is {unit.status}"
-    CONTINUE
-
-  // Step 2.2: Load unit spec
-  unit_spec = READ("{spec_base_path}/{unit_id}.yaml")
-
-  // Step 2.3: Update manifest (in_progress)
-  UPDATE manifest: unit.status = 'in_progress'
-
-  // Step 2.4: Execute unit subroutine INLINE
-  TRY:
-    EXECUTE_INLINE: subroutines/units/{unit_spec.unit_type}.md
-      WITH: unit_spec, output_path, manifest_path
-
-    // Step 2.5: Update manifest (complete)
-    UPDATE manifest: unit.status = 'complete'
-    completed_count++
-
-  CATCH error:
-    // Step 2.6: Mark failed and CONTINUE (don't abort batch)
-    UPDATE manifest: unit.status = 'failed', reason = error.message
-    failed_count++
-    LOG: "Unit {unit_id} failed: {error.message}"
-    CONTINUE  // Process next unit
-
-  // Step 2.7: Log progress
-  LOG: "Batch {batch_id}: {completed_count + failed_count}/{unit_count} processed"
+FOR unit IN handoff.inputs.units:
+  spec = READ(unit.spec_path)                              // one Read
+  IF subroutine for unit.unit_type not yet in context:
+    READ(subroutines/units/{unit.unit_type}.md)            // one Read per type
+  compose the page per that subroutine, skipping its manifest steps
+  WRITE(unit.output_path, page)                            // one Write
+  IF the spec is missing a required field:
+    do not read anything else; record {unit_id, reason} for the log and CONTINUE
 ```
 
-### Step 3: Inline Unit Execution
+If the output file already exists, skip the unit and record it as skipped.
 
-**What "execute inline" means:**
+### Step 3: Write the log
 
-Do not call the Agent tool or spawn another agent for each unit. That defeats bounded parallelization and violates the leaf-executor contract.
-
-Do this:
-```markdown
-// DO THIS - execute within current context
-1. Read unit spec for "homepage"
-2. Follow units/service-page.md instructions directly:
-   - Step 1: Validate unit spec fields
-   - Step 2: Update manifest (in_progress)
-   - Step 3: Apply kit context
-   - Step 4-9: Write content sections
-   - Step 9a: Paragraph Validation Pass
-   - Step 9b: Output Metadata Delimiter
-   - Step 10: Generate SEO evidence
-   - Step 11: Add Handoff Notes
-   - Step 12: Validate Output
-   - Step 13: Write output file
-   - Step 14: Update manifest (complete)
-3. Continue to next unit in batch
-```
-
-The batch-writer agent reads the unit subroutine instructions and executes them directly, without spawning a child agent.
-
-### Step 4: Compute Batch Results
-
-```yaml
-batch_summary:
-  batch_id: 3
-  total_units: 10
-  completed: 8
-  failed: 2
-  skipped: 0  # Already processed by previous attempt
-  humanizer_contract_version: "2.5.1"
-  failed_units:
-    - unit_id: services-hvac
-      reason: "Missing inputs.seo.title"
-    - unit_id: locations-westside
-      reason: "Write failed: disk full"
-```
-
-**Note:** Do NOT update `_batch-assignments.yaml` - it is immutable during execution. Batch status is determined by aggregating unit statuses in the manifest.
-
-### Step 5: Write Batch Summary to Log
-
-Write detailed batch summary to `handoff.outputs.log_path`:
+Write `handoff.outputs.log_path`:
 
 ```markdown
-# Batch 3 Execution Log
+# Batch [batch_id] Execution Log
 
 ## Summary
-- Batch: 3/5
-- Units processed: 10
-- Completed: 8
-- Failed: 2
-- Skipped: 0
-- Humanizer contract version: 2.5.1
+- Units assigned: N
+- Written: N
+- Skipped (file existed): N
+- Failed: N
+- Humanizer contract version: [from sidecar]
 
 ## Failed Units
 | Unit ID | Reason |
 |---------|--------|
-| services-hvac | Missing inputs.seo.title |
-| locations-westside | Write failed: disk full |
 
-## Completed Units
-- homepage
-- about
-- services-plumbing
-- ...
+## Written Units
+- unit_id -> output_path
 ```
 
-### Step 6: Return Minimal Output
-
-Return exactly this format (per SKILL.md contract):
+### Step 4: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Do NOT include batch details in the return. Orchestrator reads the log file for details.
-
----
+Nothing else in the return. The orchestrator reads the log and syncs the manifest with `scripts/sync-manifest.sh`.
 
 ## Error Handling
 
-### Unit-Level Failures
-
-**Do NOT abort the batch.** Mark the unit failed and continue:
-
-```
-Unit "services-hvac" failed:
-  1. UPDATE manifest: status = 'failed', reason = "[error]"
-  2. LOG: "Unit services-hvac failed: [error]"
-  3. INCREMENT failed_count
-  4. CONTINUE to next unit
-```
-
-### Batch-Level Failures
-
-Only abort the entire batch for critical errors:
-- Manifest file unreadable/corrupt
-- Batch assignments file missing
-- Output directory not writable
-- Kit files missing
-
-### Recovery Pattern
-
-If a batch is interrupted mid-execution:
-1. Re-run with same `batch_id`
-2. Step 2.1 skips units that are already `complete` or `failed` in manifest
-3. Only `pending` units are processed
-
----
-
-## Output
-
-- Artifact files for each completed unit
-- Updated manifest.yaml with unit statuses
-- Execution log at `handoff.outputs.log_path`
-
-**Note:** `_batch-assignments.yaml` is NOT modified during execution - it is read-only.
+- A unit that cannot be written is recorded in the log and the batch continues.
+- Abort the whole batch only if the sidecar, `kit/quickref.md`, `kit/contracts.md`, or the output directory is unavailable. Report `HALT` with the exact error.
+- Never retry a unit with a different tool or a script. One Write per page.
 
 ## Validation
 
-- [ ] All pending units in batch attempted
-- [ ] Each unit has manifest status update
-- [ ] Failed units have reason recorded
-- [ ] Batch status reflects actual results
-- [ ] Batch summary records humanizer-contract version observed
-- [ ] No Agent spawns within batch execution
-
-## Notes
-
-- Single agent processes entire batch
-- Token budget: ~45K per batch (including all unit writes)
-- Recovery: re-running same batch_id skips completed units
-- Orchestrator spawns `parallel_max` (default 5) batch-writers in parallel for full coverage
-- Round-based execution: when units exceed 75 (5×15), orchestrator runs multiple rounds
-  - Round 1: processes first 75 units across 5 batches
-  - Round 2: processes next 75 units (or remaining)
-  - Batch-writer is unaware of rounds - it just processes its assigned units
-
----
+- [ ] Every unit in `units` has a page file or a logged failure
+- [ ] No Read of manifest, batch assignments, business data, IA, directives, libraries or templates
+- [ ] No Bash reads of files, no `ls`, `find`, `grep -r`, `cat`
+- [ ] No Agent spawns
+- [ ] Log written, return is `DONE` plus the log path
 
 ## Unit Type Routing
 
@@ -323,4 +145,4 @@ Map `unit_type` to subroutine:
 | `comparison-page` | `subroutines/units/comparison-page.md` | E-commerce |
 | `commerce-functional` | `subroutines/units/commerce-functional.md` | E-commerce |
 
-Unknown unit types: Mark as failed with reason "Unknown unit_type: [value]"
+Unknown unit types: log as failed with reason "Unknown unit_type: [value]".

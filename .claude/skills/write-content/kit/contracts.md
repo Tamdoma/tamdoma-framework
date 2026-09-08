@@ -211,10 +211,10 @@ Targets are diagnostic guardrails, not hard caps:
 | Operation | Budget | Notes |
 |-----------|--------|-------|
 | Read spec | 1 | Mandatory |
-| Read manifest | 1 | Mandatory |
+| Read unit subroutine | 1 | Once per unit type |
 | Write artifact | 1 | Mandatory |
-| Update manifest | 1 | Mandatory |
-| **Baseline** | **4** | Minimum for any unit |
+| (manifest) | 0 | Orchestrator syncs from disk after the round |
+| **Baseline** | **3** | Minimum for any unit |
 | Optional reads | 1-2 | Existing artifact (rewrites only) |
 | **Target total** | **6-8** | Log warning if exceeded |
 
@@ -393,12 +393,12 @@ Always at `[spec_output_path]/_batch-assignments.yaml` (alongside unit specs)
 # Batch assignments metadata (IMMUTABLE after prep phase)
 config:
   parallel_max: 5            # From SKILL.md parallel_max
-  units_per_agent_per_round: 15  # Context window safety limit
+  units_per_agent_per_round: 5  # Context window safety limit
   total_units: number        # Total count of units
   total_batches: number      # Computed: min(total_units, parallel_max)
-  # Round computation: total_rounds = ceil(total_units / (parallel_max × 15))
-  # Kicks in whenever units exceed single-round capacity (75 units for parallel_max=5)
-  total_rounds: number       # 1 for ≤75 units, 2+ for larger sets
+  # Round computation: total_rounds = ceil(total_units / (parallel_max × 5))
+  # Kicks in whenever units exceed single-round capacity (25 units for parallel_max=5)
+  total_rounds: number       # 1 for ≤25 units, 2+ for larger sets
 
 # Batch definitions (READ-ONLY during execution)
 batches:
@@ -411,11 +411,11 @@ batches:
     unit_count: number       # Count of units in this batch
 
 # Execution rounds (when total_units > parallel_max × units_per_agent_per_round)
-# Example: 100 units with 5 agents × 15 units/round = 75 units/round → 2 rounds needed
+# Example: 100 units with 5 agents × 5 units/round = 25 units/round → 4 rounds needed
 rounds:
   - round_number: 1          # 1-based round identifier
     batch_ids: [1, 2, 3, 4, 5]  # Batches to process in this round
-    units_in_round: 75       # Units processed in this round
+    units_in_round: 25       # Units processed in this round
 ```
 
 ### Batch Assignment Algorithm

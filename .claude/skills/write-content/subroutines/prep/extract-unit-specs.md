@@ -709,7 +709,7 @@ From parent SKILL.md `parallel_max` and `unit_execution.batching`:
 ```yaml
 parallel_max: 5                  # Max concurrent agents (default: 5)
 batching:
-  units_per_agent_per_round: 15  # Context window safety limit
+  units_per_agent_per_round: 5  # Context window safety limit
 ```
 
 #### 8.2 Compute Batch Distribution
@@ -718,7 +718,7 @@ batching:
 # Conceptual algorithm
 total_units = len(unit_specs)
 parallel_max = skill.parallel_max  # 5 (from SKILL.md)
-units_per_agent_per_round = config.units_per_agent_per_round  # 15
+units_per_agent_per_round = config.units_per_agent_per_round  # 5
 
 # Actual batch count (no more batches than units)
 total_batches = min(total_units, parallel_max)
@@ -727,14 +727,14 @@ total_batches = min(total_units, parallel_max)
 units_per_batch = ceil(total_units / total_batches)
 
 # Round computation - kicks in whenever units exceed single-round capacity
-# Threshold: 5 agents × 15 units/agent = 75 units
-units_per_round = parallel_max * units_per_agent_per_round  # 75
+# Threshold: 5 agents × 5 units/agent = 25 units
+units_per_round = parallel_max * units_per_agent_per_round  # 25
 total_rounds = ceil(total_units / units_per_round)
 
 # Examples:
-#   50 units → 1 round (50 < 75)
-#   100 units → 2 rounds (100 / 75 = 1.33 → ceil = 2)
-#   200 units → 3 rounds (200 / 75 = 2.67 → ceil = 3)
+#   25 units → 1 round (25 ≤ 25)
+#   100 units → 4 rounds (100 / 25 = 4)
+#   200 units → 8 rounds (200 / 25 = 8)
 ```
 
 #### 8.3 Assign Units to Batches (Round-Robin)
@@ -779,7 +779,7 @@ Write to `[spec_output_path]/_batch-assignments.yaml`:
 ```yaml
 config:
   parallel_max: 5
-  units_per_agent_per_round: 15
+  units_per_agent_per_round: 5
   total_units: 50
   total_batches: 5
   total_rounds: 1          # ceil(50 / (5 * 15)) = 1

@@ -3,8 +3,8 @@ name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
 description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
-model: claude-fable-5-1
-effort: low
+model: claude-opus-4-6
+effort: medium
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 # CC2.x Skill Tool Configuration
@@ -152,7 +152,7 @@ context_loading:
   targets:
     full: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
     subroutines:
-      batch/batch-writer: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      batch/batch-writer: { libraries: [../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
       conversion/cta-vectorization: { libraries: [libraries/seo-conversion-blueprint.md] }
       prep/extract-unit-specs: { libraries: [] }
       prep/init-manifest: { libraries: [] }
@@ -184,7 +184,7 @@ unit_execution:
   subroutine_path: "subroutines/units/"
   batching:
     # batch_count derives from parallel_max (default 5)
-    units_per_agent_per_round: 15  # Context window safety limit per round
+    units_per_agent_per_round: 5  # Context window safety limit per round
   allowed_prep:
     - "prep/extract-unit-specs"
     - "prep/init-manifest"
@@ -301,6 +301,8 @@ If `handoff.subroutines` is omitted or empty, local-plan from the objective and 
 
 ### Step 0.5: Business Data Discovery — *Required so written content uses real business voice, testimonials, and service details instead of generic copy*
 
+Steps 0.5 and 0.7 run for prep and whole-skill routes only. A `batch/batch-writer` dispatch skips both: the unit specs already carry the business data and section structure, and the writer must not read `business_data_path`.
+
 For in-scope content types (`homepage`, `about`, `service-page`, `location-page`, `solution-page`, `industry-page`, `case-study-page`, `resource-page`), `business_data_path` is mandatory. HALT with `MISSING_BUSINESS_DATA` when the handoff omits it.
 
 Discover relevant business data per [business-data-discovery.md](../_shared/business-data-discovery.md).
@@ -338,8 +340,8 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 - `prep/init-manifest` → Initialize manifest with pending units
 
 **If unit execution:**
-- Route to `units/[unit-type]` based on `unit_spec_path`
-- Each unit subroutine writes one page and updates manifest
+- `batch/batch-writer` routes each unit in `inputs.units` to `units/[unit-type]` and writes one page per unit
+- The writer never touches the manifest. After the round the orchestrator runs `scripts/sync-manifest.sh [manifest_path] [output_path]`, which marks a unit complete when its page file exists and pending otherwise
 
 ### 4. Apply Draft-Time Writing Contracts
 
