@@ -48,6 +48,7 @@ const pathsModule = require(path.join(__dirname, '..', 'infrastructure', 'paths.
 };
 const hookStateModule = require(path.join(__dirname, '..', 'infrastructure', 'hook-state.ts')) as {
   setPendingLogRead: (logPath: string) => void;
+  findMatchingPendingLogPath: (filePath: string) => string | null;
   readHookState: () => Record<string, unknown>;
   invalidateCache: () => void;
   advancePhase: () => { from: string; to: string } | null;
@@ -245,6 +246,18 @@ workspace: website`);
       stored.pending_log_reads?.['.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md']?.path,
       '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
       'pending log read should be stored in workspace state'
+    );
+  });
+
+  test('pending log set with a framework path matches the absolute path the Read tool sends', () => {
+    ensureSpecExists();
+    const frameworkPath = '/.spec/workspaces/website/logs/writing/write-content/2026-03-12-match.md';
+    hookStateModule.setPendingLogRead(frameworkPath);
+    const absolutePath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-match.md');
+    assertEqual(
+      hookStateModule.findMatchingPendingLogPath(absolutePath),
+      frameworkPath,
+      'absolute Read path should match the framework-style pending key'
     );
   });
 
