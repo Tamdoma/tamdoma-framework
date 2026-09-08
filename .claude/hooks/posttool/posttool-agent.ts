@@ -414,9 +414,22 @@ function drainAndExitAllow(): never {
   exitAllow();
 }
 
-function closeDetectedDeclaredOutputWindow(agentPrompt: string): string | null {
+const ASYNC_AGENT_LAUNCH_PATTERN = /Async agent launched successfully/i;
+
+function isAsyncAgentLaunch(toolOutput: unknown): boolean {
+  return typeof toolOutput === 'string' && ASYNC_AGENT_LAUNCH_PATTERN.test(toolOutput);
+}
+
+function closeDetectedDeclaredOutputWindow(agentPrompt: string, toolOutput: unknown): string | null {
   const handoffPath = extractHandoffPathFromText(agentPrompt);
   if (!handoffPath) return null;
+
+  if (isAsyncAgentLaunch(toolOutput)) {
+    emit('NOTICE', 'declared-output-window-deferred', 'Async Agent launch: declared-output window left open until TTL expiry', {
+      handoffPath
+    });
+    return handoffPath;
+  }
 
   try {
     closeDeclaredOutputWindow(normalizeGuardPath(handoffPath));
@@ -465,7 +478,7 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput));
+    const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput), toolOutput);
     finalizeDetectedSpawnAdmission(handoffPath);
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {

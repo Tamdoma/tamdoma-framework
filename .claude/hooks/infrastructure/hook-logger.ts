@@ -142,7 +142,13 @@ function hookStdinData(
   return {
     toolName,
     toolInput,
-    toolOutput: firstString([data.tool_output, data.toolOutput, data.output, data.result]),
+    toolOutput: firstString([
+      data.tool_output,
+      data.toolOutput,
+      data.output,
+      data.result,
+      typeof data.tool_response === 'string' ? data.tool_response : JSON.stringify(data.tool_response)
+    ]),
     sessionId: typeof rawSessionId === 'string' ? rawSessionId : null,
     raw: data
   };
