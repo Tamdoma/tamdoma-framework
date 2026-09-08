@@ -109,3 +109,15 @@ Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → s
 5. Re-dispatch without a new handoff id (L5).
 6. Validators check function only, and skill docs are generated from or checked against the validator (L6).
 7. `bun install` plus pinned toolchain as part of project bootstrap (L7).
+
+## L22 Operator intent for worker context, and why the Skill lane is blocked
+
+Operator intent, stated 2026-09-08: a dispatched worker should start with exactly two things in context, the content injected by the framework (handoff, libraries sidecar, principles) and the content of the skill. Nothing from the orchestrator conversation, no exploration. Claude Code's `context: fork` on a skill is the mechanism meant to give that, and with it the skill frontmatter `model` and `effort` set the forked subagent's model and effort (docs/en/skills, `model` row: "With `context: fork`, the value sets the forked subagent's model"). If fork cannot deliver the injected context, the framework needs another mechanism that does; the intent is the constraint, fork is one candidate.
+
+Where the framework stands against that intent:
+
+- The rule `skill-invocation-non-canonical` (priority 19) blocks every native Skill invocation of a registered framework skill. `invoke-contract.md` line 14 justifies it with upstream #17283, "the native Skill tool does not honor `context: fork`". That issue was closed on 2026-01-10; the rule was made canonical on 2026-07-22 (`564d661fa`) and finalized 2026-07-25 (`2cada63a1`), so the citation was stale when written or the fix had not reached the installed version.
+- The second justification still stands: handoff validation, spawn authority, declared-output windows and `.libraries.md` publication run in Agent PreToolUse. `pretool-skill.ts` runs the enforcement engine but no rule publishes a sidecar for a Skill call, so a forked worker would have the skill content and CLAUDE.md but not the injected libraries. That is the parity gap the contract names as unproven.
+- Consequence today: the Agent lane is the only one that injects, and it takes an alias only. Round 2 of the D & R execution ran on `claude-opus-5` with no effort setting while `write-content/SKILL.md` declared `claude-opus-4-6` at medium. Every one of the five worker transcripts shows `"model":"claude-opus-5"`.
+
+Probe run in the consumer project on 2026-09-08 (results in this file under L22 probe below once complete).
