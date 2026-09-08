@@ -4,7 +4,7 @@ import type { HandoffObject } from '../types/contracts';
 import { emit } from '../infrastructure/hook-logger';
 import { openDeclaredOutputWindow } from '../infrastructure/hook-state';
 import { activeManifestEntries, resolveEffectiveInputManifest } from '../validation/validate-handoff-schema';
-import { normalizePath } from '../validation/validate-orchestrator-work';
+import { normalizeRepoRelative as normalizePath } from '../infrastructure/paths';
 
 interface DeclaredOutputHandoff extends ParsedHandoff {
   verified_inputs?: string[];

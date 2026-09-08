@@ -111,9 +111,11 @@ const {
   activeManifestEntries
 } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const {
-  normalizePath,
   validateOrchestratorWork
 } = require('../validation/validate-orchestrator-work') as typeof import('../validation/validate-orchestrator-work');
+const {
+  normalizeRepoRelative: normalizePath
+} = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const {
   buildDeclaredOutputAuthority
 } = require('../pretool/declared-output-window') as typeof import('../pretool/declared-output-window');

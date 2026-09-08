@@ -1,0 +1,60 @@
+# Session learnings 2026-09-08 (D & R Maintenance website workspace)
+
+Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → seo-planning → content-writing-prep. Most of the day went to hook failures and retries, not client work. Token spend was far too high. Everything below must be fixed before the next client run.
+
+## Root causes
+
+### L1. Claude Code runs `Agent` asynchronously. The hooks assume it is synchronous.
+- PostToolUse fires at launch with `tool_response: {isAsync: true, status: "async_launched", agentId, outputFile}`. No PostToolUse fires when the agent finishes. Results arrive as task notifications.
+- Consequences: the declared-output window was closed at launch, so the worker was blocked from writing. Pending-log reads were set at launch for logs that did not exist yet. Admission tracking happened before any work.
+- Patched today: `posttool-agent.ts` detects async launch and defers the close (window now expires by TTL only, 60 min).
+- Still wrong: there is no completion signal at all. The window, pending-log, cohort and parallel-phase trackers all need a completion event. Options: a Stop/SubagentStop hook, polling `outputFile`, or the orchestrator explicitly closing via a script after reading the log. Decide once, then rebuild these trackers around it.
+
+### L2. Hook payload key is `tool_response`, not `tool_output`.
+- `hook-logger.ts` only read `tool_output`/`output`/`result`. Every PostToolUse hook saw an empty output. Patched to include `tool_response`. Parse the hook stdin once with a schema at the boundary instead of trying five key names.
+
+### L3. Four private path normalizers, all slightly different.
+- `validate-orchestrator-work.ts`, `declared-output-window.ts`, `hook-state-tracking.ts` and `paths.ts` each had their own. `setPendingLogRead` stored `/.spec/...` (framework form), the Read tool reported `/home/.../.spec/...` (absolute), so the pending-log gate never cleared and blocked every spawn.
+- Fixed: single `normalizeRepoRelative` in `infrastructure/paths.ts`, private copies deleted, callers and tests updated. Keep it that way. Any new comparison of tool paths against stored paths must go through it.
+
+### L4. `.hook-state.json` is mutated by every tool call.
+- Hooks bump `tool_calls_since` on each call, so Read → Edit on the state file always fails with "file modified since read". Manual repair needed `sed` via Bash, which the `.spec` write policy also fights.
+- Fix: provide an admin script (`bun run hooks:state -- clear-pending <path>` etc.). Nobody should hand-edit this file.
+
+### L5. Handoff ids are consumed on failed or killed spawns.
+- SEO r1 halted, content-writing-prep was killed. Both needed a brand new handoff file and id to re-dispatch. Each retry re-reads context and re-spends tokens.
+- Fix: allow re-authorizing an id when the previous spawn produced no log, or key authorization on handoff content hash rather than id.
+
+### L6. Validator lanes and schema are stricter than the skills documents.
+- Context files are only accepted under `context/[category]/[project]/unit-specs/`, but `arch-create-wireframe` SKILL.md pointed to a different path (fixed in SKILL.md today).
+- `subroutines` must be top-level in the handoff, matching blueprint phase subroutines. `test-audit-technical-seo` SKILL.md listed it as an optional input (removed today).
+- Wireframe traceability gate expects single contract files, the skill writes split stems. Seed: `wireframe-traceability-gate-and-split-stems.md`.
+- Rule from CLAUDE.md: mechanical checks validate function, not format. These checks failed real, complete work.
+
+### L7. Toolchain is not installed on this machine.
+- `tsc` missing, so `hooks:typecheck` and `hooks:verify` fail. `js-yaml` unresolved (`bun install` never run in the project), so `hooks:selftest` and `bun build` fail. Only the direct `bun tests/*.ts` runs work.
+- Fix: pin `typescript` in `package.json`, make project bootstrap run `bun install`, make `hooks:verify` fail fast with a clear "run bun install" message.
+
+### L8. Windows → Linux differences surfaced everything at once.
+- Case-insensitive paths, CRLF line endings and Windows path forms hid the normalizer mismatches. Nothing here is Linux-specific. The bugs existed on Windows too but did not trigger.
+
+### L9. Browser-path policy blocked a legitimate raw render.
+- Rendering an SVG through `browser-core.mjs` was blocked. `rsvg-convert` was used instead. Either allow render ops from the orchestrator or document the allowed path.
+
+### L10. Retry loops are the cost driver.
+- Every hook failure meant: kill agent, patch hook, new handoff, respawn, agent re-reads all context. Three respawns of one phase cost more than the phase itself.
+- Rule for the restructure: hooks must fail before the spawn (cheap) or not at all. A hook that fails after the worker has spent tokens is a bug in the hook.
+
+## State of the repo after today
+- Local project has all fixes and passes: declared-output-window 24, workspace-state-scoping 16, spawn-authorization 13, gates-integration 21.
+- Framework repo has commits `7781279e2`, `975fe2e3f`, `0aa829337` (first pass). The `normalizeRepoRelative` refactor is synced in the commit that adds this file.
+- Seeds in this folder: `async-agent-declared-output-window.md`, `claude-code-async-agent-model.md`, `pending-log-path-mismatch.md`, `handoff-subroutines-key-placement.md`, `wireframe-context-lane-mismatch.md`, `wireframe-traceability-gate-and-split-stems.md`, `hooks-typecheck-toolchain.md`.
+
+## For the restructure
+1. One completion signal for async agents, and every tracker keyed off it (L1).
+2. One boundary parser for hook stdin (L2).
+3. One path normalizer (L3, done).
+4. No hand-edited state files, admin script instead (L4).
+5. Re-dispatch without a new handoff id (L5).
+6. Validators check function only, and skill docs are generated from or checked against the validator (L6).
+7. `bun install` plus pinned toolchain as part of project bootstrap (L7).

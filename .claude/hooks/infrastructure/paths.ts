@@ -76,6 +76,29 @@ export function rootSpecPath(...segments: string[]): string {
 }
 
 /**
+ * Normalize any path form to its repo-relative form for comparison:
+ * framework paths (`/.spec/...`), absolute tool paths (`<repo>/.spec/...`),
+ * and the test spec root all become `.spec/...`; other repo paths lose the
+ * repo prefix; already-relative paths lose leading slashes.
+ */
+export function normalizeRepoRelative(filePath: string): string {
+  const normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
+  const lower = normalized.toLowerCase();
+  const specRoot = rootSpecDir().replace(/\\/g, '/').replace(/\/+$/, '');
+  const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (lower === specRoot.toLowerCase()) {
+    return '.spec';
+  }
+  if (lower.startsWith(`${specRoot.toLowerCase()}/`)) {
+    return `.spec/${normalized.slice(specRoot.length + 1)}`;
+  }
+  if (lower.startsWith(`${root.toLowerCase()}/`)) {
+    return normalized.slice(root.length + 1);
+  }
+  return normalized.replace(/^\/+/, '');
+}
+
+/**
  * Resolve a path under the shared deliverables control-plane directory.
  */
 export function sharedDeliverablePath(category: string, name: string): string {

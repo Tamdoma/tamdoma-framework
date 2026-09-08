@@ -6,7 +6,7 @@
  * facade.
  */
 
-import { normalizePath, repoRoot, rootSpecDir } from './paths';
+import { normalizePath, normalizeRepoRelative } from './paths';
 import { emit } from './hook-logger';
 import { mutateHookStateStrict, readHookState, writeHookState } from './hook-state-core';
 import type {
@@ -336,30 +336,12 @@ export function getLastTaskArtifact(): { path: string; time: number } | null {
  * Check if a path matches any pending log read entry (strict equality).
  * Returns the matching key for use with clearPendingLogRead, or null.
  */
-/**
- * Repo-relative form shared by framework paths (`/.spec/...`) and absolute
- * tool paths (`<repo>/.spec/...`), so both compare equal.
- */
-function repoRelativeKey(filePath: string): string {
-  const normalized = normalizePath(filePath);
-  const lower = normalized.toLowerCase();
-  const specRoot = normalizePath(rootSpecDir()).replace(/\/+$/, '');
-  const root = normalizePath(repoRoot()).replace(/\/+$/, '');
-  if (lower.startsWith(`${specRoot.toLowerCase()}/`)) {
-    return `.spec/${normalized.slice(specRoot.length + 1)}`;
-  }
-  if (lower.startsWith(`${root.toLowerCase()}/`)) {
-    return normalized.slice(root.length + 1);
-  }
-  return normalized.replace(/^\/+/, '');
-}
-
 export function findMatchingPendingLogPath(filePath: string): string | null {
   const state = readHookState();
   if (!state.pending_log_reads) return null;
-  const normalizedFile = repoRelativeKey(filePath);
+  const normalizedFile = normalizeRepoRelative(filePath);
   for (const key of Object.keys(state.pending_log_reads)) {
-    if (repoRelativeKey(key) === normalizedFile) {
+    if (normalizeRepoRelative(key) === normalizedFile) {
       return state.pending_log_reads[key].path;
     }
   }

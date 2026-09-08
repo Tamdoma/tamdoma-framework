@@ -23,7 +23,7 @@ import {
   shouldEmitNotice,
   withState
 } from '../infrastructure/hook-state';
-import { normalizePath as normalizeGuardPath } from '../validation/validate-orchestrator-work';
+import { normalizeRepoRelative as normalizeGuardPath } from '../infrastructure/paths';
 import {
   formatInvalidSelection,
   readEffectivePhaseSnapshot,

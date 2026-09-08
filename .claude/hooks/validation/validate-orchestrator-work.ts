@@ -38,7 +38,7 @@ import {
   type PhaseActorResolution
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
-import { activeWorkspace, businessDir, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
+import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, resolveRepoRelativePath, sha256Digest, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
@@ -79,27 +79,6 @@ function currentWorkspaceRuntimePrefix(): string | null {
   return workspace ? `${workspaceSpecRelative()}/` : null;
 }
 
-/**
- * Normalize file path for comparison.
- * Produces repo-relative root form (`.spec/...`) or workspace-runtime form
- * (`.spec/workspaces/<name>/...`) for paths under the repo.
- */
-function normalizePath(filePath: string): string {
-  let normalized = filePath.replace(/\\/g, '/').replace(/^\.\//, '');
-  const specRoot = rootSpecDir().replace(/\\/g, '/').replace(/\/+$/, '');
-  const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
-  if (normalized.toLowerCase() === specRoot.toLowerCase()) {
-    return '.spec';
-  }
-  if (normalized.toLowerCase().startsWith(`${specRoot.toLowerCase()}/`)) {
-    return `.spec/${normalized.slice(specRoot.length + 1)}`;
-  }
-  if (normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)) {
-    normalized = normalized.slice(root.length + 1);
-  }
-  return normalized.replace(/^\/+/, '');
-}
-
 function matchesSpecPath(normalizedPath: string, relativePath: string, opts?: { workspaceAware?: boolean; exact?: boolean }): boolean {
   const candidates = [relativePath];
   if (opts?.workspaceAware && relativePath.startsWith('.spec/')) {
@@ -128,7 +107,7 @@ type BusinessPathAccess =
   | { status: 'user-owned'; phase: PhaseActorResult };
 
 function resolveBusinessPathAccess(normalizedPath: string): BusinessPathAccess {
-  const businessRoot = normalizePath(businessDir());
+  const businessRoot = normalizeRepoRelative(businessDir());
   if (normalizedPath !== businessRoot && !normalizedPath.startsWith(`${businessRoot}/`)) {
     return { status: 'not-business-path' };
   }
@@ -259,7 +238,7 @@ export function decideSkillOutputPath(
 }
 
 function isSkillOutputPath(filePath: string): SkillCheckResult {
-  return decideSkillOutputPath(normalizePath(filePath), activeWorkspace());
+  return decideSkillOutputPath(normalizeRepoRelative(filePath), activeWorkspace());
 }
 
 // ============================================================================
@@ -314,7 +293,7 @@ function isOrchestratorOwnedPath(normalizedPath: string): boolean {
 }
 
 function validateWritePath(filePath: string): OrchestratorWorkResult {
-  const normalizedPath = normalizePath(filePath);
+  const normalizedPath = normalizeRepoRelative(filePath);
   if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };
   }
@@ -326,7 +305,7 @@ function validateWritePath(filePath: string): OrchestratorWorkResult {
 
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
-    if (matchDeclaredOutputWindow(normalizePath(filePath))) {
+    if (matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
       return { allowed: true };
     }
     return {
@@ -441,4 +420,4 @@ if (require.main === module) {
   }
 }
 
-export { validateOrchestratorWork, validateResumeDispatch, isSkillOutputPath, normalizePath };
+export { validateOrchestratorWork, validateResumeDispatch, isSkillOutputPath };
