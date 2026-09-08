@@ -121,3 +121,16 @@ Where the framework stands against that intent:
 - Consequence today: the Agent lane is the only one that injects, and it takes an alias only. Round 2 of the D & R execution ran on `claude-opus-5` with no effort setting while `write-content/SKILL.md` declared `claude-opus-4-6` at medium. Every one of the five worker transcripts shows `"model":"claude-opus-5"`.
 
 Probe run in the consumer project on 2026-09-08 (results in this file under L22 probe below once complete).
+
+### L22 probe result (consumer project, Claude Code 2.1.263, 2026-09-08)
+
+Method: a temporary unregistered skill `probe-fork` with `context: fork`, `agent: general-purpose`, `background: false`, `model: claude-opus-4-6`, `effort: medium`, invoked through the Skill tool with a real handoff path as `$ARGUMENTS`. The worker was told to read nothing and report what it already had in context. Its transcript was read from `~/.claude/projects/<slug>/<session>/subagents/agent-*.jsonl`. Probe files deleted afterwards.
+
+Observed:
+
+- Model `claude-opus-4-6`, effort `medium` on every request. Skill frontmatter is honored under fork. #17283 is fixed in this version.
+- Starting context 29k tokens, against roughly 50k for an Agent-lane general-purpose worker in the same repo. Contents: system prompt and tool schemas, the project CLAUDE.md, the skill body with `$ARGUMENTS` substituted, git status, and the SubagentStart hook's `additionalContext` (the "read the `.libraries.md` sibling" sentence). No orchestrator conversation.
+- No injected libraries. The word "humanizer" was absent, and the only occurrence of `BEGIN INJECTED LIBRARIES` was inside the SubagentStart sentence. The sidecar for that handoff existed on disk only because the Agent lane had published it earlier in the day.
+- Rule coverage: `handoff-schema` applies to `['Agent', 'Skill']`, `library-injection` applies to `['Agent']` only, and `skill-invocation-non-canonical` blocks registered skills before either runs. So on the Skill lane today: no sidecar publication, and the worker depends on the SubagentStart sentence plus a handoff path in `$ARGUMENTS` to go read one that may not exist.
+
+Conclusion against the operator intent: fork delivers the model, the effort, the skill content and a smaller baseline. It does not deliver the injection. The missing piece is `library-injection` (and whatever else the Agent lane enforces: spawn authority, declared-output window) running for Skill invocations, and the non-canonical block lifted once that is in place. The intent is reachable with fork.
