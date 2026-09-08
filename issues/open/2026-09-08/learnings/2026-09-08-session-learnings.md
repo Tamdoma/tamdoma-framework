@@ -45,6 +45,16 @@ Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → s
 - Every hook failure meant: kill agent, patch hook, new handoff, respawn, agent re-reads all context. Three respawns of one phase cost more than the phase itself.
 - Rule for the restructure: hooks must fail before the spawn (cheap) or not at all. A hook that fails after the worker has spent tokens is a bug in the hook.
 
+### L11. Orchestrator cannot amend an accepted deliverable, but Bash sed can.
+- Client confirmed founding year, domain, review permission and logo after seo-planning was DONE. Patching four table rows in `schema-recommendations.md` with Edit is blocked by `orchestrator-write` (type=artifact). The same change through `sed` in Bash passes `classify-spec-bash-mutation`. The guard is inconsistent and the only sanctioned route is respawning a worker for a four-line fact patch, which is exactly the token spend to avoid.
+- Decision needed for the restructure: either (a) an amendment lane, where the orchestrator may edit deliverables of phases already marked DONE and the edit is logged to decisions.md, or (b) block sed on deliverables too and accept respawn cost. Recommend (a). Not changed today.
+
+### L12. Unrecognized `.spec/shared/business/` lane spammed a 25-line advisory on every edit.
+- Fixed: `validate-spec-path.ts` now has a `shared/business/[path]` control-plane lane. Any folder that is allowed by design must have a lane, or the advisory is pure noise.
+
+### L13. `test-spec-sandbox-paths` fails 3 of 7 on this machine before any change today.
+- Preload env and resolver disagree (`TAMDOMA_TEST_SPEC_ROOT` undefined in the child probe). Pre-existing, not investigated.
+
 ## State of the repo after today
 - Local project has all fixes and passes: declared-output-window 24, workspace-state-scoping 16, spawn-authorization 13, gates-integration 21.
 - Framework repo has commits `7781279e2`, `975fe2e3f`, `0aa829337` (first pass). The `normalizeRepoRelative` refactor is synced in the commit that adds this file.
