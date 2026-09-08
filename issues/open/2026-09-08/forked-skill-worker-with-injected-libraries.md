@@ -184,3 +184,19 @@ Invariant a hook should check instead of path schemas: the skill never writes ou
 ### What this replaces
 
 `handoff.subroutines[]`, `library_routing` in SKILL.md frontmatter, `library-injection` rule, subroutine-carrying checks in `handoff-schema` and `phase-sequence`, per-path `outputs.*` in the handoff schema, `pending-log` keyed on a handoff-supplied log path.
+
+## Nuisance 13, declared-output window never opened on the Skill lane (fixed)
+
+Round 4 (2026-09-08T21:20Z) every page Write in the forked worker was blocked:
+
+```
+[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Agent tool path=... type=artifact declared_output_window=none-matched
+```
+
+Cause: `openDeclaredOutputAuthority` was called only from `pretool-agent.ts`. `pretool-skill.ts` ran enforcement and allowed the call without opening a window, so the worker's Write hit `validate-orchestrator-work.ts` with no matching window. Round 3 passed only because an Agent-lane window from round 2 was still inside its one-hour TTL (`.hook-state.json` `active_declared_output_windows` was empty at round 4).
+
+Fix in `pretool-skill.ts`: after enforcement allows, open the same window from the parsed handoff, identical to the Agent lane. Probe after fix: the hook exits 0 and `active_declared_output_windows` holds the handoff with `exact_paths` = log path and `directory_roots` = deliverable_dir.
+
+Side effect: the halted worker had already written its log claiming 5 written, and `pending_log_reads` held entries for a killed run and that false log. Both had to be removed from `.hook-state.json` by hand before any Skill call was accepted again. Rule: a worker must write its log last and only for what it actually wrote.
+
+Also confirmed in this round: conditional `!` injection in `write-batch` (unit subroutines by `unit_type`, geo directive only when service pages are present) produced service pages carrying the `service-area-accordion` section on the first try.

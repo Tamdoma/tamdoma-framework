@@ -52,6 +52,12 @@ async function main(): Promise<void> {
         exitBlock();
       }
 
+      // Forked skill workers write declared outputs directly; grant the same window the Agent lane gets.
+      if (invocation.handoffPath && invocation.handoff) {
+        const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
+        openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff);
+      }
+
       exitAllow();
     } catch (enforcementErr) {
       // Enforcement errors (including state write failures) fail closed
