@@ -139,3 +139,48 @@ Two-turn instruction ("read all specs in one message, then write all pages and t
 10. `background: true` did not hold for every fork. Batches 3 and 5 completed inside the Skill tool call while 2 and 4 ran in the background. The docs list cases where Claude Code waits regardless, none obviously applied; unresolved.
 11. `posttool-skill` advanced the workspace phase from `content-writing-execution` to `content-writing-verify` after one batch completed, because it treats a completed Skill call as a completed phase. The blueprint marks the phase `parallelizable: true`; the hook does not consult that. Reset by hand.
 12. Analytics: forked workers leave two transcripts, `tasks/<id>.output` and `subagents/agent-<id>.jsonl`; a collector must count one.
+
+## Target architecture, operator decision 2026-09-08
+
+Operator statement: "The orchestrator has no business telling what subroutines should be called. This is the job of the internal expert." and "The skill should know internally where it outputs."
+
+### D1. The skill routes itself
+
+The handoff carries a work description only: workspace root, project name, inputs (unit specs, config paths), objective. It does not carry `subroutines[]` and it does not carry a `library_routing` selection. The skill decides which subroutine and library files apply by reading facts on disk with `!` injection lines in SKILL.md before the agent starts.
+
+Real case, `write-content`. Each unit spec already carries `unit_type`. The skill loads exactly the unit subroutines present in the batch:
+
+```markdown
+## Unit subroutines
+!`jq -r '.inputs.units[].unit_type' "${CLAUDE_PROJECT_DIR}$ARGUMENTS" | sort -u | while read t; do cat "${CLAUDE_PROJECT_DIR}/.claude/skills/write-content/subroutines/units/$t.md"; done`
+```
+
+Real case, `dev-build-astro` analytics. The config file carries `provider: gtm|ga4`. The skill loads one provider subroutine, `analytics/apply-config.md` (a pure dispatcher) becomes unnecessary:
+
+```markdown
+!`p=$(yq -r .provider "$cfg"); case "$p" in gtm) f=gtm;; ga4) f=ga4-direct;; esac; cat ".../subroutines/analytics/$f.md"`
+```
+
+Rule for conditions: the `!` lines run once at dispatch and the prompt is then frozen. A condition must be decidable from files on disk before the agent starts (a config field, a unit type, a file existing). Anything the agent learns while working (build failed, broken link found) stays a Read inside the run.
+
+Why this is the better pattern:
+1. One place to change. Today a new unit type touches the skill, the `library_routing` table, the blueprint phase and the handoff shape. Hooks blocked this session every time those four disagreed.
+2. The routing is testable. A bash `case` on a field can be run and checked. "Did the agent read the blueprint" cannot.
+3. The orchestrator gets smaller. It moves work and reads logs.
+4. Whole hook classes go away: `library-injection`, the handoff-schema subroutine checks, `phase-subroutines-not-carried` all police what the orchestrator named. If it names nothing, they have no job.
+
+Targeted edits still fit: the handoff carries an `objective` string plus the target file, the skill maps that to `targeted/apply-change` itself. The audit trail of which subroutines ran moves from the handoff into the log the skill writes.
+
+### D2. Output shape belongs to the skill, output root comes from outside
+
+Two kinds of output information:
+- Shape (file names, folder layout under the root, manifest format, log format) is the skill's. The orchestrator stops dictating `outputs.log_path` and per-unit `output_path`.
+- Root (workspace artifact root, planning root, project name) is context the skill cannot know. One value each in the handoff.
+
+The skill derives paths by convention, which it already declares in its frontmatter (`spec_path_pattern`, `manifest_path_pattern`). The orchestrator currently retypes that convention into every handoff and the hooks then check the copy against the original. The skill returns the log path in its final reply (`DONE / Log: ...`), or the orchestrator derives it from the handoff id.
+
+Invariant a hook should check instead of path schemas: the skill never writes outside its root.
+
+### What this replaces
+
+`handoff.subroutines[]`, `library_routing` in SKILL.md frontmatter, `library-injection` rule, subroutine-carrying checks in `handoff-schema` and `phase-sequence`, per-path `outputs.*` in the handoff schema, `pending-log` keyed on a handoff-supplied log path.
