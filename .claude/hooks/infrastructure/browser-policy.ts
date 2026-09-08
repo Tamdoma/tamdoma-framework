@@ -14,7 +14,6 @@ export type BrowserPolicyViolationKind =
   | 'browser-engine'
   | 'chrome-debug-launch'
   | 'ua-spoof-fetch'
-  | 'host-web-fetch'
   | 'personal-browser-mcp'
   | 'browser-mcp-registration'
   | 'browser-skill'

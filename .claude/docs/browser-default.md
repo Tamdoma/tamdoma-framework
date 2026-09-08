@@ -112,8 +112,7 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
   `claude mcp add` or `codex mcp add` commands. It also blocks `curl`, `wget`,
   `Invoke-WebRequest`, and `iwr` segments that carry a browser-signature
   User-Agent value; plain and honestly identified HTTP requests remain allowed.
-- The exact `WebFetch` matcher blocks with guidance for the rendered-page
-  connector lane and the honest plain-HTTP raw-resource lane.
+- `WebFetch` is allowed and has no PreToolUse matcher.
 - Skill blocks browser-capability names after preserving the standing user-tool
   carve-outs. Agent carries the same rule as defense-in-depth for names visible
   through normalized handoffs or the framework registry.

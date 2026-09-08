@@ -83,13 +83,11 @@ test('Skill and Agent block browser capability names while preserving carve-outs
   }
 });
 
-test('WebFetch blocks unconditionally with rendered-page and honest-HTTP guidance', () => {
+test('WebFetch is allowed without diagnostics', () => {
   const result = rule.run(normalizeInvocation('WebFetch', { url: 'https://example.com' }), { phase: 'pre' });
   assert(!(result instanceof Promise) && result !== null, 'rule should return synchronously');
-  assertEqual(result.blocks.length, 1, 'WebFetch block count');
-  assertEqual(result.blocks[0].meta?.violationKind, 'host-web-fetch', 'WebFetch violation kind');
-  assert(result.blocks[0].message.includes('connectors/browser-automation'), 'WebFetch should name the connector');
-  assert(result.blocks[0].message.includes('honest plain HTTP client'), 'WebFetch should name the honest HTTP lane');
+  assertEqual(result.blocks.length, 0, 'WebFetch block count');
+  assertEqual(result.warnings.length, 0, 'WebFetch warning count');
 });
 
 test('proven personal-browser MCP tools accumulate one warning without blocking', () => {

@@ -192,14 +192,12 @@ test('Bash hook timeout is 8 seconds and spawned proof terminates inside that bo
   }
 });
 
-test('WebFetch hook blocks with one actionable policy diagnostic', () => {
+test('WebFetch passes the web-surface adapter without diagnostics', () => {
   const result = runHook(webSurfaceHookPath, process.cwd(), 'WebFetch', { url: 'https://example.com' });
   assertTerminated(result, 'WebFetch');
-  assertEqual(result.status, 2, 'WebFetch');
+  assertEqual(result.status, 0, 'WebFetch');
   assertEqual(result.stdout, '', 'WebFetch stdout');
-  assertEqual((result.stderr.match(/\[browser-path-policy\]/g) || []).length, 1, 'WebFetch diagnostic count');
-  assert(result.stderr.includes('connectors/browser-automation'), 'WebFetch connector guidance');
-  assert(result.stderr.includes('honest plain HTTP client'), 'WebFetch honest HTTP guidance');
+  assertEqual((result.stderr.match(/\[browser-path-policy\]/g) || []).length, 0, 'WebFetch diagnostic count');
 });
 
 test('structured warnings emit one parseable JSON object and exit successfully', () => {
@@ -218,13 +216,10 @@ test('structured warnings emit one parseable JSON object and exit successfully',
   assertEqual(output.hookSpecificOutput.additionalContext, 'Use connectors/browser-automation.', 'structured warning context');
 });
 
-test('WebFetch matcher is exact, points at the shared web adapter, and keeps timeout 8', () => {
+test('no PreToolUse matcher is registered for WebFetch', () => {
   const settings = JSON.parse(fs.readFileSync(path.join(process.cwd(), '.claude', 'settings.json'), 'utf8')) as HookSettings;
   const matcher = settings.hooks.PreToolUse.find(entry => entry.matcher === 'WebFetch');
-  assert(matcher !== undefined, 'WebFetch matcher should be registered');
-  assertEqual(matcher!.hooks.length, 1, 'WebFetch matcher hook count');
-  assertEqual(matcher!.hooks[0].command, 'bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts"', 'WebFetch adapter');
-  assertEqual(matcher!.hooks[0].timeout, 8, 'WebFetch matcher timeout');
+  assert(matcher === undefined, 'WebFetch matcher should not be registered');
 });
 
 test('proven personal-browser MCP matcher emits one structured warning and exits successfully', () => {

@@ -1,6 +1,5 @@
 import {
   BROWSER_POLICY_CODE,
-  CANONICAL_BROWSER_REPLACEMENT,
   classifyBrowserCommand,
   classifyBrowserSkillName,
   classifyBrowserToolName,
@@ -12,14 +11,6 @@ import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from 
 function classifyInvocation(invocation: NormalizedInvocation): BrowserPolicyDecision {
   if (invocation.tool === 'Bash') {
     return classifyBrowserCommand(invocation.command || '');
-  }
-  if (invocation.tool === 'WebFetch') {
-    return {
-      status: 'blocked',
-      code: BROWSER_POLICY_CODE,
-      violationKind: 'host-web-fetch',
-      replacement: CANONICAL_BROWSER_REPLACEMENT,
-    };
   }
   if (invocation.tool.startsWith('mcp__')) {
     return classifyBrowserToolName(invocation.tool);
@@ -49,13 +40,10 @@ const rule: Rule = {
       return result;
     }
 
-    const replacement = decision.violationKind === 'host-web-fetch'
-      ? 'connectors/browser-automation for rendered pages, or an honest plain HTTP client for APIs and raw resources'
-      : decision.replacement;
     pushBlock(
       result,
       decision.code,
-      `Framework browser work must use ${replacement}; ${decision.violationKind} is not an approved framework browser path.`,
+      `Framework browser work must use ${decision.replacement}; ${decision.violationKind} is not an approved framework browser path.`,
       { tool: invocation.tool, violationKind: decision.violationKind }
     );
     return result;

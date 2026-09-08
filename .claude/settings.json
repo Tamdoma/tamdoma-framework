@@ -128,16 +128,6 @@
         ]
       },
       {
-        "matcher": "WebFetch",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bun \"$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts\"",
-            "timeout": 8
-          }
-        ]
-      },
-      {
         "matcher": "mcp__claude-in-chrome__.*",
         "hooks": [
           {
