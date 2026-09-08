@@ -2,7 +2,7 @@
 
 ## Observed Behavior
 
-Claude Code 2.1.263 writes any tool result over its inline limit to `~/.claude/projects/<slug>/<session>/tool-results/<id>.txt` and tells the agent to read the file. Agents in this run did exactly that, so every large `cat` cost its bytes twice: the truncated inline result plus the full file Read.
+Documented Bash behavior (code.claude.com/docs/en/tools-reference, "Output limits"): a valid result is "inline up to roughly 30,000 characters by default; past that, the path of a file saved to the session directory and truncated past 64 MiB, plus a short preview from the start, and Claude reads or searches the file when it needs the rest." Claude Code 2.1.263 writes that file to `~/.claude/projects/<slug>/<session>/tool-results/<id>.txt`. Agents in this run read the whole file back every time, so the 30k inline cap never limited anything: the full output entered context through Read, plus the 2 KB preview. The earlier statement in this seed that bytes were counted twice was wrong; the cost is that the cap is bypassed, not doubled.
 
 Numbers for the day, one session: 45 spill files, 36.5 MB total. The single largest is 34.3 MB, produced by the first `content-writing-prep` worker with one Bash call that `wc`'d and `cat`'d the IA, wireframe notes, the architecture manifest, the operator directive and the whole `.spec/shared/business/` tree in one command. The remaining files are 72k to 141k each: the libraries sidecar (five copies), `architecture.md` (three copies, 72k each), the reference IA under `.spec/user/reference/` (127k), and 15-spec `cat`s (95k).
 

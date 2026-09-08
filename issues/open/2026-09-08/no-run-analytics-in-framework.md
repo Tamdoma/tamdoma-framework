@@ -15,6 +15,8 @@ Facts it exposed that no framework artifact records:
 
 `issues/token-ledger.yaml` exists in the framework but held nothing from this run.
 
+Claude Code does expose per-subagent telemetry that the framework ignores (code.claude.com/docs/en/hooks, "Agent" tool section): for a foreground Agent call the PostToolUse `tool_response` carries `totalTokens`, `totalDurationMs`, `totalToolUseCount`, `usage`, `resolvedModel` and `modelsUsed`, though `totalTokens` and `usage` cover only the final request. For a background launch it carries only `status: "async_launched"`, `agentId`, `outputFile` and `resolvedModel`. OpenTelemetry counters (docs/en/monitoring-usage) tag every request with `query_source` and `agent_id`, so per-subagent token rollups are available there. None of this is wired into any framework artifact.
+
 ## Expected Behavior
 
 Every dispatched run leaves a cost record that the orchestrator and the operator can read without parsing Claude Code internals.
