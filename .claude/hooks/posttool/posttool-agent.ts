@@ -414,17 +414,18 @@ function drainAndExitAllow(): never {
   exitAllow();
 }
 
-const ASYNC_AGENT_LAUNCH_PATTERN = /Async agent launched successfully/i;
-
-function isAsyncAgentLaunch(toolOutput: unknown): boolean {
-  return typeof toolOutput === 'string' && ASYNC_AGENT_LAUNCH_PATTERN.test(toolOutput);
+function isAsyncAgentLaunch(raw: Record<string, unknown>): boolean {
+  const response = raw.tool_response;
+  return typeof response === 'object' && response !== null
+    && ((response as Record<string, unknown>).isAsync === true
+      || (response as Record<string, unknown>).status === 'async_launched');
 }
 
-function closeDetectedDeclaredOutputWindow(agentPrompt: string, toolOutput: unknown): string | null {
+function closeDetectedDeclaredOutputWindow(agentPrompt: string, raw: Record<string, unknown>): string | null {
   const handoffPath = extractHandoffPathFromText(agentPrompt);
   if (!handoffPath) return null;
 
-  if (isAsyncAgentLaunch(toolOutput)) {
+  if (isAsyncAgentLaunch(raw)) {
     emit('NOTICE', 'declared-output-window-deferred', 'Async Agent launch: declared-output window left open until TTL expiry', {
       handoffPath
     });
@@ -478,7 +479,7 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput), toolOutput);
+    const handoffPath = closeDetectedDeclaredOutputWindow(agentPrompt(toolInput), hookData.raw);
     finalizeDetectedSpawnAdmission(handoffPath);
 
     if (typeof toolOutput !== 'string' || toolOutput.length === 0) {

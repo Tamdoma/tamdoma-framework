@@ -746,6 +746,25 @@ test('Agent and Agent completion close success, failure, HALT, and empty-output 
   }
 });
 
+test('Agent async launch leaves the declared-output window open', () => {
+  clearStateArtifacts();
+  openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), authority('async-launch'));
+  const hookPath = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-agent.ts');
+  const result = spawnSync('bun', [hookPath], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({
+      tool_name: 'Agent',
+      tool_input: { prompt: `Handoff ($ARGUMENTS): ${HANDOFF_PATH}` },
+      tool_response: { isAsync: true, status: 'async_launched', agentId: 'fixture' }
+    }),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
+  });
+  assertEqual(result.status, 0, 'async launch status');
+  assertEqual(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)] !== undefined, true, 'async launch window kept');
+});
+
 clearStateArtifacts();
 fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
 finish();
