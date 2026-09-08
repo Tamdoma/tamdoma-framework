@@ -77,6 +77,12 @@ Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → s
 ### L19. Bash pre-enforcement crashed on `$(...)` command substitution.
 - `pretool-bash-astro-init.ts` threw "null is not an object (evaluating command.slice(offset).match...)" on a command containing `F=$(ls ...)`. Crash became a BLOCK. Not fixed; avoided by not using substitution. The classifier needs a null guard on the offset scan or a real shell tokenizer.
 
+### L20. Content-writing-execution was stopped by the operator for cost. Data and seeds filed, no fixes.
+- Five batch-writers, 6 to 9 pages each, killed at 193k to 201k context. 40 of 188 pages written, 5 units left `in_progress` with no file. 120M cache-read tokens for 79 files across the day, orchestrator session 85M on its own.
+- Raw data: `learnings/analytics/` (collector script, per-run table, tool-call and big-result tables, summary).
+- Seeds in this folder: `execution-worker-context-load.md`, `execution-batch-size-context-growth.md`, `execution-manifest-update-churn.md`, `execution-worker-exploration-instead-of-read-list.md`, `libraries-injection-sidecar-size.md`, `tool-result-spill-files-double-cost.md`, `orchestrator-session-cost.md`, `prep-phase-cost.md`, `killed-worker-leaves-units-in-progress.md`, `bash-pretool-command-substitution-crash.md`, `no-run-analytics-in-framework.md`, `skill-model-effort-not-wired-to-spawn.md`.
+- Consumer project change only: `write-content/SKILL.md` now declares `model: claude-opus-4-6`, `effort: medium` (operator decision). Not synced here.
+
 ### Why so many issues today
 - One cause covers most of them: Claude Code 2.1.263 runs `Agent` asynchronously. Every hook that assumed "Agent returns with the worker's output" (window close, admission, log tracking, pending-read, progression) now fires on a launch receipt instead. On Windows the framework ran under the older synchronous Agent, so none of this triggered.
 - The rest are pre-existing form checks that only real data exposed (L6, L17, L18), tests never run in the hermetic mode (L7, L13, L14), and path handling that was tolerant on Windows (L3, L15).
