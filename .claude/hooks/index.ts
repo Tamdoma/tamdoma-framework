@@ -192,9 +192,9 @@ if (require.main === module) {
         const replaceAll: boolean = Boolean(toolInput?.replace_all ?? toolInput?.replaceAll ?? false);
 
         if (filePath && oldString) {
-          const statPath = /^[\\\/]/.test(filePath)
-            ? resolveInRepo(String(filePath).replace(/^[\\\/]+/, ''))
-            : filePath;
+          const statPath = fs.existsSync(filePath)
+            ? filePath
+            : resolveInRepo(String(filePath).replace(/^[\\\/]+/, ''));
 
           if (fs.existsSync(statPath)) {
             const prior = fs.readFileSync(statPath, 'utf8');

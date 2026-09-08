@@ -29,7 +29,10 @@ const pathsModule = require(modulePath) as {
   workspaceSpecDir: () => string;
   isWorkspaceScoped: () => boolean;
   resetWorkspaceCache: () => void;
+  setTestSpecRoot: (specRoot: string) => void;
 };
+
+pathsModule.setTestSpecRoot(path.join(tempRoot, '.spec'));
 
 function statePath(): string {
   return path.join(tempRoot, '.spec', 'orchestrator', 'state.md');

@@ -54,8 +54,15 @@ Context: Linux (Arch), Claude Code 2.1.263, Bun. Orchestrating wireframing → s
 - Fixed today by adding one more hand-written regex to `validate-spec-path.ts`. That is the wrong shape: each lane is a regex plus a duplicate display string, repeated per scope.
 - Restructure: make the display template the single source (`.spec/[category]/deliverables/[skill]/[name]` plus a token table), compile to regexes at load, derive root and workspace variants and the advisory list from the same templates. Then generate deliverable, log, qa and context lanes from SKILL.md output declarations and the blueprint, leaving only control-plane paths in the static list.
 
-### L13. `test-spec-sandbox-paths` fails 3 of 7 on this machine before any change today.
-- Preload env and resolver disagree (`TAMDOMA_TEST_SPEC_ROOT` undefined in the child probe). Pre-existing, not investigated.
+### L13. Running a test file directly wrote test fixtures into the live `.spec`.
+- Tests are hermetic only through `--preload harness/spec-sandbox-preload.ts` in package.json. `bun .claude/hooks/tests/x.ts` has no sandbox, so `test-spec-sandbox-paths` seeded the live root `.spec/orchestrator/state.md` with `workspace: path-fixture` and created `.spec/workspaces/path-fixture/`. Every later hook then resolved the wrong workspace: handoffs failed `handoff-blueprint-mismatch` (`website/local-business-website`), and the 3 sandbox test failures were the same missing sandbox.
+- Fixed: `harness/test-harness.ts` installs a temp spec sandbox on import when none is active. A test file can no longer touch the live spec no matter how it is run. Root state restored to `workspace: website`. The `path-fixture` residue was left in place (delete denied), harmless.
+
+### L14. `test-workspace-paths` was already red under the official `hooks:selftest`.
+- It relocates the repo root with `CLAUDE_PROJECT_DIR` but never pointed the spec sandbox at its temp root, so under the preload it read the preload's sandbox instead. 11 of 18 failed on every selftest run and nobody saw it because selftest cannot run here (L7). Fixed: the test calls `setTestSpecRoot(tempRoot/.spec)`.
+
+### L15. Edit on any frontmatter file was blocked when index.ts could not reconstruct the post-edit content.
+- The Edit reconstruction treated every leading-slash path as a framework path and resolved `/home/...` under the repo root, so the file was "missing", content became empty, and the yaml validator said "requires YAML frontmatter". Fixed: use the path as given when it exists. Same class as L3.
 
 ## State of the repo after today
 - Local project has all fixes and passes: declared-output-window 24, workspace-state-scoping 16, spawn-authorization 13, gates-integration 21.

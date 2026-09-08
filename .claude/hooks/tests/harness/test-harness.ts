@@ -13,7 +13,19 @@
  * supports top-level await), which serializes execution without a queue.
  * finish() owns the exit-code contract shared by every converted footer
  * family: exit 1 when any test failed, exit 0 otherwise.
+ *
+ * Importing this module installs a temp .spec sandbox when none is active,
+ * so a test file run directly with `bun` can never write into the live .spec.
  */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { setTestSpecRoot, TEST_SPEC_ROOT_ENV } from '../../infrastructure/paths';
+
+if (!process.env[TEST_SPEC_ROOT_ENV]) {
+  setTestSpecRoot(fs.mkdtempSync(path.join(os.tmpdir(), 'tamdoma-hooks-spec-')));
+}
 
 let passed = 0;
 let failed = 0;
