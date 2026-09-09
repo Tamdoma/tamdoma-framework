@@ -15,8 +15,8 @@ inputs:
       type: path
       description: "Path to content deliverables"
     - key: component_map
-      type: object
-      description: "Parsed _component-map.json"
+      type: path
+      description: "Path to _component-map.json"
 outputs:
   - key: plan
     type: object
@@ -42,7 +42,7 @@ Invoke during Step 3 of design-create-compositions (Round 1, sequential).
 |-------|------|----------|-------------|
 | `ia_path` | string | Yes | Path to IA deliverable |
 | `content_path` | string | Yes | Path to content deliverables |
-| `component_map` | object | Yes | Parsed `_component-map.json` |
+| `component_map` | path | Yes | Path to `_component-map.json` |
 
 ## Process
 
