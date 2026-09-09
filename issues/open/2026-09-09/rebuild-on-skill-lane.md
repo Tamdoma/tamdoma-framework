@@ -457,3 +457,25 @@ A86. Ship the page-assembly handoff generator named in `dev-assemble-batch/SKILL
 A87. The pending-log hook should only block on logs of runs that have reported completion, not on runs still in flight; in-flight runs are visible to the harness as background tasks.
 A88. `phases/media-asset-integration` should also copy `.spec/shared/business/brand/assets/` into `public/images/` (or a `public/brand/`), and `navigation.json` should carry the logo path so header and footer do not take it as a prop.
 A89. `finalize/composition-validator` should re-flow `background` parity after inserts instead of emitting a WARN the next phase has to interpret.
+
+### F37. Page-assembly round on dr-maintenance: 13 units for 188 routes, nine framework gaps
+
+Cost of the round: prep 1 run, four assembly batches (b1 5 units, b2 4, b3 1 file for 91 routes, b4 3 files for 76 routes), one finalize. Assembling template families as dynamic routes (`[...slug].astro` per family) is what made 188 pages cost four batch runs instead of the per-page fan-out the extraction phase paid for (A82 confirmed from the assembly side).
+
+1. `prep/compute-batch-assignments` names its output under `context/development/<project>/` but the structured-context hook only allows the `unit-specs/_batch-assignments.yaml` lane; the worker had to guess the allowed path.
+2. SECONDARY pages (privacy, terms) reach assembly with no hero `eyebrow`, while the hero component requires one. The extractor/writer contract does not say which hero fields are mandatory per page type; the orchestrator patched the JSON by hand.
+3. `home.json` lists a `site-chrome` section with no data, and nothing produces `src/data/shared/site-chrome.json`; prep invented it.
+4. Component-build built the header, dropdown, mega-menu and mobile nav from the mockup instead of `kit/typed-header-template.astro` and `kit/typed-mobile-nav-template.astro`, so none of the `data-nav-panel-type` / `data-nav-panel-label` markers that `verify/nav-render-coverage` greps for exist. A targeted repair run is needed before render verify can pass.
+5. `analytics.public.json` from `analytics/apply-config` carries `spa_mode: false` while the layout ships `ClientRouter`; page-view tracking would fire once per session.
+6. `tokens.yaml` `contrast_verified` still says the pre-surface_foreground state after the targeted design-system repair rewrote the palette.
+7. `about.astro` matched county groups by exact label and broke on `Hudson County (select areas)`. Any page-to-dataset join must key on slug or id, never on display label; the batch skill should say so.
+8. `comp-section-local-districts` has no slot for the `intro` nugget the writer always produces, so 76 city pages dropped a paragraph until finalize added the prop. Component-build should be given the per-section nugget inventory, not only the composition names.
+9. The batch worker log format has no frontmatter result block (A78 again): the orchestrator read four full logs to learn "written 13, failed 0".
+
+A90. Write `_batch-assignments.yaml` lane into `prep/compute-batch-assignments` frontmatter and point `dev-assemble-batch` at the same constant.
+A91. Extraction schema per page type: mark required hero fields (eyebrow, heading, primary CTA) and fail extraction finalize when a page is missing one.
+A92. `phases/page-assembly-prep` owns `src/data/shared/site-chrome.json`; declare it as an output built from `navigation.json` plus business profile so no page lists a chrome section.
+A93. Component-build must instantiate header and mobile nav from the typed-nav kit templates; add a mechanical check in `verify/component-coverage` that greps the nav components for the panel markers.
+A94. `analytics/apply-config` should read the view-transition setting from the Astro config and set `spa_mode` from it.
+A95. Any targeted design-system run must re-run the contrast gate and rewrite `contrast_verified` (fold into A85).
+A96. `dev-assemble-batch/SKILL.md`: joins to shared datasets key on slug, and every conditional nugget in a section's writer output must render or be listed under "Unrendered keys" with the component prop it needs.
