@@ -361,3 +361,10 @@ Evidence: `design-compose-batch` batch 2 wrote seven `template-composition-v1` f
 
 A65. Placeholder enforcement: only `.claude/` paths can be authoring templates; `.spec/` deliverables are always checked for the absence of placeholders.
 A66. Ship `design-create-compositions/scripts/make-batch-handoffs.sh` (or drop the reference from `design-compose-batch/SKILL.md`) so batch handoffs derive from `_batch-assignments.yaml` instead of hand-writing.
+
+### F28. Composition batches skipped framing hydration; targeted repair has no blueprint route
+
+Evidence: `finalize/composition-validator` halted on four `comp-section-service-area-grid` sections with no `props` (Gate 9) and three without `shape` (Gate 4.6). `design-compose-batch` never received `unit_specs_path`, so it asserted no writer-owned framing, and its SKILL.md handoff contract does not list that input although `kit/contracts.md` requires hydration from it. The repair could not be dispatched as `targeted/apply-change`: the validator resolves a blueprint phase by name AND scope, and the route rule forces `subroutines` to mirror the phase, so a `targeted` scope is unreachable inside any blueprint phase. The repair was folded into a finalize round-2 handoff whose objective performs the edit before validation.
+
+A67. `design-compose-batch` handoff contract lists `unit_specs_path` as required for template batches; `make-batch-handoffs` carries it from the prep handoff.
+A68. Blueprint phases accept a `repair` dispatch (same phase, `subroutines: [targeted/apply-change]`, inputs naming the halt log) so a HALT with a bounded fix list does not need a full re-run or an objective that smuggles edits into a validator.
