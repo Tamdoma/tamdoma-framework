@@ -118,11 +118,21 @@ export function resolveRepoPathWithOps(
 }
 
 export function resolveRepoPathField(inputPath: string): string {
-  return resolveRepoPathWithOps({
-    operations: path,
-    repositoryRoot: repoRoot(),
-    specRoot: specBaseDir(),
-  }, inputPath);
+  const repositoryRoot = repoRoot();
+  const normalized = normalizePath(inputPath);
+  const firstSegment = normalized.replace(/^\/+/, '').split('/')[0];
+  const rootedArtifactDir = normalized.startsWith('/')
+    && !normalized.startsWith('//')
+    && firstSegment.length > 0
+    && !REPO_ROOT_MARKERS.has(firstSegment)
+    && fs.existsSync(path.join(repositoryRoot, firstSegment));
+  return rootedArtifactDir
+    ? path.join(repositoryRoot, ...normalized.replace(/^\/+/, '').split('/'))
+    : resolveRepoPathWithOps({
+        operations: path,
+        repositoryRoot,
+        specRoot: specBaseDir(),
+      }, inputPath);
 }
 
 export function repoRelativePath(inputPath: string): string {

@@ -148,7 +148,7 @@ function readTestVerifyHandoff(path: string): TestVerifyHandoff {
       known_external_allowlist: allowlistField(inputs),
       approved_image_sources: provenanceSourceField(inputs, 'approved_image_sources'),
       local_provenance_exceptions: provenanceSourceField(inputs, 'local_provenance_exceptions'),
-      dist_path: stringField(inputs, 'dist_path'),
+      dist_path: stringField(inputs, 'dist_path') || stringField(inputs, 'dist_root'),
       project_path: stringField(inputs, 'project_path'),
       render_coverage_report_path: stringField(inputs, 'render_coverage_report_path'),
       image_slots_path: stringField(inputs, 'image_slots_path'),
