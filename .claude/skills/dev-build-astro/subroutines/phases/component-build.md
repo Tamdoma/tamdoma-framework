@@ -12,8 +12,8 @@ inputs:
       type: path
       description: "Path to _component-library.html"
     - key: component_map
-      type: object
-      description: "Parsed _component-map.json"
+      type: path
+      description: "Path to _component-map.json"
     - key: design_system_path
       type: path
       description: "Path to design system tokens"
