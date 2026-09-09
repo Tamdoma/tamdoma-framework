@@ -254,3 +254,15 @@ A37. Contrast math belongs in a shared script (`_shared/libraries/wcag-contrast/
 
 Chart candidate D8 (skill, handoff, shared library): should an empty `subroutines` list mean "skill default route, injected" rather than "agent decides"? Evidence: F17.
 Chart candidate D9 (workspace analytics): what per-run trace beyond token counts is kept durably (model, effort, subroutines read, files written)? Evidence: F17, F15.
+
+### F18. Output parity rejects any multi-file subroutine unless the orchestrator guesses shapes
+
+Evidence: `test-audit-design-impeccable` handoff, subroutine `validation/anti-ai-design-smell` declares two `outputs_written` files (`[run_root]/impeccable-audit.json`, `.md`). Three consecutive blocks before VALID: (1) `deliverable_dir` never satisfies a `file` candidate by rule, so a subroutine that writes two files cannot be described by a directory; (2) `deliverable_path` pointing at one of the two files still failed because `run_root` carried a trailing slash and the substituted template became `.../design-system//impeccable-audit.json`, which the comparison does not normalize; (3) dropping the trailing slash on `run_root` made the input a different shape from the deliverable path. Fixed in `.claude`: `substituteTemplateSegments` collapses repeated slashes after substitution (`subroutine-registry.ts`). Also fixed a `string | undefined` type error left by the earlier `isLogOutputSkill` edit (F16).
+
+Pre-existing, not fixed: `test-blueprint-output-declarations` fails on `dev-build-astro.inputs.optional[1]` ("enum type requires 'values' array") although the SKILL.md entry `media_manifest_mode` has `values: [auto, require, skip]`. Either the flow-sequence form is not parsed or the index points at another entry. Blocks the handoff encoding for `development-data-extraction-finalize`.
+
+A38. Parity accepts `deliverable_dir` when every file candidate resolves inside it. A directory that contains the declared files satisfies the declaration.
+A39. Template substitution normalizes the joined path (done in `.claude`, port to framework).
+A40. Fix or diagnose the `dev-build-astro` optional-input manifest parse so the blueprint declaration test passes before the development phases.
+
+Chart candidate D10 (hook, handoff): is `outputs.deliverable_path` / `deliverable_dir` needed at all when the selected subroutine already declares `outputs_written` against inputs? Evidence: F16, F18.
