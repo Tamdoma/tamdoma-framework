@@ -439,3 +439,21 @@ A83. Add a framework test that parses every SKILL.md and subroutine frontmatter 
 ### F35. `phases/font-setup` `project_path` lacked `path_class: workspace-artifact-root`
 
 Evidence: the handoff validator resolved `/website/` as a filesystem path and rejected the component-build handoff with `references non-existent file: /website/`, while `environment-check` and `compute-content-batch-assignments` accept the same value through the artifact-root path class. Fixed by adding the path class (this commit). Covered by A83 (frontmatter lint): any input that names the Astro project root must carry the artifact-root class.
+
+### F36. Data-extraction and component-build round on dr-maintenance: 188 pages re-extracted to 100% coverage, 86 components built, five framework gaps found
+
+Cost of the round (from `agent-runs.tsv`): 34 extraction handoffs at 95–210k tokens and 3–9 minutes each, two component-build handoffs at 122k/19 min (48 leaf components, includes environment-check, font-setup and the one-time library analysis) and 44k/19 min (38 section and chrome components). Finalize coverage was 94.83% after round 1; the 96 orphans traced to four template gaps, which `design-create-compositions` repaired in one 7-minute finalize round, after which 92 pages were re-extracted with 0 failures.
+
+1. The ad hoc handoff generator derived batch log names from the handoff index, so the re-extraction runs overwrote the round-1 logs h01–h11 before the orchestrator renamed the rest. Batch log paths must carry the handoff stamp, not the index.
+2. `tokens.yaml` from `design-create-design-system` has no `semantic.colors.<scheme>.surface_foreground` map, which `tokens/color-system.md` requires and `libraries/tailwind-integration.md` halts on. Neither `finalize/brand-tokens` nor `test-audit-design-impeccable` checks for it, so the defect surfaced two blueprint phases and ten days of work later, at component-build, and page assembly cannot start until a targeted design-system run adds it.
+3. `dev-assemble-batch/SKILL.md` names `dev-build-astro/scripts/make-batch-handoffs.sh` as the generator of its handoffs; the script does not exist (same as A66/A73). Every page-assembly handoff has to be hand-written by the orchestrator.
+4. The pending-log hook blocks any new Skill dispatch while a forked run is still in flight, because that run's log does not exist yet. Independent work (a design-system repair while test-verify runs) is forced to serialize, and each wait is an orchestrator turn.
+5. Component-build needed the logo SVGs under `website/public/` and had no lane to put them there; the media-asset step copies photos only. The orchestrator copied them by hand from `.spec/shared/business/brand/assets/`.
+6. Composition finalize r4 left a Gate 6 WARN (two adjacent sections on the same surface) because re-flowing backgrounds was out of the repair's scope. The validator knows the rule, so it can re-flow parity itself instead of warning.
+
+A84. Batch handoff generators must name logs `<handoff-stamp>-<batch>.md`; a log path that already exists with `status: DONE` should be a dispatch-time error.
+A85. Add a mechanical gate to `finalize/brand-tokens` (and the design impeccable audit) that fails when `semantic.colors.<scheme>.surface_foreground` is missing a scheme, surface, or role for any scheme implied by `meta.theme_mode`.
+A86. Ship the page-assembly handoff generator named in `dev-assemble-batch/SKILL.md` (with A73's extraction generator, one script with a mode flag) so the orchestrator never hand-writes per-batch handoffs.
+A87. The pending-log hook should only block on logs of runs that have reported completion, not on runs still in flight; in-flight runs are visible to the harness as background tasks.
+A88. `phases/media-asset-integration` should also copy `.spec/shared/business/brand/assets/` into `public/images/` (or a `public/brand/`), and `navigation.json` should carry the logo path so header and footer do not take it as a prop.
+A89. `finalize/composition-validator` should re-flow `background` parity after inserts instead of emitting a WARN the next phase has to interpret.
