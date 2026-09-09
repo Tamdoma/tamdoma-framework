@@ -368,3 +368,10 @@ Evidence: `finalize/composition-validator` halted on four `comp-section-service-
 
 A67. `design-compose-batch` handoff contract lists `unit_specs_path` as required for template batches; `make-batch-handoffs` carries it from the prep handoff.
 A68. Blueprint phases accept a `repair` dispatch (same phase, `subroutines: [targeted/apply-change]`, inputs naming the halt log) so a HALT with a bounded fix list does not need a full re-run or an objective that smuggles edits into a validator.
+
+### F29. Template compositions must carry literal framing props that cannot vary per page
+
+Evidence: Gate 9 of `finalize/composition-validator` requires non-empty literal `props.eyebrow/headline/subhead` on `comp-section-service-area-grid`, including inside `template-composition-v1` files shared by 3 to 76 pages. The composition audit then flagged the same props (O1) because they hardcode "Bergen County" and "58 municipalities" for all three county pages and "Office cleaning ... 79 towns" for all eight services. `kit/contracts.md` offers no token or dataSource binding for framing props, so the only correct value on a template is a page-neutral default with a build-time override rule stated in prose.
+
+A69. Template framing props: either bind them to a `dataSource` projection (page-scoped H2/lede from the written page) or let Gate 9 accept `props: { source: "page-section" }` on templates, so no literal page copy lives in a shared template.
+A70. The composition audit found the SERVICE template ending on the town grid after the CTA (O2) and three stacked geo surfaces (O3); `build/template-composition.md` should state the rule "every composition ends on its CTA" and the directive rule "one geo surface per service page".
