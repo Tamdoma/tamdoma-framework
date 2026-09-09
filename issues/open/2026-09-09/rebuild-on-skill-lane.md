@@ -321,3 +321,12 @@ Evidence: the two mockup variants produced on claude-opus-4-6 / effort low were 
 
 A51. Keep `model`/`effort` as an install-wide default (one setting the injector or dispatcher reads) instead of 60 copies in frontmatter.
 A52. `design-create-mockup` must honour a fixed client reference as a constraint, not a starting point for "senior designer tweaks"; only the handoff objective may authorise deviations.
+
+### F23. Second subagent mockup rejected; orchestrator hand-built it against the built reference site
+
+Evidence: the r2 variant from `design-create-mockup` (claude-opus-5, medium) copied the static `homepagemockup/index.html`, but the client reference is the built Astro homepage (live at longisland-officecleaning.com). The static mockup covers only hero, trust strip and one stat band; the built site has header above hero, intro band with phone card, trust strip, trust signals with stat pair, badge row, services grid (flagship/standard/dark-wide), why-us with slash divider and numbered callouts, service-area teaser with count panel, testimonials, CTA banner with contact card, and a 5-column footer, all with clamp() paddings. The operator rejected r2 on sight and ordered the orchestrator to rebuild by hand from the component source. The rebuild copied every section class verbatim from `src/components/comp-*.astro`, swapped colour tokens, logo, photos and writer copy; coverage gate 33/33. Browser verification needed a fresh Chrome profile driven by browser-core; the Bash hook blocked any compound command naming browser-core (the `raw-browser-core` branch was removed from `browser-policy.ts`), and browser-core read a stale DevToolsActivePort until `CDP_PORT_FILE` pointed at a hand-written file.
+
+A53. Reference inputs must point at the built site (src components plus dist or live URL), never at a static mockup, when a built site exists; the handoff schema should carry `reference_site_path` / `reference_url`.
+A54. `design-create-mockup` must map every reference section to client content (or drop it explicitly) before writing, so section order and paddings match the reference one to one.
+A55. browser-core: write DevToolsActivePort for the profile it launched, or accept `--port`, so `CDP_PORT_FILE` hand-editing is not needed.
+A56. Bash hook: allow any command line whose only browser-core use is the approved script path; block only the raw `cdp-core.mjs` / `render.mjs` engines.
