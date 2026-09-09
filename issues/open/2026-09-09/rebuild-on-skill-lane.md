@@ -479,3 +479,16 @@ A93. Component-build must instantiate header and mobile nav from the typed-nav k
 A94. `analytics/apply-config` should read the view-transition setting from the Astro config and set `spa_mode` from it.
 A95. Any targeted design-system run must re-run the contrast gate and rewrite `contrast_verified` (fold into A85).
 A96. `dev-assemble-batch/SKILL.md`: joins to shared datasets key on slug, and every conditional nugget in a section's writer output must render or be listed under "Unrendered keys" with the component prop it needs.
+
+### F38. Render verify halted on `IMAGE_COVERAGE_NO_DIST` with a clean 189-page dist
+
+Evidence: `image-slot-coverage/run-coverage.ts` reported `dist_path: ""` and `project_path: ""` although the producer handoff carried `output_path: /website/` and `dist/` existed. Two defects, fixed in 0ceeb1f00:
+
+1. `repo-paths.resolveRepoPathField` only treated `/.spec`, `/.claude` and `/.temp` as repo-rooted, so the workspace artifact root `/website/` (the `path_class: workspace-artifact-root` value every dev handoff uses) resolved to the filesystem root. The handoff validator has its own artifact-root resolver, so dispatch passed and the runner failed later. Now any rooted first segment that exists under the repo root resolves repo-relative.
+2. The runner read `inputs.dist_path` while `test-verify/SKILL.md` declares `dist_root`; with neither matching it fell through to `outputs.deliverable_dir` of the producer (`/website/`, the project root, not dist) and cited every page as `/dist/...` with every image `BROKEN_SRC`. Now `dist_root` is accepted.
+3. On failure the runner writes its JSON report to `outputs.log_path`, the same file the skill run must write its markdown log to, so the orchestrator's pending-log wait fires on the runner's halt while the agent is still working.
+4. Also: the phase-sequence rule passed direct-mode handoffs to blueprint resolution (blocked the nav marker repair with "appears in 5 phases"); fixed in 9448ba8e2 by skipping `mode: direct`.
+
+A97. One artifact-root resolver: the handoff validator's `validateWorkspaceArtifactRoot` and `repo-paths` must share the resolution, with a fixture for `/website/dist/`.
+A98. Input keys are a contract: a runner invoked by a subroutine must read exactly the keys the owning SKILL.md declares (A83 lint can check script `stringField(inputs, '...')` keys against the manifest).
+A99. Runners write reports next to the log (`<log>.image-coverage.json`), never to `log_path`; only the skill run owns the log.
