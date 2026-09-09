@@ -142,3 +142,47 @@ A20. `sync-manifest.sh` derives the output dir from the manifest's own location 
 A skill dispatched while the orchestrator's shell cwd sat in a log directory expanded its `!` line there, and `CLAUDE_PROJECT_DIR` was not set in that expansion. The injector fell back to `process.cwd()` and failed to find `SKILL.md`. Fix: the injector derives the repo root from its own file location (`import.meta.dir` up four levels), never from cwd or env.
 
 A21. Every script called from a `!` line resolves paths from its own location. Handoff paths stay repo-absolute (`/.spec/...`) and are joined to that root.
+
+## F12. The content-quality gate wrote its report into a `home/...` tree inside the repo (2026-09-09)
+
+`resolveReportDir` split an absolute path on `/` and spread the pieces into `join(...)`, which drops the leading slash. The report landed at `<repo>/home/ivan/.../report.json` and the log recorded that relative path, so nothing downstream could find it. The forked `test-content-quality` agent then spent 30 minutes and 110k tokens tracing the same bug instead of reporting it, and had to be killed. Fix in the website repo: `join(match[1], ...)` on the captured absolute prefix. Layer: skill script.
+
+A22. A script that derives one repo path from another never re-splits an absolute path; it joins onto the captured prefix. Add a fixture that asserts the report dir is absolute and under `.spec/`.
+A23. A skill whose subroutine is one deterministic script is not a fork target. The orchestrator runs the script and reads its log (two Bash calls, seconds, no agent tokens). Reserve forks for work that needs judgment. Mark such skills `lane: script` in the skill frontmatter so the blueprint runner knows. Layer: skill, blueprint.
+
+## F13. Deterministic validators flag content that is correct by contract (2026-09-09)
+
+First gate run: 364 violations. 18 were verbatim Google-review blockquotes (`> "..."`) flagged as `paragraph_too_long`; the writing contract requires those quotes byte-for-byte, so the rule cannot apply to them. 1 was the `Terms of Service` H1 flagged as `taxonomy-particle-leak` because the parent slug is `terms`; `privacy` already had a `Privacy Policy` exemption and `terms` did not. Fixes in the website repo: the paragraph splitter tags a paragraph whose lines all start with `>` as `kind: blockquote` and the paragraph-structure rule skips it like a table; `render-ready-prohibitions.json` gains `terms: [Terms of Service]`. Layer: shared library, shared constants.
+
+A24. Every deterministic rule states what it exempts (tables, blockquotes, headings, frontmatter) in its YAML and the splitter carries the paragraph kind so rules can honour it. Anything the writing contract forces verbatim is exempt by construction, not by a skip marker in every page.
+A25. Conventional-title exemptions are derived from the standard pages the IA skill emits (privacy, terms, accessibility, sitemap), not hand-listed per client.
+
+## F14. Second repair lane, measured (2026-09-09)
+
+After the validator fixes, 345 real violations remained on 133 of 188 pages (paragraph-structure 326, formatting-tells 34, taxonomy-particle-leak 3). Applied the A18 pattern a second time: unit field `violations` (line, rule, evidence, excerpt straight from `report.json`), subroutine `targeted/fix-violations.md` (read the page, fix only the named lines, keep every other byte), one conditional `!` line in `write-batch`, and `make-repair-handoffs.sh` that turns `report.json` plus the manifest into batch handoffs with no hand editing. 12 batches of up to 12 pages, 0 failed, gate PASS after one hand fix.
+
+| round | pages | agents | turns each | cache read total | output total | wall (2 concurrent) |
+|---|---|---|---|---|---|---|
+| r7 rewrite (missing sections) | 9 | 2 | 5 to 6 | 0.69M | 34k | 18 min |
+| repair r1 (violations) | 133 | 12 | 3 to 5 | 2.36M | 149k | 23 min |
+
+Per page the repair costs about a quarter of a rewrite and carries no risk of losing hand fixes. A repair unit needs no spec read, so the batch skill's Turn 1 rule became "a unit with `violations` has no `spec_path`, read only its `output_path`".
+
+Two more facts for the overhaul:
+- The handoff hook rejects `phase: content-quality-check` on a `write-batch` handoff (the blueprint phase names `test-content-quality`), with the misleading message "phase not found in blueprint". The repair handoffs had to claim `phase: content-writing-execution`. Layer: hook, handoff.
+- Twelve forks dispatched in one message ran two at a time and the orchestrator was silent for 23 minutes; the operator asked twice whether the session was alive. Layer: workspace orchestration.
+
+A26. Generalize A18 once: the batch handoff unit record has one optional `repair` object `{kind, items}` instead of a new field per repair type, and the batch skill has one conditional `!` line that injects `targeted/<kind>.md`. Every gate (verify, content-quality, impeccable audits, build checks) emits `repairs` in that shape so `make-repair-handoffs.sh` is the only generator for repair rounds.
+A27. The handoff validator accepts a repair handoff for the gate phase it repairs (`phase: content-quality-check`, `skill: write-batch`) when the blueprint marks the gate phase `repairs_with: write-batch`. The error message names the actual rule (skill not allowed in phase), not "phase not found".
+A28. When the orchestrator dispatches more forks than run concurrently, it posts one line per completed batch as the notifications arrive, so a long queue is visible.
+
+## How to read this seed with `/chart-issues`
+
+Destination: one framework overhaul that keeps workspaces, blueprints, phases, subphases, skills and subroutines and removes everything the Skill lane made redundant. Findings F1 to F14 are the observed behavior with evidence and cost; actions A1 to A28 are recommended directions, not locked decisions. Each finding names its layer. Decision candidates the chart should open:
+
+- D1 (blueprint, skill): which skills are `lane: script` (orchestrator runs them) versus `lane: fork` (agent runs them)? Evidence: F12, F10.
+- D2 (handoff, hook): one `repair` shape on batch unit records and one generator, or per-skill repair fields? Evidence: F9, F14.
+- D3 (hook): keep the handoff phase/skill binding strict and add `repairs_with`, or drop the binding and validate only the skill's own input schema? Evidence: F14.
+- D4 (skill, subroutine): one shared injector with `context_loading` in frontmatter (F7) as the only way a skill loads context, retiring `.libraries.md` sidecars, SubagentStart injection and the library-injection rule? Evidence: F7, F11, nuisances 1 to 16.
+- D5 (shared library): rule exemptions by paragraph kind in the validator, and conventional titles derived from the IA skill? Evidence: F13.
+- D6 (workspace): what the orchestrator reports while a queued fork batch runs? Evidence: F14.
