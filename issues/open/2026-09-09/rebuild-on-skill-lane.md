@@ -186,3 +186,36 @@ Destination: one framework overhaul that keeps workspaces, blueprints, phases, s
 - D4 (skill, subroutine): one shared injector with `context_loading` in frontmatter (F7) as the only way a skill loads context, retiring `.libraries.md` sidecars, SubagentStart injection and the library-injection rule? Evidence: F7, F11, nuisances 1 to 16.
 - D5 (shared library): rule exemptions by paragraph kind in the validator, and conventional titles derived from the IA skill? Evidence: F13.
 - D6 (workspace): what the orchestrator reports while a queued fork batch runs? Evidence: F14.
+
+## F15. Full cost report, Agent lane vs Skill lane (2026-09-09)
+
+Worker-only cost at Opus list rates (input $15, cache read $1.50, cache write $18.75, output $75 per M), from the website repo's `agent-runs.tsv`. Same 188 pages, same client, same quality bar.
+
+| Round | Lane | Pages | Workers | Turns/worker | Cache read | Output | Cost | Per page |
+|---|---|---|---|---|---|---|---|---|
+| r1 | Agent, runtime reads | 40 | 5 | 36 | 25.1M | 199k | $69.70 | $1.74 |
+| r2 | Agent, sidecar injection | 25 | 5 | 15 | 5.9M | 109k | $25.95 | $1.04 |
+| r3 | Skill fork, injected | 25 | 5 | 3 | 0.6M | 70k | $12.56 | $0.50 |
+| r4 | Skill, conditional injection, service pages | 25 | 5 | 3 | 0.8M | 107k | $18.55 | $0.74 |
+| r5 | Skill, 8 pages/worker | 40 | 5 | 3 | 0.6M | 93k | $14.96 | $0.37 |
+| r6 | Skill, 8 pages/worker | 33 | 5 | 3 | 0.7M | 78k | $12.61 | $0.38 |
+
+Cost per page fell 4.6x r1 to r5. Cache-read tokens fell 40x: a runtime-reading worker resends its libraries on every one of 36 turns; a fork with them in the prompt writes in 3. Output per page moved little (5.0k to 2.3k), so copy itself is now the floor. Quality held: 0 failed units every round, verify PASS, content-quality PASS. Wall time per page 1.1 min (r1, 5 concurrent) to 0.6 min (r5, 2 concurrent).
+
+Repair vs rewrite:
+
+| Round | What | Pages | Cost | Per page |
+|---|---|---|---|---|
+| r7 | Full rewrite for 3 missing sections | 9 | $9.05 | $1.01 |
+| repair r1 | Fix flagged lines only | 133 | $33.54 | $0.25 |
+
+Where the lane does not help:
+
+| Run | Turns | Cache read | Cost |
+|---|---|---|---|
+| verify r1, runtime reads, opus-5 | 31 | 2.07M | $6.62 |
+| verify r3, injected, opus-4-6 | 26 | 1.41M | $4.78 |
+| content-quality fork (killed) | 30 | 1.29M | $2.96 |
+| content-quality run as script by the orchestrator | 0 | 0 | $0 |
+
+Verifiers iterate scripts against findings, so injection cut 28% but turns stayed above 20 (A19). Forking a one-script skill is pure loss (A23, D1). Orchestrator session overhead is about $0.50 per page in both lanes and is the largest remaining cut: fewer orchestrator turns per phase (script-generated handoffs, script-run gates, one dispatch message per round).
