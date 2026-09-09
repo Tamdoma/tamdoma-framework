@@ -120,3 +120,19 @@ A18. Repair lane as a general pattern, one shape for every batch skill:
 - Verification logs carry a machine-readable block (`repairs: [{unit_id, <repair-field>: [...]}]`) and `make-batch-handoffs.sh` accepts it as an alternative unit source, so verify FAIL feeds a repair round without hand-built handoffs.
 - The finalize/sync step treats a repaired unit like a written unit (status complete, same log row shape with an `(inserted: ...)` suffix).
 - Rule of thumb for the docs: regenerate only when a unit fails its own contract broadly; repair when a verifier names the missing parts.
+
+## F10. Cost of the converted test-verify, and two operator slips (2026-09-09)
+
+Same phase, same 188 pages, same two subroutines, before and after the injected shape:
+
+| run | model | turns | tool calls | cache read | output | minutes |
+|---|---|---|---|---|---|---|
+| verify r1 (runtime reads) | opus-5 low | 31 | 32 | 2.07M | 22.7k | 5.2 |
+| verify r2 (injected) | opus-4-6 low | 23 | 48 | 1.50M | 23.6k | 7.3 |
+
+Cache-read tokens fell 28% and the model is a cheaper tier, but turns did not collapse to two the way write-batch did, because a verifier iterates scripts against findings. The remaining lever is a fixed script per verify subroutine (`scripts/verify-<name>.ts` already exists for some) so the worker runs one command and writes one log.
+
+Two orchestrator slips worth a guard: `sync-manifest.sh` was called with the log dir as the second argument and set all 188 units to pending (the script takes `<manifest> <output_dir>`; it recovered on the correct call). Batch workers wrote logs under a dated name instead of the verbatim `outputs.log_path`, which the pending-log gate then could not find; the generator now dates the name itself.
+
+A19. Each verify subroutine ships a runnable script and the subroutine text is "run it, write the log"; the worker never composes its own checks. Title-keyword and similar comparisons normalize before comparing (case, punctuation, parenthetical qualifiers, state abbreviations, `(none)` sentinels).
+A20. `sync-manifest.sh` derives the output dir from the manifest's own location and takes one argument. Batch workers write logs to `outputs.log_path` verbatim, and the batch skill says so in one line.
