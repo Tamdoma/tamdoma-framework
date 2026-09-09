@@ -397,3 +397,35 @@ Also: the service-category template has no FAQ section, so every category page d
 A73. Set `units_per_agent_per_round` per page class (10 for template pages, 5 for custom) in `prep/compute-content-batch-assignments`, and ship `make-batch-handoffs.sh` (or a bun script) that emits one handoff per batch with `{unit_id, route, content_path, composition_path, output_path}` units from the assignments file and manifest.
 A74. `finalize/composition-validator` should fail when a written section of any page in a template family has no receiving composition section (orphan-section gate), instead of letting extraction drop it.
 A75. `.env.development` / `.env.example` writes were denied by session permissions for both the worker and the orchestrator; environment-check should not depend on `.env` files and should read `SITE` from `astro.config.mjs` defaults only.
+
+### F33. Cost profile of the dr-maintenance run (106 agent runs, 580 agent-minutes, 2.76M output tokens, 11.8M cache-create, 176M cache-read, as of phase 24)
+
+Where the money went, from `.spec/user/analytics/agent-runs.tsv`:
+
+| phase | runs | min | output k | cache-read k | re-runs |
+|---|---|---|---|---|---|
+| content-writing-execution | 35 | 187 | 714 | 34372 | 35 |
+| main orchestrator session | 1 | - | 309 | 58253 | - |
+| ad hoc agents (no handoff) | 19 | 59 | 266 | 4169 | - |
+| design-components (effort high) | 1 | 47 | 177 | 13381 | 0 |
+| wireframing | 5 | 38 | 171 | 10376 | 4 |
+| content-quality-repair | 12 | 34 | 149 | 2355 | 12 |
+| content-writing-prep | 2 | 37 | 141 | 10176 | 1 |
+| seo-planning | 2 | 22 | 127 | 4159 | 1 |
+| development-data-extraction (23 handoffs planned) | 3 | 16 | 95 | 625 | 0 |
+
+Observations:
+
+1. Turn count, not page count, drives cost. Content-writing r1 workers ran 30 to 51 turns and read 4 to 7M cache tokens each; the same batch size in r4+ ran 3 turns and read 0.12M. The two-turn pattern (read everything in one message, write everything in one message) is a 30x cut in cache-read and about 2x in wall time. `dev-extract-batch` was written that way and runs 10 pages in 5 to 8 minutes at 95 to 170k tokens.
+2. Re-runs are the second cost. 35 of 35 writing runs, 12 quality repairs, 4 wireframing and most finalize rounds were repeats caused by halts, and every halt costs an orchestrator turn plus a fresh worker context. Most halts this session were hook or schema rejections of the handoff itself (A57–A72), not bad work.
+3. The orchestrator session is the single most expensive actor at 58M cache-read. Every hook block, every forced log Read, and every state.md edit is a re-send of the whole session context.
+4. Nineteen ad hoc agents without handoffs spent 266k output tokens, more than any single blueprint phase after writing.
+5. `design-components` on effort high cost 177k tokens and 47 minutes for one run; its medium-effort repair run cost 4k and 1 minute for the same file. Effort high has not paid for itself anywhere in this project.
+
+A76. Make the two-turn worker contract the default for every batch skill (write-content batches, dev-assemble-batch, design-compose-batch): one Read burst, one Write burst, no Bash, and a hard turn budget in the SKILL.md.
+A77. Ship a handoff dry-run: `bun .claude/hooks/validation/validate-handoff-schema.ts <handoff>` runnable by the orchestrator before dispatch, printing the same errors the Skill hook prints, so schema and parity halts cost one cheap Bash call instead of a dispatch attempt.
+A78. The pending-log hook should accept a Read of the log frontmatter (first 20 lines) and every log must open with a frontmatter `result`, `written`, `failed`, `warnings` block, so the orchestrator never re-sends its context to read prose it does not need.
+A79. Remove the "no handoff" lane for orchestrator side work: every ad hoc Agent call should be a declared skill (`admin-*`) or a Bash script, so its cost is attributed and its output window is enforced.
+A80. Default `effort: medium` framework-wide and drop `high` from the template; record per-skill token and minute medians in the analytics summary so an operator can see when a skill would benefit from more.
+A81. Impeccable-audit pass 2 halts on every run (A61). Either make structured output enforceable in the forked runtime or remove pass 2 until it is; today it is paid for and never produces a finding.
+A82. Template-family pages should not be extracted per page at all. A city page differs from its siblings only in the writer file, so extraction can be one deterministic script (composition + markdown to JSON) run once for the family, with an agent only for CUSTOM pages and for the review of one representative per family. That removes about 150 of 188 agent-page extractions and the same share of assembly.
