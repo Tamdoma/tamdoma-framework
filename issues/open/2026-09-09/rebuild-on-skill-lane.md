@@ -354,3 +354,10 @@ A63 (fix applied). `validate-handoff-schema.ts` now lets `outputs.deliverable_di
 Evidence: `design-create-compositions` prep/page-planner required `component_map` typed `object` ("Parsed _component-map.json"). The handoff validator demanded the key, so dispatch was blocked until the input was retyped to `path` (framework ef9ddc0e4). A handoff is a file: every subroutine input must be a path, scalar, or small literal, and the subroutine parses what it needs.
 
 A64. Lint subroutine frontmatter: reject `type: object` on required inputs of prep/batch subroutines reached through blueprint routes; migrate the remaining ones to `path`.
+
+### F27. Placeholder hook treats deliverable `templates/` directories as authoring templates
+
+Evidence: `design-compose-batch` batch 2 wrote seven `template-composition-v1` files under `deliverables/design/compositions/<client>/templates/` and every write was blocked with "Template files must contain placeholders", because `isTemplatePath` matches any path containing `/templates/`. `_composition-plan.yaml` had already been rejected once for bracketed path tokens (`[type]`) for the same reason in reverse. Fix applied: `isTemplatePath` returns false for any path under `.spec/`. No `make-batch-handoffs.sh` exists for `design-create-compositions` although `design-compose-batch/SKILL.md` names it; the orchestrator wrote both batch handoffs by hand from `_composition-plan.yaml`.
+
+A65. Placeholder enforcement: only `.claude/` paths can be authoring templates; `.spec/` deliverables are always checked for the absence of placeholders.
+A66. Ship `design-create-compositions/scripts/make-batch-handoffs.sh` (or drop the reference from `design-compose-batch/SKILL.md`) so batch handoffs derive from `_batch-assignments.yaml` instead of hand-writing.

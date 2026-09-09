@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-09T12:18:00.278Z",
+  "_generated": "2026-09-09T12:30:17.543Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/enforcement/rules/browser-path-policy.ts": "153175932e69e5db3174003ff23a3a5e0d96ff5d217e0acf45763235e1c6275e",
@@ -219,7 +219,6 @@
     "validation/validate-paragraph-rhythm.ts": "7f220884581707ef03f73c1edd9c9db5e6831c6324774043921dea4418836778",
     "validation/validate-parallel-execution.ts": "a9913c0e21e97689f88c19a34db7e40ed1c9ecba59274cd0677de136bc4e72da",
     "validation/validate-phase-sequence.ts": "4a2641dfe41000b9ea88cc87bba27cec97a7154a915bbb2dfc85d296b657eab5",
-    "validation/validate-placeholders.ts": "96b861874bb777e096d0f175db5ea97afcbccd4bc732407aaa25d3385a896a37",
     "validation/validate-producer-consumer-bindings.ts": "9bf97497fec44422df18c47d78dbd664a124e0f7f9cafadd84cf9130e021dc46",
     "validation/validate-section-contract.ts": "0f33de7db7f97009426f113558a93fdcd1f657ded434b61fd0dc67d17919bc43",
     "validation/validate-skill-deps.ts": "dbbf0494718e605632a4b7b0bf6d090648018227c48adcee0d2206f5f59c09cf",
@@ -231,6 +230,7 @@
     "validation/validate-write-lane-reachability.ts": "84a10a0551c014c405edb6ad5e6753d0b9df9909e0cc9927559b66c0564b5b38",
     "validation/validate-yaml-frontmatter.ts": "ecfe6c8c7e118f538f1c61fa20086e345b03564b205534c418f39e23e4143b19",
     "validation/validate-handoff-schema.ts": "b056534717a1a1de2c536fdf7c97b492ecda965a6d9f8390d96f6f5c002a0ac7",
+    "validation/validate-placeholders.ts": "0df902edf84b8ac8021d601112277a17c212a5e3c24c767a1ac597c67bc1b254",
     "index.ts": "a653a6df40173552d6de7214882c87f1eebc87cf66efd16112e445d3047b1461"
   }
 }

@@ -122,7 +122,8 @@ const TEMPLATE_PATHS: string[] = [
  */
 export function isTemplatePath(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/').toLowerCase();
-  return TEMPLATE_PATHS.some(t => normalized.includes(t.toLowerCase()));
+  // Deliverables under .spec/ are never authoring templates, whatever their directory names.
+  return !normalized.includes('/.spec/') && TEMPLATE_PATHS.some(t => normalized.includes(t.toLowerCase()));
 }
 
 /**
