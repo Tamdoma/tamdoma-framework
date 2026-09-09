@@ -6,7 +6,7 @@ description: |
   Analyzes analytics_requirements to determine container type,
   consent mode, SPA tracking needs, and custom events.
 inputs:
-  required:
+  optional:
     - key: analytics_requirements
       type: object
       description: "Raw requirements object from load-handoff (or null to derive from conversion.md)"
