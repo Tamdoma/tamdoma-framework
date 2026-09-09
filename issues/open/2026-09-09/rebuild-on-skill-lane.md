@@ -505,3 +505,17 @@ A100. Ship `section-content.ts` (sectionParts / sectionBody / sectionProse / ite
 A101. `verify/render-coverage` runs the paragraph census over every route by default (it is one script and seconds of wall time); sampling is only for the human-readable citations.
 A102. Meta plan validation summaries are produced by a script over the table, and the same script runs in `verify/meta-content-coverage`, so a plan cannot contradict itself.
 A103. Allow the orchestrator a one-row deliverable edit when a verify log names the exact line and the fix is a literal value; a 61k-token skill run to change one table cell is the current cost.
+
+### F40. SEO validation on dr-maintenance: blueprint prose promises what no phase YAML delivers
+
+Evidence: phase 32 `validation/crawling-analysis` and `validation/security-audit` returned needs-work (HIGH-001 no CSP, MED-001 no robots.txt, MED-002 no security-header source, MED-003 `is:inline` scripts force `'unsafe-inline'`, LOW-001 404 self-canonical to `/404/`) and noted out of scope that zero of 189 pages carry JSON-LD. The blueprint's Phase 5c prose lists JSON-LD from `schema-recommendations.md`, robots.txt, and CSP headers from `security.csp_hints` as developer outputs, and Phase 5d prose says it validates schema presence, but the phase YAML for page-assembly-prep/batch/finalize never names them and the seo-validation YAML declares only the two subroutines above. Three of five findings were owned by nobody until the audit named them; robots.txt and the 404 canonical took the orchestrator two minutes to fix by hand.
+
+1. Blueprint prose and phase YAML disagree; prose is never executed, so the promise is silently dropped.
+2. `BaseLayout` emitted a canonical on `noindex` pages; the kit layout should tie the two together.
+3. `Analytics.astro` island uses six `is:inline` blocks per page, so the CSP the audit derives must carry `'unsafe-inline'` unless `experimental.csp` hashes are enabled; nothing in the framework decides this.
+4. `deploy-accounts.yaml` and `infrastructure/deploy.yaml` do not exist at phase 33 and nothing earlier collects them; the checkpoint fires with all 19 required inputs missing.
+
+A104. Phase YAML is the only contract: move JSON-LD (from `schema-recommendations.md`), `public/robots.txt` with the Sitemap line, and the 404 noindex/no-canonical rule into `page-assembly-finalize` outputs, and add `validation/schema-validation` to the seo-validation phase subroutines. Lint (A83) rejects blueprint prose outputs that no phase YAML declares.
+A105. Kit `BaseLayout`: `noIndex` suppresses the canonical and `og:url`; robots meta lives only in the layout, never in page-level `slot="head"`.
+A106. `analytics/apply-config` decides the CSP posture once (hash via `experimental.csp` or `'unsafe-inline'`) and writes the full header set to `analytics-config.yaml`, so `prep/emit-deploy-config` copies rather than re-derives it.
+A107. Add a `deployment-intake` step (or fold into project-init) that writes `deploy-accounts.yaml` and `infrastructure/deploy.yaml` from operator answers before the build phases start, so phase 33 never opens with zero inputs.
