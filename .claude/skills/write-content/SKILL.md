@@ -183,8 +183,8 @@ unit_execution:
   manifest_path_pattern: "[output_path]/manifest.yaml"
   subroutine_path: "subroutines/units/"
   batching:
-    # batch_count derives from parallel_max (default 5)
-    units_per_agent_per_round: 5  # Context window safety limit per round
+    # batch_count derives from parallel_max
+    units_per_agent_per_round: 8  # Context window safety limit per round
   allowed_prep:
     - "prep/extract-unit-specs"
     - "prep/init-manifest"
@@ -192,7 +192,7 @@ unit_execution:
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: pages
-parallel_max: 5
+parallel_max: 2  # forked Skill workers: Claude Code runs at most two forks concurrently (measured 2026-09-09)
 output_structure: per-page
 output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[content-type]-pages/[slug].md"
 shared_inputs:

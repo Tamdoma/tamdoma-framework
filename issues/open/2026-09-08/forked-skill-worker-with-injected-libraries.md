@@ -236,3 +236,19 @@ r6: same shape
 The Agent lane with `run_in_background` started all five within 66 seconds (r1: 14:49:50 to 14:50:56, all ended 14:59). So the Skill lane gives concurrency 2, not 5. Claude Code appears to keep one forked skill in the background and run the next synchronously; the pattern is stable across rounds 4, 5 and 6 and the tool result text says "launched (background)" for the first and "completed" for the second.
 
 Effect: cost is unchanged (tokens are per worker), wall clock is 15 minutes per round instead of about 6. Nothing in the framework can fix this; it is Claude Code behaviour. Candidates: bigger batches per worker (fewer workers, same concurrency), or an Agent-lane wrapper that invokes the forked skill, which has to be tested for model pinning.
+
+### Nuisance 16 probe and decision
+
+Probe: skill `probe-parallel` (`context: fork`, `background: true`, haiku, one Bash `sleep 60`), five calls in one message:
+
+```
+p1 06:45:28-06:46:28  background
+p2 06:45:29-06:46:29  synchronous
+p3 06:46:34-06:47:34  background
+p4 06:46:34-06:47:34  synchronous
+p5 06:47:39-06:48:39  synchronous
+```
+
+Docs say the subagent limit is `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (default 20, https://code.claude.com/docs/en/sub-agents.md) and `background: true` is the default for forked skills (https://code.claude.com/docs/en/skills.md). Neither is set here. The observed two-at-a-time scheduling is undocumented Claude Code behaviour.
+
+Operator decision: keep units per worker at 5 to 8 (context stays under 90k, quality holds) and set `parallel_max: 2` for every skill that batches through forked Skill workers. Applied to `write-content` (SKILL.md, kit/contracts.md). Skills still on the Agent lane keep their `parallel_max`. Re-test when Claude Code changes fork scheduling.

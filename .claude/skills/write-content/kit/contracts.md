@@ -343,7 +343,7 @@ updated: YYYY-MM-DD          # Required: last modification date
 
 # Batching configuration (derived from SKILL.md parallel_max)
 batching:
-  parallel_max: 5            # Max concurrent batch agents (from SKILL.md parallel_max)
+  parallel_max: 2            # Max concurrent forked workers (from SKILL.md parallel_max; Claude Code runs two forks at once)
   total_batches: number      # Computed: min(total_units, parallel_max)
 
 units:                       # Required: array of unit entries
@@ -392,8 +392,8 @@ Always at `[spec_output_path]/_batch-assignments.yaml` (alongside unit specs)
 ```yaml
 # Batch assignments metadata (IMMUTABLE after prep phase)
 config:
-  parallel_max: 5            # From SKILL.md parallel_max
-  units_per_agent_per_round: 5  # Context window safety limit
+  parallel_max: 2            # From SKILL.md parallel_max
+  units_per_agent_per_round: 8  # Context window safety limit
   total_units: number        # Total count of units
   total_batches: number      # Computed: min(total_units, parallel_max)
   # Round computation: total_rounds = ceil(total_units / (parallel_max × 5))
