@@ -13,6 +13,7 @@ inputs:
       description: "Path to design system deliverables containing tokens.yaml"
     - key: project_path
       type: path
+      path_class: workspace-artifact-root
       description: "Path to Astro project root"
 outputs:
   - key: delivery_method
