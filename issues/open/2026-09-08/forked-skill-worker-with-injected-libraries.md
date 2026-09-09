@@ -219,3 +219,20 @@ Nuisance 14, `pending-log-read` serialized parallel dispatch. It counts every Ag
 Nuisance 15, `posttool-core` auto-advanced a parallelizable phase after 2 of 5 workers. `getExpectedWorkerCount` fell back to `parallel_max || 2`, and the phase runs several rounds anyway, so the hook cannot know when the work is done. Every round so far moved `state.md` to the next phase and had to be reset by hand. Fix: `waitForParallelWorkers` always returns true for a parallelizable phase; the orchestrator advances when the manifest has no pending units. `getExpectedWorkerCount` and the tracker calls removed from that path. `test-parallel-tracker.ts` still passes (14/14).
 
 Units per worker raised 5 to 8: per-worker context stayed under 90k, 3 requests, 8 pages in about 5 minutes. Output tokens per page 2.3k. Remaining per-page cost is 46% output and 47% cache creation, which is the page text and the injected libraries.
+
+## Nuisance 16, forked skills run at most two at a time
+
+Five Skill calls in one message, `background: true` in the skill frontmatter. Start and end times from the worker transcripts:
+
+```
+r5-b1 05:56:22 06:01:52   launched in background
+r5-b2 05:56:23 06:01:32   ran synchronously, blocked the tool loop
+r5-b3 06:01:32 06:06:33   started only when b2 returned
+r5-b4 06:06:34 06:11:12
+r5-b5 06:06:34 06:11:24
+r6: same shape
+```
+
+The Agent lane with `run_in_background` started all five within 66 seconds (r1: 14:49:50 to 14:50:56, all ended 14:59). So the Skill lane gives concurrency 2, not 5. Claude Code appears to keep one forked skill in the background and run the next synchronously; the pattern is stable across rounds 4, 5 and 6 and the tool result text says "launched (background)" for the first and "completed" for the second.
+
+Effect: cost is unchanged (tokens are per worker), wall clock is 15 minutes per round instead of about 6. Nothing in the framework can fix this; it is Claude Code behaviour. Candidates: bigger batches per worker (fewer workers, same concurrency), or an Agent-lane wrapper that invokes the forked skill, which has to be tested for model pinning.
