@@ -11,11 +11,11 @@ inputs:
       type: path
       description: "Path to composition deliverables directory"
     - key: component_map
-      type: object
-      description: "Parsed _component-map.json"
+      type: path
+      description: "Path to _component-map.json"
     - key: ia_pages
-      type: array
-      description: "All pages from IA with pageType classifications"
+      type: path
+      description: "Path to the IA architecture.md whose page table carries pageType classifications"
 outputs:
   - key: composition_notes
     type: path
