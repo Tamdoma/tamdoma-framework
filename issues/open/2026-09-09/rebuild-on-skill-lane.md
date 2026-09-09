@@ -1,0 +1,77 @@
+# Rebuild the framework on the Skill lane (forked skills, `!` injection, script-generated batches)
+
+Status: seed, advisory. Nothing here was copied into the framework. It records what was built and measured in the D & R Maintenance website repo on 2026-09-08/09 and the exact steps to rebuild the framework the same way.
+
+Operator decision: the orchestrator moves work. It never names subroutines or libraries. The skill is the expert: it selects its own subroutines from facts on disk, owns its output shape, and receives only roots, inputs and an objective. Everything below follows from that.
+
+## Why
+
+Measured on the same 188-page content phase, same client, same quality bar (all service pages carry the geo accordion, 0 failed units):
+
+| Lane | All-in cost per page | Workers-only per page |
+|---|---|---|
+| Agent lane, r1 (original framework) | $2.23 | $1.74 |
+| Skill lane, r3 (fork + injection) | $1.01 | $0.49 |
+| Skill lane, r4 (conditional injection, hooks fixed) | $0.71 | |
+| Skill lane, r5/r6 (8 units per worker) | ~$0.40 | |
+
+Remaining fork cost is about 46% output tokens and 47% cache creation. The Agent lane cannot pin the model (alias only), needs the `.libraries.md` sidecar, SubagentStart, spawn-authority ledger and library-injection rule, and each of those produced a nuisance (see `2026-09-08/forked-skill-worker-with-injected-libraries.md`, nuisances 1 to 16).
+
+## Harness facts (Claude Code 2.1.263)
+
+- The Skill tool honors `context: fork`, `model`, `effort` in skill frontmatter. Only skill files expand `` !`cmd` `` lines; they run once at dispatch with `$ARGUMENTS` and `${CLAUDE_PROJECT_DIR}` substituted. Docs: https://code.claude.com/docs/en/skills.md
+- Forked skills run at most 2 concurrently, whatever `background` says. Probe: 5 forks dispatched in one message ran bg, sync, bg, sync, sync. Undocumented. `CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS` (default 20, https://code.claude.com/docs/en/sub-agents.md) applies to the Agent tool, not to forked skills.
+- Consequence: worker count no longer bounds context. Batch size does. 5 to 8 units per worker keeps a worker at 86 to 90k tokens.
+
+## Parallelization sites in the framework (F1 to F4)
+
+F1. Skills declaring `parallelizable: true` with `unit_execution.batching`: `arch-create-wireframe` (batch/template-build-batch), `design-create-components` (batch/shape-extraction-batch), `design-create-mockup` (batch/variant-batch), `design-create-compositions` (batch/composition-batch), `dev-build-astro` (batch/content-extraction-batch, batch/page-assembly-batch), `test-audit-technical-seo` (batch/meta-tag-batch, batch/schema-batch), `test-audit-deliverable` (batch/check-batch), `write-content` (batch/batch-writer). All carry `parallel_max: 5` (deliverable audit 3) and round-robin batch math with rounds.
+
+F2. Blueprint phases marked `parallelizable: true`: website `local-business-website` (content-writing-execution, composition-maps, development-data-extraction, development-page-assembly), `ecommerce-website`, `national-brand-website`, seo `satellite-network`, landing-pages `advertising-landing-page`, and `global/_template`.
+
+F3. Old-lane markers still in subroutine text (`INJECTED LIBRARIES`, `.libraries.md`, round-robin, `total_rounds`): `design-create-components/subroutines/prep/compute-batch-assignments.md`, `dev-build-astro/subroutines/prep/compute-content-batch-assignments.md`, `_template/subroutines/_example-prep.md`, `test-audit-backlink-portfolio/subroutines/report/render-client-report.md`, `write-content/subroutines/batch/batch-writer.md`, `_shared/subroutines/batch/batch-writer-base.md`.
+
+F4. Orchestrator docs that describe the Agent lane: `orchestrator.md` (Runtime Model), `orchestrator/invoke-contract.md` (Step 6, Harness Probe Protocol, anti-Skill paragraphs, `skill-invocation-non-canonical`, `SPAWN_LANE_UNAVAILABLE`), `parallel.md` (rounds, spawn pattern), `batching.md`, `compact-boundary-resume.md`, `interaction-checkpoints.md`, `delegation.md`, `mini-blueprint-plan.md`, `patterns.md`, `halt.md`, `skill-shape-contract.md`, `resume-round-trip-example.md`, `handoff-schema.md`, `input-resolution.md`. Hooks: `pretool-agent.ts`, `library-injection.ts`, `spawn-gate.ts`, SubagentStart hook, `parallel_phase_tracker`.
+
+## What was done in the website repo (reference implementation, do not copy blindly)
+
+- `.claude/skills/write-batch/SKILL.md`: forked worker (`context: fork`, `model: claude-opus-4-6`, `effort: medium`, `allowed-tools: Read, Write`). Injects handoff, principles, libraries, quickref, one unit subroutine per unit type present in the batch (`jq ... | sort -u | while read t; cat units/$t.md`), and the geo directive only when the batch has service pages. Two-turn task: read specs in one message, write pages plus log in one message. Copy in `2026-09-08/learnings/forked-skill/write-batch.SKILL.md`.
+- Same shape for the three remaining parallel phases of the website blueprint: `design-compose-batch`, `dev-extract-batch`, `dev-assemble-batch`. Each injects principles, the libraries the parent skill's `context_loading` listed for that batch subroutine, the kit quickref and the per-page phase document. Conditional injection: `page-composition.md` only when the batch has CUSTOM pages, `template-composition.md` only for template pages, `html-artifact-fidelity.md` only when a unit carries `fidelity_source`. Handoff `inputs.units[]` carries per-unit paths; shared roots sit in `inputs`.
+- Blueprint: each parallel phase split into `<phase>-prep` (parent skill, explicit prep subroutine), `<phase>` (batch skill, `parallelizable: true`), `<phase>-finalize` (parent skill, explicit finalize subroutine). `parallel-with` keeps pointing at the execution phase.
+- `write-content/scripts/make-batch-handoffs.sh`: chunks pending manifest units into contiguous batches of `units_per_agent_per_round`, writes one handoff JSON per batch (objective from a text file, passed through `ENVIRON`, since `awk -v` re-interprets escapes). `scripts/sync-manifest.sh` marks a unit complete when its page exists on disk.
+- Batch math (`extract-unit-specs.md` Step 8, `kit/contracts.md`): `total_batches = ceil(total_units / units_per_agent_per_round)`, contiguous assignment, no rounds, `parallel_max: 2` documents concurrency only.
+- Hooks: `pretool-skill.ts` opens the declared-output window (was Agent-only); `pending-log-read.ts` skips dispatches into a parallelizable phase; `posttool-core.ts` never auto-advances a parallelizable phase and no longer uses `parallel_phase_tracker`. Copies in `2026-09-08/` of this issues folder.
+- Orchestrator docs (`orchestrator.md`, `invoke-contract.md`, `parallel.md`) rewritten for the Skill lane.
+
+## Advisory rebuild steps (A1 to A12)
+
+A1. Delete the Agent lane: `pretool-agent.ts`, `library-injection.ts`, `spawn-gate.ts` and the provisional/finalized spawn ledger, the SubagentStart hook, `.libraries.md` sidecar publication, `parallel_phase_tracker`, `skill-invocation-non-canonical`, `SPAWN_LANE_UNAVAILABLE`, `Harness Probe Protocol`. Keep: handoff schema validation, user-authority classification (checkpoint gates), declared-output window on the Skill lane, pending-log-read (with the parallel-phase skip), analytics.
+
+A2. Make every skill a forked skill. Frontmatter: `context: fork`, `agent: general-purpose`, `background: true`, `model` and `effort` pinned per skill, `allowed-tools` minimal (batch workers: Read, Write, at most Glob/Grep; never Bash). Migrate the 8 admin skills that lack `context: fork` (`admin-select-extensions`, `admin-factory-update`, `admin-project-init`, `admin-pre-update-check`, `admin-fetchmerge`, `admin-project-status`, `admin-schema-sync`, `admin-select-blueprint`) or decide they stay inline and say so.
+
+A3. Injection replaces `context_loading`, `libraries.required`, `libraries.force_load`, `targets.full`, `targets.subroutines`. Each `SKILL.md` carries `` !`cat` `` lines for its principles, libraries and quickref, and conditional `` !`if jq ...` `` lines that select subroutines from the handoff and disk (unit type present, input present, directive file exists). Delete the `context_loading` frontmatter and the hook code that reads it.
+
+A4. Handoff carries work only: `id`, `mode`, `blueprint`, `phase`, `skill`, `objective`, `inputs` (roots and per-unit paths), `verified_inputs`, `outputs.deliverable_dir`, `outputs.log_path`. Drop `subroutines` and `libraries` from the handoff schema. Output shape belongs to the skill; only roots come from outside. Hooks check "never write outside the declared roots" instead of path schemas.
+
+A5. Batch model for every F1 skill: one forked batch skill per batch subroutine (`<prefix>-<verb>-batch`), a `prep/*` subroutine that writes the manifest and `_batch-assignments.yaml` (contiguous batches of `units_per_agent_per_round`, `total_batches = ceil(units / per)`, no rounds), a `finalize/*` subroutine, and two scripts per parent skill: `make-batch-handoffs.sh` and `sync-manifest.sh`. Delete `batch/*` subroutines and `_shared/subroutines/batch/batch-writer-base.md`; the batch skill's Task section is the contract. Workers never touch the manifest.
+
+A6. Set `parallel_max: 2` everywhere and `units_per_agent_per_round` 5 to 8 (audit checks may stay at 3). Re-probe the fork concurrency after every Claude Code upgrade with a 5-fork dispatch and record the result in this issue.
+
+A7. Orchestrator dispatch for a parallelizable phase: run the parent skill's `make-batch-handoffs.sh`, invoke every handoff with the Skill tool in one message, wait, run `sync-manifest.sh`, dispatch again only for units still pending, advance the phase by hand. PostToolUse never advances a parallelizable phase.
+
+A8. Blueprints: split every `parallelizable: true` phase into prep, execution (batch skill), finalize, as in the website blueprint. Update `global/_template.md` so new blueprints start that way.
+
+A9. Rewrite the F4 docs. Delete the ones that only existed for the Agent lane (probe protocol, sidecar, spawn ledger). `invoke-contract.md` Step 6 becomes "Invoke with the Skill tool, argument = handoff path".
+
+A10. Generalize `make-batch-handoffs.sh` once: arguments `<manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>`, unit fields read from the manifest (`unit_id`, `unit_type`, `path`, plus any per-unit keys the prep wrote). The website copy is write-content specific.
+
+A11. Worker prompt rules that measured well: exactly two turns (read everything in one message, write everything in one message), no verification re-read, no manifest writes, HALT with the exact hook message on a blocked Write. Every request re-sends the whole context, so turns are the cost driver after batch size.
+
+A12. Bash pretool hook: `$(...)` inside an inline command crashes it (`2026-09-08/bash-pretool-command-substitution-crash.md`), and a heredoc that mentions `.spec/` is blocked as an opaque interpreter. Both push script work into scratchpad files. Decide whether these rules still earn their keep once workers cannot run Bash.
+
+## References
+
+- `2026-09-08/forked-skill-worker-with-injected-libraries.md` (nuisances 1 to 16, cost tables, operator decisions D1, D2)
+- `2026-09-08/learnings/forked-skill/write-batch.SKILL.md`
+- `2026-09-08/execution-batch-size-context-growth.md`, `orchestrator-session-cost.md`, `prep-phase-cost.md`
+- Claude Code docs: https://code.claude.com/docs/en/skills.md, https://code.claude.com/docs/en/sub-agents.md
