@@ -19,7 +19,7 @@ import {
 
 function phaseRequest(invocation: NormalizedInvocation): PhaseSequenceRequest | null {
   const handoff = invocation.handoff;
-  if (!handoff || (invocation.tool !== 'Agent' && invocation.tool !== 'Skill')) {
+  if (!handoff || (invocation.tool !== 'Agent' && invocation.tool !== 'Skill') || handoff.mode === 'direct') {
     return null;
   }
   const subroutines = getCanonicalSubroutines(handoff).entries;

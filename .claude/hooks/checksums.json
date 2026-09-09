@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-09T16:51:22.782Z",
+  "_generated": "2026-09-09T17:37:33.192Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/enforcement/rules/browser-path-policy.ts": "153175932e69e5db3174003ff23a3a5e0d96ff5d217e0acf45763235e1c6275e",
@@ -13,12 +13,12 @@
     "infrastructure/enforcement/rules/parallel-execution.ts": "534b823700a1b37abbcd914a332790e9da0337526c22764a6d5845b951066057",
     "infrastructure/enforcement/rules/pending-halt.ts": "8cd49d3aabcf5686cd4cdefea06fb6ffd1ca1e12049c92a520dd7ac0633af980",
     "infrastructure/enforcement/rules/pending-log-read.ts": "f1ea1fefff0c4759dd2087126e51b7634f966709904c8668f24e26f90b8fd3e3",
-    "infrastructure/enforcement/rules/phase-sequence.ts": "ac0a20a8971566bbb930148068b4d73735834baa7513eb5594b222a8680a8a6a",
     "infrastructure/enforcement/rules/skill-invocation-non-canonical.ts": "0cfc8aee76a15277ba7d3114ac21e4c9e54c0803764565b0e170a7c0c0084cb3",
     "infrastructure/enforcement/rules/spawn-gate.ts": "4b751e53c0df41184a90535a18e31a9b68d427a0d22b1f55665ffdd6cb761311",
     "infrastructure/enforcement/rules/user-phase-gate.ts": "4bfa2994720193bdc626125fd762851e8b67adb529d7c334b5c87f10b230fa77",
     "infrastructure/enforcement/rules/verification-gate-failure.ts": "5cc3bef473f13e862c34e9b2d18be9ec6fc1c6f31abb4dbed5d641197ba67fb7",
     "infrastructure/enforcement/rules/library-injection.ts": "ed10f828a81e82a728cbd30e70254bf040a227757987b99b7440aa73278197c2",
+    "infrastructure/enforcement/rules/phase-sequence.ts": "2c4882cd11d53288f510446c2e38032574a2ae69d40c98280b7ca8a4e06b6c74",
     "infrastructure/enforcement/engine.ts": "3b4d60615deb92fa578916286a5ea7af2fe3af50b7d06a7b5163f91cdd2948d2",
     "infrastructure/enforcement/index.ts": "10e94a449de77e20250fcf8d786c769253cecea26e43a44869f6bbc5e3ecae59",
     "infrastructure/enforcement/normalize.ts": "4c38081f0ab0de3e096c38d749a27f2ddd1b64601ce728996e3decbd0d03b257",
