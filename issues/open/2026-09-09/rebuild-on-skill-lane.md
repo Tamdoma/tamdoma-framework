@@ -492,3 +492,16 @@ Evidence: `image-slot-coverage/run-coverage.ts` reported `dist_path: ""` and `pr
 A97. One artifact-root resolver: the handoff validator's `validateWorkspaceArtifactRoot` and `repo-paths` must share the resolution, with a fixture for `/website/dist/`.
 A98. Input keys are a contract: a runner invoked by a subroutine must read exactly the keys the owning SKILL.md declares (A83 lint can check script `stringField(inputs, '...')` keys against the manifest).
 A99. Runners write reports next to the log (`<log>.image-coverage.json`), never to `log_path`; only the skill run owns the log.
+
+### F39. Render verify round 1 on dr-maintenance: 433 writer paragraphs dropped on 141 of 188 routes, plus one over-cap title
+
+Evidence: `verify/render-coverage` sampled 16 pages and found one miss, then a whole-build census showed 433 of 3824 `blocks[].content` paragraphs absent from the built HTML. Root cause was one class: the assembly batches read `block.items`, `block.intro`, `block.outro`, `entry.body` and gated link sections on `links[]`, while extraction emits every block as `{ shape, content }` markdown and often writes link rows as prose. Foundation verify (phase 27) reported 100% content coverage because it checks the data files, not what pages read from them. A targeted repair wrote one `src/utils/section-content.ts` helper and rewired three page files; census after: 5 breadcrumb strings, 0 prose. The second failure was one 66-character planned title that the meta plan's own summary claimed could not exist, and the fix needed a dedicated skill run because the orchestrator cannot edit the plan deliverable.
+
+1. The block shape contract (`{shape, content}` markdown, shapes list-items / paragraph / table / blockquote) lives only in the extractor. Assembly batch workers each invented their own partial parser, four different ways.
+2. Sampling one page per family caught the defect only because the census ran; the census is what found the 433.
+3. Meta plan self-checks are prose claims ("188/188 within 50-60") with no script behind them.
+
+A100. Ship `section-content.ts` (sectionParts / sectionBody / sectionProse / itemText / firstLink) in the dev-build-astro kit as the single reader of extracted blocks, and make `dev-assemble-batch` forbid page-local block parsing.
+A101. `verify/render-coverage` runs the paragraph census over every route by default (it is one script and seconds of wall time); sampling is only for the human-readable citations.
+A102. Meta plan validation summaries are produced by a script over the table, and the same script runs in `verify/meta-content-coverage`, so a plan cannot contradict itself.
+A103. Allow the orchestrator a one-row deliverable edit when a verify log names the exact line and the fix is a literal value; a 61k-token skill run to change one table cell is the current cost.
