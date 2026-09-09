@@ -348,3 +348,9 @@ A61. Either set `disable-model-invocation: true` on `test-audit-design-impeccabl
 A62. Allow the orchestrator a scoped repair write on a deliverable named by a HALT finding (or ship a `repair` subroutine that takes a finding list), instead of a full skill re-run or an ad-hoc Agent.
 
 A63 (fix applied). `validate-handoff-schema.ts` now lets `outputs.deliverable_dir` satisfy a file-shaped `outputs_written` candidate that lies inside the directory. Before this, a subroutine writing two files (`impeccable-audit.json` and `.md`) could never be declared: `deliverable_path` names one file, and `deliverable_dir` was excluded from file candidates, so the second file was always blocked. A60 is therefore resolved by declaring `deliverable_dir` = `run_root` on audit handoffs.
+
+### F26. Subroutine contracts declare `object` inputs that a JSON handoff cannot carry
+
+Evidence: `design-create-compositions` prep/page-planner required `component_map` typed `object` ("Parsed _component-map.json"). The handoff validator demanded the key, so dispatch was blocked until the input was retyped to `path` (framework ef9ddc0e4). A handoff is a file: every subroutine input must be a path, scalar, or small literal, and the subroutine parses what it needs.
+
+A64. Lint subroutine frontmatter: reject `type: object` on required inputs of prep/batch subroutines reached through blueprint routes; migrate the remaining ones to `path`.
