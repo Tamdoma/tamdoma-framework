@@ -22,6 +22,7 @@ inputs:
       description: "Media manifest JSON"
     - key: media_manifest_mode
       type: enum
+      values: [auto, require, skip]
       description: "auto (default), require, or skip"
     - key: media_path
       type: path

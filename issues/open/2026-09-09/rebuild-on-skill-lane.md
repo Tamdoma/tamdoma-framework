@@ -429,3 +429,9 @@ A79. Remove the "no handoff" lane for orchestrator side work: every ad hoc Agent
 A80. Default `effort: medium` framework-wide and drop `high` from the template; record per-skill token and minute medians in the analytics summary so an operator can see when a skill would benefit from more.
 A81. Impeccable-audit pass 2 halts on every run (A61). Either make structured output enforceable in the forked runtime or remove pass 2 until it is; today it is paid for and never produces a finding.
 A82. Template-family pages should not be extracted per page at all. A city page differs from its siblings only in the writer file, so extraction can be one deterministic script (composition + markdown to JSON) run once for the family, with an agent only for CUSTOM pages and for the review of one representative per family. That removes about 150 of 188 agent-page extractions and the same share of assembly.
+
+### F34. `finalize/content-extraction-finalize` declared `media_manifest_mode` as `enum` without `values`
+
+Evidence: the Skill hook rejected the data-extraction finalize handoff with `Malformed manifest entry at dev-build-astro.inputs.optional[1]: enum type requires values array`. The malformed entry is in the subroutine frontmatter, not the handoff, so no handoff could ever pass. Fixed by adding `values: [auto, require, skip]`.
+
+A83. Add a framework test that parses every SKILL.md and subroutine frontmatter through the same manifest loader the handoff validator uses and fails on any malformed entry, so these surface at commit time instead of at dispatch.
