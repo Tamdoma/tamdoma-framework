@@ -288,3 +288,10 @@ A43. `anti-ai-design-smell` pass 2 always halts with "runtime cannot enforce str
 A44. The phase-sequence hook never advances `phase` / `current_phase_index` after a fork completes; the orchestrator edits state by hand before each dispatch. Advance on the DONE log, or make the hook accept the next phase in sequence.
 
 Chart candidate D11 (blueprint, handoff, hook): drop `handoff.subroutines` entirely and have the injector and the hook read the route from the phase record at dispatch. Evidence: F16, F17, F19, D7.
+
+### F20. Mockups phase route is not dispatchable as shipped
+
+Evidence: `local-business-website` phase `mockups` declares `prep/variant-planner` only. The skill's three-phase flow (prep, `batch/variant-batch`, `finalize/variant-assembler`) has no batch skill on the fork lane (only write-batch, design-compose-batch, dev-extract-batch, dev-assemble-batch exist), and the batch subroutine's required inputs (`batch_assignments_path`, `manifest_path`) are produced by prep, so a route listing all three is rejected at dispatch by the required-path-exists rule (A31). Changed the phase route to `phases/whole-skill-homepage-variants`, whose inputs are all available before dispatch; one fork runs prep, builds and finalize. Injected context for that route is 112 KB (design-dna 48 KB, gsap 17 KB, animation 16 KB, motion).
+
+A45. Either ship `design-mockup-batch` on the write-batch pattern with a `mockups-prep` / `mockups-execution` phase split, or make the bundled route the shipped default for variant counts of five or fewer.
+A46. `variant-planner` mandates three variants and two WebSearch queries regardless of client direction; when a reference is fixed the count and the research are waste. Make count and research inputs, not constants.
