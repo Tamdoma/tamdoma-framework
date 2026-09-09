@@ -340,8 +340,9 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
   }
 
   const satisfiesCandidate = candidates.some((candidate) =>
-    !(output.key === 'deliverable_dir' && candidate.shape === 'file') &&
-    outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, output.value)
+    output.key === 'deliverable_dir' && candidate.shape === 'file'
+      ? outputPathSatisfiesDeclaredPath(output.value, 'directory', candidate.substitutedPath)
+      : outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, output.value)
   );
 
   if (satisfiesCandidate) {

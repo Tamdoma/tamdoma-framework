@@ -346,3 +346,5 @@ Evidence: `test-audit-design-impeccable` on the D & R component library halted V
 A60. Audit handoff template (and the blueprint contract PCC-LBW-015/017) declares `outputs.deliverable_dir` = `run_root` so both audit files and the evidence folder are inside the window.
 A61. Either set `disable-model-invocation: true` on `test-audit-design-impeccable` or drop the pass-2 guard; a check that can never pass should not exist.
 A62. Allow the orchestrator a scoped repair write on a deliverable named by a HALT finding (or ship a `repair` subroutine that takes a finding list), instead of a full skill re-run or an ad-hoc Agent.
+
+A63 (fix applied). `validate-handoff-schema.ts` now lets `outputs.deliverable_dir` satisfy a file-shaped `outputs_written` candidate that lies inside the directory. Before this, a subroutine writing two files (`impeccable-audit.json` and `.md`) could never be declared: `deliverable_path` names one file, and `deliverable_dir` was excluded from file candidates, so the second file was always blocked. A60 is therefore resolved by declaring `deliverable_dir` = `run_root` on audit handoffs.

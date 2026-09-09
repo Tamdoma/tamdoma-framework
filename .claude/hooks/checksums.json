@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-09T11:24:02.628Z",
+  "_generated": "2026-09-09T12:01:09.960Z",
   "_version": "1.0.0",
   "files": {
     "infrastructure/enforcement/rules/browser-path-policy.ts": "153175932e69e5db3174003ff23a3a5e0d96ff5d217e0acf45763235e1c6275e",
@@ -213,7 +213,6 @@
     "validation/validate-batch.ts": "c0f766a9e47ea27e71570c2b8aa64df512335883640275c9da9a7ef29262735a",
     "validation/validate-body-blocks.ts": "54b070dfe38963f362a4747369ef1ca5d73fb9e91d9608d470a087059ea5b594",
     "validation/validate-handoff-fixtures.ts": "ad61a38d13c89a091b687002597b37d9cd0b90ded37aee6ad594fb3baecfda54",
-    "validation/validate-handoff-schema.ts": "a1d81cfbf208035cd3f6a4a25f23b28654420539fe04b6f9a9da41c952074932",
     "validation/validate-log-size.ts": "063384f05fd414c7aaaa913eb4a76234fd1e057dfb7981d6ba12f624de0967dd",
     "validation/validate-mode-source.ts": "6f157c68bcf4eee19db5bdbe0dd71cc0a770919f325c1418a48edfc1fb51d488",
     "validation/validate-orchestrator-work.ts": "1281f049446695ade0eddc809e379fe17d9cdaf8c676d3d8c562d20dab67516b",
@@ -231,6 +230,7 @@
     "validation/validate-tool-budget.ts": "23fee9b6fc20f201e626bb0e83ea3073077c2b3af343bfc9dd5ed25258996c5e",
     "validation/validate-write-lane-reachability.ts": "84a10a0551c014c405edb6ad5e6753d0b9df9909e0cc9927559b66c0564b5b38",
     "validation/validate-yaml-frontmatter.ts": "ecfe6c8c7e118f538f1c61fa20086e345b03564b205534c418f39e23e4143b19",
+    "validation/validate-handoff-schema.ts": "b056534717a1a1de2c536fdf7c97b492ecda965a6d9f8390d96f6f5c002a0ac7",
     "index.ts": "a653a6df40173552d6de7214882c87f1eebc87cf66efd16112e445d3047b1461"
   }
 }
