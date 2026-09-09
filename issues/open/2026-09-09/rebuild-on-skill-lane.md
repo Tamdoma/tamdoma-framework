@@ -338,3 +338,11 @@ Evidence: after accepting the hand-built mockup the operator ordered "skip impec
 A57. Cancelling or killing a forked skill must clear its declared-output window and pending-log entry (or the pending-log rule must ignore paths that do not exist after the window expires).
 A58. `design-create-components` content-shape extraction should sample per wireframe stem (one page per `unit_type` or stem), not per page; drop the batch route from local-business blueprints.
 A59. Blueprint phase skips ordered by the operator (audit, lens review, refine) need a sanctioned state transition that records the skip and relaxes downstream input names such as `final.html`.
+
+### F25. Components impeccable audit: markdown output blocked, pass 2 permanently halts
+
+Evidence: `test-audit-design-impeccable` on the D & R component library halted VALIDATION_FAIL on two `side-tab` findings (fresh components with cyan `border-l-*` accents), which is a correct catch. Two framework defects surfaced alongside. (1) The audit handoff copied the mockups-audit shape and declared `outputs.deliverable_path` = `impeccable-audit.json` only, so the hook blocked the required `impeccable-audit.md` with `orchestrator-write ... declared_output_window=none-matched`; the skill requires both files, so the handoff contract must declare `deliverable_dir` = `run_root`. (2) `anti-ai-design-smell` pass 2 always halts `VALIDATION_BLOCKED` because its guard requires `disable-model-invocation: true` in the parent skill frontmatter, which no skill sets; every audit so far has reported the same secondary halt, so pass 2 is dead code. (3) The orchestrator cannot apply a three-line class fix to a deliverable; it had to spawn a haiku Agent for the edit because the write hook allows only subagents.
+
+A60. Audit handoff template (and the blueprint contract PCC-LBW-015/017) declares `outputs.deliverable_dir` = `run_root` so both audit files and the evidence folder are inside the window.
+A61. Either set `disable-model-invocation: true` on `test-audit-design-impeccable` or drop the pass-2 guard; a check that can never pass should not exist.
+A62. Allow the orchestrator a scoped repair write on a deliverable named by a HALT finding (or ship a `repair` subroutine that takes a finding list), instead of a full skill re-run or an ad-hoc Agent.
