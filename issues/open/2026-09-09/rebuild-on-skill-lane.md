@@ -270,3 +270,21 @@ Chart candidate D10 (hook, handoff): is `outputs.deliverable_path` / `deliverabl
 Addendum to F17, injection proof. Replaying every `!` line of a skill against a past handoff reproduces the exact prompt context that fork received, because the lines run before the model sees anything. Replay across all 62 workspace handoffs: every phase with a declared subroutine list had every listed document injected (`## Subroutine: <name>` headers from `inject-context.ts`); `write-batch` (34 batches, own `!` lines) injected the unit writer per unit type and the conditional repair document only when a unit carried `violations` or `missing_sections`. Only the three empty-list dispatches (wireframing, content-writing-prep, design-system) received libraries and no subroutine document.
 
 A41. Ship the replay as `.claude/skills/_shared/scripts/replay-injection.sh <handoff>`: prints declared vs injected per handoff. Use it in the analytics collector for A34 instead of scraping `/tmp` task output.
+
+### F19. Route selection was three-way; operator rule: the blueprint phase decides, never the handoff, never the agent
+
+Evidence: F17 (design-system fork chose its own route). Before this change the route came from one of three places: the blueprint phase record (mirrored into the handoff and checked by `phase-subroutines-not-carried` / length / order rules), the handoff alone (rejected when the phase declared none), or the agent (local-plan when both were empty). The third path is nondeterministic and untraceable. 62 phases across 10 blueprints leave the route undeclared while the skill has a catalog (list: run `test-blueprint-output-declarations`, every `phase-route-undeclared` line).
+
+Changed in `.claude` of the client repo:
+- `validate-handoff-schema.ts`: `phase-route-undeclared` blocks dispatch when the phase declares no subroutines and the skill has a catalog; the message lists the catalog. Batch skills and manual phases have no catalog and are unaffected; their conditional `!` lines load per-unit subroutines on data conditions.
+- `inject-context.ts`: a listed subroutine or library file that does not exist is an error, not a silent skip.
+- `local-business-website.md`: routes declared for wireframing (8 steps), content-writing-prep (3), design-system (3), development-component-build (4), analytics-apply-execute (1).
+- Test fixture for `handoff-subroutines-without-phase-controller` moved to a still-undeclared phase.
+
+Resulting model: phase record names the route, handoff copies it, hook checks the copy, `!` line injects it, conditional `!` lines inside batch skills add per-unit documents. No branch where the agent picks.
+
+A42. Declare routes on the remaining 62 phases (other 9 blueprints) so `test-blueprint-output-declarations` goes green; each needs the skill owner's default step order.
+A43. `anti-ai-design-smell` pass 2 always halts with "runtime cannot enforce structured output" on the fork lane; a step that cannot run should not exist in the route, or the check belongs in a script.
+A44. The phase-sequence hook never advances `phase` / `current_phase_index` after a fork completes; the orchestrator edits state by hand before each dispatch. Advance on the DONE log, or make the hook accept the next phase in sequence.
+
+Chart candidate D11 (blueprint, handoff, hook): drop `handoff.subroutines` entirely and have the injector and the hook read the route from the phase record at dispatch. Evidence: F16, F17, F19, D7.
