@@ -381,3 +381,9 @@ A70. The composition audit found the SERVICE template ending on the town grid af
 Evidence: the subroutine listed `analytics_requirements` (object) and `goals` (array) under `inputs.required` while its own description says "or null to derive from conversion.md" and the kit contract makes both optional. The handoff validator rejected a plan-mode handoff with `Missing required input: analytics_requirements`, and passing `null` was also rejected. Fixed by moving both to `inputs.optional` (this commit).
 
 A71. Audit every subroutine `inputs.required` list against the parent SKILL.md `inputs.optional` list; a key optional at skill level cannot be required at subroutine level.
+
+### F31. `prep/compute-content-batch-assignments` gates on a navigation pre-pass no blueprint phase runs first
+
+Evidence: the subroutine HALTs with `PHASE_GATE_FAILED` unless `src/data/shared/navigation.json` exists, produced by Steps 2.5/1.6/2.6/2.7 of `phases/content-extraction.md`, and it needs an Astro project root that only `phases/environment-check` creates. The project blueprint that splits data extraction into prep/execution/finalize listed only the batch-assignment subroutine on the prep phase, and `environment-check` sat inside `development-component-build`, which runs in parallel. Its `component_map` input was also typed `object` while the design chain provides `_component-map.json` (same class as A64). Fixed here: `component_map` retyped to path; the project blueprint prep phase now runs `phases/environment-check` first and the pre-pass is directed from the handoff objective.
+
+A72. Extract the sequential pre-pass (Steps 2.5, 1.6, 2.6, 2.7 of content-extraction) into its own subroutine, e.g. `prep/shared-data-prepass`, and declare `[phases/environment-check, prep/shared-data-prepass, prep/compute-content-batch-assignments]` on the data-extraction prep phase of every split blueprint.

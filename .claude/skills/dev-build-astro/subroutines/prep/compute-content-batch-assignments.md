@@ -13,8 +13,8 @@ inputs:
       path_class: workspace-artifact-root
       description: "Astro project root"
     - key: component_map
-      type: object
-      description: "Output from mockup-analysis"
+      type: path
+      description: "Path to _component-map.json (design-create-components or mockup-analysis)"
   optional:
     - key: composition_maps_path
       type: path
@@ -51,7 +51,7 @@ If `navigation.json` does not exist: `HALT: PHASE_GATE_FAILED: navigation pre-pa
 | `output_path` | path | Yes | Astro project root |
 | `composition_maps_path` | path | No | Path to composition maps directory |
 | `writer_content_path` | path | No | Path to writer deliverables folder |
-| `component_map` | object | Yes | Output from mockup-analysis |
+| `component_map` | path | Yes | Path to _component-map.json |
 
 ## Process
 
