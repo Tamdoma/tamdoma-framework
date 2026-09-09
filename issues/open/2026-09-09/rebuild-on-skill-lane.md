@@ -107,3 +107,16 @@ A16. Add `agent: general-purpose` and `background: true` to `_template` frontmat
 Fix: one `splitPipelineSegments` walk that steps over quotes, comments, `$(...)`, backticks and `${...}` with the existing `inputExpansionEnd`, and records each segment's preceding separator (`pipe` or `other`) as it goes. `shellSeparators`, `hasPipeConnectedInterpreter` and `isInterpreterSeparator` are deleted. Two regression cases added to `test-write-lane-reachability.ts` (substitution with inner pipe is allowed; pipe into an interpreter after a substitution stays blocked). Suite: 33 passed.
 
 A17. Port `splitPipelineSegments` and delete the offset re-derivation. Never reconstruct positions from segment lengths; carry positions out of the single scan that produced the segments. Give `browser-policy.ts`'s `splitShellSegments` the same substitution awareness or retire it in favour of the shared splitter.
+
+## F9. Batch skills can only produce whole units; verification findings have no repair lane (found 2026-09-09)
+
+Content-writing verification flagged 9 of 188 pages for missing spec sections (`photo-set`, `testimonials`, `industries-served`). The only remedy the batch skill offered was a full rewrite of each page (about $0.40 each), which discards copy that already passed every other check and can reintroduce defects that were fixed by hand (the EPA claim strip). The same gap exists in every batch skill: compositions, data extraction, page assembly, audits. A verifier says "unit X lacks Y", and the framework answers with "regenerate X".
+
+Fix in the website repo: `write-content/subroutines/targeted/insert-missing-sections.md` (repair subroutine: read spec and existing page, insert only the flagged sections at their spec position, keep every other byte). `write-batch` injects it with one conditional `!` line when any unit in the handoff carries `missing_sections`, and its Task section treats such units as repairs in the same two turns. A handoff mixes full units and repair units freely, so the repair reuses the batch generator, the manifest sync, and the cost shape.
+
+A18. Repair lane as a general pattern, one shape for every batch skill:
+- The unit record in a batch handoff carries an optional `repair` field (for writing it is `missing_sections`; for compositions `missing_slots`; for extraction `missing_fields`; for assembly `failing_checks`). A unit without it is a full unit.
+- Each parent skill owns a `targeted/<repair>.md` subroutine that reads the existing artifact plus its contract and changes only the flagged parts. The batch skill injects it with a conditional `!` line keyed on the repair field, so a batch without repairs pays nothing for it.
+- Verification logs carry a machine-readable block (`repairs: [{unit_id, <repair-field>: [...]}]`) and `make-batch-handoffs.sh` accepts it as an alternative unit source, so verify FAIL feeds a repair round without hand-built handoffs.
+- The finalize/sync step treats a repaired unit like a written unit (status complete, same log row shape with an `(inserted: ...)` suffix).
+- Rule of thumb for the docs: regenerate only when a unit fails its own contract broadly; repair when a verifier names the missing parts.
