@@ -200,3 +200,22 @@ Fix in `pretool-skill.ts`: after enforcement allows, open the same window from t
 Side effect: the halted worker had already written its log claiming 5 written, and `pending_log_reads` held entries for a killed run and that false log. Both had to be removed from `.hook-state.json` by hand before any Skill call was accepted again. Rule: a worker must write its log last and only for what it actually wrote.
 
 Also confirmed in this round: conditional `!` injection in `write-batch` (unit subroutines by `unit_type`, geo directive only when service pages are present) produced service pages carrying the `service-area-accordion` section on the first try.
+
+## Orchestrator overhead, measured and fixed
+
+All-in cost per page (workers plus the orchestrator turns of that round, Opus 4.x list prices, deduped by message id):
+
+| round | lane | pages | workers | orchestrator | per page |
+|---|---|---|---|---|---|
+| r1 | Agent, original skill | 40 | $69.6 | $19.4 | $2.23 |
+| r3 | fork, 5/worker | 25 | $12.6 | $12.7 | $1.01 |
+| r4 | fork, 5/worker | 25 | $12.0 | $5.8 | $0.71 |
+| r5 | fork, 8/worker, hooks fixed | 40 | $15.0 | ~$1 (4 requests) | ~$0.40 |
+
+In r3 the orchestrator cost more than the 25 pages it dispatched: 36 requests at 110k+ context each, caused by two rules.
+
+Nuisance 14, `pending-log-read` serialized parallel dispatch. It counts every Agent/Skill call after a log becomes pending and blocks at 5, so a 5-worker round needed three dispatch messages with Read calls between them. Fix: the rule returns early when the invocation's handoff names a blueprint phase with `parallelizable: true`. Siblings of a parallel phase are dispatched before any log exists by design. Proof: r5 dispatched 5 Skill calls in one message with 5 pending logs from r4, no block.
+
+Nuisance 15, `posttool-core` auto-advanced a parallelizable phase after 2 of 5 workers. `getExpectedWorkerCount` fell back to `parallel_max || 2`, and the phase runs several rounds anyway, so the hook cannot know when the work is done. Every round so far moved `state.md` to the next phase and had to be reset by hand. Fix: `waitForParallelWorkers` always returns true for a parallelizable phase; the orchestrator advances when the manifest has no pending units. `getExpectedWorkerCount` and the tracker calls removed from that path. `test-parallel-tracker.ts` still passes (14/14).
+
+Units per worker raised 5 to 8: per-worker context stayed under 90k, 3 requests, 8 pages in about 5 minutes. Output tokens per page 2.3k. Remaining per-page cost is 46% output and 47% cache creation, which is the page text and the injected libraries.

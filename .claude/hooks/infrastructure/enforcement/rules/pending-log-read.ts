@@ -9,8 +9,18 @@
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
 import { getAllPendingLogReads, updateToolCallCount } from '../../hook-state';
+import { parseAllSelectablePhases } from '../../phase-actor';
 
 const PENDING_LOG_READ_MAX_TOOL_CALLS = 5;
+
+// Sibling workers of a parallelizable phase are dispatched before any of their logs exist.
+function dispatchesIntoParallelPhase(invocation: NormalizedInvocation): boolean {
+  const handoff = invocation.handoff;
+  if (handoff?.mode !== 'blueprint' || !handoff.blueprint || !handoff.phase) return false;
+  const selectable = parseAllSelectablePhases(handoff.blueprint);
+  return selectable.status === 'resolved'
+    && selectable.phases.some((phase) => phase.name === handoff.phase && phase.parallelizable);
+}
 
 const rule: Rule = {
   id: 'pending-log-read',
@@ -23,7 +33,7 @@ const rule: Rule = {
     const result = makeRuleResult();
 
     const allPending = getAllPendingLogReads();
-    if (allPending.length === 0) {
+    if (allPending.length === 0 || dispatchesIntoParallelPhase(invocation)) {
       return result;
     }
 

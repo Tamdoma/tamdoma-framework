@@ -2,11 +2,8 @@ import { emit } from '../infrastructure/hook-logger';
 import {
   advancePhaseFromSnapshot,
   getCohortTracker,
-  getParallelPhaseTracker,
   initCohortTracker,
-  initParallelPhaseTracker,
   recordCohortPhaseCompletion,
-  recordParallelWorkerCompletion,
   setCheckpointGate,
   shouldEmitNotice
 } from '../infrastructure/hook-state';
@@ -22,7 +19,6 @@ import {
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
 import { promoteSharedDeliverableForHandoff } from '../infrastructure/shared-promotion';
-import { getSkillByName } from '../infrastructure/skill-registry';
 import type { ParsedHandoff } from '../types';
 
 export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
@@ -164,14 +160,6 @@ function getMatchedPhaseIndex(ctx: ProgressionContext, phases: ParsedPhase[]): n
   }
 
   return -1;
-}
-
-function getExpectedWorkerCount(ctx: ProgressionContext, phase: ParsedPhase): number {
-  if (typeof ctx.expectedWorkerCount === 'number' && ctx.expectedWorkerCount > 0) {
-    return ctx.expectedWorkerCount;
-  }
-
-  return getSkillByName(phase.skill)?.parallel_max || 2;
 }
 
 function blueprintMismatch(
@@ -377,21 +365,14 @@ function waitForCohort(ctx: ProgressionContext, progression: ResolvedBlueprintPr
   return !allDone;
 }
 
-function waitForParallelWorkers(ctx: ProgressionContext, phase: ParsedPhase): boolean {
+function waitForParallelWorkers(_ctx: ProgressionContext, phase: ParsedPhase): boolean {
   if (!phase.parallelizable) {
     return false;
   }
-  const tracker = getParallelPhaseTracker();
-  if (!tracker || tracker.phase !== phase.name) {
-    const expectedWorkers = getExpectedWorkerCount(ctx, phase);
-    initParallelPhaseTracker(phase.name, expectedWorkers);
-    emit('INFO', 'parallel-tracker-init', `Auto-initialized parallel tracker for phase "${phase.name}" with ${expectedWorkers} expected workers`);
-  }
-  const canAdvance = recordParallelWorkerCompletion(phase.name);
-  if (!canAdvance) {
-    emit('INFO', 'parallel-worker-done', `Parallel worker completed for phase ${phase.name}, waiting for remaining workers`);
-  }
-  return !canAdvance;
+  // A parallelizable phase runs in rounds of unknown count; the hook cannot know when the work is done.
+  // The orchestrator advances the phase itself once the unit manifest has no pending units.
+  emit('INFO', 'parallel-worker-done', `Parallel worker completed for phase ${phase.name}; orchestrator advances the phase when all units are complete`);
+  return true;
 }
 
 function finalizeBlueprintProgression(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): void {
