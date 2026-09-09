@@ -295,3 +295,22 @@ Evidence: `local-business-website` phase `mockups` declares `prep/variant-planne
 
 A45. Either ship `design-mockup-batch` on the write-batch pattern with a `mockups-prep` / `mockups-execution` phase split, or make the bundled route the shipped default for variant counts of five or fewer.
 A46. `variant-planner` mandates three variants and two WebSearch queries regardless of client direction; when a reference is fixed the count and the research are waste. Make count and research inputs, not constants.
+
+### F21. Mockup content coverage gate is unusable as shipped and cannot be watched
+
+Evidence: `mockups-content-verify` on two homepage variants, run directly with `mockup-paragraph-coverage/scripts/run-coverage.ts`. First run: 7640 MISSING. Causes, each fixed in the client `.claude` copy of the shared library:
+1. Variant fan-out paired every `variant-NN-*.html` with all 188 writer files; the producer handoff's `inputs.pages` was ignored (`coverage-core.ts` now filters writers by `pages`).
+2. `<!-- section: ... -->` comment lines were counted as paragraphs (`writer-extractor.ts` skips them).
+3. Writer markdown was matched raw: links, bold, blockquote markers and table pipes never appear in rendered text (`normalizer.ts` strips markdown before comparison).
+4. A whole table was one paragraph, and a quote plus its attribution was one paragraph, so any layout that puts rows in cards or the attribution in a footer fails. Extractor now emits one unit per table row (header row skipped: column labels are not prose) and one unit per blockquote part.
+5. The script prints nothing on stdout; pass/fail is only the exit code, the report only in `outputs.log_path`, which the handoff names as a `.md` log but receives JSON.
+After the fixes: 5 real misses, all invented copy in the mockup (headings inserted mid-paragraph, attributions reworded, CTA sentence split). The mockup skill's checklist claimed "every paragraph appears in both variants" without having run the gate.
+
+Also: no visual check is possible from the orchestrator session. The Bash hook blocks any command that mentions `browser-core`, `connectors/browser-automation` needs a managed Chrome that the same hook forbids starting, and the Chrome MCP `navigate` rejects `file://` URLs.
+
+A47. Ship the five library fixes above upstream (`mockup-paragraph-coverage`), and add fixtures for `pages` filtering, table rows and blockquote attribution.
+A48. `run-coverage.ts` prints the summary (status, per-file matched/missing counts, first misses) to stdout, and writes the JSON report to a deliverable path, not the log path.
+A49. `design-create-mockup` runs the coverage gate itself before writing the log (script call, not a checklist tick), and the mockup writer rules say no headings inserted inside a writer paragraph, attributions verbatim.
+A50. Give the orchestrator one sanctioned way to screenshot a local HTML file (render_html through the connector, or a `screenshot-html` script the Bash hook allows) so mockup and design audits get a real image.
+
+Chart candidate D12 (library, skill): should the paragraph unit for coverage be the writer paragraph, or the sentence? Sentence-level matching survives layout splits (cards, footers) and only fails on invented or dropped copy, which is what the gate is for. Evidence: F21 items 4 and after-fix misses.
