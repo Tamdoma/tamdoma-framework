@@ -266,3 +266,7 @@ A39. Template substitution normalizes the joined path (done in `.claude`, port t
 A40. Fix or diagnose the `dev-build-astro` optional-input manifest parse so the blueprint declaration test passes before the development phases.
 
 Chart candidate D10 (hook, handoff): is `outputs.deliverable_path` / `deliverable_dir` needed at all when the selected subroutine already declares `outputs_written` against inputs? Evidence: F16, F18.
+
+Addendum to F17, injection proof. Replaying every `!` line of a skill against a past handoff reproduces the exact prompt context that fork received, because the lines run before the model sees anything. Replay across all 62 workspace handoffs: every phase with a declared subroutine list had every listed document injected (`## Subroutine: <name>` headers from `inject-context.ts`); `write-batch` (34 batches, own `!` lines) injected the unit writer per unit type and the conditional repair document only when a unit carried `violations` or `missing_sections`. Only the three empty-list dispatches (wireframing, content-writing-prep, design-system) received libraries and no subroutine document.
+
+A41. Ship the replay as `.claude/skills/_shared/scripts/replay-injection.sh <handoff>`: prints declared vs injected per handoff. Use it in the analytics collector for A34 instead of scraping `/tmp` task output.

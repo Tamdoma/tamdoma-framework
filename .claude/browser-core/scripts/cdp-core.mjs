@@ -2199,7 +2199,7 @@ export async function main() {
     const cdp = new CDP();
     await cdp.connect(getWsUrl());
     logObservable('cdp.open', { url, pid: process.pid });
-    const { targetId } = await cdp.send('Target.createTarget', { url });
+    const { targetId } = await cdp.send('Target.createTarget', { url, background: true });
     const pages = await getPages(cdp);
     if (!pages.some((p) => p.targetId === targetId)) {
       pages.push({ targetId, title: url, url });
