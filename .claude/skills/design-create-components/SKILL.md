@@ -5,7 +5,7 @@ description: |
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5
-effort: medium
+effort: high
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 context: fork

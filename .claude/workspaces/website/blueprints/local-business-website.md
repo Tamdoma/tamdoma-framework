@@ -98,7 +98,7 @@ phases:
     skill: design-create-components
     checkpoint: false
     subroutines:
-      - prep/compute-batch-assignments
+      - phases/whole-skill-default
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false

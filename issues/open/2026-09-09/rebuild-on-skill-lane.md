@@ -330,3 +330,11 @@ A53. Reference inputs must point at the built site (src components plus dist or 
 A54. `design-create-mockup` must map every reference section to client content (or drop it explicitly) before writing, so section order and paddings match the reference one to one.
 A55. browser-core: write DevToolsActivePort for the profile it launched, or accept `--port`, so `CDP_PORT_FILE` hand-editing is not needed.
 A56. Bash hook: allow any command line whose only browser-core use is the approved script path; block only the raw `cdp-core.mjs` / `render.mjs` engines.
+
+### F24. Operator skipped audit and client review; components phase dispatched on whole-skill route
+
+Evidence: after accepting the hand-built mockup the operator ordered "skip impeccable and client review lens, go directly to creating components" with `design-create-components` on claude-opus-5 / effort high. Three blockers on dispatch: (1) the killed impeccable-audit fork left a `pending_log_reads` entry for a log that never existed, and every Skill call was blocked until the orchestrator wrote a void log and Read it; `.hook-state.json` cannot be edited because each tool call rewrites it. (2) The blueprint routes `design-components` through `prep/compute-batch-assignments`, which batches all 188 written pages (38 agents) for content-shape extraction, although the pages follow 14 wireframe stems; the route was changed to `phases/whole-skill-default` with one representative page per stem listed in the handoff. (3) The blueprint requires `final.html` at `chosen_variant_path`, which only exists after the refine phase; Bash cannot copy inside deliverables, so the handoff points at the variant file directly.
+
+A57. Cancelling or killing a forked skill must clear its declared-output window and pending-log entry (or the pending-log rule must ignore paths that do not exist after the window expires).
+A58. `design-create-components` content-shape extraction should sample per wireframe stem (one page per `unit_type` or stem), not per page; drop the batch route from local-business blueprints.
+A59. Blueprint phase skips ordered by the operator (audit, lens review, refine) need a sanctioned state transition that records the skip and relaxes downstream input names such as `final.html`.
