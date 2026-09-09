@@ -75,3 +75,9 @@ A12. Bash pretool hook: `$(...)` inside an inline command crashes it (`2026-09-0
 - `2026-09-08/learnings/forked-skill/write-batch.SKILL.md`
 - `2026-09-08/execution-batch-size-context-growth.md`, `orchestrator-session-cost.md`, `prep-phase-cost.md`
 - Claude Code docs: https://code.claude.com/docs/en/skills.md, https://code.claude.com/docs/en/sub-agents.md
+
+## F5. `disable-model-invocation: true` blocks the Skill lane (found 2026-09-09)
+
+All 69 framework skills carry `disable-model-invocation: true`. On the Skill lane the harness refuses the call before any hook runs: "cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /<skill> themselves." Only the batch workers, created without the flag, could be dispatched. The website repo removed the flag from every `SKILL.md`. Skill frontmatter is snapshotted at session start, so the change applies in the next session; in the current one the user runs `/test-verify <handoff path>` by hand.
+
+A13. Drop `disable-model-invocation` from every skill and from `_template`. The flag guarded against inline replication on the Agent lane; on the Skill lane the forked skill is the only executor, and hooks still validate the handoff. Keep it only on skills the operator wants user-only (destructive admin actions such as decommission or domain purchase).
