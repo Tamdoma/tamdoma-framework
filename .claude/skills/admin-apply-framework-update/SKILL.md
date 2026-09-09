@@ -8,7 +8,7 @@ description: |
   to align completed-phase skill references with current generalized names. Produces a framework
   update log documenting all changes applied, skipped, or requiring manual attention.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
 workspace: admin

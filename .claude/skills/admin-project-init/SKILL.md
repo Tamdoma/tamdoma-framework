@@ -1,7 +1,7 @@
 ---
 name: admin-project-init
 model: claude-opus-5
-effort: low
+effort: medium
 description: |
   Initializes a new Tamdoma project by creating the root control-plane state for Direct mode. Adds the framework marker to root CLAUDE.md and copies /.spec/config.md, /.spec/orchestrator/state.md, and /.spec/patches/.gitkeep from the spec template, converging additively without overwriting existing files. Reports "Framework already configured" only when all four terminal signals are already true. Never writes workspace runtime state.
 disable-model-invocation: true

@@ -314,3 +314,10 @@ A49. `design-create-mockup` runs the coverage gate itself before writing the log
 A50. Give the orchestrator one sanctioned way to screenshot a local HTML file (render_html through the connector, or a `screenshot-html` script the Bash hook allows) so mockup and design audits get a real image.
 
 Chart candidate D12 (library, skill): should the paragraph unit for coverage be the writer paragraph, or the sentence? Sentence-level matching survives layout splits (cards, footers) and only fails on invented or dropped copy, which is what the gate is for. Evidence: F21 items 4 and after-fix misses.
+
+### F22. Operator decision: default skill model is claude-opus-5 at medium effort
+
+Evidence: the two mockup variants produced on claude-opus-4-6 / effort low were rejected by the operator on sight ("none of the designs are good"); the mockup skill also added designer tweaks and an adjacent variant when the reference was already the client's choice. Applied here and in the client `.claude`: every `model: claude-opus-4-6` is now `claude-opus-5`, every `effort: low` is now `effort: medium` in `SKILL.md` frontmatter, checksums regenerated. Both variants deleted; the phase reruns as one variant that rebuilds the reference faithfully on the client tokens.
+
+A51. Keep `model`/`effort` as an install-wide default (one setting the injector or dispatcher reads) instead of 60 copies in frontmatter.
+A52. `design-create-mockup` must honour a fixed client reference as a constraint, not a starting point for "senior designer tweaks"; only the handoff objective may authorise deviations.

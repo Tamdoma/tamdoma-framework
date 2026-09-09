@@ -5,7 +5,7 @@ description: |
 version: 2.1.0
 _schema_version: "3.0.1"
 model: claude-fable-5-1
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: meta

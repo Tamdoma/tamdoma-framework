@@ -5,7 +5,7 @@ _schema_version: "3.0.1"
 description: |
   Dispatches backlink portfolio audit phases for the seo workspace. Setup validates input source, target resolution, source credentials, and justification; pull ingests target and competitor data; analysis runs detector, reporting, and validation lanes; review promotes approved curated outputs without changing the source-agnostic audit contract.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: test

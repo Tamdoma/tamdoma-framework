@@ -4,7 +4,7 @@ description: Runs the deterministic content-quality gate after write-content fin
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Glob, Grep, Bash
 output-type: log
 workspace: testing

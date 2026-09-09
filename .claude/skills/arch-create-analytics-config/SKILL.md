@@ -11,7 +11,7 @@ description: |
   Outputs analytics config artifacts and committed public-ID sink wiring for development skills.
   Plan mode previews; apply mode creates resources.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: architecture

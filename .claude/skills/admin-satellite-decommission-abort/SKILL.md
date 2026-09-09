@@ -9,7 +9,7 @@ description: |
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Bash
 output-type: artifact
 workspace: admin

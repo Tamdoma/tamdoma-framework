@@ -7,7 +7,7 @@ description: |
   Applies Voice of Customer (VOC) research, the Rule of One, PAS formula, and the 7 Sweeps
   editing process to create copy that converts ad traffic into leads.
 model: claude-fable-5-1
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 # CC2.x Skill Tool Configuration

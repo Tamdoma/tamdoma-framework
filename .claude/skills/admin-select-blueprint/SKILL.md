@@ -1,7 +1,7 @@
 ---
 name: admin-select-blueprint
 model: claude-opus-5
-effort: low
+effort: medium
 description: |
   Selects a blueprint inside the active workspace to start a guided workflow. Lists workspace-package blueprints without guessing across duplicate slugs, copies the selection to /.spec/schema.md with a derived header, flips /.spec/config.md to blueprint mode, writes blueprint execution state to the workspace runtime state, and records initial extension-offer answers. Does not activate workspaces and does not run the blueprint.
 disable-model-invocation: true

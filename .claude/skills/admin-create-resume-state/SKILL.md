@@ -5,7 +5,7 @@ _schema_version: "3.0.1"
 description: |
   Creates or replaces the Workspace Resume State artifact before an operator-initiated compaction boundary. It records the parked next-phase handoff path and digest, carries forward already-verified green verdicts and operator authorizations, and parks workspace runtime state in awaiting_operator_resume without dispatching work.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep
 output-type: log
 workspace: admin

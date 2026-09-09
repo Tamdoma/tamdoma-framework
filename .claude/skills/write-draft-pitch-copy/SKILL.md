@@ -5,7 +5,7 @@ _schema_version: "3.0.1"
 description: |
   Drafts client pitch presentation copy from approved outline, source evidence, and shared Copyhackers methodology. It writes reader-facing section copy and TTS-friendly narration scripts for the pitch workspace, applying Voice of Customer language, Rule of One discipline, PAS framing, and the Seven Sweeps editing pass.
 model: claude-fable-5-1
-effort: low
+effort: medium
 output-type: artifact
 workspace: writing
 context: fork

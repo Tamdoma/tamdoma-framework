@@ -7,7 +7,7 @@ description: |
   Idempotent activation: writes once on first run, reuses on rerun, and rewrites only behind an explicit
   warn-and-confirm correction lane. Never stores secrets or env-var values and never calls Lens APIs.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep
 output-type: log
 workspace: admin

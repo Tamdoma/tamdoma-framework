@@ -5,7 +5,7 @@ _schema_version: "3.0.1"
 description: |
   Designs a transient mini-blueprint for one approved execution walk. It returns a log with a `## Phase Plan` YAML block that the orchestrator can approve, parse, and execute once. It is not a permanent workspace blueprint, does not create a new skill folder, and does not add runtime modes, schema fields, or persistent plan artifacts.
 model: claude-opus-5
-effort: low
+effort: medium
 tools: Read, Write, Glob, Grep
 output-type: log
 workspace: admin
