@@ -219,3 +219,22 @@ Where the lane does not help:
 | content-quality run as script by the orchestrator | 0 | 0 | $0 |
 
 Verifiers iterate scripts against findings, so injection cut 28% but turns stayed above 20 (A19). Forking a one-script skill is pure loss (A23, D1). Orchestrator session overhead is about $0.50 per page in both lanes and is the largest remaining cut: fewer orchestrator turns per phase (script-generated handoffs, script-run gates, one dispatch message per round).
+
+## F16. Handoff validator: three blocks on one correct handoff, all with misleading or truncated messages (2026-09-09)
+
+Dispatching the design-system phase (a handoff copied in shape from a sibling client's identical phase) was blocked three times. Root causes, found by running the validator directly:
+
+1. `phase-not-in-blueprint: design-system was not found` because the handoff carried `scope: "design"` and the blueprint phase has no scope. The phase exists. The message names the wrong cause. Same message fired earlier for the repair round when the real cause was skill-not-allowed-in-phase (F14).
+2. `handoff-subroutines-without-phase-controller`: the blueprint phase lists no subroutines, so the handoff may not name any, even though the skill advertises them and the previous client's handoff for the same phase did.
+3. `subroutine-output-parity-mismatch`: `finalize/brand-tokens` declares `outputs_written: [output_path]` without a trailing slash, so the validator classifies it as a file and refuses `deliverable_dir` against it. The subroutine writes a directory.
+4. `output_path references non-existent file` three times for one input: the deliverable directory must exist before dispatch, so every phase starts with a `mkdir`.
+
+The hook truncates its message at about 200 characters, so only the first error was readable. Added `.claude/hooks/scripts/validate-handoff.ts <skill> <handoff>` in the website repo to print the full list; it should ship with the framework.
+
+A29. One validator error per real rule with the rule's actual name: `phase-scope-mismatch`, `skill-not-allowed-in-phase`, `phase-not-in-blueprint`. Never collapse a lookup miss into "not found".
+A30. Output parity derives shape from the subroutine's `outputs` type (`path` dir vs file), not from a trailing slash in the template.
+A31. The dispatch hook creates declared output directories itself; a required path input that the skill is about to produce is not an input.
+A32. Hook block messages are never truncated; the full error list goes to the tool result. Ship `validate-handoff.ts` as an orchestrator preflight so a handoff is validated before dispatch.
+A33. `scope` on a handoff is only accepted when the blueprint phase declares one; an orchestrator should not have to know the phase's scope to fill the envelope. Better: the phase record is the source and the handoff omits it.
+
+Chart candidate D7 (handoff, hook): which envelope fields does the orchestrator still author by hand (phase, scope, subroutines, ownership, verified_inputs) versus derive from the blueprint phase record at dispatch? Evidence: F14, F16.
