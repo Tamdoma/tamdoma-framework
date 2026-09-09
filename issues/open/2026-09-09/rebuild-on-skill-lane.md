@@ -87,3 +87,15 @@ A13. Drop `disable-model-invocation` from every skill and from `_template`. The 
 `test-verify` is `output-type: log`, yet `validate-handoff-schema.ts` demanded `outputs.deliverable_dir` because the exemption requires either no subroutine selection or `handoff_output_mode: log-only` on every selected subroutine, and the verify subroutines carry none. Fix in the website repo: a skill with `outputType === 'log'` is exempt outright; `hasCatalogFreeLogSkillPosture` and the per-subroutine mode check for log skills are gone.
 
 A14. Output posture comes from the skill (`output-type`), never from per-subroutine frontmatter. Delete `handoff_output_mode` and the subroutine-mode walk from the handoff validator.
+
+## F7. One injector script replaces per-skill `!` cat lists (found 2026-09-09)
+
+The first test-verify run on the Skill lane cost about $6.5 (Opus 5, 31 turns, 2.07M cache-read tokens) because the worker read its own `SKILL.md`, subroutines and inputs at runtime, one tool call per file, and each call re-sent the whole context. The write-batch pattern (everything injected at dispatch, two turns) fixed that for writing, but hand-writing a `!` cat list per skill does not scale to 69 skills and drifts from the frontmatter.
+
+The website repo now carries one script, `.claude/skills/_shared/scripts/inject-context.ts` (about 60 lines, bun + js-yaml). Called from a single `!` line in `SKILL.md` with the skill name and the handoff path, it reads the skill's own frontmatter and the handoff on disk and prints: the workspace principles, `kit.quickref`, `kit.contracts`, the libraries mapped to the selected subroutines (`context_loading.always` + `targets.subroutines[<s>].libraries`, or `targets.full` when the handoff selects none, or `libraries.required` for skills without `context_loading`), then the selected subroutine documents. Thirteen skills were converted with one block inserted after the H1: handoff path, handoff JSON, the injector line, and four cost rules (read inputs in one message, one Bash script per mechanical check printing counts and failing paths only, write outputs in one message, HALT with the exact hook message). Frontmatter gained `agent: general-purpose`, `background: true`, and `model: claude-opus-4-6` (effort unchanged).
+
+Measured on dev-build-astro with `phases/content-extraction` selected: the injector emits astro-syntax-quickref, content-separation-patterns and seo-structured-data only, not the 13-library full set.
+
+A15. Ship `inject-context.ts` under `_shared/scripts/` and give every skill the same injected block. Keep `context_loading` as the single map from subroutine to libraries (it is now data the injector reads, so A3's "delete context_loading" is withdrawn; delete only the hook code that loads libraries from it). The skill body must not tell the worker to read files the injector already printed.
+
+A16. Add `agent: general-purpose` and `background: true` to `_template` frontmatter and pin a price-tier model per skill. Quality-critical skills can opt up; the default is the cheapest model that passed the phase.
