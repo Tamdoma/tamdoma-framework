@@ -81,3 +81,9 @@ A12. Bash pretool hook: `$(...)` inside an inline command crashes it (`2026-09-0
 All 69 framework skills carry `disable-model-invocation: true`. On the Skill lane the harness refuses the call before any hook runs: "cannot be used with Skill tool due to disable-model-invocation. Ask the user to run /<skill> themselves." Only the batch workers, created without the flag, could be dispatched. The website repo removed the flag from every `SKILL.md`. Skill frontmatter is snapshotted at session start, so the change applies in the next session; in the current one the user runs `/test-verify <handoff path>` by hand.
 
 A13. Drop `disable-model-invocation` from every skill and from `_template`. The flag guarded against inline replication on the Agent lane; on the Skill lane the forked skill is the only executor, and hooks still validate the handoff. Keep it only on skills the operator wants user-only (destructive admin actions such as decommission or domain purchase).
+
+## F6. Log-only skills still need a deliverable path (found 2026-09-09)
+
+`test-verify` is `output-type: log`, yet `validate-handoff-schema.ts` demanded `outputs.deliverable_dir` because the exemption requires either no subroutine selection or `handoff_output_mode: log-only` on every selected subroutine, and the verify subroutines carry none. Fix in the website repo: a skill with `outputType === 'log'` is exempt outright; `hasCatalogFreeLogSkillPosture` and the per-subroutine mode check for log skills are gone.
+
+A14. Output posture comes from the skill (`output-type`), never from per-subroutine frontmatter. Delete `handoff_output_mode` and the subroutine-mode walk from the handoff validator.
