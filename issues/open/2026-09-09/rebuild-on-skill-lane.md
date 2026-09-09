@@ -136,3 +136,9 @@ Two orchestrator slips worth a guard: `sync-manifest.sh` was called with the log
 
 A19. Each verify subroutine ships a runnable script and the subroutine text is "run it, write the log"; the worker never composes its own checks. Title-keyword and similar comparisons normalize before comparing (case, punctuation, parenthetical qualifiers, state abbreviations, `(none)` sentinels).
 A20. `sync-manifest.sh` derives the output dir from the manifest's own location and takes one argument. Batch workers write logs to `outputs.log_path` verbatim, and the batch skill says so in one line.
+
+## F11. `!` expansion does not run from the repo root (2026-09-09)
+
+A skill dispatched while the orchestrator's shell cwd sat in a log directory expanded its `!` line there, and `CLAUDE_PROJECT_DIR` was not set in that expansion. The injector fell back to `process.cwd()` and failed to find `SKILL.md`. Fix: the injector derives the repo root from its own file location (`import.meta.dir` up four levels), never from cwd or env.
+
+A21. Every script called from a `!` line resolves paths from its own location. Handoff paths stay repo-absolute (`/.spec/...`) and are joined to that root.
