@@ -238,3 +238,19 @@ A32. Hook block messages are never truncated; the full error list goes to the to
 A33. `scope` on a handoff is only accepted when the blueprint phase declares one; an orchestrator should not have to know the phase's scope to fill the envelope. Better: the phase record is the source and the handoff omits it.
 
 Chart candidate D7 (handoff, hook): which envelope fields does the orchestrator still author by hand (phase, scope, subroutines, ownership, verified_inputs) versus derive from the blueprint phase record at dispatch? Evidence: F14, F16.
+
+### F17. Frontmatter `model` is honoured; subroutine execution is only traceable through the fork's raw task output
+
+Evidence: `design-create-design-system` frontmatter `model: claude-opus-4-6`, `effort: low`. The fork's task output (`tasks/a6c233c6659e3f6bc.output`) shows 26 API requests, every one `"model":"claude-opus-4-6"`. Analytics row: 6.2 min, 10 turns, 14 tool calls, 603k cache read, 82.6k cache create, 19.7k output (about $3.65 at list rates).
+
+The handoff carried `subroutines: []`, so the skill local-planned. The injector (`inject-context.ts`) injects the `full` libraries and no subroutine document when the list is empty. The fork then chose its own route: it Read `subroutines/finalize/brand-tokens.md` and never opened `tokens/color-system.md` or `tokens/typography-scale.md`. The color and typography work was done from the objective plus the reference system, with four inline python contrast calculators via Bash heredoc. Output quality is acceptable (tweaks section present, AA pairs verified, no purple), but the skill's own subroutine contract for color and typography was not exercised.
+
+There is no framework-level record of which subroutines ran. The only evidence is grepping `Read` tool inputs for `subroutines/` in the raw task output, which lives in `/tmp` and is lost with the session.
+
+A34. Analytics collector records a `subroutines_read` column per run, derived from Read tool calls whose path contains `/subroutines/`, so the operator sees at a glance whether a fork followed the route it was given.
+A35. Skill log contract requires a `Route` line naming the subroutines executed (or `local-plan: <list>`). Function check only: the line exists and names existing files.
+A36. When `handoff.subroutines` is empty and the objective asks for the full skill outcome, the injector should inject the skill's default full route documents (here `tokens/color-system`, `tokens/typography-scale`, `finalize/brand-tokens`) instead of nothing, so local-plan and explicit dispatch see the same instructions.
+A37. Contrast math belongs in a shared script (`_shared/libraries/wcag-contrast/scripts/contrast.ts`), not four ad hoc python heredocs per run.
+
+Chart candidate D8 (skill, handoff, shared library): should an empty `subroutines` list mean "skill default route, injected" rather than "agent decides"? Evidence: F17.
+Chart candidate D9 (workspace analytics): what per-run trace beyond token counts is kept durably (model, effort, subroutines read, files written)? Evidence: F17, F15.
