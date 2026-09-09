@@ -20,8 +20,8 @@ inputs:
       type: path
       description: "Path to composition maps directory"
     - key: component_map
-      type: object
-      description: "Parsed _component-map.json"
+      type: path
+      description: "Path to _component-map.json"
 outputs:
   - key: page_files
     type: array
@@ -45,7 +45,7 @@ Invoke after all `batch/page-assembly-batch` agents have completed for the `page
 | `manifest_path` | path | Yes | Path to page assembly manifest |
 | `output_path` | path | Yes | Astro project root |
 | `composition_maps_path` | path | No | Path to composition maps directory |
-| `component_map` | object | No | Parsed `_component-map.json` |
+| `component_map` | path | No | Path to `_component-map.json` |
 
 ## Process
 
