@@ -99,3 +99,11 @@ Measured on dev-build-astro with `phases/content-extraction` selected: the injec
 A15. Ship `inject-context.ts` under `_shared/scripts/` and give every skill the same injected block. Keep `context_loading` as the single map from subroutine to libraries (it is now data the injector reads, so A3's "delete context_loading" is withdrawn; delete only the hook code that loads libraries from it). The skill body must not tell the worker to read files the injector already printed.
 
 A16. Add `agent: general-purpose` and `background: true` to `_template` frontmatter and pin a price-tier model per skill. Quality-critical skills can opt up; the default is the cheapest model that passed the phase.
+
+## F8. Bash pretool hook crashed on `$(...)` containing a pipe (fixed in website repo 2026-09-09)
+
+`classify-spec-bash-mutation.ts` split a command with `splitShellSegments` (from `browser-policy.ts`), which knows quotes but not command substitutions, so `f=$(grep ... | head -1)` was cut at the inner `|`. `splitAdditionalSegments` then saw an unterminated `$(` and returned a truncated segment list. `shellSeparators` re-derived separator positions by summing segment lengths, landed mid-text, and dereferenced a null match: `null is not an object (evaluating 'command.slice(offset).match(...)[0]')`. The hook reported `browser-pre-enforcement-error` and blocked every command that assigned a substitution result to a variable. This is the crash logged as `2026-09-08/bash-pretool-command-substitution-crash.md`.
+
+Fix: one `splitPipelineSegments` walk that steps over quotes, comments, `$(...)`, backticks and `${...}` with the existing `inputExpansionEnd`, and records each segment's preceding separator (`pipe` or `other`) as it goes. `shellSeparators`, `hasPipeConnectedInterpreter` and `isInterpreterSeparator` are deleted. Two regression cases added to `test-write-lane-reachability.ts` (substitution with inner pipe is allowed; pipe into an interpreter after a substitution stays blocked). Suite: 33 passed.
+
+A17. Port `splitPipelineSegments` and delete the offset re-derivation. Never reconstruct positions from segment lengths; carry positions out of the single scan that produced the segments. Give `browser-policy.ts`'s `splitShellSegments` the same substitution awareness or retire it in favour of the shared splitter.
