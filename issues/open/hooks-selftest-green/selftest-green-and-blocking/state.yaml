@@ -1,0 +1,29 @@
+slug: selftest-green-and-blocking
+phase: implement
+created: 2026-09-12
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-11T23:19:12.896Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t3
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selftest-green-and-blocking
+pane: 
+  A: wA:p4
+  B: wA:p5
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-selftest-green-and-blocking--/2026-09-11T23-16-03-649Z_01a092c1-b5c1-74a2-8b7a-24a628940526.jsonl

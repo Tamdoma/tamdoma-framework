@@ -1,0 +1,16 @@
+# Brief: batch-skills
+
+## What
+One forked batch skill per batch subroutine of the 8 parallelizable skills (about ten skills named `<prefix>-<verb>-batch`), each on the write-batch pattern: `context: fork`, `background: true`, pinned model and effort, minimal allowed-tools, injected principles, libraries, quickref and one unit subroutine per unit type present in the batch, one conditional line for a repair kind, a two-turn task, and no manifest writes. Every parent skill owns `targeted/<kind>.md` repair subroutines for its gates. The `batch/*` subroutines, `batch-writer-base.md` and old-lane markers are deleted. `parallel_max: 2` and `units_per_agent_per_round: 8` (audits 3) everywhere.
+
+## Why
+Batch work is the largest spend. The measured pattern costs $0.37 per page at 3 turns; the current batch-writer costs $1.74 at 36 turns, edits the shared manifest, explores instead of reading a list, and leaves units in_progress when killed. Repairs cost a quarter of a rewrite.
+
+## Done-criteria
+1. For each batch subroutine listed in seed F1 (template-build, shape-extraction, variant, composition, content-extraction, page-assembly, meta-tag, schema, check, batch-writer) a skill folder `.claude/skills/<prefix>-<verb>-batch/SKILL.md` exists with `context: fork`, `agent: general-purpose`, `background: true`, `model: claude-opus-4-8`, `effort: medium`, `lane` absent, `allowed-tools` per the rule in `_template` (Read, Write; extraction and assembly add Bash), and an injected block built from the parent skill's `context_loading` entries for that batch.
+2. Each batch skill's task section mandates two turns (read all inputs in one message, write all outputs plus the log in one message), no verification re-read, no manifest writes, logs written to `outputs.log_path` verbatim, and HALT with the hook message on a blocked Write. The log contract includes a `Route` line and a `Turns` line; a fixture check asserts both lines exist in a sample log.
+3. Unit subroutines are injected only for unit types present in the handoff, and `targeted/<kind>.md` only when a unit carries `repair.kind`. A replay-injection run on two fixture handoffs (one type only, one with a repair unit) shows exactly the expected documents.
+4. Every parent skill of a gate that emits repairs owns at least one `subroutines/targeted/<kind>.md` (writing: missing_sections, violations; compositions: missing_slots; extraction: missing_fields; assembly: failing_checks). Each reads the existing artifact plus its contract and changes only the flagged parts.
+5. `subroutines/batch/*` folders, `_shared/subroutines/batch/batch-writer-base.md`, and the markers `INJECTED LIBRARIES`, `.libraries.md`, `round-robin`, `total_rounds` are gone from `.claude/skills/`. Parent skills' `unit_execution` blocks point at the batch skill name and prep subroutine; `parallel_max: 2` on all eight, `units_per_agent_per_round` 8 (test-audit-deliverable 3).
+6. `validate-parallel-execution.ts` no longer requires batch_id, manifest_path or batch_assignments_path on a handoff and no longer treats a declared batch/* entry as unit evidence; the tests that asserted those are rewritten for the new shape.
+7. bun run hooks:selftest, bun run hooks:parity and bun run contracts:verify all exit 0 on the leaf branch.

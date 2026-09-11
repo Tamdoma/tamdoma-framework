@@ -1,0 +1,7 @@
+slug: skill-dispatch-rule
+phase: plan.synthesis
+created: '2026-09-12'
+repo: framework
+debate: 'no'
+blocked-by: [handoff-contract-slim, skill-frontmatter-sweep]
+sources: []
