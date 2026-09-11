@@ -88,6 +88,7 @@ const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
   'dev-build-astro/finalize/content-extraction-finalize.inputs.required.output_path',
   'dev-build-astro/finalize/page-assembly-finalize.inputs.required.output_path',
   'dev-build-astro/phases/environment-check.inputs.required.output_path',
+  'dev-build-astro/phases/font-setup.inputs.required.project_path',
   'dev-build-astro/phases/plugin-dependency-setup.inputs.required.output_path',
   'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
   'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',

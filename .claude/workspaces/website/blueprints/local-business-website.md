@@ -15,7 +15,7 @@ phases:
   - name: info-gathering
     skill: manual
     checkpoint: true
-    actor: system
+    actor: user
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true

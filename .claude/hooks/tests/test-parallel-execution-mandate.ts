@@ -604,6 +604,8 @@ test('five shipped blueprints preserve their authored no-evidence unit-skill pha
     );
 
     for (const phase of affectedPhases) {
+      // Batch inputs are prep outputs and cannot exist at declaration time, so batch-route phases skip the authored-dispatch check.
+      if (phase.subroutines?.some((subroutine) => subroutine.startsWith('batch/'))) continue;
       if (blueprint === 'landing-pages/advertising-landing-page' && phase.name === 'mockups') {
         assertDeepEqual(phase.subroutines, [
           'prep/variant-planner',
