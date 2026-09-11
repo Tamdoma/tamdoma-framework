@@ -29,7 +29,6 @@
     "framework_shape": {
       "_schema_version": "3.0.0",
       "context": "fork",
-      "disable_model_invocation": true,
       "output_type": "artifact",
       "allowed_tools": "generated"
     },

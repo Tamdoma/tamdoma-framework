@@ -532,4 +532,4 @@ What was stripped, so the engine-free boundary is auditable:
 - **R7 backlink pipeline** — the Ahrefs referring-domains/backlinks/anchors/competitor pull leaves, the credentials doctor, API credentials, quota thresholds and cost projection, the circuit/rate-limit gating, and the `ahrefs-signal-reference` kit.
 - **Content/identity emission machinery** — the batch writer, manifest init, content-quality/humanizer validator runners, and the design-system token/Tailwind/font emission steps.
 - **Report assembly** — the HTML output contract and assembly steps, the `office-extract` pricing extractor, the `report-qa` deterministic pre-ship gate, and inline shell invocations.
-- **Skill runtime config** — `context: fork`, `allowed-tools`, `disable-model-invocation`, `argument-hint`, `model`, and `context_loading` frontmatter.
+- **Skill runtime config** — `context: fork`, `allowed-tools`, `argument-hint`, `model`, and `context_loading` frontmatter.

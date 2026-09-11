@@ -3,7 +3,7 @@
  * Priority: 19
  *
  * Blocks registered framework skills that reach PreToolUse from using the native Skill tool.
- * Skills marked disable-model-invocation are rejected by the harness before this rule.
+ * This rule is the rejection point for registered skills on the native lane.
  * Framework invocation is canonical through Agent for injection and authority checks.
  */
 

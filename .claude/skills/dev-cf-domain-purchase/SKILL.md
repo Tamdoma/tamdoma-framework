@@ -4,14 +4,13 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Registers per-site Cloudflare Registrar domains directly on each site's assigned hosting account for satellite-network sites. Generates deterministic candidates, checks availability, filters premium or risky choices, collects one operator approval round, performs same-account registration and zone resolution, verifies activation, and emits purchase logs plus network indexes without centralizing purchasing.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
 output-type: artifact
 workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, AskUserQuestion]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

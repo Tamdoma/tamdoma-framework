@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Validates Tamdoma design artifacts for generated-interface tells before blueprint progression. It loads the shared impeccable-design-contract library, audits mockups and component libraries, records pass-1 findings, captures browser evidence through the framework connector, applies waivers after findings, and blocks unwaived hard-fail anti-patterns.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -22,7 +22,6 @@ context_loading:
       validation/anti-ai-design-smell:
         libraries: []
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

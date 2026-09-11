@@ -7,7 +7,7 @@ name: [prefix]-[agent-name]   # lowercase, hyphenated
 description: |
   [Semantic description optimized for ColBERT token-level matching. Write 2-4 sentences (40-80 words) with specific domain examples and clear deliverables.]
 tools: Read, Write, Glob, Grep
-model: claude-opus-5
+model: claude-opus-4-8
 effort: low
 ---
 

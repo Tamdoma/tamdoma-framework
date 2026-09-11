@@ -11,7 +11,6 @@ output-type: artifact
 workspace: architecture
 context: fork
 allowed-tools: [Read, Write, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

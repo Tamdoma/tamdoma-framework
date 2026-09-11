@@ -63,10 +63,14 @@ Subroutines must not:
 The leaf-executor rule has three defenses:
 
 1. Platform: Claude Code documents that subagents cannot spawn other subagents in the Plan-agent context, and also states that subagent definitions without `Agent` cannot spawn subagents. See <https://code.claude.com/docs/en/sub-agents>.
-2. Framework permission posture: framework skills omit `Agent` from `allowed-tools` and set `disable-model-invocation: true`; Claude Code documents that this field prevents automatic skill invocation and preloading into subagents. Skill frontmatter retains `context: fork`, but the native `Skill` tool currently ignores it ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)), so it is not a delegation control. See <https://code.claude.com/docs/en/skills>.
+2. Framework permission posture: framework skills omit `Agent` from `allowed-tools`. Skill frontmatter retains `context: fork`, but the native `Skill` tool currently ignores it ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)), so it is not a delegation control. See <https://code.claude.com/docs/en/skills>.
 3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, PROCEED authority, blueprint phase governance, and domain routing assume single-level delegation.
 
 The canonical `Agent` spawn lane is the only framework-owned delegation lane for spawned skill workers. It remains load-bearing while native `Skill` invocation ignores `context: fork` because the `Agent` lane owns handoff validation, spawn authority, sidecar publication, and declared-output windows.
+
+### The `lane` frontmatter field
+
+`lane` selects who executes a skill: `fork` (the default when the field is absent) spawns a worker through the canonical `Agent` lane; `script` means the orchestrator runs the skill itself with no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the eight non-forked admin skills and `dev-build-redirects`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
 
 ### Step 0 Library Discovery
 

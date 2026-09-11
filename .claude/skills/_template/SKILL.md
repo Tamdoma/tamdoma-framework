@@ -22,7 +22,8 @@ description: |
   PREFER: Dense prose with action verbs + specific outputs + domain examples + methods
 
   See: /.claude/skills/meta-create-skill/libraries/semantic-description-guide.md]
-model: sonnet                        # opus|sonnet|haiku - reasoning capability needed
+model: claude-opus-4-8               # pinned default model
+effort: medium                       # pinned default effort
 tools: Read, Write, Glob, Grep       # Tools available when executing this skill
 output-type: [artifact|log]          # artifact = deliverable IS the work
                                      # log = work elsewhere, this documents it
@@ -32,7 +33,10 @@ workspace: [arch|meta|design|dev|write|cast|test]
 # CC2.x Skill Tool Configuration
 context: fork                        # Isolate skill execution from orchestrator context
 allowed-tools: [Read, Write, Glob, Grep]  # Tools available in forked context
-disable-model-invocation: true       # Handoff-driven execution is source of truth
+# lane: [script|fork]                # Optional. Absent means fork. script = the orchestrator
+                                     # runs the skill itself with no worker; use only for
+                                     # skills whose work is one runnable script per route.
+                                     # Script-lane skills omit context/allowed-tools.
 argument-hint: "[handoff-json-path]" # UX hint for slash command autocomplete
 
 kit:
@@ -119,6 +123,10 @@ libraries:
 #     units_per_agent_per_round: 5    # Units each batch agent processes per round
 #   allowed_prep:                     # Prep subroutines the validator will permit
 #     - "prep/compute-batch-assignments"
+#
+# Batch allowed-tools rule (for batch skill frontmatter):
+#   writer and composition batch skills:   allowed-tools: [Read, Write]
+#   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
 ---
 
 # [Skill Name]

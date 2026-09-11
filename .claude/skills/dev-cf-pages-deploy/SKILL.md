@@ -4,13 +4,12 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers static assets on configured hosting accounts. It keeps sticky account assignment for satellite mode, validates build and domain readiness, uses non-interactive Wrangler plus narrow Cloudflare REST calls, writes deploy evidence, verifies liveness, and preserves deploy-mode-specific handoff contracts.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 output-type: artifact
 workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

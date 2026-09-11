@@ -11,7 +11,6 @@ Verified on 2026-05-05.
 | `output_type` | `output-type` | MATCH |
 | `workspace` | `workspace` | MATCH |
 | `context` | `context` | MATCH |
-| `disable_model_invocation` | `disable-model-invocation` | MATCH |
 | `argument_hint` | `argument-hint` | MATCH |
 | `inputs.required` | `inputs.required[].key` | MATCH |
 | `inputs.required_in_production_mode` | `inputs.required_in_production_mode[].key` | MATCH |

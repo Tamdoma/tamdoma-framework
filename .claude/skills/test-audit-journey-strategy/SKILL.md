@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Dispatches the strategy workspace Journey Strategy audit producers from one scoped handoff. It records R0 intelligence, places the measured diffusion curve, builds each R1-R7 audit part, renders the client report, and declares post-approval shared promotion for audit/journey-strategy through scope-keyed leaf subroutines with explicit deliverable paths.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -42,7 +42,6 @@ inputs:
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 
 kit:

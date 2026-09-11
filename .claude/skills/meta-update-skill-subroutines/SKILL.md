@@ -1,6 +1,6 @@
 ---
 name: meta-update-skill-subroutines
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 version: 1.1.0
 _schema_version: "3.0.1"
@@ -30,7 +30,6 @@ inputs:
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 kit:
   quickref: kit/quickref.md

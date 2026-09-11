@@ -125,7 +125,8 @@ _schema_version: "3.0.1"
 description: |
   [Semantic description clear and discoverable. 40-80 words, 2-4 sentences.
   Include specific domain examples users would search for.]
-model: sonnet  # opus|sonnet|haiku
+model: claude-opus-4-8
+effort: medium
 tools: Read, Write, Glob, Grep
 output-type: artifact  # artifact|log
 workspace: [prefix]  # arch|cast|design|dev|meta|test|write
@@ -133,7 +134,6 @@ workspace: [prefix]  # arch|cast|design|dev|meta|test|write
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 
 # Input Manifest (OPTIONAL - only add when accurate)

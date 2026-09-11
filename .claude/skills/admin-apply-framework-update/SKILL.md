@@ -7,7 +7,7 @@ description: |
   new handoff schema fields, blueprint phase changes, and new admin capabilities. Updates state.md
   to align completed-phase skill references with current generalized names. Produces a framework
   update log documenting all changes applied, skipped, or requiring manual attention.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log
@@ -15,7 +15,6 @@ workspace: admin
 
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 user-invocable: true
 argument-hint: "[handoff-json-path]"
 ---

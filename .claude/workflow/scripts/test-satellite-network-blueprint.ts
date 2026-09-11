@@ -275,8 +275,7 @@ function validateSkills(): Result {
     return !frontmatter
       || isFrontmatterError(frontmatter)
       || frontmatter.name !== name
-      || frontmatter['user-invocable'] !== true
-      || frontmatter['disable-model-invocation'] !== true;
+      || frontmatter['user-invocable'] !== true;
   });
   return assertResult('admin-satellite-skills', missing.length === 0 && missingAliases.length === 0 && badFrontmatter.length === 0, `missing=${missing.join(',')} aliases=${missingAliases.join(',')} frontmatter=${badFrontmatter.join(',')}`);
 }

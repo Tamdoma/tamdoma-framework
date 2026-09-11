@@ -82,7 +82,7 @@ structured_output: required
 invalid_output_policy: fail-fast
 ```
 
-The live skill frontmatter has `disable-model-invocation: true`, so pass 2 starts in HALT mode in this worktree. The validator must execute pass 2 only inside an explicit subroutine handoff where model invocation is available and structured output is enforced. If that runtime is unavailable, HALT:
+No runtime path currently enforces the structured-output schema, so pass 2 starts in HALT mode in this worktree. The validator must execute pass 2 only inside an explicit subroutine handoff where model invocation is available and structured output is enforced. If that runtime is unavailable, HALT:
 
 ```text
 HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output
@@ -202,7 +202,7 @@ Pass 2 costs two model calls per validator run: one for `report-team.md` and one
 Phase 1 audit, 2026-05-04:
 
 - The live skill frontmatter uses `model: sonnet`; no supported full model-version id is pinned in the local runtime contracts.
-- The live skill frontmatter sets `disable-model-invocation: true`; pass 2 must run only through an explicit runtime path that can enforce structured output. If that runtime is unavailable, HALT rather than ship a non-deterministic prompted-JSON gate.
+- No runtime path could enforce structured output at execution time; pass 2 must run only through an explicit runtime path that can enforce it. If that runtime is unavailable, HALT rather than ship a non-deterministic prompted-JSON gate.
 - The humanizer index lists two hard-fail pass-1 rules, seven density-capped pass-1 rules requiring calibration, and two advisory pass-2 rules. Kit advisory rules remain advisory.
 - Density-capped rules requiring calibration at execution time were `em-dash`, `banned-words`, `formulaic-sentences`, `promotional-tone`, `vague-attribution`, `hedging`, and `formatting-tells`.
 - Live kit roots at execution time are `patent-reference`, `data-studies`, `disavow-rules`, `humanizer-contract`, and `fixtures`. Live roots for `ahrefs-signal-reference`, `toxicity-rules`, and `spam-signals` are absent; fixture-local mocks are used by source-citation fixtures.

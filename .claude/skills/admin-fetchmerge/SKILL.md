@@ -1,10 +1,10 @@
 ---
 name: admin-fetchmerge
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 description: |
   Fetches and merges tamdoma-framework updates from the pull-only tamdomasource remote. Repairs remotes, preserves consumer-owned .spec paths, resolves the six protected root artifacts through an evidenced pre-commit ownership transaction, regenerates both lockfiles, and halts with an abortable merge instead of silently replacing divergent consumer content.
-disable-model-invocation: true
+lane: script
 user-invocable: true
 ---
 

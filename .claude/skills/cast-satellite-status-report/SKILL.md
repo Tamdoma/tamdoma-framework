@@ -6,14 +6,13 @@ description: |
   Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip artifacts and the operator-tooling design system, then composes network header, site table, per-site cards, maintenance suggestions, and risk-register summary. Atomic write, content-hash no-op, no scripts, no external resources.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: seo
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 kit:
   quickref: kit/quickref.md

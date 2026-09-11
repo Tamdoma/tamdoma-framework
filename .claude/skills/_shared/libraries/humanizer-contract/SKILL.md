@@ -1,13 +1,6 @@
-<!--
-mirrored_from: https://github.com/blader/humanizer/blob/8b3a17889fbf12bedae20974a3c9f9de746ed754/SKILL.md
-commit_sha: 8b3a17889fbf12bedae20974a3c9f9de746ed754
-license: MIT
-license_sha: 625297fb778f32eb39d3a5b97e3e3b611b7304d6
-retrieved_at: 2026-04-30
--->
 ---
 name: humanizer
-model: claude-opus-5
+model: claude-opus-4-8
 effort: low
 version: 2.5.1
 description: |
@@ -27,6 +20,14 @@ allowed-tools:
   - Glob
   - AskUserQuestion
 ---
+
+<!--
+mirrored_from: https://github.com/blader/humanizer/blob/8b3a17889fbf12bedae20974a3c9f9de746ed754/SKILL.md
+commit_sha: 8b3a17889fbf12bedae20974a3c9f9de746ed754
+license: MIT
+license_sha: 625297fb778f32eb39d3a5b97e3e3b611b7304d6
+retrieved_at: 2026-04-30
+-->
 
 # Humanizer: Remove AI Writing Patterns
 

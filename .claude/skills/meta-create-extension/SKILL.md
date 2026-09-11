@@ -4,7 +4,7 @@ description: |
   Creates declarative extension definitions for blueprint composition. Normalizes extension intent into inserted phases and target-phase contributions, validates referenced skills and subroutines before writing, routes missing capabilities to the owning meta skill, and emits only the two registry files required for a schema-valid extension.
 version: 1.0.0
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
@@ -12,7 +12,6 @@ workspace: meta
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

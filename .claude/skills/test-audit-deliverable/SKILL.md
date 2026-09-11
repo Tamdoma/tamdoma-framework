@@ -4,7 +4,7 @@ version: "1.1.0"
 _schema_version: "3.0.1"
 description: |
   Validates skill deliverables against their specifications before handoff or phase transition. It checks completeness, quality criteria, category rules, and domain principles with parameterized rule packs, then writes structured QA reports with severity counts, concrete findings, and the existing pass, fail, or needs-revision verdict contract.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep
 output-type: artifact
@@ -102,7 +102,6 @@ unit_execution:
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 ---
 

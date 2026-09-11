@@ -58,7 +58,7 @@ The loader validates that each loaded rule exposes `rule_id`, `category`, `sever
 
 ## Pass 2 Contract
 
-Pass 2 runs only when the pass-2 handoff can enforce the structured-output schema. The current implementation surface satisfying the guard is `disable-model-invocation: true` in the parent skill frontmatter, so model invocation is unavailable and pass 2 must HALT:
+Pass 2 runs only when the pass-2 handoff can enforce the structured-output schema. No runtime path currently enforces that schema, so pass 2 must HALT:
 
 ```text
 HALT: VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output

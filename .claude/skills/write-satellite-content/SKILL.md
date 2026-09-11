@@ -12,7 +12,6 @@ output-type: artifact
 workspace: writing
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:

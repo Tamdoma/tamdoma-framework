@@ -3,7 +3,7 @@
   "runtime": "pass-2-structured-output-unavailable",
   "model_alias": "sonnet",
   "temperature": 0,
-  "reason": "The live skill frontmatter sets disable-model-invocation: true and no explicit structured-output runtime is available in this worktree.",
+  "reason": "No explicit structured-output runtime is available in this worktree.",
   "halt": {
     "case": "VALIDATION_BLOCKED",
     "message": "HALT: VALIDATION_BLOCKED: anti-ai-smell: pass-2 runtime cannot enforce structured output",

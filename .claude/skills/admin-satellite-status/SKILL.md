@@ -8,14 +8,13 @@ description: |
   Regenerates and reports the active satellite network's STATUS.html surface without mutating any ledger or blueprint state. Resolves the active network id, reads the network ledger, refreshes the status surface through cast-satellite-status-report when it is stale, and returns the STATUS.html path with a network state summary. Use it to inspect satellite-network progress, site states, and teardown posture at any time.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Bash
 output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Bash]
-disable-model-invocation: true
 user-invocable: true
 intent_id: status
 ---

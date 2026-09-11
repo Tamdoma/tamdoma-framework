@@ -59,6 +59,7 @@ export interface ContractsReport {
   };
   subroutineWarnings: string[];
   singularReferenceHits: string[];
+  skillFrontmatter: string[];
   coverageFindings: CoverageFinding[];
 }
 
@@ -253,6 +254,80 @@ function collectSubroutineConformanceWarnings(root: string): string[] {
 
   walk(skillsDir);
   return warnings;
+}
+
+const SCRIPT_LANE_SKILLS = new Set([
+  'admin-factory-update',
+  'admin-fetchmerge',
+  'admin-pre-update-check',
+  'admin-project-init',
+  'admin-project-status',
+  'admin-schema-sync',
+  'admin-select-blueprint',
+  'admin-select-extensions',
+  'dev-build-redirects'
+]);
+
+function collectSkillFrontmatterFindings(root: string): string[] {
+  const findings: string[] = [];
+  const skillsDir = path.join(root, '.claude', 'skills');
+  const templateRoot = path.join(skillsDir, '_template');
+
+  function walk(dirPath: string): void {
+    if (!fs.existsSync(dirPath)) return;
+    if (dirPath.startsWith(templateRoot)) return;
+
+    for (const entry of fs.readdirSync(dirPath, { withFileTypes: true })) {
+      const fullPath = path.join(dirPath, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name === 'SKILL.md') {
+        checkSkillFrontmatter(fullPath);
+      }
+    }
+  }
+
+  function checkSkillFrontmatter(filePath: string): void {
+    const rel = nativePathForWarning(root, filePath);
+    const fm = extractFrontmatter(fs.readFileSync(filePath, 'utf8'));
+    if (!fm || isFrontmatterError(fm)) {
+      findings.push(`${rel}: frontmatter does not parse`);
+      return;
+    }
+    if (fm['disable-model-invocation'] !== undefined) {
+      findings.push(`${rel}: disable-model-invocation is removed from skill frontmatter`);
+    }
+    const lane = fm['lane'];
+    if (lane !== undefined) {
+      if (lane !== 'script' && lane !== 'fork') {
+        findings.push(`${rel}: lane must be script or fork, got "${String(lane)}"`);
+      } else if (lane === 'script') {
+        const name = typeof fm['name'] === 'string' ? fm['name'] : path.basename(path.dirname(filePath));
+        if (!SCRIPT_LANE_SKILLS.has(name)) {
+          findings.push(`${rel}: lane: script is not in the audited script-lane set`);
+        }
+      }
+    }
+    const libraries = fm['libraries'];
+    const required = libraries && typeof libraries === 'object'
+      ? (libraries as { required?: unknown }).required
+      : undefined;
+    if (Array.isArray(required) && required.length > 0) {
+      const contextLoading = fm['context_loading'];
+      const mode = contextLoading && typeof contextLoading === 'object'
+        ? (contextLoading as { mode?: unknown }).mode
+        : undefined;
+      if (mode !== 'conditional') {
+        findings.push(`${rel}: libraries.required present without context_loading.mode: conditional`);
+      }
+    }
+    if (fm['model'] !== undefined && fm['effort'] === undefined) {
+      findings.push(`${rel}: model pinned without effort`);
+    }
+  }
+
+  walk(skillsDir);
+  return findings.sort((a, b) => a.localeCompare(b));
 }
 
 function collectLiveSingularSubroutineReferences(root: string): string[] {
@@ -570,6 +645,7 @@ export function verifyContracts(repoRoot: string = defaultRoot()): ContractsRepo
       skillDependencies: { skipped: true, stale: false, firstDiffLine: null },
       subroutineWarnings: [],
       singularReferenceHits: [],
+      skillFrontmatter: collectSkillFrontmatterFindings(root),
       coverageFindings
     };
   }
@@ -590,6 +666,7 @@ export function verifyContracts(repoRoot: string = defaultRoot()): ContractsRepo
     },
     subroutineWarnings: collectSubroutineConformanceWarnings(root),
     singularReferenceHits: collectLiveSingularSubroutineReferences(root),
+    skillFrontmatter: collectSkillFrontmatterFindings(root),
     coverageFindings
   };
 }
@@ -597,6 +674,7 @@ export function verifyContracts(repoRoot: string = defaultRoot()): ContractsRepo
 export function toExitCode(report: ContractsReport): number {
   if (report.skillDependencies.stale) return 1;
   if (report.singularReferenceHits.length > 0) return 1;
+  if (report.skillFrontmatter.length > 0) return 1;
   if (report.coverageFindings.length > 0) return 1;
   return 0;
 }
@@ -626,6 +704,13 @@ function runCli(): void {
     console.error('contracts: verify failed - live singular subroutine references remain');
     for (const hit of report.singularReferenceHits) {
       console.error(` - ${hit}`);
+    }
+  }
+
+  if (report.skillFrontmatter.length > 0) {
+    console.error('contracts: verify failed - skill frontmatter findings');
+    for (const finding of report.skillFrontmatter) {
+      console.error(` - ${finding}`);
     }
   }
 

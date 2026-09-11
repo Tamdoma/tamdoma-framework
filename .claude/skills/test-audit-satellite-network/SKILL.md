@@ -6,14 +6,13 @@ description: |
   Audits satellite-network sites before deployment with strict per-site gates, browser-backed dilutor liveness checks, deterministic artifact validation, and network-wide similarity comparisons. It emits deploy-readiness JSON, audit reports, comparison payloads, and halt evidence for satellite networks without bypass flags or soft-failure modes.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: testing
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 kit:
   quickref: kit/quickref.md

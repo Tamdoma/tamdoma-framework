@@ -1,10 +1,10 @@
 ---
 name: admin-schema-sync
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 description: |
   Verifies schema changes across an explicit merge range before applying version-aware update logic: patch versions auto-update, minor versions require diff confirmation, major versions require migration decisions, and content edits without a version bump require one aggregate operator confirmation. Agent workspace folders in .spec/ are never auto-deleted.
-disable-model-invocation: true
+lane: script
 user-invocable: true
 argument-hint: "<pre_merge_sha> <post_merge_sha>"
 ---

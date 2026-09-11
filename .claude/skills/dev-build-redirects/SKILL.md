@@ -4,14 +4,12 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Produces a reviewed, deterministic redirect map for an Astro website from a crawled prior-URL inventory, explicit operator mapping decisions, and assembled file-based routes. It proposes and freezes complete classifications, then emits a Cloudflare-compatible public/_redirects file without running any build command or sharing generation logic with the independent continuity verifier.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: development
-context: fork
-allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
+lane: script
 argument-hint: "[handoff-json-path]"
 produces:
   - key: mapping-decisions

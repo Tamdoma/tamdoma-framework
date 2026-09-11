@@ -5,13 +5,12 @@ aliases:
 _schema_version: "3.0.1"
 description: |
   Decommissions a satellite network in two operator-triggered stages with a cooldown window in between. Stage 1 snapshots ledger and deliverables to a timestamped immutable archive, deploys a surgical-edit graceful-decay build that removes the client link from every site, and live-verifies the link is gone. Stage 2 retires domains and retires hosting by platform after the cooldown elapses: legacy CF Pages projects are archived and CF Workers scripts are deleted. Reversible before stage 2 starts.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 ---
 
 # admin-satellite-network-decommission

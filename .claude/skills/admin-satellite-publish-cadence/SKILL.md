@@ -8,14 +8,13 @@ description: |
   Runs the publish cadence cadence engine for satellite-network sites that are live or handed off. Verifies at least one qualifying site exists, passes through to write-satellite-publish-cadence with the active network handoff, appends the emitted cadence record to drip_history, and regenerates STATUS.html. Never runs drip suggestions for non-live networks and never mutates deploy or teardown state.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Bash
 output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
-disable-model-invocation: true
 user-invocable: true
 intent_id: drip
 ---

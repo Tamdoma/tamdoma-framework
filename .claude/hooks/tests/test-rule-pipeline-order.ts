@@ -116,7 +116,6 @@ tools: Read
 output-type: artifact
 context: fork
 allowed-tools: [Read]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 workspace: testing
 inputs:

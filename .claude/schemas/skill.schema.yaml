@@ -172,6 +172,15 @@ fields:
                     type: string
     required: [mode]
 
+  lane:
+    type: enum
+    values: [script, fork]
+    nullable: true
+    description: |
+      Execution lane. Absent means fork (canonical Agent worker). script means the
+      orchestrator runs the skill itself with no worker; reserved for skills whose
+      work is one runnable script per route.
+
   parallel_mode:
     type: enum
     values: [internal]

@@ -10,7 +10,6 @@ tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 workspace: design
 

@@ -4,13 +4,12 @@ description: |
   Extracts a reusable design component library from the chosen mockup variant. Defines comp-* components as isolated blocks, builds the component-map JSON with Astro mapping, categorizes components with the Atomic Design taxonomy, and produces the developer handoff component system for the build.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 workspace: design
 kit:

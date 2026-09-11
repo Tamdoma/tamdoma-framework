@@ -12,7 +12,7 @@ Density-capped rules with `threshold.state: requires-calibration` emit findings 
 
 ## Pass 2
 
-Pass 2 runs only when the runtime can enforce the structured-output schema in `validation/anti-ai-design-smell`. The current skill frontmatter uses `disable-model-invocation: true`, so pass 2 cannot run and must emit:
+Pass 2 runs only when the runtime can enforce the structured-output schema in `validation/anti-ai-design-smell`. No runtime path currently enforces that schema, so pass 2 cannot run and must emit:
 
 ```text
 HALT: VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output

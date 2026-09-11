@@ -70,7 +70,6 @@ tools: Read
 output-type: log
 context: fork
 allowed-tools: [Read]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 workspace: testing
 ${frontmatterTail}---

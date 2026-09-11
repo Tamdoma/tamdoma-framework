@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   [Clear, discoverable description. Write 2-4 sentences (40-80 words) with specific outputs, domains, and methods.]
-model: claude-opus-5
+model: claude-opus-4-8
 effort: low
 tools: Read, Write, Glob, Grep
 output-type: artifact
@@ -13,7 +13,6 @@ workspace: [arch|cast|design|dev|meta|test|write]
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 
 kit:

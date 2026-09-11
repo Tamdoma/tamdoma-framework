@@ -4,13 +4,12 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Automates Cloudflare Workers static-assets deployment for website projects. It can resolve/create/push the GitHub repository, deploy serve-time Lens review mode from exact declared source files, verify workers.dev, and run a separate confirmed custom-domain go-live that proves review mode off before cutover.
-model: claude-opus-5
+model: claude-opus-4-8
 effort: medium
 output-type: artifact
 workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
-disable-model-invocation: true
 argument-hint: "[handoff-json-path]"
 inputs:
   required:
