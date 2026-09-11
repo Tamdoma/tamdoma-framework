@@ -14,6 +14,13 @@ Referenced artifact, not copied: issues/history/learnings-2026-09-08/forked-skil
 - Legacy path: issues/open/execution-batch-size-context-growth.md
 - Legacy path: issues/open/orchestrator-session-cost.md
 - Legacy path: issues/open/prep-phase-cost.md
+- Legacy path: issues/open/execution-manifest-update-churn.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/execution-worker-context-load.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/execution-worker-exploration-instead-of-read-list.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/libraries-injection-sidecar-size.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/tool-result-spill-files-double-cost.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/killed-worker-leaves-units-in-progress.md (joined 2026-09-12, operator Q2a)
+- Legacy path: issues/open/dispatch-lane-mismatch.md (joined 2026-09-12, operator Q2a)
 - Operator: 2026-09-12 chart-issues round 2 answers (below)
 
 ## Source: operator 2026-09-12
@@ -984,6 +991,361 @@ Medium. One-off per project, but 23M tokens for a scripted transformation is out
 - `.claude/skills/write-content/subroutines/prep/init-manifest.md`
 - `issues/open/2026-09-08/learnings/analytics/agent-runs.tsv`
 
+## Source: issues/open/execution-manifest-update-churn.md
+# Seeded Issue
+
+## Observed Behavior
+
+Each page took 2 to 5 turns instead of one, and most of the extra turns were manifest bookkeeping. `batch-writer.md` requires a manifest status update before (`in_progress`) and after (`complete`) every unit. Every worker invented its own way to do it, and none was cheap:
+
+| worker | manifest method | extra calls |
+|---|---|---|
+| r1-b1 | python3 script in scratchpad, blocked by `spec-bash-write-unresolved`, then repeated Bash with a sed helper | 24 Bash |
+| r1-b2 | 10 separate `sed -i` Bash calls on the manifest | 21 Bash |
+| r1-b3 | one Read of the 4,867-word manifest, then 19 Edit calls | 19 Edit |
+| r1-b4 | Read + 19 Edit, plus python3 (blocked), plus humanizer-validator runs, plus 5 Edits on already written pages | 19 Edit, 20 Bash |
+| r1-b5 | wrote its own `mstat.sh` helper in scratchpad and called it 8 times | 17 Bash |
+
+Every one of those turns replays the full context (130k average). The manifest Read alone puts 4,867 words into context that the worker never needs, since it only touches its own 15 entries. Two workers were blocked by the Bash policy for using python to edit the manifest (`[BLOCK][spec-bash-write-unresolved] Opaque nested interpreter references .spec/`) and had to retry with another method, which cost a further turn each.
+
+Unit subroutines repeat the same requirement (Step 2 "Update manifest (in_progress)", Step 14 "Update manifest (complete)"), so a worker reading both files sees the instruction twice.
+
+The manifest is also the only progress signal the orchestrator has, and it is written by five parallel agents to the same file.
+
+## Expected Behavior
+
+One turn per page: read the spec, write the page. Status tracking should not cost the worker context or turns.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, `content-writing-execution` round 1, all five batch-writers.
+
+## Reproduction Context
+
+Dispatch batch-writer and count tool calls between two consecutive deliverable Writes.
+
+## Urgency
+
+High. Directly multiplies the per-page cost described in `execution-worker-context-load.md`.
+
+## Grounding Anchors
+
+- `.claude/skills/write-content/subroutines/batch/batch-writer.md` — Step 2.3, 2.5, 2.6; "Manifest sync: Update manifest after each unit completes"
+- `.claude/skills/write-content/subroutines/units/service-page.md` — Step 2 and Step 14
+- `.claude/hooks/pretool/pretool-bash-astro-init.ts` and `classify-spec-bash-mutation.ts` — `spec-bash-write-unresolved`
+- `issues/open/2026-09-08/learnings/analytics/tool-calls.tsv`
+
+## Source: issues/open/execution-worker-context-load.md
+# Seeded Issue
+
+## Observed Behavior
+
+Every content-writing-execution batch-writer loaded roughly 100k tokens of inputs before writing its first page, then replayed that context on every later turn. Measured across the five round-1 workers (transcripts in `learnings/analytics/agent-runs.tsv`):
+
+| worker | turns | pages | cache_read tokens | max context |
+|---|---|---|---|---|
+| r1-b1 | 59 | 8 | 8.2M | 201k |
+| r1-b2 | 47 | 9 | 6.1M | 198k |
+| r1-b3 | 56 | 9 | 7.9M | 200k |
+| r1-b4 | 73 | 6 | 10.6M | 196k |
+| r1-b5 | 40 | 8 | 5.0M | 193k |
+
+Output tokens were 33k to 45k per worker. The cost is context size times turns, about 1M tokens processed per page. All five were killed by the operator at 190k to 200k context with 6 to 9 of 15 units done.
+
+What each worker read before the first Write, in order, with sizes in words:
+
+1. The handoff JSON, twice (two `cat` calls in every transcript).
+2. The injected libraries sidecar `<handoff>.libraries.md`, 5,617 words, 87k to 141k bytes. See `libraries-injection-sidecar-size.md`.
+3. `kit/quickref.md` 1,102, `kit/contracts.md` 3,699, `kit/templates.md` 2,327.
+4. Two to four unit subroutines at 651 to 2,006 words each. Workers with mixed batches read `core-homepage`, `resource-page`, `industry-page`, `location-page`, `service-page` up front instead of per unit.
+5. `libraries/seo-conversion-blueprint.md` 4,110, `humanizer-contract/INDEX.md` 509, `humanizer-seo-reconciliation.md` 612 (declared as batch-writer libraries in SKILL.md).
+6. `/.spec/shared/business/` walk: `ls -R`, `voice.md`, `info.md`, `testimonials.md`, `services/*.md`, plus `find ... -iname '*testimonial*'`. `batch-writer.md` lists "Read shared files" as forbidden and states the unit spec is self-contained. The handoff also names `business_data_path` and `brand_voice_path` as verified inputs, which invites the walk.
+7. `/.spec/user/directives/service-page-geo-sections.md`.
+8. The full 188-entry `manifest.yaml`, 4,867 words, and `_batch-assignments.yaml`.
+9. All 15 unit specs for the batch at once (one worker: 95k bytes in one `cat`), instead of one spec per unit.
+
+Unit specs are 1.2k to 1.6k words each and already carry SEO, links, business facts and constraints. `internal-links.yaml` (15,300 words) was catted by at least one prep-phase worker although each page needs about nine lines of it.
+
+## Expected Behavior
+
+A batch-writer's context should be one unit spec plus one unit subroutine per page, with the skill contract loaded once. Context per turn should be in the 15k to 30k range, not 130k average.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, workspace `website`, phase `content-writing-execution`, handoffs `2026-09-08T18-10-00Z__content-writing-execution-r1-b1..b5`, subroutine `batch/batch-writer`.
+
+## Reproduction Context
+
+Dispatch `write-content` with `subroutines: [batch/batch-writer]`, 15 units per batch, handoff inputs including `ia_path`, `business_data_path`, `brand_voice_path`. Watch the first 15 tool calls of the worker transcript.
+
+## Urgency
+
+High. This single phase would have spent more than the rest of the day combined. Operator stopped the run.
+
+## Grounding Anchors
+
+- `.claude/skills/write-content/subroutines/batch/batch-writer.md` — Allowed and Forbidden Operations tables; "From Kit (pre-loaded)"
+- `.claude/skills/write-content/SKILL.md` — `libraries.targets.subroutines.batch/batch-writer`, Step 0.5 Business Data Discovery, Step 2 Load Kit Context
+- `.claude/skills/write-content/kit/contracts.md` — `units_per_agent_per_round: 15`
+- `issues/open/2026-09-08/learnings/analytics/summary.md` — per-run table and largest tool results
+
+## Source: issues/open/execution-worker-exploration-instead-of-read-list.md
+# Seeded Issue
+
+## Observed Behavior
+
+Batch-writers spent their first 10 to 20 turns discovering what to read rather than reading it. Observed in the round-1 transcripts:
+
+- `cat` of the handoff twice in every worker.
+- `ls -R .spec/shared/business/ | head -60` and `find .spec/shared/business -iname '*testimonial*' -o -iname '*review*'` in four of five workers.
+- `grep -rl -i 'vaccaro' .spec/shared` (searching for a reviewer name across the whole shared tree).
+- `wc -l` over all unit subroutines, then `cat` of several, to decide which ones apply.
+- `ls .claude/skills/_shared/libraries/humanizer-validator/scripts/` then `head` of the script, then running it.
+- `which python3`, then a python script, then the hook block, then a rewrite in sed.
+- `sed -n '/^## Process/,$p'` over unit subroutines to trim them after having already catted them in full.
+
+None of this is in the handoff or the subroutine. The handoff names directories (`business_data_path`, `spec_output_path`) rather than files, and the objective text repeats business facts that are already in every unit spec, which signals to the worker that facts live outside the spec.
+
+## Expected Behavior
+
+The worker opens exactly the files it is told to open and nothing else. The dispatch contract should make the read set explicit enough that exploration is unnecessary.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, `content-writing-execution` round 1, handoffs r1-b1..b5.
+
+## Reproduction Context
+
+Dispatch batch-writer with directory-valued inputs and an objective that restates business facts. Inspect the Bash calls before the first Write.
+
+## Urgency
+
+Medium. Contributes to the context-load problem but is the cheapest part of it.
+
+## Grounding Anchors
+
+- `.spec/workspaces/website/orchestrator/handoffs/2026-09-08T18-10-00Z__content-writing-execution-r1-b1.json` (consumer project) — inputs block
+- `.claude/skills/write-content/subroutines/batch/batch-writer.md` — Input section, "Derived" and "From Kit (pre-loaded)"
+- `.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Source: issues/open/libraries-injection-sidecar-size.md
+# Seeded Issue
+
+## Observed Behavior
+
+Every handoff gets a generated `<handoff-id>.libraries.md` sidecar ("BEGIN INJECTED LIBRARIES": domain principles, seo-conversion-blueprint, humanizer contract, reconciliation). For the execution handoffs it is 5,617 words, 87k bytes; for the prep handoff it was 141k bytes. Two effects:
+
+1. The worker `cat`s the handoff and the sidecar together. The result exceeds the tool-result limit, so Claude Code spills it to `~/.claude/projects/<slug>/<session>/tool-results/<id>.txt` and the worker then `Read`s that file back. The same bytes enter context twice (once truncated, once in full). The four largest Read results in every execution transcript (39k to 61k bytes) are these spill files.
+2. The sidecar content is identical for all five parallel workers and identical to the libraries the worker then loads again through `SKILL.md` `libraries.targets` (`seo-conversion-blueprint.md` 4,110 words, `humanizer-contract/INDEX.md`, `humanizer-seo-reconciliation.md`). The same library text is in context two or three times.
+
+Five identical 87k sidecars were written for round 1, and there are eight `.libraries.md` files in the workspace handoffs folder for the day.
+
+## Expected Behavior
+
+Library text enters a worker's context once, in a form that does not overflow a single tool result.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, every handoff of the day. Largest impact on `content-writing-prep` (141k) and `content-writing-execution` (87k times 5).
+
+## Reproduction Context
+
+Dispatch any `write-content` handoff. Compare `<id>.json` size to `<id>.libraries.md` size and count how many times its contents appear in the worker transcript.
+
+## Urgency
+
+High. Fixed cost per worker before any work starts, and it is duplicated by the skill's own library loading.
+
+## Grounding Anchors
+
+- `.claude/hooks/` — the code that writes `.libraries.md` next to the handoff (search "BEGIN INJECTED LIBRARIES")
+- `.claude/skills/write-content/SKILL.md` — `libraries.mode: conditional`, `targets.subroutines.batch/batch-writer`
+- `issues/open/2026-09-08/learnings/analytics/big-results.tsv` — spill-file Reads per worker
+
+## Source: issues/open/tool-result-spill-files-double-cost.md
+# Seeded Issue
+
+## Observed Behavior
+
+Documented Bash behavior (code.claude.com/docs/en/tools-reference, "Output limits"): a valid result is "inline up to roughly 30,000 characters by default; past that, the path of a file saved to the session directory and truncated past 64 MiB, plus a short preview from the start, and Claude reads or searches the file when it needs the rest." Claude Code 2.1.263 writes that file to `~/.claude/projects/<slug>/<session>/tool-results/<id>.txt`. Agents in this run read the whole file back every time, so the 30k inline cap never limited anything: the full output entered context through Read, plus the 2 KB preview. The earlier statement in this seed that bytes were counted twice was wrong; the cost is that the cap is bypassed, not doubled.
+
+Numbers for the day, one session: 45 spill files, 36.5 MB total. The single largest is 34.3 MB, produced by the first `content-writing-prep` worker with one Bash call that `wc`'d and `cat`'d the IA, wireframe notes, the architecture manifest, the operator directive and the whole `.spec/shared/business/` tree in one command. The remaining files are 72k to 141k each: the libraries sidecar (five copies), `architecture.md` (three copies, 72k each), the reference IA under `.spec/user/reference/` (127k), and 15-spec `cat`s (95k).
+
+Every worker follows the same pattern: one big `cat` with `echo =====` separators between files, then a Read of the spill file. The `Read` entries at the top of `learnings/analytics/summary.md` "Largest tool results" are all spill files.
+
+Nothing in the skills or hooks discourages multi-file `cat`, and nothing caps a single tool result.
+
+## Expected Behavior
+
+A worker reads a file once, at its real size, and never through the spill path.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, every worker phase of the day. Worst in `content-writing-prep` and `content-writing-execution`.
+
+## Reproduction Context
+
+Any Bash `cat a b c` whose output exceeds the inline limit. Check `tool-results/` in the session folder afterwards.
+
+## Urgency
+
+High. It is a multiplier on `execution-worker-context-load.md` and `libraries-injection-sidecar-size.md`.
+
+## Grounding Anchors
+
+- `~/.claude/projects/<slug>/<session>/tool-results/` — spill directory
+- `issues/open/2026-09-08/learnings/analytics/big-results.tsv` — every result over 8 KB, per worker, with the tool and target
+- `issues/open/2026-09-08/claude-code-async-agent-model.md` — related Claude Code version notes
+
+## Source: issues/open/killed-worker-leaves-units-in-progress.md
+# Seeded Issue
+
+## Observed Behavior
+
+When the operator stopped the five execution workers, each had one unit marked `in_progress` in `manifest.yaml` with no page file on disk:
+
+- commercial-cleaning-elmwood-park-nj
+- commercial-cleaning-franklin-lakes-nj
+- commercial-cleaning-hasbrouck-heights-nj
+- commercial-cleaning-leonia-nj
+- commercial-cleaning-little-ferry-nj
+
+Manifest state after the kill: 40 complete, 5 in_progress, 143 pending. Pages on disk: 40. The two agree only because every worker happened to mark `complete` after the Write, not before.
+
+`batch-writer.md` Recovery Pattern says a re-run "skips units that are already complete or failed" and "only pending units are processed". Step 2.1 checks `status !== 'pending'` and skips. An `in_progress` unit is therefore skipped forever on re-run, even though nothing was written. The manifest has no way to distinguish "being written by a live worker" from "abandoned by a killed worker", and there is no completion event for async agents (learnings L1) that could reset it.
+
+There is also no check that a `complete` entry has a file behind it, or that a file on disk has a `complete` entry. Status and artifact can drift in both directions and nothing reconciles them.
+
+## Expected Behavior
+
+Re-running a batch after a kill writes exactly the units that have no page file, and nothing else.
+
+## Where It Happened
+
+Consumer project D & R Maintenance, `content-writing-execution` round 1, after the operator stopped all five workers.
+
+## Reproduction Context
+
+Start a batch-writer, kill it after its first `in_progress` update and before its Write, re-dispatch the same batch.
+
+## Urgency
+
+High for the next step of this project: the operator wants to re-run only what is not written yet, and the manifest cannot express that.
+
+## Grounding Anchors
+
+- `.claude/skills/write-content/subroutines/batch/batch-writer.md` — Step 2.1, "Recovery Pattern"
+- `.claude/hooks/infrastructure/enforcement/rules/manifest-enforcement.ts` — `unit-not-pending` block for unit execution
+- `issues/open/2026-09-08/learnings/2026-09-08-session-learnings.md` — L1, L5
+
+## Source: issues/open/dispatch-lane-mismatch.md
+# Seeded Issue
+
+## User Intent Snapshot
+
+An operator ran the composed framework-update command to pull upstream changes as one gated operation, expecting it to carry the whole update through on its own — including the fetch-and-merge step it composes. Instead the automated run stalled at the merge step: the composing command's mandated way of reaching the merge unit could not be satisfied, and the only way to make forward progress was for the operator to invoke the merge command directly by hand. The operator asked whether this was their own mistake or a defect in the framework. Investigation confirmed the latter: no operator action could have satisfied the mandated path, because the composing command orders a dispatch lane the target unit's registration makes structurally impossible.
+
+## Observed Symptom
+
+The composed update command's merge step documents exactly one way to reach the merge unit: draft a handoff and spawn the unit through the agent lane, with native inline invocation "rejected by design." When that lane is exercised, the handoff never validates. The deterministic handoff validator rejects it with a missing-deliverable error, because the merge unit declares no file or directory deliverable and is not registered with the one frontmatter posture that would exempt it from the deliverable requirement.
+
+The merge unit is also flagged so the model may not invoke it inline as a fallback. With the mandated agent lane failing validation and the inline lane forbidden, the composition names no reachable automated path. The step can only be completed by the operator invoking the merge command directly — the one lane the composing command's own text disclaims. Nothing in the composing command acknowledges that the operator has silently become a required actor.
+
+## Expected Behavior
+
+A composing command that mandates a specific dispatch lane for a unit it composes must mandate a lane that unit's registration can actually satisfy. Either:
+
+- the target unit is registered so the mandated lane validates and is permitted, and the composition truly runs on its own; or
+- the composition acknowledges that the target is operator-invoked, pauses with an explicit instruction to run it, and resumes afterward.
+
+What must never happen is a composition that mandates a lane its target cannot honor, forbids the only fallback, and leaves the operator to discover by failure that manual invocation is the sole path forward.
+
+## Violated Intent
+
+The composed-update command exists precisely to make a multi-unit update *one gated operation* rather than a sequence of hand-run commands. Its whole value proposition is that the operator runs one thing and the machinery composes the rest through a canonical dispatch lane. This defect voids that promise at the very first composed unit: the operator must still hand-run the merge, exactly the manual step the composition was meant to absorb, and must first hit a validation failure to learn that.
+
+There is a second, sharper irony. The composed-update machinery's stated job includes reconciling *framework registration drift* — units whose frontmatter has fallen out of alignment with the current contract. Here the update machinery is itself blocked by registration drift on the unit it composes: the merge unit is missing the frontmatter posture its sibling reconciliation unit carries. The tool that repairs drift is stopped by drift of the same class.
+
+## Why This Is Systemic
+
+The root cause is a contract mismatch between a composing unit and a composed unit, encoded in their registrations rather than in any one run:
+
+- The composing command hard-mandates the agent-plus-handoff lane and explicitly disclaims inline invocation. That mandate is fixed text, independent of any operator input.
+- The handoff validator requires every deterministic handoff to declare a file or directory deliverable, and grants exactly one exemption: a target registered with a log-output posture and no canonical subroutine files. This is a general rule applied to every handoff, not a one-off.
+- The merge unit produces a *transaction* — a merge commit — not a file or directory. It has no deliverable to declare. It is also not registered with the log-output posture, so the sole exemption cannot fire. By construction its handoff can never validate.
+- The merge unit is additionally registered non-inline-invocable, so the model cannot route around the failed handoff.
+- The net of these fixed registrations is that the only reachable execution path is direct operator invocation — a lane the composing command's text rejects. No run, no argument, no configuration changes this outcome.
+
+This generalizes beyond the one command pair. Any orchestration unit that composes a transaction-producing or otherwise deliverable-free unit through the mandated handoff lane will inherit the same wall, unless the target is registered for the deliverable exemption or the composition is rewritten to hand that step to the operator. The framework has a whole class of admin units that produce commits, merges, or side effects rather than files; each is a candidate for this failure the moment something composes it.
+
+The contrast with the sibling reconciliation unit is the decisive evidence. The composed-update command spawns that reconciliation unit through the *same* log-only handoff shape, and it works — because that unit is registered with the log-output posture and is not flagged non-inline. The merge unit is registered with neither the exemption posture nor an inline-permitted flag. Whichever way the framework intends the merge unit to be reached, its registration is inconsistent with the lane the composition mandates, while the sibling's registration is consistent. That is a registration-level defect, not a runtime accident.
+
+## Broken Systemic Contract
+
+The contract as documented: "the composed-update command pulls upstream changes as one gated operation; it reaches its composed merge unit through the canonical agent-plus-handoff lane; native inline invocation is rejected by design."
+
+The contract as implemented: the merge unit's registration makes the canonical agent-plus-handoff lane un-validatable and the inline lane forbidden, so the composed operation cannot complete automatically and silently depends on the operator hand-running the merge command.
+
+Beneath that sits the deeper broken invariant: **a composing unit's mandated dispatch lane for a target must be consistent with that target's invocation registration.** The handoff validator's deliverable requirement models only file- and directory-producing work plus a single log exemption; it has no category for transaction-producing units. A composition built on top of that gap mandates a lane the transaction unit can never satisfy, and the two contracts silently contradict.
+
+## Scope Of The Problem
+
+- The composed-update command's merge step, which mandates a dispatch lane its target cannot satisfy and forbids the only fallback.
+- The merge unit's registration, which declares no deliverable, carries no deliverable-exemption posture, and is flagged non-inline — the three facts that jointly make it unreachable by the mandated lane.
+- The handoff validator's deliverable requirement, whose sole exemption covers a log-output posture and has no category for transaction- or side-effect-producing units.
+- Every present or future orchestration unit that composes a deliverable-free unit through the mandated handoff lane, which will hit the same wall.
+- The operator experience: manual invocation is the actual required path, discovered only through a validation failure, acknowledged nowhere in the composition's text.
+
+## Recommended Direction
+
+Resolve the contradiction at the registration/contract level, not by hand-editing a handoff to fake a deliverable. There are two coherent directions; the evidence leans toward the second, but the choice belongs to the maintainers:
+
+- **Direction A — make the merge unit genuinely auto-spawnable.** Register it the way its sibling reconciliation unit is registered: give it the log-output posture so the deliverable exemption fires, and clear the non-inline flag if agent-lane spawning requires it. The composition then truly runs on its own. This is only correct if the framework *intends* the merge to run unattended inside the composition.
+
+- **Direction B — make the composition honest about an operator-invoked step.** The merge unit's current registration — non-inline-invocable and user-invocable, with no deliverable — is internally consistent with "the operator runs this directly." If that posture is intentional (a merge is a consequential, abortable transaction a human may want to gate), then the defect is in the composing command's text: it should stop claiming an agent-lane crossing, and instead pause with an explicit instruction for the operator to run the merge command and then resume. The composition stays gated and honest; it simply names the operator as the actor for that one step.
+
+Independently of A vs B, close the underlying modeling gap: the handoff validator's deliverable requirement should recognize transaction- or side-effect-producing units as a first-class output category, so a unit whose product is a commit is not forced to either fake a file deliverable or borrow the log-output exemption. And audit every orchestration unit that composes a deliverable-free unit for the same mandated-lane contradiction; fixing one composition leaves the same wall standing wherever else the pattern appears.
+
+## Acceptance Criteria
+
+- Running the composed-update command against real upstream changes either completes the merge step without any manual command, or pauses with an explicit, documented instruction to run the merge command and then resumes — never stalls on a validation failure with no stated path forward.
+- The merge unit's registration and the composing command's mandated dispatch lane are mutually consistent: the lane the composition mandates is a lane the target can actually be reached through.
+- If Direction A is chosen, the merge unit's handoff validates through the same mechanism its sibling reconciliation unit already uses, and the composition needs no operator hand-off for the merge.
+- If Direction B is chosen, the composing command's text no longer claims an agent-lane crossing for the merge; it names the operator-invoked step explicitly and resumes cleanly afterward.
+- The handoff validator recognizes a transaction / side-effect output category, so a commit-producing unit is neither forced to declare a phantom file deliverable nor to borrow the log-output exemption.
+- Other orchestration units composing deliverable-free units have been audited for the same contradiction, and none silently depends on undocumented manual invocation.
+
+## Constraints And Exclusions
+
+- Do not resolve this by hand-authoring a handoff with a fabricated `deliverable_path`/`deliverable_dir` to slip past the validator; that hides the contract gap instead of closing it.
+- Do not weaken the handoff validator's deliverable requirement for units that genuinely produce files; the goal is to add a category for transaction output, not to drop the guard.
+- Do not clear the merge unit's non-inline flag as an incidental side effect if Direction B is chosen; under B that flag is correct and load-bearing.
+- Any specific project's blocked update run, and any local state hand-fixed to get past this once, are local remediation and out of scope.
+- The separate meta-package manifest drift observed in the same session is a distinct local reconciliation, not part of this systemic issue.
+
+## Sanitized Evidence Summary
+
+During a real composed-update run, the operation stalled at its composed merge step. The composing command documents a single dispatch lane for reaching the merge unit — draft a handoff and spawn through the agent lane, with native inline invocation rejected by design. Exercising that lane produced a handoff that the deterministic validator rejected with a missing-deliverable error: the handoff carried a log path but no file or directory deliverable, and the target was not registered for the one exemption that waives the deliverable requirement.
+
+Inspection of the target confirmed the cause is registration, not the run. The merge unit produces a merge commit — a transaction — and declares no deliverable. Its frontmatter carries no output-type posture, so the deliverable exemption cannot fire, and it is flagged non-inline-invocable, so the model cannot route around the failed handoff. With the mandated lane un-validatable and the fallback forbidden, the only reachable path was the operator invoking the merge command directly, using its user-invocable flag — the exact lane the composition's text disclaims.
+
+The decisive comparison was the composition's other composed unit: its reconciliation step is spawned through the identical log-only handoff shape and validates cleanly, because that unit is registered with the log-output posture and is not flagged non-inline. Two units, spawned by the same command through the same handoff shape; one is registered so the mandated lane works, the other is not. The merge unit's registration is inconsistent with the lane the composition mandates, and the update machinery — whose own remit includes reconciling registration drift — was stopped by registration drift of that same class.
+
+## Grounding Anchors
+
+- .claude/docs/reference-index.md
+- .claude/skills/admin-factory-update/SKILL.md
+- .claude/skills/admin-fetchmerge/SKILL.md
+- .claude/skills/admin-apply-framework-update/SKILL.md
+- .claude/hooks/validation/validate-handoff-schema.ts
+
+## Doc/Code Tensions
+
+- The composed-update command's merge step mandates reaching the merge unit through the agent-plus-handoff lane and declares native inline invocation "rejected by design," while the merge unit's registration (no deliverable, no log-output exemption posture, non-inline flag set) makes that mandated lane un-validatable and the inline lane forbidden; the documented dispatch contract and the target's registration contradict (diverged).
+- The handoff validator requires a file or directory deliverable unless a log-output exemption fires, and has no output category for transaction- or side-effect-producing units; a unit whose product is a merge commit cannot satisfy the contract as written (diverged).
+- The composed-update command spawns its reconciliation unit through the same log-only handoff shape, and that unit is registered with the log-output posture and no non-inline flag, so its handoff validates; the merge unit spawned by the same command through the same shape is registered with neither, so its handoff fails — the two composed units are registered inconsistently against one composing contract (diverged).
+- The merge unit's non-inline-invocable plus user-invocable posture is internally consistent with an operator-invoked transaction, which the composing command's agent-lane mandate does not acknowledge; the target's own registration and the composition's stated lane disagree about who invokes it (diverged).
+
 ## Agent findings
 - Carried in from hooks-selftest-green (decisions/batch-writer-dispatch-contract.md): delete both the `subroutines: [batch/batch-writer]` declaration on content-writing-execution and the batch-route exemption in test-parallel-execution-mandate.ts when batch/* subroutines go.
-- Not imported here: unscoped-library-load.md sits in hooks-reports-import. The seven remaining execution-cost reports (execution-manifest-update-churn, execution-worker-context-load, execution-worker-exploration-instead-of-read-list, libraries-injection-sidecar-size, tool-result-spill-files-double-cost, killed-worker-leaves-units-in-progress, dispatch-lane-mismatch) describe the Agent lane batch-writer and are candidates, see decisions/import-set.md.
+- Not imported here: unscoped-library-load.md sits in hooks-reports-import. The seven Agent-lane execution reports above joined on operator answer Q2a and close with the epic.

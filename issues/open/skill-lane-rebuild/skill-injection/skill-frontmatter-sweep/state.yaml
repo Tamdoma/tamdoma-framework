@@ -1,7 +1,29 @@
 slug: skill-frontmatter-sweep
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-11T23:34:55.121Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t5
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/skill-frontmatter-sweep
+pane: 
+  A: wA:p8
+  B: wA:p9
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-skill-frontmatter-sweep--/2026-09-11T23-23-16-918Z_01a092c8-5236-74fc-bebd-8fb13b6f5812.jsonl
