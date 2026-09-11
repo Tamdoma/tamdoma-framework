@@ -1,0 +1,30 @@
+# .claude/skills area
+
+## Commands
+
+- `bun run skills:scan` validates every `SKILL.md` shape.
+- `bun run sections:scan` checks section shape alignment.
+- `bun run skills:typecheck` typechecks skill scripts.
+- `bun run generate:deps` regenerates `.claude/workflow/skill-dependencies.yaml`.
+
+## Key files
+
+- `.claude/skills/_template/SKILL.md` is the starting point for a new skill.
+- `.claude/skills/_principles/principles-dev.md` and its siblings hold per-prefix standards.
+- `.claude/skills/_shared/subroutines/README.md` catalogs reusable subroutines.
+- `.claude/skills/_shared/libraries/repo-paths/index.ts` is the canonical path resolver used by hooks and scripts.
+- `.claude/skills/_shared/libraries/secret-env/` owns secret environment handling.
+- `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
+
+## Non-obvious patterns
+
+- Skill names are `<prefix>-<name>` with prefixes admin, arch, cast, design, dev, meta, test, write.
+- Skill scripts are TypeScript run by bun with no build step.
+- Fixture tests live beside the skill in `test/run-fixtures.ts` or `scripts/verify-*-fixtures.ts` and are wired into `framework:verify:core` in `package.json`.
+- Hooks block skill invocations that violate `skill-dependencies.yaml` or the shape contract, so run the scans before a leaf goes to merge.
+
+## See also
+
+- `.claude/guides/creating-skills.md`
+- `.claude/hooks/AREA.md`
+- `.claude/workflow/AREA.md`

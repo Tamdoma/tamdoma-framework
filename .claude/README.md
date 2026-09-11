@@ -40,7 +40,7 @@ Start with the overview, then jump to the section that matches what you need.
 
 ## Reference
 
-- [Framework Reference Index](docs/reference-index.md) - LLM and operator lookup map for framework files, purposes, and related docs.
+- [Framework Reference Index](../docs/reference-index.md) - LLM and operator lookup map for framework files, purposes, and related docs.
 
 ## Related References
 

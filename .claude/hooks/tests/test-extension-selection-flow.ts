@@ -56,13 +56,6 @@ test('post-boundary refusal is terminal and names mini-blueprint path', () => {
   assertContains(content, 'do not append', 'boundary refusal should avoid partial log writes');
 });
 
-test('reference index covers new selection surfaces', () => {
-  const content = read('.claude/docs/reference-index.md');
-  assertContains(content, '.claude/skills/admin-select-extensions/', 'index should cover new admin skill');
-  assertContains(content, '.claude/skills/_shared/subroutines/mapping/extension-selection.md', 'index should cover shared procedure');
-  assertContains(content, '.claude/hooks/tests/test-extension-selection-flow.ts', 'index should cover selection-flow test');
-});
-
 test('startup and compact resume re-read extension selections from workspace state', () => {
   const startup = read('.claude/workflow/orchestrator/startup.md');
   assertContains(startup, 'selected_extension_ids', 'startup should recover selected ids');

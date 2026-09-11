@@ -45,3 +45,5 @@ issues/worktrees/
 
 # Generated lifecycle runtime output
 issues/run/
+issues/seeds/
+.lock

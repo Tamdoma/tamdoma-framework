@@ -1,0 +1,15 @@
+# Framework Reference Index
+
+One line per area. Open the linked entry point before searching wider.
+
+- Skills: `.claude/skills/<prefix>-<name>/SKILL.md`, 70 skills plus `_shared`, `_principles`, `_template`. See [.claude/skills/AREA.md](../.claude/skills/AREA.md).
+- Hooks: PreToolUse/PostToolUse enforcement engine and validators under `.claude/hooks/`. See [.claude/hooks/AREA.md](../.claude/hooks/AREA.md).
+- Workflow: orchestrator contract, handoff schema, lifecycle scripts under `.claude/workflow/`. See [.claude/workflow/AREA.md](../.claude/workflow/AREA.md).
+- Docs: concepts, commands, architecture and operator guides indexed at [.claude/README.md](../.claude/README.md).
+- Guides: [creating-skills.md](../.claude/guides/creating-skills.md), [creating-agents.md](../.claude/guides/creating-agents.md).
+- Schemas: YAML/JSON contracts for skills, blueprints, state and browser packs, start at [skill.schema.yaml](../.claude/schemas/skill.schema.yaml).
+- Agents: domain specialists and their template, see [.claude/agents/README.md](../.claude/agents/README.md).
+- Issues lifecycle: phase model, worktrees and merge scripts, start at [issues/.scripts/lifecycle.ts](../issues/.scripts/lifecycle.ts).
+- Integrations: app bridge contracts, start at [integrations/docs/README.md](../integrations/docs/README.md).
+- Shared root code: [shared/annotation-fingerprint.ts](../shared/annotation-fingerprint.ts) and [shared/html-entities.ts](../shared/html-entities.ts), typechecked by `tsconfig.fingerprint.json`.
+- Root artifacts: scripts and verify entry points in [package.json](../package.json), compiler targets in `tsconfig.*.json`.
