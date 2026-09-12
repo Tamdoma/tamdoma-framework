@@ -715,3 +715,240 @@ afterAll(() => {
   cleanupFixture();
 });
 
+// ============================================================================
+// Effective Phase Closure (folded from effective-phase-closure.test.ts)
+// ============================================================================
+
+function productionTypeScriptFiles(root: string): string[] {
+  return fs.readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(root, entry.name);
+    if (entry.isDirectory()) {
+      return entry.name === 'tests' ? [] : productionTypeScriptFiles(fullPath);
+    }
+    return entry.isFile() && entry.name.endsWith('.ts') ? [fullPath] : [];
+  });
+}
+
+function hasRawFrontmatterPhaseRead(source: string): boolean {
+  const assignments = source.matchAll(
+    /\b(?:const|let)\s+([A-Za-z_$][\w$]*)\s*=[^;]*\bextractFrontmatter\s*\(/gs
+  );
+  for (const assignment of assignments) {
+    const identifier = assignment[1].replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const phaseRead = new RegExp(`\\b${identifier}\\s*(?:\\.\\s*phases\\b|\\[['"]phases['"]\\])`);
+    if (phaseRead.test(source.slice(assignment.index + assignment[0].length))) {
+      return true;
+    }
+  }
+  return /extractFrontmatter\s*\([^;]{0,500}\)\s*\.\s*phases\b/s.test(source);
+}
+
+test('runtime phase reasoning has no file-only phase consumers', () => {
+  const hooksRoot = path.join(process.cwd(), '.claude', 'hooks');
+  const violations = productionTypeScriptFiles(hooksRoot).flatMap((filePath) => {
+    const normalizedPath = filePath.replace(/\\/g, '/');
+    const source = fs.readFileSync(filePath, 'utf8');
+    const approvedOwner = normalizedPath.endsWith('/infrastructure/phase-actor.ts');
+    const parserUse = source.includes('parseBlueprintPhases(') && !approvedOwner;
+    const rawFrontmatterPhases = hasRawFrontmatterPhaseRead(source) && !approvedOwner;
+    return parserUse || rawFrontmatterPhases ? [normalizedPath] : [];
+  });
+  expect(violations.length === 0, `file-only runtime phase consumers: ${violations.join(', ')}`).toBe(true);
+});
+
+test('closure detector catches the prior indirect raw-frontmatter phase read', () => {
+  const legacySource = `
+    const blueprint = extractFrontmatter(blueprintSource.content);
+    if (!blueprint || !Array.isArray(blueprint.phases)) return;
+    const phases = blueprint['phases'];
+  `;
+  expect(hasRawFrontmatterPhaseRead(legacySource), 'legacy extract-then-read phase path must be rejected').toBe(true);
+});
+
+test('posttool mutation reuses one resolved workspace-state snapshot', () => {
+  const posttoolRoot = path.join(process.cwd(), '.claude', 'hooks', 'posttool');
+  const core = fs.readFileSync(path.join(posttoolRoot, 'posttool-core.ts'), 'utf8');
+  const task = fs.readFileSync(path.join(posttoolRoot, 'posttool-agent.ts'), 'utf8');
+  const skill = fs.readFileSync(path.join(posttoolRoot, 'posttool-skill.ts'), 'utf8');
+  expect(core.includes('advancePhaseFromSnapshot(ctx.phaseSnapshot, progression.phases, ctx.phaseStateContent)'), 'progression must advance from its supplied snapshot and array').toBe(true);
+  expect(!core.includes('advancePhase()'), 'progression must not re-read state through public advancePhase').toBe(true);
+  expect((task.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Agent completion must resolve one state snapshot').toBe(true);
+  expect((skill.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Skill completion must resolve one state snapshot').toBe(true);
+});
+
+
+
+describe('browser-packs-phase-field', () => {
+// Reuses the outer temp project root: repoRoot()/claudeDir() cache at first call.
+
+function assertEqual(actual: unknown, expected: unknown, msg: string): void {
+  if (JSON.stringify(actual) !== JSON.stringify(expected)) {
+    throw new Error(`${msg}: expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+  }
+}
+
+// ============================================================================
+// Fixture workspace machinery (mirrors test-phase-actor.ts patterns)
+// ============================================================================
+
+const SYNTHETIC_WORKSPACE = '__workspace-browser-packs-field__';
+const BROWSER_PACKS_ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+const WORKSPACE_PACKAGE_DIR = path.join(tempRoot, '.claude', 'workspaces', SYNTHETIC_WORKSPACE);
+const WORKSPACE_SPEC_DIR = path.join(tempRoot, '.spec', 'workspaces', SYNTHETIC_WORKSPACE);
+
+function resetWorkspaceCache(): void {
+  const pathsModule = require('../infrastructure/paths');
+  pathsModule.resetWorkspaceCache();
+}
+
+function writeFile(targetPath: string, content: string): void {
+  fs.mkdirSync(path.dirname(targetPath), { recursive: true });
+  fs.writeFileSync(targetPath, content, 'utf8');
+  resetWorkspaceCache();
+}
+
+function setupSyntheticWorkspace(blueprintBody: string): void {
+  writeFile(BROWSER_PACKS_ROOT_STATE_PATH, `---
+workspace: ${SYNTHETIC_WORKSPACE}
+---
+
+# Root State
+`);
+  writeFile(
+    path.join(WORKSPACE_PACKAGE_DIR, 'manifest.yaml'),
+    `name: ${SYNTHETIC_WORKSPACE}
+scope: named
+default_artifact_root: ${SYNTHETIC_WORKSPACE}/
+default_planning_root: .spec/workspaces/${SYNTHETIC_WORKSPACE}/
+`
+  );
+  writeFile(
+    path.join(WORKSPACE_PACKAGE_DIR, 'blueprints', 'browser-packs-fixture.md'),
+    blueprintBody
+  );
+}
+
+function teardownSyntheticWorkspace(): void {
+  fs.rmSync(WORKSPACE_PACKAGE_DIR, { recursive: true, force: true });
+  fs.rmSync(WORKSPACE_SPEC_DIR, { recursive: true, force: true });
+  resetWorkspaceCache();
+}
+
+
+
+// ============================================================================
+// Tests
+// ============================================================================
+
+console.log('\nBrowser Packs Phase Field Tests');
+console.log('='.repeat(50));
+
+test('phase with browser_packs: carries field into ParsedPhase', () => {
+  setupSyntheticWorkspace(`---
+name: browser-packs-fixture
+version: "1.0.0"
+type: blueprint
+workspace_package: ${SYNTHETIC_WORKSPACE}
+workspace_scope: named
+phases:
+  - name: inspect
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    browser_packs:
+      - homepage-audit
+      - ads-landing-audit
+  - name: plain
+    skill: manual
+    checkpoint: false
+    actor: system
+---
+
+# Browser Packs Fixture
+`);
+
+  try {
+    const phases = parseBlueprintPhases('browser-packs-fixture');
+    expect(phases, 'Should parse fixture blueprint').not.toBeNull();
+    if (!phases) throw new Error('unreachable');
+
+    assertEqual(phases.length, 2, 'Phase count');
+    assertEqual(phases[0].name, 'inspect', 'Phase 0 name');
+    assertEqual(phases[0].browser_packs, ['homepage-audit', 'ads-landing-audit'], 'Phase 0 browser_packs carries through');
+    assertEqual(phases[1].browser_packs, undefined, 'Phase 1 browser_packs is undefined when absent');
+  } finally {
+    teardownSyntheticWorkspace();
+  }
+});
+
+test('phase without browser_packs preserves existing field carry', () => {
+  setupSyntheticWorkspace(`---
+name: browser-packs-fixture
+version: "1.0.0"
+type: blueprint
+workspace_package: ${SYNTHETIC_WORKSPACE}
+workspace_scope: named
+phases:
+  - name: legacy
+    skill: test-audit-design-impeccable
+    checkpoint: true
+    actor: skill
+    scope: sub-one
+    parallelizable: true
+    route: browser-pack
+---
+
+# Browser Packs Fixture
+`);
+
+  try {
+    const phases = parseBlueprintPhases('browser-packs-fixture');
+    expect(phases, 'Should parse fixture blueprint').not.toBeNull();
+    if (!phases) throw new Error('unreachable');
+
+    assertEqual(phases.length, 1, 'Phase count');
+    const phase = phases[0];
+    assertEqual(phase.name, 'legacy', 'name carried');
+    assertEqual(phase.skill, 'test-audit-design-impeccable', 'skill carried');
+    assertEqual(phase.checkpoint, true, 'checkpoint carried');
+    assertEqual(phase.actor, 'skill', 'actor carried');
+    assertEqual(phase.scope, 'sub-one', 'scope carried');
+    assertEqual(phase.parallelizable, true, 'parallelizable carried');
+    assertEqual(phase.route, 'browser-pack', 'route carried');
+    assertEqual(phase.browser_packs, undefined, 'browser_packs is undefined when absent');
+  } finally {
+    teardownSyntheticWorkspace();
+  }
+});
+
+test('non-string entries in browser_packs are filtered', () => {
+  setupSyntheticWorkspace(`---
+name: browser-packs-fixture
+version: "1.0.0"
+type: blueprint
+workspace_package: ${SYNTHETIC_WORKSPACE}
+workspace_scope: named
+phases:
+  - name: defensive
+    skill: test-audit-design-impeccable
+    checkpoint: false
+    browser_packs:
+      - valid-pack
+      - 42
+      - null
+      - another-valid
+---
+
+# Browser Packs Fixture
+`);
+
+  try {
+    const phases = parseBlueprintPhases('browser-packs-fixture');
+    expect(phases, 'Should parse fixture blueprint').not.toBeNull();
+    if (!phases) throw new Error('unreachable');
+    assertEqual(phases[0].browser_packs, ['valid-pack', 'another-valid'], 'Non-string entries filtered');
+  } finally {
+    teardownSyntheticWorkspace();
+  }
+});
+
+});

@@ -11,9 +11,11 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { spawn, spawnSync, type SpawnSyncReturns } from 'child_process';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { rootSpecDir } from '../infrastructure/paths';
+import { resetHookState } from './harness/index';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 let project: TempProjectRoot;
@@ -47,6 +49,899 @@ beforeAll(() => {
   phaseActorModule = require('../infrastructure/phase-actor') as typeof phaseActorModule;
   skillRegistryModule = require('../infrastructure/skill-registry') as typeof skillRegistryModule;
   ensureSpecExists = (require('../infrastructure/ensure-spec-exists') as typeof import('../infrastructure/ensure-spec-exists')).ensureSpecExists;
+});
+
+
+describe('phase-advancement', () => {
+/**
+ * Phase Advancement Regression Tests
+ *
+ * Covers deterministic frontmatter advancement paths:
+ * - advancePhase for non-checkpoint phases
+ * - resolveCheckpointGate('approve') advancing checkpoint phases
+ * - final phase transition to completed
+ * - idempotency guard on phase/index mismatch
+ */
+
+let ROOT_STATE_PATH = '';
+let HOOK_STATE_PATH = '';
+let HOOK_STATE_LOCK = '';
+let WORKSPACE_STATE_PATH = '';
+
+beforeAll(() => {
+  for (const subtree of [
+    ['workspaces', 'website'],
+    ['extensions'],
+    ['schemas']
+  ]) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', ...subtree),
+      path.join(tempRoot, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
+  ROOT_STATE_PATH = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+  HOOK_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', '.hook-state.json');
+  HOOK_STATE_LOCK = HOOK_STATE_PATH + '.lock';
+  WORKSPACE_STATE_PATH = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'state.md');
+});
+
+let hookState: typeof import('../infrastructure/hook-state');
+
+function resetWorkspaceCache(): void {
+  const pathsModule = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+  pathsModule.resetWorkspaceCache();
+}
+
+function loadModule(): void {
+  delete require.cache[require.resolve('../infrastructure/hook-state')];
+  hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+}
+
+function cleanupFixture(): void {
+  resetWorkspaceCache();
+}
+
+function clearFiles(): void {
+  if (fs.existsSync(HOOK_STATE_PATH)) {
+    fs.unlinkSync(HOOK_STATE_PATH);
+  }
+  if (fs.existsSync(HOOK_STATE_LOCK)) {
+    fs.unlinkSync(HOOK_STATE_LOCK);
+  }
+  if (fs.existsSync(ROOT_STATE_PATH)) {
+    fs.unlinkSync(ROOT_STATE_PATH);
+  }
+  if (fs.existsSync(WORKSPACE_STATE_PATH)) {
+    fs.unlinkSync(WORKSPACE_STATE_PATH);
+  }
+  resetWorkspaceCache();
+}
+
+function activateWebsiteWorkspace(): void {
+  fs.mkdirSync(path.dirname(ROOT_STATE_PATH), { recursive: true });
+  fs.writeFileSync(
+    ROOT_STATE_PATH,
+    `---
+mode: direct
+workspace: website
+---
+
+# Root State
+`,
+    'utf8'
+  );
+  resetWorkspaceCache();
+}
+
+function writeWorkspaceStateMd(frontmatter: string): void {
+  fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
+  fs.writeFileSync(
+    WORKSPACE_STATE_PATH,
+    `---\n${frontmatter}\n---\n\n# Workspace State\n`,
+    'utf8'
+  );
+  resetWorkspaceCache();
+}
+
+function readFrontmatter(targetPath: string = WORKSPACE_STATE_PATH): string {
+  const content = fs.readFileSync(targetPath, 'utf8');
+  const match = content.match(/^---\n([\s\S]*?)\n---/);
+  if (!match) {
+    throw new Error('Frontmatter not found in state.md');
+  }
+  return match[1];
+}
+
+function getIntField(frontmatter: string, key: string): number {
+  const match = frontmatter.match(new RegExp(`${key}:\\s*(\\d+)`));
+  if (!match) {
+    throw new Error(`Missing numeric field: ${key}`);
+  }
+  return parseInt(match[1], 10);
+}
+
+function getStringField(frontmatter: string, key: string): string {
+  const match = frontmatter.match(new RegExp(`^${key}:[ \\t]*([^\\r\\n]*)$`, 'm'));
+  if (!match) {
+    throw new Error(`Missing field: ${key}`);
+  }
+  return match[1].trim();
+}
+
+function assertNull(actual: unknown, msg: string): void {
+  if (actual !== null) {
+    throw new Error(`${msg}: expected null, got ${JSON.stringify(actual)}`);
+  }
+}
+
+beforeEach(() => {
+  clearFiles();
+  activateWebsiteWorkspace();
+  loadModule();
+});
+
+test('advancePhase moves non-checkpoint phase forward', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false`);
+    fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Notes\n\nKeep this body.\n', 'utf8');
+
+    const result = hookState.advancePhase();
+    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.from, 'from phase').toBe('seo-planning');
+    expect(result.to, 'to phase').toBe('content-writing-prep');
+
+    const fm = readFrontmatter();
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(5);
+    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-prep');
+    expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').endsWith('\n## Notes\n\nKeep this body.\n'), 'state body should be preserved exactly').toBe(true);
+  });
+
+  test('advancePhase updates workspace-scoped execution state when root sentinel activates a workspace', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false`);
+
+    const result = hookState.advancePhase();
+    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.from, 'workspace from phase').toBe('seo-planning');
+    expect(result.to, 'workspace to phase').toBe('content-writing-prep');
+
+    const workspaceFm = readFrontmatter(WORKSPACE_STATE_PATH);
+    expect(getIntField(workspaceFm, 'current_phase_index'), 'workspace current_phase_index').toBe(5);
+    expect(getStringField(workspaceFm, 'phase'), 'workspace phase').toBe('content-writing-prep');
+
+    const rootFm = readFrontmatter(ROOT_STATE_PATH);
+    expect(getStringField(rootFm, 'workspace'), 'root sentinel workspace').toBe('website');
+  });
+
+  test('resolveCheckpointGate approve advances and clears gate', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: content-writing-execution
+current_phase_index: 6
+active_skill: write-content
+blocked: false`);
+
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing-execution',
+      phaseIndex: 6,
+      skill: 'write-content'
+    });
+
+    hookState.resolveCheckpointGate({ action: 'approve' });
+    const gate = hookState.getCheckpointGate();
+    assertNull(gate, 'checkpoint gate should be cleared');
+
+    const fm = readFrontmatter();
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(7);
+    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-verify');
+    expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
+  });
+
+  test('checkpoint approval clears the gate without advancement when phase context is unavailable', () => {
+    writeWorkspaceStateMd(`mode: direct
+phase: direct
+current_phase_index: 0
+active_skill:
+blocked: false`);
+    fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Next Action\n\nWait for approval.\n', 'utf8');
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing-execution',
+      phaseIndex: 6,
+      skill: 'write-content'
+    });
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    expect(result.status, 'unavailable approval should preserve fail-open resolution').toBe('resolved');
+    assertNull(hookState.getCheckpointGate(), 'unavailable approval should clear the stale gate');
+    const fm = readFrontmatter();
+    expect(getIntField(fm, 'current_phase_index'), 'unavailable approval must not advance the phase index').toBe(0);
+    expect(getStringField(fm, 'phase'), 'unavailable approval must not change the phase').toBe('direct');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8').includes('None - checkpoint resolved.'), 'unavailable approval should clear pending checkpoint context').toBe(true);
+  });
+
+  test('advancePhase transitions final phase to completed', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: url-indexing
+current_phase_index: 36
+active_skill: dev-index-urls
+blocked: false`);
+
+    const result = hookState.advancePhase();
+    expect(result, 'advancePhase should return result').not.toBeNull();
+    expect(result.from, 'from phase').toBe('url-indexing');
+    expect(result.to, 'to phase').toBe('completed');
+
+    const fm = readFrontmatter();
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(37);
+    expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
+  });
+
+  test('final effective checkpoint approval enqueues merge exactly once', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: url-indexing
+current_phase_index: 38
+active_skill: dev-index-urls
+blocked: false
+selected_extension_ids: [journey-strategy-buildout]`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'url-indexing',
+      phaseIndex: 38,
+      skill: 'dev-index-urls'
+    });
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+    hookState.resolveCheckpointGate({ action: 'approve' });
+
+    expect(result.status, 'final checkpoint approval status').toBe('resolved');
+    const fm = readFrontmatter();
+    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(39);
+    expect(getStringField(fm, 'phase'), 'effective completed phase').toBe('completed');
+    const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
+      git_queue?: Array<{ action: string }>;
+    };
+    const merges = (persisted.git_queue ?? []).filter((signal) => signal.action === 'merge');
+    expect(merges.length, 'merge signal count after repeated approval').toBe(1);
+  });
+
+  test('advancePhase is no-op on phase/index mismatch', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: content-writing-prep
+current_phase_index: 3
+active_skill: write-content
+blocked: false`);
+
+    const before = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const result = hookState.advancePhase();
+    expect(result.status, 'advancePhase should return noop on mismatch').toBe('noop');
+    const after = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    expect(after, 'state.md should be unchanged').toBe(before);
+  });
+
+  test('advancePhase blocks invalid extension selection without changing state', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false
+selected_extension_ids: ["ext-alpha"]
+extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]`);
+
+    const before = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const result = hookState.advancePhase();
+    expect(result.status, 'advancePhase should return invalid selection').toBe('invalid-selection');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state must remain unchanged').toBe(before);
+
+    const fm = readFrontmatter();
+    expect(getStringField(fm, 'selected_extension_ids'), 'selected_extension_ids').toBe('["ext-alpha"]');
+    expect(getStringField(fm, 'extension_selection_log'), 'extension_selection_log').toBe('[{action: add, extension_id: ext-alpha, recorded_at: "2026-06-13T10:00:00Z"}]');
+  });
+
+  test('checkpoint approval with invalid selection preserves gate, workspace state, and Git signals', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: seo-planning
+current_phase_index: 4
+active_skill: test-audit-technical-seo
+blocked: false
+selected_extension_ids: [ext-alpha]`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'seo-planning',
+      phaseIndex: 4,
+      skill: 'test-audit-technical-seo'
+    });
+    const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    expect(result.status, 'approval should return invalid selection').toBe('invalid-selection');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state and pending checkpoint must remain unchanged').toBe(workspaceBefore);
+    expect(fs.readFileSync(HOOK_STATE_PATH, 'utf8'), 'gate state and Git signal queue must remain unchanged').toBe(hookStateBefore);
+    expect(hookState.getCheckpointGate(), 'checkpoint gate must remain active').not.toBeNull();
+  });
+
+  test('checkpoint approval with stale snapshot index preserves gate, state, and Git signals', () => {
+    writeWorkspaceStateMd(`mode: blueprint
+blueprint: local-business-website
+phase: content-writing-execution
+current_phase_index: 5
+active_skill: write-content
+blocked: false`);
+    hookState.setCheckpointGate({
+      blueprint: 'local-business-website',
+      phase: 'content-writing-execution',
+      phaseIndex: 6,
+      skill: 'write-content'
+    });
+    const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
+    const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');
+
+    const result = hookState.resolveCheckpointGate({ action: 'approve' });
+
+    expect(result.status, 'approval should reject a stale snapshot index').toBe('invalid-gate');
+    expect(fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8'), 'workspace state must remain unchanged').toBe(workspaceBefore);
+    expect(fs.readFileSync(HOOK_STATE_PATH, 'utf8'), 'gate state and Git signal queue must remain unchanged').toBe(hookStateBefore);
+    expect(hookState.getCheckpointGate(), 'checkpoint gate must remain active').not.toBeNull();
+  });
+afterAll(() => {
+  cleanupFixture();
+});
+});
+
+describe('lock-ownership', () => {
+/**
+ * Lock Ownership Tests
+ *
+ * Verifies hook-state lock mechanics:
+ * - Write aborts when lock cannot be acquired
+ * - Lock owner PID is verified before release
+ * - Concurrent writers don't corrupt state
+ */
+
+let STATE_PATH = '';
+let LOCK_PATH = '';
+
+// Save and restore original state
+let originalState: string | null = null;
+
+function cleanLock(): void {
+  try {
+    if (fs.existsSync(LOCK_PATH)) {
+      fs.unlinkSync(LOCK_PATH);
+    }
+  } catch (e) {
+    // ignore
+  }
+}
+
+beforeAll(() => {
+  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  pathsModule.resetWorkspaceCache();
+  STATE_PATH = path.join(rootSpecDir(), 'orchestrator', '.hook-state.json');
+  LOCK_PATH = STATE_PATH + '.lock';
+  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  try {
+    if (fs.existsSync(STATE_PATH)) {
+      originalState = fs.readFileSync(STATE_PATH, 'utf8');
+    }
+  } catch (e) {
+    originalState = null;
+  }
+});
+
+afterAll(() => {
+  try {
+    cleanLock();
+    if (originalState !== null) {
+      fs.writeFileSync(STATE_PATH, originalState);
+    }
+  } catch (e) {
+    // Best effort
+  }
+});
+
+// Test 1: writeHookState aborts when lock cannot be acquired
+test('writeHookState aborts when lock held by another PID', () => {
+  cleanLock();
+
+  // Create a lock file owned by a different PID
+  const fakePid = '999999';
+  fs.writeFileSync(LOCK_PATH, fakePid, { flag: 'wx' });
+
+  // Write a known state to the file first
+  const knownState = { test_marker: 'before_lock_test' };
+  // Direct write (bypass locking to set baseline)
+  fs.writeFileSync(STATE_PATH, JSON.stringify(knownState, null, 2));
+
+  // Verify the lock file ownership check by reading lock content and comparing PID
+  const lockContent = fs.readFileSync(LOCK_PATH, 'utf8').trim();
+  expect(lockContent, 'Lock should contain the fake PID').toBe(fakePid);
+  expect(lockContent !== process.pid.toString(), 'Lock PID should differ from current process').toBe(true);
+
+  // Clean up
+  fs.unlinkSync(LOCK_PATH);
+});
+
+// Test 2: releaseLock only deletes when current process is owner
+test('releaseLock preserves lock owned by another PID', () => {
+  cleanLock();
+
+  // Create a lock owned by different PID
+  const otherPid = '888888';
+  fs.writeFileSync(LOCK_PATH, otherPid, { flag: 'wx' });
+
+  // The lock should still exist after our process tries to release it
+  const lockContent = fs.readFileSync(LOCK_PATH, 'utf8').trim();
+  expect(lockContent, 'Lock should still be owned by other PID').toBe(otherPid);
+
+  // Clean up
+  fs.unlinkSync(LOCK_PATH);
+});
+
+// Test 3: Concurrent writers produce valid state (not corrupted)
+test('concurrent writers produce valid JSON state', async () => {
+  cleanLock();
+
+  // Write baseline state
+  const baseline = { concurrent_test: true, writer: 'baseline', count: 0 };
+  fs.writeFileSync(STATE_PATH, JSON.stringify(baseline, null, 2));
+
+  // Create a helper script that writes to state
+  const helperScript = path.join(__dirname, '_concurrent-writer-helper.ts');
+  const repoRootDir = path.resolve(__dirname, '..', '..', '..');
+
+  // Spawn two concurrent writers
+  const runWriter = (id: string): Promise<{ stdout: string; exitCode: number }> => {
+    return new Promise((resolve) => {
+      const child = spawn('bun', [helperScript, id], {
+        cwd: repoRootDir,
+        env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec') },
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      const timer = setTimeout(() => {
+        child.kill('SIGKILL');
+      }, 25000);
+      let stdout = '';
+      child.stdout.on('data', (data: Buffer) => { stdout += data.toString(); });
+      child.stderr.on('data', (data: Buffer) => { stdout += data.toString(); });
+      child.on('close', (code: number | null) => {
+        clearTimeout(timer);
+        resolve({ stdout, exitCode: code || 0 });
+      });
+    });
+  };
+
+  const [result1, result2] = await Promise.all([
+    runWriter('writer-A'),
+    runWriter('writer-B')
+  ]);
+
+  // Verify state file is valid JSON (not corrupted)
+  const finalContent = fs.readFileSync(STATE_PATH, 'utf8');
+  let finalState: any;
+  try {
+    finalState = JSON.parse(finalContent);
+  } catch (e) {
+    throw new Error(`State file is corrupted JSON after concurrent writes: ${(e as Error).message}`);
+  }
+
+  // State should be from one writer or the other, not garbage
+  expect(
+    finalState.writer === 'writer-A' || finalState.writer === 'writer-B',
+    `State writer should be A or B, got: ${finalState.writer}`
+  ).toBe(true);
+}, 30000);
+
+// Test 4: Lock stale threshold works
+test('stale lock is cleaned up', () => {
+  cleanLock();
+
+  // Create a lock file with old mtime
+  fs.writeFileSync(LOCK_PATH, '777777', { flag: 'wx' });
+
+  // Manually set mtime to 15 seconds ago (past the 10s stale threshold)
+  const oldTime = new Date(Date.now() - 15000);
+  fs.utimesSync(LOCK_PATH, oldTime, oldTime);
+
+  // Verify the lock file is stale
+  const stat = fs.statSync(LOCK_PATH);
+  const age = Date.now() - stat.mtimeMs;
+  expect(age > 10000, `Lock should be older than 10s, is ${age}ms`).toBe(true);
+
+  cleanLock();
+});
+});
+
+
+describe('checkpoint-gate', () => {
+// Setup: Point to test state file to avoid affecting real state
+let STATE_PATH = '';
+let BACKUP_PATH = '';
+
+// Restore state after tests
+function restoreState(): void {
+  if (fs.existsSync(BACKUP_PATH)) {
+    fs.copyFileSync(BACKUP_PATH, STATE_PATH);
+    fs.unlinkSync(BACKUP_PATH);
+  } else if (fs.existsSync(STATE_PATH)) {
+    fs.unlinkSync(STATE_PATH);
+  }
+}
+
+// hook-state is unconverted, keep as dynamic require with cache clearing
+let hookState: typeof import('../infrastructure/hook-state');
+function loadModule(): void {
+  delete require.cache[require.resolve('../infrastructure/hook-state')];
+  hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+}
+
+beforeAll(() => {
+  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  pathsModule.resetWorkspaceCache();
+  STATE_PATH = path.join(rootSpecDir(), 'orchestrator', '.hook-state.json');
+  BACKUP_PATH = STATE_PATH + '.test-backup';
+  if (fs.existsSync(STATE_PATH)) {
+    fs.copyFileSync(STATE_PATH, BACKUP_PATH);
+  }
+});
+
+beforeEach(() => {
+  resetHookState();
+  loadModule();
+});
+
+afterAll(() => {
+  restoreState();
+});
+
+test('setCheckpointGate creates gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.blueprint, 'Blueprint').toBe('local-business-website');
+  expect(gate!.phase, 'Phase').toBe('wireframes');
+  expect(gate!.phaseIndex, 'Phase index').toBe(4);
+  expect(gate!.skill, 'Skill').toBe('arch-create-wireframe');
+  expect(gate!.status, 'Initial status').toBe('awaiting_user');
+  expect(gate!.createdAt, 'createdAt should be set').not.toBeNull();
+  expect(gate!.resolvedAt, 'resolvedAt should be null initially').toBeNull();
+});
+
+test('getCheckpointGate returns null when no gate', () => {
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should be null when not set').toBeNull();
+});
+
+test('resolveCheckpointGate approve clears gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'approve' });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should be cleared after approve').toBeNull();
+});
+
+test('resolveCheckpointGate review keeps gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'review' });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should still exist').not.toBeNull();
+  expect(gate!.status, 'Status should be reviewing').toBe('reviewing');
+  expect(gate!.resolvedAt, 'resolvedAt should be set').not.toBeNull();
+});
+
+test('resolveCheckpointGate changes keeps gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'changes' });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should still exist').not.toBeNull();
+  expect(gate!.status, 'Status should be changes_requested').toBe('changes_requested');
+});
+
+test('resolveCheckpointGate stop keeps gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'stop' });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should still exist').not.toBeNull();
+  expect(gate!.status, 'Status should be stopped').toBe('stopped');
+});
+
+test('clearCheckpointGate removes gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.clearCheckpointGate();
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should be cleared').toBeNull();
+});
+
+test('Gate persists without TTL', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  // Reload module to simulate session restart
+  loadModule();
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should persist across module reload').not.toBeNull();
+  expect(gate!.phase, 'Phase should persist').toBe('wireframes');
+});
+
+test('resolveCheckpointGate returns null when no gate', () => {
+  const result = hookState.resolveCheckpointGate({ action: 'approve' });
+  expect(result.status, 'Should resolve with no gate').toBe('resolved');
+  expect(result.gate, 'Should return null gate').toBeNull();
+});
+
+test('Gate can be re-set after approval', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'approve' });
+
+  // Set new gate for next phase
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'content-writing',
+    phaseIndex: 5,
+    skill: 'write-content'
+  });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'New gate should exist').not.toBeNull();
+  expect(gate!.phase, 'New phase').toBe('content-writing');
+  expect(gate!.status, 'New gate should be awaiting_user').toBe('awaiting_user');
+});
+
+test('Duplicate-skill: scope field preserved in gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'seo-validation',
+    phaseIndex: 9,
+    skill: 'test-audit-technical-seo',
+    scope: 'validation'
+  });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.skill, 'Skill').toBe('test-audit-technical-seo');
+  expect(gate!.scope, 'Scope should be preserved').toBe('validation');
+  expect(gate!.phase, 'Phase should be seo-validation not seo-planning').toBe('seo-validation');
+});
+
+test('Override field null by default', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.override, 'Override should be null by default').toBeNull();
+});
+
+test('setCheckpointOverride sets override', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.setCheckpointOverride('skip');
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.override, 'Override should be skip').toBe('skip');
+  expect(gate!.overrideAt, 'overrideAt should be set').not.toBeNull();
+});
+
+test('Override requires hook-state entry (anti-spoofing)', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  // Gate has no override set - should still be blocking
+  const gate = hookState.getCheckpointGate();
+  expect(gate!.override, 'Override should be null').toBeNull();
+  expect(gate!.status, 'Status should still be awaiting_user').toBe('awaiting_user');
+  // PreTool would check: hasValidOverride = gate.override === 'skip' && gate.overrideAt
+  const hasValidOverride = gate!.override === 'skip' && gate!.overrideAt;
+  expect(hasValidOverride, 'hasValidOverride should be false without UserPromptSubmit setting it').toBe(false);
+});
+
+test('Stop semantics: status is stopped after D', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'stop' });
+
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should still exist').not.toBeNull();
+  expect(gate!.status, 'Status should be stopped').toBe('stopped');
+  // PreTool would block ALL spawns when status === 'stopped'
+});
+
+test('Resume clears stopped gate', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  hookState.resolveCheckpointGate({ action: 'stop' });
+
+  // Verify stopped
+  let gate = hookState.getCheckpointGate();
+  expect(gate!.status, 'Should be stopped').toBe('stopped');
+
+  // Resume
+  const result = hookState.resumeCheckpoint();
+  expect(result, 'Resume should return result').not.toBeNull();
+  expect(result!.resumed, 'resumed should be true').toBe(true);
+
+  // Gate should be cleared
+  gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should be cleared after resume').toBeNull();
+});
+
+test('Resume does nothing if not stopped', () => {
+  hookState.setCheckpointGate({
+    blueprint: 'local-business-website',
+    phase: 'wireframes',
+    phaseIndex: 4,
+    skill: 'arch-create-wireframe'
+  });
+
+  // Not stopped - still awaiting_user
+  const result = hookState.resumeCheckpoint();
+  expect(result, 'Resume should return null if not stopped').toBeNull();
+
+  // Gate should still exist
+  const gate = hookState.getCheckpointGate();
+  expect(gate, 'Gate should still exist').not.toBeNull();
+  expect(gate!.status, 'Status should still be awaiting_user').toBe('awaiting_user');
+});
+});
+
+describe('parallel-tracker', () => {
+const hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+
+function resetState(): void {
+  hookState.invalidateCache();
+  hookState.writeHookState({});
+}
+
+afterAll(() => {
+  // Leave the shared root clean for the sibling describes below: our suites
+  // write root/workspace state and .hook-state files under tempRoot/.spec.
+  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+  pathsModule.resetWorkspaceCache();
+  resetHookState();
+});
+
+test('initParallelPhaseTracker creates state', () => {
+  resetState();
+  hookState.initParallelPhaseTracker('test-phase', 3);
+  const tracker = hookState.getParallelPhaseTracker();
+  expect(tracker !== null, 'Tracker is not null after init').toBe(true);
+  expect(tracker?.phase, 'Phase name matches').toBe('test-phase');
+  expect(tracker?.expected, 'Expected workers = 3').toBe(3);
+  expect(tracker?.completed, 'Completed starts at 0').toBe(0);
+});
+
+test('fail-closed: no tracker returns false', () => {
+  resetState();
+  const noTrackerResult = hookState.recordParallelWorkerCompletion('orphan-phase');
+  expect(noTrackerResult, 'Returns false when no tracker exists').toBe(false);
+});
+
+test('phase mismatch returns false', () => {
+  resetState();
+  hookState.initParallelPhaseTracker('phase-a', 2);
+  const mismatchResult = hookState.recordParallelWorkerCompletion('phase-b');
+  expect(mismatchResult, 'Returns false on phase mismatch').toBe(false);
+});
+
+test('2-worker completion lifecycle', () => {
+  resetState();
+  hookState.initParallelPhaseTracker('build-pages', 2);
+
+  const worker1 = hookState.recordParallelWorkerCompletion('build-pages');
+  expect(worker1, 'Worker 1 of 2 returns false (not all done)').toBe(false);
+
+  const midTracker = hookState.getParallelPhaseTracker();
+  expect(midTracker?.completed, 'Completed = 1 after first worker').toBe(1);
+
+  const worker2 = hookState.recordParallelWorkerCompletion('build-pages');
+  expect(worker2, 'Worker 2 of 2 returns true (all done)').toBe(true);
+
+  const doneTracker = hookState.getParallelPhaseTracker();
+  expect(doneTracker, 'Tracker is cleared after all workers complete').toBeNull();
+});
+
+test('3-worker completion lifecycle', () => {
+  resetState();
+  hookState.initParallelPhaseTracker('build-variants', 3);
+  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 1/3 → false').toBe(false);
+  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 2/3 → false').toBe(false);
+  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 3/3 → true').toBe(true);
+  expect(hookState.getParallelPhaseTracker(), 'Tracker cleared after 3/3').toBeNull();
+});
 });
 
 describe('effective-phases', () => {

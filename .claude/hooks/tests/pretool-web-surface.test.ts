@@ -29,7 +29,7 @@ const skillHookPath = path.join(__dirname, '..', 'pretool', 'pretool-skill.ts');
 const webSurfaceHookPath = path.join(__dirname, '..', 'pretool', 'pretool-web-surface.ts');
 const configuredTimeoutMs = 8000;
 
-function runStructuredOutputProbe(): SpawnSyncReturns<string> {
+function runStructuredOutputProbe(rootDir: string): SpawnSyncReturns<string> {
   const hookLoggerPath = path.join(__dirname, '..', 'infrastructure', 'hook-logger.ts');
   return spawnSync('bun', ['-e', `
     import { writeHookSpecificOutput } from ${JSON.stringify(hookLoggerPath)};
@@ -38,7 +38,7 @@ function runStructuredOutputProbe(): SpawnSyncReturns<string> {
       { additionalContext: 'Use connectors/browser-automation.' },
       'Browser path warning'
     );
-  `], { encoding: 'utf8' });
+  `], { encoding: 'utf8', cwd: rootDir });
 }
 
 function createHookRoot(pendingHalt = false, initializedProject = false): string {
@@ -191,15 +191,22 @@ test('Bash hook timeout is 8 seconds and spawned proof terminates inside that bo
 }, { timeout: 120000 });
 
 test('WebFetch passes the web-surface adapter without diagnostics', () => {
-  const result = runHook(webSurfaceHookPath, process.cwd(), 'WebFetch', { url: 'https://example.com' });
-  assertTerminated(result, 'WebFetch');
-  expect(result.status, 'WebFetch').toBe(0);
-  expect(result.stdout, 'WebFetch stdout').toBe('');
-  expect((result.stderr.match(/\[browser-path-policy\]/g) || []).length, 'WebFetch diagnostic count').toBe(0);
+  const rootDir = createHookRoot();
+  try {
+    const result = runHook(webSurfaceHookPath, rootDir, 'WebFetch', { url: 'https://example.com' });
+    assertTerminated(result, 'WebFetch');
+    expect(result.status, 'WebFetch').toBe(0);
+    expect(result.stdout, 'WebFetch stdout').toBe('');
+    expect((result.stderr.match(/\[browser-path-policy\]/g) || []).length, 'WebFetch diagnostic count').toBe(0);
+  } finally {
+    fs.rmSync(rootDir, { recursive: true, force: true });
+  }
 }, { timeout: 120000 });
 
 test('structured warnings emit one parseable JSON object and exit successfully', () => {
-  const result = runStructuredOutputProbe();
+  const rootDir = createHookRoot();
+  try {
+    const result = runStructuredOutputProbe(rootDir);
   assertTerminated(result, 'structured warning');
   expect(result.status, 'structured warning').toBe(0);
   expect(result.stderr, 'structured warning stderr').toBe('');
@@ -211,7 +218,10 @@ test('structured warnings emit one parseable JSON object and exit successfully',
   };
   expect(output.systemMessage, 'structured warning systemMessage').toBe('Browser path warning');
   expect(output.hookSpecificOutput.hookEventName, 'structured warning event').toBe('PreToolUse');
-  expect(output.hookSpecificOutput.additionalContext, 'structured warning context').toBe('Use connectors/browser-automation.');
+    expect(output.hookSpecificOutput.additionalContext, 'structured warning context').toBe('Use connectors/browser-automation.');
+  } finally {
+    fs.rmSync(rootDir, { recursive: true, force: true });
+  }
 }, { timeout: 120000 });
 
 test('no PreToolUse matcher is registered for WebFetch', () => {
@@ -227,17 +237,24 @@ test('proven personal-browser MCP matcher emits one structured warning and exits
   expect(matcher!.hooks[0].command, 'MCP adapter').toBe('bun "$CLAUDE_PROJECT_DIR/.claude/hooks/pretool/pretool-web-surface.ts"');
   expect(matcher!.hooks[0].timeout, 'MCP matcher timeout').toBe(8);
 
-  const result = runHook(webSurfaceHookPath, process.cwd(), 'mcp__claude-in-chrome__read_page', { tabId: '1' });
-  assertTerminated(result, 'claude-in-chrome warning');
-  expect(result.status, 'claude-in-chrome warning').toBe(0);
-  expect(result.stderr, 'claude-in-chrome warning stderr').toBe('');
-  const lines = result.stdout.trim().split(/\r?\n/);
-  expect(lines.length, 'claude-in-chrome warning stdout line count').toBe(1);
-  const output = JSON.parse(lines[0]) as {
-    systemMessage: string;
-    hookSpecificOutput: { additionalContext: string };
-  };
-  expect(output.systemMessage.includes('[browser-path-policy]'), 'MCP systemMessage').toBe(true);
-  expect(output.hookSpecificOutput.additionalContext.includes('connectors/browser-automation'), 'MCP additionalContext').toBe(true);
+  const rootDir = createHookRoot();
+  fs.cpSync(path.join(__dirname, '..', '..', 'schemas'), path.join(rootDir, '.claude', 'schemas'), { recursive: true });
+  fs.cpSync(path.join(__dirname, '..', '..', 'skills'), path.join(rootDir, '.claude', 'skills'), { recursive: true });
+  try {
+    const result = runHook(webSurfaceHookPath, rootDir, 'mcp__claude-in-chrome__read_page', { tabId: '1' });
+    assertTerminated(result, 'claude-in-chrome warning');
+    expect(result.status, 'claude-in-chrome warning').toBe(0);
+    expect(result.stderr, 'claude-in-chrome warning stderr').toBe('');
+    const lines = result.stdout.trim().split(/\r?\n/);
+    expect(lines.length, 'claude-in-chrome warning stdout line count').toBe(1);
+    const output = JSON.parse(lines[0]) as {
+      systemMessage: string;
+      hookSpecificOutput: { additionalContext: string };
+    };
+    expect(output.systemMessage.includes('[browser-path-policy]'), 'MCP systemMessage').toBe(true);
+    expect(output.hookSpecificOutput.additionalContext.includes('connectors/browser-automation'), 'MCP additionalContext').toBe(true);
+  } finally {
+    fs.rmSync(rootDir, { recursive: true, force: true });
+  }
 }, { timeout: 120000 });
 
