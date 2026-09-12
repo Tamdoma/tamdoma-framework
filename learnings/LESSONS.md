@@ -1,1 +1,3 @@
 # Lessons
+
+- 2026-09-12: a done-criterion that says "recorded in the leaf log" needs each named item written verbatim in the report — mechanism: criterion-2 port-difference record shipped as prose summary, not the three named differences; see learnings/history/2026-09-12-injector-and-routes.md.
