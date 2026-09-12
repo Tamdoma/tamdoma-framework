@@ -1,0 +1,7 @@
+slug: batch-skills
+phase: plan.positions
+created: '2026-09-12'
+repo: framework
+debate: 'yes'
+blocked-by: [batch-scripts]
+sources: []
