@@ -1,5 +1,5 @@
 slug: skill-dispatch-rule
-phase: implement
+phase: check.review
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -10,11 +10,11 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-12T10:23:05.014Z
+  {}
 busy_notified: 
   {}
 attempts: 
-  A: 0
+  A: 1
   B: 1
 done: 
   []
@@ -27,4 +27,5 @@ pane:
   A: wA:pF
   B: wA:pG
 prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-skill-dispatch-rule--/2026-09-12T10-39-09-194Z_01a09533-198a-7131-8c83-6935d20b49af.jsonl
   B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-skill-dispatch-rule--/2026-09-12T10-05-47-613Z_01a09514-8edd-72e3-87a8-c09dab38003e.jsonl
