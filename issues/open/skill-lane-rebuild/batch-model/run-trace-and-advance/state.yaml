@@ -1,5 +1,5 @@
 slug: run-trace-and-advance
-phase: implement
+phase: check.review
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -9,15 +9,15 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-12T11:09:01.456Z
+  A: 2026-09-12T11:53:04.907Z
 busy_notified: 
   {}
 attempts: 
-  A: 0
-  B: 1
+  A: 1
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:tB
@@ -26,4 +26,4 @@ pane:
   A: wA:pK
   B: wA:pM
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-run-trace-and-advance--/2026-09-12T10-05-54-968Z_01a09514-ab98-7003-9f53-83f412a452c4.jsonl
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-run-trace-and-advance--/2026-09-12T11-28-48-417Z_01a09560-8f20-7274-823c-ff219ac75ef7.jsonl

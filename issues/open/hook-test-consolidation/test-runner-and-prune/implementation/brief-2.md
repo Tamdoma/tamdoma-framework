@@ -52,7 +52,7 @@ Advisory size: ~40 files, under 60 turns. If the audit reveals a file needing re
 
 All 40 files green individually + section-7 output pasted. Fill in below and return the report.
 
-Changed files and reasons: <paths and why>
-Tests run: <commands and results>
-Known limitations: <limitations or none known>
-Unverified criteria: <criterion and why, or none>
+Changed files and reasons: 40 files `test-*.ts` → `<name>.test.ts` converted to bun:test (worker sa-4 codemod + audit, exhausted turns before verification); `normalize-agent-canonicalization.test.ts` converted by B (module-scope `finally` cleanup moved to `afterAll` — collect-first ordering bug); `frontmatter-fence-closure.test.ts` 38 bare assert* calls converted by B (codemod missed them); `handoff-resolver.test.ts` module-scope `cleanup();cleanupFixture()` moved to `afterAll` and one `assert(obj)` → `toBeTruthy()` fix by B; `hook-syntax.test.ts` entrypoint hooks (10 files calling `main()` at top level) switched from `require()` to `spawnSync` with a generic payload — requiring them exits the runner.
+Tests run: `bun test --isolate` over all 40 files: 573 pass, 0 fail; `AKROGON_BASE=89113b053b92e7cd62b27e17f4d340370c56c9bc bun run hooks:parity` → 34 passed, 0 failed; `bun run contracts:verify` → contracts: ok.
+Known limitations: none.
+Unverified criteria: none.

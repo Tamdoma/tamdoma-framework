@@ -1,5 +1,5 @@
 slug: batch-scripts
-phase: plan.synthesis
+phase: merged
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -9,15 +9,15 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-12T11:09:01.432Z
+  A: 2026-09-12T11:53:01.437Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:tA
@@ -26,4 +26,4 @@ pane:
   A: wA:pH
   B: wA:pJ
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-batch-scripts--/2026-09-12T10-05-51-259Z_01a09514-9d1b-746c-81f5-f58397f0288d.jsonl
+  {}
