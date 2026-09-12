@@ -132,6 +132,8 @@ libraries:
     - { path: libraries/seo-conversion-blueprint.md }
     - { path: ../_shared/libraries/humanizer-contract/INDEX.md }
     - { path: libraries/humanizer-seo-reconciliation.md }
+  optional:
+    - libraries/press-release/INDEX.md
 context_loading:
   mode: conditional
   always: { libraries: [] }
@@ -327,6 +329,7 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 - `libraries/seo-conversion-blueprint.md`
 - `../_shared/libraries/humanizer-contract/INDEX.md`
 - `libraries/humanizer-seo-reconciliation.md`
+- Press-release units also load `libraries/press-release/INDEX.md`
 
 ### 3. Dispatch Based on Subroutine
 
