@@ -36,6 +36,10 @@ produces:
     output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/state.md"
     format: markdown
     description: "Workspace runtime state parked at awaiting_operator_resume"
+  - key: archive_path
+    output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/resume-state-archive.md"
+    format: markdown
+    description: "Retired-register archive written on every park alongside the live artifact"
 kit:
   quickref: kit/quickref.md
 ---
@@ -69,9 +73,10 @@ The skill does not dispatch the next phase. It records enough evidence for the n
 1. Read `/.spec/orchestrator/state.md` and confirm `workspace:` matches `handoff.inputs.workspace`.
 2. Read `/.spec/workspaces/<workspace>/orchestrator/state.md`.
 3. If the workspace runtime state is missing: `HALT: MISSING_WORKSPACE`.
-4. If an existing `resume-state.md` is present, validate it against `.claude/schemas/resume-state.schema.yaml`.
+4. If an existing `resume-state.md` is present, validate it against `.claude/schemas/resume-state.schema.yaml`. A prior artifact of any accepted version is read for its registers; Step 3 classifies them.
 5. If the existing artifact is malformed: `HALT: INVALID_PRIOR_ARTIFACT`.
-6. If the existing artifact is newer than the workspace state and references a different next handoff: `HALT: STALE_PRIOR_ARTIFACT`.
+6. If the prior artifact declares an `archive` pointer, resolve `archive.path` and parse the archive frontmatter. If the archive file is missing, unreadable, or unparseable: `HALT: INVALID_PRIOR_ARTIFACT`. Prior archive entries carry forward and are never silently dropped.
+7. If the existing artifact is newer than the workspace state and references a different next handoff: `HALT: STALE_PRIOR_ARTIFACT`.
 
 ### Step 2: Validate Parked Handoff
 
@@ -106,6 +111,10 @@ Required frontmatter fields:
 
 Do not launder carried decisions by recording them only in `open_items_register` descriptions, `next_phase_dispatch_cue`, or body prose. Every carried decision must appear in `decisions_register`.
 
+Retirement procedure: merge the prior live registers with the prior archive registers (when the pointer exists) and classify each entry. A `last_green_verdicts` entry retires when superseded by a later `verified_at` verdict for the same `phase`. An authorization retires when superseded by a later `authorized_at` entry with identical `authorization` text. An open item retires when the park input marks it closed. A decision retires only when `touches_boundary` is `false`; absent means `true` and stays live. Entries never retire by age or park count. Prior archive entries carry forward into the new archive.
+
+On every park, write `/.spec/workspaces/<workspace>/orchestrator/resume-state-archive.md` before the live artifact. Its frontmatter holds `_schema_version: "1.3.0"` plus the four registers (`last_green_verdicts`, `open_items_register`, `operator_authorizations_carried_forward`, `decisions_register`) with the same item shapes as the live schema and no timestamps. `mini_blueprints_completed` stays live-only. Then pin the archive in the live frontmatter as `archive` with `path` and `digest` (sha256 of the archive bytes).
+
 The body must briefly name the parked phase, the dispatch cue, and any open items. Do not embed the parked handoff JSON.
 
 After writing, validate the artifact against `.claude/schemas/resume-state.schema.yaml`; on failure `HALT: INVALID_ARTIFACT` before returning `DONE`.
@@ -129,7 +138,7 @@ Write one log to `handoff.outputs.log_path` with:
 - `## Parked Handoff`
 - `## Verification Notes`
 
-Under `## Verification Notes`, report classification counts for `operator`, `framework`, and `judgment` decisions.
+Under `## Verification Notes`, report classification counts for `operator`, `framework`, and `judgment` decisions, and retired-vs-live counts per register.
 
 Return `DONE` with `Log: <path>`.
 
@@ -142,7 +151,7 @@ Return `DONE` with `Log: <path>`.
 | `MISSING_WORKSPACE` | The active workspace runtime state cannot be read. |
 | `MISSING_NEXT_HANDOFF_CANDIDATE` | No next-phase handoff candidate was supplied. |
 | `STALE_PRIOR_ARTIFACT` | Existing resume-state evidence conflicts with the requested handoff. |
-| `INVALID_PRIOR_ARTIFACT` | Existing resume-state artifact fails schema validation. |
+| `INVALID_PRIOR_ARTIFACT` | Existing resume-state artifact fails schema validation, or a declared archive is missing, unreadable, or unparseable. |
 | `INVALID_ARTIFACT` | The written resume-state artifact fails schema validation. |
 
 ## Output Convention

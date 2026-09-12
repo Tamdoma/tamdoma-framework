@@ -116,3 +116,7 @@ fields:
         type: boolean
         required: false
         description: "Whether the decision affects the resumed boundary; absence means true"
+
+  archive:
+    type: object
+    description: "Optional pointer to the retired-register archive; path and digest enforced by the archive_digest readiness predicate"

@@ -106,7 +106,11 @@ After init, the orchestrator runs phases in order.
 
 - `.spec/orchestrator/` — Root project-level state (control plane)
 - `.spec/workspaces/<name>/orchestrator/` — Current phase and runtime state per workspace
+<<<<<<< HEAD
 - `.spec/workspaces/<name>/orchestrator/resume-state.md` — Workspace Resume State used only when a workspace is parked at `workflow_state: awaiting_operator_resume`; schema `1.3.0` records a handoff path and digest with an explicit `armed_gate` (unconfirmed next-phase handoff) role, or an `empty` role for a park with nothing queued and no path or digest, plus the dispatch cue, carried-forward evidence, and a decision register classified by operator, framework, or judgment authority. Before authorization, startup re-grounds boundary-touching judgment entries against current framework docs and reports each as confirmed or rejected.
+=======
+- `.spec/workspaces/<name>/orchestrator/resume-state.md` — Workspace Resume State used only when a workspace is parked at `workflow_state: awaiting_operator_resume`; schema `1.3.0` records a handoff path and digest with an explicit `armed_gate` (unconfirmed next-phase handoff) or `reentry_reference` (already-run handoff provenance) role, or an `empty` role for a park with nothing queued and no path or digest, plus the dispatch cue, carried-forward evidence, a decision register classified by operator, framework, or judgment authority, and an `archive` pointer pinning the sha256 digest of `resume-state-archive.md`, which holds retired register entries and is never parsed at resume. Before authorization, startup re-grounds boundary-touching judgment entries against current framework docs and reports each as confirmed or rejected.
+>>>>>>> 802cbbbb3 (feat(resume-state-retention): digest-pinned archive sidecar for retired registers)
 - `.spec/workspaces/<name>/orchestrator/invariants/INV-N.md` — Operator-declared run-scoped invariants propagated into subsequent active-workspace handoffs
 - `.spec/workspaces/<name>/deliverables/` — This workspace's outputs
 - `.spec/workspaces/<name>/logs/` — Execution history

@@ -238,6 +238,10 @@ function buildRuntimePatterns(prefix: string, display: string, scope: 'root' | '
       displayPattern: `${display}orchestrator/resume-state.md`, scope, family: 'orchestrator', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
+      pattern: /orchestrator\/resume-state-archive\.md/, description: 'orchestrator resume-state archive file',
+      displayPattern: `${display}orchestrator/resume-state-archive.md`, scope, family: 'orchestrator', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
       pattern: /orchestrator\/\.hook-state\.json/, description: 'hook state file',
       displayPattern: `${display}orchestrator/.hook-state.json`, scope, family: 'orchestrator', extractAgent: () => null
     }),

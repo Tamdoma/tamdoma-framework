@@ -8,7 +8,7 @@
 
 schema_version: 2
 version: 1.0.0
-last_updated: '2026-07-23'
+last_updated: '2026-09-12'
 input_producers:
   analytics_config_path:
     description: Analytics configuration YAML (GTM container, GA4 config, consent mode, custom events)
@@ -20,6 +20,11 @@ input_producers:
     format: json
     output_path_pattern: /.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/approved-redirect-map.json
     producer_skill: dev-build-redirects
+  archive_path:
+    description: Retired-register archive written on every park alongside the live artifact
+    format: markdown
+    output_path_pattern: /.spec/workspaces/[workspace]/orchestrator/resume-state-archive.md
+    producer_skill: admin-create-resume-state
   blueprint_workspace_state_path:
     description: Active workspace runtime initialized for the selected blueprint
     format: markdown

@@ -11,6 +11,7 @@ export interface ResumeStateFrontmatter {
   last_green_verdicts: ResumeGreenVerdict[];
   next_phase_handoff_path?: string;
   next_phase_handoff_digest?: string;
+  archive?: { path: string; digest: string };
   [key: string]: unknown;
 }
 
@@ -84,6 +85,8 @@ function parseTimestamp(value: string | Date): number {
 }
 
 const RESUME_STATE_PATH_PATTERN = /^\.spec\/workspaces\/[a-zA-Z0-9._-]+\/orchestrator\/resume-state\.md$/;
+const RESUME_STATE_ARCHIVE_PATH_PATTERN = /^\.spec\/workspaces\/[a-zA-Z0-9._-]+\/orchestrator\/resume-state-archive\.md$/;
+const ARCHIVE_DIGEST_PATTERN = /^sha256:[a-fA-F0-9]{64}$/;
 
 function workspaceResumeStatePath(workspaceState: WorkspaceStateFrontmatter): string | null {
   const resumeStatePath: unknown = workspaceState.resume_state_path;
@@ -232,6 +235,36 @@ export function predicateLastGreenVerdictsDoNotClaimParkedPhase(
   return ok('last_green_verdicts_consistent');
 }
 
+export function predicateArchiveDigest(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
+  const archive: unknown = resumeState.archive;
+  if (archive === undefined) {
+    return ok('archive_digest');
+  }
+  if (!archive || typeof archive !== 'object' || Array.isArray(archive)) {
+    return fail('archive_digest', 'archive must be an object with path and digest');
+  }
+
+  const archivePath: unknown = (archive as { path?: unknown }).path;
+  if (typeof archivePath !== 'string' || !RESUME_STATE_ARCHIVE_PATH_PATTERN.test(archivePath)) {
+    return fail('archive_digest', 'archive.path is not a valid resume-state-archive path');
+  }
+
+  const archiveDigest: unknown = (archive as { digest?: unknown }).digest;
+  if (typeof archiveDigest !== 'string' || !ARCHIVE_DIGEST_PATTERN.test(archiveDigest)) {
+    return fail('archive_digest', 'archive.digest is not a valid sha256 digest');
+  }
+
+  const readResult = readTextFile(resolveRepoRelativePath(archivePath), 'archive_digest');
+  if (!readResult.ok) {
+    return readResult.result;
+  }
+
+  if (sha256Digest(readResult.content) !== archiveDigest) {
+    return fail('archive_digest', 'archive digest does not match resume-state artifact');
+  }
+  return ok('archive_digest');
+}
+
 export function predicateParkedHandoffPath(resumeState: ParkedResumeStateFrontmatter): FreshnessPredicateResult {
   if (!fs.existsSync(resolveRepoRelativePath(resumeState.next_phase_handoff_path))) {
     return fail('parked_handoff_path', `parked handoff missing at ${resumeState.next_phase_handoff_path}`);
@@ -297,7 +330,8 @@ export function evaluateResumeReadiness(workspaceState: WorkspaceStateFrontmatte
 
   for (const check of [
     () => predicatePreparedAtFresh(workspaceState, resumeState),
-    () => predicateLastGreenVerdictsConsistent(workspaceState, resumeState)
+    () => predicateLastGreenVerdictsConsistent(workspaceState, resumeState),
+    () => predicateArchiveDigest(resumeState)
   ]) {
     const result = check();
     if (!result.ok) {
