@@ -1,4 +1,3 @@
-
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
@@ -39,8 +38,22 @@ function makePack(): PackInfo {
   };
 }
 
-console.log('\nBrowser Override Schema Tests');
-console.log('='.repeat(50));
+const pack: PackInfo = {
+  id: 'fixture-pack',
+  version: '1.0.0',
+  description: 'Synthetic override integrity fixture',
+  directoryPath: '.claude/browser-packs/fixture-pack',
+  manifestPath: '.claude/browser-packs/fixture-pack/pack.yaml',
+  docPath: '.claude/browser-packs/fixture-pack/pack.md',
+  manifest: {
+    id: 'fixture-pack',
+    version: '1.0.0',
+    description: 'Synthetic override integrity fixture',
+    inputs: [],
+    ops: [{ op: 'snapshot' }],
+    outputs: [],
+  },
+};
 
 test('valid inputs-only override passes', () => {
   const override = loadFixture();
@@ -92,3 +105,9 @@ test('override with type-mismatched input value fails', () => {
   expect(result.errors.some((error) => error.field.endsWith(':inputs.viewport_width')), 'expected type mismatch error').toBe(true);
 });
 
+test('unresolved override target fails with the stable error code', () => {
+  const result = checkOverrideRefIntegrity({ pack_id: 'missing-pack' }, [pack]);
+
+  expect(!result.valid, 'expected unresolved target to fail').toBeTruthy();
+  expect(result.errors.some((error) => error.message.includes('override-unresolved-target')), 'expected unresolved-target error code').toBeTruthy();
+});

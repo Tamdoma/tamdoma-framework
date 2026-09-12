@@ -1,4 +1,3 @@
-
 import * as fs from 'fs';
 import * as path from 'path';
 import * as yaml from 'js-yaml';
@@ -62,9 +61,6 @@ function normalizeForPromotion(recipe: Record<string, unknown>): string {
   };
   return JSON.stringify(promoted);
 }
-
-console.log('\nBrowser Recipe Schema Tests');
-console.log('='.repeat(50));
 
 test('valid recipe fixture passes shape validation and fork rule', () => {
   const recipe = loadFixture();
@@ -155,3 +151,9 @@ test('collision helper fails when recipe id matches a registered pack id', () =>
   expect(result.errors.some((error) => error.message.includes('recipe-pack-id-collision')), 'expected collision-specific error code').toBe(true);
 });
 
+test('duplicate recipe pack id fails with the stable error code', () => {
+  const result = checkRecipePackIdCollision('foo-bar', [makePack('foo-bar')]);
+
+  expect(!result.valid, 'expected collision to fail').toBeTruthy();
+  expect(result.errors.some((error) => error.message.includes('recipe-pack-id-collision')), 'expected collision-specific error code').toBeTruthy();
+});

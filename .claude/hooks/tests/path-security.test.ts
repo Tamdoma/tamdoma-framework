@@ -1,14 +1,8 @@
-
-const {
+import { test, expect } from 'bun:test';
+import {
   validateOutputPathPolicy,
   validatePathSecurity
-} = require('../infrastructure/path-security');
-
-import { test, expect } from 'bun:test';
-
-console.log('Path Security Golden Tests');
-console.log('==========================');
-console.log('');
+} from '../infrastructure/path-security';
 
 test('non-string path message stays stable', () => {
   expect(validatePathSecurity(42, 'input_path'), 'Unexpected non-string error').toBe('Invalid path for input input_path: expected string, got number');
@@ -41,4 +35,3 @@ test('repo-relative prefix message stays stable', () => {
 test('output path policy message stays stable', () => {
   expect(validateOutputPathPolicy('.claude/skills/out.md', 'outputs.log_path'), 'Unexpected output path policy error').toBe('Invalid output path for outputs.log_path: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: .claude/skills/out.md');
 });
-

@@ -1,5 +1,5 @@
 /**
- * Browser Pack Schema Validation Test
+ * Pack Registry Test
  *
  * Doubles as the framework:verify check "every pack.yaml validates":
  * - Unit-level: exercises validateManifest() against synthetic inputs to
@@ -54,14 +54,9 @@ function minimalValid() {
   };
 }
 
-console.log('\nBrowser Pack Schema Tests');
-console.log('='.repeat(50));
-
 // ============================================================================
 // Unit-level: validateManifest shape rules
 // ============================================================================
-
-console.log('\nvalidateManifest (unit):');
 
 test('minimal valid manifest passes', () => {
   const result = validateManifest(minimalValid(), 'test:fixture');
@@ -563,8 +558,6 @@ test('request interception runtime is still absent from cdp-core', () => {
   expect(!content.includes('Fetch.requestPaused'), 'did not expect Fetch.requestPaused in contract-only issue').toBe(true);
 });
 
-console.log('\ndoc parity:');
-
 test('connector doc canonical operations match CANONICAL_BROWSER_OPS', () => {
   const errors = checkConnectorDocMatchesAdapter(process.cwd());
   expect(errors.length === 0, `expected connector doc parity; got ${JSON.stringify(errors)}`).toBe(true);
@@ -613,8 +606,6 @@ function teardownFixturePack(): void {
   invalidateCache();
 }
 
-console.log('\nfixture pack round-trip (on-disk):');
-
 beforeAll(() => {
   // Defensive: clear any leaked fixture from a prior aborted run.
   teardownFixturePack();
@@ -654,20 +645,13 @@ test('fixture pack is discovered via listPackDirectories()', () => {
 // Production-level: validate every real pack under .claude/browser-packs/
 // ============================================================================
 
-console.log('\nreal pack directories under .claude/browser-packs/:');
-
 const entries = listPackDirectories();
-if (entries.length === 0) {
-  console.log('  (no packs authored — nothing to validate; this is expected in a fresh framework)');
-} else {
-  for (const entry of entries) {
-    test(`validatePack("${entry.id}")`, () => {
-      const result = validatePack(entry.id);
-      if (!result.valid) {
-        const detail = result.errors.map(e => `\n      - ${e.field}: ${e.message}`).join('');
-        throw new Error(`pack invalid:${detail}`);
-      }
-    });
-  }
+for (const entry of entries) {
+  test(`validatePack("${entry.id}")`, () => {
+    const result = validatePack(entry.id);
+    if (!result.valid) {
+      const detail = result.errors.map(e => `\n      - ${e.field}: ${e.message}`).join('');
+      throw new Error(`pack invalid:${detail}`);
+    }
+  });
 }
-

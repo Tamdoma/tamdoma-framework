@@ -1,4 +1,3 @@
-
 import * as fs from 'fs';
 import * as path from 'path';
 import {
@@ -44,9 +43,6 @@ interface ClassifierCases {
 const fixturePath = path.join(__dirname, 'fixtures', 'browser-policy', 'classifier-cases.json');
 const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as ClassifierCases;
 
-console.log('\nBrowser Policy Classifier Tests');
-console.log('='.repeat(50));
-
 test('approved command families require a whole-command match', () => {
   for (const fixture of cases.allowedCommands) {
     const decision = classifyBrowserCommand(fixture.command);
@@ -89,4 +85,3 @@ test('runtime tool classifier warns only for the proven claude-in-chrome server 
   expect(classifyBrowserToolName('mcp__chrome-cdp__read_page').status, 'unproven chrome-cdp').toBe('unrelated');
   expect(classifyBrowserToolName('mcp__astro-docs__search').status, 'unrelated MCP').toBe('unrelated');
 });
-

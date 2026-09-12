@@ -1,4 +1,3 @@
-
 import * as fs from 'fs';
 import * as path from 'path';
 import { validateRunManifest } from '../infrastructure/run-manifest-validator';
@@ -12,9 +11,6 @@ function loadFixture(): Record<string, unknown> {
   }
   return parsed as Record<string, unknown>;
 }
-
-console.log('\nBrowser Run Manifest Schema Tests');
-console.log('='.repeat(50));
 
 test('valid run manifest passes', () => {
   const result = validateRunManifest(loadFixture(), 'fixtures/runs/valid-run-manifest.json');
@@ -67,4 +63,3 @@ test('reserved interception op in a run manifest rejects deterministically while
   expect(!result.valid, 'expected invalid manifest').toBe(true);
   expect(result.errors.some((error) => error.message.includes('reserved interception op "intercept_request" is not activated; allowlisted ops: none')), `expected deterministic reserved-op rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
 });
-
