@@ -208,19 +208,9 @@ parallel_notes: |
   Multiple pages can be written concurrently with shared context.
   Recommended: 5 pages per wave for optimal performance.
 routes:
-  default:
-    - prep/init-manifest
-    - prep/extract-unit-specs
-    - research/competitor-analysis
-    - research/entity-extraction
-    - research/page-section-intelligence
-    - seo/blueprint-application
-    - structure/paragraph-validation
-    - conversion/cta-vectorization
-  batch:
-    - batch/batch-writer
-  targeted:
-    - targeted/apply-change
+  default: [prep/init-manifest, prep/extract-unit-specs, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
+  batch: [batch/batch-writer]
+  targeted: [targeted/apply-change]
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
