@@ -62,11 +62,6 @@ interface ParallelValidationResult {
   overrideUsed?: boolean;
 }
 
-interface BatchValidationResult {
-  valid: boolean;
-  missing?: string[];
-}
-
 interface ValidateParallelParams {
   taskContent: string;
   fullSkillPath: string;
@@ -339,17 +334,6 @@ function resolveParallelEntries(
 }
 
 /**
- * Check if subroutine is a batch subroutine (bounded parallelization)
- * Batch subroutines skip parallel enforcement because they ARE the parallelization mechanism
- * @param subroutine - Subroutine path (e.g., "batch/batch-writer")
- * @returns True if this is a batch subroutine
- */
-export function isBatchSubroutine(subroutine: string | null): boolean {
-  if (!subroutine) return false;
-  return subroutine.startsWith('batch/');
-}
-
-/**
  * Check if a prep subroutine is explicitly allowed for a unit_execution.batching skill.
  * @param subroutine - Subroutine path
  * @param fm - Skill frontmatter
@@ -368,35 +352,11 @@ export function isAllowedPrepSubroutine(subroutine: string, fm: SkillFrontmatter
 }
 
 /**
- * Validate batch subroutine has required inputs
- * @param taskContent - Agent prompt content
- * @param handoffInputs - Inputs from handoff.inputs (CC2.x)
- * @returns Validation result { valid: boolean, missing?: string[] }
- */
-export function validateBatchInputs(
-  _taskContent: string,
-  handoffInputs: Record<string, unknown> | null | undefined
-): BatchValidationResult {
-  const requiredBatchInputs = ['batch_id', 'manifest_path', 'batch_assignments_path'];
-  const missing: string[] = [];
-
-  for (const key of requiredBatchInputs) {
-    const inHandoff = handoffInputs && handoffInputs[key] !== undefined;
-    if (!inHandoff) {
-      missing.push(key);
-    }
-  }
-
-  return { valid: missing.length === 0, missing };
-}
-
-/**
  * Check if unit_spec_path exists in handoff.inputs
  * @param handoffInputs - Inputs from handoff.inputs (CC2.x)
  * @returns True if unit_spec_path is present
  */
 function hasUnitSpecPath(
-  _taskContent: string,
   handoffInputs: Record<string, unknown> | null | undefined
 ): boolean {
   return Boolean(handoffInputs?.unit_spec_path);
@@ -409,14 +369,12 @@ function dispatchCarriesUnitEvidence(
 ): boolean {
   return workItems?.some(Boolean) === true
     || handoffInputs?.unit_spec_path !== undefined
-    || handoffInputs?.batch_assignments_path !== undefined
-    || entries.some((entry) => isBatchSubroutine(entry) || entry.split('/')[0] === 'units');
+    || entries.some((entry) => entry.split('/')[0] === 'units');
 }
 
 function validateUnitExecutionEntries(
   fm: SkillFrontmatter,
   skillName: string,
-  taskContent: string,
   handoffInputs: Record<string, unknown> | null | undefined,
   handoffSubroutines: string[] | null | undefined,
   workItems: string[] | undefined,
@@ -443,25 +401,14 @@ function validateUnitExecutionEntries(
     return mandateViolation(
       fm,
       entries,
-      'unit_execution-required spawn omitted explicit batch/*, units/*, or allowed prep subroutines'
+      'unit_execution-required spawn omitted explicit units/* or allowed prep subroutines'
     );
   }
 
   for (const subroutine of entries) {
     const [partition] = subroutine.split('/');
 
-    if (isBatchSubroutine(subroutine)) {
-      const batchValidation = validateBatchInputs(taskContent, handoffInputs);
-      if (!batchValidation.valid) {
-        return {
-          allowed: false,
-          message: `[tamdoma][BLOCK][batch-inputs-missing] Batch subroutine '${subroutine}' requires: ${batchValidation.missing!.join(', ')}`
-        };
-      }
-      continue;
-    }
-
-    if (partition === 'units' && !hasUnitSpecPath(taskContent, handoffInputs)) {
+    if (partition === 'units' && !hasUnitSpecPath(handoffInputs)) {
       return {
         allowed: false,
         message: `[tamdoma][BLOCK][unit-spec-missing] Unit subroutine '${subroutine}' requires unit_spec_path in resolved inputs.`
@@ -469,7 +416,7 @@ function validateUnitExecutionEntries(
     }
 
     const allowedPrep = partition === 'prep' && isAllowedPrepSubroutine(subroutine, fm);
-    const allowedUnitExecutionPartition = isBatchSubroutine(subroutine) || partition === 'units' || allowedPrep;
+    const allowedUnitExecutionPartition = partition === 'units' || allowedPrep;
     if (hasBatching && !allowedUnitExecutionPartition) {
       if (parallelOverride) {
         return {
@@ -480,7 +427,7 @@ function validateUnitExecutionEntries(
       return mandateViolation(
         fm,
         entries,
-        `unit_execution.batching skills must enter batch/*, units/*, or unit_execution.allowed_prep; '${subroutine}' uses partition '${partition}'`
+        `unit_execution.batching skills must enter units/* or unit_execution.allowed_prep; '${subroutine}' uses partition '${partition}'`
       );
     }
   }
@@ -508,7 +455,6 @@ function validateNonParallelizableSkill(
   return validateUnitExecutionEntries(
     fm,
     params.skillName || String(fm.name || ''),
-    params.taskContent,
     params.handoffInputs,
     params.handoffSubroutines,
     params.workItems,
@@ -545,7 +491,6 @@ function validateUnitExecutionGate(context: ParallelSkillContext): UnitExecution
   const result = validateUnitExecutionEntries(
     context.fm,
     context.params.skillName || String(context.fm.name || ''),
-    context.params.taskContent,
     context.params.handoffInputs,
     context.params.handoffSubroutines,
     context.params.workItems,
@@ -555,10 +500,6 @@ function validateUnitExecutionGate(context: ParallelSkillContext): UnitExecution
     context.readStateOnce
   );
   if (!result.allowed) {
-    return { kind: 'result', value: result };
-  }
-  if (context.selectedSubroutines.length > 0
-    && context.selectedSubroutines.every((entry) => isBatchSubroutine(entry))) {
     return { kind: 'result', value: result };
   }
   return result.notices && result.notices.length > 0

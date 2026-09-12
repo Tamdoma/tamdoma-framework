@@ -15,7 +15,6 @@ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { parseYamlObject } from '../../frontmatter-utils';
 import { repoRoot, resolveRepoPathField, rootSpecDir, workspaceSpecDir } from '../../paths';
-import { resolveHandoffRouteEntries } from '../../handoff-route';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 
@@ -87,115 +86,6 @@ function parseManifest(content: string): ParsedManifest | null {
   }
 }
 
-/**
- * Validate batch execution inputs
- */
-function validateBatchExecution(invocation: NormalizedInvocation): RuleResult {
-  const result = makeRuleResult();
-
-  // Only validate tamdoma skills
-  if (!isTamdomaSkill(invocation)) {
-    return result;
-  }
-
-  const handoff: HandoffObject | null = invocation.handoff;
-
-  // Only validate if handoff exists with inputs
-  if (!handoff || !handoff.inputs) {
-    return result;
-  }
-
-  const inputs = handoff.inputs;
-  const subroutines = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
-
-  // Check if this is a batch execution (has batch_id and batch_assignments_path)
-  const batchId = inputs.batch_id;
-  const batchAssignmentsPath = inputs.batch_assignments_path as string | undefined;
-
-  // If not a batch subroutine, skip
-  const batchSubroutine = subroutines.find((entry) => entry.startsWith('batch/'));
-  if (!batchSubroutine) {
-    return result;
-  }
-
-  // Validate batch inputs are present
-  if (batchId === undefined || batchId === null) {
-    pushBlock(result, 'batch-id-missing',
-      `Batch subroutine '${batchSubroutine}' requires batch_id input`,
-      { skill: invocation.skillName || '', subroutine: batchSubroutine });
-    return result;
-  }
-
-  // Validate batch_id is a positive integer (prevents regex injection and type confusion)
-  const numericBatchId = Number(batchId);
-  if (!Number.isInteger(numericBatchId) || numericBatchId < 1) {
-    pushBlock(result, 'batch-id-invalid',
-      `batch_id must be a positive integer, got: ${String(batchId)}`,
-      { skill: invocation.skillName || '', batchId: String(batchId) });
-    return result;
-  }
-
-  if (!batchAssignmentsPath) {
-    pushBlock(result, 'batch-assignments-missing',
-      `Batch subroutine '${batchSubroutine}' requires batch_assignments_path input`,
-      { skill: invocation.skillName || '', subroutine: batchSubroutine });
-    return result;
-  }
-
-  const resolvedPath = resolveRepoRelativePath(batchAssignmentsPath);
-
-  // File must exist for realpath to work
-  if (!fs.existsSync(resolvedPath)) {
-    pushBlock(result, 'batch-assignments-not-found',
-      `Batch assignments file not found: ${batchAssignmentsPath}. Run prep phase to generate batch assignments.`,
-      { skill: invocation.skillName || '', batchAssignmentsPath, resolvedPath });
-    return result;
-  }
-
-  // Path containment: batch assignments must resolve under .spec/
-  // Canonicalize through symlinks/junctions so an in-spec link to out-of-spec is blocked.
-  const { canonicalPath, canonicalSpecRoots } = canonicalizeSpecBoundary(resolvedPath);
-  if (!isUnderSpec(canonicalPath, canonicalSpecRoots)) {
-    pushBlock(result, 'batch-path-outside-spec',
-      `Batch assignments path must be under .spec/: ${batchAssignmentsPath}`,
-      { skill: invocation.skillName || '', batchAssignmentsPath, resolvedPath: canonicalPath });
-    return result;
-  }
-
-  // Read and parse batch assignments (file existence verified above)
-  let batchContent: string;
-  try {
-    batchContent = fs.readFileSync(resolvedPath, 'utf-8');
-  } catch (e) {
-    pushBlock(result, 'batch-assignments-read-error',
-      `Failed to read batch assignments: ${(e as Error).message}`,
-      { skill: invocation.skillName || '', batchAssignmentsPath, error: (e as Error).message });
-    return result;
-  }
-
-  // Structured batch_id lookup: scan lines for exact "batch_id: N" match
-  // Uses string comparison on sanitized integer - no regex interpolation of user input
-  const batchIdStr = String(numericBatchId);
-  const batchLines = batchContent.split('\n');
-  const batchFound = batchLines.some(line => {
-    const trimmed = line.trim();
-    const match = trimmed.match(/^(?:-\s*)?batch_id:\s*(\d+)\s*$/);
-    return match !== null && match[1] === batchIdStr;
-  });
-  if (!batchFound) {
-    pushBlock(result, 'batch-not-found',
-      `Batch ${batchIdStr} not found in ${batchAssignmentsPath}`,
-      { skill: invocation.skillName || '', batchId: batchIdStr, batchAssignmentsPath });
-    return result;
-  }
-
-  pushNotice(result, 'batch-validated',
-    `Batch ${batchId} validated in batch assignments`,
-    { skill: invocation.skillName || '', batchId: String(batchId), batchAssignmentsPath });
-
-  return result;
-}
-
 const rule = {
   id: 'manifest-enforcement',
   appliesTo: {
@@ -219,12 +109,6 @@ const rule = {
     }
 
     const inputs = handoff.inputs;
-    const subroutines = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
-
-    // Check if this is a batch execution - validate batch assignments first
-    if (subroutines.some((entry) => entry.startsWith('batch/'))) {
-      return validateBatchExecution(invocation);
-    }
 
     // Check if this is a unit execution (has manifest_path and unit_id)
     const manifestPath = inputs.manifest_path as string | undefined;
