@@ -51,7 +51,7 @@ const WEBSITE_UNIT_EXECUTION_PHASE_NAMES = [
   'seo-validation'
 ];
 
-const RESERVED_UNIT_INPUT_KEYS = ['unit_spec_path', 'batch_assignments_path'];
+const RESERVED_UNIT_INPUT_KEYS = ['unit_spec_path'];
 
 const BLUEPRINT_PHASE_NAMES: Record<string, string[]> = {
   'seo/technical-seo-audit': [
@@ -236,16 +236,14 @@ test('(a) Agent monolithic handoff without unit evidence is accepted', () => {
   assertNoBlocks(result);
 });
 
-test('(b) allowed prep then batch handoffs are accepted by pure validator', () => {
+test('(b) allowed prep is accepted and batch/* targets are refused by pure validator', () => {
   const prep = validateDesign(['prep/compute-batch-assignments']);
   expect(prep.allowed, 'prep should be accepted').toBe(true);
 
-  const batch = validateDesign(['batch/shape-extraction-batch'], {
-    batch_id: 1,
-    manifest_path: '/.spec/design/components/manifest.yaml',
-    batch_assignments_path: '/.spec/design/components/_batch-assignments.yaml'
-  });
-  expect(batch.allowed, 'batch should be accepted').toBe(true);
+  // post-D9: batch/* is not an admitted partition; a fired dispatch naming it is refused.
+  const batch = validateDesign(['batch/shape-extraction-batch']);
+  expect(batch.allowed, 'batch target should be refused').toBe(false);
+  expect(batch.code, 'batch target mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
 test('(c) valid handoff-level parallel override accepts and preserves notice meta', () => {
@@ -396,16 +394,6 @@ test('each dispatch-unit-evidence signal fires the existing mandate or lane chec
   expect(unitSpecKey.allowed, 'present unit_spec_path should fire the mandate').toBe(false);
   expect(unitSpecKey.code, 'unit_spec_path mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 
-  const batchAssignmentsKey = validateDesignWithoutUnitEvidence(
-    ['phases/whole-skill-default'],
-    { batch_assignments_path: '' }
-  );
-  expect(batchAssignmentsKey.allowed, 'present batch_assignments_path should fire the mandate').toBe(false);
-  expect(batchAssignmentsKey.code, 'batch_assignments_path mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
-
-  const batchTarget = validateDesignWithoutUnitEvidence(['batch/shape-extraction-batch']);
-  expect(batchTarget.allowed, 'batch target should enter its lane check').toBe(false);
-  expect(batchTarget.message || '', 'batch target diagnostic').toContain('batch-inputs-missing');
 
   const unitsTarget = validateParallelExecution({
     taskContent: '',
@@ -428,7 +416,12 @@ test('each dispatch-unit-evidence signal fires the existing mandate or lane chec
   expect(blankUnitSpec.message || '', 'blank unit_spec_path lane diagnostic').toContain('unit-spec-missing');
 });
 
-test('manifest, allowed prep, omitted targets, and blank work inventory are not unit-evidence signals', () => {
+test('manifest, allowed prep, batch targets, omitted targets, and blank work inventory are not unit-evidence signals', () => {
+  // post-D9: batch/* entries no longer count as unit evidence.
+  const batchTarget = validateDesignWithoutUnitEvidence(['batch/shape-extraction-batch']);
+  expect(batchTarget.allowed, 'batch target alone should not fire the mandate').toBe(true);
+  expect(batchTarget.warning || '', 'batch target warning').toContain('parallel-unknown');
+
   const manifestOnly = validateDesignWithoutUnitEvidence(
     ['phases/whole-skill-default'],
     { manifest_path: '/.spec/design/components/manifest.yaml' }
@@ -471,13 +464,10 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(authoredNonBatch.allowed, 'ordered non-batch phase targets should be admitted').toBe(true);
   expect(authoredNonBatch.warning || '', 'ordered non-batch warning').toContain('parallel-unknown');
 
-  const batchMixedWithDirect = validateDesignWithoutUnitEvidence(
+  // post-D9: batch/* is not an admitted partition, so a fired mixed dispatch is refused.
+  const batchMixedWithDirect = validateDesign(
     ['batch/shape-extraction-batch', 'validation/visual-validation'],
-    {
-      batch_id: 1,
-      manifest_path: '/.spec/design/components/manifest.yaml',
-      batch_assignments_path: '/.spec/design/components/_batch-assignments.yaml'
-    }
+    {}
   );
   expect(batchMixedWithDirect.allowed, 'batch plus direct target should retain refusal').toBe(false);
   expect(batchMixedWithDirect.code, 'batch mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
@@ -493,31 +483,23 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(unitsMixedWithDirect.code, 'units mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('shipped unit-execution catalog remains 7 skills and 96 lane-shaped entries', () => {
+test('shipped unit-execution catalog remains 7 skills and 91 lane-shaped entries', () => {
   const catalog = discoverUnitExecutionCatalog();
   expect(catalog.skills, 'unit_execution skill set').toEqual(UNIT_EXECUTION_SKILLS);
 
   const batchEntries = catalog.entries.filter((entry) => entry.partition === 'batch');
   const unitEntries = catalog.entries.filter((entry) => entry.partition === 'units');
-  const nonBatchEntries = catalog.entries.filter(
-    (entry) => entry.partition !== 'batch' && entry.partition !== 'units'
-  );
-  expect(catalog.entries.length, 'catalog entry count').toBe(96);
-  expect(batchEntries.length, 'batch entry count').toBe(8);
+  const nonUnitEntries = catalog.entries.filter((entry) => entry.partition !== 'units');
+  expect(catalog.entries.length, 'catalog entry count').toBe(91);
+  expect(batchEntries.length, 'batch partition is deleted').toBe(0);
   expect(unitEntries.length, 'units entry count').toBe(16);
-  expect(nonBatchEntries.length, 'non-batch entry count').toBe(72);
+  expect(nonUnitEntries.length, 'non-units entry count').toBe(75);
 
   let laneShapedAdmits = 0;
   for (const entry of catalog.entries) {
-    const handoffInputs = entry.partition === 'batch'
-      ? {
-        batch_id: 1,
-        manifest_path: '/.spec/catalog/manifest.yaml',
-        batch_assignments_path: '/.spec/catalog/_batch-assignments.yaml'
-      }
-      : entry.partition === 'units'
-        ? { unit_spec_path: '/.spec/catalog/unit-spec.yaml' }
-        : {};
+    const handoffInputs = entry.partition === 'units'
+      ? { unit_spec_path: '/.spec/catalog/unit-spec.yaml' }
+      : {};
     const result = validateParallelExecution({
       taskContent: '',
       fullSkillPath: `./.claude/skills/${entry.skill}/SKILL.md`,
@@ -529,10 +511,10 @@ test('shipped unit-execution catalog remains 7 skills and 96 lane-shaped entries
     expect(result.allowed, `lane-shaped dispatch ${entry.skill}/${entry.target}`).toBe(true);
     laneShapedAdmits++;
   }
-  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(96);
+  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(91);
 
   let noEvidenceAdmits = 0;
-  for (const entry of nonBatchEntries) {
+  for (const entry of nonUnitEntries) {
     const result = validateParallelExecution({
       taskContent: '',
       fullSkillPath: `./.claude/skills/${entry.skill}/SKILL.md`,
@@ -543,16 +525,16 @@ test('shipped unit-execution catalog remains 7 skills and 96 lane-shaped entries
     expect(result.allowed, `no-evidence dispatch ${entry.skill}/${entry.target}`).toBe(true);
     noEvidenceAdmits++;
   }
-  expect(noEvidenceAdmits, 'no-evidence non-batch admits').toBe(72);
+  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(75);
 
-  const nonBatchPartitions = [...new Set(nonBatchEntries.map((entry) => entry.partition))].sort();
+  const nonUnitPartitions = [...new Set(nonUnitEntries.map((entry) => entry.partition))].sort();
   const representativeByPartition = new Map<string, CatalogEntry>();
-  for (const entry of nonBatchEntries) {
+  for (const entry of nonUnitEntries) {
     if (!entry.allowedPrep && !representativeByPartition.has(entry.partition)) {
       representativeByPartition.set(entry.partition, entry);
     }
   }
-  expect([...representativeByPartition.keys()].sort(), 'representative non-batch partition set').toEqual(nonBatchPartitions);
+  expect([...representativeByPartition.keys()].sort(), 'representative non-units partition set').toEqual(nonUnitPartitions);
   for (const [partition, entry] of representativeByPartition) {
     const result = validateParallelExecution({
       taskContent: '',
@@ -570,10 +552,7 @@ test('shipped unit-execution catalog remains 7 skills and 96 lane-shaped entries
     const inputs = loadSubroutineInputs(entry.skill, entry.target);
     for (const key of RESERVED_UNIT_INPUT_KEYS) {
       if (!inputManifestDeclaresKey(inputs, key)) continue;
-      const validDeclaration = key === 'unit_spec_path'
-        ? entry.partition === 'units'
-        : entry.partition === 'batch' || entry.allowedPrep;
-      if (!validDeclaration) {
+      if (entry.partition !== 'units') {
         throw new Error(
           `Reserved input key '${key}' is declared by ${entry.skill}/${entry.target} at ${resolveSubroutinePath(entry.skill, entry.target)}`
         );
@@ -593,8 +572,6 @@ test('five shipped blueprints preserve their authored no-evidence unit-skill pha
 
     for (const phase of affectedPhases) {
       const routeEntries = resolveRouteEntries(phase.skill, phase).entries;
-      // Batch inputs are prep outputs and cannot exist at declaration time, so batch-route phases skip the authored-dispatch check.
-      if (routeEntries.some((subroutine) => subroutine.startsWith('batch/'))) continue;
       const result = validateParallelExecution({
         taskContent: '',
         fullSkillPath: `./.claude/skills/${phase.skill}/SKILL.md`,
