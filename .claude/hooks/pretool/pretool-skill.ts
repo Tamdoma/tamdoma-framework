@@ -48,6 +48,13 @@ async function main(): Promise<void> {
 
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
 
+    const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
+    const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, skillName);
+    if (!resumeDispatchResult.allowed) {
+      console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate');
+      exitBlock();
+    }
+
     // Create declared output dirs before enforcement so skills can write into them.
     if (invocation.handoff) {
       const outputs = invocation.handoff.outputs;
