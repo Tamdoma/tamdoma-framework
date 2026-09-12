@@ -36,7 +36,7 @@ When opening a frame, rewrite the same root sentinel operation with `_schema_ver
 ## Drive Rule
 
 1. Resolve the current phase from the caller workspace runtime state and confirm it has `skill: manual` plus `invokes_blueprint: <package>/<blueprint>`.
-2. Present the preceding offer/checkpoint when present. If the operator declines, mark the call phases skipped in Recent Actions and continue the caller without opening a frame.
+2. Present the preceding offer/checkpoint when present. If the operator declines, mark the call phases skipped in Recent Actions, record them in `skipped_phases` on the next caller handoff, and continue the caller without opening a frame.
 3. Resolve the callee target to `/.claude/workspaces/<package>/blueprints/<blueprint>.md`. If it does not resolve, halt before writing any frame.
 4. Write the root sentinel frame and stamp `_schema_version: "1.1.0"` in the same operation.
 5. Activate the callee workspace with `/admin-activate-workspace <package>/<blueprint>`.
@@ -46,7 +46,7 @@ When opening a frame, rewrite the same root sentinel operation with `_schema_ver
 
 ## Abort Rule
 
-If the operator abandons the excursion, restore the caller workspace and caller phase, record the callee's current state as aborted/deferred in the caller summary, and clear `blueprint_call: null`. Leave the callee workspace parked where it stopped.
+If the operator abandons the excursion, restore the caller workspace and caller phase, record the callee's current state as aborted/deferred in the caller summary, and clear `blueprint_call: null`. Leave the callee workspace parked where it stopped. When the caller resumes past the call phase or other bypassed phases, record them in `skipped_phases` on the resuming handoff.
 
 ## Related Runbooks
 

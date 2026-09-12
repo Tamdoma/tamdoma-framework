@@ -49,6 +49,7 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
+import { escapeRegex } from './validate-spec-path';
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
@@ -849,7 +850,8 @@ function validateManifestInput(
   inputs: Record<string, unknown>,
   inPhaseInputKeys: Set<string>,
   consideredOutputs: Map<string, string[]>,
-  deliverableDir: string | null
+  deliverableDir: string | null,
+  absentByDecision: ReadonlySet<string>
 ): string[] {
   const value = inputs[input.key];
   if (value === undefined || value === null) {
@@ -861,6 +863,7 @@ function validateManifestInput(
   if (noFillError) return [noFillError];
   if (input.type !== 'path') return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
   const forwardPath = inPhaseInputKeys.has(input.key)
+    || absentByDecision.has(input.key)
     || (deliverableDir !== null
       && typeof value === 'string'
       && outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', value));
@@ -873,11 +876,12 @@ function validateInputsAgainstManifest(
   handoff: HandoffObject,
   manifest: InputManifest,
   warningsOut?: string[],
-  provenance: InPhaseInputProvenance = { keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir: null }
+  provenance: InPhaseInputProvenance = { keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir: null },
+  absentByDecision: ReadonlySet<string> = new Set<string>()
 ): string[] {
   const inputs = handoff.inputs || {};
   return manifestInputsToValidate(handoff, manifest, warningsOut)
-    .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir));
+    .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir, absentByDecision));
 }
 
 // ============================================================================
@@ -892,22 +896,24 @@ function requiresVerification(entry: ManifestEntry): boolean {
   return entry.type === 'path' || entry.source === 'deliverable';
 }
 
-function manifestHasVerifiableEntries(m: InputManifest): boolean {
+function manifestHasVerifiableEntries(m: InputManifest, absentByDecision?: ReadonlySet<string>): boolean {
+  const verifiable = (entry: ManifestEntry): boolean =>
+    Boolean(entry) && requiresVerification(entry) && !absentByDecision?.has(entry.key);
   if (Array.isArray(m.required)) {
     for (const entry of m.required) {
-      if (entry && requiresVerification(entry)) return true;
+      if (verifiable(entry)) return true;
     }
   }
   if (Array.isArray(m.optional)) {
     for (const entry of m.optional) {
-      if (entry && requiresVerification(entry)) return true;
+      if (verifiable(entry)) return true;
     }
   }
   if (Array.isArray(m.variants)) {
     for (const variant of m.variants) {
       if (variant && Array.isArray(variant.required)) {
         for (const entry of variant.required) {
-          if (entry && requiresVerification(entry)) return true;
+          if (verifiable(entry)) return true;
         }
       }
     }
@@ -932,7 +938,8 @@ function validateVerifiedInputs(
   h: HandoffObject,
   manifest: InputManifest | null | undefined,
   errors: string[],
-  warnings: string[]
+  warnings: string[],
+  absentByDecision?: ReadonlySet<string>
 ): void {
   // When verified_inputs is present, run structural checks
   if (h.verified_inputs !== undefined) {
@@ -976,7 +983,7 @@ function validateVerifiedInputs(
 
   // If verified_inputs is missing but manifest has verifiable entries, require it
   if (h.verified_inputs === undefined) {
-    if (manifestHasVerifiableEntries(resolvedManifest)) {
+    if (manifestHasVerifiableEntries(resolvedManifest, absentByDecision)) {
       errors.push('verified_inputs is required when skill manifest declares path or deliverable-sourced inputs — orchestrator must verify inputs before writing handoff (Step 1.5)');
     }
     return;
@@ -987,6 +994,7 @@ function validateVerifiedInputs(
   // Helper to enforce a single entry
   function enforceEntry(entry: ManifestEntry, isRequired: boolean): void {
     if (!entry || !requiresVerification(entry)) return;
+    if (absentByDecision?.has(entry.key)) return;
 
     // For non-required entries, only enforce when the input is actually present
     if (!isRequired && !(h.inputs && entry.key in h.inputs)) return;
@@ -1296,11 +1304,11 @@ function validateRouteContracts(
   h: HandoffObject,
   phaseContext: HandoffPhaseContext,
   errors: string[]
-): string[] {
+): { entries: string[]; phase: ParsedPhase | null } {
   const phase = resolveBlueprintPhase({ handoff: h, phaseContext, errors });
   const skill = h.skill ? getSkillByName(h.skill) : null;
   if (h.mode === 'blueprint' && !phase) {
-    return [];
+    return { entries: [], phase };
   }
 
   const { route, entries } = resolveRouteEntries(h.skill ?? '', phase);
@@ -1308,7 +1316,66 @@ function validateRouteContracts(
     errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes (declared: ${Object.keys(skill.routes).join(', ')})`);
   }
   validateSubroutineOutputParity(h, entries, errors);
-  return entries;
+  return { entries, phase };
+}
+
+function validateSkippedPhases(
+  h: HandoffObject,
+  phaseContext: HandoffPhaseContext,
+  resolvedPhase: ParsedPhase | null,
+  errors: string[]
+): void {
+  if (h.skipped_phases === undefined) {
+    return;
+  }
+  if (h.mode !== 'blueprint') {
+    errors.push('skipped-phases-invalid: skipped_phases is only valid in blueprint mode');
+    return;
+  }
+  if (!phaseContext.phases || !resolvedPhase) {
+    return;
+  }
+  if (!Array.isArray(h.skipped_phases) || h.skipped_phases.some((name) => typeof name !== 'string' || name.trim() === '')) {
+    errors.push('skipped-phases-invalid: skipped_phases must be an array of non-empty phase name strings');
+    return;
+  }
+  const targetIndex = phaseContext.phases.indexOf(resolvedPhase);
+  for (const name of h.skipped_phases) {
+    const index = phaseContext.phases.findIndex((phase) => phase.name === name);
+    if (index === -1) {
+      errors.push(`skipped-phase-unknown: ${name} is not a phase in the active blueprint`);
+    } else if (index >= targetIndex) {
+      errors.push(`skipped-phase-not-prior: ${name} does not precede phase ${resolvedPhase.name}`);
+    }
+  }
+}
+
+function declaredPathTemplateRegex(declaredPath: string): RegExp {
+  const normalized = normalizeRepoRelativePath(declaredPath);
+  const segments = normalized.split(/\[[^\]]+\]/g).map(escapeRegex);
+  const placeholders = normalized.match(/\[[^\]]+\]/g) ?? [];
+  let pattern = segments[0];
+  placeholders.forEach((placeholder, index) => {
+    pattern += '[^/]+' + segments[index + 1];
+  });
+  return new RegExp(`^${pattern}$`);
+}
+
+function absentByDecisionKeys(h: HandoffObject, resolvedPhase: ParsedPhase | null): Set<string> {
+  const keys = new Set<string>();
+  if (!Array.isArray(h.skipped_phases) || h.skipped_phases.length === 0 || !resolvedPhase?.inputs) {
+    return keys;
+  }
+  for (const [key, declared] of Object.entries(resolvedPhase.inputs)) {
+    if (typeof declared !== 'string' || declared.trim() === '') continue;
+    const value = h.inputs?.[key];
+    if (typeof value !== 'string' || value.trim() === '') continue;
+    if (fs.existsSync(resolveRepoPathField(value))) continue;
+    if (declaredPathTemplateRegex(declared).test(normalizeRepoRelativePath(value))) {
+      keys.add(key);
+    }
+  }
+  return keys;
 }
 
 function validateRequiredDeltaItems(value: unknown, errors: string[]): void {
@@ -1438,7 +1505,8 @@ function validateManifestInputs(
   h: HandoffObject,
   manifest: InputManifest | null,
   messages: ValidationMessages,
-  provenance?: InPhaseInputProvenance
+  provenance?: InPhaseInputProvenance,
+  absentByDecision?: ReadonlySet<string>
 ): void {
   const { errors, warnings } = messages;
   if (!manifest || !h.skill) {
@@ -1451,7 +1519,7 @@ function validateManifestInputs(
       errors.push(...structureErrors);
       return;
     }
-    errors.push(...validateInputsAgainstManifest(h, manifest, warnings, provenance));
+    errors.push(...validateInputsAgainstManifest(h, manifest, warnings, provenance, absentByDecision));
     errors.push(...validateOneOfGroups(h, manifest));
   } catch (error) {
     console.warn(`[validate-handoff-schema] Could not load manifest for ${h.skill}: ${(error as Error).message}`);
@@ -1499,16 +1567,18 @@ function validateHandoffSchema(
   validateBlueprintModeContext(h, errors);
   validateUserConfirmation(h, errors);
   validateObjective(h, errors, warnings);
-  const routeEntries = validateRouteContracts(h, phaseContext, errors);
+  const { entries: routeEntries, phase: resolvedPhase } = validateRouteContracts(h, phaseContext, errors);
+  validateSkippedPhases(h, phaseContext, resolvedPhase, errors);
+  const absentByDecision = absentByDecisionKeys(h, resolvedPhase);
 
   validateDelta(h, errors);
   validateOutputPaths(h, errors, warnings);
   manifest = loadEffectiveManifest(h, routeEntries);
   const inPhaseInputProvenance = resolveInPhaseInputProvenance(h, routeEntries);
-  validateVerifiedInputs(h, manifest, errors, warnings);
+  validateVerifiedInputs(h, manifest, errors, warnings, absentByDecision);
   validateDataLedPrResearchBuildHandoff(h, errors);
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
-  validateManifestInputs(h, manifest, { errors, warnings }, inPhaseInputProvenance);
+  validateManifestInputs(h, manifest, { errors, warnings }, inPhaseInputProvenance, absentByDecision);
   validateBusinessDataPath(h, errors, warnings);
   return {
     valid: errors.length === 0,

@@ -4108,6 +4108,163 @@ test('pretool-skill creates declared output directories before enforcement', () 
   expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'logs')), 'log_path parent must be created by pretool-skill').toBe(true);
 }, { timeout: 120000 });
 
+describe('handoff-schema-skipped-phases', () => {
+const SKIP_BLUEPRINT = 'website/phase-skip-fixture';
+const SKIP_TARGET_PHASE = 'component-build';
+const SKIP_SKILL = 'design-create-components';
+const DECLARED_VARIANT_TEMPLATE = '/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html';
+const MISSING_VARIANT_PATH = '/.spec/workspaces/website/deliverables/design/mockups/acme/final.html';
+
+function skipPhase(name: string, overrides: Partial<ParsedPhase> = {}): ParsedPhase {
+  return {
+    name,
+    skill: 'design-create-mockup',
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    ...overrides
+  };
+}
+
+function skipPhases(targetOverrides: Partial<ParsedPhase> = {}): ParsedPhase[] {
+  return [
+    skipPhase('mockups'),
+    skipPhase(SKIP_TARGET_PHASE, {
+      skill: SKIP_SKILL,
+      inputs: { chosen_variant_path: DECLARED_VARIANT_TEMPLATE },
+      ...targetOverrides
+    }),
+    skipPhase('deploy')
+  ];
+}
+
+function skipContext(phases: ParsedPhase[] = skipPhases()): ReturnType<typeof createHandoffValidationContext> {
+  return createHandoffValidationContext(() => resolvedEffectivePhases(SKIP_BLUEPRINT, phases));
+}
+
+function makeSkipHandoff(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'phase-skip-record',
+    skill: SKIP_SKILL,
+    mode: 'blueprint',
+    blueprint: SKIP_BLUEPRINT,
+    phase: SKIP_TARGET_PHASE,
+    objective: 'Verify skipped_phases record behavior.',
+    inputs: {
+      output_path: createPlaceholderDir('skip-output'),
+      chosen_variant_path: MISSING_VARIANT_PATH,
+      design_system_path: createPlaceholder('skip-design-system.md'),
+      content_path: createPlaceholderDir('skip-content'),
+      pages: ['homepage'],
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      deliverable_dir: '.spec/_test-subroutine-contracts/skip-deliverables/',
+      log_path: '.spec/_test-subroutine-contracts/skip.log'
+    },
+    verified_inputs: ['output_path', 'chosen_variant_path', 'design_system_path', 'content_path', 'business_data_path'],
+    user_confirmation: { proceed: true },
+    ...overrides
+  };
+}
+
+test('skipped_phases in direct mode is rejected', () => {
+  const handoff = makeSkipHandoff({ mode: 'direct', blueprint: null, phase: null, skipped_phases: ['mockups'] });
+  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
+  expect(result.valid, 'Direct-mode skipped_phases must fail').toBe(false);
+  assertContains(result.errors, 'skipped-phases-invalid', 'Direct mode must reject skipped_phases');
+});
+
+test('skipped_phases non-array is rejected', () => {
+  const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: 'mockups' }), SKIP_SKILL, skipContext());
+  expect(result.valid, 'Non-array skipped_phases must fail').toBe(false);
+  assertContains(result.errors, 'skipped-phases-invalid', 'Non-array skipped_phases must fail shape');
+});
+
+test('skipped_phases with empty or non-string entries is rejected', () => {
+  for (const value of [[''], [42], ['mockups', '  ']]) {
+    const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: value }), SKIP_SKILL, skipContext());
+    expect(result.valid, 'skipped_phases=' + JSON.stringify(value) + ' must fail').toBe(false);
+    assertContains(result.errors, 'skipped-phases-invalid', 'skipped_phases=' + JSON.stringify(value) + ' must fail shape');
+  }
+});
+
+test('skipped_phases naming an unknown phase is rejected', () => {
+  const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: ['not-a-phase'] }), SKIP_SKILL, skipContext());
+  expect(result.valid, 'Unknown skipped phase must fail').toBe(false);
+  assertContains(result.errors, 'skipped-phase-unknown', 'Unknown phase name must be rejected');
+});
+
+test('skipped_phases naming the target or a later phase is rejected', () => {
+  for (const name of [SKIP_TARGET_PHASE, 'deploy']) {
+    const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: [name] }), SKIP_SKILL, skipContext());
+    expect(result.valid, 'skipped_phases=[' + name + '] must fail').toBe(false);
+    assertContains(result.errors, 'skipped-phase-not-prior', name + ' does not precede ' + SKIP_TARGET_PHASE);
+  }
+});
+
+test('skip errors do not fire when the target phase fails to resolve', () => {
+  const result = validateHandoffSchema(
+    makeSkipHandoff({ phase: 'not-a-phase', skipped_phases: ['mockups'] }),
+    SKIP_SKILL,
+    skipContext()
+  );
+  assertContains(result.errors, 'phase-not-in-blueprint', 'Unresolved phase keeps its existing error');
+  assertNotContains(result.errors, 'skipped-phase', 'Unresolved phase must not add skip errors');
+});
+
+test('declared-path input missing on disk passes as absent by decision with a skip record', () => {
+  const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: ['mockups'] }), SKIP_SKILL, skipContext());
+  expect(result.valid, 'Absent-by-decision handoff should validate: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+test('the same handoff without a skip record fails existence', () => {
+  const result = validateHandoffSchema(makeSkipHandoff(), SKIP_SKILL, skipContext());
+  expect(result.valid, 'Missing declared-path input without a record must fail').toBe(false);
+  assertContains(result.errors, 'references non-existent file', 'Missing chosen_variant_path must fail existence');
+});
+
+test('absent-by-decision keys are exempt from verified_inputs listing', () => {
+  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
+  handoff.verified_inputs = ['output_path', 'design_system_path', 'content_path', 'business_data_path'];
+  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
+  expect(result.valid, 'verified_inputs exemption should validate: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+test('non-declared missing path inputs still fail under a skip record', () => {
+  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
+  (handoff.inputs as Record<string, unknown>).design_system_path = '.spec/_test-subroutine-contracts/missing-design-system.md';
+  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
+  expect(result.valid, 'Non-declared missing input must still fail').toBe(false);
+  assertContains(result.errors, 'references non-existent file', 'design_system_path is not declared on the phase');
+});
+
+test('a declared-path input whose value does not match the template still fails', () => {
+  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
+  (handoff.inputs as Record<string, unknown>).chosen_variant_path = '.spec/_test-subroutine-contracts/missing-variant.html';
+  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
+  expect(result.valid, 'Non-matching declared-path value must still fail').toBe(false);
+  assertContains(result.errors, 'references non-existent file', 'Value outside the declared template keeps existence checks');
+});
+
+test('an existing declared-path input is unchanged under a skip record', () => {
+  const handoff = makeSkipHandoff({ skipped_phases: ['mockups'] });
+  (handoff.inputs as Record<string, unknown>).chosen_variant_path = createPlaceholder('skip-variant.html');
+  const result = validateHandoffSchema(handoff, SKIP_SKILL, skipContext());
+  expect(result.valid, 'Existing declared-path input should validate: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+test('a skip record without declared phase inputs keeps existence checks', () => {
+  const phases = skipPhases({ inputs: undefined });
+  const result = validateHandoffSchema(makeSkipHandoff({ skipped_phases: ['mockups'] }), SKIP_SKILL, skipContext(phases));
+  expect(result.valid, 'No declared inputs means no absent-by-decision').toBe(false);
+  assertContains(result.errors, 'references non-existent file', 'Undeclared phase inputs keep existence checks');
+});
+});
+
 afterAll(() => {
   cleanupTestDir();
   cleanupRouteFixtureSkill();

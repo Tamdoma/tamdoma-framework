@@ -29,7 +29,8 @@ function phaseRequest(invocation: NormalizedInvocation): PhaseSequenceRequest | 
     scope: handoff.scope || null,
     workItems: Array.isArray(work?.items) ? work.items : null,
     deltaItemsInScope: Array.isArray(handoff.delta?.items_in_scope) ? handoff.delta.items_in_scope as string[] : null,
-    pageToWrite: (handoff.inputs?.page_to_write as string | string[] | null | undefined) ?? null
+    pageToWrite: (handoff.inputs?.page_to_write as string | string[] | null | undefined) ?? null,
+    skippedPhases: Array.isArray(handoff.skipped_phases) ? handoff.skipped_phases.filter((s) => typeof s === 'string') : null
   };
 }
 

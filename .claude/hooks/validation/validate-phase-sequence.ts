@@ -18,7 +18,7 @@ import {
   parseEffectivePhases,
   parseWorkspaceStateSnapshot
 } from '../infrastructure/phase-actor';
-import type { ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
+import type { ParsedPhase, PhaseSlot, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
 import type { ParsedHandoff } from '../types';
 
 interface StateFileResult {
@@ -71,6 +71,7 @@ export interface PhaseSequenceRequest {
   workItems?: string[] | null;
   deltaItemsInScope?: string[] | null;
   pageToWrite?: string | string[] | null;
+  skippedPhases?: string[] | null;
 }
 
 export type CanonicalPhaseTargetResolution =
@@ -605,15 +606,18 @@ function warnBlueprintVersion(state: StateFrontmatter, blueprintName: string): v
 
 interface PhaseSlotPosition {
   phases: ParsedPhase[];
+  slots: PhaseSlot[];
   blueprintName: string;
   requestedPhaseIndex: number;
   expectedNextIndex: number;
   expectedSlotIndex: number;
   requestedSlotIndex: number;
+  skippedPhases: string[];
+  hasDoneLog: boolean;
 }
 
 function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResult {
-  const { phases, blueprintName, requestedPhaseIndex, expectedNextIndex, expectedSlotIndex, requestedSlotIndex } = position;
+  const { phases, slots, blueprintName, requestedPhaseIndex, expectedNextIndex, expectedSlotIndex, requestedSlotIndex, skippedPhases, hasDoneLog } = position;
   if (requestedSlotIndex === expectedSlotIndex) {
     return {
       allowed: true,
@@ -628,15 +632,54 @@ function validateSlotPosition(position: PhaseSlotPosition): PhaseValidationResul
   }
   const skippedCount = requestedSlotIndex - expectedSlotIndex;
   const expectedName = expectedNextIndex >= 0 ? phases[expectedNextIndex]?.name : phases[0]?.name;
+  const recorded = new Set(skippedPhases);
+  const requiredNames = new Set<string>();
+  for (const slot of slots) {
+    if (slot.index > expectedSlotIndex && slot.index < requestedSlotIndex) {
+      for (const phase of slot.phases) {
+        requiredNames.add(phase.name);
+      }
+    }
+  }
+  if (!hasDoneLog) {
+    const expectedSlot = slots.find((slot) => slot.index === expectedSlotIndex);
+    if (expectedSlot) {
+      for (const phase of expectedSlot.phases) {
+        requiredNames.add(phase.name);
+      }
+    }
+  }
+  const stale = skippedPhases.filter((name) => !requiredNames.has(name));
+  if (stale.length > 0) {
+    emit('WARN', 'phase-skip-record', 'skippedPhases entries outside the required set', {
+      blueprint: blueprintName,
+      attempted: phases[requestedPhaseIndex].name,
+      stale,
+      required: [...requiredNames]
+    });
+  }
+  const uncovered = [...requiredNames].filter((name) => !recorded.has(name));
+  if (uncovered.length === 0) {
+    emit('INFO', 'phase-skip-record', 'Forward jump allowed on recorded phase skips', {
+      blueprint: blueprintName,
+      attempted: phases[requestedPhaseIndex].name,
+      recordedSkips: skippedPhases
+    });
+    return {
+      allowed: true,
+      message: `Valid: Advancing to phase ${requestedPhaseIndex + 1} (${phases[requestedPhaseIndex].name}) with recorded skips: ${skippedPhases.join(', ')}`
+    };
+  }
   emit('BLOCK', 'phase-sequence', 'Skipped phases in blueprint sequence', {
     blueprint: blueprintName,
     attempted: phases[requestedPhaseIndex].name,
     expected: expectedName || 'unknown',
-    skipped: skippedCount
+    skipped: skippedCount,
+    uncovered
   });
   return {
     allowed: false,
-    message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}`
+    message: `[tamdoma][BLOCK][phase-sequence] Skipped ${skippedCount} phase(s); expected ${expectedName || 'first phase'}; uncovered: ${uncovered.join(', ')}`
   };
 }
 
@@ -655,8 +698,11 @@ function validateResolvedTarget(
   const requestedSlot = getSlotForPhaseIndex(slots, target.phaseIndex);
   const expectedSlotIndex = expectedSlot?.index ?? expectedNextIndex;
   const requestedSlotIndex = requestedSlot?.index ?? target.phaseIndex;
+  const skippedPhases = request.skippedPhases ?? [];
+  const doneLogPath = requestedSlotIndex > expectedSlotIndex
+    ? currentPhaseDoneLogPath(state, phases)
+    : null;
   if (requestedSlotIndex === expectedSlotIndex + 1) {
-    const doneLogPath = currentPhaseDoneLogPath(state, phases);
     if (doneLogPath) {
       emit('INFO', 'phase-sequence-done-log', 'Next slot allowed: DONE log exists for current phase', {
         blueprint: target.blueprint,
@@ -669,14 +715,29 @@ function validateResolvedTarget(
         message: `Valid: Advancing to phase ${target.phaseIndex + 1} (${phases[target.phaseIndex].name}) on DONE log evidence`
       };
     }
+    const currentPhaseName = state.phase ?? phases[expectedNextIndex]?.name;
+    if (currentPhaseName && skippedPhases.includes(currentPhaseName)) {
+      emit('INFO', 'phase-skip-record', 'Next slot allowed: current phase recorded as skipped', {
+        blueprint: target.blueprint,
+        phase: currentPhaseName,
+        requestedPhase: phases[target.phaseIndex].name
+      });
+      return {
+        allowed: true,
+        message: `Valid: Advancing to phase ${target.phaseIndex + 1} (${phases[target.phaseIndex].name}) with recorded skip of ${currentPhaseName}`
+      };
+    }
   }
   return validateSlotPosition({
     phases,
+    slots,
     blueprintName: target.blueprint,
     requestedPhaseIndex: target.phaseIndex,
     expectedNextIndex,
     expectedSlotIndex,
-    requestedSlotIndex
+    requestedSlotIndex,
+    skippedPhases,
+    hasDoneLog: doneLogPath !== null
   });
 }
 

@@ -144,6 +144,7 @@ export interface HandoffObject {
     context_sources?: unknown;
   };
   verified_inputs?: string[];
+  skipped_phases?: string[];
   [key: string]: unknown;
 }
 

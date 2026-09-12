@@ -71,6 +71,7 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
 | `objective` | string | User outcome framing for the skill. Required and non-empty in Blueprint mode; optional in Direct mode. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys, including paths produced by an earlier selected subroutine in the same phase. |
+| `skipped_phases` | string[] | Blueprint mode only. Names of prior blueprint phases this handoff intentionally skips. See Phase Skip Records below. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
 
@@ -133,6 +134,14 @@ The `delta` field is **optional**. When absent, the handoff is a standard full-s
 **Important:** Delta is a field extension, not a new mode. `mode` must remain `blueprint` or `direct`. Setting `mode: "delta"` will fail validation.
 
 See also: [kit/delta-handoff-checklist.md](./kit/delta-handoff-checklist.md) for orchestrator guidance.
+
+### Phase Skip Records
+
+`skipped_phases` records a sanctioned skip on the handoff envelope. It is blueprint mode only, and every name must resolve to a blueprint phase strictly before the handoff's `phase`.
+
+- **Sequence effect:** the phase-sequence hook allows a transition over the listed phases instead of blocking the jump. Listed names that are not required for the transition warn but never block.
+- **Absent by decision:** when the target phase declares `inputs:` and a `type: path` manifest input's value matches the blueprint-declared path template for its key but does not exist on disk, the input passes with security checks only. Non-declared keys and values outside the declared template keep the normal existence check.
+- **`verified_inputs` exemption:** absent-by-decision keys are exempt from the `verified_inputs` listing requirement; a path that does not exist cannot be verified.
 
 ### Advanced / Compatibility Fields
 

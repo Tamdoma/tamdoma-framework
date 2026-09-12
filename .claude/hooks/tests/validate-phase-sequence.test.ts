@@ -445,6 +445,82 @@ afterAll(() => {
     });
     expect(result.allowed, 'status: partial should count as DONE').toBe(true);
   });
+
+  test('8. Multi-slot skip allowed when skippedPhases covers the intermediate slot', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-page-assembly',
+      skippedPhases: ['development-foundation-verify']
+    });
+    expect(result.allowed, 'Recorded skip of the intermediate slot should allow the jump').toBe(true);
+    expect(result.message, 'Allow message should name the recorded skip').toContain('development-foundation-verify');
+  });
+
+  test('9. Multi-slot skip blocked naming the uncovered phase when skippedPhases is empty', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-page-assembly',
+      skippedPhases: []
+    });
+    expect(result.allowed, 'Empty skippedPhases must not cover the intermediate slot').toBe(false);
+    expect(result.message, 'Block message should mention skipping').toContain('Skipped');
+    expect(result.message, 'Block message should name the uncovered phase').toContain('development-foundation-verify');
+  });
+
+  test('10. Adjacent move allowed when the current phase is listed in skippedPhases', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    removeHandoffs();
+    removeLog();
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'test-verify',
+      phaseName: 'development-foundation-verify',
+      skippedPhases: ['development-data-extraction']
+    });
+    expect(result.allowed, 'Current phase listed in skippedPhases should satisfy the adjacent move').toBe(true);
+  });
+
+  test('11. Forward jump blocked naming uncovered expected-slot phases without a DONE log', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    removeHandoffs();
+    removeLog();
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-page-assembly',
+      skippedPhases: ['development-foundation-verify']
+    });
+    expect(result.allowed, 'Covering only the intermediate slot must not allow the jump').toBe(false);
+    expect(result.message, 'Block message should mention skipping').toContain('Skipped');
+    expect(result.message, 'Block message should name the uncovered current phase').toContain('development-data-extraction');
+    expect(result.message, 'Block message should name the uncovered cohort phase').toContain('development-component-build');
+  });
+
+  test('12. Stale skippedPhases entries warn but never block', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('success');
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-page-assembly',
+      skippedPhases: ['development-foundation-verify', 'wireframing']
+    });
+    expect(result.allowed, 'A stale listed name outside the required set must not block').toBe(true);
+  });
 });
 
 afterAll(() => {

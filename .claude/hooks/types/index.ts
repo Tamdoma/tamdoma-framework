@@ -239,6 +239,7 @@ export interface ParsedHandoff {
     [key: string]: unknown;
   };
   delta?: HandoffDelta;
+  skipped_phases?: string[];
   [key: string]: unknown;
 }
 
