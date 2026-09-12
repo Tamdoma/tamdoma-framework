@@ -79,7 +79,7 @@ The skill does not dispatch the next phase. It records enough evidence for the n
 2. If it is missing or empty and `parked_handoff_role` is `armed_gate` or `reentry_reference`: `HALT: MISSING_NEXT_HANDOFF_CANDIDATE`.
 3. For `empty`, require `next_phase_handoff_path` to be absent; a supplied path is contradictory and must `HALT: INVALID_HANDOFF`.
 4. For `armed_gate` or `reentry_reference`, read the parked handoff JSON.
-5. Validate that the parked handoff parses as a JSON object and declares `$schema: "handoff-v1"`. Apply `handoff.inputs.parked_handoff_role` without inferring it.
+5. For `armed_gate` or `reentry_reference`, validate that the parked handoff parses as a JSON object and declares `$schema: "handoff-v1"`. Apply `handoff.inputs.parked_handoff_role` without inferring it.
 6. For `armed_gate`, require `user_confirmation.proceed: false`.
 7. For `reentry_reference`, require the parked handoff ID to have a finalized `authorized_handoffs` record. Omitted `user_confirmation` is valid, but an explicit `user_confirmation.proceed: false` is contradictory and must `HALT: INVALID_HANDOFF`.
 8. If the role is not `armed_gate`, `reentry_reference`, or `empty`, or its role-specific condition fails: `HALT: INVALID_HANDOFF`.

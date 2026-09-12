@@ -737,6 +737,27 @@ test('resume schema 1.3.0 forbids handoff fields for the empty park shape', () =
   assertContains(withDigest.message, 'empty', 'schema message');
 });
 
+test('resume schema 1.3.0 rejects null handoff fields for the empty park shape', () => {
+  writeResumeState('2026-05-24T10:01:00.000Z', '', {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'empty',
+    decisionsRegisterYaml: '[]',
+    emptyShape: true
+  });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    'next_phase_dispatch_cue:',
+    'next_phase_handoff_path: null\nnext_phase_handoff_digest: null\nnext_phase_dispatch_cue:'
+  ));
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  expect(!result.allowed, 'expected null handoff fields under empty role to block').toBeTruthy();
+  assertContains(result.message, 'next_phase_handoff_path', 'schema message');
+  assertContains(result.message, 'next_phase_handoff_digest', 'schema message');
+  assertContains(result.message, 'empty', 'schema message');
+});
+
 test('dispatch block names resume-state.md and the armed_gate role', () => {
   const content = fs.readFileSync(handoffPath(), 'utf8');
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {

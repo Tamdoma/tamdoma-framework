@@ -223,7 +223,6 @@ function validateFrontmatter(
     const forbiddenWhen = rules.forbidden_when;
     if (
       value !== undefined &&
-      value !== null &&
       forbiddenWhen &&
       typeof forbiddenWhen.field === 'string' &&
       Array.isArray(forbiddenWhen.in)
