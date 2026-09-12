@@ -2,7 +2,7 @@
 
 ## Scope
 
-**Read this when:** A request looks like specialist work and you need to decide whether to spawn a skill.
+**Read this when:** A request looks like specialist work and you need to decide whether to invoke a skill.
 **Skip this when:** The task is orchestrator-only work (exploration, state management, verification, or user communication) with no specialist domain involvement.
 
 ## Core Rule
@@ -28,18 +28,18 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 - In Direct mode, first decide whether the work is orchestrator-only or specialist-domain work.
 - For specialist-domain work in Direct mode, use [domain-routing.md](./domain-routing.md) as the canonical owner lookup.
 - If no domain owner exists in `domain-routing.md`, proceed manually.
-- For focused Astro changes inside an existing project, invoke `dev-build-astro` with `subroutines: ["targeted/apply-change"]` and describe the change in the top-level `objective` field.
+- For focused Astro changes inside an existing project, invoke `dev-build-astro` and describe the change in the top-level `objective` field; the `targeted` route covers focused existing-project edits.
 - Skill descriptions are a reference aid, not a suggestion engine.
 
 ## Common Delegation Mistakes
 
 | Wrong | Right |
 |-------|-------|
-| Orchestrator audits a deliverable directly | Spawn `test-audit-deliverable` |
-| Orchestrator creates a new skill directly | Spawn `meta-create-skill` |
-| Orchestrator performs Astro code changes directly | Spawn `dev-build-astro` via `targeted/apply-change` |
+| Orchestrator audits a deliverable directly | Invoke `test-audit-deliverable` |
+| Orchestrator creates a new skill directly | Invoke `meta-create-skill` |
+| Orchestrator performs Astro code changes directly | Invoke `dev-build-astro` (the `targeted` route covers focused existing-project edits) |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |
-| Orchestrator inline-executes a rejected `disable-model-invocation: true` skill | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through the canonical `Agent` spawn lane |
+| Orchestrator inline-executes a skill instead of invoking it | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through the Skill lane |
 
 ## Related Runbooks
 

@@ -13,7 +13,9 @@ First-class HALT codes in this runbook:
 
 - `MISSING_INPUT` - a skill cannot proceed because required inputs are absent or ambiguous.
 
-The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before spawn, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-spawn only after the handoff is complete.
+The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before invocation, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-dispatch only after the handoff is complete.
+
+A recorded HALT also sets the `pending-halt` Skill-lane gate, which blocks further `Skill` invocations until it clears. Gather the inputs and re-dispatch through the Skill lane once the gate clears.
 
 ### HALT Signal Format
 
@@ -45,9 +47,9 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
 
 3. **If inputs ARE found:**
    - Read the relevant files to extract the needed information
-   - Re-spawn skill immediately with the found inputs
+   - Re-dispatch the skill immediately with the found inputs
    - DO NOT ask user for information that already exists
-   - Skip to Step 6 (re-spawn)
+   - Skip to Step 6 (re-dispatch)
 
 4. **If inputs are NOT found:**
    - Proceed with Steps 2-5 below to gather from user
@@ -80,10 +82,10 @@ Before proceeding with the HALT protocol, verify if the missing inputs already e
 - Do NOT proceed until user provides complete information
 - Confirm receipt and understanding of each input
 
-**STEP 6 - RE-SPAWN SKILL:**
-   - Include all originally provided inputs PLUS newly gathered inputs
-   - Use same spawn template as original
-   - Add note: "Re-spawning with complete inputs after HALT"
+**STEP 6 - RE-DISPATCH SKILL:**
+   - Rewrite the handoff with all originally provided inputs PLUS newly gathered inputs
+   - Invoke the skill through the Skill lane (`Skill` tool, handoff path as the argument)
+   - Add note: "Re-dispatching with complete inputs after HALT"
 
 ### HALT Handling Flow
 
@@ -96,7 +98,7 @@ PRESENT TO USER → Clear explanation of what's needed
        ↓
 WAIT FOR INPUT → Gather all missing information
        ↓
-RE-SPAWN SKILL → With complete input set (original + new)
+RE-DISPATCH SKILL → With complete input set (original + new)
        ↓
 CONTINUE WORKFLOW → Normal task completion handling
 ```
@@ -118,9 +120,9 @@ Orchestrator reads file:
 - Contents: List of plumbing services with descriptions
 
 Orchestrator (internal):
-"Inputs found in business folder. Re-spawning immediately with existing data."
+"Inputs found in business folder. Re-dispatching immediately with existing data."
 
-[Re-spawns skill with service_categories from /.spec/shared/business/services/categories.md]
+[Re-dispatches the skill with service_categories from /.spec/shared/business/services/categories.md]
 [NO USER INTERACTION NEEDED]
 ```
 
@@ -154,9 +156,9 @@ User provides:
 "Drain cleaning, pipe repair, water heater service, emergency 24/7"
 
 Orchestrator:
-"Received. Re-spawning arch-create-ia with complete inputs..."
+"Received. Re-dispatching arch-create-ia with complete inputs..."
 
-[Re-spawns with original inputs + service_categories]
+[Re-dispatches with original inputs + service_categories]
 ```
 
 ### State Tracking
@@ -172,7 +174,7 @@ When a HALT occurs:
      halted_at: [ISO8601 timestamp]
    ```
 
-2. After gathering inputs and re-spawning, clear the flag:
+2. After gathering inputs and re-dispatching, clear the flag:
    ```yaml
    halted_task: null
    ```
@@ -181,7 +183,7 @@ When a HALT occurs:
 
 | Scenario | Behavior |
 |----------|----------|
-| Skill returns multiple HALTs in a row | Each HALT must be resolved before re-spawning |
+| Skill returns multiple HALTs in a row | Each HALT must be resolved before re-dispatching |
 | User cannot provide missing input | Offer fallback options or skip the task |
 | HALT for optional input | Confirm with user if they want to proceed without it |
 | HALT during batch continuation | Treat as regular HALT - gather inputs and resume batch |
@@ -203,5 +205,5 @@ A skill should NOT return HALT when:
 - [input-resolution.md](./input-resolution.md) - Prerequisite suggestion for missing inputs
 - [handoff-drafting.md](./handoff-drafting.md) - Step 2 resolver report contract
 - [invoke-contract.md](./invoke-contract.md) - Canonical invoke procedure
-- [handoff-schema.md](./handoff-schema.md) - Handoff fields reused during re-spawn
+- [handoff-schema.md](./handoff-schema.md) - Handoff fields reused during re-dispatch
 - [interaction-checkpoints.md](./interaction-checkpoints.md) - User interaction protocols

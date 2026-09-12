@@ -4,7 +4,7 @@
 
 Read this when a skill returns an execution log containing a `## Phase Plan` block. This runbook turns the returned log into one approved, one-time execution walk. It adds no state-machine mode, schema field, gate type, or persistent plan artifact.
 
-The planner skill owns log emission. The orchestrator owns parsing, approval, handoff writing, canonical spawn-lane spawning, verification, checkpoint handling, crash resume, and Recent-Actions rows.
+The planner skill owns log emission. The orchestrator owns parsing, approval, handoff writing, Skill-lane invocation, verification, checkpoint handling, crash resume, and Recent-Actions rows.
 
 ## Plan Parsing
 
@@ -18,7 +18,6 @@ phases:
   - name: <unique-kebab-case>
     skill: <existing-skill>
     objective: <actionable-string>
-    subroutines: []              # optional
     inputs: {}                   # optional
     outputs: {}                  # optional
     work:
@@ -32,15 +31,9 @@ Invalid or missing plan blocks halt with `HALT: PLAN_PARSE_FAILED` and the exact
 
 ## Plan Approval
 
-Present the parsed phases to the operator and wait for one authority token before writing any phase handoff.
+Present the parsed phases to the operator and wait for explicit approval before writing any phase handoff.
 
-`/.claude/workflow/orchestrator/invoke-contract.md` Step 4 governs this boundary:
-
-```text
-Do not invoke the skill until the user has supplied explicit spawn authority.
-```
-
-Allowed plan-approval sources remain `PROCEED`, `PROCEED B<n>`, and user-issued `SPAWN OVERRIDE: NO PROCEED`. The planner log itself is not authority. That approval authorizes the checkpoint-free planned continuation; each phase handoff does not claim a new user decision.
+`/.claude/workflow/orchestrator/invoke-contract.md` Step 4 governs this boundary: the Skill-lane gate set enforces invocation-time boundaries, and the planner log itself is not authority. Operator approval authorizes the checkpoint-free planned continuation; each phase handoff does not claim a new user decision.
 
 ## Plan Walking
 
@@ -51,7 +44,7 @@ For each phase after approval:
 3. Write one `handoff-v1` JSON under the existing handoff path:
    - no active workspace: `/.spec/orchestrator/handoffs/[id].json`
    - active workspace: `/.spec/workspaces/<name>/orchestrator/handoffs/[id].json`
-4. Before spawning any phase, confirm `Agent` is reachable in the active session's tool surface. Inline execution is never a permissible fallback. Then spawn one worker per handoff through the normal invoke path.
+4. Invoke each phase through the normal invoke path: call the `Skill` tool with the handoff path as the argument. Inline execution is never a permissible fallback.
 5. Read the returned log, then verify outputs per `/.claude/workflow/orchestrator/verification.md`.
 6. Update state and Recent-Actions rows per `/.claude/workflow/orchestrator/state-and-modes.md`.
 
@@ -59,7 +52,7 @@ Checkpoint behavior is unchanged: `checkpoint: true` creates a `checkpoint_gate`
 
 ## Handoff Construction
 
-Every spawned phase uses the existing `handoff-v1` schema from `/.claude/workflow/orchestrator/handoff-schema.md`.
+Every dispatched phase uses the existing `handoff-v1` schema from `/.claude/workflow/orchestrator/handoff-schema.md`.
 
 Required handoff fields:
 
@@ -70,11 +63,11 @@ Required handoff fields:
 - `objective`
 - `inputs`
 - `outputs.log_path`
-- exactly one of `outputs.deliverable_path` or `outputs.deliverable_dir`
+- `outputs.deliverable_dir` (unless the skill manifest declares `output-type: log`)
 
 `user_confirmation` may be included as optional compatibility metadata, but it is not a required field and does not authorize the walk.
 
-Use `outputs.deliverable_dir` whenever `work.items[]` is expanded into multi-item work. Do not copy `work.items[]` into a handoff with `outputs.deliverable_path`.
+Use `outputs.deliverable_dir` whenever `work.items[]` is expanded into multi-item work.
 
 ## Verify-Phase Handoffs
 
@@ -88,37 +81,35 @@ For `test-verify`, set:
 For `test-audit-deliverable`, set:
 
 - `inputs.target_skill`: the skill whose output is being audited
-- `inputs.deliverable_paths`: the completed phase's `outputs.deliverable_path` or each concrete output path under `outputs.deliverable_dir`
+- `inputs.deliverable_paths`: each concrete output path under the completed phase's `outputs.deliverable_dir`
 - `inputs.execution_log_path`: the completed phase log when available
 
 If a plan asks for a verification surface that does not exist, halt before writing the verification handoff and require a plan edit.
 
 ## Orchestration Hints
 
-`parallel-with` and `work.items[]` are scheduling hints only. Never copy these fields mechanically into spawned phase handoffs as authoritative work instructions.
+`parallel-with` and `work.items[]` are scheduling hints only. Never copy these fields mechanically into dispatched phase handoffs as authoritative work instructions.
 
-Expand `parallel-with` per `/.claude/workflow/orchestrator/parallel.md`: form a cohort, spawn siblings concurrently, wait for every cohort member, then continue to the next non-cohort phase as the join barrier.
+Expand `parallel-with` per `/.claude/workflow/orchestrator/parallel.md`: form a cohort, dispatch siblings concurrently, wait for every cohort member, then continue to the next non-cohort phase as the join barrier.
 
-Expand `work.items[]` per `parallel.md` and the target skill manifest. If the skill declares `unit_execution.batching`, use the prep and batch flow. If the skill declares `parallel_mode: internal`, spawn one handoff and let the skill manage internal parallelism. If neither supported control plane exists, halt before spawn.
+Expand `work.items[]` per `parallel.md` and the target skill manifest. If the skill declares `unit_execution.batching`, use the prep and batch flow. If the skill declares `parallel_mode: internal`, dispatch one handoff and let the skill manage internal parallelism. If neither supported control plane exists, halt before dispatch.
 
-## Subroutine Validation
+## Route Resolution
 
-`subroutines: []` is accepted only as intentional local-planning delegation to the target skill. The target skill's `SKILL.md` then chooses its own route from `handoff.objective`.
-
-When `subroutines` is non-empty, validate every entry against the target skill's on-disk `subroutines/<partition>/<name>.md` surface before writing the handoff. The rule comes from `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`: non-empty selected targets are mandatory exact ordered execution.
+Mini-blueprint handoffs always resolve the target skill's `default` route: no blueprint phase record exists to name another route. The `default` route carries the whole-skill outcome path; see `/.claude/workflow/skill-shape-contract.md` for route semantics.
 
 ## Malformed Plan Recovery
 
 When parsing fails:
 
 1. Record `HALT: PLAN_PARSE_FAILED` with the exact reason.
-2. Offer either re-spawning `admin-design-mini-blueprint` or accepting an operator-edited inline YAML paste.
+2. Offer either re-dispatching `admin-design-mini-blueprint` or accepting an operator-edited inline YAML paste.
 3. Re-parse the replacement block.
 4. Return to the Plan Approval step before writing handoffs.
 
-## Plan Edit Then PROCEED
+## Plan Edit Then Approval
 
-The operator may edit the displayed YAML before approval. Treat the edited inline YAML as the plan source for that walk only. Parse and validate it from scratch, then require `PROCEED` before writing any handoff.
+The operator may edit the displayed YAML before approval. Treat the edited inline YAML as the plan source for that walk only. Parse and validate it from scratch, then require explicit operator approval before writing any handoff.
 
 ## Session-Crash Resume
 
@@ -135,8 +126,8 @@ If the session crashes after planner completion but before the walk finishes:
 Parallel cohorts follow `/.claude/workflow/orchestrator/parallel.md`:
 
 - Verify the target skill supports `parallelizable: true`, `unit_execution.batching`, or `parallel_mode: internal` as required by the chosen shape.
-- Confirm shared dependencies exist before spawning.
-- Spawn cohort members together.
+- Confirm shared dependencies exist before dispatching.
+- Dispatch cohort members together.
 - Collect every execution log.
 - Verify every member before the join barrier.
 - Clear parallel state before continuing.

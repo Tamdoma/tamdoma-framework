@@ -30,8 +30,7 @@ const ALLOWED_LEGACY_LINES: Readonly<Record<string, readonly RegExp[]>> = {
     /Multi-.* Demand/,
     /-focused organization/
   ],
-  '.claude/skills/_shared/subroutines/detection/placeholder-scanning.md': [/to complete/],
-  '.claude/workflow/orchestrator/invoke-contract.md': [/^Rename history:/]
+  '.claude/skills/_shared/subroutines/detection/placeholder-scanning.md': [/to complete/]
 };
 
 function collectTextFiles(directory: string): string[] {

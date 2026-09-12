@@ -30,7 +30,7 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 
 ## Refresh Stale Resume State
 
-When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the Agent dispatch gate blocks normal phase dispatch through the canonical `Agent` spawn lane. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, preserve the role condition, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate. If a `reentry_reference` finalized record is gone, that park is unresumable; use this exempt recovery lane to create a new honest resume state.
+When `workflow_state: awaiting_operator_resume` is set but `resume-state.md` is stale or unreadable, the dispatch gate on the Skill lane blocks normal phase dispatch. The only exception is a fresh invocation of `admin-create-resume-state`; use it to replace the stale artifact, preserve the role condition, and leave `workflow_state: awaiting_operator_resume` until the refreshed artifact passes the resume gate. If a `reentry_reference` finalized record is gone, that park is unresumable; use this exempt recovery lane to create a new honest resume state.
 
 ## Phase Contracts Annotation
 

@@ -2,7 +2,7 @@
 
 ## Purpose and Scope
 
-This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how selected subroutines are encoded in blueprint phases and handoff JSON, and how a spawned skill behaves when explicit subroutine targets are present or omitted. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates, except that issue `skill-invocation-lane` adds cross-skill lane guidance to the authoring templates; line-budget enforcement and skill-shape verification live in `.claude/hooks/scripts/scan-skill-shape.ts`, and exemption rows, when needed, are operator-supplied via the scanner's `--tracker <path>` flag.
+This contract defines the durable shape for framework skills: what belongs in `SKILL.md`, what belongs in `subroutines/<partition>/<name>.md`, how subroutine selection is encoded through blueprint phase `route:` keys resolved against the skill's `routes:` frontmatter map, and how a dispatched skill behaves when the resolved route carries explicit entries or none. It does not migrate any skill, change hook/runtime validation, set scanner thresholds, or update generators/templates, except that issue `skill-invocation-lane` adds cross-skill lane guidance to the authoring templates; line-budget enforcement and skill-shape verification live in `.claude/hooks/scripts/scan-skill-shape.ts`, and exemption rows, when needed, are operator-supplied via the scanner's `--tracker <path>` flag.
 
 <a id="skill-md-allowed-content"></a>
 ## SKILL.md Ownership
@@ -23,16 +23,20 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 | `key inputs/outputs` | Include when useful for safe routing. |
 | `multi-subroutine fit` | Whether it can participate in an ordered local plan. |
 
-`SKILL.md` must include a local-planning instruction block. When `handoff.subroutines` is omitted or empty, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. It uses the whole-skill/default path when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
+`SKILL.md` must include a local-planning instruction block. When the resolved route carries no entries, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. The `default` route carries the whole-skill outcome path; the skill uses it when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
 
-`SKILL.md` must record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill/default path is chosen.
+The forked worker's context arrives through the SKILL.md `!` lines: `inject-context.ts` prints the resolved route's subroutine documents and libraries into the fork (see Step 0 Library Discovery).
+
+`SKILL.md` must record the chosen plan and rationale in the execution log. The log contract requires a `Route:` line naming the executed subroutines, or `local-plan: <list>` when the skill local-planned; the run-trace-and-advance leaf owns the log validator for this line.
 
 <a id="cross-skill-lane-annotation"></a>
 ### Cross-Skill Lane Annotation
 
 Any `SKILL.md` directive that uses the base-form verb `Run`, `Invoke`, `Delegate`, `Dispatch`, or `Spawn` followed by a backticked name resolving to a registered framework skill must carry the following sentence verbatim at its form-specific adjacency position:
 
-> Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
+> Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
+
+`scan-skill-shape.ts` still matches the previous sentence verbatim; the scanner update is tracked by the scanner-owning leaf.
 
 For a list item, adjacency means the directive line and its indented continuation lines before the next blank line or list marker. For a paragraph, adjacency means the containing block or the next non-empty block. For a table directive, adjacency means the same cell. A directive is a list item only when its own line begins with a list marker and a table directive only when its own line begins with `|`, in both cases ignoring leading indentation, so an indented list item and an indented table row keep their own form; every other directive, including one on a list-item continuation line, takes the paragraph rule. Every adjacency window opens at the directive itself, so text preceding a directive never annotates it, and ends at the next directive, so one directive's annotation never satisfies another. The scanner matches the sentence exactly; a paraphrase is a violation. Third-person descriptions such as `invokes` and `runs` are not directives. New scanner finding kinds default to blocking unless the contract explicitly classifies them as report-only.
 
@@ -40,7 +44,7 @@ Directives inside fenced code blocks are exempt; both backtick and tilde fences 
 
 When a skill carries a local handoff JSON Schema, that schema owns only `handoff.inputs`. It must not close or redeclare the canonical envelope; envelope fields and their validation belong to `orchestrator/handoff-schema.md` and the live handoff hook.
 
-Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: canonical spawn-lane envelope, handoff validation, library injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
+Tamdoma follows Claude Code's overview-and-navigation `SKILL.md` shape and adds framework obligations on top: canonical Skill-lane envelope, handoff validation, context injection, log verification, and Direct Mode preservation. The recommended size guideline is a pressure signal owned by issue 04, not a functional limit; obligations move to the right file rather than disappearing to satisfy a line budget.
 
 <a id="subroutine-as-execution-procedure"></a>
 <a id="skill-md-as-local-entrypoint"></a>
@@ -56,25 +60,25 @@ Subroutines may include shared procedure by reading `_shared/subroutines/<partit
 
 Subroutines must not:
 
-- inspect `handoff.subroutines` to switch their own behavior
+- inspect the resolved route to switch their own behavior
 - dispatch to a sibling subroutine
-- spawn another `Agent` worker against another skill
+- invoke another skill through the `Skill` tool
 
 The leaf-executor rule has three defenses:
 
-1. Platform: Claude Code documents that subagents cannot spawn other subagents in the Plan-agent context, and also states that subagent definitions without `Agent` cannot spawn subagents. See <https://code.claude.com/docs/en/sub-agents>.
-2. Framework permission posture: framework skills omit `Agent` from `allowed-tools`. Skill frontmatter retains `context: fork`, but the native `Skill` tool currently ignores it ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)), so it is not a delegation control. See <https://code.claude.com/docs/en/skills>.
-3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, PROCEED authority, blueprint phase governance, and domain routing assume single-level delegation.
+1. Platform: Claude Code documents that subagents cannot spawn other subagents, so a forked skill cannot invoke `Skill` even when permitted. See <https://code.claude.com/docs/en/sub-agents>.
+2. Framework permission posture: forked skills' `allowed-tools` omit `Skill`. See <https://code.claude.com/docs/en/skills>.
+3. Contract: even if platform or permissions changed later, subroutines remain leaf executors because state/audit visibility, recursion bounds, blueprint phase governance, and domain routing assume single-level delegation.
 
-The canonical `Agent` spawn lane is the only framework-owned delegation lane for spawned skill workers. It remains load-bearing while native `Skill` invocation ignores `context: fork` because the `Agent` lane owns handoff validation, spawn authority, sidecar publication, and declared-output windows.
+The canonical Skill lane is the only framework-owned delegation lane for skill workers. It owns handoff validation, the Skill-lane gate set, `!`-line context injection, and declared-output windows.
 
 ### The `lane` frontmatter field
 
-`lane` selects who executes a skill: `fork` (the default when the field is absent) spawns a worker through the canonical `Agent` lane; `script` means the orchestrator runs the skill itself with no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the eight non-forked admin skills and `dev-build-redirects`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
+`lane` selects who executes a skill: `fork` (the default when the field is absent) dispatches the skill through the `Skill` tool with `context: fork`; `script` means the orchestrator runs the skill itself as two Bash calls — run the script, read the log — with no `Skill` call and no worker. `lane: script` is reserved for skills whose work is one runnable script per route — the audited set is the eight non-forked admin skills and `dev-build-redirects`. Script-lane skills omit `context` and `allowed-tools`, which only apply to a forked worker.
 
 ### Step 0 Library Discovery
 
-Before dispatching to any subroutine, a worker whose received context lacks `<!-- BEGIN INJECTED LIBRARIES -->` and whose invocation supplies a handoff path must read the handoff's `.libraries.md` sibling in full.
+Context delivery is the SKILL.md `!` lines: `cat` the handoff path argument, then run `.claude/skills/_shared/scripts/inject-context.ts <skill> <handoff-path> [route-name]` between the `<!-- BEGIN INJECTED LIBRARIES -->` markers. The injector resolves the route (see Named Routes) and prints principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork. A worker whose received context lacks the `<!-- BEGIN INJECTED LIBRARIES -->` block and whose invocation supplies a handoff path must run the injector itself before dispatching to any subroutine.
 
 ## External-Control Boundary and Dispatch Contract
 
@@ -83,81 +87,83 @@ Before dispatching to any subroutine, a worker whose received context lacks `<!-
 <a id="omitted-target-local-planning"></a>
 ### Mode-Independent Dispatch
 
-After a handoff passes admission, the discriminator for worker dispatch behavior is the presence and non-emptiness of `handoff.subroutines`, not `handoff.mode`.
+After a handoff passes admission, the discriminator for worker dispatch behavior is the resolved route — the blueprint phase's `route:` key resolved against the skill's `routes:` frontmatter map, falling back to `default` when the phase names no route — not `handoff.mode`. The handoff carries no subroutine field.
 
-When `handoff.subroutines` is non-empty, the listed targets are mandatory. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in array order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to the whole-skill path. The controller made the choice; the skill obeys exactly.
+When the resolved route carries entries, they are the mandatory ordered execution list. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in route order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to another route. The controller made the choice; the skill obeys exactly.
 
-When `handoff.subroutines` is omitted or empty, target choice is delegated to `SKILL.md`. The skill may local-plan one or more advertised subroutines, run the whole-skill/default path when that is the better fit, or halt when no safe plan exists.
+When the resolved route carries no entries, target choice is delegated to `SKILL.md`. The skill may local-plan one or more advertised subroutines, run the whole-skill path when that is the better fit, or halt when no safe plan exists.
 
 This rule applies to every handoff origin:
 
-| Origin | `handoff.subroutines` state | Dispatch result |
+| Origin | Resolved route | Dispatch result |
 |---|---|---|
-| Blueprint first spawn from a phase with `subroutines:` | non-empty array | mandatory exact ordered execution |
-| Blueprint first spawn from a phase without `subroutines:` | omitted or empty | delegated local planning |
-| Follow-up dispatch from an active Blueprint phase | carry the phase's exact non-empty `subroutines:` declaration; omit or empty only when the phase declares none. Exact targets not declared by the active phase use a Direct Mode handoff retaining `blueprint` and `phase`. | non-empty = mandatory exact ordered execution; omitted or empty = delegated local planning |
-| Direct Mode with explicit targets | non-empty array | mandatory exact ordered execution |
-| Direct Mode without targets | omitted or empty | delegated local planning |
+| Blueprint first dispatch from a phase with `route:` | the named route | mandatory exact ordered execution |
+| Blueprint first dispatch from a phase without `route:` | `default` | mandatory exact ordered execution of the `default` entries; delegated local planning when `default` is empty |
+| Follow-up dispatch from an active Blueprint phase | the phase's `route:` or `default` | same rule: entries = mandatory exact ordered execution; empty = delegated local planning |
+| Direct Mode | `default` (no blueprint phase exists to name a route) | mandatory exact ordered execution of the `default` entries; delegated local planning when `default` is empty |
 
-`handoff.mode` remains first-class. Before worker execution, it participates in admission, including blueprint-phase target continuity; after admission, it governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
+An explicit `route-name` argument to `inject-context.ts` overrides this resolution for context printing; an override or phase `route:` value naming no declared route is an error, never a silent `default`.
+
+`handoff.mode` remains first-class. Before worker execution, it participates in admission, including blueprint-phase route continuity; after admission, it governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
 
 <a id="direct-mode-preservation"></a>
 <a id="whole-skill-fallback"></a>
 ### Direct Mode Preservation
 
-Direct Mode remains usable without the user knowing subroutine IDs. If a Direct Mode handoff omits or empties `subroutines`, the skill chooses a best-fit local plan from its own advertised catalog, runs a documented whole-skill/default path when that is better, or halts with `NEEDS_CLARIFICATION`/`INVALID_HANDOFF` when the request or inputs are insufficient. Removing the no-target path without replacement violates this contract.
+Direct Mode remains usable without the user knowing subroutine IDs. A Direct Mode handoff resolves the `default` route; when that route carries no entries, the skill chooses a best-fit local plan from its own advertised catalog, runs a documented whole-skill path when that is better, or halts with `NEEDS_CLARIFICATION`/`INVALID_HANDOFF` when the request or inputs are insufficient. Removing the delegated-planning path without replacement violates this contract.
 
 <a id="local-subroutine-plan-rule"></a>
 <a id="local-plan-inline-execution"></a>
 <a id="one-shot-local-planning"></a>
 ### Local Planning Bounds
 
-`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when targets are omitted. The orchestrator must include `handoff.objective` whenever it omits `handoff.subroutines`, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`.
+`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when the resolved route carries no entries. The orchestrator must include `handoff.objective` whenever the phase names no `route:` and the `default` route is empty, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`.
 
-Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not spawn additional `Agent` workers to chain its own subroutines.
+Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not invoke additional skills to chain its own subroutines.
 
 Local planning happens once at `SKILL.md` entry, before any subroutine runs. A subroutine reached through a local plan does not trigger another planning pass.
 
 <a id="parallel-execution-mandate-carve-out"></a>
 ### Parallel-Execution Mandate Carve-Out
 
-For a target skill that declares `parallelizable: true` plus `unit_execution.batching`, the bounded-batch mandate applies only when the resolved dispatch carries unit evidence. The four signals are: at least one truthy `handoff.work.items` entry; presence of `inputs.unit_spec_path`; presence of `inputs.batch_assignments_path`; or a resolved `batch/*` or `units/*` target. Reserved input keys signal intent by presence even when their values are malformed, leaving the existing lane validation to report the error.
+For a target skill that declares `parallelizable: true` plus `unit_execution.batching`, the bounded-batch mandate applies only when the resolved dispatch carries unit evidence. The four signals are: at least one truthy `handoff.work.items` entry; presence of `inputs.unit_spec_path`; presence of `inputs.batch_assignments_path`; or a resolved `batch/*` or `units/*` route entry. Reserved input keys signal intent by presence even when their values are malformed, leaving the existing lane validation to report the error.
 
-Once the mandate fires, the handoff must enter `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` entry; zero resolved targets and other partitions remain refused with `PARALLEL_EXECUTION_MANDATE_VIOLATION`, and the bounded lane keeps its required inputs. Allowed-prep membership is admission inside an already-fired gate, not evidence that fires it.
+Once the mandate fires, the resolved route must enter `batch/*`, `units/*`, or an explicitly listed `unit_execution.allowed_prep` entry; zero resolved entries and other partitions remain refused with `PARALLEL_EXECUTION_MANDATE_VIOLATION`, and the bounded lane keeps its required inputs. Allowed-prep membership is admission inside an already-fired gate, not evidence that fires it.
 
-`manifest_path`, allowed-prep membership, omitted or empty targets, and resolved non-batch targets are not unit-evidence signals. Neither scope nor prompt prose changes that boundary. A dispatch without unit evidence follows the normal exact-target or delegated local-planning contract. This leaves a known direct-dispatch amplification hole: a controller could conceal per-unit work as repeated no-evidence direct dispatches, so controllers must represent a real unit inventory in `work.items` rather than relying on prompt prose.
+`manifest_path`, allowed-prep membership, an empty resolved route, and resolved non-batch entries are not unit-evidence signals. Neither scope nor prompt prose changes that boundary. A dispatch without unit evidence follows the normal exact-route or delegated local-planning contract. This leaves a known direct-dispatch amplification hole: a controller could conceal per-unit work as repeated no-evidence direct dispatches, so controllers must represent a real unit inventory in `work.items` rather than relying on prompt prose.
 
 When a target skill declares `parallelizable: true` plus `parallel_mode: internal`, the orchestrator uses that internal parallel lane rather than inventing a whole-skill fallback. See [parallel.md](./orchestrator/parallel.md) for the runtime checklist and [handoff-schema.md](./orchestrator/handoff-schema.md) for the bounded `options.parallel_override` compatibility surface.
 
 <a id="intent-vs-execution-surface"></a>
 ### Intent vs. Execution Surface
 
-Intent comes from a blueprint phase or a Direct Mode user request. The handoff JSON encodes that intent into one execution surface. When selected subroutines are present, the skill executes the handoff exactly; when targets are omitted, the skill uses its bounded local-planning authority.
+Intent comes from a blueprint phase or a Direct Mode user request. The blueprint phase's `route:` key encodes that intent into one execution surface, resolved against the skill's `routes:` map. When the resolved route carries entries, the skill executes them exactly; when it carries none, the skill uses its bounded local-planning authority.
 
 <a id="blueprint-phase-target-encoding"></a>
 ### Blueprint Phase Target Encoding
 
-Blueprint phases encode exact selected targets with `subroutines:` as an ordered array. When that array is non-empty, the orchestrator must carry it verbatim into the spawned handoff. The skill receives the same ordered list and does not compress, split, filter, reorder, or substitute it. A blueprint phase may omit `subroutines:` to delegate selection to `SKILL.md`.
+Blueprint phases encode subroutine selection with `route:` as a single route name resolved against the skill's `routes:` frontmatter map. The handoff carries only the phase identity; the route resolves at dispatch and the injector prints the resolved route's ordered subroutine documents into the fork. The skill receives that ordered list and does not compress, split, filter, reorder, or substitute it. A blueprint phase may omit `route:` to resolve the `default` route. A `route:` value naming no declared route is an error, never a silent `default`.
 
 ### Field-Shape Relationship
 
 | Surface | Field | Cardinality | Authority |
 |---|---|---|---|
-| Blueprint phase | `subroutines:` (plural ordered array) | 0..N | Author-time exact target list, ordered. When non-empty, the orchestrator MUST carry the array verbatim into the first spawn handoff for that phase (no substitution, no reorder). When omitted/empty, the phase has not pre-selected subroutines and the first spawn handoff carries no entries. |
-| Handoff JSON | `subroutines:` (plural ordered array) | 0..N | Non-empty = mandatory exact ordered execution. Omitted/empty = delegated to SKILL.md (may local-plan one or more subroutines, fall through to whole-skill, or HALT). The same rule applies to first-spawn-of-Blueprint-phase handoffs, follow-up dispatches inside an active Blueprint phase, and Direct Mode handoffs. |
-| SKILL.md | `## Subroutines` catalog | 0..N | Full advertised catalog; the local-planning candidate set when the handoff delegates. |
+| Blueprint phase | `route:` (route name only) | 0..1 | Author-time route selection. Absent resolves the `default` route. A name not declared in the skill's `routes:` map is an error. |
+| Handoff JSON | none | 0 | The handoff carries no subroutine or target field; it carries only the phase identity (`blueprint`, `phase`, `scope`) from which the route resolves. |
+| SKILL.md | `routes:` frontmatter map | 0..N routes, each an ordered list | The catalog of named routes; `default` is required when the skill has a `subroutines/` folder and carries the whole-skill outcome path. |
+| SKILL.md | `## Subroutines` catalog | 0..N | Full advertised catalog; the local-planning candidate set when the resolved route delegates. |
 
 <a id="plural-subroutines-field"></a>
 ### Plural Handoff Field
 
-Every surface that carries selected procedures uses the plural field name `subroutines`. Array order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; the selected-target field name is plural.
+The handoff carries no target field; route names live on the blueprint phase's `route:` key, and the ordered entry lists live in the skill's `routes:` frontmatter map. Route order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; a route names an ordered list of them.
 
 <a id="named-routes"></a>
 ### Named Routes
 
 A skill with a `subroutines/` folder declares a `routes:` frontmatter map: route name to ordered list of subroutine targets (`<partition>/<name>` tokens, same shape as `context_loading.targets.subroutines`). `default` is required on every such skill and carries the whole-skill outcome path — the `whole-skill-*` subroutine where one exists, else the ordered set the SKILL.md local-planning block names for the full skill outcome.
 
-Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, or nothing, which means `default`. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route from the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, falling back to `default`, and prints that route's subroutine documents. An explicit `route:` value that names no declared route is an error, never a silent `default`.
+Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, or nothing, which means `default`. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route in order: an explicit `route-name` argument, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default`. It prints that route's subroutine documents. An explicit argument or phase `route:` value that names no declared route is an error, never a silent `default`.
 
 <a id="execution-log-route-line"></a>
 ### Execution Log Route Line

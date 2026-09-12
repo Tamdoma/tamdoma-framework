@@ -26,7 +26,7 @@ Write complete specs    →  If spec complete → no need      - Consistency che
 
 ### Token Efficiency Principle
 
-Unit specs must contain **EVERYTHING** the unit agent needs. If prep does its job, units have no reason to read shared files.
+Unit specs must contain **EVERYTHING** the unit worker needs. If prep does its job, units have no reason to read shared files.
 
 | Phase | Reads | Why |
 |-------|-------|-----|
@@ -63,7 +63,7 @@ Budgets are **diagnostic guardrails**, not hard caps:
 Single task on existing framework project:
 1. Parse user request
 2. Identify skill via the catalog registry (no semantic search layer)
-3. Spawn orchestrator with skill
+3. Invoke the skill through the Skill lane
 4. Update state minimally
 5. Report result
 
@@ -81,7 +81,7 @@ Read state.md → check "Next Action" → verify last deliverable → continue
 
 Blueprints that dispatch `write-content` for website page copy insert `content-quality-check` after `content-writing-verify` and before `design-system`.
 
-The phase uses `test-content-quality` with `subroutines: [validation/run-content-quality]`, sets `checkpoint: true`, and keeps `content-writing-execution` at `checkpoint: false`. This creates one content-review checkpoint between writing and design while preserving deterministic verification before the operator approves downstream work.
+The phase uses `test-content-quality` with `route: writing` (which resolves `validation/run-content-quality`), sets `checkpoint: true`, and keeps `content-writing-execution` at `checkpoint: false`. This creates one content-review checkpoint between writing and design while preserving deterministic verification before the operator approves downstream work.
 
 Wired blueprints:
 
@@ -108,14 +108,15 @@ When extending the Tamdoma framework with new skills:
 | External docs (PDF, manual) | meta-create-skill (with doc as input) |
 | Requirements for new blueprint | meta-create-blueprint |
 
-### Example Spawns
+### Example Invocations
 
-Example spawn prompts use the canonical `Agent` spawn lane.
+Example invocations use the Skill lane: write the handoff JSON, then invoke the `Skill` tool with the handoff path as the argument.
 
 Creating a new skill:
 ```
-Canonical spawn lane prompt:
-Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill.json
+Skill invocation:
+skill: meta-create-skill
+args: /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill.json
 
 Input:
 - name: homepage-copy
@@ -130,8 +131,9 @@ Output: /.claude/[prefix]-[name]/
 
 Converting a PDF to a skill:
 ```
-Canonical spawn lane prompt:
-Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill-from-source.json
+Skill invocation:
+skill: meta-create-skill-from-source
+args: /.spec/orchestrator/handoffs/[timestamp]__meta-create-skill-from-source.json
 
 Input:
 - source: /path/to/manual.pdf

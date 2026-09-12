@@ -4,22 +4,22 @@ You are the project manager. These instructions apply to the default Claude inst
 
 ## Runtime Model
 
-The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes the canonical `Agent` spawn lane to run the target skill.
+The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes the target skill through the canonical Skill lane — a `Skill` tool call whose argument is the handoff path.
 
-The canonical spawn lane is the framework skill envelope. PreToolUse validates the handoff and atomically publishes required libraries and principles to its `.libraries.md` sibling; `SubagentStart` tells the worker to read that sidecar when its received context lacks the injection marker. Native `Skill` invocation cannot replace this envelope: it ignores skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)) and does not provide the same injection and authority path. See [invoke-contract.md](./orchestrator/invoke-contract.md).
-
-Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through the canonical `Agent` spawn lane. Inline execution is never a fallback.
+The Skill lane is the framework skill envelope. `pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable enforcement rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window. The skill runs in a fork whose SKILL.md `!` lines `cat` the handoff and run `inject-context.ts` to print the resolved route's principles, libraries, and subroutine documents into context. `posttool-skill` records the log, runs verification gates, sets the checkpoint gate, and advances the phase. See [invoke-contract.md](./orchestrator/invoke-contract.md).
 
 ```text
 User intent
   -> Orchestrator
   -> /.spec/orchestrator/handoffs/[id].json
-  -> Spawn worker (Agent)
-  -> PreToolUse enforcement
+  -> Skill(skill, <handoff path>)
+  -> pretool-skill enforcement
      - validate invoke contract
-     - publish required libraries to handoff sidecar
-  -> SubagentStart conditional sidecar-read instruction
-  -> Skill execution
+     - open declared-output window
+  -> Forked skill runs with !-line injected context
+  -> posttool-skill
+     - record log, run verification gates
+     - checkpoint gate, phase advance
   -> DONE + Log: <path>
   -> Orchestrator verification + state update
 ```
@@ -28,12 +28,12 @@ User intent
 2. It chooses the correct skill, resolves inputs, and verifies any path-backed inputs on disk.
 3. In Blueprint mode, it activates or reuses the resolved workspace through `admin-activate-workspace` before any phase skill executes.
 4. It writes the handoff JSON to `/.spec/orchestrator/handoffs/[id].json`.
-5. It spawns the canonical `Agent` lane with that handoff path as `$ARGUMENTS`.
-6. The PreToolUse hook validates the invocation and atomically publishes required methodology to the handoff's `.libraries.md` sibling; `SubagentStart` reinforces the conditional read instruction.
-7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`.
+5. It invokes `Skill` with the skill name and the handoff path as the argument.
+6. `pretool-skill` validates the invocation and opens the declared-output window; the forked skill's `!` lines inject the handoff and resolved-route context.
+7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`. `posttool-skill` records the log, runs blocking verification gates, sets the checkpoint gate, and advances non-parallelizable phases.
 8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.
 
-Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples. Read [skill-shape-contract.md](./skill-shape-contract.md) for the durable shape contract governing `SKILL.md`, subroutines, and `handoff.subroutines` semantics.
+Read [invoke-contract.md](./orchestrator/invoke-contract.md) for the step-by-step invoke procedure. Read [handoff-schema.md](./orchestrator/handoff-schema.md) for handoff field definitions and examples. Read [skill-shape-contract.md](./skill-shape-contract.md) for the durable shape contract governing `SKILL.md` and route semantics.
 
 ## Skill-Category Mapping
 
@@ -54,7 +54,7 @@ Skills use flat category prefixes. Each prefix maps to a workspace and principle
 
 1. Receive user input and clarify requirements.
 2. Manage project state in `/.spec/orchestrator/state.md`.
-3. Delegate to skills through the canonical spawn lane with handoff JSON contracts.
+3. Delegate to skills through the canonical Skill lane with handoff JSON contracts.
 4. Track progress and update state after deliverables.
 5. Cross-check deliverables before handoffs.
 6. Communicate with the user at checkpoints.
@@ -81,14 +81,14 @@ Read the relevant runbook when these situations appear:
 | Returned log contains `## Phase Plan` block | [mini-blueprint-plan.md](./orchestrator/mini-blueprint-plan.md) | Parse, approve, walk, verify, checkpoint, and resume one-execution mini-blueprint plans |
 | Current phase carries `invokes_blueprint:` | [blueprint-call.md](./orchestrator/blueprint-call.md) | Open root sentinel frame, activate callee blueprint, restore caller after callee completion |
 | Current phase carries active extension selections | [extension-composition.md](./orchestrator/extension-composition.md) | Derive effective sequence, detect attach-point boundary, merge contributions |
-| Before spawning any skill | [invoke-contract.md](./orchestrator/invoke-contract.md) | Canonical invoke procedure, skip-gate rules, overrides, versioning |
+| Before invoking any skill | [invoke-contract.md](./orchestrator/invoke-contract.md) | Canonical invoke procedure, Skill-lane gates, overrides, versioning |
 | User asks for complex work | [delegation.md](./orchestrator/delegation.md) | Skill delegation and domain-boundary decision tree |
 | Routing specialist work to the correct skill | [domain-routing.md](./orchestrator/domain-routing.md) | Domain-to-owner lookup for Direct mode |
 | Gathering skill inputs | [input-resolution.md](./orchestrator/input-resolution.md) | Mode-based resolution, prerequisite suggestion |
 | Writing or auditing handoff JSON | [handoff-schema.md](./orchestrator/handoff-schema.md) | Field tiers, schema examples, delta and subroutine cases |
 | User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
-| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-spawn |
-| After spawned worker completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
+| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-invocation |
+| After a skill worker completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
 | Parallel work (`parallelizable: true` or `work.items.length >= 3`) | [parallel.md](./orchestrator/parallel.md) | MUST enter the parallel-batch lane on parallel-execution-declared skills; refusal at PreToolUse via `PARALLEL_EXECUTION_MANDATE_VIOLATION` |
 | Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
 | State transitions | [state-and-modes.md](./orchestrator/state-and-modes.md) | Valid transitions and phase enforcement |
@@ -110,7 +110,7 @@ Before acting manually:
 
 1. If the work is orchestrator-only (exploration, state management, verification, or user communication), proceed directly.
 2. If the task involves a specialist domain in Direct mode, consult [domain-routing.md](./orchestrator/domain-routing.md).
-3. If the routing table lists an owner, spawn that skill through the canonical spawn lane. If it lists no owner, manual work is permitted.
+3. If the routing table lists an owner, invoke that skill through the canonical Skill lane. If it lists no owner, manual work is permitted.
 
 Blueprint mode is unchanged: the active phase still determines the correct skill.
 
@@ -130,7 +130,7 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 ## Reference Files
 
 - [patterns.md](./patterns.md) - Common workflow patterns
-- [skill-shape-contract.md](./skill-shape-contract.md) - Durable shape contract for `SKILL.md`, subroutines, and `handoff.subroutines` semantics.
+- [skill-shape-contract.md](./skill-shape-contract.md) - Durable shape contract for `SKILL.md` and route semantics.
 - [templates/state-template.md](./templates/state-template.md) - State file format
 - [templates/handoff-template.md](./templates/handoff-template.md) - Handoff log format
 - [skill-dependencies.yaml](./skill-dependencies.yaml) - Input producer registry

@@ -5,13 +5,9 @@
 **Read this when:** About to invoke a skill.
 **Skip this when:** You are answering the user directly or reading post-skill artifacts.
 
-This is the canonical procedure for normal skill invocation, including the consolidated spawn-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
+This is the canonical procedure for skill invocation, including the consolidated dispatch-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills are invoked through the canonical `Agent` spawn lane plus handoff path. Skills marked `disable-model-invocation: true` are rejected by the harness before PreToolUse.
-
-Rename history: Claude Code formerly exposed the spawn tool as `Task`; Tamdoma now recognizes only `Agent`, and `.claude/hooks/infrastructure/enforcement/normalize.ts` carries no legacy alias.
-
-The native `Skill` tool does not honor skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)). That mechanism therefore cannot replace the framework's load-bearing `Agent` lane, where handoff validation, spawn authority, declared-output windows, and sidecar publication are enforced.
+Registered framework skills are invoked through the canonical Skill lane: the orchestrator writes a handoff JSON, then calls the `Skill` tool with the handoff path as the argument. `pretool-skill` validates the handoff and opens the declared-output window; the skill runs in a fork with context injected by its SKILL.md `!` lines; `posttool-skill` records the log, runs verification gates, and advances the phase.
 
 Before any agent-driven web access, follow the canonical `Browser Access` directive in [orchestrator.md](../orchestrator.md#browser-access).
 
@@ -45,19 +41,19 @@ Resolve the inputs the target skill needs before writing the handoff.
   ```
 - Draft the handoff fields with:
   ```bash
-  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+  bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
   ```
 - Adopt `resolved_fields` from the `ResolverReport` verbatim.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
-Subroutine-selection rules: see [skill-shape-contract.md#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution) and [#mode-independent-dispatch](../skill-shape-contract.md#mode-independent-dispatch). Use repeatable `--subroutines` flags when the controller has selected exact ordered targets.
+Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase without `route:` resolves the `default` route. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
 
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
 ### Workspace Launch Gate
 
-Before spawning a blueprint phase skill, resolve the active blueprint through the workspace-package resolver. If the resolved `workspace_package` is not the active workspace or its runtime state is missing, invoke `admin-activate-workspace` first.
+Before invoking a blueprint phase skill, resolve the active blueprint through the workspace-package resolver. If the resolved `workspace_package` is not the active workspace or its runtime state is missing, invoke `admin-activate-workspace` first.
 
 - Named packages may create `/.spec/workspaces/<name>/` and a physical `<name>/` artifact folder when needed.
 - The `global` package may create `/.spec/workspaces/global/` runtime state only. It must never materialize `/global/`.
@@ -72,23 +68,26 @@ Before writing the handoff JSON, verify every path-backed input against its mani
 - Verify every `source: deliverable` input against the deliverable path on disk.
 - Record every verified path-backed or deliverable-backed input key in `verified_inputs`, including workspace artifact roots.
 
-### Step 4: Spawn Authority Classification
+### Step 4: Skill-Lane Gates
 
-Step 3 input verification always runs before the handoff is written. At spawn time, the hook classifies the handoff into one closed authorization tier.
+Step 3 input verification always runs before the handoff is written. At invocation time, `pretool-skill` runs the Skill-applicable enforcement rules against the normalized invocation (`Skill` tool name, skill name, handoff path, parsed handoff):
 
-- A finalized handoff ID is rejected as a duplicate before phase classification. A provisional ID is reclaimed without consuming fresh authority, regardless of elapsed time; provisional admission has no expiry.
-- A resolved `checkpoint: true` phase or unresolved blueprint target is hard-gated. Present the input checklist and wait for hook-observed `PROCEED` or `PROCEED B<n>`; a pending one-shot override is preserved for a later eligible default spawn.
-- An otherwise unauthorized default spawn is also hard-gated and may be satisfied by the same PROCEED controls or the user-issued one-shot `SPAWN OVERRIDE: NO PROCEED` control.
-- A resolved `checkpoint: false` blueprint continuation, a delta whose immediate parent is finalized in the hook-owned authorization ledger, a matching session grant, or one of the fixed utility skills proceeds without a fresh confirmation ritual.
-- `checkpoint: true` and unresolved blueprint targets dominate every continuation tier, standing grant, and one-shot override.
-- Every admitted spawn first receives one strict, hook-owned provisional record in the same mutation that consumes its gate or override. PostToolUse moves that record into the finalized ledger only after the spawn call demonstrably ran.
-- `user_confirmation.proceed` is optional compatibility metadata, not an authorization channel.
+- `pending-log-read` — the previous skill's execution log must be read before the next invocation.
+- `checkpoint-gate` — a pending checkpoint blocks until the user approves, skips, or stops.
+- `pending-halt` — a recorded HALT blocks further invocations until it clears.
+- `user-phase-gate` — phases whose actor is the user block skill invocation.
+- `verification-gate-failure` — a failed blocking verification gate blocks until resolved.
+- `handoff-schema` — the handoff must satisfy the field contract, including removed-field blocks.
+- `phase-sequence` — blueprint phase ordering is enforced.
+- `manifest-enforcement` — declared inputs and outputs must match the skill manifest.
+- `context-embed` — required embedded context inputs must be populated.
+- `parallel-execution` — parallelizable skills must run through the parallel lane.
 
-`SPAWN GRANT: ON` enables a session-bound standing grant for eligible non-checkpoint spawns; `SPAWN GRANT: OFF` revokes it. If a hard gate remains unresolved, stop and wait for user input.
+Remaining user controls on this lane: checkpoint approval (`A`/`Approve`), `RESUME` after a stopped checkpoint, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`. `user_confirmation.proceed` is compatibility metadata, never authority.
 
 ### Step 5: Write the Handoff
 
-Write `outputs.log_path` under `/.spec/` or `/.temp/`. Deliverable keys may use those classes or the active named workspace artifact root established in Step 2; `global`, inactive, other-workspace, and caller-supplied roots are not authority. A non-empty target selection controls output posture, while the no-selection log bridge applies only to catalog-free `output-type: log` skills. Batch `work.items` always requires `outputs.deliverable_dir`.
+Write `outputs.log_path` under `/.spec/` or `/.temp/`. Deliverable keys may use those classes or the active named workspace artifact root established in Step 2; `global`, inactive, other-workspace, and caller-supplied roots are not authority. Every handoff carries `outputs.log_path`; `outputs.deliverable_dir` is required unless the skill manifest declares `output-type: log`. Batch `work.items` always requires `outputs.deliverable_dir`.
 
 Create the handoff JSON at the active runtime handoff location:
 
@@ -97,30 +96,14 @@ Create the handoff JSON at the active runtime handoff location:
 
 Include `blueprint` and `phase` in Blueprint mode.
 
-- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md).
+- Keep the handoff aligned to the field tiers in [handoff-schema.md](./handoff-schema.md). The handoff carries `id`, `blueprint`, `phase`, `objective`, `inputs`, `verified_inputs`, and `outputs`.
 - Include `verified_inputs` whenever the manifest declares path-backed or deliverable-backed inputs.
-- Omit `user_confirmation` for ordinary authorized continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
-- Include `subroutines` only when the controller has selected exact targets. A non-empty ordered array is mandatory exact execution. Omitted or empty `subroutines` delegates local planning to `SKILL.md`, which requires an actionable `objective`.
-- Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the subroutine contract, skill manifest `output_scope`, or workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
-
-#### Default-Load Libraries
-
-The PreToolUse enforcement engine then handles the runtime wiring:
-
-- `library-injection` atomically publishes the assembled injection block to the handoff's `.libraries.md` sibling. This sidecar is the authoritative worker carrier.
-- The rule still mirrors the block into `updatedInput.prompt`, but worker delivery does not rely on that mirror because Claude Code ignores the mutation for `Agent` spawns ([upstream #39814](https://github.com/anthropics/claude-code/issues/39814), closed without a fix).
-- `SubagentStart` supplies the conditional sidecar-read instruction as `additionalContext`; the canonical spawn prompt repeats the same instruction.
-- Library-bearing skills must declare `context_loading.mode: conditional`.
-- Skills use selected subroutine targets to choose `context_loading.targets.subroutines[partition/name]`; when no subroutines are present, the selected target is `targets.full`.
-- `libraries.force_load` is additive for a specific run after conditional target coverage succeeds.
-
-#### Compatibility
-
-`--subroutines <partition/name>` is repeatable; each flag appends one ordered target to `handoff.subroutines`.
+- Omit `user_confirmation` for ordinary continuations. If compatibility or resume metadata requires it, record the value without treating it as authority.
+- Leave `outputs.ownership` unset for the normal project-local path. Write it only when the blueprint phase or user chose shared promotion or an explicit override; otherwise the pre-execution hook resolves ownership from the resolved route's output contracts, the skill manifest `output_scope`, or the workspace fallback. See the resolution chain in [handoff-schema.md](./handoff-schema.md).
 
 ### Override Options
 
-Overrides are user-only actions. The orchestrator must not type override commands into its own output or spawn prompts.
+Overrides are user-only actions. The orchestrator must not type override commands into its own output or invocation arguments.
 
 If enforcement looks wrong:
 
@@ -133,26 +116,20 @@ Use these sparingly in the user prompt, not in the handoff:
 | Override | When to Use |
 |----------|-------------|
 | `CHECKPOINT OVERRIDE: SKIP` | Skip checkpoint gate |
-| `SPAWN OVERRIDE: NO PROCEED` | Bypass the next eligible default spawn confirmation; checkpoint and unresolved-phase hard gates preserve it for later |
+| `RESUME` | Continue the workflow after a stopped checkpoint |
 | `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL` | Allow sequential execution when parallel would normally be required |
 
-### Step 6: Spawn
+### Step 6: Invoke
 
-Before spawning any phase, confirm `Agent` is reachable in the active session's tool surface. Inline execution is never a permissible fallback.
+Invoke the skill with the `Skill` tool. The argument is the handoff path: marker-rooted `/.spec/...` or repo-relative. The SKILL.md `cat` line resolves both via `$(git rev-parse --show-toplevel)/${ARGUMENTS#/}`; native absolute paths are not supported by that line.
 
-Invoke the skill through the canonical `Agent` spawn lane using the handoff path. PreToolUse validates the handoff, enforces user authority, and atomically publishes default-load libraries and principles to the handoff's `.libraries.md` sibling. The `SubagentStart` hook and the prompt sentence below tell the worker to read that carrier when the injected-library marker is absent from its received context.
+`pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window so the forked skill's Write/Edit calls can reach only its declared outputs.
 
-After validation succeeds, PreToolUse opens the handoff's path-scoped declared-output window so the worker's normal Write/Edit calls can reach only its declared outputs. PostToolUse closes the window and finalizes the matching provisional spawn admission on success, failure, HALT, or empty output; an absolute 60-minute TTL limits missed window closure but does not expire provisional admission. Writes performed inside a connector or other child process remain outside PreToolUse Write/Edit observation and do not acquire caller identity from this window.
+The skill then runs in a fork. Its SKILL.md `!` lines `cat` the handoff and run `inject-context.ts <skill> <handoff-path> [route-name]`, which prints the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context.
 
-Minimum canonical spawn-lane prompt pattern:
+`posttool-skill` sets `pending_log_read` from `outputs.log_path`, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator advances when no pending units remain), and sets `pending_halt` on a HALT output.
 
-```text
-Handoff ($ARGUMENTS): /.spec/orchestrator/handoffs/2026-01-22T19-00-00Z__ia.json
-IMPORTANT: Execute Step 0 and any additional Step 0.x startup steps defined by this skill before dispatching to any subroutine.
-If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.
-```
-
-When a workspace is active, the prompt path must instead point at `/.spec/workspaces/<name>/orchestrator/handoffs/[id].json` per [workspace-activation.md](./workspace-activation.md).
+A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker.
 
 Expected return format:
 
@@ -163,31 +140,21 @@ Log: /.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-p
 
 Read the log file for execution details. The return itself stays minimal.
 
-Do not invoke a registered framework skill through the native `Skill` tool. Skills marked `disable-model-invocation: true` are rejected earlier by the harness. Native Skill calls do not provide the `Agent` lane's sidecar, declared-output, and spawn-authority contract.
+Inline execution is never a permissible fallback for a registered framework skill. Reading the SKILL.md to understand the contract is permitted; treating it as a procedure to run directly is not.
 
-When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through the canonical spawn lane. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
+### Unit-Execution Dispatch
 
-### Harness Probe Protocol
+Dispatch is route-based. The blueprint phase's `route:` key names the route; `inject-context.ts` resolves it against the skill's `routes:` frontmatter map and prints that route's subroutine documents into the fork. A phase without `route:` resolves the `default` route, which carries the whole-skill outcome path.
 
-Pre-implementation probes established two separate harness facts: the controlled `updatedInput.prompt` probe and upstream #39814 showed that the marker does not reach the worker, while a Claude Code `2.1.211` scratch probe showed that `SubagentStart` `additionalContext` does. Those probes did not exercise the sidecar implementation together, so the full end-to-end tuple (`false / true / true`) has not yet been observed in a fresh post-implementation session. Unit coverage proves sidecar publication and instruction parity, not live harness delivery; the first complete fresh-session probe remains required before claiming end-to-end worker consumption.
-
-Run the probe in a fresh session after every Claude Code upgrade because hook registration is snapshotted at session start and #39814 was closed without a fix. Publish a real handoff with a unique library sentinel, spawn it through the repository's own settings, and require the same three observations. Any tuple other than `false / true / true` is a harness-contract change: stop framework rollout and re-ground the carrier before relying on worker injection.
-
-### Unit-Execution Skill Spawning
-
-Skills that declare `unit_execution` cannot be spawned as a monolith. The handoff must target the correct execution shape:
-
-- `prep/[name]` for preparation work
-- `batch/[name]` when batch infrastructure drives the execution
-- `units/[name]` when a unit-level spawn is expected
-
-For `batch/*` subroutines, provide the batch inputs required by the validator. For `units/*` subroutines, provide `unit_spec_path` in resolved inputs. The orchestrator passes `subroutines` through to the skill; it does not reinterpret the targets itself.
+- A `batch` route handoff carries `work.items` plus the batch inputs the validator requires.
+- A unit route handoff carries `unit_spec_path` in resolved inputs.
+- The orchestrator selects the route through the blueprint phase; it does not reinterpret route entries itself.
 
 ### Parallelizable Skills Required Infrastructure
 
 If a skill declares `parallelizable: true`, it must also declare one of these supported control planes:
 
-- `unit_execution.batching` for orchestrator-driven batch spawning
+- `unit_execution.batching` for orchestrator-driven batch dispatch
 - `parallel_mode: internal` when the skill manages its own internal parallelism
 
 Do not combine both on the same skill. For the larger execution policy and thresholds, see [parallel.md](./parallel.md).
@@ -209,7 +176,7 @@ Before a skill overwrites an existing deliverable:
 2. If it does, copy it to a timestamped sibling version.
 3. Keep the last 5 versions and delete older ones.
 
-Phase resets still archive deliverables before spawn via [state-and-modes.md](./state-and-modes.md). Skills should still version anything they find on disk.
+Phase resets still archive deliverables before invocation via [state-and-modes.md](./state-and-modes.md). Skills should still version anything they find on disk.
 
 ### Step 8: Advance State
 
@@ -217,11 +184,11 @@ When verification passes, update the workspace-aware execution state at `specPat
 
 ## Enforcement Summary
 
-1. Choose the correct skill before spawning.
+1. Choose the correct skill before invoking.
 2. Resolve inputs before writing the handoff.
 3. Verify all path-backed inputs before writing the handoff.
-4. Let the hook-owned classifier require fresh authority at hard boundaries and admit only provenance-backed continuation tiers elsewhere.
-5. Write the handoff before the spawn call.
+4. Let the Skill-lane gates block at their boundaries; user controls are checkpoint approval, `RESUME`, `CHECKPOINT OVERRIDE: SKIP`, and `PARALLEL OVERRIDE: ALLOW_SEQUENTIAL`.
+5. Write the handoff before the `Skill` call.
 6. Read the execution log and verify deliverables before advancing state.
 
 ## Manifest Verification

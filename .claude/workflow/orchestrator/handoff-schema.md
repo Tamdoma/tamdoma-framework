@@ -54,7 +54,7 @@ These fields are required in every handoff. A contributor writing their first in
 | Field | Type | Description |
 |-------|------|-------------|
 | `$schema` | string | Must be `handoff-v1`. |
-| `id` | string | Required opaque handoff identity. It must be non-empty, at most 200 characters, contain no ASCII control characters, and remain unique within the workspace authorization ledger. |
+| `id` | string | Required opaque handoff identity. It must be non-empty, at most 200 characters, contain no ASCII control characters, and remain unique within the workspace's handoff history. |
 | `mode` | string | `blueprint` (blueprint-governed) or `direct` (ad-hoc/manual). |
 | `skill` | string | Skill name, for example `arch-create-ia`. |
 | `inputs` | object | Resolved input payload for the skill. Use explicit file paths unless the manifest declares a directory contract. |
@@ -62,7 +62,7 @@ These fields are required in every handoff. A contributor writing their first in
 
 ### Contextual Fields
 
-These fields are active runtime surfaces when blueprint mode, disk verification, or library injection makes them relevant. They are not optional flavor text; include them when their trigger condition applies.
+These fields are active runtime surfaces when blueprint mode, disk verification, or context injection makes them relevant. They are not optional flavor text; include them when their trigger condition applies.
 
 | Field | Type | Description |
 |-------|------|-------------|
@@ -93,9 +93,9 @@ The handoff validator compares `operator_invariant_refs[]` with the active appli
 
 Supersession is explicit: a declaration with `status: superseded` must name `superseded_by: INV-N`. The predecessor is released only when the candidate handoff carries the successor ref and the successor declaration exists at its canonical workspace path.
 
-#### Libraries Enforcement Traceability
+#### Context Injection Traceability
 
-- `library-injection.ts` (`.claude/hooks/infrastructure/enforcement/rules/library-injection.ts`, priority 22 in the enforcement engine) atomically publishes library content to the handoff's `.libraries.md` sibling and blocks when required library files are missing or the sidecar cannot be published. Its parallel `updatedInput.prompt` emission is a mirror, not the worker delivery carrier.
+- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the skill's SKILL.md `!` line inside the fork. It resolves the route — an explicit `route-name` argument, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. It fails on a missing route or a missing listed file.
 
 ### Revision-Scoped Handoffs
 
@@ -145,7 +145,7 @@ These fields are real and supported. They serve specialized skills and revision 
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
 | `options.parallel_override` | object | Compatibility override for a parallel-execution-declared skill that must run a collapsed non-parallel target. Required fields when present: `reason`, `authorized_by`, `applies_to_round`. Hooks refuse invalid overrides, emit `PARALLEL_EXECUTION_MANDATE_VIOLATION` without a valid override, and record valid uses as structured `parallel-mandate-override` notice metadata. See [parallel.md](./parallel.md) and [skill-shape-contract.md#parallel-execution-mandate-carve-out](../skill-shape-contract.md#parallel-execution-mandate-carve-out). |
 | `inputs.asset_map` | object | Include when design or layout work needs per-section asset metadata instead of falling back to a directory-only asset path. |
-| `user_confirmation` | object | Optional compatibility metadata. When present, `proceed` is required and must be boolean; optional `confirmed_at` must be a string. `proceed: true` may record a prior user decision and `proceed: false` remains valid for parked resume handoffs, but hooks never treat either value as spawn authority. |
+| `user_confirmation` | object | Optional compatibility metadata. When present, `proceed` is required and must be boolean; optional `confirmed_at` must be a string. `proceed: true` may record a prior user decision and `proceed: false` remains valid for parked resume handoffs, but hooks never treat either value as invocation authority. |
 
 #### Removed Fields
 
@@ -153,7 +153,7 @@ The handoff no longer carries `subroutines`, `libraries`, or `outputs.deliverabl
 
 ## Warnings
 
-The handoff validator may return **warnings** alongside errors. Warnings are non-blocking diagnostics; the handoff is still `valid: true`, but the orchestrator should review them before spawning.
+The handoff validator may return **warnings** alongside errors. Warnings are non-blocking diagnostics; the handoff is still `valid: true`, but the orchestrator should review them before invoking.
 
 | Warning Condition | Meaning |
 |-------------------|---------|
@@ -296,13 +296,13 @@ Hooks use `work.items.length` to enforce parallel execution policy (instead of p
 
 ## Default-Load Libraries
 
-The library-injection hook loads `context_loading.always` plus the `targets.subroutines[partition/name]` set for the resolved route entries, falling back to `targets.full` when no entries resolve. Library selection is contract-driven; the handoff carries no `libraries` field.
+`inject-context.ts` loads `context_loading.always` plus the `targets.subroutines[partition/name]` set for the resolved route entries, falling back to `targets.full` when no entries resolve. Library selection is contract-driven; the handoff carries no `libraries` field.
 
 ## HTML Artifact Fidelity
 
 When a handoff passes authoritative HTML from one phase to another, populate `fidelity_sources` with the authoritative HTML artifact path(s) the receiving skill must preserve verbatim.
 
-`fidelity_sources` is prompt-facing context for the spawned agent. It does not change hook behavior by itself.
+`fidelity_sources` is prompt-facing context for the forked worker. It does not change hook behavior by itself.
 
 | Transition | Populate `fidelity_sources` with |
 |------------|----------------------------------|
@@ -412,9 +412,9 @@ Page-assembly example handoff:
 
 ## User Confirmation
 
-`user_confirmation` is optional compatibility evidence. When present, it is an object with required boolean `proceed`; it may record a prior user decision, but it is not required for a structurally authorized continuation and it never grants spawn authority.
+`user_confirmation` is optional compatibility evidence. When present, it is an object with required boolean `proceed`; it may record a prior user decision, but it is not required for a structurally authorized continuation and it never grants invocation authority.
 
-When orchestrator receives PROCEED from user:
+To record a prior user decision (for example, a checkpoint approval):
 
 ```json
 "user_confirmation": {
@@ -423,7 +423,7 @@ When orchestrator receives PROCEED from user:
 }
 ```
 
-PreToolUse validates the field only as handoff data. Spawn authority comes from hook-observed user controls or hook-owned continuation provenance; assistant-writable handoff JSON cannot authorize itself.
+PreToolUse validates the field only as handoff data. Invocation authority comes from hook-observed user controls or hook-owned continuation provenance; assistant-writable handoff JSON cannot authorize itself.
 
 ## Example Handoffs
 
@@ -479,7 +479,7 @@ PreToolUse validates the field only as handoff data. Spawn authority comes from 
 
 ### Parallel Execution - Option 1: One Handoff Per Unit (Recommended)
 
-For true parallel execution, spawn one skill per item with its own handoff:
+For true parallel execution, invoke one skill per item with its own handoff:
 
 ```json
 {
@@ -506,7 +506,7 @@ For true parallel execution, spawn one skill per item with its own handoff:
 }
 ```
 
-Spawn up to `parallel_max` concurrent workers through the canonical `Agent` spawn lane, each with its own handoff.
+Invoke up to `parallel_max` concurrent workers through the canonical Skill lane, each with its own handoff.
 
 ### Parallel Execution - Option 2: Batch Handoff with `deliverable_dir`
 

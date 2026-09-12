@@ -5,12 +5,12 @@
 
 ## Scope
 
-**Read this when:** Sub-agent encounters output limits AND cannot spawn parallel tasks, or when sequential batching is the only viable option.
+**Read this when:** A skill worker encounters output limits AND the work cannot be split into parallel units, or when sequential batching is the only viable option.
 **Skip this when:** Deliverables can be atomized and parallelized (preferred approach).
 
 **IMPORTANT:** Before using batching, consider:
 1. Can the deliverable be split into atomic units (one file per page/item)?
-2. Can those atomic units be spawned in parallel waves of up to 5?
+2. Can those atomic units run through the bounded-batch lane in [parallel.md](./parallel.md)?
 3. If YES to both → Use parallel execution, NOT batching
 
 Batching is a legacy pattern preserved for edge cases where:
@@ -19,19 +19,19 @@ Batching is a legacy pattern preserved for edge cases where:
 
 ## Emergency Batch Handling Protocol
 
-**NOTE:** When sub-agents produce large deliverables (>70K tokens) that cannot be atomized, they use batched delivery.
+**NOTE:** When skill workers produce large deliverables (>70K tokens) that cannot be atomized, they use batched delivery.
 
-### Token Budget for Sub-Agents
+### Token Budget for Skill Workers
 
-Sub-agents have two limits to consider:
+Skill workers have two limits to consider:
 
-**1. Output Limit (~32K):** What agent can *write* per response
-**2. Context Budget (~80K):** What agent can *hold in memory* while working
+**1. Output Limit (~32K):** What the worker can *write* per response
+**2. Context Budget (~80K):** What the worker can *hold in memory* while working
 
 | Budget Item | Tokens |
 |-------------|--------|
 | System prompt + CLAUDE.md | ~8K |
-| Agent + Skill definitions | ~6K |
+| Skill definition + injected context | ~6K |
 | Input from orchestrator | ~10K |
 | Thinking/reasoning | ~20K |
 | **Output/deliverable** | **~30K max** |
@@ -50,12 +50,12 @@ Sub-agents have two limits to consider:
 
 ### Recognizing Batched Delivery
 
-Sub-agents signal batch status in their return message:
+Skill workers signal batch status in their return message:
 
 **BATCH_CONTINUE:**
 ```
 BATCH_CONTINUE
-Manifest: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
+Manifest: /.spec/[workspace]/deliverables/[type]/[name]/_batch.yaml
 Completed: batch-001.md (28,500 tokens)
 Next section: [section name]
 ```
@@ -63,7 +63,7 @@ Next section: [section name]
 **BATCH_COMPLETE:**
 ```
 BATCH_COMPLETE
-Manifest: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
+Manifest: /.spec/[workspace]/deliverables/[type]/[name]/_batch.yaml
 Total batches: 3
 Ready for sequential read.
 ```
@@ -71,60 +71,69 @@ Ready for sequential read.
 **BATCH_FAILED:**
 ```
 BATCH_FAILED
-Manifest: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
+Manifest: /.spec/[workspace]/deliverables/[type]/[name]/_batch.yaml
 Reason: [description]
 Recoverable: true
 ```
 
 ### Handling BATCH_CONTINUE
 
-When a sub-agent returns `BATCH_CONTINUE`:
+When a skill worker returns `BATCH_CONTINUE`:
 
 1. Read the manifest at declared path
 2. Update `state.md` with active batch tracking:
    ```yaml
    active_batch:
-     manifest_path: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
+     manifest_path: /.spec/[workspace]/deliverables/[type]/[name]/_batch.yaml
      current_batch: 2
      started_at: [ISO8601]
-     agent: [prefix]-[name]
+     skill: [prefix]-[name]
    ```
-3. Re-spawn the agent with batch continuation context (see below)
+3. Re-invoke the skill through the Skill lane with a continuation handoff (see below)
 4. Loop until `BATCH_COMPLETE` or `BATCH_FAILED`
 
-### Batch Continuation Spawn Template
+### Batch Continuation Handoff
 
+Write a continuation handoff JSON and invoke the skill with the `Skill` tool, handoff path as the argument. The handoff carries the batch-continuation context:
+
+```json
+{
+  "$schema": "handoff-v1",
+  "id": "2026-01-27T10-00-00Z__batch-continuation-002",
+  "mode": "blueprint",
+  "skill": "[prefix]-[skill]",
+  "blueprint": "[blueprint]",
+  "phase": "[phase]",
+  "objective": "BATCH CONTINUATION - DO NOT START OVER. Continue writing from next_section_planned in the manifest. Do not re-read previous batch files.",
+  "inputs": {
+    "batch_manifest_path": "/.spec/[workspace]/deliverables/[type]/[name]/_batch.yaml",
+    "continue_from": "[next_section_planned from manifest]",
+    "next_batch_file": "batch-003.md",
+    "remaining_estimate": "~2 batches"
+  },
+  "outputs": {
+    "deliverable_dir": "/.spec/[workspace]/deliverables/[type]/[name]/",
+    "log_path": "/.spec/[workspace]/logs/[workspace]/[skill]/2026-01-27-batch-003.md"
+  }
+}
 ```
-You are [prefix]-[agent-name].
 
-**BATCH CONTINUATION - DO NOT START OVER**
+The worker's instructions for a continuation:
 
-Batch Context:
-- Manifest: /.spec/[agent]/deliverables/[type]/[name]/_batch.yaml
-- Previous batches: batch-001.md, batch-002.md, ... (DO NOT RE-READ)
-- Last section completed: [from manifest]
-- Continue from: [next_section_planned from manifest]
-- Remaining estimate: ~[N] batches
-
-Instructions:
 1. Read the batch manifest (NOT previous batch content)
 2. Continue writing from the specified section
-3. Write next batch to: batch-[NNN].md
+3. Write next batch to `batch-[NNN].md`
 4. Update manifest with progress
-5. Return BATCH_CONTINUE or BATCH_COMPLETE
+5. Return `BATCH_CONTINUE` or `BATCH_COMPLETE`
 
-Skills to use:
-- /.claude/skills/[prefix]-[skill]/SKILL.md
-
-Token Budget:
+Token budget for the worker:
 - Max batch size: 30K tokens
 - Target batch size: ~20K tokens
 - Split at logical boundaries (H2 headings preferred)
-```
 
 ### Handling BATCH_COMPLETE
 
-When a sub-agent returns `BATCH_COMPLETE`:
+When a skill worker returns `BATCH_COMPLETE`:
 
 1. Read the manifest to get batch list
 2. Verify all batch files exist using `.claude/hooks/infrastructure/verify-deliverables.ts`
@@ -141,7 +150,7 @@ When a sub-agent returns `BATCH_COMPLETE`:
 2. Verify all batch files **exist** using Glob (not Read)
 3. **Spot-check 1 batch** (usually the last one) for completeness
 4. If spot-check passes → proceed
-5. If spot-check fails → read more batches or spawn QA skill
+5. If spot-check fails → read more batches or invoke a QA skill
 
 **When to read all batches:**
 - User explicitly requests full content review
@@ -162,12 +171,12 @@ Read: batch-001.md, batch-002.md, batch-003.md → all batches
 
 ### Handling BATCH_FAILED
 
-When a sub-agent returns `BATCH_FAILED`:
+When a skill worker returns `BATCH_FAILED`:
 
 1. Log failure to `state.md` and execution log
 2. Check if `recoverable: true` in manifest
 3. If recoverable:
-   - Option A: Re-spawn agent with batch continuation context (automatic retry)
+   - Option A: Re-invoke the skill with a continuation handoff (automatic retry)
    - Option B: Report to user for guidance
 4. If not recoverable:
    - Delete partial batches
@@ -178,7 +187,7 @@ When a sub-agent returns `BATCH_FAILED`:
 For batched deliverables, verify the directory structure:
 
 ```
-/.spec/[agent]/deliverables/[type]/[name]/
+/.spec/[workspace]/deliverables/[type]/[name]/
   _batch.yaml       # Manifest must exist
   batch-001.md      # All batches up to completed_batches must exist
   batch-002.md
@@ -188,7 +197,7 @@ For batched deliverables, verify the directory structure:
 Use the verification utility with the directory path:
 
 ```bash
-bun .claude/hooks/infrastructure/verify-deliverables.ts .spec/agent/deliverables/type/name/
+bun .claude/hooks/infrastructure/verify-deliverables.ts .spec/workspace/deliverables/type/name/
 ```
 
 ## Related Runbooks

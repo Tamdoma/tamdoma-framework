@@ -2,7 +2,7 @@
 
 ## Scope
 
-**Read this when:** About to spawn a skill, after a task completes, or at any phase boundary.
+**Read this when:** About to invoke a skill, after a task completes, or at any phase boundary.
 **Skip this when:** Quick edits, internal state updates, trivial changes.
 
 ## Two Types of Checkpoints
@@ -11,8 +11,8 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 
 | Checkpoint Type | When | Conditional? | Enforcement |
 |-----------------|------|--------------|-------------|
-| **Pre-Phase Validation** | Before spawning agent | Always; blocks only unresolved input or hard authority boundaries | Input/schema validation plus spawn authorization classifier |
-| **Post-Phase Checkpoint** | After agent completes | **NO** - mandatory when `checkpoint: true` | **Hard checkpoint gate (hook-enforced)** |
+| **Pre-Phase Validation** | Before invoking a skill | Always; blocks only unresolved input or hard authority boundaries | Input/schema validation plus the Skill-lane gate set |
+| **Post-Phase Checkpoint** | After the skill completes | **NO** - mandatory when `checkpoint: true` | **Hard checkpoint gate (hook-enforced)** |
 
 ### Pre-Phase Validation (Conditional)
 
@@ -23,7 +23,7 @@ This document covers two distinct checkpoint mechanisms with different enforceme
 **When inputs are already resolved from workflow context:**
 - Show the compact checklist
 - Mark the checklist status as `ALL VERIFIED`
-- Continue immediately when the hook classifies the handoff as an authorized continuation; otherwise wait at the resulting hard gate
+- Continue immediately; the Skill-lane gates in `pretool-skill` block the invocation if a gate is unresolved
 
 This prevents over-prompting when the orchestrator has sufficient context from `/.spec/` deliverables or prior user input.
 
@@ -41,15 +41,15 @@ This makes checkpoint skipping structurally impossible, even if the orchestrator
 
 ## User Interaction Points (CRITICAL)
 
-**BOUNDARY RULE:** The orchestrator pauses at unresolved input decisions, hard spawn gates, and mandatory post-phase checkpoints. A verified checklist alone does not create a new decision boundary.
+**BOUNDARY RULE:** The orchestrator pauses at unresolved input decisions, blocking Skill-lane gates, and mandatory post-phase checkpoints. A verified checklist alone does not create a new decision boundary.
 
 ### Interaction Types
 
 | Type | Owner | When | Purpose |
 |------|-------|------|---------|
-| Pre-Phase Validation | Orchestrator | Before spawning agent | Verify inputs exist or gather from user |
-| Mid-Execution Questions | Agent | During execution | Resolve ambiguity, make significant decisions |
-| Post-Phase Checkpoint | Orchestrator | After agent completes | User approves deliverable before next phase |
+| Pre-Phase Validation | Orchestrator | Before invoking a skill | Verify inputs exist or gather from user |
+| Mid-Execution Questions | Skill worker | During execution | Resolve ambiguity, make significant decisions |
+| Post-Phase Checkpoint | Orchestrator | After the skill completes | User approves deliverable before next phase |
 
 ### Checkpoint Severity
 
@@ -61,7 +61,7 @@ This makes checkpoint skipping structurally impossible, even if the orchestrator
 
 ## Pre-Phase Validation Protocol
 
-Input validation is mandatory before every skill spawn. Fresh user confirmation is mandatory only when the spawn classifier returns a hard gate.
+Input validation is mandatory before every skill invocation. The Skill-lane gate set (`pending-log-read`, `checkpoint-gate`, `pending-halt`, `user-phase-gate`, `verification-gate-failure`, `handoff-schema`, `phase-sequence`, `manifest-enforcement`, `context-embed`, `parallel-execution`) enforces the remaining boundaries at invocation time; see [invoke-contract.md](./invoke-contract.md) Step 4.
 
 ### V1: Development Phase Pre-Validation (BLOCKING)
 
@@ -109,7 +109,7 @@ Present to user:
 - [page2] -> No composition file
 
 Options:
-A) Run composition skill now (spawn design-create-compositions first)
+A) Run composition skill now (invoke design-create-compositions first)
 B) Acknowledge incomplete compositions (document as incomplete)
 C) Reduce scope (revise IA to remove pages)
 
@@ -118,7 +118,7 @@ Select an option to continue:
 
 **Step 5: BLOCK development start until resolved**
 
-Do NOT spawn development skill until user selects an option and:
+Do NOT invoke the development skill until user selects an option and:
 - Option A: Composition skill completes successfully
 - Option B: User explicitly acknowledges incomplete compositions
 - Option C: Pages removed from scope
@@ -131,39 +131,37 @@ This prevents building pages without composition maps, which causes incomplete d
 2. For each required input, verify it exists OR can be inferred
 3. **MUST SHOW to user:** Build and display input status checklist:
    ```
-   REQUIRED INPUTS CHECK - Before spawning [skill-name]
+   REQUIRED INPUTS CHECK - Before invoking [skill-name]
 
    [FOUND] [Input 1]: Found at [path] or [value]
    [FOUND] [Input 2]: Found at [path] or [value]
    [MISSING] [Input 3]: MISSING - [what is needed]
    [UNCLEAR] [Input 4]: UNCLEAR - [what needs clarification]
 
-   Please provide any missing information. If all inputs are verified, I will submit the handoff to the spawn authorization classifier.
-
-   >> If the hook returns a hard gate, type "PROCEED" to continue. <<
+   Please provide any missing information. If all inputs are verified, I will write the handoff and invoke the skill through the Skill lane.
    ```
-4. **RESOLVE THE BOUNDARY:** If inputs are missing or unclear, pause for the user to provide them. If all inputs are verified, write the handoff and let the spawn classifier decide whether fresh authority is required.
+4. **RESOLVE THE BOUNDARY:** If inputs are missing or unclear, pause for the user to provide them. If all inputs are verified, write the handoff and invoke the skill; the Skill-lane gates block the invocation if a boundary is unresolved.
 5. **BLOCKING:** Do NOT proceed with placeholders, invented data, or unverified assumptions
-6. **VALIDATION:** If the hook returns a hard gate, spawn only after the user confirms that gate
+6. **VALIDATION:** If a Skill-lane gate blocks the invocation, resolve that gate before retrying
    - If user provides missing inputs, acknowledge and update checklist, then ask again
-   - If user declines, do not spawn the skill
+   - If user declines, do not invoke the skill
 
 **CRITICAL ENFORCEMENT:** This checklist is NON-SKIPPABLE. The orchestrator MUST:
 1. SHOW the input status checklist to the user (Step 3)
-2. Resolve missing or unclear inputs before spawning
-3. Wait for explicit confirmation only when the hook returns a hard spawn gate
+2. Resolve missing or unclear inputs before invoking
+3. Resolve any blocking Skill-lane gate before retrying the invocation
 
-Spawning without input validation, or bypassing a returned hard gate, violates the framework protocol.
+Invoking without input validation, or bypassing a blocking gate, violates the framework protocol.
 
 ## Mid-Execution Question Protocol
 
-**Agents use `AskUserQuestion` tool when:**
+**Skill workers use `AskUserQuestion` tool when:**
 - Information is genuinely ambiguous (cannot be inferred)
 - Decision significantly affects output quality
 - Multiple valid approaches exist with different trade-offs
 - Required information is missing from provided inputs
 
-**Agents do NOT ask when:**
+**Skill workers do NOT ask when:**
 - Skill provides clear guidance for the situation
 - Question was already answered in input context
 - Default behavior is documented and appropriate
@@ -171,7 +169,7 @@ Spawning without input validation, or bypassing a returned hard gate, violates t
 
 ## Post-Phase Checkpoint Protocol
 
-**AFTER every agent completes:**
+**AFTER every skill completes:**
 
 1. **Update state.md FIRST** (before presenting to user):
    ```yaml
@@ -191,7 +189,6 @@ Spawning without input validation, or bypassing a returned hard gate, violates t
    ```
    ## Phase Complete: [Phase Name]
 
-   **Agent:** [prefix]-[name]
    **Skill:** [prefix]-[skill]
 
    **Verification: PASS**
@@ -206,7 +203,7 @@ Spawning without input validation, or bypassing a returned hard gate, violates t
    - [Decision 1]
    - [Decision 2]
 
-   **Handoff Notes:** [from agent]
+   **Handoff Notes:** [from the skill worker]
    ```
 
    If verification failed, show findings instead:
@@ -300,9 +297,9 @@ Spawning without input validation, or bypassing a returned hard gate, violates t
 
 | Mode | Pre-Phase | Mid-Execution | Post-Phase |
 |------|-----------|----------|------------|
-| Blueprint mode | Required at phase boundaries | Agent discretion | Required at phase boundaries |
-| Direct mode | Required if inputs unclear | Agent discretion | Optional for single deliverable |
-| Quick Work | Optional (trivial changes) | Agent discretion | Optional |
+| Blueprint mode | Required at phase boundaries | Worker discretion | Required at phase boundaries |
+| Direct mode | Required if inputs unclear | Worker discretion | Optional for single deliverable |
+| Quick Work | Optional (trivial changes) | Worker discretion | Optional |
 
 **Quick Work:** Single-file edits, typo fixes, simple changes that take <2 minutes.
 
@@ -324,9 +321,9 @@ For tasks producing **>5 similar deliverables** (e.g., content for 20 pages):
 
 This checkpoint prevents cascading errors where a pattern mistake propagates across all remaining items.
 
-#### Step 1: First Item Only Spawn
+#### Step 1: First Item Only Invocation
 
-When spawning skills that will produce multiple similar items:
+When invoking skills that will produce multiple similar items:
 
 ```
 Create ONLY the first item: [item name]
@@ -339,7 +336,7 @@ Return the deliverable path so I can review before continuing.
 
 #### Step 2: Validate Pattern
 
-After a worker spawned through the canonical `Agent` spawn lane returns with the first item, orchestrator MUST:
+After a worker invoked through the Skill lane returns with the first item, orchestrator MUST:
 
 1. **Read the first item deliverable** (not just the log)
 2. **Check for issues:**
@@ -382,7 +379,7 @@ D) Stop - Do not create remaining items
 | C) Revise | Make corrections, present first item again |
 | D) Stop | Mark task as stopped, do not continue |
 
-**BLOCKING:** Do NOT spawn remaining items without explicit "A" approval.
+**BLOCKING:** Do NOT invoke remaining items without explicit "A" approval.
 
 **Never Auto-Continue:** Batch continuation requires explicit user confirmation.
 
@@ -475,14 +472,13 @@ Or should I proceed with general assumptions?"
 
 USER: "Women 30-50, USP is board-certified providers and personalized plans"
 
-ORCHESTRATOR: "Got it. Spawning write-agent with write-content..."
+ORCHESTRATOR: "Got it. Invoking write-content through the Skill lane..."
 
-[Agent executes]
+[Skill worker executes]
 
 ORCHESTRATOR (Post-Phase Checkpoint):
 "## Phase Complete: Homepage Content
 
-**Agent:** write-agent
 **Skill:** write-content
 
 **Deliverables Created:**
