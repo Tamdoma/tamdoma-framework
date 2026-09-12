@@ -59,3 +59,22 @@ Plan D10 said delete; the implementation rewrote it to cover the surviving manif
 ## Verdict
 
 **fix** — F1 and F2 are broken contracts: the batch pipeline cannot produce a working handoff for 7 of 8 parents, and subroutine injection selects on a field most manifests never emit. F3 leaves shipped docs instructing a dispatch the validator now blocks.
+
+## Re-check after check.fix (repair head `047fb134b`)
+
+Repair diff `8b4b51f9b..047fb134b` (15 files, +230/-67) inspected against the three Fix findings and N1.
+
+### Confirmed
+
+- **F1 repaired.** Every prep doc now emits `batches[].unit_ids`: design-create-components (`unit_ids` alongside `page_paths`), design-create-compositions (`unit_ids` page slugs + template names), design-create-mockup (`unit_ids` variant ids), arch-create-wireframe (`unit_ids` template types), test-audit-technical-seo (`unit_ids` page ids / template types), test-audit-deliverable (`unit_ids` category names), dev-build-astro both prep docs (`unit_ids` page ids). `make-batch-handoffs.sh` now finds `$ids` non-empty for all parents.
+- **F2 repaired.** Every prep doc now emits a manifest with top-level `blueprint:` and `units[]` carrying `unit_id`/`unit_type`/`path`/`status`. `unit_type` values match each batch skill's `batch.units` keys: `variant`, `custom`/`template`, `template-type`, `meta-tags`/`schema`, `universal`/`quality-criteria`/`category-rules`, `page`, and the 16 write-content types. `dev-build-astro` gained a manifest-writing step (Step 4.5) in both prep docs — the gap the worker flagged is closed.
+- **F3 repaired.** All nine dangling `batch/*` references repointed to batch skill names; `meta-create-skill/kit/partitioned-skill-template.md` updated to the forked-skill pattern (`subroutine_path: "<prefix>-batch"`, `batch/[unit]-batch` key removed, table row repointed).
+- **N1 repaired.** `test-audit-deliverable` example config `parallel_max: 3` → 2; `design-create-components` manifest example `parallel_max: 5, total_batches: 5` → 2/2; stale `batch_ids: [1,2,3,4,5]` → `[1,2]` in dev-build-astro content prep.
+
+### Repair-introduced defects
+
+None found. Invented output-path conventions (`shape-manifests/[unit_id].yaml`, `meta-tags/[page].md`, `schema/[type].md`, `checks/[category].md`, `custom/[slug].json`, `templates/[type].json`, `variant-NN-[style].html`, `wireframes/<stem>.md`, `src/data/pages/[page].ts`, `src/pages/[page].astro`) are consistent with each batch skill's output semantics — `path` is the unit's output file for resume/status derivation, and `sync-manifest.sh` parses `- unit_id:`/`path:`/`status:` correctly. `blueprint:` is documented as "copy from `handoff.blueprint`" — the only honest source since prep docs cannot know the blueprint name statically.
+
+### Verdict
+
+**ready** — all three Fix findings and N1 are repaired; no new defects introduced.
