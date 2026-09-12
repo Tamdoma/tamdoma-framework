@@ -2,7 +2,6 @@
 name: batch/content-extraction-batch
 parent_skill: dev-build-astro
 version: "1.0.0"
-handoff_output_mode: log-only
 description: |
   Batch writer for content extraction. Processes a batch of page routes
   sequentially, extracting page-local content to JSON data files.
