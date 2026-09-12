@@ -2,18 +2,20 @@
 
 Bridge to the portal agent API: pushes delivery artifacts (reports, updates, resources) to client workspaces and pulls portal-side data (info-request responses, client credentials, module catalog).
 
-Status is `planned`: the command surface, config, and doctor are wired, but the seven operational commands are typed stubs that reject with `PORTAL_COMMAND_NOT_IMPLEMENTED` until their owning leaves land. The integration flips to `active` only after doctor passes against the deployed portal with issued keys.
+Status is `planned`: the command surface, config, doctor, and the three push commands are wired, but the four remaining operational commands are typed stubs that reject with `PORTAL_COMMAND_NOT_IMPLEMENTED` until their owning leaves land. The integration flips to `active` only after doctor passes against the deployed portal with issued keys.
 
 ## Commands
 
 - `doctor` — config, env, schema, and session checks (credential-tolerant)
-- `push-report` — push a report artifact (write)
-- `push-update` — push an update artifact (write)
-- `push-resource` — push a resource artifact (write)
+- `push-report` — POST the `--input <path>` JSON file (`ReportEnvelope`) to `/v1/reports` (write)
+- `push-update` — POST the `--input <path>` JSON file (`UpdateInput`) to `/v1/updates` (write)
+- `push-resource` — POST the `--input <path>` JSON file (`LinkResourceInput`, `kind: link` only) to `/v1/resources` (write)
 - `create-info-request` — open a client info request (write, partner credential)
 - `pull-request-responses` — pull info-request responses
 - `pull-client-credentials` — pull issued client credentials
 - `list-modules` — list the module catalog (partner credential)
+
+The push commands read one JSON payload file via `--input <path>` and send it unchanged; the portal validates the body against its OpenAPI schema (`ReportEnvelope`, `UpdateInput`, `LinkResourceInput`). Each requires `--agent-acknowledged-write true`, exchanges the client key itself, asserts `kind: client`, and returns the portal response body verbatim. A portal error envelope surfaces as `PortalApiError` carrying the envelope `code`; a non-link resource kind fails locally with `PORTAL_RESOURCE_KIND_UNSUPPORTED` before any request.
 
 ## Credentials
 

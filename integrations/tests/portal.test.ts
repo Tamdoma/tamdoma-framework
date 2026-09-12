@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { IntegrationContext } from '../_internal/types';
 import portal from '../portal/index';
 import doctor from '../portal/commands/doctor';
-import pushReport from '../portal/commands/push-report';
+import pullRequestResponses from '../portal/commands/pull-request-responses';
 import {
   PortalCommandNotImplementedError,
   PortalKeyKindError,
@@ -212,7 +212,7 @@ describe('portal stubs', () => {
   test('reject with PORTAL_COMMAND_NOT_IMPLEMENTED', async () => {
     let thrown: unknown = null;
     try {
-      await pushReport(createContext());
+      await pullRequestResponses(createContext());
     } catch (error) {
       thrown = error;
     }
