@@ -2,9 +2,8 @@
 /**
  * POSTTOOL SKILL HOOK (CC2.x Skill Tool Enforcement)
  *
- * Observational infrastructure only. Does not establish a canonical Skill
- * spawn lane. See `.claude/workflow/orchestrator/invoke-contract.md` and the
- * `skill-invocation-non-canonical` guard rule.
+ * Observational infrastructure only. See
+ * `.claude/workflow/orchestrator/invoke-contract.md`.
  *
  * Tracks Skill outputs and enforces universal log discipline.
  * This is the Skill-tool equivalent of posttool-agent.ts with cleaner enforcement:

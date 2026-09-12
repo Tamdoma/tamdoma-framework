@@ -1,48 +1,45 @@
 #!/usr/bin/env bun
 
+import * as fs from 'fs';
+import * as path from 'path';
 import { test, finish } from './harness/test-harness';
+import { createTempProjectRoot } from './harness/temp-project-root';
+import { assertEqual } from './harness/asserts';
 
-const rule = require('../infrastructure/enforcement/rules/skill-invocation-non-canonical').default;
-const { getApplicableRules } = require('../infrastructure/enforcement/engine');
-const { getSkillRegistry } = require('../infrastructure/skill-registry');
+const sourceRoot = path.resolve(__dirname, '../../..');
+const project = createTempProjectRoot('skill-invocation-guard-');
+const tempRoot = project.root;
+for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+  fs.cpSync(
+    path.join(sourceRoot, '.claude', ...subtree),
+    path.join(tempRoot, '.claude', ...subtree),
+    { recursive: true }
+  );
+}
+
+const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
+const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
 
 interface DiagnosticEntry {
   code: string;
 }
 
-interface RuleResultLike {
+interface EnforcementResultLike {
+  allowed: boolean;
   blocks?: DiagnosticEntry[];
 }
 
-function assertHasBlock(result: RuleResultLike, code: string): void {
+function assertHasBlock(result: EnforcementResultLike, code: string): void {
   const blocks = result.blocks || [];
   if (!blocks.some((block) => block.code === code)) {
     throw new Error(`Expected block ${code}, got ${JSON.stringify(blocks)}`);
   }
 }
 
-function assertNoBlocks(result: RuleResultLike): void {
-  const blocks = result.blocks || [];
-  if (blocks.length > 0) {
-    throw new Error(`Expected no blocks, got ${JSON.stringify(blocks)}`);
-  }
-}
-
-function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
-  let cursor = -1;
-  for (const item of expected) {
-    const nextIndex = haystack.indexOf(item, cursor + 1);
-    if (nextIndex < 0) {
-      throw new Error(`${msg}: missing ${item} in ${JSON.stringify(haystack)}`);
-    }
-    cursor = nextIndex;
-  }
-}
-
-function makeInvocation(skillName: string): Record<string, unknown> {
+function makeInvocation(overrides: Record<string, unknown>): Record<string, unknown> {
   return {
     tool: 'Skill',
-    skillName,
+    skillName: 'test-verify',
     skillNameFromText: null,
     subagentType: 'skill',
     taskPrompt: null,
@@ -52,41 +49,64 @@ function makeInvocation(skillName: string): Record<string, unknown> {
     filePath: null,
     content: null,
     model: null,
-    raw: { skill: skillName }
+    raw: { skill: 'test-verify' },
+    ...overrides
   };
+}
+
+function writeValidHandoff(handoffPath: string): Record<string, unknown> {
+  const fullPath = path.join(tempRoot, handoffPath);
+  fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'skill-invocation-guard',
+    skill: 'test-verify',
+    mode: 'direct',
+    inputs: { phase_handoff_path: handoffPath },
+    verified_inputs: ['phase_handoff_path'],
+    outputs: { log_path: '.spec/orchestrator/logs/test-verify.md' },
+    user_confirmation: { proceed: true }
+  };
+  fs.writeFileSync(fullPath, JSON.stringify(handoff, null, 2), 'utf8');
+  return handoff;
 }
 
 console.log('Skill Invocation Guard Tests');
 console.log('============================\n');
 
-test('every registered framework skill is blocked on native Skill tool', () => {
-  const registry = getSkillRegistry();
-  for (const skill of registry.skills) {
-    const result = rule.run(makeInvocation(skill.name), { phase: 'pre' });
-    assertHasBlock(result, 'skill-invocation-non-canonical');
-  }
-});
-
-test('registered skill alias is blocked through inherited alias resolution when present', () => {
-  const registry = getSkillRegistry();
-  const alias = Object.keys(registry.aliasMap)[0];
-  if (!alias) {
-    console.log('  [INFO] no aliases registered; getSkillByName() alias resolution is covered by canonical lookup');
-    return;
-  }
-
-  const result = rule.run(makeInvocation(alias), { phase: 'pre' });
-  assertHasBlock(result, 'skill-invocation-non-canonical');
-});
-
-test('synthetic non-framework skill passes through', () => {
-  const result = rule.run(makeInvocation('not-a-framework-skill'), { phase: 'pre' });
-  assertNoBlocks(result);
-});
-
-test('Skill guard runs before handoff-schema for native Skill pre-tool checks', () => {
+test('skill-invocation-non-canonical is absent from the rules directory and engine registry', () => {
+  const rulesDir = path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'enforcement', 'rules');
+  const ruleFiles = fs.readdirSync(rulesDir).filter((entry) => entry.endsWith('.ts'));
+  assertEqual(ruleFiles.includes('skill-invocation-non-canonical.ts'), false, 'skill-invocation-non-canonical rule file must be deleted');
   const ruleIds = getApplicableRules('Skill', 'pre').map((applicableRule: { id: string }) => applicableRule.id);
-  assertOrderedSubset(ruleIds, ['skill-invocation-non-canonical', 'handoff-schema'], 'Expected Skill rule order');
+  assertEqual(ruleIds.includes('skill-invocation-non-canonical'), false, 'skill-invocation-non-canonical must not be registered');
 });
 
+await test('Skill invocation without a handoff path blocks with handoff-missing', async () => {
+  const result = await runEnforcement(makeInvocation({}), { phase: 'pre', sessionId: null });
+  assertEqual(result.allowed, false, 'Expected Skill invocation without handoff to be blocked');
+  assertHasBlock(result, 'handoff-missing');
+});
+
+await test('Skill invocation with an unreadable handoff path blocks with handoff-invalid', async () => {
+  const result = await runEnforcement(
+    makeInvocation({ handoffPath: '.spec/orchestrator/handoffs/nonexistent.json' }),
+    { phase: 'pre', sessionId: null }
+  );
+  assertEqual(result.allowed, false, 'Expected Skill invocation with unreadable handoff to be blocked');
+  assertHasBlock(result, 'handoff-invalid');
+});
+
+await test('Skill invocation with a valid test-verify handoff is allowed', async () => {
+  const handoffPath = '.spec/orchestrator/handoffs/test-verify.json';
+  const handoff = writeValidHandoff(handoffPath);
+  const result = await runEnforcement(
+    makeInvocation({ handoffPath, handoff }),
+    { phase: 'pre', sessionId: null }
+  );
+  assertEqual(result.allowed, true, `Expected valid handoff to be allowed: ${JSON.stringify(result.blocks)}`);
+});
+
+pathsModule.resetWorkspaceCache();
+project.cleanup();
 finish();

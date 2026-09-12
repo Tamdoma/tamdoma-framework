@@ -30,7 +30,6 @@ const RULE_PRIORITIES: Readonly<Record<string, number>> = {
   'verification-gate-failure': 14,
   'integration-write-non-canonical': 17,
   'browser-path-policy': 18,
-  'skill-invocation-non-canonical': 19,
 
   // Schema/contract rules (20-29)
   'handoff-schema': 20,

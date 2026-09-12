@@ -8,7 +8,7 @@ The live runtime contract is: the orchestrator decides what should happen, write
 
 The canonical spawn lane is the framework skill envelope. PreToolUse validates the handoff and atomically publishes required libraries and principles to its `.libraries.md` sibling; `SubagentStart` tells the worker to read that sidecar when its received context lacks the injection marker. Native `Skill` invocation cannot replace this envelope: it ignores skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)) and does not provide the same injection and authority path. See [invoke-contract.md](./orchestrator/invoke-contract.md).
 
-Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through the canonical `Agent` spawn lane. If `Agent` is absent, HALT with `SPAWN_LANE_UNAVAILABLE`. Inline execution is never a fallback.
+Skills with `disable-model-invocation: true` MUST NOT be executed inline after a native `Skill` rejection. Resolve them through `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff, and delegate execution through the canonical `Agent` spawn lane. Inline execution is never a fallback.
 
 ```text
 User intent
@@ -87,7 +87,7 @@ Read the relevant runbook when these situations appear:
 | Gathering skill inputs | [input-resolution.md](./orchestrator/input-resolution.md) | Mode-based resolution, prerequisite suggestion |
 | Writing or auditing handoff JSON | [handoff-schema.md](./orchestrator/handoff-schema.md) | Field tiers, schema examples, delta and subroutine cases |
 | User checkpoint needed | [interaction-checkpoints.md](./orchestrator/interaction-checkpoints.md) | Pre/mid/post phase checkpoints |
-| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering, spawn-lane unavailability, and re-spawn |
+| Skill returns HALT | [halt.md](./orchestrator/halt.md) | Missing input gathering and re-spawn |
 | After spawned worker completes | [verification.md](./orchestrator/verification.md) | Log reading, deliverable verification, verification gates |
 | Parallel work (`parallelizable: true` or `work.items.length >= 3`) | [parallel.md](./orchestrator/parallel.md) | MUST enter the parallel-batch lane on parallel-execution-declared skills; refusal at PreToolUse via `PARALLEL_EXECUTION_MANDATE_VIOLATION` |
 | Large deliverable (>25K) | [batching.md](./orchestrator/batching.md) | Batch handling and continuation |
@@ -111,8 +111,6 @@ Before acting manually:
 1. If the work is orchestrator-only (exploration, state management, verification, or user communication), proceed directly.
 2. If the task involves a specialist domain in Direct mode, consult [domain-routing.md](./orchestrator/domain-routing.md).
 3. If the routing table lists an owner, spawn that skill through the canonical spawn lane. If it lists no owner, manual work is permitted.
-
-No silent downgrade is allowed: if a specialist skill should run but `Agent` is absent from the active session, HALT with `SPAWN_LANE_UNAVAILABLE` instead of executing the skill inline.
 
 Blueprint mode is unchanged: the active phase still determines the correct skill.
 

@@ -40,7 +40,6 @@ This is a domain-ownership test. Artifact types and file paths can be supporting
 | Orchestrator performs Astro code changes directly | Spawn `dev-build-astro` via `targeted/apply-change` |
 | Orchestrator ignores a blueprint phase skill | Follow the active blueprint phase |
 | Orchestrator inline-executes a rejected `disable-model-invocation: true` skill | Resolve a handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write it, and delegate through the canonical `Agent` spawn lane |
-| Orchestrator believes delegation is impossible because `Agent` is not visible | Halt with `SPAWN_LANE_UNAVAILABLE`; inline execution is not a fallback. |
 
 ## Related Runbooks
 

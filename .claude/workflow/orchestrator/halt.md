@@ -2,17 +2,16 @@
 
 ## Scope
 
-**Read this when:** A skill returns a HALT signal with missing inputs, or the canonical spawn lane is unavailable before execution.
+**Read this when:** A skill returns a HALT signal with missing inputs.
 **Skip this when:** Normal task completion, no HALT signal received.
 
 ## Missing-Input HALT
 
-**CRITICAL:** Skills may return HALT signals when required inputs are missing, and the orchestrator may HALT before spawn when the canonical spawn lane is unavailable. The orchestrator MUST handle these correctly.
+**CRITICAL:** Skills may return HALT signals when required inputs are missing. The orchestrator MUST handle these correctly.
 
 First-class HALT codes in this runbook:
 
 - `MISSING_INPUT` - a skill cannot proceed because required inputs are absent or ambiguous.
-- `SPAWN_LANE_UNAVAILABLE` - the orchestrator cannot reach the canonical `Agent` spawn lane before a skill spawn.
 
 The handoff resolver reduces preventable missing-input HALTs by drafting manifest-required fields before spawn, but it does not change this protocol. A returned HALT is still authoritative execution feedback: verify existing resources, gather missing inputs when needed, and re-spawn only after the handoff is complete.
 
@@ -198,74 +197,6 @@ A skill should NOT return HALT when:
 - Input has a documented default or fallback
 - Input can be reasonably inferred from context
 - Input is optional and skill can proceed without it
-
-<a id="spawn-lane-unavailable"></a>
-## SPAWN_LANE_UNAVAILABLE
-
-Use this HALT when the orchestrator is ready to spawn through the canonical `Agent` lane but `Agent` is not exposed in the active session's tool surface.
-
-### HALT Signal Format
-
-```
-HALT: SPAWN_LANE_UNAVAILABLE: [perceived_gap]
-Reason: [explanation]
-```
-
-### Orchestrator Response
-
-When the canonical spawn lane is unavailable, the orchestrator MUST:
-
-1. Surface the perceived gap to the operator.
-2. State that framework skill execution requires the canonical `Agent` spawn lane normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`.
-3. Stop before execution. Inline execution, native `Skill` substitution, or manual replay of `SKILL.md` is never a permissible fallback.
-4. Offer exactly these recovery options:
-   - Restore or identify the canonical spawn lane in the active session.
-   - Restart the walk in a session where `Agent` is exposed.
-   - Update `.claude/hooks/infrastructure/enforcement/normalize.ts` plus the coordinated prose canonical and regression test if Anthropic has renamed the spawn surface again.
-
-No override token participates in this recovery protocol. Do not create or use any substitute-lane spawn override token.
-
-This HALT is distinct from `PARALLEL_EXECUTION_MANDATE_VIOLATION`: `SPAWN_LANE_UNAVAILABLE` means the `Agent` spawn surface is absent, while `PARALLEL_EXECUTION_MANDATE_VIOLATION` means the requested handoff shape violates the parallel execution contract.
-
-Call sites that must link back to this section:
-
-- [invoke-contract.md Step 6](./invoke-contract.md#step-6-spawn)
-- [mini-blueprint-plan.md Plan Walking Step 4](./mini-blueprint-plan.md#plan-walking)
-- [mini-blueprint-plan.md Session-Crash Resume Step 4](./mini-blueprint-plan.md#session-crash-resume)
-
-### State Tracking
-
-When this HALT occurs, record it under the existing `halted_task` block shape:
-
-```yaml
-halted_task:
-  skill: [prefix]-[skill-name] # or orchestrator if no target skill is selected
-  missing_inputs: [canonical_spawn_lane]
-  reason: [from HALT message]
-  halted_at: [ISO8601 timestamp]
-```
-
-Clear `halted_task` only after one of the listed recovery options restores the canonical spawn lane and the next spawn can proceed through that lane.
-
-### Example
-
-```
-HALT: SPAWN_LANE_UNAVAILABLE: Agent is not exposed in the active session tool surface
-Reason: Framework skills must run through the canonical spawn lane so PreToolUse can validate the handoff, enforce spawn authority, and inject required libraries before the forked worker runs.
-```
-
-### Validation
-
-Emit this HALT when:
-
-- The next action is a framework skill spawn.
-- The active session does not expose `Agent`.
-- Inline execution would be the only remaining path.
-
-Do not emit this HALT when:
-
-- `Agent` is visible.
-- A parallelizable skill has an invalid handoff shape; use `PARALLEL_EXECUTION_MANDATE_VIOLATION` instead.
 
 ## Related Runbooks
 

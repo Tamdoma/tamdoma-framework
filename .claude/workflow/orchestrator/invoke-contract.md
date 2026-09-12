@@ -7,7 +7,7 @@
 
 This is the canonical procedure for normal skill invocation, including the consolidated spawn-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills are invoked through the canonical `Agent` spawn lane plus handoff path. Native `Skill` tool calls are non-canonical for framework skills until Skill-tool injection and user-authority parity are proven; for registered skills that the harness permits the native tool to invoke, the `skill-invocation-non-canonical` guard blocks those calls at priority slot `19`. Skills marked `disable-model-invocation: true` are rejected by the harness before PreToolUse can reach that guard.
+Registered framework skills are invoked through the canonical `Agent` spawn lane plus handoff path. Skills marked `disable-model-invocation: true` are rejected by the harness before PreToolUse.
 
 Rename history: Claude Code formerly exposed the spawn tool as `Task`; Tamdoma now recognizes only `Agent`, and `.claude/hooks/infrastructure/enforcement/normalize.ts` carries no legacy alias.
 
@@ -138,7 +138,7 @@ Use these sparingly in the user prompt, not in the handoff:
 
 ### Step 6: Spawn
 
-Before spawning any phase, confirm `Agent` is reachable in the active session's tool surface. If `Agent` is absent, HALT with [`SPAWN_LANE_UNAVAILABLE`](./halt.md#spawn-lane-unavailable). Inline execution is never a permissible fallback.
+Before spawning any phase, confirm `Agent` is reachable in the active session's tool surface. Inline execution is never a permissible fallback.
 
 Invoke the skill through the canonical `Agent` spawn lane using the handoff path. PreToolUse validates the handoff, enforces user authority, and atomically publishes default-load libraries and principles to the handoff's `.libraries.md` sibling. The `SubagentStart` hook and the prompt sentence below tell the worker to read that carrier when the injected-library marker is absent from its received context.
 
@@ -163,7 +163,7 @@ Log: /.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-p
 
 Read the log file for execution details. The return itself stays minimal.
 
-Do not invoke a registered framework skill through the native `Skill` tool. When the harness permits a registered skill to reach PreToolUse, the `skill-invocation-non-canonical` rule refuses that lane before `handoff-schema`; skills marked `disable-model-invocation: true` are rejected earlier by the harness. Native Skill calls do not provide the `Agent` lane's sidecar, declared-output, and spawn-authority contract.
+Do not invoke a registered framework skill through the native `Skill` tool. Skills marked `disable-model-invocation: true` are rejected earlier by the harness. Native Skill calls do not provide the `Agent` lane's sidecar, declared-output, and spawn-authority contract.
 
 When native `Skill` invocation rejects a `disable-model-invocation: true` skill, the rejection is not permission to inline the skill. Draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts`, write the resolved handoff artifact, and delegate the resolved handoff through the canonical spawn lane. Reading the `SKILL.md` to understand the contract is permitted; treating it as a procedure to run directly is not.
 

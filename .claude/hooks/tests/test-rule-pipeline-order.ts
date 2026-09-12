@@ -165,7 +165,7 @@ console.log('=========================\n');
 process.on('exit', cleanup);
 
 async function main(): Promise<void> {
-  await test('engine keeps the existing rule order and inserts browser policy before canonical Skill enforcement', () => {
+  await test('engine keeps the existing rule order and inserts browser policy before handoff-schema', () => {
     assertEqual(
       listRules().map((rule: { id: string }) => rule.id).join(','),
       [
@@ -176,7 +176,6 @@ async function main(): Promise<void> {
         'verification-gate-failure',
         'integration-write-non-canonical',
         'browser-path-policy',
-        'skill-invocation-non-canonical',
         'handoff-schema',
         'phase-sequence',
         'library-injection',
