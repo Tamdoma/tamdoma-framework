@@ -28,7 +28,6 @@ interface BlueprintPhase {
   name: string;
   skill: string;
   scope?: string | null;
-  subroutines?: string[];
 }
 
 interface RevisionBlock {
@@ -67,7 +66,6 @@ export interface PhaseSequenceRequest {
   blueprintName?: string | null;
   phaseName?: string | null;
   scope?: string | null;
-  subroutine?: string | null;
   workItems?: string[] | null;
   deltaItemsInScope?: string[] | null;
   pageToWrite?: string | string[] | null;
@@ -543,19 +541,6 @@ function warnBlueprintVersion(state: StateFrontmatter, blueprintName: string): v
   }
 }
 
-function warnUnknownSubroutine(
-  target: Extract<CanonicalPhaseTargetResolution, { kind: 'resolved' }>,
-  requestedSubroutine: string | null
-): void {
-  if (requestedSubroutine && Array.isArray(target.phase.subroutines) && !target.phase.subroutines.includes(requestedSubroutine)) {
-    emit('WARN', 'subroutine-unknown', 'Subroutine not declared in phase', {
-      phase: target.phase.name,
-      subroutine: requestedSubroutine,
-      available: target.phase.subroutines
-    });
-  }
-}
-
 interface PhaseSlotPosition {
   phases: ParsedPhase[];
   blueprintName: string;
@@ -600,7 +585,6 @@ function validateResolvedTarget(
   phases: ParsedPhase[]
 ): PhaseValidationResult {
   warnBlueprintVersion(state, target.blueprint);
-  warnUnknownSubroutine(target, request.subroutine || null);
   const expectedNextIndex = getCurrentPhaseIndex(state, phases) - 1 + 1;
   const slots = computePhaseSlots(phases);
   const expectedSlot = expectedNextIndex < phases.length

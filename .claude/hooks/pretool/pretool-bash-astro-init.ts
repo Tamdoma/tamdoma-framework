@@ -137,12 +137,12 @@ async function main(): Promise<void> {
 
     const command: string = (toolInput.command as string) || '';
 
-    const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const { normalizeInvocation, runEnforcement, formatResult } = require('../infrastructure/enforcement');
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
       const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
       if (!result.allowed) {
-        exitBlock();
+        exitBlock(formatResult(result));
       }
     } catch (enforcementErr) {
       emit('BLOCK', 'browser-enforcement-error', 'Enforcement error, blocking', {

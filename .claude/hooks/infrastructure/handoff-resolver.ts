@@ -5,7 +5,6 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
-import { loadSubroutineInputs } from './subroutine-registry';
 import { activeWorkspace, repoRoot, resolveInRepo, resolveRepoPathField } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from './phase-actor';
@@ -70,7 +69,6 @@ export interface ResolverInput {
   workspace?: string;
   project?: string;
   scope?: string;
-  subroutines?: string[];
   phaseInputs?: Record<string, unknown>;
   blueprintPhases?: ParsedPhase[];
   manifest?: InputManifest | null;
@@ -87,7 +85,6 @@ const OVERLAY_KEYS: Set<string> = new Set([
   'objective',
   'inputs',
   'outputs',
-  'libraries',
   'fidelity_sources',
   'work',
   'options',
@@ -97,7 +94,6 @@ const PAGE_ASSEMBLY_SCOPE = 'page-assembly';
 const CHOSEN_VARIANT_KEY = 'chosen_variant_path';
 const PAGE_ASSEMBLY_FIDELITY_KEY = 'fidelity_sources';
 const HOME_PAGE_ID = 'homepage';
-const HTML_ARTIFACT_FIDELITY_LIBRARY = '../_shared/libraries/html-artifact-fidelity.md';
 
 function loadYamlFile<T>(filePath: string): T {
   const content = fs.readFileSync(filePath, 'utf8');
@@ -182,7 +178,6 @@ function outputOverlayError(outputs: HandoffObject['outputs']): string | null {
   if (!outputs) return null;
   const outputPaths: Array<{ key: string; value: string | undefined }> = [
     { key: 'log_path', value: outputs.log_path },
-    { key: 'deliverable_path', value: outputs.deliverable_path },
     { key: 'deliverable_dir', value: outputs.deliverable_dir }
   ];
 
@@ -279,16 +274,6 @@ function makePageAssemblyFidelitySource(sourcePath: string): PageAssemblyFidelit
   };
 }
 
-function addHtmlArtifactFidelityLibrary(libraries: HandoffObject['libraries']): HandoffObject['libraries'] {
-  const forceLoad = Array.isArray(libraries?.force_load)
-    ? libraries.force_load.filter((entry): entry is string => typeof entry === 'string')
-    : [];
-  return {
-    ...(libraries || {}),
-    force_load: Array.from(new Set([...forceLoad, HTML_ARTIFACT_FIDELITY_LIBRARY]))
-  };
-}
-
 function confirmedChosenVariantPath(input: ResolverInput, draftHandoff: HandoffObject): string | undefined {
   const overlayValue = input.userOverlay?.inputs?.[CHOSEN_VARIANT_KEY];
   if (typeof overlayValue === 'string' && overlayValue.trim() !== '') return interpolatePattern(overlayValue, input);
@@ -341,7 +326,6 @@ function applyPageAssemblyFidelityDerivation({
     const sourcePath = resolution.existingCandidates[0];
     draftHandoff.inputs = { ...(draftHandoff.inputs || {}), [CHOSEN_VARIANT_KEY]: sourcePath };
     draftHandoff.fidelity_sources = [makePageAssemblyFidelitySource(sourcePath)];
-    draftHandoff.libraries = addHtmlArtifactFidelityLibrary(draftHandoff.libraries);
     resolvedFields.push(makeField(PAGE_ASSEMBLY_FIDELITY_KEY, 'RESOLVED', 'canonical_path', true, { value: sourcePath }));
     addVerification(verificationActions, PAGE_ASSEMBLY_FIDELITY_KEY, sourcePath, 'page-assembly canonical mockup must exist before spawn');
     return;
@@ -405,7 +389,6 @@ function applyPassThroughFields(draft: HandoffObject, overlay: UserOverlay | und
   if (!overlay) return;
   if (overlay.objective !== undefined) draft.objective = overlay.objective;
   if (overlay.outputs !== undefined) draft.outputs = { ...(draft.outputs || {}), ...overlay.outputs };
-  if (overlay.libraries !== undefined) draft.libraries = overlay.libraries;
   if (overlay.fidelity_sources !== undefined) draft.fidelity_sources = overlay.fidelity_sources;
   if (overlay.work !== undefined) draft.work = overlay.work;
   if (overlay.options !== undefined) draft.options = overlay.options;
@@ -617,7 +600,6 @@ function createDraftHandoff(
   applyDraftBlueprintIdentity(draftHandoff, input, blueprintContext);
   if (input.phase) draftHandoff.phase = input.phase;
   if (input.scope) draftHandoff.scope = input.scope;
-  if (input.subroutines?.length) draftHandoff.subroutines = input.subroutines;
   applyPassThroughFields(draftHandoff, existing);
   if (input.deltaScope !== undefined) draftHandoff.delta = input.deltaScope;
   applyPassThroughFields(draftHandoff, input.userOverlay);
@@ -928,7 +910,7 @@ function loadEffectiveBlueprintContext(): EffectiveBlueprintContext | undefined 
 
 function parseCliArgs(args: string[]): ResolverInput {
   if (args[0] !== 'draft' || !args[1]) {
-    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json-file>] [--existing-handoff <json-file>] [--delta-scope <json-file>] [--state <json-file>]');
+    throw new Error('Usage: handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json-file>] [--existing-handoff <json-file>] [--delta-scope <json-file>] [--state <json-file>]');
   }
 
   const skillName = args[1];
@@ -943,10 +925,10 @@ function parseCliArgs(args: string[]): ResolverInput {
     if (!next || next.startsWith('--')) {
       throw new Error(`Missing value for --${key}`);
     }
-    if (key === 'subroutine') {
-      throw new Error('Use repeatable --subroutines for selected targets');
+    if (key === 'subroutines' || key === 'subroutine') {
+      throw new Error('--subroutines is removed; the blueprint phase route selects subroutines');
     }
-    if (key === 'prior-log' || key === 'subroutines') {
+    if (key === 'prior-log') {
       const current = values[key];
       values[key] = Array.isArray(current) ? [...current, next] : current ? [current, next] : [next];
     } else {
@@ -962,9 +944,7 @@ function parseCliArgs(args: string[]): ResolverInput {
 
   const overlayPath = typeof values.overlay === 'string' ? values.overlay : undefined;
   const existingPath = typeof values['existing-handoff'] === 'string' ? values['existing-handoff'] : undefined;
-  const subroutines = Array.isArray(values.subroutines) ? values.subroutines : typeof values.subroutines === 'string' ? [values.subroutines] : undefined;
-  const selectedSubroutines = subroutines || [];
-  const skillManifest = selectedSubroutines.length > 0 ? loadSubroutineInputs(skillName, selectedSubroutines[0]) || getSkillInputs(skillName) : getSkillInputs(skillName);
+  const skillManifest = getSkillInputs(skillName);
   const blueprint = typeof values.blueprint === 'string' ? values.blueprint : undefined;
   const phase = typeof values.phase === 'string' ? values.phase : undefined;
   return {
@@ -975,7 +955,6 @@ function parseCliArgs(args: string[]): ResolverInput {
     scope: typeof values.scope === 'string' ? values.scope : undefined,
     workspace: typeof values.workspace === 'string' ? values.workspace : undefined,
     project: typeof values.project === 'string' ? values.project : undefined,
-    subroutines,
     manifest: skillManifest,
     dependencyRegistry: loadSkillDependencies(),
     userOverlay: overlayPath ? validateUserOverlayShape(readJsonFile<unknown>(overlayPath)) : undefined,

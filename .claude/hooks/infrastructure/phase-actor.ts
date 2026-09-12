@@ -52,7 +52,7 @@ export interface ParsedPhase {
   parallelizable: boolean;   // true when blueprint phase has parallelizable: true
   parallel_with: string | null;  // name of another phase to run concurrently (cohort)
   inputs?: Record<string, unknown>; // optional handoff inputs for this phase
-  subroutines?: string[];    // optional callable subroutines for this phase
+  route?: string;            // optional routes: map key selecting this phase's subroutines
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
   invokes_blueprint?: string; // optional package-qualified blueprint call target
 }
@@ -260,7 +260,6 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     return null;
   }
 
-  const subroutines = stringValues(phase.subroutines);
   const browserPacks = stringValues(phase.browser_packs);
 
   return {
@@ -271,7 +270,7 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     parallelizable: phase.parallelizable === true,
     parallel_with: nullableString(phase['parallel-with']),
     inputs: normalizedInputs(phase.inputs),
-    subroutines: optionalValues(subroutines),
+    route: optionalString(phase.route),
     browser_packs: optionalValues(browserPacks),
     invokes_blueprint: optionalString(phase.invokes_blueprint)
   };

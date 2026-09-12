@@ -15,7 +15,7 @@ import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { parseYamlObject } from '../../frontmatter-utils';
 import { repoRoot, resolveRepoPathField, rootSpecDir, workspaceSpecDir } from '../../paths';
-import { getCanonicalSubroutines } from '../../subroutine-registry';
+import { resolveHandoffRouteEntries } from '../../handoff-route';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 
@@ -106,7 +106,7 @@ function validateBatchExecution(invocation: NormalizedInvocation): RuleResult {
   }
 
   const inputs = handoff.inputs;
-  const subroutines = getCanonicalSubroutines(handoff).entries;
+  const subroutines = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
 
   // Check if this is a batch execution (has batch_id and batch_assignments_path)
   const batchId = inputs.batch_id;
@@ -219,7 +219,7 @@ const rule = {
     }
 
     const inputs = handoff.inputs;
-    const subroutines = getCanonicalSubroutines(handoff).entries;
+    const subroutines = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
 
     // Check if this is a batch execution - validate batch assignments first
     if (subroutines.some((entry) => entry.startsWith('batch/'))) {

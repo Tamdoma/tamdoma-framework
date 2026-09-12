@@ -30,16 +30,13 @@ import {
   type EffectivePhasesResult,
   type ParsedPhase
 } from '../infrastructure/phase-actor';
-import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 import {
   declaredOutputShape,
-  canonicalSubroutineMarkdownFiles,
-  getCanonicalSubroutines,
-  loadSubroutineHandoffOutputMode,
   loadSubroutineInputs,
   loadSubroutineOutputsWrittenResult,
   normalizeDeclaredOutputPath,
   outputPathSatisfiesDeclaredPath,
+  resolveRouteEntries,
   resolveSubroutinePath,
   subroutineFileExists,
   substituteTemplateSegments
@@ -93,6 +90,7 @@ interface InPhaseOutputCandidate extends SubroutineOutputCandidate {
 interface InPhaseInputProvenance {
   keys: Set<string>;
   consideredOutputs: Map<string, string[]>;
+  deliverableDir: string | null;
 }
 
 function createHandoffValidationContext(
@@ -147,43 +145,12 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
   return null;
 }
 
-const SUBROUTINE_ID_PATTERN = /^[a-z][a-z0-9-]*\/[a-z][a-z0-9-]*$/;
-
 const VALID_DELTA_REASONS: string[] = ['revision', 'followup', 'retry'];
 const HANDOFF_ID_MAX_LENGTH = 200;
 const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/;
 
 /** Framework/operational skill prefixes exempt from the business_data_path check */
 const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'cast-'];
-
-function formatSubroutineFileNotFound(skillName: string, entry: string): string {
-  return [
-    `Subroutine file not found for ${skillName}: ${entry}`,
-    `Expected: .claude/skills/${skillName}/subroutines/${entry}.md`
-  ].join('\n');
-}
-
-function validateSubroutineEntries(h: HandoffObject, entries: string[], errors: string[]): void {
-  const seen = new Set<string>();
-
-  for (let index = 0; index < entries.length; index++) {
-    const entry = entries[index];
-    if (!SUBROUTINE_ID_PATTERN.test(entry)) {
-      errors.push(`subroutine field must be in format "partition/name" (e.g., "prep/extract-unit-specs") and lowercase kebab-case at subroutines[${index}], got: ${entry}`);
-      continue;
-    }
-
-    if (seen.has(entry)) {
-      errors.push(`subroutines[${index}] duplicates earlier entry: ${entry}`);
-      continue;
-    }
-    seen.add(entry);
-
-    if (h.skill && getSkillByName(h.skill) && !subroutineFileExists(h.skill, entry)) {
-      errors.push(formatSubroutineFileNotFound(h.skill, entry));
-    }
-  }
-}
 
 function resolveHandoffPhaseContext(
   h: HandoffObject,
@@ -211,54 +178,47 @@ function resolveHandoffPhaseContext(
   };
 }
 
-function validateBlueprintContinuity(input: {
+function resolveBlueprintPhase(input: {
   handoff: HandoffObject;
-  entries: string[];
   phaseContext: HandoffPhaseContext;
   errors: string[];
-}): void {
-  const { handoff: h, entries, phaseContext, errors } = input;
-  if (h.mode !== 'blueprint' || !h.blueprint || !h.phase) {
-    return;
+}): ParsedPhase | null {
+  const { handoff: h, phaseContext, errors } = input;
+  if (h.mode !== 'blueprint' || !h.blueprint || !h.phase || !phaseContext.phases) {
+    return null;
   }
 
-  if (!phaseContext.phases) {
-    return;
+  const nameMatches = phaseContext.phases.filter((candidate) => candidate.name === h.phase);
+  if (nameMatches.length === 0) {
+    errors.push(`phase-not-in-blueprint: ${h.phase} was not found in blueprint ${h.blueprint}`);
+    return null;
+  }
+
+  const skillMatches = nameMatches.filter((candidate) => candidate.skill === h.skill);
+  if (skillMatches.length === 0) {
+    errors.push(`skill-not-allowed-in-phase: phase ${h.phase} in blueprint ${h.blueprint} is assigned to ${nameMatches.map((candidate) => candidate.skill).join(', ')}, not ${h.skill}`);
+    return null;
   }
 
   const phaseScope = typeof h.scope === 'string' ? h.scope : undefined;
-  const phase = phaseContext.phases.find((candidate) =>
-    candidate.name === h.phase &&
-    (phaseScope === undefined || candidate.scope === phaseScope)
-  );
-
-  if (!phase) {
-    errors.push(`phase-not-in-blueprint: ${h.phase} was not found in blueprint ${h.blueprint}`);
-    return;
-  }
-
-  const phaseEntries = phase.subroutines || [];
-  if (phaseEntries.length === 0 && entries.length === 0) {
-    return;
-  }
-  if (phaseEntries.length > 0 && entries.length === 0) {
-    errors.push('phase-subroutines-not-carried: blueprint phase declares subroutines but handoff.subroutines is omitted or empty');
-    return;
-  }
-  if (phaseEntries.length === 0 && entries.length > 0) {
-    errors.push('handoff-subroutines-without-phase-controller: handoff.subroutines is non-empty but blueprint phase declares none');
-    return;
-  }
-  if (phaseEntries.length !== entries.length) {
-    errors.push(`subroutines length mismatch: blueprint phase declares ${phaseEntries.length}, handoff carries ${entries.length}`);
-    return;
-  }
-
-  for (let index = 0; index < phaseEntries.length; index++) {
-    if (phaseEntries[index] !== entries[index]) {
-      errors.push(`subroutines[${index}] mismatch: blueprint phase has ${phaseEntries[index]}, handoff has ${entries[index]}`);
+  if (phaseScope !== undefined) {
+    const scoped = skillMatches.filter((candidate) => candidate.scope === phaseScope);
+    if (scoped.length === 0) {
+      errors.push(`phase-scope-mismatch: phase ${h.phase} in blueprint ${h.blueprint} declares scope ${skillMatches.map((candidate) => String(candidate.scope)).join(', ')}, handoff carries ${phaseScope}`);
+      return null;
     }
+    if (scoped.length > 1) {
+      errors.push(`phase-scope-mismatch: phase ${h.phase} scope ${phaseScope} matches ${scoped.length} phases in blueprint ${h.blueprint}`);
+      return null;
+    }
+    return scoped[0];
   }
+
+  if (skillMatches.length > 1) {
+    errors.push(`phase-scope-mismatch: phase ${h.phase} matches ${skillMatches.length} phases in blueprint ${h.blueprint} (scopes: ${skillMatches.map((candidate) => String(candidate.scope)).join(', ')}); handoff needs scope`);
+    return null;
+  }
+  return skillMatches[0];
 }
 
 function unresolvedTemplateKeys(outputPath: string): string[] {
@@ -328,32 +288,23 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
     return;
   }
 
-  const output =
-    typeof h.outputs?.deliverable_path === 'string'
-      ? { key: 'deliverable_path', value: h.outputs.deliverable_path }
-      : typeof h.outputs?.deliverable_dir === 'string'
-        ? { key: 'deliverable_dir', value: h.outputs.deliverable_dir }
-        : null;
-
-  if (!output) {
+  const deliverableDir = typeof h.outputs?.deliverable_dir === 'string' ? h.outputs.deliverable_dir : null;
+  if (!deliverableDir) {
     return;
   }
 
-  const satisfiesCandidate = candidates.some((candidate) =>
-    output.key === 'deliverable_dir' && candidate.shape === 'file'
-      ? outputPathSatisfiesDeclaredPath(output.value, 'directory', candidate.substitutedPath)
-      : outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, output.value)
+  const uncovered = candidates.filter(
+    (candidate) => !outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', candidate.substitutedPath)
   );
-
-  if (satisfiesCandidate) {
+  if (uncovered.length === 0) {
     return;
   }
 
-  const candidateSummary = candidates
+  const uncoveredSummary = uncovered
     .map((candidate) => `${h.skill}/${candidate.subroutine} ${candidate.shape} ${candidate.normalizedPath} (from ${candidate.rawPath})`)
     .join('; ');
   errors.push(
-    `subroutine-output-parity-mismatch: outputs.${output.key} ${normalizeDeclaredOutputPath(output.value)} does not satisfy selected subroutine outputs_written candidates: ${candidateSummary}`
+    `output-parity-mismatch: outputs.deliverable_dir ${normalizeDeclaredOutputPath(deliverableDir)} does not cover resolved route outputs_written candidates: ${uncoveredSummary}`
   );
 }
 
@@ -363,12 +314,12 @@ function activeRequiredPathInputs(handoff: HandoffObject, manifest: InputManifes
     .filter((input) => input.type === 'path');
 }
 
-function resolvedFileOutputs(h: HandoffObject, entry: string, producerIndex: number): InPhaseOutputCandidate[] {
+function resolvedDeclaredOutputs(h: HandoffObject, entry: string, producerIndex: number): InPhaseOutputCandidate[] {
   if (!h.skill) return [];
   const result = loadSubroutineOutputsWrittenResult(h.skill, entry);
   if (result.status !== 'present') return [];
   return result.entries.flatMap((declared) => {
-    if (typeof declared.path !== 'string' || declared.path.trim() === '' || declaredOutputShape(declared.path) !== 'file') return [];
+    if (typeof declared.path !== 'string' || declared.path.trim() === '') return [];
     const substitutedPath = substituteTemplateSegments(declared.path, h.inputs);
     if (unresolvedTemplateKeys(substitutedPath).length > 0) return [];
     return [{
@@ -377,19 +328,22 @@ function resolvedFileOutputs(h: HandoffObject, entry: string, producerIndex: num
       rawPath: declared.path,
       substitutedPath,
       normalizedPath: normalizeDeclaredOutputPath(substitutedPath),
-      shape: 'file' as const
+      shape: declaredOutputShape(declared.path)
     }];
   });
 }
 
 function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InPhaseInputProvenance {
-  const empty = (): InPhaseInputProvenance => ({ keys: new Set<string>(), consideredOutputs: new Map<string, string[]>() });
+  const deliverableDir = typeof h.outputs?.deliverable_dir === 'string' && h.outputs.deliverable_dir.trim() !== ''
+    ? h.outputs.deliverable_dir
+    : null;
+  const empty = (): InPhaseInputProvenance => ({ keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir });
   if (!h.skill || entries.length === 0) return empty();
   let requiredInputs: ManifestEntry[][];
   let outputs: InPhaseOutputCandidate[][];
   try {
     requiredInputs = entries.map((entry) => activeRequiredPathInputs(h, loadSubroutineInputs(h.skill!, entry)));
-    outputs = entries.map((entry, index) => resolvedFileOutputs(h, entry, index));
+    outputs = entries.map((entry, index) => resolvedDeclaredOutputs(h, entry, index));
   } catch {
     return empty();
   }
@@ -400,16 +354,15 @@ function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InP
     const candidates = outputs.slice(0, consumerIndex).flat();
     consideredOutputs.set(input.key, candidates.map((candidate) => `${candidate.subroutine}: ${candidate.normalizedPath}`));
     if (typeof value !== 'string') return;
-    const normalizedValue = normalizeDeclaredOutputPath(value);
     const matched = candidates.some((candidate) =>
-      candidate.normalizedPath === normalizedValue &&
+      outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, value) &&
       !requiredInputs.slice(0, candidate.producerIndex + 1).some((entriesAtIndex) =>
         entriesAtIndex.some((required) => required.key === input.key)
       )
     );
     if (matched) keys.add(input.key);
   }));
-  return { keys, consideredOutputs };
+  return { keys, consideredOutputs, deliverableDir };
 }
 
 function resolveInPhaseInputKeys(h: HandoffObject, entries: string[]): Set<string> {
@@ -895,7 +848,8 @@ function validateManifestInput(
   input: ManifestEntry,
   inputs: Record<string, unknown>,
   inPhaseInputKeys: Set<string>,
-  consideredOutputs: Map<string, string[]>
+  consideredOutputs: Map<string, string[]>,
+  deliverableDir: string | null
 ): string[] {
   const value = inputs[input.key];
   if (value === undefined || value === null) {
@@ -906,7 +860,11 @@ function validateManifestInput(
   const noFillError = validateNoFillInputValue(value, input.key);
   if (noFillError) return [noFillError];
   if (input.type !== 'path') return MANIFEST_VALUE_VALIDATORS[input.type](value, input);
-  return inPhaseInputKeys.has(input.key)
+  const forwardPath = inPhaseInputKeys.has(input.key)
+    || (deliverableDir !== null
+      && typeof value === 'string'
+      && outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', value));
+  return forwardPath
     ? validateForwardPathInput(value, input)
     : validatePathInput(value, input, consideredOutputs.get(input.key));
 }
@@ -915,11 +873,11 @@ function validateInputsAgainstManifest(
   handoff: HandoffObject,
   manifest: InputManifest,
   warningsOut?: string[],
-  provenance: InPhaseInputProvenance = { keys: new Set<string>(), consideredOutputs: new Map<string, string[]>() }
+  provenance: InPhaseInputProvenance = { keys: new Set<string>(), consideredOutputs: new Map<string, string[]>(), deliverableDir: null }
 ): string[] {
   const inputs = handoff.inputs || {};
   return manifestInputsToValidate(handoff, manifest, warningsOut)
-    .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs));
+    .flatMap((input) => validateManifestInput(input, inputs, provenance.keys, provenance.consideredOutputs, provenance.deliverableDir));
 }
 
 // ============================================================================
@@ -1201,7 +1159,7 @@ function validateDataLedPrResearchBuildHandoff(h: HandoffObject, errors: string[
 
 function resolveEffectiveInputManifest(
   handoff: HandoffObject,
-  subroutineEntries: string[] = getCanonicalSubroutines(handoff).entries
+  subroutineEntries: string[]
 ): InputManifest | null {
   const skill = handoff.skill;
   if (!skill) return null;
@@ -1258,6 +1216,15 @@ function validateHandoffEnvelope(handoff: unknown): HandoffValidationResult {
   if (!isRecord(h.outputs)) {
     errors.push('Missing outputs object (required for deterministic handoffs)');
   }
+  if (h.subroutines !== undefined) {
+    errors.push('handoff-subroutines-removed: handoff.subroutines is no longer carried; blueprint phase route selects subroutines');
+  }
+  if (h.libraries !== undefined) {
+    errors.push('handoff-libraries-removed: handoff.libraries is no longer carried; library selection comes from the skill contract');
+  }
+  if (isRecord(h.outputs) && (h.outputs as Record<string, unknown>).deliverable_path !== undefined) {
+    errors.push('handoff-deliverable-path-removed: outputs.deliverable_path is removed; use outputs.deliverable_dir');
+  }
   return { valid: errors.length === 0, errors, warnings: [] };
 }
 
@@ -1274,63 +1241,15 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.deliverable_dir) {
     errors.push('work.items requires outputs.deliverable_dir (batch/multi-file output)');
   }
-  if (h.outputs?.deliverable_path) {
-    errors.push('Do not use outputs.deliverable_path with work.items; use outputs.deliverable_dir');
-  }
-}
-
-function validateSubroutineOutputModes(
-  h: HandoffObject,
-  canonical: ReturnType<typeof getCanonicalSubroutines>,
-  errors: string[]
-): boolean {
-  const skill = h.skill;
-  if (!skill || canonical.entries.length === 0) {
-    return false;
-  }
-
-  const statuses = canonical.entries.map((subroutine) => {
-    const result = loadSubroutineHandoffOutputMode(skill, subroutine);
-    if (result.status === 'frontmatter-unparseable') {
-      errors.push(`Invalid handoff output mode for ${skill}/${subroutine}: ${result.error}`);
-    }
-    return result.status;
-  });
-
-  return canonical.errors.length === 0
-    && statuses.filter((status) => status === 'log-only').length === canonical.entries.length;
-}
-
-function hasCatalogFreeLogSkillPosture(h: HandoffObject): boolean {
-  const hasNoSelection = h.subroutines === undefined
-    || (Array.isArray(h.subroutines) && h.subroutines.length === 0);
-  if (!hasNoSelection || !h.skill) {
-    return false;
-  }
-
-  const skill = getSkillByName(h.skill);
-  return skill?.outputType === 'log'
-    && !canonicalSubroutineMarkdownFiles().some((entry) => entry.skill === skill.name);
 }
 
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.log_path) {
     errors.push('Missing outputs.log_path (required for log enforcement)');
   }
-  const canonical = getCanonicalSubroutines(h);
-  const hasDeliverableExemption = canonical.entries.length > 0
-    ? validateSubroutineOutputModes(h, canonical, errors)
-    : hasCatalogFreeLogSkillPosture(h);
-  const hasDeliverablePath = Boolean(h.outputs?.deliverable_path);
-  const hasDeliverableDir = Boolean(h.outputs?.deliverable_dir);
-  if (!hasDeliverablePath && !hasDeliverableDir && !hasDeliverableExemption) {
-    errors.push('Missing outputs.deliverable_path (file) or outputs.deliverable_dir (dir)');
-  }
-  if (hasDeliverablePath && hasDeliverableDir) {
-    errors.push('Do not include both outputs.deliverable_path and outputs.deliverable_dir; choose one');
-  }
-  if (h.outputs?.ownership !== undefined && h.outputs.ownership !== 'workspace' && h.outputs.ownership !== 'shared') {
-    errors.push(`Invalid outputs.ownership "${h.outputs.ownership}". Must be "workspace" or "shared".`);
+  const logOnlySkill = h.skill ? getSkillByName(h.skill)?.outputType === 'log' : false;
+  if (!h.outputs?.deliverable_dir && !logOnlySkill) {
+    errors.push('Missing outputs.deliverable_dir (required unless the skill output-type is log)');
   }
   validateBatchOutputs(h, errors);
 }
@@ -1370,28 +1289,23 @@ function validateObjective(h: HandoffObject, errors: string[], warnings: string[
   }
 }
 
-function validateSubroutineContracts(
+function validateRouteContracts(
   h: HandoffObject,
   phaseContext: HandoffPhaseContext,
-  errors: string[],
-  warnings: string[]
+  errors: string[]
 ): string[] {
-  const canonical = getCanonicalSubroutines(h);
-  warnings.push(...canonical.warnings);
-  errors.push(...canonical.errors);
-  validateSubroutineEntries(h, canonical.entries, errors);
-  validateBlueprintContinuity({ handoff: h, entries: canonical.entries, phaseContext, errors });
-  validateSubroutineOutputParity(h, canonical.entries, errors);
-  if (canonical.entries.length > 1 && h.skill) {
-    const ownership = resolveEffectiveOwnership(
-      h as unknown as Parameters<typeof resolveEffectiveOwnership>[0],
-      h.skill
-    );
-    if (ownership.source === 'subroutine-conflict') {
-      errors.push('cross-entry-ownership-conflict: selected subroutines declare conflicting output ownership for this handoff output');
-    }
+  const phase = resolveBlueprintPhase({ handoff: h, phaseContext, errors });
+  const skill = h.skill ? getSkillByName(h.skill) : null;
+  if (h.mode === 'blueprint' && !phase) {
+    return [];
   }
-  return canonical.entries;
+
+  const { route, entries } = resolveRouteEntries(h.skill ?? '', phase);
+  if (skill?.routes && !(route in skill.routes)) {
+    errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes: (declared: ${Object.keys(skill.routes).join(', ')})`);
+  }
+  validateSubroutineOutputParity(h, entries, errors);
+  return entries;
 }
 
 function validateRequiredDeltaItems(value: unknown, errors: string[]): void {
@@ -1471,7 +1385,6 @@ function validateDelta(h: HandoffObject, errors: string[]): void {
 function validateOutputPaths(h: HandoffObject, errors: string[], warnings: string[]): void {
   const outputPaths: Array<{ key: string; value: string | undefined }> = [
     { key: 'log_path', value: h.outputs?.log_path },
-    { key: 'deliverable_path', value: h.outputs?.deliverable_path },
     { key: 'deliverable_dir', value: h.outputs?.deliverable_dir }
   ];
   for (const { key, value } of outputPaths) {
@@ -1583,12 +1496,12 @@ function validateHandoffSchema(
   validateBlueprintModeContext(h, errors);
   validateUserConfirmation(h, errors);
   validateObjective(h, errors, warnings);
-  const canonicalSubroutines = validateSubroutineContracts(h, phaseContext, errors, warnings);
+  const routeEntries = validateRouteContracts(h, phaseContext, errors);
 
   validateDelta(h, errors);
   validateOutputPaths(h, errors, warnings);
-  manifest = loadEffectiveManifest(h, canonicalSubroutines);
-  const inPhaseInputProvenance = resolveInPhaseInputProvenance(h, canonicalSubroutines);
+  manifest = loadEffectiveManifest(h, routeEntries);
+  const inPhaseInputProvenance = resolveInPhaseInputProvenance(h, routeEntries);
   validateVerifiedInputs(h, manifest, errors, warnings);
   validateDataLedPrResearchBuildHandoff(h, errors);
   validateOperatorInvariantPropagation({ handoff: h, phaseContext, errors, context });
@@ -1602,7 +1515,7 @@ function validateHandoffSchema(
 }
 
 export {
-  getCanonicalSubroutines,
+  resolveRouteEntries,
   activeManifestEntries,
   createHandoffValidationContext,
   resolveEffectiveInputManifest,
