@@ -7,7 +7,6 @@ import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { resolveInRepo, resolveRepoPathField } from '../../paths';
 import { validatePathSecurity } from '../../path-security';
 import { validateHandoffEnvelope } from '../../../validation/validate-handoff-schema';
-import { resolveHandoffRouteEntries } from '../../handoff-route';
 import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from '../../../types';
 
 const HANDOFF_SCHEMA_PATH = '.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json';
@@ -31,9 +30,7 @@ interface ConnectorHandoff {
   id: string;
   skill: string;
   mode: 'blueprint' | 'direct';
-  blueprint?: string;
-  phase?: string;
-  scope?: string;
+  subroutines?: string[];
   inputs: { [key: string]: JsonValue };
   outputs: { log_path: string };
 }
@@ -221,9 +218,8 @@ function validateWriteInvocation(write: LensWriteInvocation, result: RuleResult)
   const context: WriteValidationContext = { result, write, owners };
   const handoff = loadValidatedHandoff(context);
   if (!handoff) return;
-  const { entries } = resolveHandoffRouteEntries(handoff, handoff.skill);
-  if (!owners.some((owner) => entries.includes(owner))) {
-    block(context, `Connector handoff "${write.flags['connector-handoff']}" does not resolve an accepted owning subroutine.`);
+  if (!owners.some((owner) => handoff.subroutines?.includes(owner))) {
+    block(context, `Connector handoff "${write.flags['connector-handoff']}" does not select an accepted owning subroutine.`);
     return;
   }
   if (write.command === 'resolve') validateResolveManifest(context, handoff);

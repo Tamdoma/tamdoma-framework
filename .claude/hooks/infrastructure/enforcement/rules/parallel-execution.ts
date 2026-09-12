@@ -14,7 +14,7 @@ import { isTamdomaSkill } from '../normalize';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { clearParallelOverride } from '../../hook-state';
-import { resolveHandoffRouteEntries } from '../../handoff-route';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 // Untyped require: this rule passes nullable skillName/skillPath and unknown-typed
 // handoff options that validateParallelExecution's declared signature rejects.
@@ -84,7 +84,7 @@ const rule = {
     }
 
     const handoff: HandoffObject | null = invocation.handoff;
-    const subroutineEntries = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
+    const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     runParallelCheck(invocation, handoff, subroutineEntries, result);
 

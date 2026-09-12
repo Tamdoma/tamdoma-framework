@@ -2,9 +2,13 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from './frontmatter-utils';
 import { normalizePath, resolveInClaude } from './paths';
-import { getSkillByName } from './skill-registry';
-import type { ParsedPhase } from './phase-actor';
 import type { InputManifest } from '../types/contracts';
+
+export interface CanonicalSubroutines {
+  entries: string[];
+  warnings: string[];
+  errors: string[];
+}
 
 export type DeclaredOutputShape = 'file' | 'directory';
 
@@ -19,6 +23,12 @@ export type SubroutineOutputsWrittenResult =
   | { status: 'frontmatter-unparseable'; path: string; error: string }
   | { status: 'absent'; path: string }
   | { status: 'present'; path: string; entries: OutputsWrittenEntry[] };
+
+export type SubroutineHandoffOutputModeResult =
+  | { status: 'file-missing'; path: string }
+  | { status: 'frontmatter-unparseable'; path: string; error: string }
+  | { status: 'absent-default'; path: string }
+  | { status: 'log-only'; path: string };
 
 export function resolveSubroutinePath(skillName: string, subroutineId: string, resolutionRoot?: string): string {
   if (resolutionRoot) {
@@ -128,13 +138,62 @@ export function loadSubroutineOutputsWritten(skillName: string, subroutineId: st
   return result.status === 'present' ? result.entries : [];
 }
 
-export function resolveRouteEntries(
+export function loadSubroutineHandoffOutputMode(
   skillName: string,
-  phase: ParsedPhase | null
-): { route: string; entries: string[] } {
-  const route = phase?.route ?? 'default';
-  const skill = getSkillByName(skillName);
-  return { route, entries: skill?.routes?.[route] ?? [] };
+  subroutineId: string
+): SubroutineHandoffOutputModeResult {
+  const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
+  if (!fs.existsSync(subroutinePath)) {
+    return { status: 'file-missing', path: subroutinePath };
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm) {
+    return { status: 'absent-default', path: subroutinePath };
+  }
+  if (isFrontmatterError(fm)) {
+    return { status: 'frontmatter-unparseable', path: subroutinePath, error: fm._error };
+  }
+  if (!Object.prototype.hasOwnProperty.call(fm, 'handoff_output_mode')) {
+    return { status: 'absent-default', path: subroutinePath };
+  }
+  if (fm.handoff_output_mode !== 'log-only') {
+    return {
+      status: 'frontmatter-unparseable',
+      path: subroutinePath,
+      error: 'handoff_output_mode must be log-only when provided'
+    };
+  }
+  return { status: 'log-only', path: subroutinePath };
+}
+
+export function getCanonicalSubroutines(handoff: { subroutines?: unknown } | null | undefined): CanonicalSubroutines {
+  if (!handoff) {
+    return { entries: [], warnings: [], errors: [] };
+  }
+
+  if (handoff.subroutines === undefined) {
+    return { entries: [], warnings: [], errors: [] };
+  }
+
+  if (!Array.isArray(handoff.subroutines)) {
+    return { entries: [], warnings: [], errors: ['subroutines must be an array of subroutine id strings when provided'] };
+  }
+
+  const entries: string[] = [];
+  const errors: string[] = [];
+
+  for (let index = 0; index < handoff.subroutines.length; index++) {
+    const value = handoff.subroutines[index];
+    if (typeof value !== 'string' || value.trim() === '') {
+      errors.push(`subroutines[${index}] must be a non-empty string`);
+      continue;
+    }
+    entries.push(value);
+  }
+
+  return { entries, warnings: [], errors };
 }
 
 export function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {

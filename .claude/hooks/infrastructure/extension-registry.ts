@@ -37,7 +37,7 @@ export interface ExtensionPhase {
   parallelizable?: boolean;
   'parallel-with'?: string;
   inputs?: Record<string, unknown>;
-  route?: string;
+  subroutines?: string[];
   browser_packs?: string[];
   invokes_blueprint?: string;
 }
@@ -289,7 +289,7 @@ function coercePhase(raw: Record<string, unknown>): ExtensionPhase {
     parallelizable: typeof raw.parallelizable === 'boolean' ? raw.parallelizable : undefined,
     'parallel-with': typeof raw['parallel-with'] === 'string' ? raw['parallel-with'] : undefined,
     inputs: recordValue(raw.inputs),
-    route: typeof raw.route === 'string' ? raw.route : undefined,
+    subroutines: stringArray(raw.subroutines),
     browser_packs: stringArray(raw.browser_packs),
     invokes_blueprint: typeof raw.invokes_blueprint === 'string' ? raw.invokes_blueprint : undefined
   };

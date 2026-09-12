@@ -14,16 +14,16 @@ import { parseHandoffFile } from './handoff';
 import { getSkillByName } from './skill-registry';
 import {
   declaredOutputShape,
+  getCanonicalSubroutines,
   loadSubroutineOutputsWritten,
   outputPathSatisfiesDeclaredPath,
   substituteTemplateSegments
 } from './subroutine-registry';
-import { resolveHandoffRouteEntries } from './handoff-route';
 import type { OutputsWrittenEntry } from './subroutine-registry';
 import type { ParsedHandoff } from '../types';
 
 export type OutputOwnership = 'workspace' | 'shared';
-export type OwnershipSource = 'subroutine' | 'subroutine-conflict' | 'skill-manifest' | 'default';
+export type OwnershipSource = 'subroutine' | 'subroutine-conflict' | 'skill' | 'skill-manifest' | 'default';
 
 interface OwnershipResolution {
   ownership: OutputOwnership;
@@ -56,6 +56,9 @@ function getPrimaryDeliverablePath(handoff: ParsedHandoff | null | undefined): s
   if (!handoff?.outputs) return null;
   if (typeof handoff.outputs.deliverable_dir === 'string' && handoff.outputs.deliverable_dir.trim() !== '') {
     return handoff.outputs.deliverable_dir;
+  }
+  if (typeof handoff.outputs.deliverable_path === 'string' && handoff.outputs.deliverable_path.trim() !== '') {
+    return handoff.outputs.deliverable_path;
   }
   return null;
 }
@@ -96,7 +99,7 @@ export function resolveEffectiveOwnership(
   skillNameOverride?: string
 ): OwnershipResolution {
   const skillName = (skillNameOverride || handoff.skill || '').toLowerCase();
-  const subroutineEntries = resolveHandoffRouteEntries(handoff, skillName).entries;
+  const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
   if (skillName && subroutineEntries.length > 0) {
     const subroutineOwnerships = subroutineEntries
@@ -113,6 +116,11 @@ export function resolveEffectiveOwnership(
     }
   }
 
+  const skillOwnership = normalizeOwnership(handoff.outputs?.ownership);
+  if (skillOwnership) {
+    return { ownership: skillOwnership, source: 'skill' };
+  }
+
   if (skillName) {
     const skillInfo = getSkillByName(skillName);
     if (skillInfo?.outputScope === 'shared') {
@@ -121,6 +129,10 @@ export function resolveEffectiveOwnership(
   }
 
   return { ownership: 'workspace', source: 'default' };
+}
+
+function writeHandoffFile(fullPath: string, handoff: ParsedHandoff): void {
+  fs.writeFileSync(fullPath, `${JSON.stringify(handoff, null, 2)}\n`, 'utf8');
 }
 
 export function prepareHandoffOwnershipForExecution(
@@ -146,6 +158,13 @@ export function prepareHandoffOwnershipForExecution(
       }
     );
     return parsed;
+  }
+
+  const prior = normalizeOwnership(handoff.outputs.ownership);
+  handoff.outputs.ownership = resolved.ownership;
+
+  if (prior !== resolved.ownership) {
+    writeHandoffFile(fullPath, handoff);
   }
 
   emit(
@@ -297,7 +316,7 @@ export function promoteSharedDeliverableForHandoff(inputPath: string): Promotion
   }
 
   const handoff = parsed.handoff;
-  if (resolveEffectiveOwnership(handoff).ownership !== 'shared') {
+  if (handoff.outputs?.ownership !== 'shared') {
     return { attempted: false, promoted: false, alreadyPromoted: false };
   }
 

@@ -67,5 +67,70 @@
       },
       "additionalProperties": false
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/register-site-host" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["site_host"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/open-site-round" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "site_host", "built_dist_path", "deployment_evidence_path"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/provision" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["project_name", "mockup_host"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/publish" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["variants_dir", "deliverable_dir"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/pull" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/resolve" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path", "annotations_path"] } }
+      }
+    },
+    {
+      "if": {
+        "required": ["subroutines"],
+        "properties": { "subroutines": { "contains": { "const": "connectors/verify-closures" } } }
+      },
+      "then": {
+        "properties": { "inputs": { "required": ["deliverable_dir", "applied_annotations_path"] } }
+      }
+    }
+  ]
 }

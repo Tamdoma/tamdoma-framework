@@ -27,7 +27,8 @@
               "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/testing/logs/posttool-halt.md"
+              "log_path": "/.spec/testing/logs/posttool-halt.md",
+              "deliverable_path": "/.spec/testing/deliverables/posttool-halt.md"
             },
             "user_confirmation": {
               "proceed": true

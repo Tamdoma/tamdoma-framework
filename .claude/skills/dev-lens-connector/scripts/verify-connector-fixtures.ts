@@ -20,6 +20,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import { parse } from 'node-html-parser';
 import {
   createHandoffValidationContext,
+  getCanonicalSubroutines,
   validateHandoffSchema
 } from '../../../hooks/validation/validate-handoff-schema';
 import { CONNECTOR_HALT_CODES, type ConnectorHaltCode } from './libraries/connector-halt-codes';
@@ -140,6 +141,17 @@ export function validatePartnerIdentityAgreement(
 
 // --- Handoff envelope gate (SKILL.md Startup) ---
 
+const CONNECTOR_TARGETS = [
+  'connectors/doctor',
+  'connectors/provision',
+  'connectors/publish',
+  'connectors/register-site-host',
+  'connectors/open-site-round',
+  'connectors/pull',
+  'connectors/resolve',
+  'connectors/verify-closures'
+] as const;
+
 type FixtureHandoffValidationContext = ReturnType<typeof createHandoffValidationContext>;
 
 export function validateHandoff(
@@ -153,6 +165,12 @@ export function validateHandoff(
   const canonical = validateHandoffSchema(raw, 'dev-lens-connector', context);
   if (!canonical.valid) {
     return invalid(canonical.errors.join('; '));
+  }
+  const subroutines = getCanonicalSubroutines(raw as { subroutines?: unknown });
+  for (const target of subroutines.entries) {
+    if (!(CONNECTOR_TARGETS as readonly string[]).includes(target)) {
+      return invalid(`unknown subroutine target: ${target}`);
+    }
   }
   return { ok: true };
 }
@@ -504,18 +522,39 @@ function recordResolveAndHandoffCases(record: RecordCase, context: FixtureHandof
     ])
   ]);
   record('handoff-valid-client-review', validateHandoff(JSON.parse(readFixture('handoffs/client-review.json')), context).ok ? [] : ['valid client-review handoff was rejected']);
-  record('handoff-subroutines-field-rejected', expectHalt(validateHandoff({
+  const siteRoundHandoff = {
     $schema: 'handoff-v1',
-    id: 'lens-subroutines-field-fixture',
+    id: 'lens-open-site-round-fixture',
     skill: 'dev-lens-connector',
     mode: 'direct',
-    inputs: {},
-    outputs: { log_path: '.temp/fixtures/lens-connector/subroutines.log.md' },
-    subroutines: ['connectors/publish']
-  }, context), 'INVALID_HANDOFF', ['handoff-subroutines-removed']));
+    objective: 'Open a deployed site review round.',
+    subroutines: ['connectors/register-site-host', 'connectors/open-site-round'],
+    inputs: {
+      deliverable_dir: '.claude/skills/dev-lens-connector/fixtures',
+      site_host: 'fixture-site.workers.dev',
+      built_dist_path: '.claude/skills/dev-lens-connector/fixtures/gallery/variants',
+      deployment_evidence_path: '.claude/skills/dev-lens-connector/fixtures/manifests/applied-annotations.json'
+    },
+    outputs: {
+      log_path: '.spec/development/logs/open-site-round.md',
+      deliverable_dir: '.temp/fixtures/lens-connector/site-review'
+    },
+    verified_inputs: ['deliverable_dir', 'built_dist_path', 'deployment_evidence_path'],
+    user_confirmation: { proceed: true }
+  };
+  const siteRoundValidation = validateHandoff(siteRoundHandoff, context);
+  record('handoff-valid-register-and-open-site-round', siteRoundValidation.ok ? [] : [`valid register-site-host → open-site-round handoff was rejected: ${siteRoundValidation.halt.message}`]);
   record('handoff-missing-schema', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-schema.json')), context), 'INVALID_HANDOFF', ['$schema']));
   record('handoff-missing-log-path', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-log-path.json')), context), 'INVALID_HANDOFF', ['log_path']));
   record('handoff-missing-inputs', expectHalt(validateHandoff(JSON.parse(readFixture('handoffs/invalid-missing-inputs.json')), context), 'INVALID_HANDOFF', ['project_name']));
+  record('handoff-valid-verify-closures', validateHandoff(JSON.parse(readFixture('handoffs/verify-closures.json')), context).ok
+    ? []
+    : ['valid verify-closures handoff was rejected']);
+  record('handoff-verify-closures-missing-manifest', expectHalt(
+    validateHandoff(JSON.parse(readFixture('handoffs/invalid-verify-closures-missing-manifest.json')), context),
+    'INVALID_HANDOFF',
+    ['applied_annotations_path']
+  ));
 }
 
 interface GalleryOutputs extends GalleryFixtureContext {

@@ -18,7 +18,7 @@ import {
 } from '../infrastructure/phase-actor';
 import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
 import type { WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
-import { promoteSharedDeliverableForHandoff, resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
+import { promoteSharedDeliverableForHandoff } from '../infrastructure/shared-promotion';
 import type { ParsedHandoff } from '../types';
 
 export type VerificationDisposition = 'skip' | 'blocked' | 'finalize-ready';
@@ -233,8 +233,7 @@ export function evaluateVerificationDisposition(params: VerificationEvalParams):
     return { disposition: 'blocked', blueprintPhases, phaseResolution };
   }
 
-  const isSharedOutput = params.handoff !== null && params.handoff !== undefined
-    && resolveEffectiveOwnership(params.handoff).ownership === 'shared';
+  const isSharedOutput = params.handoff?.outputs?.ownership === 'shared';
   if (isSharedOutput) {
     if (!params.handoffPath) {
       emit('WARN', 'shared-promotion-missing-handoff', 'Shared output promotion requires a handoff path', {

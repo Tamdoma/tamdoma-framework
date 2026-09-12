@@ -23,7 +23,6 @@ export interface SkillInfo {
   outputScope?: 'shared';
   inputs: InputManifest | null;
   produces: ProducesEntry[] | null;
-  routes: Record<string, string[]> | null;
   unitExecution?: unknown;
   parallel_max?: number;
   agent: string;
@@ -154,17 +153,6 @@ function parseProduces(value: unknown): ProducesEntry[] | null {
   return Array.isArray(value) ? value as ProducesEntry[] : null;
 }
 
-function parseRoutes(value: unknown): Record<string, string[]> | null {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
-  const routes: Record<string, string[]> = {};
-  for (const [name, entries] of Object.entries(value as Record<string, unknown>)) {
-    if (Array.isArray(entries) && entries.every((entry) => typeof entry === 'string')) {
-      routes[name] = entries as string[];
-    }
-  }
-  return Object.keys(routes).length > 0 ? routes : null;
-}
-
 function parseParallelMax(value: unknown): number | undefined {
   return typeof value === 'number' ? value : undefined;
 }
@@ -187,7 +175,6 @@ function skillInfoFromFrontmatter(
     outputScope: parseOutputScope(fm.output_scope),
     inputs: parseInputs(fm.inputs),
     produces: parseProduces(fm.produces),
-    routes: parseRoutes(fm.routes),
     unitExecution: parseUnitExecution(fm.unit_execution),
     parallel_max: parseParallelMax(fm.parallel_max),
     agent: 'orchestrator',
@@ -212,7 +199,6 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
         workspace: null,
         inputs: null,
         produces: null,
-        routes: null,
         agent: 'orchestrator',
         path: registryPath
       };

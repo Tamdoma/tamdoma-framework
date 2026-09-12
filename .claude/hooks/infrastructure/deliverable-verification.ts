@@ -6,10 +6,11 @@
  *
  * Checks:
  * 1. Log file exists and is non-empty
- * 2. Legacy top-level deliverable_dir exists and is non-empty if specified
- * 3. Output paths from handoff exist on disk
- * 4. Canonical deliverables from outputs.* and the execution log exist on disk
- * 5. Canonical deliverables do not contain placeholder text
+ * 2. Legacy top-level deliverable_path exists if specified
+ * 3. Legacy top-level deliverable_dir exists and is non-empty if specified
+ * 4. Output paths from handoff exist on disk
+ * 5. Canonical deliverables from outputs.* and the execution log exist on disk
+ * 6. Canonical deliverables do not contain placeholder text
  */
 
 import * as fs from 'fs';
@@ -95,6 +96,11 @@ function collectDeliverablePaths(
     ? handoff.outputs as Record<string, unknown>
     : null;
 
+  const deliverablePath = outputs?.deliverable_path;
+  if (typeof deliverablePath === 'string') {
+    deliverablePaths.add(resolveRepoRelativePath(deliverablePath));
+  }
+
   const deliverableDir = outputs?.deliverable_dir;
   if (typeof deliverableDir === 'string') {
     try {
@@ -140,7 +146,7 @@ function findPlaceholderPattern(content: string): string | null {
  * Run deliverable verification checks for a phase completion.
  *
  * @param logPath - Path to the execution log
- * @param handoff - The handoff object (may contain deliverable_dir, outputs)
+ * @param handoff - The handoff object (may contain deliverable_path, deliverable_dir, outputs)
  * @returns Result with pass/fail and individual check details
  */
 export function runDeliverableVerification(
@@ -169,7 +175,21 @@ export function runDeliverableVerification(
     }
   }
 
-  // Check 2: deliverable_dir exists and is non-empty
+  // Check 2: deliverable_path exists
+  if (handoff?.deliverable_path && typeof handoff.deliverable_path === 'string') {
+    try {
+      const resolved = resolveInRepo(handoff.deliverable_path);
+      if (fs.existsSync(resolved)) {
+        checks.push({ name: 'deliverable_path', passed: true, detail: 'Deliverable path exists' });
+      } else {
+        checks.push({ name: 'deliverable_path', passed: false, detail: `Deliverable not found: ${handoff.deliverable_path}` });
+      }
+    } catch (e) {
+      checks.push({ name: 'deliverable_path', passed: false, detail: `Deliverable check error: ${(e as Error).message}` });
+    }
+  }
+
+  // Check 3: deliverable_dir exists and is non-empty
   if (handoff?.deliverable_dir && typeof handoff.deliverable_dir === 'string') {
     try {
       const resolved = resolveInRepo(handoff.deliverable_dir);
@@ -188,7 +208,7 @@ export function runDeliverableVerification(
     }
   }
 
-  // Check 3: output paths from handoff.outputs
+  // Check 4: output paths from handoff.outputs
   if (handoff?.outputs && typeof handoff.outputs === 'object') {
     const outputs = handoff.outputs as Record<string, unknown>;
     for (const [key, value] of Object.entries(outputs)) {
@@ -210,7 +230,7 @@ export function runDeliverableVerification(
     }
   }
 
-  // Check 4: canonical deliverables from outputs.* and the log exist
+  // Check 5: canonical deliverables from outputs.* and the log exist
   for (const deliverablePath of deliverablePaths) {
     const deliverableExists = fs.existsSync(deliverablePath);
     checks.push({
@@ -222,7 +242,7 @@ export function runDeliverableVerification(
     });
   }
 
-  // Check 5: canonical deliverables do not contain placeholder content
+  // Check 6: canonical deliverables do not contain placeholder content
   for (const deliverablePath of deliverablePaths) {
     if (!fs.existsSync(deliverablePath) || !fs.statSync(deliverablePath).isFile()) {
       continue;

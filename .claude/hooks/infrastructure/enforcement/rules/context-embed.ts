@@ -24,7 +24,7 @@ import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils'
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { getSkillByName } from '../../skill-registry';
-import { resolveHandoffRouteEntries } from '../../handoff-route';
+import { getCanonicalSubroutines } from '../../subroutine-registry';
 
 /**
  * Get a nested value from an object using dot notation
@@ -92,7 +92,7 @@ const rule = {
     // Only applies to unit execution (units/* subroutines)
     const taskPrompt = invocation.taskPrompt || '';
     const handoff: HandoffObject | null = invocation.handoff;
-    const subroutineEntries = resolveHandoffRouteEntries(handoff, invocation.skillName || '').entries;
+    const subroutineEntries = getCanonicalSubroutines(handoff).entries;
 
     // Check if this is a unit execution by looking for units/ in prompt or subroutine
     const isUnitExecution = taskPrompt.includes('units/') ||

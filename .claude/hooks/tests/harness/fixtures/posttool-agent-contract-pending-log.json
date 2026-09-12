@@ -27,7 +27,8 @@
               "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/testing/logs/posttool-pending-log.md"
+              "log_path": "/.spec/testing/logs/posttool-pending-log.md",
+              "deliverable_path": "/.spec/testing/deliverables/posttool-pending-log.md"
             },
             "user_confirmation": {
               "proceed": true

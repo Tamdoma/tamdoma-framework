@@ -142,6 +142,9 @@ function resolveTemplateValue(template: string, handoff: ParsedHandoff | null): 
     if (key === 'log_path' && typeof handoff?.outputs?.log_path === 'string') {
       return handoff.outputs.log_path;
     }
+    if (key === 'deliverable_path' && typeof handoff?.outputs?.deliverable_path === 'string') {
+      return handoff.outputs.deliverable_path;
+    }
     if (key === 'deliverable_dir' && typeof handoff?.outputs?.deliverable_dir === 'string') {
       return handoff.outputs.deliverable_dir;
     }

@@ -5,6 +5,7 @@ version: "1.0.0"
 description: |
   Verify partner identity, integration health, the Lens partner record, and
   mockup-host reachability before any provisioning or review round.
+handoff_output_mode: log-only
 inputs:
   required: []
 outputs:

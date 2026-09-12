@@ -111,15 +111,22 @@ export interface HandoffObject {
   skill?: string;
   mode?: string;
   objective?: string;
+  subroutines?: string[];
   blueprint?: string;
   phase?: string;
   scope?: string;
   inputs?: Record<string, unknown>;
   outputs?: {
     log_path?: string;
+    deliverable_path?: string;
     deliverable_dir?: string;
+    ownership?: string;
   };
   operator_invariant_refs?: string[];
+  libraries?: {
+    force_load?: unknown;
+    [key: string]: unknown;
+  };
   fidelity_sources?: unknown;
   work?: {
     items?: unknown[];

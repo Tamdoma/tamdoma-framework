@@ -59,18 +59,21 @@ fields:
         type: object
         required: false
         description: "Optional handoff.inputs mapping for this phase. Copied into generated blueprint-mode handoffs before manifest variants are evaluated."
-      route:
-        type: string
+      subroutines:
+        type: array
         required: false
-        description: "Optional routes: map key on the assigned skill's frontmatter selecting which subroutine set this phase runs. Absent means 'default'."
+        description: "Ordered allowlist of callable subroutines for this phase. Format: [partition]/[name]. Array order is execution order; the spawned handoff must carry the same ordered array verbatim."
+        items:
+          type: string
+          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
       browser_packs:
         type: array
         required: false
         description: >
           Optional list of browser pack ids the phase may invoke. Each id
           must resolve against the pack registry at .claude/browser-packs/.
-          Parallel to the phase `route:` selection; do not mix pack ids
-          into the skill's `routes:` subroutine lists. Pack-id pattern enforcement is delivered by
+          Parallel to `subroutines:`; do not mix pack ids into the
+          `subroutines:` list. Pack-id pattern enforcement is delivered by
           `bun run framework:verify` pack-reference resolution; the
           validator does not recurse into nested `items:`.
         items:

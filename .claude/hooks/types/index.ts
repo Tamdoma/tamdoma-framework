@@ -230,6 +230,7 @@ export interface ParsedHandoff {
   blueprint?: string;
   phase?: string;
   scope?: string;
+  subroutines?: string[];
   inputs: Record<string, string>;
   outputs: HandoffOutputs;
   options?: HandoffOptions;
@@ -244,7 +245,9 @@ export interface ParsedHandoff {
 
 export interface HandoffOutputs {
   log_path: string;
+  deliverable_path?: string;
   deliverable_dir?: string;
+  ownership?: 'workspace' | 'shared';
 }
 
 // ============================================================================
