@@ -69,7 +69,7 @@ The command:
 1. Repairs remotes to the canonical shape: `tamdomasource` is the pull-only framework remote, and an `origin` pointing at the canonical framework repo is renamed or removed.
 2. Fetches from `tamdomasource`.
 3. Starts a paused, no-commit merge of `tamdomasource/main`.
-4. Keeps `.spec/**` conflicts local, keeps ordinary framework conflicts upstream, and resolves the six protected root artifacts through the connector contract in [Architecture](architecture.md#protected-root-artifacts).
+4. Keeps `.spec/**` conflicts local, keeps ordinary framework conflicts upstream, and resolves the five protected root artifacts through the connector contract in [Architecture](architecture.md#protected-root-artifacts).
 5. Commits once only after every conflict and protected artifact is resolved; failures remain abortable with `git merge --abort`.
 
 ## Deprecated Commands

@@ -7,6 +7,7 @@ import {
   mkdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join, resolve } from "node:path";
@@ -347,7 +348,7 @@ const haltedEvidence = resolveProtectedArtifacts(makeInputs(
   },
 ));
 assert(haltedEvidence.kind === "halted", "combined cross-file evidence fixture halts");
-assert(haltedEvidence.files.length === 6, "halted result reports all protected root files");
+assert(haltedEvidence.files.length === 5, "halted result reports all protected root files");
 assert(
   haltedEvidence.files.find((entry) => entry.file === "package.json")?.preserved.includes("/consumerFlag") === true,
   "halted manifest result retains its calculated consumer-owned pointer",
@@ -363,10 +364,8 @@ assert(
   "halted result retains every non-colliding structured-file outcome",
 );
 assert(
-  haltedEvidence.files.filter((entry) =>
-    entry.file === "bun.lock" || entry.file === "package-lock.json"
-  ).every((entry) => entry.action === "halted"),
-  "halted result reports both unexecuted lockfiles without claiming regeneration",
+  haltedEvidence.files.find((entry) => entry.file === "bun.lock")?.action === "halted",
+  "halted result reports the unexecuted lockfile without claiming regeneration",
 );
 assert(
   haltedEvidence.collisions.length === 1 &&
@@ -431,24 +430,18 @@ const successAdapters: ApplyAdapters = {
 };
 const applied = applyResolutionPlan(applyPlan, successAdapters);
 assert(writes.length === 4, "apply writes all structured artifacts");
+assert(requested.length === 1, "apply requests exactly one lockfile command");
 assert(
   JSON.stringify(requested[0]) === JSON.stringify(["bun", "install", "--lockfile-only", "--ignore-scripts"]),
   "apply requests exact Bun lockfile argv",
 );
-assert(
-  JSON.stringify(requested[1]) === JSON.stringify([
-    "npm", "install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund",
-  ]),
-  "apply requests exact npm lockfile argv",
-);
 assert(requested.every((argv) => argv.includes("--ignore-scripts")), "lockfile commands suppress lifecycle scripts");
-assert(applied.files.filter((entry) => entry.action === "regenerated").length === 2, "regenerated reports only after command success");
+assert(applied.files.filter((entry) => entry.action === "regenerated").length === 1, "regenerated reports only after command success");
 assert(warnings.length === 0, "successful commands emit no retry warning");
 
 const retryResults: CommandResult[] = [
   { status: 7, stdout: "first-out", stderr: "first-err", launch_error: null },
   { status: 0, stdout: "retry-out", stderr: "", launch_error: null },
-  { status: 0, stdout: "npm-out", stderr: "", launch_error: null },
 ];
 let retryCalls = 0;
 const retryWarnings: object[] = [];
@@ -457,14 +450,13 @@ applyResolutionPlan(applyPlan, {
   run: () => retryResults[retryCalls++],
   warn: (warning) => retryWarnings.push(warning),
 });
-assert(retryCalls === 3, "failed lockfile command retries exactly once before continuing");
+assert(retryCalls === 2, "failed lockfile command retries exactly once before continuing");
 assert(retryWarnings.length === 1, "retry sequence emits one structured warning");
 
 let terminalError: LockfileCommandError | null = null;
 let terminalCalls = 0;
 let terminalWarnings = 0;
 const terminalResults: CommandResult[] = [
-  { status: 0, stdout: "bun", stderr: "", launch_error: null },
   { status: 4, stdout: "one", stderr: "first", launch_error: null },
   { status: 9, stdout: "two", stderr: "last", launch_error: null },
 ];
@@ -483,15 +475,14 @@ try {
 } catch (error) {
   if (error instanceof LockfileCommandError) terminalError = error;
 }
-assert(terminalCalls === 3, "terminal command failure stops after exactly one retry");
+assert(terminalCalls === 2, "terminal command failure stops after exactly one retry");
 assert(terminalWarnings === 1, "terminal retry-fail sequence emits exactly one warning");
 assert(terminalError?.status === 9, "terminal error carries last status");
 assert(terminalError?.stdout === "two" && terminalError.stderr === "last", "terminal error carries last subprocess output");
-assert(terminalError?.result.files.length === 6, "terminal error carries all six per-file outcomes");
+assert(terminalError?.result.files.length === 5, "terminal error carries all five per-file outcomes");
 assert(
-  terminalError?.result.files.find(({ file }) => file === "bun.lock")?.action === "regenerated" &&
-    terminalError.result.files.find(({ file }) => file === "package-lock.json")?.action === "halted",
-  "terminal error reports completed and failed lockfile progress truthfully",
+  terminalError?.result.files.find(({ file }) => file === "bun.lock")?.action === "halted",
+  "terminal error reports the failed lockfile truthfully",
 );
 
 const missingExecutable = `missing-root-artifact-command-${process.pid}`;
@@ -590,7 +581,6 @@ try {
   initRepo(source);
   writeProtectedSource(source, "1.0.0");
   execFileSync("bun", ["install", "--lockfile-only", "--ignore-scripts"], { cwd: source });
-  execFileSync("npm", ["install", "--package-lock-only", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: source });
   const sourceInitial = commit(source, "framework initial");
 
   initRepo(consumer);
@@ -653,9 +643,12 @@ try {
   const gitExecutable = execFileSync(process.platform === "win32" ? "where.exe" : "which", ["git"], {
     encoding: "utf8",
   }).trim().split(/\r?\n/)[0];
+  const gitOnlyBin = join(fixtureRoot, "git-only-bin");
+  mkdirSync(gitOnlyBin);
+  symlinkSync(gitExecutable, join(gitOnlyBin, "git"));
   const terminalApply = Bun.spawnSync([process.execPath, connector, preFirst, sourceInitial], {
     cwd: consumer,
-    env: { ...process.env, PATH: dirname(gitExecutable) },
+    env: { ...process.env, PATH: gitOnlyBin },
   });
   const terminalApplyText = new TextDecoder().decode(terminalApply.stderr);
   const terminalApplyLines = terminalApplyText.split(/\r?\n/);
@@ -688,7 +681,7 @@ try {
       terminalApplyEvidence.context.launch_error?.includes("bun") === true,
     "terminal apply failure normalizes and retains the last launch error",
   );
-  assert(terminalApplyEvidence.result.files.length === 6, "terminal apply failure reports all six files");
+  assert(terminalApplyEvidence.result.files.length === 5, "terminal apply failure reports all five files");
   assert(
     terminalApplyEvidence.result.files.find(({ file }) => file === "package.json")?.preserved.includes("/scripts") === true,
     "terminal apply failure preserves calculated manifest pointers",
@@ -706,7 +699,6 @@ try {
   const firstPackage = JSON.parse(readFileSync(join(consumer, "package.json"), "utf8")) as Record<string, object | string>;
   assert((firstPackage.scripts as Record<string, string>).build === "astro build", "refs-only resolution ignores poisoned working-tree package");
   assert(existsSync(join(consumer, "bun.lock")), "absent Bun lockfile is regenerated");
-  assert(readFileSync(join(consumer, "package-lock.json"), "utf8").length > 0, "absent npm lockfile is regenerated");
   git(consumer, ["add", ...PROTECTED_ROOT_ARTIFACTS.map((entry) => entry.path)]);
   assert(git(consumer, ["diff", "--name-only", "--diff-filter=U"]).trim() === "", "first merge has no unmerged protected paths");
   git(consumer, ["commit", "--no-edit"]);
@@ -728,6 +720,14 @@ try {
   git(consumer, ["add", ...PROTECTED_ROOT_ARTIFACTS.map((entry) => entry.path)]);
   git(consumer, ["commit", "--no-edit"]);
 
+  const committedPaths = git(consumer, ["diff", "--name-only", "HEAD^", "HEAD"]).trim().split("\n").filter(Boolean);
+  const protectedPaths = new Set<string>(PROTECTED_ROOT_ARTIFACTS.map((entry) => entry.path));
+  assert(committedPaths.length > 0, "clean merge commit changes at least one file");
+  assert(
+    committedPaths.every((path) => protectedPaths.has(path)),
+    "clean merge commit diff stays within the protected root artifacts",
+  );
+
   const stableBefore = PROTECTED_ROOT_ARTIFACTS.map(({ path }) => readFileSync(join(consumer, path)));
   const stableLocal = git(consumer, ["rev-parse", "HEAD"]).trim();
   const stableResult = JSON.parse(execFileSync("bun", [connector, stableLocal, sourceSecond], {
@@ -737,6 +737,41 @@ try {
   assert(stableResult.base_ref === sourceSecond, "identical rerun keeps the asserted merge base");
   const stableAfter = PROTECTED_ROOT_ARTIFACTS.map(({ path }) => readFileSync(join(consumer, path)));
   assert(stableBefore.every((bytes, index) => bytes.equals(stableAfter[index])), "second identical run is byte-stable for all protected files");
+
+  const stubBin = join(fixtureRoot, "stub-bin");
+  mkdirSync(stubBin);
+  const stubBun = join(stubBin, "bun");
+  writeFileSync(stubBun, "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  symlinkSync(gitExecutable, join(stubBin, "git"));
+  const headBeforeFailingBun = git(consumer, ["rev-parse", "HEAD"]).trim();
+  const failingBun = Bun.spawnSync([process.execPath, connector, stableLocal, sourceSecond], {
+    cwd: consumer,
+    env: { ...process.env, PATH: `${stubBin}:${dirname(gitExecutable)}:${process.env.PATH}` },
+  });
+  const failingBunText = new TextDecoder().decode(failingBun.stderr);
+  const failingBunLines = failingBunText.split(/\r?\n/);
+  const failingBunWarning = JSON.parse(failingBunLines[0]) as RetryWarning;
+  const failingBunEvidence = JSON.parse(failingBunLines.slice(1).join("\n")) as {
+    error: string;
+    result: ProtectedArtifactResult;
+  };
+  assert(failingBun.exitCode !== 0, "failing Bun lockfile command exits the connector non-zero");
+  assert(
+    failingBunWarning.event === "root_artifact_command_retry",
+    "failing Bun lockfile command emits one structured retry warning",
+  );
+  assert(
+    failingBunEvidence.error === "LockfileCommandError",
+    "failing Bun lockfile command reports LockfileCommandError evidence",
+  );
+  assert(
+    failingBunEvidence.result.files.find(({ file }) => file === "bun.lock")?.action === "halted",
+    "failing Bun lockfile command reports bun.lock halted",
+  );
+  assert(
+    git(consumer, ["rev-parse", "HEAD"]).trim() === headBeforeFailingBun,
+    "failing Bun lockfile command leaves HEAD unchanged",
+  );
 
   const localPackage = JSON.parse(readFileSync(join(consumer, "package.json"), "utf8")) as Record<string, object | string | boolean>;
   writeFileSync(join(consumer, "package.json"), json({

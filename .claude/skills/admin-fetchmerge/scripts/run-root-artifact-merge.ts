@@ -10,7 +10,6 @@ import {
 export const PROTECTED_ROOT_ARTIFACTS = [
   { path: "package.json", treatment: "co-owned" },
   { path: "bun.lock", treatment: "regenerate" },
-  { path: "package-lock.json", treatment: "regenerate" },
   { path: "tsconfig.hooks.json", treatment: "provenance-resolved" },
   { path: "tsconfig.skills.json", treatment: "provenance-resolved" },
   { path: "tsconfig.tests.json", treatment: "provenance-resolved" },
@@ -72,8 +71,8 @@ export type ByteWrite = {
   readonly text: string;
 };
 export type CommandRequest = {
-  readonly file: "bun.lock" | "package-lock.json";
-  readonly command: "bun" | "npm";
+  readonly file: "bun.lock";
+  readonly command: "bun";
   readonly args: readonly string[];
 };
 export type ReadyPlan = {
@@ -664,17 +663,6 @@ const LOCKFILE_COMMANDS: readonly CommandRequest[] = [
     file: "bun.lock",
     command: "bun",
     args: ["install", "--lockfile-only", "--ignore-scripts"],
-  },
-  {
-    file: "package-lock.json",
-    command: "npm",
-    args: [
-      "install",
-      "--package-lock-only",
-      "--ignore-scripts",
-      "--no-audit",
-      "--no-fund",
-    ],
   },
 ];
 

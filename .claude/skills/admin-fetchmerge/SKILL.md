@@ -3,7 +3,7 @@ name: admin-fetchmerge
 model: claude-opus-4-8
 effort: medium
 description: |
-  Fetches and merges tamdoma-framework updates from the pull-only tamdomasource remote. Repairs remotes, preserves consumer-owned .spec paths, resolves the six protected root artifacts through an evidenced pre-commit ownership transaction, regenerates both lockfiles, and halts with an abortable merge instead of silently replacing divergent consumer content.
+  Fetches and merges tamdoma-framework updates from the pull-only tamdomasource remote. Repairs remotes, preserves consumer-owned .spec paths, resolves the five protected root artifacts through an evidenced pre-commit ownership transaction, regenerates the Bun lockfile, and halts with the merge uncommitted instead of silently replacing divergent consumer content.
 lane: script
 user-invocable: true
 ---
@@ -49,18 +49,18 @@ The inspect-then-rename order is load-bearing: adding `tamdomasource` before ins
    ```
 5. Partition every path from `git diff --name-only --diff-filter=U`:
    - `.spec/**`: `git checkout --ours -- <path>`.
-   - `package.json`, `bun.lock`, `package-lock.json`, `tsconfig.hooks.json`, `tsconfig.skills.json`, and `tsconfig.tests.json`: do not check out either side; the connector owns these paths.
+   - `package.json`, `bun.lock`, `tsconfig.hooks.json`, `tsconfig.skills.json`, and `tsconfig.tests.json`: do not check out either side; the connector owns these paths.
    - every other conflicted path: `git checkout --theirs -- <path>`.
    Stage only the resolved non-protected conflicts at this point. Never run a blanket `git checkout --theirs` over the protected paths.
 6. Resolve the protected root artifacts exclusively from Git object refs:
    ```bash
    bun .claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts "$pre_merge_sha" "$upstream_sha"
    ```
-   The connector calculates all structured-file resolutions before writing, preserves or reports local-owned content, regenerates both lockfiles with lifecycle scripts disabled, and prints a typed per-file result.
-7. Stage all resolved conflicts and all six protected paths. Verify `git diff --name-only --diff-filter=U` is empty, then create exactly one merge commit with `git commit --no-edit`.
-8. If conflict resolution, parsing, Git inspection, or lockfile regeneration fails, show the connector evidence and halt with the merge uncommitted. Tell the operator that `git merge --abort` restores the pre-merge tree. Do not push and do not emit a successful factory-update reminder after a halt. A preflight halt happens before the transaction, so no abort is needed.
+   The connector calculates all structured-file resolutions before writing, preserves or reports local-owned content, regenerates the Bun lockfile with lifecycle scripts disabled, and prints a typed per-file result.
+7. Stage all resolved conflicts and all five protected paths. Verify `git diff --name-only --diff-filter=U` is empty, then create exactly one merge commit with `git commit --no-edit`.
+8. If conflict resolution, parsing, Git inspection, or lockfile regeneration fails, show the connector evidence and halt with the merge uncommitted. Tell the operator to run `git reset --hard <pre_merge_sha>` using the sha captured in step 1 of this section, then re-run the merge; the halted tree stays inspectable until reset. Do not push and do not emit a successful factory-update reminder after a halt. A preflight halt happens before the transaction, so no reset is needed.
 
-**Why this ownership rule:** `.claude/**` remains upstream-preferred and `.spec/**` remains consumer-preferred. The six protected root artifacts cross that broad boundary, so the connector applies their explicit co-ownership and provenance rules before the single merge commit can exist.
+**Why this ownership rule:** `.claude/**` remains upstream-preferred and `.spec/**` remains consumer-preferred. The five protected root artifacts cross that broad boundary, so the connector applies their explicit co-ownership and provenance rules before the single merge commit can exist.
 
 ### 3. Summary
 
