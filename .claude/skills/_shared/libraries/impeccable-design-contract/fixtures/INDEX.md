@@ -5,9 +5,8 @@
 | `01-pass-clean` | clean artifact produces no pass-1 blocking findings |
 | `02-hard-fail-gradient-text` | deterministic hard-fail rule blocks |
 | `03-requires-calibration-nested-cards` | `requires-calibration` density rule is non-blocking |
-| `04-non-applicable-svg-slot` | non-renderable artifact records `pass_2_applicability: non_applicable` |
+| `04-non-renderable-svg` | non-renderable artifact resolves without pass-1 findings |
 | `05-waived-finding` | waiver remains visible and removes the block |
-| `06-pass-2-halt` | pass 2 records the capability-based HALT |
 | `07-hard-fail-side-tab` | `side-tab` hard-fail rule blocks |
 | `08-hard-fail-ai-color-palette` | `ai-color-palette` hard-fail rule blocks |
 | `09-hard-fail-overused-font` | `overused-font` hard-fail rule blocks |

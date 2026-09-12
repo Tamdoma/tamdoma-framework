@@ -5,7 +5,6 @@ severity: hard-fail
 upstream_band: P1
 provenance: pbakaus/impeccable
 binds_to_pass: 1
-pass_2_applicability: applicable
 threshold:
   state: not_applicable
 failure_output:

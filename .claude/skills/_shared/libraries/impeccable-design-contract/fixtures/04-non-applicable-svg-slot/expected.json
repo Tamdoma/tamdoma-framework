@@ -1,6 +1,0 @@
-{
-  "blocking": false,
-  "rule_ids": [],
-  "pass_2_applicability": "non_applicable",
-  "pass_2_non_applicable_reason": "non-renderable SVG artifact; pass 2 requires browser-renderable interface evidence"
-}

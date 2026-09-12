@@ -63,8 +63,6 @@ phases:
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: mockups
     skill: design-create-mockup
     checkpoint: false
@@ -78,8 +76,6 @@ phases:
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
@@ -100,8 +96,6 @@ phases:
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: composition-maps
     skill: design-create-compositions
     checkpoint: false
@@ -111,8 +105,6 @@ phases:
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false

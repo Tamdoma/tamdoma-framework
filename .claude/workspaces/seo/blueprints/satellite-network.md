@@ -30,8 +30,6 @@ phases:
   - name: per-site-design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: per-site-schema-discovery
     skill: arch-discover-page-schema
     checkpoint: false
@@ -47,8 +45,6 @@ phases:
   - name: per-site-image-bootstrap-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-    subroutines:
-      - validation/anti-ai-design-smell
   - name: per-site-content-weave
     skill: write-satellite-content
     checkpoint: false

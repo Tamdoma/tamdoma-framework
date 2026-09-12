@@ -1,12 +1,11 @@
 #!/usr/bin/env bun
 
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { extname, join } from 'node:path';
+import { join } from 'node:path';
 import { load } from 'js-yaml';
 
-type Severity = 'hard-fail' | 'density-capped' | 'advisory';
+type Severity = 'hard-fail' | 'density-capped';
 type ThresholdState = 'not_applicable' | 'requires-calibration';
-type Pass2Applicability = 'applicable' | 'non_applicable';
 
 interface ContractRule {
   rule_id: string;
@@ -16,7 +15,6 @@ interface ContractRule {
   provenance: 'pbakaus/impeccable' | 'seed-report' | 'framework-authored';
   binds_to_pass: 1 | 2;
   file: string;
-  pass_2_applicability: Pass2Applicability;
   threshold: {
     state: ThresholdState;
   };
@@ -35,9 +33,6 @@ interface Expected {
   blocking: boolean;
   rule_ids: string[];
   waived_rule_ids?: string[];
-  pass_2_applicability?: Pass2Applicability;
-  pass_2_non_applicable_reason?: string;
-  pass_2_halt?: string;
 }
 
 interface Finding {
@@ -70,7 +65,6 @@ interface BlueprintSmoke {
 
 const contractRoot = '.claude/skills/_shared/libraries/impeccable-design-contract';
 const fixtureRoot = join(contractRoot, 'fixtures');
-const pass2Blocked = 'VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output';
 
 function readContract(): ContractDocument {
   const index = readFileSync(join(contractRoot, 'INDEX.md'), 'utf8');
@@ -89,7 +83,6 @@ function validateRuleShape(rule: ContractRule): void {
     `upstream_band: ${rule.upstream_band}`,
     `provenance: ${rule.provenance}`,
     `binds_to_pass: ${rule.binds_to_pass}`,
-    `pass_2_applicability: ${rule.pass_2_applicability}`,
     `state: ${rule.threshold.state}`,
     `blocks_phase: ${String(rule.failure_output.blocks_phase)}`
   ];
@@ -151,25 +144,12 @@ function waiverIds(caseDir: string): string[] {
     .filter((ruleId): ruleId is string => Boolean(ruleId) && ruleId !== 'rule_id');
 }
 
-function readInput(caseDir: string): { path: string; source: string; pass2Applicability: Pass2Applicability; pass2NonApplicableReason?: string } {
+function readInput(caseDir: string): { path: string; source: string } {
   const htmlPath = join(caseDir, 'input.html');
   const svgPath = join(caseDir, 'input.svg');
   const path = existsSync(htmlPath) ? htmlPath : svgPath;
-  const isSvg = extname(path) === '.svg';
   const source = readFileSync(path, 'utf8');
-  if (isSvg) {
-    return {
-      path,
-      source,
-      pass2Applicability: 'non_applicable',
-      pass2NonApplicableReason: 'non-renderable SVG artifact; pass 2 requires browser-renderable interface evidence'
-    };
-  }
-  return {
-    path,
-    source,
-    pass2Applicability: 'applicable'
-  };
+  return { path, source };
 }
 
 function runCase(caseName: string, rules: ContractRule[]): CaseResult {
@@ -186,18 +166,9 @@ function runCase(caseName: string, rules: ContractRule[]): CaseResult {
   const blocking = findings.some((finding) => finding.blocking && !finding.waived);
   const waivedRuleIds = findings.filter((finding) => finding.waived).map((finding) => finding.rule_id).sort();
   const expectedWaived = (expected.waived_rule_ids ?? []).slice().sort();
-  const pass2Matches = expected.pass_2_halt ? expected.pass_2_halt === pass2Blocked : true;
-  const applicabilityMatches = expected.pass_2_applicability ? expected.pass_2_applicability === input.pass2Applicability : true;
-  const nonApplicableReasonRequired = input.pass2Applicability === 'non_applicable';
-  const nonApplicableReasonMatches = nonApplicableReasonRequired
-    ? expected.pass_2_non_applicable_reason === input.pass2NonApplicableReason
-    : true;
   const status = JSON.stringify(actualIds) === JSON.stringify(expectedIds)
     && blocking === expected.blocking
     && JSON.stringify(waivedRuleIds) === JSON.stringify(expectedWaived)
-    && pass2Matches
-    && applicabilityMatches
-    && nonApplicableReasonMatches
     ? 'pass'
     : 'fail';
   return { name: caseName, status };

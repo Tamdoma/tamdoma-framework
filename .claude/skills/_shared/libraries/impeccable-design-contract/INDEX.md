@@ -16,13 +16,6 @@ This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/imp
 | nested-cards | slop-layout | density-capped | 1 | P1 | rules/nested-cards.md |
 | monotonous-spacing | slop-layout | density-capped | 1 | P2 | rules/monotonous-spacing.md |
 | icon-tile-stack | slop-component | density-capped | 1 | P2 | rules/icon-tile-stack.md |
-| color-theory | color-judgment | advisory | 2 | P2 | heuristics/color-theory.md |
-| typography-laws | typography-judgment | advisory | 2 | P2 | heuristics/typography-laws.md |
-| layout-rhythm | layout-judgment | advisory | 2 | P2 | heuristics/layout-rhythm.md |
-| motion-restraint | motion-judgment | advisory | 2 | P3 | heuristics/motion-restraint.md |
-| surface-confirmation | surface-judgment | advisory | 2 | P3 | heuristics/surface-confirmation.md |
-| persona-red-flags | persona-judgment | advisory | 2 | P3 | heuristics/persona-red-flags.md |
-| hero-eyebrow-chip | slop-typography | advisory | 2 | P2 | heuristics/hero-eyebrow-chip.md |
 
 ```yaml
 resolver: impeccable_design_contract
@@ -40,7 +33,6 @@ rules:
     upstream_band: P0
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/side-tab.md
     threshold:
       state: not_applicable
@@ -52,7 +44,6 @@ rules:
     upstream_band: P0
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/gradient-text.md
     threshold:
       state: not_applicable
@@ -64,7 +55,6 @@ rules:
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/ai-color-palette.md
     threshold:
       state: not_applicable
@@ -76,7 +66,6 @@ rules:
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/overused-font.md
     threshold:
       state: not_applicable
@@ -88,7 +77,6 @@ rules:
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/gray-on-color.md
     threshold:
       state: not_applicable
@@ -100,7 +88,6 @@ rules:
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/nested-cards.md
     threshold:
       state: requires-calibration
@@ -113,7 +100,6 @@ rules:
     upstream_band: P2
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/monotonous-spacing.md
     threshold:
       state: requires-calibration
@@ -126,97 +112,12 @@ rules:
     upstream_band: P2
     provenance: pbakaus/impeccable
     binds_to_pass: 1
-    pass_2_applicability: applicable
     file: rules/icon-tile-stack.md
     threshold:
       state: requires-calibration
     failure_output:
       blocks_phase: false
       calibration_finding: true
-  - rule_id: color-theory
-    category: color-judgment
-    severity: advisory
-    upstream_band: P2
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/color-theory.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: typography-laws
-    category: typography-judgment
-    severity: advisory
-    upstream_band: P2
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/typography-laws.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: layout-rhythm
-    category: layout-judgment
-    severity: advisory
-    upstream_band: P2
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/layout-rhythm.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: motion-restraint
-    category: motion-judgment
-    severity: advisory
-    upstream_band: P3
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/motion-restraint.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: surface-confirmation
-    category: surface-judgment
-    severity: advisory
-    upstream_band: P3
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/surface-confirmation.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: persona-red-flags
-    category: persona-judgment
-    severity: advisory
-    upstream_band: P3
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/persona-red-flags.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
-  - rule_id: hero-eyebrow-chip
-    category: slop-typography
-    severity: advisory
-    upstream_band: P2
-    provenance: pbakaus/impeccable
-    binds_to_pass: 2
-    pass_2_applicability: applicable
-    file: heuristics/hero-eyebrow-chip.md
-    threshold:
-      state: not_applicable
-    failure_output:
-      blocks_phase: false
 ```
 
 ## Severity Contract
@@ -225,13 +126,9 @@ rules:
 
 `density-capped` rules emit calibration findings while `threshold.state: requires-calibration`. They do not block phase advancement until a later calibration issue replaces `requires-calibration` with a calibrated threshold state.
 
-`advisory` rules bind to pass 2 and never run as deterministic pass-1 checks. In this issue pass 2 ships in HALT mode until the runtime can enforce the structured-output schema.
-
 ## Pass Contract
 
-Pass 1 runs deterministic source-artifact checks against rules where `binds_to_pass == 1`.
-
-Pass 2 asks what still feels generated after pass 1. It must run only when the pass-2 handoff can enforce structured output. Until then the validator emits `VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output`.
+The contract runs a single deterministic pass: source-artifact checks against rules where `binds_to_pass == 1`.
 
 ## Cumulative-Signals Caveat
 

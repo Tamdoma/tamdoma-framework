@@ -5,7 +5,6 @@ severity: density-capped
 upstream_band: P2
 provenance: pbakaus/impeccable
 binds_to_pass: 1
-pass_2_applicability: applicable
 threshold:
   state: requires-calibration
 failure_output:

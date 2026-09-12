@@ -12,5 +12,5 @@ License evidence:
 - license blob SHA: `bb3f6d23b1f8025514a62a12b51b47d73e3c9aa9`
 - retrieved_at: 2026-08-08
 
-Tamdoma-specific organization, severity mapping, fixture shape, and pass-2 HALT integration are framework-authored adaptations.
+Tamdoma-specific organization, severity mapping, and fixture shape are framework-authored adaptations.
 

@@ -88,11 +88,11 @@ Confirm the blocking Tailwind Utility Gate owned by `subroutines/build/component
 
 ### Step 6: Record Impeccable Design Gate Routing
 
-Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs `validation/anti-ai-design-smell` after the component phase and preserves the audit artifacts next to the visual-validation report:
+Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs the design audit after the component phase and preserves the audit artifacts next to the visual-validation report:
 - `impeccable-audit.json`
 - `impeccable-audit.md`
 
-Record the expected adjacent audit phase name in the validation report so reviewers can trace the handoff. The gate loads `.claude/skills/_shared/libraries/impeccable-design-contract/`, applies pass-1 rules to the component library, keeps pass 2 in `VALIDATION_BLOCKED: anti-ai-design-smell: pass-2 runtime cannot enforce structured output` mode until structured-output enforcement exists, and surfaces waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced.
+Record the expected adjacent audit phase name in the validation report so reviewers can trace the handoff. The gate loads `.claude/skills/_shared/libraries/impeccable-design-contract/`, applies pass-1 rules to the component library, and surfaces waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced.
 
 ### Step 7: Typography Plugin Gate (BLOCKING)
 
