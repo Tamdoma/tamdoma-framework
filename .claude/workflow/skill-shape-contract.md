@@ -159,6 +159,17 @@ A skill with a `subroutines/` folder declares a `routes:` frontmatter map: route
 
 Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, or nothing, which means `default`. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route from the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, falling back to `default`, and prints that route's subroutine documents. An explicit `route:` value that names no declared route is an error, never a silent `default`.
 
+<a id="execution-log-route-line"></a>
+### Execution Log Route Line
+
+Every skill execution log carries exactly one `Route:` line in the body before `## Summary`, enforced at write time by `.claude/hooks/validation/validate-log-route.ts`. Accepted forms:
+
+- `Route: <route-name>` — a key in the skill's `routes:` frontmatter map; every subroutine id in that route must resolve to a file.
+- `Route: local-plan: <partition>/<name>[, <partition>/<name>...]` — every listed id must resolve to a file.
+- `Route: whole-skill` — literal, valid only when the skill has no `subroutines/` directory or the route resolves empty.
+
+Subroutine ids resolve skill-locally: flat `subroutines/<id>.md`, then nested `subroutines/<id>/SKILL.md`. The skill name comes from the `logs/<skill-name>/` path segment.
+
 ## What This Contract Does Not Govern
 
 This contract deliberately defers implementation work:
@@ -192,5 +203,6 @@ These anchor IDs are frozen. Renaming one is a contract amendment and requires a
 - `#mode-independent-dispatch`
 - `#plural-subroutines-field`
 - `#named-routes`
+- `#execution-log-route-line`
 - `#parallel-execution-mandate-carve-out`
 - `#cross-skill-lane-annotation`

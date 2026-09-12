@@ -291,6 +291,10 @@ FOR batch_id IN 1..min(total_batches, parallel_max):
       If your received context does not contain `<!-- BEGIN INJECTED LIBRARIES -->` and you have a handoff path, read the handoff's `.libraries.md` sibling in full before dispatching to any subroutine.
 ```
 
+#### Completion Status
+
+While a batch queue drains, post one status line per completed batch: `Batch <label> complete — log: <path>` (emitted by the UserPromptSubmit hook from each `<task-notification>`).
+
 #### Prep Phase Handoff
 
 Use a dedicated prep handoff before spawning batch writers:

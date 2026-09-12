@@ -333,7 +333,40 @@ function handleParallelOverride(prompt: string, controls: HookStateControls): bo
   return true;
 }
 
+const TASK_NOTIFICATION_LOG_PATTERNS: RegExp[] = [
+  /Log:\s*([\/\\]?.spec[\/\\][^\s]+\.md)/i,
+  /([\/\\]?.spec[\/\\][^\s]*logs[\/\\][^\/\\]+[\/\\][\d-]+[^\/\\\s]+\.md)/i,
+];
+
+export function batchCompletionLine(prompt: string): string | null {
+  const notification = prompt.match(/<task-notification>([\s\S]*?)<\/task-notification>/i);
+  if (!notification) {
+    return null;
+  }
+  const body = notification[1];
+  const logPath = TASK_NOTIFICATION_LOG_PATTERNS
+    .map((pattern) => body.match(pattern)?.[1])
+    .find((match): match is string => Boolean(match));
+  if (logPath) {
+    const label = logPath.replace(/\\/g, '/').split('/').pop()!.replace(/\.md$/i, '');
+    return `Batch ${label} complete \u2014 log: ${logPath}`;
+  }
+  const taskId = body.match(/task[_\s-]?id:\s*(\S+)/i)?.[1];
+  return taskId ? `Batch ${taskId} complete` : null;
+}
+
+function handleTaskNotification(prompt: string): boolean {
+  const line = batchCompletionLine(prompt);
+  if (!line) {
+    return false;
+  }
+  emit('INFO', 'batch-complete', line);
+  writeHookSpecificOutput('UserPromptSubmit', { additionalContext: line });
+  return true;
+}
+
 function dispatchPrompt(prompt: string, sessionId: string | null, controls: HookStateControls): void {
+  if (handleTaskNotification(prompt)) exitAllow();
   if (handleCompactBoundary(prompt)) exitAllow();
   if (handleSpawnGrant(prompt, sessionId, controls)) exitAllow();
   if (handleSpawnOverride(prompt, controls)) exitAllow();

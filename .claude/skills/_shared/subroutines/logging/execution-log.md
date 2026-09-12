@@ -36,6 +36,16 @@ completed: [ISO8601 timestamp]
 ---
 ```
 
+## Required Route Line
+
+Exactly one `Route:` line in the body before `## Summary`:
+
+- `Route: <route-name>` — a key in the skill's `routes:` frontmatter map
+- `Route: local-plan: <partition>/<name>[, <partition>/<name>...]` — every id must resolve to a subroutine file
+- `Route: whole-skill` — only when the skill has no `subroutines/` directory or the route resolves empty
+
+See: `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`
+
 ## Required Sections
 
 ### Summary

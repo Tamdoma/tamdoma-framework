@@ -6,7 +6,8 @@
  */
 
 import * as fs from 'fs';
-import { specPath } from '../infrastructure/paths';
+import * as path from 'path';
+import { resolveInRepo, specPath } from '../infrastructure/paths';
 import { emit, emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
 import { extractFrontmatter as extractSharedFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import {
@@ -18,6 +19,7 @@ import {
   parseWorkspaceStateSnapshot
 } from '../infrastructure/phase-actor';
 import type { ParsedPhase, WorkspaceWorkflowState } from '../infrastructure/phase-actor';
+import type { ParsedHandoff } from '../types';
 
 interface StateFileResult {
   path: string;
@@ -314,6 +316,66 @@ function blueprintNamesEquivalent(requested: string, active: string): boolean {
     || (!active.includes('/') && requested.endsWith(`/${active}`));
 }
 
+const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
+
+/**
+ * Scan orchestrator handoffs for one whose log proves the current phase DONE.
+ * DONE means the handoff's outputs.log_path resolves, exists, is non-empty,
+ * and its frontmatter status is success or partial. Existential: the first
+ * qualifying handoff wins; unparseable files are skipped.
+ */
+function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[]): string | null {
+  const currentIndex = getCurrentPhaseIndex(state, phases);
+  const currentPhase = state.phase ?? (currentIndex >= 0 ? phases[currentIndex]?.name : undefined);
+  const blueprintName = state.blueprint ?? state.schema;
+  if (!currentPhase || !blueprintName) {
+    return null;
+  }
+
+  const handoffsDir = specPath('orchestrator', 'handoffs');
+  let entries: string[];
+  try {
+    entries = fs.readdirSync(handoffsDir);
+  } catch {
+    return null;
+  }
+
+  for (const entry of entries) {
+    if (!entry.endsWith('.json')) {
+      continue;
+    }
+    let handoff: ParsedHandoff;
+    try {
+      handoff = JSON.parse(fs.readFileSync(path.join(handoffsDir, entry), 'utf8')) as ParsedHandoff;
+    } catch {
+      continue;
+    }
+    if (handoff.phase !== currentPhase) {
+      continue;
+    }
+    if (!handoff.blueprint || !blueprintNamesEquivalent(handoff.blueprint, blueprintName)) {
+      continue;
+    }
+    const logPathField = handoff.outputs?.log_path;
+    if (typeof logPathField !== 'string' || !logPathField) {
+      continue;
+    }
+    const logPath = resolveInRepo(logPathField.replace(/^\/+/, ''));
+    try {
+      if (fs.statSync(logPath).size === 0) {
+        continue;
+      }
+      const frontmatter = extractSharedFrontmatter(fs.readFileSync(logPath, 'utf8'));
+      if (frontmatter && !isFrontmatterError(frontmatter) && DONE_LOG_STATUSES.has(String(frontmatter.status))) {
+        return logPath;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return null;
+}
+
 function resolveRequestedTarget(
   phases: ParsedPhase[],
   blueprintName: string,
@@ -591,13 +653,30 @@ function validateResolvedTarget(
     ? getSlotForPhaseIndex(slots, expectedNextIndex)
     : null;
   const requestedSlot = getSlotForPhaseIndex(slots, target.phaseIndex);
+  const expectedSlotIndex = expectedSlot?.index ?? expectedNextIndex;
+  const requestedSlotIndex = requestedSlot?.index ?? target.phaseIndex;
+  if (requestedSlotIndex === expectedSlotIndex + 1) {
+    const doneLogPath = currentPhaseDoneLogPath(state, phases);
+    if (doneLogPath) {
+      emit('INFO', 'phase-sequence-done-log', 'Next slot allowed: DONE log exists for current phase', {
+        blueprint: target.blueprint,
+        phase: state.phase,
+        requestedPhase: phases[target.phaseIndex].name,
+        logPath: doneLogPath
+      });
+      return {
+        allowed: true,
+        message: `Valid: Advancing to phase ${target.phaseIndex + 1} (${phases[target.phaseIndex].name}) on DONE log evidence`
+      };
+    }
+  }
   return validateSlotPosition({
     phases,
     blueprintName: target.blueprint,
     requestedPhaseIndex: target.phaseIndex,
     expectedNextIndex,
-    expectedSlotIndex: expectedSlot?.index ?? expectedNextIndex,
-    requestedSlotIndex: requestedSlot?.index ?? target.phaseIndex
+    expectedSlotIndex,
+    requestedSlotIndex
   });
 }
 

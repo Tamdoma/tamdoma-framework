@@ -41,7 +41,8 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'BLOCK',
       'section-contract': 'BLOCK',
       'yaml-frontmatter': 'BLOCK',
-      'log-size': 'BLOCK'
+      'log-size': 'BLOCK',
+      'log-route': 'BLOCK'
     }
   },
 
@@ -60,7 +61,8 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'WARN',
       'section-contract': 'WARN',
       'yaml-frontmatter': 'WARN',
-      'log-size': 'WARN'
+      'log-size': 'WARN',
+      'log-route': 'BLOCK'
     }
   },
 
@@ -79,7 +81,8 @@ const PROFILES: Record<string, ProfileDef> = {
       'paragraph-rhythm': 'OFF',
       'section-contract': 'OFF',
       'yaml-frontmatter': 'NOTICE',
-      'log-size': 'NOTICE'
+      'log-size': 'NOTICE',
+      'log-route': 'BLOCK'
     }
   }
 };
@@ -97,7 +100,8 @@ const VALIDATOR_CATEGORIES: Record<string, ValidatorCategory> = {
   'paragraph-rhythm': 'quality',
   'section-contract': 'quality',
   'yaml-frontmatter': 'quality',
-  'log-size': 'quality'
+  'log-size': 'quality',
+  'log-route': 'safety'
 };
 
 let cachedProfile: CachedProfile | null = null;

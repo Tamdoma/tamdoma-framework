@@ -176,6 +176,9 @@ completed: [ISO8601]
 - `scope`: Scope discriminator (if spawned with `Scope: [scope]` for duplicate-skill phases)
 - `status`: Execution outcome
 
+**Required Route Line (body, before `## Summary`):**
+- Exactly one `Route:` line: `Route: <route-name>` (a key in the skill's `routes:` map), `Route: local-plan: <partition>/<name>[, ...]`, or `Route: whole-skill` (only when no `subroutines/` dir or the route resolves empty). Enforced at write time; see `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`.
+
 **Required Markdown Sections:**
 - Summary (1-3 sentences)
 - Deliverables (paths)
@@ -206,6 +209,7 @@ Before completing:
 **Log:**
 - [ ] Log exists at correct path
 - [ ] YAML frontmatter includes `skill`, `phase` (if provided), `scope` (if duplicate-skill), `status`
+- [ ] Includes one `Route:` line before `## Summary`
 - [ ] Includes Summary, Deliverables, Decisions, Handoff sections
 - [ ] Agent output includes `Log: [path]`
 

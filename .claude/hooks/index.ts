@@ -32,6 +32,7 @@ import { validateToolBudget } from './validation/validate-tool-budget';
 import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
 import { validateOrchestratorWork } from './validation/validate-orchestrator-work';
 import { validateLogSize } from './validation/validate-log-size';
+import { validateLogRoute } from './validation/validate-log-route';
 import { validateBodyBlocks } from './validation/validate-body-blocks';
 import { validateParagraphRhythm } from './validation/validate-paragraph-rhythm';
 import { validateSectionContract } from './validation/validate-section-contract';
@@ -101,6 +102,15 @@ function validateWarnings(filePath: string, content: string): ValidationRun {
     if (!result.allowed) {
       if (shouldBlock('log-size')) return { allowed: false, results };
       console.warn(`[tamdoma][WARN][log-size] ${result.message} (profile: ${getProfile().name})`);
+    }
+  }
+  if (isEnabled('log-route')) {
+    const result = validateLogRoute(filePath, content);
+    results.push({ hook: 'log-route', ...result });
+    result.warnings?.forEach((warning: string) => console.warn(warning));
+    if (!result.allowed) {
+      if (shouldBlock('log-route')) return { allowed: false, results };
+      console.warn(`[tamdoma][WARN][log-route] ${result.message} (profile: ${getProfile().name})`);
     }
   }
 

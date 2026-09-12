@@ -8,6 +8,8 @@ status: success | partial | failed
 
 # Execution Log: [Work Name]
 
+Route: [route-name | local-plan: <partition>/<name>[, ...] | whole-skill]
+
 ## Summary
 
 [1-3 sentences describing what was accomplished. Be specific about outcomes, not just activities.]
