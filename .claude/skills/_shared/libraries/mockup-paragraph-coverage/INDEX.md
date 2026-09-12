@@ -10,7 +10,7 @@ The executable entrypoint is:
 bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
 ```
 
-The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` from the verifier handoff to locate the `design-create-mockup` handoff, then writes the JSON coverage report to the verifier handoff's `outputs.log_path`.
+The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` from the verifier handoff to locate the `design-create-mockup` handoff, then writes the JSON coverage report to `<log_path>.mockup-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
 
 ## Algorithm
 

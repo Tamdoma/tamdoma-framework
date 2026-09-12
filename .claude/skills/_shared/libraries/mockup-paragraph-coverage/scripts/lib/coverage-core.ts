@@ -1,10 +1,10 @@
 import { readFileSync } from 'node:fs';
+import { writeJsonReport } from '../../../report-emitter';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractMockupCorpus } from './mockup-extractor';
 import { extractWriterFiles } from './writer-extractor';
 import { matchParagraph, paragraphReport } from './matcher';
 import { assertNoUnmatchedWriters, detectMockupMode, pairMockups } from './pairing';
-import { writeCoverageReport } from './report-emitter';
 import { CoverageHalt, type CoverageReport, type DesignMockupHandoff, type MockupFileReport, type TestVerifyHandoff } from './types';
 
 export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
@@ -40,7 +40,8 @@ export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
     skipped: reports.flatMap((fileReport) => fileReport.paragraphs.filter((paragraph) => paragraph.status.startsWith('SKIPPED:'))),
     reports,
   };
-  writeCoverageReport(report, resolveRepoPathField(testVerifyHandoff.outputs.log_path));
+  const logPath = resolveRepoPathField(testVerifyHandoff.outputs.log_path);
+  writeJsonReport(report, `${logPath}.mockup-coverage.json`, logPath);
   return report;
 }
 

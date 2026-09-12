@@ -1,5 +1,7 @@
-import { posix, win32 } from 'node:path';
-import { resolveRepoPathWithOps, type PathOperations } from '..';
+import { mkdirSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, posix, resolve, win32 } from 'node:path';
+import { resolveRepoPathField, resolveRepoPathWithOps, type PathOperations } from '..';
 
 interface Fixture {
   name: string;
@@ -65,6 +67,32 @@ for (const platform of platforms) {
       throw new Error(`${platform.name} negative control did not distinguish bare resolve for ${canonical}`);
     }
   }
+}
+
+const sandbox = mkdtempSync(join(tmpdir(), 'repo-paths-rooted-'));
+const previousProjectDir = process.env.CLAUDE_PROJECT_DIR;
+try {
+  mkdirSync(join(sandbox, 'website'));
+  process.env.CLAUDE_PROJECT_DIR = sandbox;
+
+  const rooted = resolveRepoPathField('/website/dist/');
+  const expectedRooted = join(sandbox, 'website', 'dist');
+  if (rooted !== expectedRooted) {
+    throw new Error(`rooted artifact dir: expected ${expectedRooted}, received ${rooted}`);
+  }
+
+  const unrooted = resolveRepoPathField('/other/dist/');
+  const expectedUnrooted = resolve('/other/dist/');
+  if (unrooted !== expectedUnrooted) {
+    throw new Error(`unrooted negative control: expected ${expectedUnrooted}, received ${unrooted}`);
+  }
+} finally {
+  if (previousProjectDir === undefined) {
+    delete process.env.CLAUDE_PROJECT_DIR;
+  } else {
+    process.env.CLAUDE_PROJECT_DIR = previousProjectDir;
+  }
+  rmSync(sandbox, { recursive: true, force: true });
 }
 
 console.log('repo-path fixtures passed');

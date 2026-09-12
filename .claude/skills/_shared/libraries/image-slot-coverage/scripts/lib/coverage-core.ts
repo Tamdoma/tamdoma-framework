@@ -1,7 +1,8 @@
+import { writeJsonReport } from '../../../report-emitter';
 import { classifyCoverage } from './classifier';
 import { enumerateHtmlPages } from './html-files';
 import { readCoverageContext } from './handoff';
-import { buildNoDistReport, buildReport, writeCoverageReport } from './report-emitter';
+import { buildNoDistReport, buildReport } from './report-emitter';
 import { extractRenderedPageImages } from './rendered-images';
 import { discoverImageSlots } from './slot-discovery';
 import type { ImageCoverageReport } from './types';
@@ -10,7 +11,7 @@ export function runCoverage(handoffPath: string): ImageCoverageReport {
   const context = readCoverageContext(handoffPath);
   if (context.dist_path.length === 0) {
     const report = buildNoDistReport(context);
-    writeCoverageReport(report, context.log_path);
+    writeJsonReport(report, `${context.log_path}.image-coverage.json`, context.log_path);
     return report;
   }
 
@@ -19,6 +20,6 @@ export function runCoverage(handoffPath: string): ImageCoverageReport {
   const slots = discoverImageSlots(context);
   const pageCoverage = classifyCoverage(context, slots, renderedPages);
   const report = buildReport(context, pageCoverage);
-  writeCoverageReport(report, context.log_path);
+  writeJsonReport(report, `${context.log_path}.image-coverage.json`, context.log_path);
   return report;
 }

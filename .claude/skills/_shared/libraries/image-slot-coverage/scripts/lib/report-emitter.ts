@@ -1,5 +1,3 @@
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
 import type { CoverageContext, ImageCoverageReport, PageCoverage } from './types';
 
 export function buildReport(context: CoverageContext, pages: PageCoverage[]): ImageCoverageReport {
@@ -34,9 +32,4 @@ export function buildNoDistReport(context: CoverageContext): ImageCoverageReport
       message,
     },
   };
-}
-
-export function writeCoverageReport(report: ImageCoverageReport, logPath: string): void {
-  mkdirSync(dirname(logPath), { recursive: true });
-  writeFileSync(logPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 }

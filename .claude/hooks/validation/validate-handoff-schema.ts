@@ -15,11 +15,11 @@ import * as path from 'path';
 import { getSkillByName, getSkillInputs } from '../infrastructure/skill-registry';
 import {
   activeWorkspace,
+  repoRelativePath,
   resolveInRepo,
   resolveRepoPathField,
 } from '../infrastructure/paths';
 import {
-  isActiveNamedWorkspaceArtifactPath,
   normalizeRepoRelativePath,
   validateOutputPathPolicy,
   validatePathSecurity
@@ -750,7 +750,8 @@ function validateWorkspaceArtifactRoot(value: string, input: ManifestEntry): str
   }
 
   const normalizedWorkspace = normalizeRepoRelativePath(workspace);
-  return isActiveNamedWorkspaceArtifactPath(value)
+  const resolved = repoRelativePath(resolveRepoPathField(value));
+  return resolved === normalizedWorkspace || resolved.startsWith(`${normalizedWorkspace}/`)
     ? []
     : [`Invalid workspace artifact root for input ${input.key}: expected ${normalizedWorkspace}/ from ${sentinel}, got: ${value}`];
 }

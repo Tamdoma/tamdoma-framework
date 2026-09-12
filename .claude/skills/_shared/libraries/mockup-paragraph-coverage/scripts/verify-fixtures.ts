@@ -89,12 +89,14 @@ function runFixture(path: string): FixtureResult {
       && JSON.stringify(actualSkipped) === JSON.stringify(expectedSkipped)
       && expectedParagraphsMatch(report, expected.expected_paragraphs)
       && expectedCorpusOccurrencesMatch(path, expected.expected_corpus_occurrences)
-      && !existsSync(producerLogPath);
+      && existsSync(`${logPath}.mockup-coverage.json`)
+      && !existsSync(producerLogPath)
+      && !existsSync(logPath);
     rmSync(join(path, '.tmp'), { force: true, recursive: true });
     return { name: path, status: ok ? 'pass' : 'fail' };
   } catch (error) {
     if (error instanceof CoverageHalt) {
-      const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(producerLogPath);
+      const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(producerLogPath) && !existsSync(logPath);
       rmSync(join(path, '.tmp'), { force: true, recursive: true });
       return { name: path, status: ok ? 'pass' : 'fail' };
     }

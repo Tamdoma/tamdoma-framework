@@ -121,19 +121,25 @@ function runFixture(path: string): FixtureResult {
     },
   });
 
+  const reportPath = `${logPath}.image-coverage.json`;
   const report = runCoverage(testVerifyHandoffPath);
-  const firstLog = readFileSync(logPath, 'utf8');
+  const firstReport = readFileSync(reportPath, 'utf8');
   if (expected.runTwice === true) {
     const secondReport = runCoverage(testVerifyHandoffPath);
-    const secondLog = readFileSync(logPath, 'utf8');
-    if (JSON.stringify(report) !== JSON.stringify(secondReport) || firstLog !== secondLog) {
+    const secondReportFile = readFileSync(reportPath, 'utf8');
+    if (JSON.stringify(report) !== JSON.stringify(secondReport) || firstReport !== secondReportFile) {
       return { name: path, status: 'fail', message: 'runTwice report output drifted' };
     }
   }
 
   const mismatch = expectedMismatch(report, expected);
+  const message = [
+    mismatch,
+    existsSync(reportPath) ? '' : `report was not written to ${reportPath}`,
+    existsSync(logPath) ? `runner wrote to log path ${logPath}` : '',
+  ].filter((part) => part.length > 0).join('; ');
   rmSync(tempPath, { force: true, recursive: true });
-  return { name: path, status: mismatch.length === 0 ? 'pass' : 'fail', message: mismatch };
+  return { name: path, status: message.length === 0 ? 'pass' : 'fail', message };
 }
 
 function runCanonicalHandoffFixture(): FixtureResult {
@@ -184,9 +190,15 @@ function runCanonicalHandoffFixture(): FixtureResult {
       component_map_path: join(projectPath, '_component-map.json'),
     });
     const report = runCoverage(canonicalHandoffPath);
+    const reportPath = `${logPath}.image-coverage.json`;
     const mismatch = expectedMismatch(report, expected);
-    if (mismatch.length > 0 || !existsSync(logPath)) {
-      return { name, status: 'fail', message: mismatch || 'canonical log path was not written under the sandbox root' };
+    const message = [
+      mismatch,
+      existsSync(reportPath) ? '' : 'canonical report was not written under the sandbox root',
+      existsSync(logPath) ? 'runner wrote to the canonical log path' : '',
+    ].filter((part) => part.length > 0).join('; ');
+    if (message.length > 0) {
+      return { name, status: 'fail', message };
     }
     return { name, status: 'pass', message: '' };
   } finally {

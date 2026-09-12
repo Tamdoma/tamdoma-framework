@@ -10,7 +10,7 @@ Runtime entrypoint:
 bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
 ```
 
-The handoff path is the `test-verify` handoff. The runner reads `inputs.phase_handoff_path`, optional `inputs.previous_phase_handoff_path`, optional `inputs.known_external_allowlist`, optional `inputs.approved_image_sources`, optional `inputs.local_provenance_exceptions`, and `outputs.log_path`, then writes the JSON image coverage report to `outputs.log_path`.
+The handoff path is the `test-verify` handoff. The runner reads `inputs.phase_handoff_path`, optional `inputs.previous_phase_handoff_path`, optional `inputs.known_external_allowlist`, optional `inputs.approved_image_sources`, optional `inputs.local_provenance_exceptions`, and `outputs.log_path`, then writes the JSON image coverage report to `<log_path>.image-coverage.json` next to `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
 
 Exit codes:
 - `0`: PASS
