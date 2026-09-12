@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-12T18:47:25.329Z",
+  "_generated": "2026-09-12T19:01:35.219Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "1a3a421d50e447def527d2516e33dc29fafa7f3570112bde5e06b8001b43e549",
@@ -175,7 +175,7 @@
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
     "tests/workspace-paths.test.ts": "f90e92e37f5be51a0d01fba87094ee925352fca95ec49fba502fa969ed16063b",
     "tests/write-lane-reachability.test.ts": "2b54b8e7fbe0840864f8d1a4654fd678504b79b1a4326cb303d5d521d465ed4e",
-    "tests/batch-prep-enforcement.test.ts": "1869eb7642ebbd61269757d2756c5ffa95774c49c08eb2febbe38283310db353",
+    "tests/batch-prep-enforcement.test.ts": "2b5372a3ef678f16a7f11f4a4a834714cdf6c9d0b318e0b2b2a18462b6586f89",
     "tests/browser-policy.test.ts": "d099f350ee1fad7b89020d9c2951c039bef1764a7a56e26cf37224634f1ecaac",
     "tests/force-reset.test.ts": "90b78885b493042b4da5ff657e4fd144bfac19762e013a54da6647622bc46be3",
     "tests/inject-context.test.ts": "c9f9769ffdf792f24325e18ec9f065cac9728503102e74e8a421aa9c0bec66fe",

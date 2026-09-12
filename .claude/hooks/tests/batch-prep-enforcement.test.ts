@@ -193,7 +193,7 @@ phases:
   - name: inferred-batch
     skill: design-create-components
     checkpoint: false
-    route: batch
+    route: targeted
   - name: inferred-non-batch
     skill: design-create-components
     checkpoint: false
@@ -323,6 +323,7 @@ phase: inferred-batch
     taskContent: '',
     fullSkillPath: DESIGN_SKILL,
     skillName: 'design-create-components',
+    workItems: ['a', 'b'],
     handoffInputs: {}
   });
   expect(batch.allowed, 'state-inferred batch should be blocked').toBe(false);
