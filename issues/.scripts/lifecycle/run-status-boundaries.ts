@@ -201,7 +201,7 @@ export function runStatusAsMap(
 }
 
 export function loadRunStatusYamlMap(raw: string, runStatusFilePath: string, context: RunStatusJudgeContext): YamlMap {
-  return runStatusAsMap(yaml.load(raw, { maxAliases: 0 }) as YamlNode, runStatusFilePath, runStatusFilePath, context);
+  return runStatusAsMap(yaml.load(raw) as YamlNode, runStatusFilePath, runStatusFilePath, context);
 }
 
 export function assertRunStatusExactKeys(
