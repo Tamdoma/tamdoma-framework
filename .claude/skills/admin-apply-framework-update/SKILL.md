@@ -281,6 +281,8 @@ Live: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reco
 
 Rehearsal: `/.spec/administration/logs/admin-apply-framework-update/[YYYY-MM-DD]-reconcile-[pre12]-[post12]-rehearsal.md`
 
+A live run that applied no mutations (hard block or clean) logs under the `-no-mutations` identity (`[YYYY-MM-DD]-reconcile-[pre12]-[post12]-no-mutations.md`); a re-run of the range is expected after parking the workspace.
+
 ## Acceptance Criteria
 
 - [ ] State.md updated with current skill names

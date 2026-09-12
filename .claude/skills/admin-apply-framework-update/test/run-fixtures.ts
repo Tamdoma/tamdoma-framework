@@ -292,16 +292,26 @@ assert(
 const pre = "ABCDEF1234567890";
 const post = "123456ABCDEF7890";
 const normalized = assertShaEndpoints(pre, post);
-const liveBasename = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: false });
-const otherRange = reconcileLogBasename({ date: "2026-07-24", preSha: normalized.preSha, postSha: "ffffffffffff", dryRun: false });
-const nextDay = reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: false });
-const rehearsal = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: true });
+const liveBasename = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: false, noMutations: false });
+const otherRange = reconcileLogBasename({ date: "2026-07-24", preSha: normalized.preSha, postSha: "ffffffffffff", dryRun: false, noMutations: false });
+const nextDay = reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: false, noMutations: false });
+const rehearsal = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: true, noMutations: false });
 assert(liveBasename !== otherRange, "same-day different ranges produce distinct basenames");
 assert(findRangeCollision([nextDay], liveBasename) === nextDay, "same range collides across dates");
 assert(findRangeCollision([rehearsal], liveBasename) === null, "rehearsal does not collide with live");
-assert(findRangeCollision([rehearsal], reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: true })) === rehearsal, "rehearsals collide across dates");
+assert(findRangeCollision([rehearsal], reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: true, noMutations: false })) === rehearsal, "rehearsals collide across dates");
 assert(findRangeCollision(["2026-07-24-reconcile.md"], liveBasename) === null, "legacy basename does not match range identity");
 assert(normalized.preSha === pre.toLowerCase(), "SHA endpoints normalize to lowercase");
+
+const noMutBasename = reconcileLogBasename({ date: "2026-07-24", ...normalized, dryRun: false, noMutations: true });
+const noMutNextDay = reconcileLogBasename({ date: "2026-07-25", ...normalized, dryRun: false, noMutations: true });
+assert(noMutBasename.endsWith("-no-mutations.md"), "no-mutations basename carries the suffix");
+assert(findRangeCollision([liveBasename], noMutBasename) === null, "mutation log does not collide with a no-mutations log for the same range");
+assert(findRangeCollision([noMutBasename], liveBasename) === null, "no-mutations log does not collide with a mutation log for the same range");
+assert(findRangeCollision([noMutNextDay], noMutBasename) === noMutNextDay, "no-mutations logs collide across dates");
+const suffixedMigration = planLegacyMigration(["2026-07-24-reconcile-abcdef123456-123456abcdef-no-mutations.md"], []);
+assert(suffixedMigration.moves.length === 0, "legacy migration does not move a suffixed identity");
+assert(suffixedMigration.blocked.length === 0, "legacy migration does not list a suffixed identity as unmigrated");
 
 for (const invalid of ["short", "not-hex-value", "abcdef12345g"]) {
   let invalidSha = false;
@@ -313,7 +323,7 @@ for (const invalid of ["short", "not-hex-value", "abcdef12345g"]) {
   assert(invalidSha, `invalid SHA ${invalid} HALTs`);
 }
 
-const expected = expectedLogPath({ date: "2026-07-24", ...normalized, dryRun: false });
+const expected = expectedLogPath({ date: "2026-07-24", ...normalized, dryRun: false, noMutations: false });
 assert(extractLogDate(path.basename(expected)) === "2026-07-24", "factory date is extracted from the basename");
 assertDeclaredLogPath(expected, expected);
 let destinationMismatch = false;
@@ -393,7 +403,7 @@ assert(logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMuta
 
     const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
     const declaredLogPath = `/.spec/administration/logs/admin-apply-framework-update/${path.basename(
-      expectedLogPath({ date: "2026-07-24", preSha: head, postSha: head, dryRun: false }),
+      expectedLogPath({ date: "2026-07-24", preSha: head, postSha: head, dryRun: false, noMutations: false }),
     )}`;
     const handoffPath = path.join(tmp, "handoff.json");
     writeFileSync(
@@ -430,6 +440,136 @@ assert(logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMuta
       tmp, "administration", "logs", "admin-apply-framework-update", path.basename(declaredLogPath),
     );
     assert(existsSync(logPath), "subprocess writes the reconciliation log under the test spec root");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+// --- End-to-end: a live workspace hard-blocks and the run logs under the
+// -no-mutations identity; after parking, the same range re-runs, repairs, and
+// writes the mutation log beside it (subprocess, criteria 2-3) ---------------
+{
+  const tmp = mkdtempSync(path.join(tmpdir(), "reconcile-log-retry-"));
+  try {
+    const workspaceDir = path.join(tmp, "workspaces", "parked", "orchestrator");
+    mkdirSync(workspaceDir, { recursive: true });
+    const statePath = path.join(workspaceDir, "state.md");
+    const liveState = stateMd(
+      [
+        "mode: blueprint",
+        "workspace: parked",
+        "blueprint: local-business-website",
+        "workflow_state: phase_active",
+        "phase: information-architecture",
+        "current_phase_index: 2",
+        "active_agent: null",
+      ].join("\n"),
+      "## Progress\n\n| info | arch-create-local-business-ia | In progress |\n",
+    );
+    writeFileSync(statePath, liveState);
+
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const canonicalDir = path.join(tmp, "administration", "logs", "admin-apply-framework-update");
+    const mutationBasename = path.basename(
+      expectedLogPath({ date: "2026-07-24", preSha: head, postSha: head, dryRun: false, noMutations: false }),
+    );
+    const noMutationsBasename = path.basename(
+      expectedLogPath({ date: "2026-07-24", preSha: head, postSha: head, dryRun: false, noMutations: true }),
+    );
+    const declaredLogPath = `/.spec/administration/logs/admin-apply-framework-update/${mutationBasename}`;
+    const handoffPath = path.join(tmp, "handoff.json");
+    writeFileSync(
+      handoffPath,
+      JSON.stringify({
+        $schema: "handoff-v1",
+        inputs: {
+          pre_merge_sha: head,
+          post_merge_sha: head,
+          workspaces_root: "/.spec/workspaces/",
+          skill_renames: [{ old: "arch-create-local-business-ia", new: "arch-create-ia" }],
+        },
+        outputs: { log_path: declaredLogPath },
+      }),
+    );
+
+    // A suffixed log for the same range already sits in the legacy dir under a
+    // different date: the migration must neither move it nor collide on it.
+    const legacyDir = path.join(tmp, "admin", "logs", "admin-apply-framework-update");
+    mkdirSync(legacyDir, { recursive: true });
+    const legacySuffixed = reconcileLogBasename({
+      date: "2026-07-23", preSha: head, postSha: head, dryRun: false, noMutations: true,
+    });
+    writeFileSync(path.join(legacyDir, legacySuffixed), "legacy no-mutations log\n");
+
+    const reconcileScriptPath = resolveInRepo(
+      ".claude", "skills", "admin-apply-framework-update", "scripts", "run-reconcile.ts",
+    );
+    const runEnv = { ...process.env, [TEST_SPEC_ROOT_ENV]: tmp };
+    const run1 = execFileSync("bun", [reconcileScriptPath, handoffPath], { encoding: "utf8", env: runEnv });
+    assert(run1.includes("DONE"), "hard-blocked run completes with DONE");
+    assert(
+      readFileSync(statePath, "utf8").includes("arch-create-local-business-ia"),
+      "hard-blocked run never mutates the live workspace",
+    );
+    assert(
+      existsSync(path.join(canonicalDir, noMutationsBasename)),
+      "no-mutations run writes the suffixed log",
+    );
+    assert(
+      !existsSync(path.join(canonicalDir, mutationBasename)),
+      "no-mutations run leaves the mutation log slot free",
+    );
+    assert(
+      existsSync(path.join(legacyDir, legacySuffixed)),
+      "legacy migration does not move a suffixed identity",
+    );
+    assert(
+      !existsSync(path.join(canonicalDir, legacySuffixed)),
+      "suffixed identity is absent from the canonical dir",
+    );
+
+    writeFileSync(
+      statePath,
+      liveState.replace("workflow_state: phase_active", "workflow_state: awaiting_operator_resume"),
+    );
+    const run2 = execFileSync("bun", [reconcileScriptPath, handoffPath], { encoding: "utf8", env: runEnv });
+    assert(run2.includes("DONE"), "re-run of the same range completes with DONE");
+    assert(
+      readFileSync(statePath, "utf8").includes("arch-create-ia"),
+      "re-run repairs the stale skill reference",
+    );
+    assert(
+      existsSync(path.join(canonicalDir, noMutationsBasename))
+        && existsSync(path.join(canonicalDir, mutationBasename))
+        && noMutationsBasename !== mutationBasename,
+      "both logs exist with distinct names",
+    );
+
+    // --- Fixture B: a second mutation run on the same range halts and leaves
+    // the first mutation log byte-identical (criterion 4) -------------------
+    writeFileSync(
+      statePath,
+      liveState.replace("workflow_state: phase_active", "workflow_state: awaiting_operator_resume"),
+    );
+    const mutationLogPath = path.join(canonicalDir, mutationBasename);
+    const mutationBytes = readFileSync(mutationLogPath);
+    let halted = false;
+    try {
+      execFileSync("bun", [reconcileScriptPath, handoffPath], { encoding: "utf8", env: runEnv });
+    } catch (error) {
+      const failure = error as { message?: string; stderr?: string };
+      halted = String(failure.message).includes("HALT: LOG_ALREADY_EXISTS")
+        || String(failure.stderr).includes("HALT: LOG_ALREADY_EXISTS");
+    }
+    assert(halted, "second mutation run on the same range halts with LOG_ALREADY_EXISTS");
+    assert(
+      readFileSync(mutationLogPath).equals(mutationBytes),
+      "halt leaves the first mutation log byte-identical",
+    );
+    assert(
+      readFileSync(statePath, "utf8").includes("arch-create-local-business-ia"),
+      "halt precedes mutation: stale ref remains",
+    );
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }

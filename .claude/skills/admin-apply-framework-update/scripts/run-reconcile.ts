@@ -319,13 +319,16 @@ export const assertShaEndpoints = (
 const rangeKey = (preSha: string, postSha: string): string =>
   `${preSha.slice(0, 12)}-${postSha.slice(0, 12)}`;
 
+const NO_MUTATIONS_SUFFIX = "-no-mutations";
+
 export const reconcileLogBasename = (input: {
   date: string;
   preSha: string;
   postSha: string;
   dryRun: boolean;
+  noMutations: boolean;
 }): string =>
-  `${input.date}-reconcile-${rangeKey(input.preSha, input.postSha)}${input.dryRun ? "-rehearsal" : ""}.md`;
+  `${input.date}-reconcile-${rangeKey(input.preSha, input.postSha)}${input.dryRun ? "-rehearsal" : ""}${input.noMutations ? NO_MUTATIONS_SUFFIX : ""}.md`;
 
 export const extractLogDate = (declaredBasename: string): string => {
   const match = /^(\d{4}-\d{2}-\d{2})-/.exec(declaredBasename);
@@ -340,6 +343,7 @@ export const expectedLogPath = (input: {
   preSha: string;
   postSha: string;
   dryRun: boolean;
+  noMutations: boolean;
 }): string => {
   const prefix = RECONCILE_SKILL.split("-", 1)[0];
   return rootSpecPath(
@@ -384,7 +388,10 @@ export const planLegacyMigration = (
   canonicalBasenames: readonly string[],
 ): LegacyMigrationPlan => {
   const canonical = new Set(canonicalBasenames);
-  return legacyBasenames.reduce<LegacyMigrationPlan>(
+  const migratable = legacyBasenames.filter(
+    (basename) => !(logIdentity(basename)?.endsWith(`${NO_MUTATIONS_SUFFIX}.md`) ?? false),
+  );
+  return migratable.reduce<LegacyMigrationPlan>(
     (plan, basename) => canonical.has(basename)
       ? { ...plan, blocked: [...plan.blocked, { basename, reason: "destination already exists" }] }
       : { ...plan, moves: [...plan.moves, { basename }] },
@@ -547,7 +554,7 @@ const prepareLogPreflight = (handoff: ReconcileHandoff, logPath: string): LogPre
   const normalizedShas = assertShaEndpoints(handoff.inputs.pre_merge_sha, handoff.inputs.post_merge_sha);
   const dryRun = handoff.inputs.dry_run === true;
   const date = extractLogDate(path.basename(logPath));
-  const expectedPath = expectedLogPath({ date, ...normalizedShas, dryRun });
+  const expectedPath = expectedLogPath({ date, ...normalizedShas, dryRun, noMutations: false });
   assertDeclaredLogPath(logPath, expectedPath);
   const canonicalDir = path.dirname(expectedPath);
   const legacyDir = rootSpecPath("admin", "logs", RECONCILE_SKILL);
@@ -599,8 +606,14 @@ if (import.meta.main) {
       appliedMutations.push(`repaired ${outcome.workspace}`);
     }
   }
+  const writePath = expectedLogPath({
+    date: preflight.date,
+    ...preflight.normalizedShas,
+    dryRun: preflight.dryRun,
+    noMutations: !preflight.dryRun && appliedMutations.length === 0,
+  });
   try {
-    writeFileSync(logPath, renderLog({
+    writeFileSync(writePath, renderLog({
       handoff,
       buckets,
       date: preflight.date,
@@ -609,9 +622,9 @@ if (import.meta.main) {
     }), { flag: "wx" });
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code === "EEXIST") {
-      throw logAlreadyExistsHalt({ existingPath: logPath, ...preflight.normalizedShas, appliedMutations });
+      throw logAlreadyExistsHalt({ existingPath: writePath, ...preflight.normalizedShas, appliedMutations });
     }
     throw error;
   }
-  process.stdout.write(`DONE\nLog: ${logPath}\n`);
+  process.stdout.write(`DONE\nLog: ${writePath}\n`);
 }
