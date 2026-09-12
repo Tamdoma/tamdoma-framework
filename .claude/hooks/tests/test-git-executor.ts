@@ -67,6 +67,7 @@ function runTests(): TestResult[] {
   // Set env
   const origDir = process.env.CLAUDE_PROJECT_DIR;
   process.env.CLAUDE_PROJECT_DIR = tmpDir;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(tmpDir, '.spec');
 
   // Invalidate caches
   const { invalidateCache } = require('../infrastructure/hook-state');
