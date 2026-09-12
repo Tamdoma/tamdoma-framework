@@ -56,9 +56,19 @@ inputs:
     - key: annotations_path
       type: path
       description: "Path to the pulled Lens annotation snapshot JSON (mockup-refine mode). On round N re-entry, chosen_variant_path names the prior final.html."
+    - key: reference_site_path
+      type: path
+      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
+    - key: reference_url
+      type: string
+      description: "Live URL of the reference site; alternative to reference_site_path"
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
+  one_of:
+    - mode: exactly_one
+      keys: [reference_site_path, reference_url]
+      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
 
 kit:
   quickref: kit/quickref.md
@@ -156,6 +166,8 @@ shared_inputs:
   - design_system_path
   - ia_path
   - brand_assets_path
+  - reference_site_path
+  - reference_url
 unique_inputs:
   - variant_style
   - variant_dna_dimensions
@@ -242,6 +254,7 @@ execution_log_entry:
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
 | Refine shared-string parity | Every applied content edit writes one shared replacement string into both the HTML and the paired writer deliverable in the same step. | `phases/whole-skill-mockup-refine` |
+| Reference site is a constraint | The reference site's section inventory and order bind the mockup; it is not inspiration — only `handoff.objective` may authorize deviations. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-homepage-variants`, `phases/whole-skill-page-mockups` |
 
 ## Prohibited Operations
 

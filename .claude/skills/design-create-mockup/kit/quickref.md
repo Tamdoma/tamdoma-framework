@@ -25,6 +25,8 @@ Generates 3 diverse homepage variant mockups for client choice.
 | `navigation` | object | No |
 | `media_path` | path | No |
 | `variant_styles` | array | No |
+| `reference_site_path` | path | Exactly one of path/url |
+| `reference_url` | string | Exactly one of path/url |
 
 ## Output
 ```

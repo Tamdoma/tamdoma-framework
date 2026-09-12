@@ -56,6 +56,16 @@ Each variant HTML file must:
 - Include responsive breakpoints (375px, 768px, 1024px, 1440px)
 - Use real content from `content` object (never lorem ipsum)
 
+## Reference Section Mapping
+
+Every handoff carries exactly one reference site source (`reference_site_path` or `reference_url`, enforced by `one_of`).
+
+- **Source resolution:** `reference_site_path` resolves to the built site — `src/components` plus `dist` or rendered output. `reference_url` resolves to the fetched live page. Never use a static mockup when a built site exists.
+- Enumerate the reference site's sections in document order.
+- Map every reference section to a mockup `data-section` before writing HTML.
+- Preserve reference section order and spacing treatment one-to-one.
+- Record each unmapped reference section as `UNMAPPED_REFERENCE_SECTION: [name]` in the execution log and the notes file (`_mockup-notes.md` / `_page-mockup-notes.md`).
+
 ## Per-Variant Validation Checklist
 
 Canonical checklist used by `build/variant-builder` (self-check) and `finalize/variant-assembler` (verification). Referenced from `subroutines/build/variant-builder.md` and `subroutines/finalize/variant-assembler.md`.
@@ -76,6 +86,7 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] Mobile navigation (hamburger) works
 - [ ] Touch targets minimum 44px
 - [ ] Content-first layout when `asset_map` present: sections reference their mapped assets, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Variant Metadata
 
@@ -105,6 +116,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Real content from writer deliverables (verbatim, not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a correct relative path that resolves from the HTML file's directory to a file under `media_path`; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.); no over-traversal past the common prefix shared by `output_path` and `media_path`
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Page Assignments Schema
 

@@ -35,6 +35,16 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory"
+    - key: reference_site_path
+      type: path
+      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
+    - key: reference_url
+      type: string
+      description: "Live URL of the reference site; alternative to reference_site_path"
+  one_of:
+    - mode: exactly_one
+      keys: [reference_site_path, reference_url]
+      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
 outputs:
   - key: page_files
     type: path
@@ -162,6 +172,14 @@ pages:
 
 For each page, include the chosen section order, content file, component IDs, and any missing component notes. Use the composition maps as the section-to-component source of truth.
 
+### Step 6.5: Map Reference Sections (BLOCKING)
+
+The handoff carries exactly one of `reference_site_path` or `reference_url` (enforced by `one_of`).
+
+1. Resolve the reference source from `reference_site_path` or `reference_url` in the handoff.
+2. Apply `kit/contracts.md` → "Reference Section Mapping" before writing any HTML.
+3. Record each unmapped reference section as an `UNMAPPED_REFERENCE_SECTION: [name]` finding — never silently drop it.
+
 ### Step 7: Compose Each Page HTML
 
 For each page entry:
@@ -195,6 +213,7 @@ Validate every generated page:
 - Responsive behavior works at 375px, 768px, 1024px, and 1440px
 - Reduced-motion behavior respects accessibility tokens
 - When `media_path` is present, photo paths resolve relative to each HTML file's directory and remain under `media_path`
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ### Step 9: Write _page-mockup-notes.md
 

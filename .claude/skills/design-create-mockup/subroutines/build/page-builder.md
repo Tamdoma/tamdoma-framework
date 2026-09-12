@@ -105,6 +105,14 @@ When `media_context` is absent, use base variants for all sections.
 
 Read `tokens.yaml` from `design_system_path` and inject ALL tokens into the Tailwind config. This is identical to the variant-builder token loading.
 
+### Step 5.5: Map Reference Sections (BLOCKING)
+
+The handoff carries exactly one of `reference_site_path` or `reference_url` (enforced by `one_of`).
+
+1. Resolve the reference source from `reference_site_path` or `reference_url` in the master handoff (`master_handoff_path`).
+2. Apply `kit/contracts.md` → "Reference Section Mapping" before writing any HTML.
+3. Record each unmapped reference section as an `UNMAPPED_REFERENCE_SECTION: [name]` finding — never silently drop it.
+
 ### Step 6: Compose Page HTML
 
 Build the full page HTML using the locked aesthetic:
@@ -161,6 +169,7 @@ Run the **Page Mockup Validation Checklist** from `kit/contracts.md` as a self-c
 - [ ] `data-section` attributes on all section elements
 - [ ] Real content from writer deliverables (not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Return
 

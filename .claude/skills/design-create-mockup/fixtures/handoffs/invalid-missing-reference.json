@@ -1,0 +1,29 @@
+{
+  "$schema": "handoff-v1",
+  "id": "mockup-invalid-missing-reference-fixture",
+  "skill": "design-create-mockup",
+  "mode": "direct",
+  "objective": "Compose homepage page mockups; the handoff carries no reference site source.",
+  "inputs": {
+    "pages": ["homepage"],
+    "content_path": ".claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline/content",
+    "output_path": ".claude/skills/design-create-mockup/fixtures",
+    "design_system_path": ".claude/skills/design-create-mockup",
+    "component_library_path": ".claude/skills/design-create-mockup/fixtures",
+    "chosen_variant_path": ".claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline/variants/variant-01-clean.html",
+    "composition_maps_path": ".claude/skills/design-create-mockup/test/refine-fixtures/two-round-baseline/snapshots"
+  },
+  "outputs": {
+    "log_path": ".temp/fixtures/design-create-mockup/invalid-missing-reference.log.md",
+    "deliverable_dir": ".temp/fixtures/design-create-mockup/deliverable"
+  },
+  "verified_inputs": [
+    "content_path",
+    "output_path",
+    "design_system_path",
+    "component_library_path",
+    "chosen_variant_path",
+    "composition_maps_path"
+  ],
+  "user_confirmation": { "proceed": true }
+}

@@ -11,6 +11,17 @@ inputs:
     - key: master_handoff_path
       type: string
       description: "Path to the master handoff JSON ($ARGUMENTS). All other inputs are extracted from the handoff at runtime."
+  optional:
+    - key: reference_site_path
+      type: path
+      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
+    - key: reference_url
+      type: string
+      description: "Live URL of the reference site; alternative to reference_site_path"
+  one_of:
+    - mode: exactly_one
+      keys: [reference_site_path, reference_url]
+      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
 outputs:
   - key: page_assignments
     type: path

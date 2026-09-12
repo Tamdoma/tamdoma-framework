@@ -141,6 +141,14 @@ Before building HTML, review each content section for density overload. Do not m
 **Document decisions:**
 - In the HTML comment block (from Step 7), note which content sections pass through as-is and which get split, with brief rationale
 
+### Step 8.5: Map Reference Sections (BLOCKING)
+
+The handoff carries exactly one of `reference_site_path` or `reference_url` (enforced by `one_of`).
+
+1. Resolve the reference source from `reference_site_path` or `reference_url` in the master handoff (`master_handoff_path`).
+2. Apply `kit/contracts.md` → "Reference Section Mapping" before writing any HTML.
+3. Record each unmapped reference section as an `UNMAPPED_REFERENCE_SECTION: [name]` finding — never silently drop it.
+
 ### Step 9: Build Complete Homepage HTML
 
 Build the full homepage using Tailwind CDN + the selected animation tier:
@@ -212,6 +220,8 @@ Write per-variant execution log to `outputs.log_path` with:
 ## Validation
 
 Run the **Per-Variant Validation Checklist** from `kit/contracts.md` as a self-check before returning. All checklist items must pass.
+
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Return
 

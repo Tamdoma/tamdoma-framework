@@ -27,6 +27,16 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory"
+    - key: reference_site_path
+      type: path
+      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
+    - key: reference_url
+      type: string
+      description: "Live URL of the reference site; alternative to reference_site_path"
+  one_of:
+    - mode: exactly_one
+      keys: [reference_site_path, reference_url]
+      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
 outputs:
   - key: variant_files
     type: path
@@ -127,6 +137,14 @@ Using `libraries/design-dna.md`:
    - **1 variant:** Deliberately unconventional (low fit but bold -- the "what if?" option)
 
 5. **Diversity constraint:** No two variants share the same Layout + Depth + Typography combination
+
+### Step 4.5: Map Reference Sections (BLOCKING)
+
+The handoff carries exactly one of `reference_site_path` or `reference_url` (enforced by `one_of`).
+
+1. Resolve the reference source from `reference_site_path` or `reference_url` in the handoff.
+2. Apply `kit/contracts.md` → "Reference Section Mapping" before writing any HTML.
+3. Record each unmapped reference section as an `UNMAPPED_REFERENCE_SECTION: [name]` finding — never silently drop it.
 
 ### Step 5: Build Each Variant
 
@@ -255,6 +273,7 @@ Before completing, verify:
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from content files at `content_path` (no paraphrasing)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
+- [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 - [ ] No visual section is overloaded (dense content split into sub-sections with shared background banding)
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
 - [ ] Google Fonts import from tokens

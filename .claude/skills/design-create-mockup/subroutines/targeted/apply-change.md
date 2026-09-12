@@ -9,6 +9,17 @@ inputs:
     - key: mockup_path
       type: path
       description: "Existing mockup HTML artifact to modify"
+  optional:
+    - key: reference_site_path
+      type: path
+      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
+    - key: reference_url
+      type: string
+      description: "Live URL of the reference site; alternative to reference_site_path"
+  one_of:
+    - mode: exactly_one
+      keys: [reference_site_path, reference_url]
+      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
 outputs:
   - key: affected_files
     type: array
