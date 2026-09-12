@@ -1,0 +1,194 @@
+/**
+ * Owner file for validation/validate-spec-path.ts.
+ *
+ * Cases folded from workspace-state-scoping.test.ts (2) — plan D3,
+ * brief-3.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+
+let project: TempProjectRoot;
+let tempRoot: string;
+let pathsModule: { resetWorkspaceCache: () => void };
+let hookStateModule: { invalidateCache: () => void };
+let phaseActorModule: { invalidatePhaseSkillCache: () => void };
+let skillRegistryModule: { invalidateCache: () => void };
+let ensureSpecExists: () => { created: boolean; warning?: string };
+let validateSpecPath: (filePath: string) => { allowed: boolean; message: string };
+
+beforeAll(() => {
+  project = createTempProjectRoot('validate-spec-path-');
+  tempRoot = project.root;
+  pathsModule = require('../infrastructure/paths') as typeof pathsModule;
+  hookStateModule = require('../infrastructure/hook-state') as typeof hookStateModule;
+  phaseActorModule = require('../infrastructure/phase-actor') as typeof phaseActorModule;
+  skillRegistryModule = require('../infrastructure/skill-registry') as typeof skillRegistryModule;
+  ensureSpecExists = (require('../infrastructure/ensure-spec-exists') as typeof import('../infrastructure/ensure-spec-exists')).ensureSpecExists;
+  validateSpecPath = (require('../validation/validate-spec-path') as typeof import('../validation/validate-spec-path')).validateSpecPath;
+});
+
+describe('workspace-state-scoping', () => {
+  function invalidateCaches(): void {
+    pathsModule.resetWorkspaceCache();
+    hookStateModule.invalidateCache();
+    phaseActorModule.invalidatePhaseSkillCache();
+    skillRegistryModule.invalidateCache();
+  }
+
+  function resetRepo(): void {
+    for (const entry of ['.spec', 'website', '.claude']) {
+      fs.rmSync(path.join(tempRoot, entry), { recursive: true, force: true });
+    }
+
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workflow', 'templates'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints'), { recursive: true });
+    fs.mkdirSync(path.join(tempRoot, '.claude', 'skills', 'write-content'), { recursive: true });
+
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'config.md'), `---
+mode: direct
+---
+
+# Config
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'orchestrator', 'state.md'), `---
+last_updated: null
+workspace:
+---
+
+# Project State
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', 'templates', 'workspace-state-template.md'), `---
+mode: direct
+workspace: null
+phase: null
+active_agent: null
+blocked: false
+last_updated: null
+---
+
+# Workspace State
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workflow', '.spec-template', 'patches', '.gitkeep'), '', 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'manifest.yaml'), `name: website
+scope: named
+default_artifact_root: website/
+default_planning_root: .spec/workspaces/website/
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'global', 'manifest.yaml'), `name: global
+scope: global
+default_artifact_root: null
+default_planning_root: .spec/workspaces/global/
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'workspaces', 'website', 'blueprints', 'mini-workspace.md'), `---
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: content-writing-prep
+    skill: write-content
+    checkpoint: false
+  - name: approval
+    skill: manual
+    checkpoint: true
+    actor: user
+---
+
+# Mini Workspace Blueprint
+`, 'utf8');
+    fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', 'write-content', 'SKILL.md'), `---
+name: write-content
+---
+
+# Skill
+`, 'utf8');
+
+    invalidateCaches();
+  }
+
+  function rootStatePath(): string {
+    return path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+  }
+
+  function workspaceStatePath(workspace = 'website'): string {
+    return path.join(tempRoot, '.spec', 'workspaces', workspace, 'orchestrator', 'state.md');
+  }
+
+  function writeRootState(frontmatter: string): void {
+    const target = rootStatePath();
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Root State\n`, 'utf8');
+    invalidateCaches();
+  }
+
+  function writeWorkspaceState(frontmatter: string, workspace = 'website'): void {
+    const target = workspaceStatePath(workspace);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Workspace State\n`, 'utf8');
+    invalidateCaches();
+  }
+
+  beforeEach(() => {
+    resetRepo();
+  });
+
+  test('data-led PR prompt-intake runtime pack paths pass spec-path validation under seo workspace', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    writeWorkspaceState(`mode: blueprint
+blueprint: data-led-pr-campaign
+phase: pr-prompt-intake
+current_phase_index: 1
+active_skill: browser-core
+blocked: false`, 'seo');
+
+    const sourcePromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/source-prompt.md');
+    expect(sourcePromptResult.allowed, `source-prompt path should validate, got: ${sourcePromptResult.message}`).toBe(true);
+
+    const businessContextResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/business-context.md');
+    expect(businessContextResult.allowed, `business-context path should validate, got: ${businessContextResult.message}`).toBe(true);
+
+    const filledPromptResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/filled-prompt.md');
+    expect(filledPromptResult.allowed, `filled-prompt path should validate, got: ${filledPromptResult.message}`).toBe(true);
+
+    const angleOptionsResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md');
+    expect(angleOptionsResult.allowed, `angle-options path should validate, got: ${angleOptionsResult.message}`).toBe(true);
+
+    const selectedAngleResult = validateSpecPath('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md');
+    expect(selectedAngleResult.allowed, `selected-angle path should validate, got: ${selectedAngleResult.message}`).toBe(true);
+
+    const browserRunResult = validateSpecPath('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json');
+    expect(browserRunResult.allowed, `browser evidence path should validate, got: ${browserRunResult.message}`).toBe(true);
+  });
+
+  test('spec-path validation blocks traversal-like segments in deliverable paths', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const workspaceTraversal = validateSpecPath('.spec/workspaces/website/deliverables/writing/pages/project/../../orchestrator/state.md');
+    expect(workspaceTraversal.allowed, 'workspace deliverable traversal-like path should be blocked').toBe(false);
+    expect(workspaceTraversal.message, 'workspace traversal block reason should be explicit').toContain('Path traversal segment');
+
+    const rootTraversal = validateSpecPath('.spec/writing/deliverables/pages/project/../../orchestrator/state.md');
+    expect(rootTraversal.allowed, 'root deliverable traversal-like path should be blocked').toBe(false);
+    expect(rootTraversal.message, 'root traversal block reason should be explicit').toContain('Path traversal segment');
+
+    const browserAutomationTraversal = validateSpecPath('.spec/workspaces/website/browser-automation/runs/run-1/../../orchestrator/state.md');
+    expect(browserAutomationTraversal.allowed, 'browser automation traversal-like path should be blocked').toBe(false);
+    expect(browserAutomationTraversal.message, 'browser automation traversal block reason should be explicit').toContain('Path traversal segment');
+  });
+});
+
+afterAll(() => {
+  project.cleanup();
+});

@@ -15,7 +15,8 @@ const REPO_PATHS_FILE = path.join(process.cwd(), '.claude', 'skills', '_shared',
 const SANCTIONED_CONSTRUCTION_PROOFS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
   ['.claude/hooks/tests/fixtures/spec-root-probe.ts', new Set(["path.join(repoRoot(), '.spec'"])],
   ['.claude/hooks/tests/spec-sandbox-paths.test.ts', new Set(["path.join(repoRoot(), '.spec'"])],
-  ['.claude/hooks/tests/workspace-paths.test.ts', new Set(["path.join('.spec'"])]
+  ['.claude/hooks/tests/workspace-paths.test.ts', new Set(["path.join('.spec'"])],
+  ['.claude/hooks/tests/validate-handoff-schema.test.ts', new Set(["path.join(repoRoot(), '.spec'"])]
 ]);
 const FILESYSTEM_SPEC_PATTERNS: readonly RegExp[] = [
   /\bfs\.(?:promises\.)?[A-Za-z]\w*\(\s*['"]\/?\.spec(?:[/\\][^'"]*)?['"]/g,

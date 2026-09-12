@@ -4,7 +4,7 @@ import * as path from 'path';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { spawnSync } from 'child_process';
 import type { HandoffObject, InputManifest, OperatorInvariantDeclaration, ResolverReport } from '../types/contracts';
-import { afterAll, test, expect } from 'bun:test';
+import { afterAll, describe, test, expect } from 'bun:test';
 
 const sourceRoot = path.resolve(__dirname, '../../..');
 const project = createTempProjectRoot('handoff-resolver-');
@@ -26,7 +26,7 @@ const { loadSubroutineInputs } = require('../infrastructure/subroutine-registry'
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
 const { activeWorkspace, resetWorkspaceCache, resolveInRepo, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
 const { writeActiveWorkspaceState } = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
-const { parseBlueprintPhases } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
+const { parseBlueprintPhases, invalidatePhaseSkillCache } = require('../infrastructure/phase-actor') as typeof import('../infrastructure/phase-actor');
 
 function assertContains(haystack: string, needle: string, msg: string): void {
   if (!haystack.includes(needle)) {
@@ -1295,6 +1295,75 @@ test('CLI overlay overrides blueprint phase inputs for required keys', () => {
   expect(report.missing_fields.some(field => field.key === 'site_id'), 'Satellite variant should be active after overlay').toBe(true);
   expect(!report.missing_fields.some(field => field.key === 'pitch_id'), 'Pitch variant should not be active after overlay').toBe(true);
 }, { timeout: 120000 });
+
+// ============================================================================
+// Folded cases (plan D3, brief-3)
+// ============================================================================
+
+describe('effective-phases', () => {
+  const GLOBAL_STATE_PATH = rootSpecPath('workspaces', 'global', 'orchestrator', 'state.md');
+
+  function resetCaches(): void {
+    resetWorkspaceCache();
+    invalidatePhaseSkillCache();
+  }
+
+  function activateFixtureState(phase: string, phaseIndex: number, selectedExtensionIds: string[]): void {
+    fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+    fs.writeFileSync(STATE_PATH, `---
+workspace: global
+---
+`, 'utf8');
+    fs.mkdirSync(path.dirname(GLOBAL_STATE_PATH), { recursive: true });
+    fs.writeFileSync(GLOBAL_STATE_PATH, `---
+mode: blueprint
+blueprint: global/fixture-extension-proof
+phase: ${phase}
+current_phase_index: ${phaseIndex}
+selected_extension_ids: [${selectedExtensionIds.join(', ')}]
+---
+`, 'utf8');
+    resetCaches();
+  }
+
+  test('inserted phase inputs and continuity flow through handoff drafting and validation', () => {
+    activateFixtureState('fixture-evidence-capture', 1, ['fixture-extension-proof']);
+    const report = draft({
+      skillName: 'test-verify',
+      mode: 'blueprint',
+      blueprint: 'global/fixture-extension-proof',
+      phase: 'fixture-evidence-capture',
+      manifest: null,
+      fileExists: () => true,
+      loadInvariants: () => []
+    });
+    expect(report.draft_handoff.inputs?.fixture_source_path === 'fixture-extension-proof/source.md', `inserted inputs missing from draft: ${JSON.stringify(report.draft_handoff)}`).toBe(true);
+
+    const validation = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'test-verify',
+      mode: 'blueprint',
+      blueprint: 'global/fixture-extension-proof',
+      phase: 'fixture-evidence-capture',
+      scope: 'fixture-evidence',
+      subroutines: ['verify/render-coverage'],
+      inputs: {
+        fixture_source_path: 'fixture-extension-proof/source.md',
+        phase_handoff_path: '.spec/workspaces/global/orchestrator/handoffs/fixture-evidence-capture.json'
+      },
+      outputs: {
+        log_path: '.spec/testing/logs/test-verify/fixture-evidence-capture.md'
+      },
+      user_confirmation: { proceed: true }
+    }, 'test-verify');
+    const continuityErrors = validation.errors.filter((error) =>
+      error.includes('phase-not-in-blueprint') ||
+      error.includes('phase-subroutines-not-carried') ||
+      error.includes('subroutines[0] mismatch')
+    );
+    expect(continuityErrors.length === 0, `inserted phase continuity failed: ${JSON.stringify(continuityErrors)}`).toBe(true);
+  });
+});
 
 afterAll(() => {
   cleanup();

@@ -1,0 +1,5066 @@
+/**
+ * Owner file for validation/validate-handoff-schema.ts.
+ *
+ * Folds the nine schema test files into describe blocks (plan D2,
+ * briefs 1-2). Case counts: handoff-schema-delta (47),
+ * handoff-schema-ownership (4), handoff-schema-verified-inputs (24),
+ * handoff-schema-when-mode (18), input-manifest-vocabulary (21),
+ * fixture-consumer-state-isolation (3), handoff-schema-conformance (22),
+ * handoff-schema-subroutine-contracts (83),
+ * validate-handoff-schema-invariants (17) — 239 cases total.
+ */
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import Ajv2020, { type ValidateFunction } from 'ajv/dist/2020';
+import * as fs from 'fs';
+import * as path from 'path';
+import { parseBlueprintPhases } from '../infrastructure/phase-actor';
+import type { EffectivePhasesResult, ParsedPhase } from '../infrastructure/phase-actor';
+import {
+  listAvailableBlueprints,
+  resolveBlueprint,
+  type ResolvedBlueprint
+} from '../infrastructure/blueprint-resolution';
+import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
+import type { NormalizedInvocation, ParsedHandoff } from '../types';
+import {
+  repoRoot,
+  resetWorkspaceCache,
+  resolveInRepo,
+  resolveRepoPathField,
+  rootSpecDir,
+  rootSpecPath
+} from '../infrastructure/paths';
+import {
+  getSkillByName,
+  getSkillInputs,
+  getSkillRegistry,
+  invalidateCache as invalidateSkillRegistryCache
+} from '../infrastructure/skill-registry';
+import {
+  declaredOutputShape,
+  loadSubroutineInputs,
+  loadSubroutineOutputsWritten,
+  resolveRouteEntries,
+  substituteTemplateSegments
+} from '../infrastructure/subroutine-registry';
+import { resolveAnalysisDirectory } from '../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory';
+import type { ResumeStateFrontmatter } from '../validation/freshness-predicates';
+import type {
+  HandoffObject,
+  InputManifest,
+  ManifestEntry,
+  OperatorInvariantDeclaration
+} from '../types/contracts';
+import {
+  activeManifestEntries,
+  createHandoffValidationContext,
+  resolveEffectiveInputManifest,
+  validateHandoffSchema,
+  validateManifestStructure,
+  validateOneOfGroups,
+  validateVerifiedInputs
+} from '../validation/validate-handoff-schema';
+import {
+  backupFile,
+  invalidSelectionEffectivePhases,
+  resolvedEffectivePhases,
+  restoreFile,
+  seedWorkspaceState,
+  writeActiveWorkspaceState,
+  type BackupHandle
+} from './harness/state-fixtures';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+
+describe('handoff-schema-delta', () => {
+  /**
+   * Handoff Schema Delta Validation Tests
+   *
+   * Tests the delta handoff extension to handoff-v1:
+   * - Valid delta handoff passes validation
+   * - Missing required delta fields fail
+   * - mode: "delta" is rejected
+   * - No delta field (backward compat) passes
+   * - Invalid delta.reason values fail
+   * - Empty items_in_scope fails
+   * - Invalid generated_at fails
+   */
+
+
+  interface FixtureValidationContext {
+    invariantDeclarationsByWorkspace: Map<string, OperatorInvariantDeclaration[]>;
+    resolveEffectivePhases: () => EffectivePhasesResult;
+  }
+
+  const handoffValidator = require('../validation/validate-handoff-schema') as {
+    createHandoffValidationContext: (
+      resolveEffectivePhases?: () => EffectivePhasesResult
+    ) => FixtureValidationContext;
+    validateHandoffSchema: (
+      handoff: unknown,
+      invokedSkill?: string,
+      context?: FixtureValidationContext
+    ) => { valid: boolean; errors: string[]; warnings: string[] };
+  };
+
+  const CONTENT_PHASE: ParsedPhase = {
+    name: 'content-writing-execution',
+    skill: 'test-delta-stub',
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null
+  };
+  const VALIDATION_CONTEXT = handoffValidator.createHandoffValidationContext(() =>
+    resolvedEffectivePhases('website/local-business-website', [CONTENT_PHASE])
+  );
+
+  function validateHandoffSchema(
+    handoff: unknown,
+    invokedSkill?: string
+  ): ReturnType<typeof handoffValidator.validateHandoffSchema> {
+    return handoffValidator.validateHandoffSchema(handoff, invokedSkill, VALIDATION_CONTEXT);
+  }
+
+  function assertContains(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (!found) {
+      throw new Error(`${msg}: expected errors to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  // ============================================================================
+  // Fixtures
+  // ============================================================================
+
+  function makeValidHandoff(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      $schema: 'handoff-v1',
+      id: 'delta-validation-fixture',
+      skill: 'test-delta-stub',
+      mode: 'blueprint',
+      blueprint: 'website/local-business-website',
+      phase: 'content-writing-execution',
+      objective: 'Validate delta handoff behavior.',
+      inputs: {
+        ia_path: '.spec/architecture/deliverables/local-business-ia/project.md'
+      },
+      outputs: {
+        deliverable_dir: '.spec/writing/deliverables/local-business-content/',
+        log_path: '.spec/writing/logs/write-content/2026-01-23-revision.md'
+      },
+      user_confirmation: { proceed: true },
+      ...overrides
+    };
+  }
+
+  function makeValidDelta(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+    return {
+      enabled: true,
+      reason: 'revision',
+      base_handoff_id: '2026-01-22T21-00-00Z__content-batch',
+      revision_id: 'rev-001',
+      items_in_scope: ['pricing', 'faq'],
+      items_excluded: ['homepage', 'about'],
+      apply_to: 'work.items',
+      selection_reason: 'User requested pricing and FAQ updates only',
+      generated_at: '2026-01-23T10:00:00Z',
+      ...overrides
+    };
+  }
+
+  // ============================================================================
+  // Tests
+  // ============================================================================
+
+  console.log('Handoff Schema Delta Validation Tests');
+  console.log('=====================================');
+  console.log('');
+
+  // --- Backward Compatibility ---
+
+  console.log('Backward Compatibility:');
+
+  test('no delta field passes (backward compat)', () => {
+    const handoff = makeValidHandoff();
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, `Should be valid: ${JSON.stringify(result.errors)}`).toBe(true);
+    expect(result.errors.length, 'Should have no errors').toBe(0);
+  });
+
+  // --- Valid Delta ---
+
+  console.log('');
+  console.log('Valid Delta:');
+
+  test('valid delta handoff passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta() });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+    expect(result.errors.length, 'Should have no errors').toBe(0);
+  });
+
+  test('blueprint mismatch remains a blocking runtime rule', () => {
+    const handoff = makeValidHandoff({ blueprint: 'website/ecommerce-website' });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should preserve blueprint mismatch enforcement');
+  });
+
+  test('valid delta with reason=followup passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ reason: 'followup' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta with reason=retry passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ reason: 'retry' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta with null revision_id passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ revision_id: null }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta with empty items_excluded passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ items_excluded: [] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta without items_excluded passes (optional field)', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).items_excluded;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta with context_sources passes', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: ['/.spec/writing/logs/batch.md'] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta without context_sources passes (optional field)', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).context_sources;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('valid delta with extra unknown fields passes (forward compat)', () => {
+    const delta = makeValidDelta();
+    (delta as Record<string, unknown>).custom_metadata = { foo: 'bar' };
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  // --- Invalid Delta Fields ---
+
+  console.log('');
+  console.log('Invalid Delta Fields:');
+
+  test('delta missing enabled fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).enabled;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.enabled', 'Should mention enabled');
+  });
+
+  test('delta.enabled=false fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ enabled: false }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.enabled', 'Should mention enabled');
+  });
+
+  test('delta missing reason fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).reason;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.reason', 'Should mention reason');
+  });
+
+  test('delta invalid reason fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ reason: 'patch' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.reason', 'Should mention reason');
+  });
+
+  test('delta missing base_handoff_id fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).base_handoff_id;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.base_handoff_id', 'Should mention base_handoff_id');
+  });
+
+  test('delta empty base_handoff_id fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ base_handoff_id: '  ' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.base_handoff_id', 'Should mention base_handoff_id');
+  });
+
+  test('delta missing items_in_scope fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).items_in_scope;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.items_in_scope', 'Should mention items_in_scope');
+  });
+
+  test('delta empty items_in_scope array fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ items_in_scope: [] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.items_in_scope', 'Should mention items_in_scope');
+  });
+
+  test('delta items_in_scope with empty string fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ items_in_scope: ['pricing', ''] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.items_in_scope[1]', 'Should mention index 1');
+  });
+
+  test('delta context_sources not array fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: '/some/path' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.context_sources', 'Should mention context_sources');
+  });
+
+  test('delta empty context_sources array fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: [] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.context_sources', 'Should mention context_sources');
+  });
+
+  test('delta context_sources with empty string fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ context_sources: ['/.spec/valid.md', ''] }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.context_sources[1]', 'Should mention index 1');
+  });
+
+  test('delta items_excluded not array fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ items_excluded: 'homepage' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.items_excluded', 'Should mention items_excluded');
+  });
+
+  test('delta missing apply_to fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).apply_to;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.apply_to', 'Should mention apply_to');
+  });
+
+  test('delta missing selection_reason fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).selection_reason;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.selection_reason', 'Should mention selection_reason');
+  });
+
+  test('delta missing generated_at fails', () => {
+    const delta = makeValidDelta();
+    delete (delta as Record<string, unknown>).generated_at;
+    const handoff = makeValidHandoff({ delta });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.generated_at', 'Should mention generated_at');
+  });
+
+  test('delta invalid generated_at fails', () => {
+    const handoff = makeValidHandoff({ delta: makeValidDelta({ generated_at: 'not-a-date' }) });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'delta.generated_at', 'Should mention generated_at');
+  });
+
+  // --- Mode Rejection ---
+
+  console.log('');
+  console.log('Mode Rejection:');
+
+  test('mode: "delta" is rejected', () => {
+    const handoff = makeValidHandoff({ mode: 'delta', blueprint: null, phase: null });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'Invalid mode', 'Should reject mode delta');
+  });
+
+  test('mode: "patch" is rejected', () => {
+    const handoff = makeValidHandoff({ mode: 'patch', blueprint: null, phase: null });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'Invalid mode', 'Should reject mode patch');
+  });
+
+  test('mode: "blueprint" is accepted', () => {
+    const handoff = makeValidHandoff({ mode: 'blueprint' });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('mode: "direct" is accepted', () => {
+    const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  // --- Warnings Channel ---
+
+  console.log('');
+  console.log('Warnings Channel:');
+
+  test('valid handoff returns warnings array', () => {
+    const handoff = makeValidHandoff();
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+    expect(Array.isArray(result.warnings), 'Should have warnings array').toBe(true);
+  });
+
+  test('invalid handoff early-return includes warnings array', () => {
+    const result = validateHandoffSchema(null, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    expect(Array.isArray(result.warnings), 'Should have warnings array').toBe(true);
+    expect(result.warnings.length, 'Should have no warnings').toBe(0);
+  });
+
+  // --- Objective Field ---
+
+  console.log('');
+  console.log('Objective Field:');
+
+  test('handoff without objective passes', () => {
+    const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: undefined });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('handoff with valid objective passes', () => {
+    const handoff = makeValidHandoff({ objective: 'Maximize organic search capture for plumbing services' });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('handoff with empty objective produces warning', () => {
+    const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: '' });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should still be valid').toBe(true);
+    expect(result.warnings.some((w: string) => w.includes('objective')), 'Should warn about empty objective').toBe(true);
+  });
+
+  test('handoff with whitespace-only objective produces warning', () => {
+    const handoff = makeValidHandoff({ mode: 'direct', blueprint: null, phase: null, objective: '   ' });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should still be valid').toBe(true);
+    expect(result.warnings.some((w: string) => w.includes('objective')), 'Should warn about empty objective').toBe(true);
+  });
+
+  // --- Subroutines Field ---
+
+  console.log('');
+  console.log('Subroutines Field:');
+
+  test('handoff without subroutines passes', () => {
+    const handoff = makeValidHandoff();
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('handoff carrying subroutines fails with the removal error', () => {
+    const handoff = makeValidHandoff({
+      mode: 'direct',
+      blueprint: null,
+      phase: null,
+      subroutines: ['prep/extract-unit-specs']
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'handoff-subroutines-removed', 'Should name the removal error');
+  });
+
+  // --- Output Path Policy ---
+
+  console.log('');
+  console.log('Output Path Policy:');
+
+  test('output paths under .spec/ pass', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '.spec/writing/deliverables/test/',
+        log_path: '.spec/writing/logs/test.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('output paths under /.spec/ pass', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '/.spec/writing/deliverables/test/',
+        log_path: '/.spec/writing/logs/test.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('output paths under .temp/ pass', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '.temp/test-output/test/',
+        log_path: '.temp/test-output/log.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be valid').toBe(true);
+  });
+
+  test('output paths under .claude/ are rejected', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '.claude/skills/test-output/',
+        log_path: '.spec/writing/logs/test.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'outputs must target', 'Should mention output policy');
+  });
+
+  test('output paths under /.claude/ are rejected', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '/.spec/writing/deliverables/test/',
+        log_path: '/.claude/hooks/test-log.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'outputs must target', 'Should mention output policy');
+  });
+
+  test('generic relative output paths are rejected', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: 'scripts/out/',
+        log_path: '.spec/writing/logs/test.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'outputs must target', 'Should mention output policy');
+  });
+
+  test('output deliverable_dir under .claude/ is rejected', () => {
+    const handoff = makeValidHandoff({
+      outputs: {
+        deliverable_dir: '.claude/workflow/',
+        log_path: '.spec/writing/logs/test.md'
+      }
+    });
+    const result = validateHandoffSchema(handoff, 'test-delta-stub');
+    expect(result.valid, 'Should be invalid').toBe(false);
+    assertContains(result.errors, 'outputs must target', 'Should mention output policy');
+  });
+
+  // ============================================================================
+  // Summary
+  // ============================================================================
+});
+
+describe('handoff-schema-ownership', () => {
+  /**
+   * Handoff Schema Ownership Validation Tests
+   *
+   * outputs.ownership was removed from the handoff contract; ownership is
+   * resolved from the route's outputs_written contracts. These tests pin the
+   * surviving envelope behavior: the field is rejected, not validated.
+   */
+
+
+
+  const TEST_DIR = path.join(rootSpecDir(), '_test-handoff-ownership');
+  const PHASE_HANDOFF_REL = '.spec/_test-handoff-ownership/phase-handoff.json';
+
+  function makeHandoff(ownership?: string): Record<string, unknown> {
+    return {
+      $schema: 'handoff-v1',
+      id: `ownership-${ownership || 'omitted'}`,
+      skill: 'test-verify',
+      mode: 'direct',
+      inputs: {
+        phase_handoff_path: PHASE_HANDOFF_REL
+      },
+      verified_inputs: ['phase_handoff_path'],
+      outputs: {
+        log_path: '.spec/testing/logs/test-ownership.md',
+        ...(ownership === undefined ? {} : { ownership })
+      },
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  console.log('Handoff Schema Ownership Validation Tests');
+  console.log('========================================');
+
+  beforeAll(() => {
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+    fs.writeFileSync(path.join(TEST_DIR, 'phase-handoff.json'), '{}\n', 'utf8');
+  });
+
+  test('outputs.ownership: shared is rejected with handoff-ownership-removed', () => {
+    const result = validateHandoffSchema(makeHandoff('shared'), 'test-verify');
+    expect(result.valid, 'Removed field must fail validation').toBe(false);
+    expect(result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')), `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('outputs.ownership: workspace is rejected with handoff-ownership-removed', () => {
+    const result = validateHandoffSchema(makeHandoff('workspace'), 'test-verify');
+    expect(result.valid, 'Removed field must fail validation').toBe(false);
+    expect(result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')), `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('missing ownership remains valid', () => {
+    const result = validateHandoffSchema(makeHandoff(), 'test-verify');
+    expect(result.valid, `Should pass. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('unknown ownership values are rejected like known ones', () => {
+    const result = validateHandoffSchema(makeHandoff('direct'), 'test-verify');
+    expect(result.valid, 'Removed field must fail validation').toBe(false);
+    expect(result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')), `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  afterAll(() => fs.rmSync(TEST_DIR, { recursive: true, force: true }));
+});
+
+describe('handoff-schema-verified-inputs', () => {
+  /**
+   * Handoff Schema verified_inputs Enforcement Tests
+   *
+   * Tests the verified_inputs field enforcement for path and deliverable-sourced inputs:
+   * - Backward compat: missing verified_inputs â†’ no enforcement
+   * - Path enforcement: required path inputs must be listed
+   * - Deliverable enforcement: source: deliverable inputs must be listed
+   * - Optional deliverable: only enforced when present in inputs
+   * - Warnings: verified key not in inputs
+   * - Structural: not array, empty string
+   * - Manifest structure: source: deliverable valid, source: invalid rejected
+   * - Null manifest: only structural checks
+   *
+   * Uses exported validateVerifiedInputs and validateManifestStructure directly
+   * with synthetic manifests (no registry mocking needed).
+   */
+
+
+
+
+  function assertContains(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (!found) {
+      throw new Error(`${msg}: expected to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  function assertNotContains(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (found) {
+      throw new Error(`${msg}: expected NOT to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  // ============================================================================
+  // Synthetic Manifests
+  // ============================================================================
+
+  // Manifest with path + deliverable entries (mimics design-create-mockup)
+  const MANIFEST_MIXED = {
+    required: [
+      { key: 'output_path', type: 'path', description: 'Output directory' },
+      { key: 'design_system_path', type: 'path', description: 'Design tokens' },
+      { key: 'content', type: 'object', source: 'deliverable', description: 'Content object' },
+      { key: 'pages', type: 'array', description: 'Page types' }
+    ],
+    optional: [
+      { key: 'wireframes_path', type: 'path', description: 'Wireframes' },
+      { key: 'navigation', type: 'object', source: 'deliverable', description: 'Nav structure' },
+      { key: 'asset_map', type: 'object', description: 'Asset metadata (not deliverable-sourced)' }
+    ]
+  };
+
+  // Manifest with only path entries (no deliverable sources)
+  const MANIFEST_PATHS_ONLY = {
+    required: [
+      { key: 'output_path', type: 'path', description: 'Output' },
+      { key: 'ia_path', type: 'path', description: 'IA file' }
+    ],
+    optional: [
+      { key: 'brand_assets_path', type: 'path', description: 'Brand assets' }
+    ]
+  };
+
+  // Manifest with no verifiable entries
+  const MANIFEST_NO_PATHS = {
+    required: [
+      { key: 'target_url', type: 'string', description: 'Target URL' },
+      { key: 'enabled', type: 'boolean', description: 'Enabled flag' }
+    ]
+  };
+
+  // Manifest with variant entries containing deliverable source
+  const MANIFEST_WITH_VARIANTS = {
+    required: [
+      { key: 'output_path', type: 'path', description: 'Output' }
+    ],
+    optional: [],
+    variants: [
+      {
+        when: { mode: 'blueprint' },
+        required: [
+          { key: 'variant_content', type: 'object', source: 'deliverable', description: 'Variant content' }
+        ]
+      }
+    ]
+  };
+
+  // ============================================================================
+  // Tests: Mandatory verified_inputs
+  // ============================================================================
+
+  console.log('Handoff Schema verified_inputs Enforcement Tests');
+  console.log('=================================================');
+  console.log('');
+
+  console.log('Mandatory verified_inputs:');
+
+  test('missing verified_inputs + manifest with verifiable entries â†’ error', () => {
+    const h = { skill: 'test-skill', inputs: { output_path: '.spec/out' } } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'verified_inputs is required', 'Should require verified_inputs');
+  });
+
+  test('missing verified_inputs + manifest with NO verifiable entries â†’ no enforcement', () => {
+    const h = { skill: 'test-skill', inputs: { target_url: 'https://example.com' } } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
+    expect(errors.length, 'Should have no errors â€” no verifiable entries').toBe(0);
+    expect(warnings.length, 'Should have no warnings').toBe(0);
+  });
+
+  test('missing verified_inputs + null manifest â†’ no enforcement (backward compat)', () => {
+    const h = { skill: 'test-skill', inputs: { output_path: '.spec/out' } } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, null, errors, warnings);
+    expect(errors.length, 'Should have no errors with null manifest').toBe(0);
+  });
+
+  test('in-phase produced path must still be listed in verified_inputs', () => {
+    // Route resolution needs a blueprint phase carrying route: analysis. Stage a
+    // temporary workspace package in the real repo and point the sandbox state at it.
+    const workspace = '__verified-inputs-test__';
+    const packageDir = path.join(repoRoot(), '.claude', 'workspaces', workspace);
+    fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
+    fs.writeFileSync(
+      path.join(packageDir, 'manifest.yaml'),
+      `name: ${workspace}\nscope: named\ndefault_artifact_root: ${workspace}/\ndefault_planning_root: .spec/workspaces/${workspace}/\n`,
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(packageDir, 'blueprints', 'provenance-fixture.md'),
+      [
+        '---',
+        'name: provenance-fixture',
+        'version: "1.0.0"',
+        'type: blueprint',
+        `workspace_package: ${workspace}`,
+        'workspace_scope: named',
+        `artifact_root: ${workspace}/`,
+        `planning_root: .spec/workspaces/${workspace}/`,
+        'phases:',
+        '  - name: analysis-run',
+        '    skill: test-audit-technical-seo',
+        '    checkpoint: false',
+        '    route: analysis',
+        '---',
+        ''
+      ].join('\n'),
+      'utf8'
+    );
+    const rootStateDir = rootSpecPath('orchestrator');
+    fs.mkdirSync(rootStateDir, { recursive: true });
+    fs.writeFileSync(path.join(rootStateDir, 'state.md'), `---\nworkspace: ${workspace}\n---\n`, 'utf8');
+    const workspaceStateDir = rootSpecPath('workspaces', workspace, 'orchestrator');
+    fs.mkdirSync(workspaceStateDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(workspaceStateDir, 'state.md'),
+      '---\nmode: blueprint\nblueprint: provenance-fixture\nphase: analysis-run\n---\n',
+      'utf8'
+    );
+    // Merged-file isolation: earlier describes can leave activeWorkspace() cached;
+    // the standalone file relied on the cache still being unset at this point.
+    resetWorkspaceCache();
+
+    try {
+      const deliverableDir = rootSpecPath('_test-verified-inputs/provenance');
+      const manifestPath = rootSpecPath('_test-verified-inputs/manifest.json');
+      fs.mkdirSync(deliverableDir, { recursive: true });
+      fs.writeFileSync(manifestPath, '{}', 'utf8');
+      const h: HandoffObject = {
+        $schema: 'handoff-v1',
+        id: 'verified-in-phase-provenance',
+        skill: 'test-audit-technical-seo',
+        mode: 'blueprint',
+        blueprint: 'provenance-fixture',
+        phase: 'analysis-run',
+        inputs: {
+          manifest_path: manifestPath,
+          site_slug: 'fixture-site',
+          deliverable_dir: deliverableDir,
+          findings_path: `${deliverableDir}/findings.json`
+        },
+        outputs: {
+          log_path: '.spec/_test-verified-inputs/provenance.log',
+          deliverable_dir: deliverableDir
+        },
+        verified_inputs: ['manifest_path', 'deliverable_dir'],
+        user_confirmation: { proceed: true }
+      };
+      const result = validateHandoffSchema(h, 'test-audit-technical-seo');
+      assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
+      assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
+    } finally {
+      fs.rmSync(packageDir, { recursive: true, force: true });
+    }
+  });
+
+  // ============================================================================
+  // Tests: Path Enforcement
+  // ============================================================================
+
+  console.log('');
+  console.log('Path enforcement:');
+
+  test('all paths listed â†’ pass', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { output_path: '.spec/out', ia_path: '.spec/ia.md' },
+      verified_inputs: ['output_path', 'ia_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
+    expect(errors.length, 'Should have no errors').toBe(0);
+  });
+
+  test('missing required path â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { output_path: '.spec/out', ia_path: '.spec/ia.md' },
+      verified_inputs: ['output_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'ia_path', 'Should mention missing key');
+    assertContains(errors, 'Required path', 'Should use "Required path" label');
+  });
+
+  test('non-path types not enforced', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { target_url: 'https://example.com', enabled: true },
+      verified_inputs: []
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
+    expect(errors.length, 'Should have no errors for non-path types').toBe(0);
+  });
+
+  // ============================================================================
+  // Tests: Deliverable Enforcement
+  // ============================================================================
+
+  console.log('');
+  console.log('Deliverable enforcement:');
+
+  test('required deliverable listed â†’ pass', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage']
+      },
+      verified_inputs: ['output_path', 'design_system_path', 'content']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have no errors').toBe(0);
+  });
+
+  test('missing required deliverable â†’ error with "Deliverable-sourced" message', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage']
+      },
+      verified_inputs: ['output_path', 'design_system_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'content', 'Should mention content key');
+    assertContains(errors, 'Deliverable-sourced', 'Should use "Deliverable-sourced" label');
+  });
+
+  test('non-deliverable object not enforced', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage'],
+        asset_map: { hero: { width: 1200 } }
+      },
+      verified_inputs: ['output_path', 'design_system_path', 'content']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should not enforce non-deliverable object (asset_map)').toBe(0);
+  });
+
+  // ============================================================================
+  // Tests: Optional Deliverable
+  // ============================================================================
+
+  console.log('');
+  console.log('Optional deliverable:');
+
+  test('optional deliverable present but not verified â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage'],
+        navigation: { items: [{ label: 'Home' }] }
+      },
+      verified_inputs: ['output_path', 'design_system_path', 'content']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have 1 error for unverified navigation').toBe(1);
+    assertContains(errors, 'navigation', 'Should mention navigation');
+    assertContains(errors, 'Deliverable-sourced', 'Should use deliverable label');
+  });
+
+  test('optional deliverable absent from inputs â†’ no enforcement', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage']
+      },
+      verified_inputs: ['output_path', 'design_system_path', 'content']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have no errors when optional deliverable absent').toBe(0);
+  });
+
+  test('optional deliverable present + verified â†’ pass', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        design_system_path: '.spec/ds/tokens.yaml',
+        content: { headline: 'Test' },
+        pages: ['homepage'],
+        navigation: { items: [{ label: 'Home' }] }
+      },
+      verified_inputs: ['output_path', 'design_system_path', 'content', 'navigation']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_MIXED, errors, warnings);
+    expect(errors.length, 'Should have no errors when all verified').toBe(0);
+  });
+
+  test('optional path present but not verified â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        ia_path: '.spec/ia.md',
+        brand_assets_path: '.spec/brand/'
+      },
+      verified_inputs: ['output_path', 'ia_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_PATHS_ONLY, errors, warnings);
+    expect(errors.length, 'Should have 1 error for unverified optional path').toBe(1);
+    assertContains(errors, 'brand_assets_path', 'Should mention brand_assets_path');
+  });
+
+  // ============================================================================
+  // Tests: Variant Entries
+  // ============================================================================
+
+  console.log('');
+  console.log('Variant entries:');
+
+  test('variant deliverable present but not verified â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {
+        output_path: '.spec/out',
+        variant_content: { data: 'test' }
+      },
+      verified_inputs: ['output_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_WITH_VARIANTS, errors, warnings);
+    expect(errors.length, 'Should have 1 error for unverified variant deliverable').toBe(1);
+    assertContains(errors, 'variant_content', 'Should mention variant_content');
+  });
+
+  test('variant deliverable absent â†’ no enforcement', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { output_path: '.spec/out' },
+      verified_inputs: ['output_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_WITH_VARIANTS, errors, warnings);
+    expect(errors.length, 'Should not enforce absent variant entry').toBe(0);
+  });
+
+  // ============================================================================
+  // Tests: Warnings
+  // ============================================================================
+
+  console.log('');
+  console.log('Warnings:');
+
+  test('verified key not in inputs â†’ warning', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { output_path: '.spec/out' },
+      verified_inputs: ['output_path', 'nonexistent_key']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
+    expect(warnings.length, 'Should have 1 warning').toBe(1);
+    assertContains(warnings, 'nonexistent_key', 'Should mention the unknown key');
+  });
+
+  // ============================================================================
+  // Tests: Structural Validation
+  // ============================================================================
+
+  console.log('');
+  console.log('Structural:');
+
+  test('verified_inputs not array â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {},
+      verified_inputs: 'not_an_array'
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'array', 'Should mention array');
+  });
+
+  test('verified_inputs with empty string â†’ error', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {},
+      verified_inputs: ['valid_key', '']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, MANIFEST_NO_PATHS, errors, warnings);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'non-empty string', 'Should mention non-empty string');
+  });
+
+  // ============================================================================
+  // Tests: Manifest Structure (source field)
+  // ============================================================================
+
+  console.log('');
+  console.log('Manifest structure (source field):');
+
+  test('source: deliverable valid in manifest structure', () => {
+    const manifest = {
+      required: [
+        { key: 'content', type: 'object', source: 'deliverable', description: 'Content' }
+      ]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  test('source: invalid rejected in manifest structure', () => {
+    const manifest = {
+      required: [
+        { key: 'content', type: 'object', source: 'invalid', description: 'Content' }
+      ]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length > 0, 'Should have structure errors').toBe(true);
+    assertContains(errors, 'source', 'Should mention source');
+  });
+
+  test('no source field passes manifest structure (backward compat)', () => {
+    const manifest = {
+      required: [
+        { key: 'content', type: 'object', description: 'Content' }
+      ]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  // ============================================================================
+  // Tests: Null Manifest
+  // ============================================================================
+
+  console.log('');
+  console.log('Null manifest:');
+
+  test('null manifest â†’ only structural checks, no enforcement', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: { output_path: '.spec/out' },
+      verified_inputs: ['output_path']
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, null, errors, warnings);
+    expect(errors.length, 'Should have no errors with null manifest').toBe(0);
+  });
+
+  test('null manifest with structural issue â†’ still caught', () => {
+    const h = {
+      skill: 'test-skill',
+      inputs: {},
+      verified_inputs: 'bad'
+    } as any;
+    const errors: string[] = [];
+    const warnings: string[] = [];
+    validateVerifiedInputs(h, null, errors, warnings);
+    expect(errors.length, 'Should catch structural issue even with null manifest').toBe(1);
+    assertContains(errors, 'array', 'Should mention array');
+  });
+});
+
+describe('handoff-schema-when-mode', () => {
+  /**
+   * Handoff Schema when_mode Enforcement Tests
+   *
+   * Tests the when_mode field on one_of groups:
+   * - blueprint-mode handoff with only use_smart_defaults=true â†’ one_of skipped (when_mode: [direct])
+   * - direct-mode handoff with use_smart_defaults â†’ accepted (when_mode: [direct])
+   * - one_of group without when_mode â†’ applies in all modes (backward compat)
+   * - Manifest structure validation rejects invalid when_mode values
+   *
+   * Uses exported validateOneOfGroups and validateManifestStructure directly
+   * with synthetic fixtures (no registry mocking needed).
+   */
+
+
+
+  function assertContains(haystack: string[], needle: string, msg: string): void {
+    const found = haystack.some((s: string) => s.includes(needle));
+    if (!found) {
+      throw new Error(`${msg}: expected to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+    }
+  }
+
+  function assertNoOneOfErrors(errors: string[], msg: string): void {
+    const found = errors.some((s: string) => s.includes('one_of'));
+    if (found) {
+      throw new Error(`${msg}: expected NO one_of errors, got: ${JSON.stringify(errors)}`);
+    }
+  }
+
+  // ============================================================================
+  // Synthetic Manifests
+  // ============================================================================
+
+  // Manifest with when_mode: [direct] on the one_of group
+  const MANIFEST_SCOPED = {
+    required: [
+      { key: 'wireframe_path', type: 'path', description: 'Wireframe to convert' }
+    ],
+    optional: [
+      { key: 'design_system_path', type: 'path', description: 'Design tokens path' },
+      { key: 'use_smart_defaults', type: 'boolean', description: 'Use embedded defaults' }
+    ],
+    one_of: [
+      {
+        mode: 'any_of',
+        keys: ['design_system_path', 'use_smart_defaults'],
+        when_mode: ['direct'],
+        description: 'Provide design system path OR set use_smart_defaults=true (Direct mode only)'
+      }
+    ]
+  };
+
+  // Manifest WITHOUT when_mode (backward compat â€” applies in all modes)
+  const MANIFEST_UNSCOPED = {
+    required: [
+      { key: 'wireframe_path', type: 'path', description: 'Wireframe to convert' }
+    ],
+    optional: [
+      { key: 'design_system_path', type: 'path', description: 'Design tokens path' },
+      { key: 'use_smart_defaults', type: 'boolean', description: 'Use embedded defaults' }
+    ],
+    one_of: [
+      {
+        mode: 'any_of',
+        keys: ['design_system_path', 'use_smart_defaults'],
+        description: 'Provide design system path OR set use_smart_defaults=true'
+      }
+    ]
+  };
+
+  // ============================================================================
+  // Tests: validateOneOfGroups with when_mode
+  // ============================================================================
+
+  console.log('Handoff Schema when_mode Enforcement Tests');
+  console.log('==========================================');
+  console.log('');
+
+  console.log('when_mode: [direct] scoped one_of (validateOneOfGroups):');
+
+  test('direct-mode with use_smart_defaults=true â†’ no errors', () => {
+    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should have no errors').toBe(0);
+  });
+
+  test('direct-mode with design_system_path â†’ no errors', () => {
+    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should have no errors').toBe(0);
+  });
+
+  test('direct-mode with neither â†’ rejected by one_of', () => {
+    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'one_of', 'Should mention one_of');
+  });
+
+  test('blueprint-mode with neither â†’ accepted (when_mode skips group)', () => {
+    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should have no errors â€” group skipped for Blueprint mode').toBe(0);
+  });
+
+  test('blueprint-mode with only use_smart_defaults=true â†’ accepted (group skipped)', () => {
+    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', use_smart_defaults: true } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should have no errors â€” group skipped for Blueprint mode').toBe(0);
+  });
+
+  // --- Backward compatibility: no when_mode ---
+
+  console.log('');
+  console.log('Backward compat (no when_mode):');
+
+  test('unscoped one_of enforced in Direct mode', () => {
+    const handoff = { mode: 'direct', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'one_of', 'Should enforce one_of in Direct mode');
+  });
+
+  test('unscoped one_of enforced in Blueprint mode', () => {
+    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    expect(errors.length, 'Should have 1 error').toBe(1);
+    assertContains(errors, 'one_of', 'Should enforce one_of in Blueprint mode');
+  });
+
+  test('unscoped one_of satisfied in Blueprint mode â†’ accepted', () => {
+    const handoff = { mode: 'blueprint', inputs: { wireframe_path: 'w.md', design_system_path: 'ds.yaml' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    expect(errors.length, 'Should have no errors when one_of satisfied').toBe(0);
+  });
+
+  // --- Edge: handoff without mode field ---
+
+  console.log('');
+  console.log('Edge: handoff without mode field:');
+
+  test('no mode on handoff + when_mode:[direct] â†’ group skipped', () => {
+    const handoff = { inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_SCOPED);
+    expect(errors.length, 'Should skip one_of when mode is absent').toBe(0);
+  });
+
+  test('no mode on handoff + unscoped â†’ enforced', () => {
+    const handoff = { inputs: { wireframe_path: 'w.md' } };
+    const errors = validateOneOfGroups(handoff, MANIFEST_UNSCOPED);
+    expect(errors.length, 'Should enforce unscoped one_of even without mode').toBe(1);
+  });
+
+  // ============================================================================
+  // Tests: validateManifestStructure with when_mode
+  // ============================================================================
+
+  console.log('');
+  console.log('Manifest structure validation for when_mode:');
+
+  test('valid when_mode: [direct] passes structure validation', () => {
+    const errors = validateManifestStructure(MANIFEST_SCOPED, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  test('valid when_mode: [blueprint] passes structure validation', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['blueprint'] }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  test('valid when_mode: [blueprint, direct] passes structure validation', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['blueprint', 'direct'] }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  test('no when_mode passes structure validation (backward compat)', () => {
+    const errors = validateManifestStructure(MANIFEST_UNSCOPED, 'test-skill');
+    expect(errors.length, 'Should have no structure errors').toBe(0);
+  });
+
+  test('when_mode: [] (empty array) fails structure validation', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: [] }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length > 0, 'Should have structure errors').toBe(true);
+    assertContains(errors, 'when_mode', 'Should mention when_mode');
+  });
+
+  test('when_mode: "direct" (string, not array) fails structure validation', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: 'direct' }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length > 0, 'Should have structure errors').toBe(true);
+    assertContains(errors, 'when_mode', 'Should mention when_mode');
+  });
+
+  test('when_mode: ["invalid"] fails structure validation', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['invalid'] }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length > 0, 'Should have structure errors').toBe(true);
+    assertContains(errors, 'when_mode', 'Should mention when_mode');
+  });
+
+  test('when_mode: ["direct", ""] fails structure validation (empty string)', () => {
+    const manifest = {
+      ...MANIFEST_SCOPED,
+      one_of: [{ ...MANIFEST_SCOPED.one_of[0], when_mode: ['direct', ''] }]
+    };
+    const errors = validateManifestStructure(manifest, 'test-skill');
+    expect(errors.length > 0, 'Should have structure errors').toBe(true);
+    assertContains(errors, 'when_mode', 'Should mention when_mode');
+  });
+});
+
+describe('input-manifest-vocabulary', () => {
+  interface IntegerCase {
+    label: string;
+    value: unknown;
+    valid: boolean;
+  }
+
+  interface SkillManifestLocation {
+    name: string;
+    path: string;
+  }
+
+  const INTEGER_CASES: IntegerCase[] = [
+    { label: 'integer', value: 7, valid: true },
+    { label: 'fraction', value: 7.5, valid: false },
+    { label: 'numeric string', value: '7', valid: false },
+    { label: 'NaN', value: Number.NaN, valid: false },
+    { label: 'positive infinity', value: Number.POSITIVE_INFINITY, valid: false },
+    { label: 'boolean', value: true, valid: false }
+  ];
+
+  const INTEGER_PRESENCE_MANIFEST: InputManifest = {
+    optional: [
+      { key: 'build_poll_budget_seconds', type: 'integer' },
+      { key: 'fallback', type: 'boolean' }
+    ],
+    one_of: [
+      {
+        mode: 'any_of',
+        keys: ['build_poll_budget_seconds', 'fallback']
+      }
+    ]
+  };
+
+  const KNOWN_MANIFEST_DEFECTS = new Set<string>([
+    'dev-build-astro/finalize/content-extraction-finalize',
+    'dev-build-astro/phases/content-extraction',
+    'dev-build-astro/phases/media-asset-integration',
+    'dev-build-astro/phases/whole-skill-default',
+    'test-audit-backlink-portfolio/analysis/ahrefs-spam-signals',
+    'test-audit-backlink-portfolio/analysis/competitor-benchmark',
+    'test-audit-backlink-portfolio/analysis/competitor-discovery',
+    'test-audit-backlink-portfolio/analysis/diff-vs-prior-run',
+    'test-audit-backlink-portfolio/analysis/disavow-tail-build',
+    'test-audit-backlink-portfolio/analysis/findings-consolidate',
+    'test-audit-backlink-portfolio/analysis/patent-branded-share',
+    'test-audit-backlink-portfolio/analysis/patent-context-fingerprint',
+    'test-audit-backlink-portfolio/analysis/patent-source-topicality',
+    'test-audit-backlink-portfolio/analysis/patent-surge-detection',
+    'test-audit-backlink-portfolio/analysis/service-page-coverage',
+    'test-audit-backlink-portfolio/analysis/toxicity-tiering',
+    'test-audit-backlink-portfolio/data/ahrefs-anchors-pull',
+    'test-audit-backlink-portfolio/data/ahrefs-backlinks-pull',
+    'test-audit-backlink-portfolio/data/ahrefs-referring-domains-pull',
+    'test-audit-backlink-portfolio/report/render-client-report',
+    'test-audit-backlink-portfolio/report/render-team-report',
+    'test-audit-backlink-portfolio/validation/temporal-distribution-sanity',
+    'test-audit-deliverable/prep/compute-check-batches'
+  ]);
+
+  const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
+    'design-bootstrap-image-slots.inputs.required.output_path',
+    'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
+    'design-bootstrap-image-slots/targeted/regenerate-svg-only.inputs.required.output_path',
+    'design-pick-from-pool.inputs.required.output_path',
+    'dev-anonymize-dom.inputs.required.dist_path',
+    'dev-build-astro.inputs.required.output_path',
+    'dev-build-astro/finalize/content-extraction-finalize.inputs.required.output_path',
+    'dev-build-astro/finalize/page-assembly-finalize.inputs.required.output_path',
+    'dev-build-astro/phases/environment-check.inputs.required.output_path',
+    'dev-build-astro/phases/font-setup.inputs.required.project_path',
+    'dev-build-astro/phases/plugin-dependency-setup.inputs.required.output_path',
+    'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
+    'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
+    'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
+    'dev-build-astro/targeted/apply-change.inputs.required.output_path',
+    'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',
+    'dev-cf-pages-deploy.inputs.optional.network_root',
+    'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-workers-deploy.inputs.variants[deploy_action=bring_up].project_root',
+    'dev-cf-workers-deploy.inputs.variants[deploy_action=go_live].project_root',
+    'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].project_root',
+    'dev-cf-workers-deploy.inputs.variants[deploy_action=review_deploy].project_root',
+    'dev-cf-workers-deploy/phases/review-deploy.inputs.required.project_root',
+    'dev-create-pitch.inputs.required.output_root',
+    'write-satellite-content.inputs.required.output_dir'
+  ] as const;
+
+  const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
+  const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
+  const ARTIFACT_ROOT_RELATIVE = 'website/_test-input-manifest-vocabulary';
+  const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
+  const PROJECT_CONFIG_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`;
+  const REGISTRY_RELATIVE = `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`;
+  const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+  const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
+  let rootStateBackup: BackupHandle | null = null;
+
+  function cleanupFixture(): void {
+    if (rootStateBackup) {
+      restoreFile(rootStateBackup);
+      rootStateBackup = null;
+      resetWorkspaceCache();
+    }
+    fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+    fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
+  }
+
+  function createFixture(): void {
+    cleanupFixture();
+    fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
+    rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+    writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+    fs.mkdirSync(ARTIFACT_ROOT, { recursive: true });
+    fs.writeFileSync(resolveRepoPathField(PROJECT_CONFIG_RELATIVE), 'workspace: website\n', 'utf8');
+    fs.writeFileSync(resolveRepoPathField(REGISTRY_RELATIVE), 'accounts: []\n', 'utf8');
+  }
+
+  function deployHandoff(value: unknown): HandoffObject {
+    return {
+      $schema: 'handoff-v1',
+      id: 'deploy-integer-vocabulary',
+      skill: 'dev-cf-workers-deploy',
+      mode: 'direct',
+      inputs: {
+        deploy_action: 'go_live',
+        project_root: ARTIFACT_ROOT_RELATIVE,
+        project_config_path: PROJECT_CONFIG_RELATIVE,
+        registry_path: REGISTRY_RELATIVE,
+        confirm_cutover: true,
+        build_poll_budget_seconds: value
+      },
+      outputs: {
+        log_path: `${FIXTURE_ROOT_RELATIVE}/deploy.log`,
+        deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
+      },
+      verified_inputs: ['project_root', 'project_config_path', 'registry_path'],
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  function prepDeployHandoff(overrides: Record<string, unknown> = {}): HandoffObject {
+    return {
+      $schema: 'handoff-v1',
+      id: 'deploy-descriptor-vocabulary',
+      skill: 'dev-cf-workers-deploy',
+      mode: 'direct',
+      inputs: {
+        deploy_action: 'prep',
+        project_root: ARTIFACT_ROOT_RELATIVE,
+        project_config_path: PROJECT_CONFIG_RELATIVE,
+        workspace: 'website',
+        account_label: 'primary',
+        repo_owner: 'example-owner',
+        repo_name: 'example-repo',
+        repo_id: '123456',
+        worker_name: 'example-worker',
+        production_branch: 'main',
+        compatibility_date: '2025-01-01',
+        build_command: 'bun run build',
+        output_dir: 'dist',
+        root_directory: '/',
+        workers_dev_url: 'https://example-worker.workers.dev',
+        zone_id: 'example-zone-id',
+        custom_domains: ['example.com'],
+        canonical_host: 'example.com',
+        ...overrides
+      },
+      outputs: {
+        log_path: `${FIXTURE_ROOT_RELATIVE}/deploy-prep.log`,
+        deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
+      },
+      verified_inputs: ['project_root', 'project_config_path'],
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  function legacyOptionalHandoff(): HandoffObject {
+    return {
+      $schema: 'handoff-v1',
+      id: 'optional-input-compatibility',
+      skill: 'test-audit-technical-seo',
+      mode: 'direct',
+      objective: 'Verify optional-input compatibility.',
+      inputs: {
+        scope: 'setup',
+        handoff: { scope: 'setup' },
+        ia_path: `${FIXTURE_ROOT_RELATIVE}/missing-ia.md`,
+        target_url: ''
+      },
+      outputs: {
+        log_path: `${FIXTURE_ROOT_RELATIVE}/optional-compatibility.log`,
+        deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
+      },
+      verified_inputs: ['ia_path'],
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  function discoverMarkdownFiles(root: string): string[] {
+    const files: string[] = [];
+    const pending: string[] = [root];
+
+    while (pending.length > 0) {
+      const directory = pending.pop() as string;
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const entryPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) {
+          pending.push(entryPath);
+        } else if (entry.isFile() && entry.name.endsWith('.md')) {
+          files.push(entryPath);
+        }
+      }
+    }
+
+    return files.sort();
+  }
+
+  function subroutineId(subroutinesRoot: string, filePath: string): string {
+    return path.relative(subroutinesRoot, filePath).split(path.sep).join('/').replace(/\.md$/, '');
+  }
+
+  function workspaceArtifactRootKeys(entries: InputManifest['required']): string[] {
+    return (entries ?? [])
+      .filter((entry) => entry.path_class === 'workspace-artifact-root')
+      .map((entry) => entry.key);
+  }
+
+  function variantCondition(when: Record<string, unknown>): string {
+    return Object.entries(when)
+      .map(([key, value]) => `${key}=${Array.isArray(value) ? value.join('|') : String(value)}`)
+      .join(',');
+  }
+
+  function workspaceArtifactRootBindings(manifest: InputManifest, identity: string): string[] {
+    const required = workspaceArtifactRootKeys(manifest.required)
+      .map((key) => `${identity}.inputs.required.${key}`);
+    const optional = workspaceArtifactRootKeys(manifest.optional)
+      .map((key) => `${identity}.inputs.optional.${key}`);
+    const variants = (manifest.variants ?? []).flatMap((variant) => {
+      const prefix = `${identity}.inputs.variants[${variantCondition(variant.when)}]`;
+      return workspaceArtifactRootKeys(variant.required).map((key) => `${prefix}.${key}`);
+    });
+    return [...required, ...optional, ...variants];
+  }
+
+  function scanSubroutineManifests(skill: SkillManifestLocation, bindings: Set<string>): string[] {
+    const errors: string[] = [];
+    const skillRoot = path.dirname(resolveInRepo(skill.path));
+    const subroutinesRoot = path.join(skillRoot, 'subroutines');
+    if (!fs.existsSync(subroutinesRoot)) return errors;
+
+    const files = discoverMarkdownFiles(subroutinesRoot);
+    expect(files.length > 0, `Subroutine discovery should find markdown under ${skill.name}/subroutines`).toBeTruthy();
+
+    for (const filePath of files) {
+      const id = subroutineId(subroutinesRoot, filePath);
+      const identity = `${skill.name}/${id}`;
+      console.log(`  scan subroutine manifest: ${identity}`);
+      const manifest = loadSubroutineInputs(skill.name, id);
+      if (!manifest) continue;
+      workspaceArtifactRootBindings(manifest, identity).forEach((binding) => bindings.add(binding));
+
+      const manifestErrors = validateManifestStructure(manifest, identity);
+      if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
+        for (const error of manifestErrors) console.warn(`  known manifest defect: ${error}`);
+      } else {
+        errors.push(...manifestErrors);
+      }
+    }
+
+    return errors;
+  }
+
+  function scanSkillManifests(skill: SkillManifestLocation, bindings: Set<string>): string[] {
+    const errors: string[] = [];
+    const skillManifest = getSkillInputs(skill.name);
+    if (skillManifest) {
+      console.log(`  scan skill manifest: ${skill.name}`);
+      workspaceArtifactRootBindings(skillManifest, skill.name).forEach((binding) => bindings.add(binding));
+      errors.push(...validateManifestStructure(skillManifest, skill.name));
+    }
+    return [...errors, ...scanSubroutineManifests(skill, bindings)];
+  }
+
+  console.log('Input Manifest Vocabulary Tests');
+  console.log('===============================');
+
+  beforeAll(() => {
+    createFixture();
+  });
+  process.on('exit', cleanupFixture);
+
+  test('unknown manifest types name the key and complete vocabulary', () => {
+    const errors = validateManifestStructure(
+      { required: [{ key: 'poll_budget', type: 'duration' }] as InputManifest['required'] },
+      'fixture-skill'
+    );
+    const diagnostic = errors.join('\n');
+    expect(diagnostic.includes('fixture-skill.inputs.required[0]'), 'Diagnostic should identify the offending manifest entry').toBeTruthy();
+    expect(diagnostic.includes("got 'duration'"), 'Diagnostic should identify the offending type').toBeTruthy();
+    expect(diagnostic.includes('[string, path, boolean, number, integer, array, enum, object]'), 'Diagnostic should name the complete manifest type vocabulary').toBeTruthy();
+  });
+
+  test('path_class accepts only the closed workspace artifact-root class on path entries', () => {
+    const valid = validateManifestStructure({
+      required: [{ key: 'output_path', type: 'path', path_class: 'workspace-artifact-root' }]
+    }, 'fixture-skill');
+    expect(valid.length, `Valid path_class should pass: ${valid.join('; ')}`).toBe(0);
+
+    const unknown = validateManifestStructure({
+      required: [{ key: 'output_path', type: 'path', path_class: 'workspace-root' as 'workspace-artifact-root' }]
+    }, 'fixture-skill');
+    expect(unknown.some(error => error.includes("'path_class' must be one of [workspace-artifact-root]")), 'Unknown path_class should fail closed').toBeTruthy();
+
+    const wrongType = validateManifestStructure({
+      required: [{ key: 'output_path', type: 'string', path_class: 'workspace-artifact-root' }]
+    }, 'fixture-skill');
+    expect(wrongType.some(error => error.includes("'path_class' is only valid for type 'path'")), 'Non-path path_class should be rejected').toBeTruthy();
+  });
+
+  test('Cloudflare prep build settings remain config-relative instead of workspace artifact roots', () => {
+    const manifest = getSkillInputs('dev-cf-workers-deploy');
+    const prep = manifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
+    const configRelativeEntries = prep?.required?.filter((entry) =>
+      entry.key === 'output_dir' || entry.key === 'root_directory'
+    ) ?? [];
+
+    expect(configRelativeEntries.length, 'Cloudflare prep should declare both config-relative build settings').toBe(2);
+    expect(configRelativeEntries.every((entry) => entry.type === 'string' && entry.path_class === undefined), 'Cloudflare prep output_dir and root_directory must be unclassed strings for values such as ./dist and /').toBeTruthy();
+  });
+
+  for (const integerCase of INTEGER_CASES) {
+    test(`integer presence semantics reject or accept ${integerCase.label}`, () => {
+      const errors = validateOneOfGroups(
+        { inputs: { build_poll_budget_seconds: integerCase.value } },
+        INTEGER_PRESENCE_MANIFEST
+      );
+      expect(errors.length === 0, `Presence validity for ${integerCase.label}`).toBe(integerCase.valid);
+    });
+
+    test(`live deploy validation rejects or accepts ${integerCase.label}`, () => {
+      const result = validateHandoffSchema(deployHandoff(integerCase.value), 'dev-cf-workers-deploy');
+      expect(result.valid, `Typed-input validity for ${integerCase.label}: ${result.errors.join('; ')}`).toBe(integerCase.valid);
+    });
+  }
+
+  test('deploy prep accepts Cloudflare descriptor strings without path verification', () => {
+    const result = validateHandoffSchema(prepDeployHandoff(), 'dev-cf-workers-deploy');
+    const diagnostic = result.errors.join('\n');
+    expect(result.valid, `Canonical prep descriptor inputs should validate: ${diagnostic}`).toBeTruthy();
+    expect(!diagnostic.includes('output_dir'), 'Canonical prep validation should not report output_dir').toBeTruthy();
+    expect(!diagnostic.includes('root_directory'), 'Canonical prep validation should not report root_directory').toBeTruthy();
+  });
+
+  test('deploy prep enforces workspace artifact-root classing for project_root', () => {
+    const result = validateHandoffSchema(
+      prepDeployHandoff({ project_root: '.spec/_does-not-exist' }),
+      'dev-cf-workers-deploy'
+    );
+    expect(!result.valid, 'A non-workspace prep project_root should fail validation').toBeTruthy();
+    expect(result.errors.join('\n').includes('Invalid workspace artifact root for input project_root'), `A non-workspace prep project_root should report the artifact-root diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
+  });
+
+  test('deploy prep rejects an empty output_dir descriptor', () => {
+    const result = validateHandoffSchema(prepDeployHandoff({ output_dir: '' }), 'dev-cf-workers-deploy');
+    expect(!result.valid, 'An empty prep output_dir should fail validation').toBeTruthy();
+    expect(result.errors.join('\n').includes('Invalid value for input output_dir: string cannot be empty'), `An empty prep output_dir should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
+  });
+
+  test('deploy prep rejects an empty root_directory descriptor', () => {
+    const result = validateHandoffSchema(prepDeployHandoff({ root_directory: '' }), 'dev-cf-workers-deploy');
+    expect(!result.valid, 'An empty prep root_directory should fail validation').toBeTruthy();
+    expect(result.errors.join('\n').includes('Invalid value for input root_directory: string cannot be empty'), `An empty prep root_directory should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
+  });
+
+  test('present non-integer optional inputs retain legacy non-blocking semantics', () => {
+    const result = validateHandoffSchema(legacyOptionalHandoff(), 'test-audit-technical-seo');
+    expect(result.valid, `Optional path/string inputs should not enter required validation: ${result.errors.join('; ')}`).toBeTruthy();
+  });
+
+  test('every live skill and subroutine manifest uses the shared vocabulary', () => {
+    const errors: string[] = [];
+    const bindings = new Set<string>();
+    const registry = getSkillRegistry();
+
+    for (const skill of [...registry.skills].sort((left, right) => left.name.localeCompare(right.name))) {
+      errors.push(...scanSkillManifests(skill, bindings));
+    }
+
+    expect(errors.length, `Live manifest vocabulary errors:\n${errors.join('\n')}`).toBe(0);
+    expect(JSON.stringify([...bindings].sort()), 'Workspace artifact-root manifest bindings should match the reviewed semantic sweep').toBe(JSON.stringify([...EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS].sort()));
+  });
+
+  afterAll(() => {
+    cleanupFixture();
+  });
+});
+
+describe('fixture-consumer-state-isolation', () => {
+  const PROJECT_INIT_PHASE: ParsedPhase = {
+    name: 'project-init',
+    skill: 'test-delta-stub',
+    checkpoint: false,
+    actor: 'system',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null
+  };
+
+  function handoff(): HandoffObject {
+    return {
+      $schema: 'handoff-v1',
+      id: 'consumer-state-isolation',
+      skill: 'test-delta-stub',
+      mode: 'blueprint',
+      blueprint: 'website/local-business-website',
+      phase: 'project-init',
+      objective: 'Prove fixture validation is independent of consumer runtime state.',
+      inputs: {},
+      outputs: { log_path: '.spec/testing/logs/consumer-state-isolation.md' },
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  beforeAll(() => {
+    seedWorkspaceState({
+      workspace: 'consumer-fixture',
+      mode: 'blueprint',
+      blueprint: 'website/ecommerce-website',
+      phase: 'project-init',
+      currentPhaseIndex: 0,
+      selectedExtensionIds: []
+    });
+  });
+
+  test('injected fixture resolution is independent of a differing consumer blueprint', () => {
+    const context = createHandoffValidationContext(() =>
+      resolvedEffectivePhases('website/local-business-website', [PROJECT_INIT_PHASE])
+    );
+    const result = validateHandoffSchema(handoff(), 'test-delta-stub', context);
+    expect(!result.errors.some((error) => error.includes('handoff-blueprint-mismatch')), `fixture resolver must ignore consumer blueprint identity: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('default runtime resolution still enforces handoff-blueprint-mismatch', () => {
+    const result = validateHandoffSchema(handoff(), 'test-delta-stub');
+    expect(result.errors.some((error) => error.includes('handoff-blueprint-mismatch')), `runtime resolver must preserve mismatch enforcement: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('injected invalid selections remain blocking data', () => {
+    const context = createHandoffValidationContext(() =>
+      invalidSelectionEffectivePhases('website/local-business-website', [{
+        extensionId: 'not-offered',
+        reason: 'not-offered',
+        findings: []
+      }])
+    );
+    const result = validateHandoffSchema(handoff(), 'test-delta-stub', context);
+    expect(result.errors.some((error) => error.includes('handoff-invalid: Invalid extension selection')), `invalid fixture selection must block: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+});
+
+describe('handoff-schema-conformance', () => {
+type JsonObject = Record<string, unknown>;
+
+interface FixtureDefinition {
+  skill: string;
+  handoff: HandoffObject;
+  invalidInputs: (inputs: Record<string, unknown>) => Record<string, unknown>;
+  hookRejectsMutation: boolean;
+}
+
+const FIXTURE_ROOT_RELATIVE = '.spec/_test-handoff-schema-conformance';
+const FIXTURE_ROOT = resolveRepoPathField(FIXTURE_ROOT_RELATIVE);
+const ARTIFACT_ROOT_RELATIVE = 'website/_test-handoff-schema-conformance';
+const ARTIFACT_ROOT = resolveInRepo(ARTIFACT_ROOT_RELATIVE);
+const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+const ROOT_STATE_BACKUP = path.join(FIXTURE_ROOT, 'root-state.backup.md');
+const CLOUDFLARE_DEPLOY_SCHEMA_PATH = '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json';
+let rootStateBackup: BackupHandle | null = null;
+
+const LEGACY_STRICT_ROOT_SCHEMA: JsonObject = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['$schema', 'inputs'],
+  properties: {
+    $schema: { const: 'handoff-v1' },
+    inputs: { type: 'object' }
+  }
+};
+
+function canonicalHandoff(
+  skill: string,
+  inputs: Record<string, unknown>,
+  additions: Partial<HandoffObject> = {}
+): HandoffObject {
+  return {
+    $schema: 'handoff-v1',
+    id: `2026-07-16T00-00-00Z__${skill}`,
+    skill,
+    mode: 'direct',
+    objective: `Validate the ${skill} handoff boundary.`,
+    inputs,
+    outputs: {
+      log_path: `${FIXTURE_ROOT_RELATIVE}/${skill}.log`,
+      deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
+    },
+    user_confirmation: { proceed: true },
+    ...additions
+  };
+}
+
+function canonicalCloudflarePrepHandoff(): HandoffObject {
+  return canonicalHandoff(
+    'dev-cf-workers-deploy',
+    {
+      deploy_action: 'prep',
+      project_root: ARTIFACT_ROOT_RELATIVE,
+      project_config_path: `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`,
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'tamdoma',
+      repo_name: 'fixture-site',
+      repo_id: '987654',
+      worker_name: 'fixture-site',
+      production_branch: 'main',
+      compatibility_date: '2026-06-11',
+      build_command: 'bun run build',
+      output_dir: './dist',
+      root_directory: '/',
+      workers_dev_url: 'https://fixture-site.tamdoma.workers.dev/',
+      zone_id: 'zone-1',
+      custom_domains: ['www.example.test'],
+      canonical_host: 'www.example.test'
+    },
+    { verified_inputs: ['project_root', 'project_config_path'] }
+  );
+}
+
+const FIXTURES: Record<string, FixtureDefinition> = {
+  '.claude/skills/cast-draft-changelog/data/handoff.schema.json': {
+    skill: 'cast-draft-changelog',
+    handoff: canonicalHandoff('cast-draft-changelog', {
+      workspace_root: '.',
+      proof_source: { type: 'git-workspace' }
+    }),
+    invalidInputs: (inputs) => ({
+      ...inputs,
+      proof_source: { type: 'provided-file-list', files: [] }
+    }),
+    hookRejectsMutation: false
+  },
+  '.claude/skills/dev-anonymize-dom/schemas/handoff.schema.json': {
+    skill: 'dev-anonymize-dom',
+    handoff: canonicalHandoff(
+      'dev-anonymize-dom',
+      {
+        dist_path: `${ARTIFACT_ROOT_RELATIVE}/dist`,
+        site_seed: 'site-seed',
+        network_config_path: `${FIXTURE_ROOT_RELATIVE}/network-config.json`
+      },
+      { verified_inputs: ['dist_path', 'network_config_path'] }
+    ),
+    invalidInputs: (inputs) => ({ ...inputs, site_seed: '' }),
+    hookRejectsMutation: true
+  },
+  '.claude/skills/dev-cf-workers-deploy/data/deploy-handoff.schema.json': {
+    skill: 'dev-cf-workers-deploy',
+    handoff: canonicalHandoff(
+      'dev-cf-workers-deploy',
+      {
+        deploy_action: 'go_live',
+        project_root: ARTIFACT_ROOT_RELATIVE,
+        project_config_path: `${FIXTURE_ROOT_RELATIVE}/deploy.yaml`,
+        registry_path: `${FIXTURE_ROOT_RELATIVE}/deploy-accounts.yaml`,
+        confirm_cutover: true
+      },
+      { verified_inputs: ['project_root', 'project_config_path', 'registry_path'] }
+    ),
+    invalidInputs: (inputs) => ({ ...inputs, confirm_cutover: 'yes' }),
+    hookRejectsMutation: true
+  },
+  '.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json': {
+    skill: 'dev-lens-connector',
+    handoff: canonicalHandoff(
+      'dev-lens-connector',
+      {
+        project_name: 'Example Project',
+        mockup_host: 'mockups.example.test',
+        variants_dir: `${FIXTURE_ROOT_RELATIVE}/dist`,
+        deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/dist`
+      },
+      { verified_inputs: ['variants_dir', 'deliverable_dir'] }
+    ),
+    invalidInputs: (inputs) => ({ ...inputs, project_name: '' }),
+    hookRejectsMutation: true
+  }
+};
+
+function cleanupFixture(): void {
+  if (rootStateBackup) {
+    restoreFile(rootStateBackup);
+    rootStateBackup = null;
+    resetWorkspaceCache();
+  }
+  fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true });
+  fs.rmSync(ARTIFACT_ROOT, { recursive: true, force: true });
+}
+
+function createFixture(): void {
+  cleanupFixture();
+  fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
+  rootStateBackup = backupFile(ROOT_STATE_PATH, ROOT_STATE_BACKUP);
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+  fs.mkdirSync(path.join(FIXTURE_ROOT, 'dist'), { recursive: true });
+  fs.mkdirSync(path.join(ARTIFACT_ROOT, 'dist'), { recursive: true });
+  fs.writeFileSync(path.join(FIXTURE_ROOT, 'network-config.json'), '{}\n', 'utf8');
+  fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy.yaml'), 'workspace: website\n', 'utf8');
+  fs.writeFileSync(path.join(FIXTURE_ROOT, 'deploy-accounts.yaml'), 'accounts: []\n', 'utf8');
+}
+
+function discoverSchemaPaths(): string[] {
+  const root = resolveInRepo('.claude/skills');
+  const pending: string[] = [root];
+  const found: string[] = [];
+
+  while (pending.length > 0) {
+    const directory = pending.pop() as string;
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      const entryPath = path.join(directory, entry.name);
+      if (entry.isDirectory()) {
+        pending.push(entryPath);
+      } else if (entry.isFile() && /handoff.*\.schema\.json$/.test(entry.name)) {
+        found.push(path.relative(resolveInRepo('.'), entryPath).split(path.sep).join('/'));
+      }
+    }
+  }
+
+  return found.sort();
+}
+
+function loadSchema(schemaPath: string): JsonObject {
+  return JSON.parse(fs.readFileSync(resolveInRepo(schemaPath), 'utf8')) as JsonObject;
+}
+
+function schemaProperties(schema: JsonObject, schemaPath: string): JsonObject {
+  expect(typeof schema.properties === 'object' && schema.properties !== null && !Array.isArray(schema.properties), `${schemaPath} root properties must be an object`).toBe(true);
+  return schema.properties as JsonObject;
+}
+
+function assertInputOnlyRoot(schema: JsonObject, schemaPath: string): void {
+  expect(schema.required, `${schemaPath} root required must contain only inputs`).toEqual(['inputs']);
+  expect(Object.keys(schemaProperties(schema, schemaPath)), `${schemaPath} root properties must contain only inputs`).toEqual(['inputs']);
+  expect(!Object.hasOwn(schema, 'additionalProperties') || schema.additionalProperties === true, `${schemaPath} root additionalProperties must be omitted or true`).toBe(true);
+  expect(!Object.hasOwn(schema, 'unevaluatedProperties') || schema.unevaluatedProperties === true, `${schemaPath} root unevaluatedProperties must be omitted or true`).toBe(true);
+}
+
+function assertNoRootApplicators(schema: JsonObject, schemaPath: string): void {
+  const applicators = ['allOf', 'anyOf', 'oneOf', 'if', 'then', 'else', 'not', 'dependentSchemas'];
+  const present = applicators.filter((key) => Object.hasOwn(schema, key));
+  expect(present.length, `${schemaPath} non-Lens root applicators: ${present.join(', ')}`).toBe(0);
+}
+
+
+
+function mutatedHandoff(fixture: FixtureDefinition): HandoffObject {
+  return {
+    ...fixture.handoff,
+    inputs: fixture.invalidInputs(fixture.handoff.inputs || {})
+  };
+}
+
+console.log('Handoff Schema Conformance Tests');
+console.log('================================');
+
+beforeAll(createFixture);
+afterAll(cleanupFixture);
+
+const discoveredPaths = discoverSchemaPaths();
+const fixturePaths = Object.keys(FIXTURES).sort();
+const ajv = new Ajv2020({ allErrors: true, strict: false, unicodeRegExp: false });
+const validators = new Map<string, ValidateFunction>();
+
+test('schema discovery and fixture map are bidirectionally complete', () => {
+  expect(fixturePaths, `Discovered handoff schemas changed; add a fixture or rename the non-handoff artifact. Discovered: ${discoveredPaths.join(', ')}`).toEqual(discoveredPaths);
+});
+
+test('input-only roots may declare explicit openness', () => {
+  assertInputOnlyRoot({
+    required: ['inputs'],
+    properties: { inputs: {} },
+    additionalProperties: true,
+    unevaluatedProperties: true
+  }, 'explicit-open-root');
+});
+
+for (const schemaPath of discoveredPaths) {
+  const schema = loadSchema(schemaPath);
+  const fixture = FIXTURES[schemaPath];
+  const validate = ajv.compile(schema);
+  validators.set(schemaPath, validate);
+
+  test(`${schemaPath} has an input-only root`, () => {
+    assertInputOnlyRoot(schema, schemaPath);
+    assertNoRootApplicators(schema, schemaPath);
+  });
+
+  test(`${fixture.skill} canonical direct handoff passes live hook then local schema`, () => {
+    const hookResult = validateHandoffSchema(fixture.handoff, fixture.skill);
+    expect(hookResult.valid, `${fixture.skill} live hook rejected canonical handoff: ${hookResult.errors.join('; ')}`).toBe(true);
+    expect(validate(fixture.handoff), `${fixture.skill} local schema rejected canonical handoff: ${ajv.errorsText(validate.errors)}`).toBe(true);
+  });
+
+  test(`${fixture.skill} local schema rejects malformed owned inputs`, () => {
+    const invalid = mutatedHandoff(fixture);
+    if (fixture.hookRejectsMutation) {
+      const hookResult = validateHandoffSchema(invalid, fixture.skill);
+      expect(!hookResult.valid, `${fixture.skill} live hook accepted malformed inputs`).toBe(true);
+    }
+    expect(!validate(invalid), `${fixture.skill} local schema accepted malformed inputs`).toBe(true);
+  });
+}
+
+test('observed legacy strict root rejects a canonical envelope', () => {
+  const validateLegacy = ajv.compile(LEGACY_STRICT_ROOT_SCHEMA);
+  expect(!validateLegacy(FIXTURES[fixturePaths[0]].handoff), 'Legacy strict-root schema should reject canonical envelope fields').toBe(true);
+});
+
+test('Cloudflare prep config-relative build settings pass the live hook and local schema', () => {
+  const handoff = canonicalCloudflarePrepHandoff();
+  const hookResult = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
+  const validate = validators.get(CLOUDFLARE_DEPLOY_SCHEMA_PATH) as ValidateFunction;
+
+  expect(hookResult.valid, `Cloudflare prep live hook rejected ./dist or / config: ${hookResult.errors.join('; ')}`).toBe(true);
+  expect(validate(handoff), `Cloudflare prep local schema rejected canonical config: ${ajv.errorsText(validate.errors)}`).toBe(true);
+});
+
+test('one shared Ajv instance compiles every discovered schema', () => {
+  expect(validators.size, 'One shared Ajv instance should compile every discovered schema').toBe(discoveredPaths.length);
+});
+
+test('blueprint-mode + local-business-website + missing composition_maps_path errors', () => {
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'dev',
+    objective: 'Build the website',
+    inputs: {
+      output_path: '.spec/dev/deliverables/',
+      component_library_path: '.spec/design/deliverables/component-library/',
+      writer_content_path: '.spec/writing/deliverables/',
+      analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
+    },
+    outputs: {
+      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.errors.some((s: string) => s.includes('composition_maps_path')), `Should error on missing composition_maps_path: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('blueprint-mode + local-business-website + all variant inputs has no missing-required errors', () => {
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'dev',
+    objective: 'Build the website',
+    inputs: {
+      output_path: '.spec/dev/deliverables/',
+      component_library_path: '.spec/design/deliverables/component-library/',
+      composition_maps_path: '.spec/design/deliverables/composition-maps/',
+      writer_content_path: '.spec/writing/deliverables/',
+      analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
+    },
+    outputs: {
+      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  // Path-not-found errors are expected (fake paths), but "Missing required input" errors should not appear
+  expect(result.errors.some((s: string) => s.includes('Missing required input: composition_maps_path')), `Should NOT have missing-required error when composition_maps_path provided: ${JSON.stringify(result.errors)}`).toBe(false);
+});
+
+test('blueprint-mode + no blueprint field + variant with blueprint condition warns', () => {
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    phase: 'dev',
+    objective: 'Build the website',
+    inputs: {
+      output_path: '.spec/dev/deliverables/'
+    },
+    outputs: {
+      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.warnings.some((s: string) => s.includes('Blueprint field missing')), `Should warn about missing blueprint for variant evaluation: ${JSON.stringify(result.warnings)}`).toBe(true);
+});
+
+test('direct-mode + no blueprint field produces no blueprint warning', () => {
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    objective: 'Build something',
+    inputs: {
+      output_path: '.spec/dev/deliverables/'
+    },
+    outputs: {
+      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.warnings.some((s: string) => s.includes('Blueprint field missing')), `Direct mode should NOT trigger blueprint warning: ${JSON.stringify(result.warnings)}`).toBe(false);
+});
+
+test('blueprint-mode + blueprint present produces no blueprint warning', () => {
+  const handoff = {
+    skill: 'dev-build-astro',
+    mode: 'blueprint',
+    blueprint: 'local-business-website',
+    phase: 'dev',
+    objective: 'Build the website',
+    inputs: {
+      output_path: '.spec/dev/deliverables/',
+      component_library_path: '.spec/design/deliverables/component-library/',
+      composition_maps_path: '.spec/design/deliverables/composition-maps/',
+      writer_content_path: '.spec/writing/deliverables/',
+      analytics_config_path: '.spec/arch/deliverables/analytics-config.yaml'
+    },
+    outputs: {
+      log_path: '.spec/dev/logs/dev-build-astro/test.md'
+    }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  expect(result.warnings.some((s: string) => s.includes('Blueprint field missing')), `Should NOT warn when blueprint is present: ${JSON.stringify(result.warnings)}`).toBe(false);
+});
+});
+
+describe('handoff-schema-subroutine-contracts', () => {
+/**
+ * Handoff Schema Route Contract Validation Tests
+ *
+ * Tests effective manifest resolution in validate-handoff-schema.ts:
+ * - Route-resolved subroutine frontmatter inputs merge into the effective manifest
+ * - Entries without frontmatter inputs fall through to the skill manifest
+ * - Removed envelope fields (subroutines/libraries/deliverable_path) are rejected
+ * - Output posture comes from skill output-type, never per-subroutine frontmatter
+ *
+ * Reads the actual subroutine files to stay aligned with the source of truth.
+ */
+
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+let project: TempProjectRoot;
+let tempRoot: string;
+
+const {
+  createHandoffValidationContext,
+  resolveEffectiveInputManifest,
+  resolveInPhaseInputKeys,
+  subroutineFileExists,
+  validateHandoffSchema,
+  validateNoFillInputValue
+} = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const {
+  predicateParkedHandoffRole,
+  sha256Digest
+} = require('../validation/freshness-predicates') as typeof import('../validation/freshness-predicates');
+const {
+  finalizeProvisionalSpawnAdmission,
+  recordProvisionalSpawnAdmission,
+  resetState
+} = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+const { isActiveNamedWorkspaceArtifactPath } = require('../infrastructure/path-security') as typeof import('../infrastructure/path-security');
+const {
+  canonicalSubroutineMarkdownFiles,
+  resolveRouteEntries
+} = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
+const {
+  getSkillContextLoadingContract,
+  invalidateCache: invalidateSkillRegistryCache
+} = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
+const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
+const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
+const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const {
+  resolvedEffectivePhases,
+  writeActiveWorkspaceState
+} = require('./harness/state-fixtures') as typeof import('./harness/state-fixtures');
+let ROOT_STATE_PATH: string;
+let WORKSPACE_STATE_PATH: string;
+
+function writeBlueprintState(): void {
+  writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+  fs.mkdirSync(path.dirname(WORKSPACE_STATE_PATH), { recursive: true });
+  fs.writeFileSync(WORKSPACE_STATE_PATH, `---
+mode: blueprint
+blueprint: website/local-business-website
+phase: seo-planning
+current_phase_index: 4
+selected_extension_ids: []
+---
+`, 'utf8');
+  pathsModule.resetWorkspaceCache();
+}
+
+function writeWorkspaceState(workspace: string | null): void {
+  writeActiveWorkspaceState(ROOT_STATE_PATH, workspace);
+}
+
+function cleanupFixture(): void {
+  pathsModule.resetWorkspaceCache();
+  project.cleanup();
+}
+
+function assertContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (!found) {
+    throw new Error(`${msg}: expected errors to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+function assertWarningContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (!found) {
+    throw new Error(`${msg}: expected warnings to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+function assertNotContains(haystack: string[], needle: string, msg: string): void {
+  const found = haystack.some((s: string) => s.includes(needle));
+  if (found) {
+    throw new Error(`${msg}: expected errors NOT to contain "${needle}", got: ${JSON.stringify(haystack)}`);
+  }
+}
+
+interface ParsedInput {
+  key: string;
+  type: string;
+  description: string;
+}
+
+interface ParsedOutputWritten {
+  path: string;
+  description: string;
+  ownership: string | null;
+}
+
+type ParkDispatchRole = 'armed_gate' | 'reentry_reference';
+type ParkDispatchTargetState = 'omitted' | 'non-empty';
+type ParkDispatchDeclarationState = 'none' | 'declared';
+
+interface ParkDispatchEncodingCase {
+  mode: 'blueprint' | 'direct';
+  targets: ParkDispatchTargetState;
+  declaration: ParkDispatchDeclarationState;
+  expectedDispatchValid: boolean;
+  expectedDiagnostic: string | null;
+}
+
+const PARK_DISPATCH_BLUEPRINT = 'website/park-dispatch-fixture';
+const PARK_DISPATCH_PHASE = 'park-dispatch-phase';
+const PARK_DISPATCH_SKILL = 'test-park-dispatch-fixture';
+const PARK_DISPATCH_TARGETS = ['phases/fixture-target'];
+const PARK_DISPATCH_PHASE_BASE = {
+  name: PARK_DISPATCH_PHASE,
+  skill: PARK_DISPATCH_SKILL,
+  checkpoint: false,
+  actor: 'skill',
+  scope: null,
+  parallelizable: false,
+  parallel_with: null
+} satisfies ParsedPhase;
+const PARK_DISPATCH_ROLES: ParkDispatchRole[] = ['armed_gate', 'reentry_reference'];
+const PARK_DISPATCH_ENCODINGS: ParkDispatchEncodingCase[] = [
+  { mode: 'blueprint', targets: 'omitted', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'blueprint', targets: 'non-empty', declaration: 'none', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-removed' },
+  { mode: 'blueprint', targets: 'omitted', declaration: 'declared', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'blueprint', targets: 'non-empty', declaration: 'declared', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-removed' },
+  { mode: 'direct', targets: 'omitted', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'non-empty', declaration: 'none', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-removed' },
+  { mode: 'direct', targets: 'omitted', declaration: 'declared', expectedDispatchValid: true, expectedDiagnostic: null },
+  { mode: 'direct', targets: 'non-empty', declaration: 'declared', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-removed' }
+];
+
+function parseSubroutineRequiredInputs(skillName: string, subroutineId: string): ParsedInput[] {
+  const subroutinePath = path.join(repoRoot(), '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
+
+  if (!fs.existsSync(subroutinePath)) {
+    throw new Error(`Subroutine file not found: ${subroutinePath}`);
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm || isFrontmatterError(fm)) {
+    throw new Error(`No valid YAML frontmatter found in: ${subroutinePath}`);
+  }
+
+  if (!fm.inputs || typeof fm.inputs !== 'object' || !Array.isArray(fm.inputs.required)) {
+    throw new Error(`No required inputs block found in: ${subroutinePath}`);
+  }
+
+  const inputs = (fm.inputs.required as Array<Record<string, unknown>>)
+    .filter(entry => typeof entry?.key === 'string' && typeof entry?.type === 'string')
+    .map(entry => ({
+      key: entry.key as string,
+      type: entry.type as string,
+      description: typeof entry.description === 'string' ? entry.description : 'no description'
+    }));
+
+  if (inputs.length === 0) {
+    throw new Error(`No required inputs parsed from: ${subroutinePath}`);
+  }
+
+  return inputs;
+}
+
+function parseSubroutineOutputsWritten(skillName: string, subroutineId: string): ParsedOutputWritten[] {
+  const subroutinePath = path.join(repoRoot(), '.claude', 'skills', skillName, 'subroutines', `${subroutineId}.md`);
+
+  if (!fs.existsSync(subroutinePath)) {
+    throw new Error(`Subroutine file not found: ${subroutinePath}`);
+  }
+
+  const content = fs.readFileSync(subroutinePath, 'utf8');
+  const fm = extractFrontmatter(content);
+  if (!fm || isFrontmatterError(fm)) {
+    throw new Error(`No valid YAML frontmatter found in: ${subroutinePath}`);
+  }
+
+  if (!Array.isArray((fm as any).outputs_written)) {
+    throw new Error(`No outputs_written block found in: ${subroutinePath}`);
+  }
+
+  return ((fm as any).outputs_written as Array<Record<string, unknown>>)
+    .filter(entry => typeof entry?.path === 'string' && typeof entry?.description === 'string')
+    .map(entry => ({
+      path: entry.path as string,
+      description: entry.description as string,
+      ownership: typeof entry.ownership === 'string' ? entry.ownership : null
+    }));
+}
+
+let TEST_DIR: string;
+let SHARED_BUSINESS_DIR: string;
+
+function setupTestDir(): void {
+  if (!fs.existsSync(TEST_DIR)) {
+    fs.mkdirSync(TEST_DIR, { recursive: true });
+  }
+  if (!fs.existsSync(SHARED_BUSINESS_DIR)) {
+    fs.mkdirSync(SHARED_BUSINESS_DIR, { recursive: true });
+  }
+}
+
+function createPlaceholder(name: string): string {
+  const filePath = path.join(TEST_DIR, name);
+  if (!fs.existsSync(filePath)) {
+    fs.writeFileSync(filePath, `# placeholder for ${name}\n`, 'utf8');
+  }
+  return `.spec/_test-subroutine-contracts/${name}`;
+}
+
+function createPlaceholderDir(name: string): string {
+  const dirPath = path.join(TEST_DIR, name);
+  fs.mkdirSync(dirPath, { recursive: true });
+  return `.spec/_test-subroutine-contracts/${name}/`;
+}
+
+function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispatchRole): void {
+  const label = `mode=${encoding.mode} targets=${encoding.targets} declaration=${encoding.declaration} role=${role}`;
+  const id = `park-${encoding.mode}-${encoding.targets}-${encoding.declaration}-${role}`;
+  const phase = {
+    ...PARK_DISPATCH_PHASE_BASE,
+    ...(encoding.declaration === 'declared' ? { route: 'fixture-route' } : {})
+  } satisfies ParsedPhase;
+  const handoff = {
+    $schema: 'handoff-v1',
+    id,
+    skill: PARK_DISPATCH_SKILL,
+    mode: encoding.mode,
+    blueprint: PARK_DISPATCH_BLUEPRINT,
+    phase: PARK_DISPATCH_PHASE,
+    objective: 'Verify dispatch-valid handoff shapes remain parkable.',
+    inputs: {},
+    outputs: { deliverable_dir: '.spec/testing/deliverables/', log_path: `.spec/testing/logs/${id}.md` },
+    ...(encoding.targets === 'non-empty' ? { subroutines: [...PARK_DISPATCH_TARGETS] } : {}),
+    ...(role === 'armed_gate' ? { user_confirmation: { proceed: false } } : {})
+  } satisfies ParsedHandoff;
+  const candidatePath = `.spec/workspaces/website/orchestrator/handoffs/${id}.json`;
+  const candidateContent = `${JSON.stringify(handoff, null, 2)}\n`;
+  const absoluteCandidatePath = path.join(repoRoot(), candidatePath);
+  fs.mkdirSync(path.dirname(absoluteCandidatePath), { recursive: true });
+  fs.writeFileSync(absoluteCandidatePath, candidateContent, 'utf8');
+  if (role === 'reentry_reference') {
+    recordProvisionalSpawnAdmission({ handoffId: id, source: 'confirmed-gate' });
+    finalizeProvisionalSpawnAdmission(id);
+  }
+  const context = createHandoffValidationContext(() => resolvedEffectivePhases(PARK_DISPATCH_BLUEPRINT, [phase]));
+  const dispatch = validateHandoffSchema(handoff, PARK_DISPATCH_SKILL, context);
+  expect(dispatch.valid, `${label}: unexpected dispatch verdict: ${JSON.stringify(dispatch.errors)}`).toBe(encoding.expectedDispatchValid);
+  if (encoding.expectedDiagnostic !== null) {
+    assertContains(dispatch.errors, encoding.expectedDiagnostic, `${label}: continuity diagnostic`);
+  }
+  const resumeState = {
+    prepared_at: '2026-08-07T00:00:00.000Z',
+    parked_handoff_role: role,
+    last_green_verdicts: [],
+    next_phase_handoff_path: candidatePath,
+    next_phase_handoff_digest: sha256Digest(candidateContent)
+  } satisfies ResumeStateFrontmatter;
+  const park = predicateParkedHandoffRole(resumeState);
+  expect(!dispatch.valid || park.ok, `${label}: dispatch-valid handoff was not parkable: ${JSON.stringify(park)}`).toBe(true);
+  fs.rmSync(absoluteCandidatePath, { force: true });
+}
+
+function cleanupParkedHandoffArtifacts(): void {
+  const specRoot = path.join(repoRoot(), '.spec');
+  fs.rmSync(path.join(specRoot, 'workspaces', 'website', 'orchestrator', 'handoffs'), { recursive: true, force: true });
+  for (const dir of [
+    path.join(specRoot, 'workspaces', 'website', 'orchestrator'),
+    path.join(specRoot, 'workspaces', 'website'),
+    path.join(specRoot, 'workspaces'),
+    specRoot
+  ]) {
+    if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
+      fs.rmdirSync(dir);
+    }
+  }
+}
+
+function cleanupTestDir(): void {
+  if (fs.existsSync(TEST_DIR)) {
+    fs.rmSync(TEST_DIR, { recursive: true, force: true });
+  }
+}
+
+const ROUTE_FIXTURE_SKILL = 'test-route-fixture';
+let ROUTE_FIXTURE_DIR: string;
+const ROUTE_FIXTURE_BLUEPRINT = 'strategy/route-fixture';
+const ROUTE_FIXTURE_PHASE = 'route-fixture-phase';
+
+const PARITY_SUBROUTINE_IDS: string[] = [
+  'report/parity-directory-test',
+  'report/parity-placeholder-test',
+  'report/parity-unparseable-test',
+  'report/build-report'
+];
+const PROVENANCE_SUBROUTINE_IDS = [
+  'validation/provenance-producer-test',
+  'validation/provenance-consumer-test',
+  'validation/provenance-directory-test',
+  'validation/provenance-placeholder-test',
+  'validation/provenance-precondition-test',
+  'validation/provenance-variant-test',
+  'validation/provenance-unparseable-test',
+  'validation/not-present'
+];
+
+function routeFixturePhase(route: string): ParsedPhase {
+  return {
+    name: ROUTE_FIXTURE_PHASE,
+    skill: ROUTE_FIXTURE_SKILL,
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    route
+  };
+}
+
+function routeFixtureContext(route: string): ReturnType<typeof createHandoffValidationContext> {
+  return createHandoffValidationContext(() => resolvedEffectivePhases(ROUTE_FIXTURE_BLUEPRINT, [routeFixturePhase(route)]));
+}
+
+function writeRouteFixtureSkill(): void {
+  fs.mkdirSync(path.join(ROUTE_FIXTURE_DIR, 'subroutines', 'report'), { recursive: true });
+  fs.mkdirSync(path.join(ROUTE_FIXTURE_DIR, 'subroutines', 'validation'), { recursive: true });
+  fs.writeFileSync(path.join(ROUTE_FIXTURE_DIR, 'SKILL.md'), `---
+name: ${ROUTE_FIXTURE_SKILL}
+version: "1.0.0"
+description: Temporary route-resolution fixture skill.
+output-type: log
+routes:
+  provenance:
+    - validation/provenance-producer-test
+    - validation/provenance-consumer-test
+  provenance-reversed:
+    - validation/provenance-consumer-test
+    - validation/provenance-producer-test
+  provenance-directory:
+    - validation/provenance-directory-test
+    - validation/provenance-consumer-test
+  provenance-precondition:
+    - validation/provenance-precondition-test
+    - validation/provenance-consumer-test
+  provenance-variant:
+    - validation/provenance-producer-test
+    - validation/provenance-variant-test
+  provenance-missing:
+    - validation/provenance-producer-test
+    - validation/not-present
+  provenance-unparseable:
+    - validation/provenance-unparseable-test
+    - validation/provenance-consumer-test
+  parity-directory:
+    - report/parity-directory-test
+  parity-placeholder:
+    - report/parity-placeholder-test
+  parity-unparseable:
+    - report/parity-unparseable-test
+  parity-union:
+    - report/build-report
+    - report/parity-directory-test
+---
+
+# Route Fixture
+`, 'utf8');
+  invalidateSkillRegistryCache();
+}
+
+function cleanupRouteFixtureSkill(): void {
+  fs.rmSync(ROUTE_FIXTURE_DIR, { recursive: true, force: true });
+  invalidateSkillRegistryCache();
+}
+
+function paritySubroutinePath(subroutineId: string): string {
+  return path.join(ROUTE_FIXTURE_DIR, 'subroutines', `${subroutineId}.md`);
+}
+
+function writeParitySubroutine(subroutineId: string, outputsWrittenPath: string): void {
+  const filePath = paritySubroutinePath(subroutineId);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: ${subroutineId}
+parent_skill: ${ROUTE_FIXTURE_SKILL}
+description: Temporary parity test subroutine.
+outputs_written:
+  - path: "${outputsWrittenPath}"
+    description: Temporary parity output
+---
+
+# Temporary Parity Test Subroutine
+`, 'utf8');
+}
+
+function writeParityBuildReport(): void {
+  fs.copyFileSync(
+    path.join(repoRoot(), '.claude', 'skills', 'test-audit-journey-strategy', 'subroutines', 'report', 'build-report.md'),
+    paritySubroutinePath('report/build-report')
+  );
+}
+
+function writeUnparseableParitySubroutine(): void {
+  const filePath = paritySubroutinePath('report/parity-unparseable-test');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: report/parity-unparseable-test
+outputs_written:
+  - path: "[client_slug]/report.md"
+    description: "missing close quote
+---
+
+# Temporary Unparseable Parity Test Subroutine
+`, 'utf8');
+}
+
+function writeProvenanceSubroutine(subroutineId: string, inputs: string, outputPath?: string): void {
+  const filePath = path.join(ROUTE_FIXTURE_DIR, 'subroutines', `${subroutineId}.md`);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: ${subroutineId}
+parent_skill: ${ROUTE_FIXTURE_SKILL}
+inputs:
+${inputs}
+${outputPath === undefined ? '' : `outputs_written:\n  - path: "${outputPath}"\n` }---
+
+# Provenance Fixture
+`, 'utf8');
+}
+
+function writeUnparseableProvenanceSubroutine(): void {
+  const filePath = path.join(ROUTE_FIXTURE_DIR, 'subroutines', 'validation/provenance-unparseable-test.md');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, `---
+name: validation/provenance-unparseable-test
+inputs:
+  required:
+    - key: deliverable_dir
+      type: path
+outputs_written:
+  - path: "[deliverable_dir]/findings.json"
+    description: "missing close quote
+---
+
+# Provenance Fixture
+`, 'utf8');
+}
+
+function makeProvenanceHandoff(route: string, inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const deliverableDir = createPlaceholderDir('provenance').replace(/\/$/, '');
+  const externalPath = createPlaceholder('provenance-external.json');
+  const findingsPath = `${deliverableDir}/findings.json`;
+  return {
+    $schema: 'handoff-v1',
+    id: 'in-phase-provenance',
+    skill: ROUTE_FIXTURE_SKILL,
+    mode: 'blueprint',
+    blueprint: ROUTE_FIXTURE_BLUEPRINT,
+    phase: ROUTE_FIXTURE_PHASE,
+    objective: 'Verify in-phase input provenance.',
+    inputs: { deliverable_dir: deliverableDir, findings_path: findingsPath, external_path: externalPath, ...inputOverrides },
+    outputs: { log_path: '.spec/_test-subroutine-contracts/provenance.log' },
+    verified_inputs: ['deliverable_dir', 'findings_path', 'external_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+function routeEntriesFor(route: string): string[] {
+  return resolveRouteEntries(ROUTE_FIXTURE_SKILL, routeFixturePhase(route)).entries;
+}
+
+const SKILL_NAME = 'write-content';
+const STRUCTURE_A_SUBROUTINE_ID = 'prep/extract-unit-specs';
+const STRUCTURE_A_PARTIAL_SUBROUTINE_ID = 'units/core-homepage';
+const STRUCTURE_B_SUBROUTINE_ID = 'conversion/cta-vectorization';
+const FAKE_SKILL_NAME = 'test-subroutine-stub';
+const OUTPUTS_WRITTEN_SKILL = 'arch-create-wireframe';
+const OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/wireframe-merge';
+const SHARED_OUTPUTS_WRITTEN_SKILL = 'design-create-design-system';
+const SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID = 'finalize/brand-tokens';
+const CANONICAL_PARTITION_CASES: Array<{ skill: string; subroutine: string }> = [
+  { skill: 'dev-build-astro', subroutine: 'phases/mockup-analysis' },
+  { skill: 'dev-build-astro', subroutine: 'analytics/apply-config' },
+  { skill: 'dev-build-astro', subroutine: 'targeted/apply-change' },
+  { skill: 'write-content', subroutine: 'units/service-page' },
+  { skill: 'write-content', subroutine: 'prep/init-manifest' },
+  { skill: 'design-create-design-system', subroutine: 'finalize/brand-tokens' },
+  { skill: 'test-verify', subroutine: 'verify/component-coverage' }
+];
+
+function makeSubroutineHandoff(
+  requiredInputs: ParsedInput[],
+  inputOverrides: Record<string, unknown> = {},
+  handoffOverrides: Record<string, unknown> = {},
+  includeVerifiedInputs = true
+): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {};
+  const verifiedInputs: string[] = [];
+
+  for (const input of requiredInputs) {
+    if (input.type === 'path') {
+      inputs[input.key] = createPlaceholder(`${input.key}.md`);
+      verifiedInputs.push(input.key);
+    } else if (input.type === 'string') {
+      inputs[input.key] = `test-value-for-${input.key}`;
+    } else {
+      inputs[input.key] = `test-value-for-${input.key}`;
+    }
+  }
+
+  inputs['business_data_path'] = '.spec/shared/business/';
+  verifiedInputs.push('business_data_path');
+
+  for (const [key, value] of Object.entries(inputOverrides)) {
+    if (value === undefined) {
+      delete inputs[key];
+      continue;
+    }
+    inputs[key] = value;
+  }
+
+  return {
+    $schema: 'handoff-v1',
+    id: 'subroutine-structure-a',
+    skill: SKILL_NAME,
+    mode: 'direct',
+    inputs,
+    outputs: {
+      deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+    },
+    ...(includeVerifiedInputs ? { verified_inputs: verifiedInputs } : {}),
+    user_confirmation: { proceed: true },
+    ...handoffOverrides
+  };
+}
+
+function makeSkillManifestHandoff(inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const inputs: Record<string, unknown> = {
+    output_path: createPlaceholder('output-path-dir.md'),
+    ia_path: createPlaceholder('ia-deliverable.md'),
+    wireframes_path: createPlaceholder('wireframes-dir.md'),
+    business_data_path: '.spec/shared/business/'
+  };
+
+  for (const [key, value] of Object.entries(inputOverrides)) {
+    if (value === undefined) {
+      delete inputs[key];
+      continue;
+    }
+    inputs[key] = value;
+  }
+
+  return {
+    $schema: 'handoff-v1',
+    id: 'subroutine-skill-manifest',
+    skill: SKILL_NAME,
+    mode: 'direct',
+    inputs,
+    outputs: {
+      deliverable_dir: '.spec/writing/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/writing/logs/write-content/test-subroutine.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeFallbackSubroutineHandoff(inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+  const handoff = makeSkillManifestHandoff(inputOverrides);
+  (handoff as any).verified_inputs = ['output_path', 'ia_path', 'wireframes_path'];
+  return handoff;
+}
+
+function makeFakeSkillHandoff(): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'subroutine-fake-skill',
+    skill: FAKE_SKILL_NAME,
+    mode: 'direct',
+    inputs: {
+      some_input: 'some-value'
+    },
+    outputs: {
+      deliverable_dir: '.spec/test/deliverables/',
+      log_path: '.spec/test/logs/test.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+type OutputPathKey = 'log_path' | 'deliverable_dir';
+
+function makeOutputPathPolicyHandoff(key: OutputPathKey, value: string): Record<string, unknown> {
+  const outputs: Record<string, string> = {
+    log_path: '.spec/test/logs/path-policy.md',
+    deliverable_dir: '.spec/test/deliverables/'
+  };
+  outputs[key] = value;
+
+  return {
+    $schema: 'handoff-v1',
+    id: `output-path-policy-${key}`,
+    skill: FAKE_SKILL_NAME,
+    mode: 'direct',
+    inputs: {},
+    outputs,
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeLogSkillPostureHandoff(skill: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: `${skill}-output-posture`,
+    skill,
+    mode: 'direct',
+    inputs: {},
+    outputs: {
+      log_path: `.spec/administration/logs/${skill}/posture.md`
+    },
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'workspace-artifact-root',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    inputs: {
+      output_path: outputPath,
+      project_name: 'test-project'
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-build-astro/test.md'
+    },
+    verified_inputs: ['output_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makePagesDeployHandoff(networkRoot?: string): Record<string, unknown> {
+  return {
+    $schema: 'handoff-v1',
+    id: 'workspace-artifact-root-optional',
+    skill: 'dev-cf-pages-deploy',
+    mode: 'direct',
+    inputs: {
+      deploy_mode: 'satellite',
+      site_id: 'site-1',
+      site_root: 'website/network/site-1',
+      network_config_path: createPlaceholder('network-config.json'),
+      ledger_path: createPlaceholder('ledger.json'),
+      ...(networkRoot ? { network_root: networkRoot } : {})
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-cf-pages-deploy/test.md'
+    },
+    verified_inputs: [
+      'site_root',
+      'network_config_path',
+      'ledger_path',
+      ...(networkRoot ? ['network_root'] : [])
+    ],
+    user_confirmation: { proceed: true }
+  };
+}
+
+const JOURNEY_FIXTURE_BLUEPRINT = 'strategy/journey-parity-fixture';
+const JOURNEY_FIXTURE_PHASE = 'journey-parity-phase';
+
+function journeyPhase(route: string, skill = 'test-audit-journey-strategy'): ParsedPhase {
+  return {
+    name: JOURNEY_FIXTURE_PHASE,
+    skill,
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    route
+  };
+}
+
+function journeyContext(route: string, skill = 'test-audit-journey-strategy'): ReturnType<typeof createHandoffValidationContext> {
+  return createHandoffValidationContext(() => resolvedEffectivePhases(JOURNEY_FIXTURE_BLUEPRINT, [journeyPhase(route, skill)]));
+}
+
+function makeJourneyStrategyHandoff(
+  outputs: Record<string, unknown>,
+  inputOverrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const runPath = createPlaceholderDir('journey-strategy-acme');
+  return {
+    $schema: 'handoff-v1',
+    id: 'journey-strategy-report',
+    skill: 'test-audit-journey-strategy',
+    mode: 'blueprint',
+    blueprint: JOURNEY_FIXTURE_BLUEPRINT,
+    phase: JOURNEY_FIXTURE_PHASE,
+    objective: 'Verify route output parity.',
+    inputs: {
+      client_slug: 'acme',
+      run_path: runPath,
+      business_data_path: '.spec/shared/business/',
+      ...inputOverrides
+    },
+    outputs: {
+      log_path: '.spec/workspaces/strategy/logs/test-audit-journey-strategy/parity.md',
+      ...outputs
+    },
+    verified_inputs: ['run_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+function makeRouteFixtureParityHandoff(
+  route: string,
+  outputs: Record<string, unknown>,
+  inputOverrides: Record<string, unknown> = {}
+): Record<string, unknown> {
+  const runPath = createPlaceholderDir('route-fixture-acme');
+  return {
+    $schema: 'handoff-v1',
+    id: `route-fixture-${route}`,
+    skill: ROUTE_FIXTURE_SKILL,
+    mode: 'blueprint',
+    blueprint: ROUTE_FIXTURE_BLUEPRINT,
+    phase: ROUTE_FIXTURE_PHASE,
+    objective: 'Verify route output parity.',
+    inputs: {
+      client_slug: 'acme',
+      run_path: runPath,
+      ...inputOverrides
+    },
+    outputs: {
+      log_path: '.spec/_test-subroutine-contracts/parity.log',
+      ...outputs
+    },
+    verified_inputs: ['run_path'],
+    user_confirmation: { proceed: true }
+  };
+}
+
+console.log('Handoff Schema Subroutine Contract Validation Tests');
+console.log('====================================================');
+console.log('');
+
+let subroutineRequiredInputs: ParsedInput[];
+let routeRequiredInputs: ParsedInput[];
+let outputsWrittenEntries: ParsedOutputWritten[];
+let sharedOutputsWrittenEntries: ParsedOutputWritten[];
+
+beforeAll(() => {
+  project = createTempProjectRoot('handoff-schema-subroutine-contracts-');
+  tempRoot = project.root;
+  for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['extensions']]) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', ...subtree),
+      path.join(tempRoot, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
+  ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+  WORKSPACE_STATE_PATH = rootSpecPath('workspaces', 'website', 'orchestrator', 'state.md');
+  TEST_DIR = rootSpecPath('_test-subroutine-contracts');
+  SHARED_BUSINESS_DIR = rootSpecPath('shared', 'business');
+  ROUTE_FIXTURE_DIR = path.join(repoRoot(), '.claude', 'skills', ROUTE_FIXTURE_SKILL);
+  setupTestDir();
+  writeRouteFixtureSkill();
+  process.on('exit', cleanupRouteFixtureSkill);
+  writeBlueprintState();
+
+  try {
+  subroutineRequiredInputs = parseSubroutineRequiredInputs(SKILL_NAME, STRUCTURE_A_SUBROUTINE_ID);
+  const defaultRouteManifest = resolveEffectiveInputManifest(
+    { skill: SKILL_NAME, inputs: {} },
+    resolveRouteEntries(SKILL_NAME, null).entries
+  );
+  routeRequiredInputs = (defaultRouteManifest?.required ?? [])
+    .filter((entry) => typeof entry?.key === 'string' && typeof entry?.type === 'string')
+    .map((entry) => ({
+      key: entry.key,
+      type: entry.type,
+      description: typeof entry.description === 'string' ? entry.description : 'no description'
+    }));
+  console.log(`Parsed ${subroutineRequiredInputs.length} required inputs from ${SKILL_NAME}/${STRUCTURE_A_SUBROUTINE_ID}:`);
+  for (const input of subroutineRequiredInputs) {
+    console.log(`  - ${input.key} (${input.type}): ${input.description}`);
+  }
+  console.log('');
+
+  outputsWrittenEntries = parseSubroutineOutputsWritten(OUTPUTS_WRITTEN_SKILL, OUTPUTS_WRITTEN_SUBROUTINE_ID);
+  console.log(`Parsed ${outputsWrittenEntries.length} outputs_written entries from ${OUTPUTS_WRITTEN_SKILL}/${OUTPUTS_WRITTEN_SUBROUTINE_ID}`);
+  sharedOutputsWrittenEntries = parseSubroutineOutputsWritten(SHARED_OUTPUTS_WRITTEN_SKILL, SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID);
+  console.log(`Parsed ${sharedOutputsWrittenEntries.length} outputs_written entries from ${SHARED_OUTPUTS_WRITTEN_SKILL}/${SHARED_OUTPUTS_WRITTEN_SUBROUTINE_ID}`);
+  } catch (e) {
+    cleanupTestDir();
+    cleanupFixture();
+    throw new Error(`FATAL: Could not parse subroutine file: ${(e as Error).message}`);
+  }
+});
+
+test('structure A subroutine declares at least 3 required inputs', () => {
+  expect(subroutineRequiredInputs.length >= 3, `Expected at least 3 required inputs, got ${subroutineRequiredInputs.length}`).toBe(true);
+});
+
+test('outputs_written frontmatter accepts omitted ownership on project-local subroutines', () => {
+  expect(outputsWrittenEntries.length >= 1, 'Expected at least one outputs_written entry').toBe(true);
+  expect(outputsWrittenEntries[0].ownership, 'Expected omitted ownership on project-local outputs_written entry').toBe(null);
+});
+
+test('real brand-tokens subroutine opts into shared ownership', () => {
+  expect(sharedOutputsWrittenEntries.length >= 1, 'Expected at least one shared outputs_written entry').toBe(true);
+  expect(sharedOutputsWrittenEntries[0].ownership, 'Expected shared ownership on real brand-tokens output').toBe('shared');
+});
+
+test('removed envelope fields are rejected with their named errors', () => {
+  const base = makeLogSkillPostureHandoff('admin-activate-partner');
+  const withSubroutines = validateHandoffSchema({ ...base, subroutines: ['phases/fixture-target'] }, 'admin-activate-partner');
+  assertContains(withSubroutines.errors, 'handoff-subroutines-removed', 'Carried subroutines should name the removal error');
+  const withLibraries = validateHandoffSchema({ ...base, libraries: ['libraries/x.md'] }, 'admin-activate-partner');
+  assertContains(withLibraries.errors, 'handoff-libraries-removed', 'Carried libraries should name the removal error');
+  const withDeliverablePath = validateHandoffSchema(
+    { ...base, outputs: { ...base.outputs, deliverable_path: '.spec/test/deliverables/x.md' } },
+    'admin-activate-partner'
+  );
+  assertContains(withDeliverablePath.errors, 'handoff-deliverable-path-removed', 'Carried deliverable_path should name the removal error');
+});
+
+test('output posture comes from the skill output-type, never the subroutine catalog', () => {
+  for (const skill of ['admin-activate-partner', 'admin-activate-workspace']) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
+    assertNotContains(result.errors, 'Missing outputs.deliverable_dir', `${skill} log posture should need only log_path`);
+    expect(result.valid, `${skill} log-only handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
+
+  const verifyHandoff = makeLogSkillPostureHandoff('test-verify');
+  verifyHandoff.inputs = { phase_handoff_path: createPlaceholder('phase-handoff.json') };
+  verifyHandoff.verified_inputs = ['phase_handoff_path'];
+  const verifyResult = validateHandoffSchema(verifyHandoff, 'test-verify');
+  assertNotContains(verifyResult.errors, 'Missing outputs.deliverable_dir', 'test-verify log posture should need only log_path');
+  expect(verifyResult.valid, `test-verify log-only handoff should validate: ${JSON.stringify(verifyResult.errors)}`).toBe(true);
+
+  for (const skill of ['dev-lens-connector']) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
+    assertContains(result.errors, 'Missing outputs.deliverable_dir', `${skill} artifact posture should retain the deliverable requirement`);
+  }
+
+  for (const skill of ['dev-build-astro', 'test-content-quality']) {
+    const result = validateHandoffSchema(makeLogSkillPostureHandoff(skill), skill);
+    assertNotContains(result.errors, 'Missing outputs.deliverable_dir', `${skill} is output-type log and needs only log_path`);
+  }
+});
+
+test('log-skill batch work still requires deliverable_dir', () => {
+  const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
+  handoff.work = { items: ['fixture'] };
+  const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
+  assertContains(result.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain below the skill-posture exemption');
+});
+
+test('default route manifests retain required-input enforcement', () => {
+  const handoff = makeLogSkillPostureHandoff('dev-lens-connector');
+  handoff.outputs = {
+    log_path: '.spec/development/logs/dev-lens-connector/posture.md',
+    deliverable_dir: '.spec/development/deliverables/lens-posture/'
+  };
+  const result = validateHandoffSchema(handoff, 'dev-lens-connector');
+  assertContains(result.errors, 'Missing required input: project_name', 'Default route provision manifest should require project_name');
+  assertContains(result.errors, 'Missing required input: mockup_host', 'Default route provision manifest should require mockup_host');
+});
+
+test('subroutine catalog discovery is recursive, Markdown-only, and excludes underscore-prefixed skills', () => {
+  const fixtureRoot = path.join(tempRoot, '.temp', 'subroutine-catalog-fixture');
+  const skillsRoot = path.join(fixtureRoot, '.claude', 'skills');
+  fs.mkdirSync(path.join(skillsRoot, 'admin-empty', 'subroutines', 'nested'), { recursive: true });
+  fs.mkdirSync(path.join(skillsRoot, 'admin-text', 'subroutines', 'nested'), { recursive: true });
+  fs.writeFileSync(path.join(skillsRoot, 'admin-text', 'subroutines', 'nested', 'README.txt'), 'not canonical\n', 'utf8');
+  for (const skill of ['admin-nested', '_template', '_private']) {
+    const filePath = path.join(skillsRoot, skill, 'subroutines', 'phases', 'deep.md');
+    fs.mkdirSync(path.dirname(filePath), { recursive: true });
+    fs.writeFileSync(filePath, '# Deep\n', 'utf8');
+  }
+  try {
+    const files = canonicalSubroutineMarkdownFiles(fixtureRoot);
+    expect(files.length, `Expected only one canonical Markdown file: ${JSON.stringify(files)}`).toBe(1);
+    expect(files[0].skill, 'Nested canonical file should retain skill identity').toBe('admin-nested');
+    expect(files[0].subroutine, 'Nested canonical file should retain subroutine identity').toBe('phases/deep');
+  } finally {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+});
+
+test('canonical subroutine resolver accepts all supported partition paths on disk', () => {
+  for (const testCase of CANONICAL_PARTITION_CASES) {
+    expect(subroutineFileExists(testCase.skill, testCase.subroutine), `Expected subroutine file to exist for ${testCase.skill}/${testCase.subroutine}`).toBe(true);
+  }
+});
+
+console.log('');
+console.log('Default route: merged subroutine manifests');
+
+test('handoff satisfying the default route manifest passes validation', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  expect(result.errors.length, `Should have no errors. Got: ${JSON.stringify(result.errors)}`).toBe(0);
+});
+
+test('default route manifest enforces verified_inputs for path inputs', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {}, false);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'verified_inputs is required', 'Route manifest should enforce verified_inputs for path inputs');
+});
+
+test('default route handoff result includes warnings array', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(Array.isArray(result.warnings), 'Should have warnings array').toBe(true);
+});
+
+console.log('');
+console.log('Default route with missing required input:');
+
+test('handoff missing first route required input fails', () => {
+  const firstInput = routeRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {
+    [firstInput.key]: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  assertContains(result.errors, `Missing required input: ${firstInput.key}`, `Should mention missing input ${firstInput.key}`);
+});
+
+test('handoff with null route required input fails', () => {
+  const firstInput = routeRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {
+    [firstInput.key]: null
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  assertContains(result.errors, `Missing required input: ${firstInput.key}`, `Should mention missing input ${firstInput.key}`);
+});
+
+test('handoff with empty string route required input fails', () => {
+  const firstInput = routeRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {
+    [firstInput.key]: ''
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  assertContains(result.errors, `Invalid path for input ${firstInput.key}: path cannot be empty`, `Should reject empty path input ${firstInput.key}`);
+});
+
+test('handoff with multiple missing route inputs reports all', () => {
+  const overrides: Record<string, unknown> = {};
+  const missingKeys: string[] = [];
+
+  for (let i = 0; i < Math.min(2, routeRequiredInputs.length); i++) {
+    overrides[routeRequiredInputs[i].key] = undefined;
+    missingKeys.push(routeRequiredInputs[i].key);
+  }
+
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, overrides);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  for (const key of missingKeys) {
+    assertContains(result.errors, key, `Should mention missing input ${key}`);
+  }
+});
+
+test('error message includes input description from the resolved manifest', () => {
+  const firstInput = routeRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {
+    [firstInput.key]: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, firstInput.description, `Error should include the description "${firstInput.description}"`);
+});
+
+console.log('');
+console.log('Route entries without frontmatter inputs fall through to the skill manifest');
+
+test('route entries without inputs fall back to the skill manifest', () => {
+  const handoff = makeFallbackSubroutineHandoff({
+    ia_path: undefined
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  assertContains(result.errors, 'ia_path', 'Should mention missing ia_path from skill manifest');
+});
+
+test('route entries without inputs pass with all skill manifest inputs', () => {
+  const handoff = makeFallbackSubroutineHandoff();
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertNotContains(result.errors, 'Missing required input: output_path', 'Should not complain about output_path');
+  assertNotContains(result.errors, 'Missing required input: ia_path', 'Should not complain about ia_path');
+  assertNotContains(result.errors, 'Missing required input: wireframes_path', 'Should not complain about wireframes_path');
+});
+
+test('skill manifest still enforces verified_inputs after fallthrough', () => {
+  const handoff = makeFallbackSubroutineHandoff();
+  delete (handoff as any).verified_inputs;
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, 'verified_inputs is required', 'Should enforce verified_inputs after falling through to the skill manifest');
+});
+
+console.log('');
+console.log('Skill without manifest:');
+
+test('handoff for non-existent skill passes gracefully', () => {
+  const handoff = makeFakeSkillHandoff();
+  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
+  expect(result.valid, `Should pass validation. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  expect(result.errors.length, `Should have no errors. Got: ${JSON.stringify(result.errors)}`).toBe(0);
+});
+
+test('handoff for skill without manifest has no manifest errors', () => {
+  const handoff = makeFakeSkillHandoff();
+  const result = validateHandoffSchema(handoff, FAKE_SKILL_NAME);
+  assertNotContains(result.errors, 'Missing required input', 'Should not produce manifest-required input errors');
+});
+
+console.log('');
+console.log('In-phase required path provenance:');
+
+function writeBasicProvenancePair(producerOutput = '[deliverable_dir]/findings.json'): void {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, producerOutput);
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+    - key: external_path
+      type: path
+`);
+}
+
+test('strictly earlier file output satisfies an absent required path input', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff('provenance');
+  const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
+  expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Matched earlier output should exempt existence only');
+  expect(result.valid, `Matched provenance handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('later producer does not satisfy an earlier consumer', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff('provenance-reversed');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-reversed'));
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Reversed order must retain existence enforcement');
+});
+
+test('different earlier file output reports candidates and retains existence enforcement', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(
+    'provenance',
+    { findings_path: `${createPlaceholderDir('provenance')}other.json` }
+  );
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unmatched target must retain existence enforcement');
+  assertContains(result.errors, 'earlier declared outputs considered', 'Mismatch should name the candidates considered');
+  assertContains(result.errors, 'provenance-producer-test', 'Candidate diagnostic should name the producer');
+});
+
+test('directory-shaped earlier declaration grants provenance to contained inputs', () => {
+  writeProvenanceSubroutine('validation/provenance-directory-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, '[deliverable_dir]/');
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+  `);
+  const handoff = makeProvenanceHandoff('provenance-directory');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-directory'));
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-directory')).has('findings_path'), 'Directory-shaped output should grant provenance to contained inputs').toBe(true);
+  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Provenanced findings path should skip existence enforcement');
+});
+
+test('unresolved earlier output placeholder does not grant provenance', () => {
+  writeBasicProvenancePair('[missing_key]/findings.json');
+  const handoff = makeProvenanceHandoff('provenance');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Existing parity diagnostic should remain');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unresolved output must not grant provenance');
+});
+
+test('a producer that first requires the same key does not grant provenance', () => {
+  writeProvenanceSubroutine('validation/provenance-precondition-test', `  required:
+    - key: findings_path
+      type: path
+`, '[findings_path]');
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+  `);
+  const handoff = makeProvenanceHandoff('provenance-precondition');
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-precondition')).has('findings_path'), 'Earlier precondition must exclude the key').toBe(false);
+});
+
+test('inactive variant path input receives no provenance exemption', () => {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+`, '[deliverable_dir]/findings.json');
+  writeProvenanceSubroutine('validation/provenance-variant-test', `  required: []
+  variants:
+    - when:
+        gate: active
+      required:
+        - key: findings_path
+          type: path
+  `);
+  const handoff = makeProvenanceHandoff('provenance-variant', { gate: 'inactive' });
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-variant')).has('findings_path'), 'Inactive variant must not contribute provenance').toBe(false);
+});
+
+test('missing subroutine manifest does not fall back to the skill manifest for provenance', () => {
+  writeProvenanceSubroutine('validation/provenance-producer-test', `  required:
+    - key: deliverable_dir
+      type: path
+  `, '[deliverable_dir]/findings.json');
+  const handoff = makeProvenanceHandoff('provenance-missing');
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-missing')).has('findings_path'), 'Missing manifest contributes no required inputs, so no provenance keys').toBe(false);
+});
+
+test('unparseable producer frontmatter grants no provenance and retains its parity diagnostic', () => {
+  writeUnparseableProvenanceSubroutine();
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+`);
+  const handoff = makeProvenanceHandoff('provenance-unparseable');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-unparseable'));
+  assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable producer should retain the parity diagnostic');
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Unparseable producer must not grant provenance');
+});
+
+test('path traversal remains blocked for an otherwise matched in-phase input', () => {
+  writeBasicProvenancePair('[deliverable_dir]/../findings.json');
+  const handoff = makeProvenanceHandoff(
+    'provenance',
+    { findings_path: '.spec/_test-subroutine-contracts/provenance/../findings.json' }
+  );
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'path traversal', 'Existence exemption must retain path security');
+});
+
+test('unrelated absent required path remains blocked', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(
+    'provenance',
+    { external_path: '.spec/_test-subroutine-contracts/missing-external.json' }
+  );
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'external_path" references non-existent file', 'External precondition must still exist before dispatch');
+});
+
+console.log('');
+console.log('Route-resolved subroutine output parity:');
+
+test('route output parity accepts a deliverable_dir covering the report file', () => {
+  const handoff = makeJourneyStrategyHandoff({
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+  });
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy', journeyContext('report'));
+  assertNotContains(result.errors, 'output-parity-mismatch', 'Covering report directory should satisfy outputs_written');
+  expect(result.valid, `Expected matching report handoff to validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('route output parity rejects report subdirectory drift for file authority', () => {
+  const handoff = makeJourneyStrategyHandoff({
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
+  });
+  const result = validateHandoffSchema(handoff, 'test-audit-journey-strategy', journeyContext('report'));
+  assertContains(result.errors, 'output-parity-mismatch', 'Drifted report directory should not satisfy file authority');
+  assertContains(result.errors, 'outputs.deliverable_dir', 'Mismatch should name the handoff output field');
+  assertContains(result.errors, '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report.md', 'Mismatch should name the normalized candidate');
+});
+
+test('route output parity accepts containment for directory-shaped authority', () => {
+  writeParitySubroutine('report/parity-directory-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/');
+  const handoff = makeRouteFixtureParityHandoff('parity-directory', {
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/report/'
+  });
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+  assertContains(result.errors, 'output-parity-mismatch', 'A deliverable_dir inside the declared directory should not cover it');
+  const covering = makeRouteFixtureParityHandoff('parity-directory', {
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+  });
+  const coveringResult = validateHandoffSchema(covering, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+  assertNotContains(coveringResult.errors, 'output-parity-mismatch', 'Directory-shaped authority should allow the declared directory itself');
+  expect(coveringResult.valid, `Expected covering directory-shaped handoff to validate. Errors: ${JSON.stringify(coveringResult.errors)}`).toBe(true);
+});
+
+test('route output parity rejects unresolved outputs_written placeholders', () => {
+  writeParitySubroutine('report/parity-placeholder-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[missing_key]/report.md');
+  const handoff = makeRouteFixtureParityHandoff('parity-placeholder', {
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+  });
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-placeholder'));
+  assertContains(result.errors, 'subroutine-output-placeholder-unresolved', 'Unresolved placeholder should block dispatch');
+  assertContains(result.errors, '[missing_key]', 'Error should name the unresolved placeholder key');
+});
+
+test('route output parity requires every union candidate inside deliverable_dir', () => {
+  writeParityBuildReport();
+  writeParitySubroutine('report/parity-directory-test', '.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/');
+  const handoff = makeRouteFixtureParityHandoff('parity-union', {
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+  });
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-union'));
+  assertNotContains(result.errors, 'output-parity-mismatch', 'A deliverable_dir covering every route candidate should satisfy parity');
+  expect(result.valid, `Expected multi-entry union handoff to validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('route output parity rejects unparseable outputs_written frontmatter', () => {
+  writeUnparseableParitySubroutine();
+  const handoff = makeRouteFixtureParityHandoff('parity-unparseable', {
+    deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+  });
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-unparseable'));
+  assertContains(result.errors, 'subroutine-outputs-written-unparseable', 'Unparseable outputs_written should block dispatch');
+  assertContains(result.errors, 'report/parity-unparseable-test', 'Error should name the route subroutine');
+});
+
+console.log('');
+console.log('Edge cases:');
+
+test('carried subroutines are rejected regardless of their values', () => {
+  for (const value of [
+    ['units/not-a-real-subroutine'],
+    ['not-a-partitioned-id'],
+    [` ${STRUCTURE_A_SUBROUTINE_ID}`],
+    [STRUCTURE_A_PARTIAL_SUBROUTINE_ID, STRUCTURE_A_PARTIAL_SUBROUTINE_ID],
+    [STRUCTURE_B_SUBROUTINE_ID]
+  ]) {
+    const handoff = makeSkillManifestHandoff();
+    (handoff as any).subroutines = value;
+    const result = validateHandoffSchema(handoff, SKILL_NAME);
+    assertContains(result.errors, 'handoff-subroutines-removed', `Should reject carried subroutines ${JSON.stringify(value)}`);
+  }
+});
+
+test('schema-valid national brand IA handoff composes with conditional library injection', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'national-brand-ia',
+    skill: 'arch-create-ia',
+    mode: 'blueprint',
+    blueprint: 'website/national-brand-website',
+    phase: 'information-architecture',
+    objective: 'Design the national brand website information architecture',
+    inputs: {
+      business_info_path: createPlaceholder('national-brand-business-info.md'),
+      output_path: createPlaceholderDir('national-brand-ia-output')
+    },
+    outputs: {
+      deliverable_dir: '.spec/workspaces/website/deliverables/architecture/ia/',
+      log_path: '.spec/workspaces/website/logs/arch-create-ia/information-architecture.md'
+    },
+    verified_inputs: ['business_info_path', 'output_path'],
+    user_confirmation: { proceed: true }
+  } satisfies ParsedHandoff;
+
+  const iaPhase = {
+    name: 'information-architecture',
+    skill: 'arch-create-ia',
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    route: 'national-brand'
+  } satisfies ParsedPhase;
+  const iaContext = createHandoffValidationContext(() =>
+    resolvedEffectivePhases('website/national-brand-website', [iaPhase])
+  );
+  const validationResult = validateHandoffSchema(handoff, 'arch-create-ia', iaContext);
+  expect(validationResult.valid, `Expected the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md to validate. Errors: ${JSON.stringify(validationResult.errors)}`).toBe(true);
+
+  const handoffPath = '/.spec/orchestrator/handoffs/national-brand-ia.json';
+  const absoluteHandoffPath = rootSpecPath('orchestrator', 'handoffs', 'national-brand-ia.json');
+  fs.mkdirSync(path.dirname(absoluteHandoffPath), { recursive: true });
+  fs.writeFileSync(absoluteHandoffPath, JSON.stringify(handoff), 'utf8');
+
+  const invocation = {
+    tool: 'Agent',
+    skillName: 'arch-create-ia',
+    skillNameFromText: null,
+    subagentType: 'general-purpose',
+    taskPrompt: 'Execute the national brand information architecture phase',
+    handoffPath,
+    handoff,
+    skillPath: '.claude/skills/arch-create-ia/SKILL.md',
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {}
+  } satisfies NormalizedInvocation;
+  const injectionResult = libraryInjectionRule.run(invocation, { phase: 'pre' });
+  expect(injectionResult.blocks.length, `Expected zero injection blocks for the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md. Blocks: ${JSON.stringify(injectionResult.blocks)}`).toBe(0);
+  expect(injectionResult.notices.some((notice: { code: string }) => notice.code === 'library-injected'), 'Expected library-injected notice for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
+
+  const prompt = String(injectionResult.updatedInput?.prompt || '');
+  expect(prompt.includes('<!-- BEGIN INJECTED LIBRARIES -->'), 'Expected injection start marker for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
+  expect(prompt.includes('<!-- END INJECTED LIBRARIES -->'), 'Expected injection end marker for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
+  const contract = getSkillContextLoadingContract('arch-create-ia')!;
+  // The injection rule resolves the route from live effective-phase state; without a
+  // matching live blueprint it falls back to the skill's default route.
+  const routeEntries = resolveRouteEntries('arch-create-ia', null).entries;
+  const expectedLibraries = new Set([...contract.always, ...routeEntries.flatMap((target) => contract.subroutines[target] ?? [])]);
+  expect(prompt.split('### Library:').length - 1, 'Expected one injected library section per always+selected-subroutine library from .claude/skills/arch-create-ia/SKILL.md for .claude/workspaces/website/blueprints/national-brand-website.md').toBe(expectedLibraries.size);
+});
+
+test('blueprint handoff carrying subroutines is rejected', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-subroutines-verbatim',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    scope: 'planning',
+    subroutines: ['planning/schema-recommendation', 'planning/meta-tag-generation'],
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'handoff-subroutines-removed', 'Should reject carried subroutines in blueprint mode');
+});
+
+test('blueprint phase lookup failure blocks with phase-not-in-blueprint', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-lookup-failure',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'not-a-real-phase',
+    scope: 'planning',
+    inputs: {
+      scope: 'planning',
+      ia_path: createPlaceholder('seo-ia-missing-phase.md')
+    },
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-missing-phase.md'
+    },
+    verified_inputs: ['ia_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'phase-not-in-blueprint', 'Should block unknown phase');
+});
+
+test('blueprint phase assigned to another skill blocks with skill-not-allowed-in-phase', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-skill-mismatch',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'wireframing',
+    objective: 'Verify skill/phase binding.',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-skill-mismatch.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'skill-not-allowed-in-phase', 'Should block a phase assigned to another skill');
+});
+
+test('blueprint phase scope mismatch blocks with phase-scope-mismatch', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-scope-mismatch',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'seo-planning',
+    scope: 'wrong-scope',
+    objective: 'Verify scope binding.',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-scope-mismatch.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+  assertContains(result.errors, 'phase-scope-mismatch', 'Should block a carried scope the phase does not declare');
+});
+
+test('blueprint phase route must exist in the skill routes map', () => {
+  const unknownRoutePhase = {
+    name: 'route-fixture-phase',
+    skill: 'test-audit-technical-seo',
+    checkpoint: false,
+    actor: 'skill',
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    route: 'not-a-route'
+  } satisfies ParsedPhase;
+  const context = createHandoffValidationContext(() =>
+    resolvedEffectivePhases('website/route-fixture', [unknownRoutePhase])
+  );
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'phase-route-unknown',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/route-fixture',
+    phase: 'route-fixture-phase',
+    objective: 'Verify route binding.',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-route-unknown.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo', context);
+  assertContains(result.errors, 'phase-route-unknown', 'Should block a route absent from the skill routes map');
+  assertContains(result.errors, 'not-a-route', 'Should name the unknown route');
+});
+
+test('handoff blueprint mismatch blocks before effective continuity can be skipped', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    skill: 'test-audit-technical-seo',
+    mode: 'blueprint',
+    blueprint: 'website/national-brand-website',
+    phase: 'not-a-real-phase',
+    inputs: {},
+    outputs: {
+      deliverable_dir: '.spec/testing/deliverables/seo/',
+      log_path: '.spec/testing/logs/seo-blueprint-mismatch.md'
+    },
+    user_confirmation: { proceed: true }
+  };
+
+  const result = validateHandoffSchema(handoff, 'test-audit-technical-seo');
+
+  assertContains(result.errors, 'handoff-blueprint-mismatch', 'Should block state/handoff blueprint mismatch explicitly');
+});
+
+resetState();
+test('every dispatch-valid encoding is parkable under both legal roles', () => {
+  for (const encoding of PARK_DISPATCH_ENCODINGS) {
+    for (const role of PARK_DISPATCH_ROLES) {
+      runParkDispatchCell(encoding, role);
+    }
+  }
+});
+resetState();
+
+test('placeholder values are rejected before type-specific validation', () => {
+  const firstInput = routeRequiredInputs[0];
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {
+    [firstInput.key]: '[TODO: fill this]'
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  assertContains(result.errors, `Invalid placeholder value for input ${firstInput.key}`, 'Should reject placeholder input values');
+});
+
+test('no-fill validator catches nested placeholder strings', () => {
+  const error = validateNoFillInputValue({
+    outer: {
+      inner: 'TODO'
+    }
+  }, 'component_map');
+  expect(Boolean(error), 'Expected nested placeholder validation error').toBe(true);
+  expect(error, 'Should report nested placeholder path').toBe('Invalid placeholder value for input component_map.outer.inner: "TODO"');
+});
+
+test('no-fill validator blocks standalone "TBD"', () => {
+  const error = validateNoFillInputValue('TBD', 'project_name');
+  expect(error, 'Should block standalone TBD').toBe('Invalid placeholder value for input project_name: "TBD"');
+});
+
+test('no-fill validator blocks standalone "placeholder"', () => {
+  const error = validateNoFillInputValue('placeholder', 'project_name');
+  expect(error, 'Should block standalone placeholder').toBe('Invalid placeholder value for input project_name: "placeholder"');
+});
+
+test('no-fill validator blocks standalone "lorem ipsum"', () => {
+  const error = validateNoFillInputValue('lorem ipsum', 'project_name');
+  expect(error, 'Should block lorem ipsum filler').toBe('Invalid placeholder value for input project_name: "lorem ipsum"');
+});
+
+test('no-fill validator allows real content', () => {
+  const error = validateNoFillInputValue('real-value', 'project_name');
+  expect(error, 'Expected non-placeholder value to pass').toBe(null);
+});
+
+test('no-fill validator allows "Unknown Coffee Company"', () => {
+  const error = validateNoFillInputValue('Unknown Coffee Company', 'project_name');
+  expect(error, 'Expected concrete value containing the word Unknown to pass').toBe(null);
+});
+
+test('no-fill validator allows standalone "unknown"', () => {
+  const error = validateNoFillInputValue('unknown', 'project_name');
+  expect(error, 'Expected standalone unknown to pass').toBe(null);
+});
+
+test('no-fill validator allows JSON-serialized null string', () => {
+  const error = validateNoFillInputValue('null', 'project_name');
+  expect(error, 'Expected JSON-serialized null string to pass').toBe(null);
+});
+
+test('subroutine handoff accepts optional false confirmation metadata', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {
+    user_confirmation: { proceed: false }
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, `Should accept compatibility metadata. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('subroutine handoff accepts omitted confirmation metadata', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs);
+  delete handoff.user_confirmation;
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, `Should accept omitted compatibility metadata. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('subroutine handoff rejects malformed present confirmation metadata', () => {
+  const invalidValues: Array<{ value: unknown; expected: string }> = [
+    { value: null, expected: 'must be an object' },
+    { value: true, expected: 'must be an object' },
+    { value: [], expected: 'must be an object' },
+    { value: {}, expected: 'proceed must be a boolean' },
+    { value: { proceed: 'true' }, expected: 'proceed must be a boolean' },
+    { value: { proceed: true, confirmed_at: 7 }, expected: 'confirmed_at must be a string' }
+  ];
+  for (const invalid of invalidValues) {
+    const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {
+      user_confirmation: invalid.value
+    });
+    const result = validateHandoffSchema(handoff, SKILL_NAME);
+    assertContains(result.errors, invalid.expected, `Expected confirmation error for ${JSON.stringify(invalid.value)}`);
+  }
+});
+
+test('handoff identity rejects missing, blank, oversized, and control-character values', () => {
+  const invalidIds: Array<{ value: unknown; expected: string }> = [
+    { value: undefined, expected: 'Missing id' },
+    { value: '   ', expected: 'Missing id' },
+    { value: 'x'.repeat(201), expected: 'exceeds 200' },
+    { value: 'bad\nid', expected: 'control characters' }
+  ];
+  for (const invalidId of invalidIds) {
+    const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, { id: invalidId.value });
+    const result = validateHandoffSchema(handoff, SKILL_NAME);
+    assertContains(result.errors, invalidId.expected, `Expected identity error for ${JSON.stringify(invalidId.value)}`);
+  }
+});
+
+test('handoff identity accepts an opaque 200-character map key', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, { id: 'x'.repeat(200) });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, `Expected bounded opaque ID to pass. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('subroutine handoff still enforces output path policy', () => {
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, {}, {
+    outputs: {
+      deliverable_dir: '.claude/skills/bad-output/',
+      log_path: '.spec/writing/logs/write-content/test.md'
+    }
+  });
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  assertContains(result.errors, 'outputs must target', 'Should still enforce output path policy');
+});
+
+test('every output key accepts bare and leading-slash spec and temp paths', () => {
+  writeWorkspaceState('website');
+  for (const key of ['log_path', 'deliverable_dir'] as const) {
+    for (const value of ['.spec/path-policy/out.md', '/.spec/path-policy/out.md', '.temp/path-policy/out.md', '/.temp/path-policy/out.md']) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, value), FAKE_SKILL_NAME);
+      expect(result.valid, `${key} should accept ${value}: ${JSON.stringify(result.errors)}`).toBe(true);
+    }
+  }
+});
+
+test('active named workspace root accepts only deliverable keys in all normalized forms', () => {
+  writeWorkspaceState('website');
+  for (const key of ['deliverable_dir'] as const) {
+    for (const value of ['website', 'website/', '/website', '/website/', 'website/project/out.md', '/website/project/out.md']) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, value), FAKE_SKILL_NAME);
+      expect(result.valid, `${key} should accept active root ${value}: ${JSON.stringify(result.errors)}`).toBe(true);
+    }
+  }
+
+  for (const value of ['website', 'website/logs/run.md', '/website/logs/run.md']) {
+    const result = validateHandoffSchema(makeOutputPathPolicyHandoff('log_path', value), FAKE_SKILL_NAME);
+    assertContains(result.errors, 'only outputs.deliverable_dir', `log_path should reject ${value}`);
+  }
+});
+
+test('named output roots fail closed for inactive, global, missing, and arbitrary roots', () => {
+  const cases: Array<{ workspace: string | null; value: string }> = [
+    { workspace: 'website', value: 'seo/' },
+    { workspace: 'website', value: 'websites/project' },
+    { workspace: 'global', value: 'global/project' },
+    { workspace: null, value: 'website/project' },
+    { workspace: 'website', value: 'arbitrary/project' }
+  ];
+  for (const testCase of cases) {
+    writeWorkspaceState(testCase.workspace);
+    for (const key of ['deliverable_dir'] as const) {
+      const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, testCase.value), FAKE_SKILL_NAME);
+      assertContains(result.errors, `Invalid output path for outputs.${key}`, `${key} should reject ${testCase.value}`);
+    }
+  }
+});
+
+test('seo workspace accepts seo root deliverables but not seo logs', () => {
+  writeWorkspaceState('seo');
+  for (const key of ['deliverable_dir'] as const) {
+    const result = validateHandoffSchema(makeOutputPathPolicyHandoff(key, 'seo/'), FAKE_SKILL_NAME);
+    expect(result.valid, `${key} should accept seo/: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
+  const logResult = validateHandoffSchema(makeOutputPathPolicyHandoff('log_path', 'seo/logs/run.md'), FAKE_SKILL_NAME);
+  assertContains(logResult.errors, 'Invalid output path for outputs.log_path', 'seo log_path should remain restricted');
+});
+
+test('default route handoff with all inputs removed fails for each input', () => {
+  const overrides: Record<string, unknown> = {};
+  for (const input of routeRequiredInputs) {
+    overrides[input.key] = undefined;
+  }
+  const handoff = makeSubroutineHandoff(routeRequiredInputs, overrides);
+  const result = validateHandoffSchema(handoff, SKILL_NAME);
+  expect(result.valid, 'Should fail validation').toBe(false);
+  for (const input of subroutineRequiredInputs) {
+    assertContains(result.errors, input.key, `Should report missing input: ${input.key}`);
+  }
+});
+
+test('dev-build-astro handoff without subroutine remains valid', () => {
+  writeWorkspaceState('website');
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'dev-build-astro-no-subroutine',
+    skill: 'dev-build-astro',
+    mode: 'direct',
+    inputs: {
+      output_path: 'website/test-project',
+      project_name: 'test-project',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
+      log_path: '.spec/development/logs/dev-build-astro/test.md'
+    },
+    verified_inputs: ['output_path'],
+    user_confirmation: { proceed: true }
+  };
+
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertNotContains(result.errors, 'subroutine required', 'No-subroutine dev-build-astro handoff should stay allowed');
+  expect(result.valid, `Expected dev-build-astro handoff to validate. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('workspace artifact root accepts the exact root and existing or future descendants', () => {
+  writeWorkspaceState('website');
+  fs.mkdirSync(path.join(repoRoot(), 'website', 'existing-project'), { recursive: true });
+  for (const outputPath of ['website', 'website/', '/website', '/website/', 'website/existing-project', '/website/future-project']) {
+    expect(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), `Shared predicate should accept ${outputPath}`).toBe(true);
+    const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
+    expect(result.valid, `Expected ${outputPath} to pass without an existence requirement: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
+  fs.rmSync(path.join(repoRoot(), 'website'), { recursive: true, force: true });
+});
+
+for (const outputPath of ['site/', 'websites/x', 'seo/', '.']) {
+  test(`workspace artifact root rejects ${outputPath}`, () => {
+    writeWorkspaceState('website');
+    expect(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), `Shared predicate should reject ${outputPath}`).toBe(false);
+    const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
+    expect(result.valid, `Expected ${outputPath} to be rejected`).toBe(false);
+    expect(result.errors.includes(`Invalid workspace artifact root for input output_path: expected website/ from /.spec/orchestrator/state.md, got: ${outputPath}`), `Mismatch diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+}
+
+test('workspace artifact root fails closed without an active workspace', () => {
+  writeWorkspaceState(null);
+  expect(isActiveNamedWorkspaceArtifactPath('website/project', tempRoot), 'Shared predicate should reject without an active workspace').toBe(false);
+  const result = validateHandoffSchema(makeAstroArtifactRootHandoff('website/project'), 'dev-build-astro');
+  expect(result.valid, 'Missing workspace should reject artifact-root paths').toBe(false);
+  expect(result.errors.includes('Invalid workspace artifact root for input output_path: /.spec/orchestrator/state.md does not name an active workspace; got: website/project'), `No-workspace diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('workspace artifact root rejects the global workspace', () => {
+  writeWorkspaceState('global');
+  expect(isActiveNamedWorkspaceArtifactPath('global/project', tempRoot), 'Shared predicate should reject global scope').toBe(false);
+  const result = validateHandoffSchema(makeAstroArtifactRootHandoff('global/project'), 'dev-build-astro');
+  expect(result.valid, 'Global workspace should reject physical artifact roots').toBe(false);
+  expect(result.errors.includes('Invalid workspace artifact root for input output_path: /.spec/orchestrator/state.md names global, which has no physical /global/ artifact root; got: global/project'), `Global diagnostic should remain byte-identical: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('default route manifest enforces workspace descent for classed inputs', () => {
+  writeWorkspaceState('website');
+  const result = validateHandoffSchema(
+    makeAstroArtifactRootHandoff('site/'),
+    'dev-build-astro'
+  );
+  assertContains(result.errors, 'expected website/', 'Route manifest should enforce its path class');
+});
+
+test('default route requires output_path instead of defaulting to repository root', () => {
+  writeWorkspaceState('website');
+  const handoff = makeAstroArtifactRootHandoff('website/project');
+  delete (handoff.inputs as Record<string, unknown>).output_path;
+  handoff.verified_inputs = [];
+  const result = validateHandoffSchema(handoff, 'dev-build-astro');
+  assertContains(result.errors, 'Missing required input: output_path', 'Omitted output_path should fail before worker execution');
+});
+
+test('provided optional workspace artifact roots are value-validated', () => {
+  writeWorkspaceState('website');
+  const provided = validateHandoffSchema(makePagesDeployHandoff('site/'), 'dev-cf-pages-deploy');
+  assertContains(provided.errors, 'expected website/', 'Provided optional classed path should be validated');
+
+  const omitted = validateHandoffSchema(makePagesDeployHandoff(), 'dev-cf-pages-deploy');
+  expect(omitted.valid, `Omitted optional classed path should not become required: ${JSON.stringify(omitted.errors)}`).toBe(true);
+});
+
+test('ordinary path inputs retain on-disk existence validation', () => {
+  writeWorkspaceState('website');
+  const handoff = makePagesDeployHandoff();
+  (handoff.inputs as Record<string, unknown>).network_config_path = '.spec/_test-subroutine-contracts/missing-network-config.json';
+  const result = validateHandoffSchema(handoff, 'dev-cf-pages-deploy');
+  assertContains(result.errors, 'references non-existent file', 'Unclassed paths should retain existence checks');
+});
+
+test('global workspace handoff without classed inputs remains valid', () => {
+  writeWorkspaceState('global');
+  const result = validateHandoffSchema(makeFakeSkillHandoff(), FAKE_SKILL_NAME);
+  expect(result.valid, `Unclassed global handoff should keep working: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('removed rules are absent from the engine registry and rules directory', () => {
+  const rulesDir = path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'enforcement', 'rules');
+  const ruleFiles = fs.readdirSync(rulesDir).filter((entry) => entry.endsWith('.ts'));
+  expect(ruleFiles.includes('subroutine-output-posture.ts'), 'subroutine-output-posture rule file must be deleted').toBe(false);
+  const { getApplicableRules } = require('../infrastructure/enforcement/engine');
+  const ruleIds = getApplicableRules('Skill', 'pre').map((rule: { id: string }) => rule.id);
+  expect(ruleIds.includes('subroutine-output-posture'), 'subroutine-output-posture must not be registered').toBe(false);
+});
+
+test('pretool-skill creates declared output directories before enforcement', () => {
+  const { spawnSync } = require('child_process');
+  const handoffPath = '.spec/_test-pretool-skill-dirs/handoff.json';
+  fs.mkdirSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs'), { recursive: true });
+  fs.writeFileSync(path.join(tempRoot, handoffPath), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'pretool-skill-dir-creation',
+    skill: 'test-verify',
+    mode: 'direct',
+    inputs: { phase_handoff_path: handoffPath },
+    outputs: {
+      deliverable_dir: '.spec/_test-pretool-skill-dirs/deliverables/',
+      log_path: '.spec/_test-pretool-skill-dirs/logs/run.md'
+    },
+    verified_inputs: ['phase_handoff_path'],
+    user_confirmation: { proceed: true }
+  }), 'utf8');
+
+  const result = spawnSync('bun', [path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts')], {
+    cwd: tempRoot,
+    input: JSON.stringify({
+      tool_name: 'Skill',
+      tool_input: { skill: 'test-verify', args: handoffPath }
+    }),
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: tempRoot,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+
+  expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'deliverables')), `deliverable_dir must be created by pretool-skill: ${result.stderr}`).toBe(true);
+  expect(fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'logs')), 'log_path parent must be created by pretool-skill').toBe(true);
+}, { timeout: 120000 });
+
+afterAll(() => {
+  cleanupTestDir();
+  cleanupRouteFixtureSkill();
+  cleanupParkedHandoffArtifacts();
+  cleanupFixture();
+});
+});
+
+describe('validate-handoff-schema-invariants', () => {
+let project: TempProjectRoot;
+
+beforeAll(() => {
+  const sourceRoot = path.resolve(__dirname, '../../..');
+  project = createTempProjectRoot('handoff-schema-invariants-');
+  const tempRoot = project.root;
+  for (const subtree of [['skills'], ['schemas'], ['workflow']]) {
+    fs.cpSync(
+      path.join(sourceRoot, '.claude', ...subtree),
+      path.join(tempRoot, '.claude', ...subtree),
+      { recursive: true }
+    );
+  }
+  STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+  WORKSPACE_ROOT = rootSpecPath('workspaces', 'invariant-fixture');
+  OTHER_WORKSPACE_ROOT = rootSpecPath('workspaces', 'other-invariant-fixture');
+});
+
+const {
+  createHandoffValidationContext,
+  validateHandoffSchema
+} = require('../validation/validate-handoff-schema') as typeof import('../validation/validate-handoff-schema');
+const { activeApplicableRefs } = require('../infrastructure/operator-invariants') as typeof import('../infrastructure/operator-invariants');
+const { resetWorkspaceCache, rootSpecPath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+
+function assertNoInvariantError(handoff: HandoffObject): void {
+  const result = validateHandoffSchema(handoff, handoff.skill);
+  const invariantErrors = result.errors.filter((error) => error.startsWith('INV_') || error.includes('operator_invariant_refs'));
+  expect(invariantErrors.length === 0, `Expected no invariant errors, got ${JSON.stringify(result.errors)}`).toBe(true);
+}
+
+function assertInvariantError(handoff: HandoffObject, code: string): void {
+  const result = validateHandoffSchema(handoff, handoff.skill);
+  expect(result.errors.some((error) => error.includes(code)), `Expected ${code}, got ${JSON.stringify(result.errors)}`).toBe(true);
+}
+
+let STATE_PATH: string;
+let WORKSPACE_ROOT: string;
+let OTHER_WORKSPACE_ROOT: string;
+
+function setWorkspace(workspace: string | null): void {
+  fs.mkdirSync(rootSpecPath('orchestrator'), { recursive: true });
+  fs.writeFileSync(STATE_PATH, [
+    '---',
+    `workspace: ${workspace || ''}`,
+    '---',
+    '',
+    '# Project State'
+  ].join('\n'), 'utf8');
+  resetWorkspaceCache();
+}
+
+function resetFixtures(workspace: string | null = 'invariant-fixture'): void {
+  fs.rmSync(WORKSPACE_ROOT, { recursive: true, force: true });
+  fs.rmSync(OTHER_WORKSPACE_ROOT, { recursive: true, force: true });
+  setWorkspace(workspace);
+}
+
+function writeInvariant(workspace: string, id: string, body: string): void {
+  const dir = rootSpecPath('workspaces', workspace, 'orchestrator', 'invariants');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(rootSpecPath('workspaces', workspace, 'orchestrator', 'invariants', `${id}.md`), body, 'utf8');
+}
+
+function declaration(id: string, extra = ''): string {
+  return [
+    '---',
+    `id: ${id}`,
+    'declared_at:',
+    '  phase: alpha',
+    '  skill: admin-project-status',
+    extra.trim(),
+    'status: active',
+    'verify_recipe:',
+    '  kind: artifact-presence',
+    '  path: .spec/shared/business/example.md',
+    '---',
+    '',
+    `# ${id}`
+  ].filter((line) => line !== '').join('\n');
+}
+
+function handoff(refs?: string[]): HandoffObject {
+  return {
+    $schema: 'handoff-v1',
+    skill: 'admin-project-status',
+    mode: 'direct',
+    phase: 'beta',
+    outputs: {
+      log_path: '.spec/logs/admin-project-status/invariant-fixture.md',
+      deliverable_path: '.spec/deliverables/admin-project-status/invariant-fixture.md'
+    },
+    ...(refs === undefined ? {} : { operator_invariant_refs: refs }),
+    user_confirmation: { proceed: true }
+  };
+}
+
+function deltaHandoff(refs?: string[]): HandoffObject {
+  return {
+    ...handoff(refs),
+    delta: {
+      enabled: true,
+      reason: 'revision',
+      base_handoff_id: 'base',
+      items_in_scope: ['one'],
+      apply_to: 'work.items',
+      selection_reason: 'fixture delta',
+      generated_at: '2026-05-23T00:00:00.000Z'
+    }
+  };
+}
+
+console.log('Handoff Schema Operator Invariant Tests');
+console.log('========================================');
+console.log('');
+
+test('zero-invariant workspace keeps handoff unchanged', () => {
+  resetFixtures();
+  assertNoInvariantError(handoff());
+});
+
+test('declaration then propagation passes', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertNoInvariantError(handoff(['INV-1']));
+});
+
+test('canonical in-workspace path ref passes', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertNoInvariantError(handoff(['.spec/workspaces/invariant-fixture/orchestrator/invariants/INV-1.md']));
+});
+
+test('deliberate drop is blocked', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertInvariantError(handoff(), 'INV_MISSING_ACTIVE_REF');
+});
+
+test('supersession releases predecessor only with successor ref', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', [
+    '---',
+    'id: INV-1',
+    'declared_at:',
+    '  phase: alpha',
+    'status: superseded',
+    'superseded_by: INV-2',
+    'verify_recipe:',
+    '  kind: artifact-presence',
+    '  path: .spec/shared/business/example.md',
+    '---'
+  ].join('\n'));
+  writeInvariant('invariant-fixture', 'INV-2', declaration('INV-2'));
+  assertNoInvariantError(handoff(['INV-2']));
+});
+
+test('applies_to.from_phase ignores pre-declaration artifacts', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1', [
+    'applies_to:',
+    '  from_phase: gamma'
+  ].join('\n')));
+  assertNoInvariantError(handoff());
+});
+
+test('applies_to.from_phase uses phase order instead of lexical string order', () => {
+  const invariant: OperatorInvariantDeclaration = {
+    id: 'INV-1',
+    declared_at: { phase: 'wireframing' },
+    status: 'active',
+    verify_recipe: { kind: 'artifact-presence', path: '.spec/shared/business/example.md' },
+    path: '.spec/workspaces/invariant-fixture/orchestrator/invariants/INV-1.md'
+  };
+  const refs = activeApplicableRefs('invariant-fixture', {
+    phase: 'content-writing-prep',
+    skill: 'write-content',
+    phaseOrder: ['wireframing', 'content-writing-prep']
+  }, [invariant]);
+  expect(refs.includes('INV-1'), `Expected ordered phase comparison to carry INV-1, got ${JSON.stringify(refs)}`).toBe(true);
+});
+
+test('workspace A invariant is invisible to workspace B run', () => {
+  resetFixtures('other-invariant-fixture');
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertNoInvariantError(handoff());
+});
+
+test('no-workspace handoff stays unchanged', () => {
+  resetFixtures(null);
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertNoInvariantError(handoff());
+});
+
+test('out-of-workspace ref is blocked', () => {
+  resetFixtures();
+  writeInvariant('other-invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertInvariantError(handoff(['.spec/workspaces/other-invariant-fixture/orchestrator/invariants/INV-1.md']), 'INV_DECLARATION_OUT_OF_WORKSPACE');
+});
+
+test('traversal ref escaping invariant directory is blocked', () => {
+  resetFixtures();
+  assertInvariantError(handoff(['.spec/workspaces/invariant-fixture/orchestrator/invariants/../outside/INV-1.md']), 'INV_DECLARATION_OUT_OF_WORKSPACE');
+});
+
+test('non-existent declaration ref is blocked', () => {
+  resetFixtures();
+  assertInvariantError(handoff(['INV-404']), 'INV_DECLARATION_NOT_FOUND');
+});
+
+test('unsupported verify recipe kind is blocked at parse time', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', [
+    '---',
+    'id: INV-1',
+    'declared_at:',
+    '  phase: alpha',
+    'status: active',
+    'verify_recipe:',
+    '  kind: custom-runner',
+    '---'
+  ].join('\n'));
+  assertInvariantError(handoff(['INV-1']), 'INV_UNSUPPORTED_RECIPE_KIND');
+});
+
+test('fence-less invariant declaration is rejected as invalid', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', [
+    'id: INV-1',
+    'declared_at:',
+    '  phase: alpha',
+    'status: active',
+    'verify_recipe:',
+    '  kind: artifact-presence',
+    '  path: .spec/shared/business/example.md'
+  ].join('\n'));
+  assertInvariantError(handoff(['INV-1']), 'INV_INVALID_DECLARATION');
+});
+
+test('malformed supersession is blocked', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', [
+    '---',
+    'id: INV-1',
+    'declared_at:',
+    '  phase: alpha',
+    'status: superseded',
+    'superseded_by: INV-404',
+    'verify_recipe:',
+    '  kind: artifact-presence',
+    '  path: .spec/shared/business/example.md',
+    '---'
+  ].join('\n'));
+  assertInvariantError(handoff(['INV-1']), 'INV_INVALID_SUPERSESSION');
+});
+
+test('delta handoff is not exempted from propagation', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  assertInvariantError(deltaHandoff(), 'INV_MISSING_ACTIVE_REF');
+});
+
+test('repeated validation in one hook invocation uses cached active declarations', () => {
+  resetFixtures();
+  writeInvariant('invariant-fixture', 'INV-1', declaration('INV-1'));
+  const context = createHandoffValidationContext();
+  const first = validateHandoffSchema(handoff(), 'admin-project-status', context);
+  expect(first.errors.some((error) => error.includes('INV_MISSING_ACTIVE_REF')), `Expected first validation to see INV-1, got ${JSON.stringify(first.errors)}`).toBe(true);
+
+  fs.rmSync(rootSpecPath('workspaces', 'invariant-fixture', 'orchestrator', 'invariants'), { recursive: true, force: true });
+  const second = validateHandoffSchema(handoff(), 'admin-project-status', context);
+  expect(second.errors.some((error) => error.includes('INV_MISSING_ACTIVE_REF')), `Expected second validation to use cached INV-1, got ${JSON.stringify(second.errors)}`).toBe(true);
+});
+
+afterAll(() => {
+  resetWorkspaceCache();
+  project.cleanup();
+});
+});
+
+// ============================================================================
+// Folded cases (plan D3, brief-3)
+// ============================================================================
+
+describe('blueprint-output-declarations', () => {
+  const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
+  const FIXTURE_ROOT = rootSpecPath('_test-blueprint-output-declarations');
+  const SHARED_BUSINESS_DIR = rootSpecPath('shared', 'business');
+
+  function shippedBlueprints(): ResolvedBlueprint[] {
+    const template = resolveBlueprint('_template');
+    expect(template !== null, 'global/_template must resolve through the public resolver').toBe(true);
+    return [...listAvailableBlueprints(), template];
+  }
+
+  function fixturePath(blueprint: ResolvedBlueprint, phase: ParsedPhase, key: string): string {
+    const relative = path.join(
+      '_test-blueprint-output-declarations',
+      blueprint.workspace_package,
+      blueprint.name,
+      phase.name,
+      key
+    );
+    const absolute = rootSpecPath(relative);
+    fs.mkdirSync(absolute, { recursive: true });
+    return `.spec/${relative.split(path.sep).join('/')}/`;
+  }
+
+  function earlierDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase, key: string): string | null {
+    const subroutines = resolveRouteEntries(phase.skill, phase).entries;
+    const consumerIndex = subroutines.findIndex((subroutine) => {
+      const manifest = loadSubroutineInputs(phase.skill, subroutine);
+      return manifest !== null && activeManifestEntries(handoff, manifest).some((entry) => entry.key === key);
+    });
+    if (consumerIndex < 1) return null;
+    const candidate = subroutines.slice(0, consumerIndex).flatMap((subroutine) =>
+      loadSubroutineOutputsWritten(phase.skill, subroutine)
+    ).find((output) => {
+      if (typeof output.path !== 'string' || declaredOutputShape(output.path) !== 'file') return false;
+      const basename = path.posix.basename(output.path, path.posix.extname(output.path)).replace(/-/g, '_');
+      return key === `${basename}_path`;
+    });
+    if (typeof candidate?.path !== 'string') return null;
+    const value = substituteTemplateSegments(candidate.path, handoff.inputs);
+    return value.includes('[') ? null : value;
+  }
+
+  function manifestValue(entry: ManifestEntry, handoff: HandoffObject, blueprint: ResolvedBlueprint, phase: ParsedPhase): unknown {
+    if (entry.key === 'business_data_path') return '.spec/shared/business/';
+    if (entry.type === 'path') {
+      return entry.path_class === 'workspace-artifact-root'
+        ? `${blueprint.workspace_package}/property-fixture`
+        : earlierDeclaredOutput(handoff, phase, entry.key) ?? fixturePath(blueprint, phase, entry.key);
+    }
+    if (entry.type === 'boolean') return true;
+    if (entry.type === 'number' || entry.type === 'integer') return 1;
+    if (entry.type === 'array') {
+      return entry.items_type === 'path'
+        ? [fixturePath(blueprint, phase, `${entry.key}-item`)]
+        : ['fixture-value'];
+    }
+    if (entry.type === 'enum') return entry.values?.[0] ?? 'fixture-value';
+    if (entry.type === 'object') return {};
+    return `fixture-${entry.key}`;
+  }
+
+  function allManifestEntries(manifest: InputManifest): ManifestEntry[] {
+    return [
+      ...(manifest.required ?? []),
+      ...(manifest.optional ?? []),
+      ...(manifest.variants ?? []).flatMap((variant) => variant.required ?? [])
+    ];
+  }
+
+  interface PopulateInputsInput {
+    handoff: HandoffObject;
+    manifest: InputManifest;
+    blueprint: ResolvedBlueprint;
+    phase: ParsedPhase;
+  }
+
+  function populateInputs(input: PopulateInputsInput): void {
+    const { handoff, manifest, blueprint, phase } = input;
+    const inputs: Record<string, unknown> = {};
+    handoff.inputs = inputs;
+    for (const entry of manifest.required ?? []) {
+      inputs[entry.key] = manifestValue(entry, handoff, blueprint, phase);
+    }
+
+    for (const group of manifest.one_of ?? []) {
+      if (!group.keys.some((key) => inputs[key] !== undefined)) {
+        const entry = allManifestEntries(manifest).find((candidate) => candidate.key === group.keys[0]);
+        inputs[group.keys[0]] = entry ? manifestValue(entry, handoff, blueprint, phase) : 'fixture-value';
+      }
+    }
+
+    for (const entry of activeManifestEntries(handoff, manifest)) {
+      if (!(manifest.optional ?? []).includes(entry) && inputs[entry.key] === undefined) {
+        inputs[entry.key] = manifestValue(entry, handoff, blueprint, phase);
+      }
+    }
+    handoff.verified_inputs = activeManifestEntries(handoff, manifest)
+      .filter((entry) => inputs[entry.key] !== undefined && (entry.type === 'path' || entry.source === 'deliverable'))
+      .map((entry) => entry.key);
+  }
+
+  interface DeclaredOutputResolution {
+    output: { key: 'deliverable_dir'; value: string } | null;
+    unresolved: string[];
+  }
+
+  function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): DeclaredOutputResolution {
+    const candidates = resolveRouteEntries(phase.skill, phase).entries.flatMap((subroutine) =>
+      loadSubroutineOutputsWritten(phase.skill, subroutine).flatMap((output) => {
+        if (typeof output.path !== 'string' || output.path.trim() === '') return [];
+        return [{
+          rawPath: output.path,
+          subroutine,
+          value: substituteTemplateSegments(output.path, handoff.inputs)
+        }];
+      })
+    );
+    const unresolved = candidates
+      .filter((candidate) => candidate.value.includes('[') || candidate.value.includes('<'))
+      .map((candidate) => `${phase.skill}:${candidate.subroutine}:${candidate.rawPath}`);
+    const first = candidates.find((candidate) => !candidate.value.includes('[') && !candidate.value.includes('<'));
+    return {
+      output: first
+        ? {
+            key: 'deliverable_dir',
+            value: declaredOutputShape(first.rawPath) === 'file'
+              ? path.posix.dirname(first.value) + '/'
+              : first.value
+          }
+        : null,
+      unresolved
+    };
+  }
+
+  interface DispatchResult {
+    handoff: HandoffObject;
+    unresolvedOutputs: string[];
+  }
+
+  // Phases whose route outputs_written targets live outside the workspace deliverable
+  // root by design (shared-tree promotion). The parity contract cannot cover them with
+  // outputs.deliverable_dir; each entry names the sibling issue that owns the fix.
+  const AUTHORIZED_SKIPS = new Map<string, string>([
+    ['seo/backlink-portfolio-audit:backlink-promote', 'route outputs_written promote to .spec/shared/deliverables/ outside deliverable_dir parity'],
+    ['seo/backlink-portfolio-audit:backlink-preflight', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them'],
+    ['seo/backlink-portfolio-audit:backlink-analysis', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them']
+  ]);
+
+  // Blueprints are not yet route-converted; when the phase scope names a route key,
+  // pin it so the dispatch exercises the scope's route instead of the default union.
+  function pinScopeRoute(phase: ParsedPhase): ParsedPhase {
+    const routes = getSkillByName(phase.skill)?.routes ?? {};
+    return phase.route === undefined && phase.scope !== null && phase.scope in routes
+      ? { ...phase, route: phase.scope }
+      : phase;
+  }
+
+  function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): DispatchResult {
+    const handoff: HandoffObject = {
+      $schema: 'handoff-v1',
+      id: `${blueprint.qualified_name}-${phase.name}`,
+      skill: phase.skill,
+      mode: 'blueprint',
+      blueprint: blueprint.qualified_name,
+      phase: phase.name,
+      objective: `Execute the ${phase.name} phase from ${blueprint.qualified_name}`,
+      scope: phase.scope ?? undefined,
+      inputs: {},
+      outputs: { log_path: '.spec/testing/logs/blueprint-output-declarations.md' },
+      user_confirmation: { proceed: true }
+    };
+    const manifest = resolveEffectiveInputManifest(handoff, resolveRouteEntries(phase.skill, phase).entries);
+    if (manifest) populateInputs({ handoff, manifest, blueprint, phase });
+
+    const logPosture = getSkillByName(phase.skill)?.outputType === 'log';
+    const declared = firstDeclaredOutput(handoff, phase);
+    if (!logPosture) {
+      if (declared.output) handoff.outputs = { ...handoff.outputs, [declared.output.key]: declared.output.value };
+      else if (declared.unresolved.length === 0) handoff.outputs = {
+        ...handoff.outputs,
+        deliverable_dir: blueprint.workspace_scope === 'named'
+          ? blueprint.artifact_root as string
+          : '.spec/testing/deliverables/blueprint-output-declarations/'
+      };
+    }
+    return { handoff, unresolvedOutputs: declared.unresolved };
+  }
+
+  function blueprintValidationContext(blueprint: ResolvedBlueprint, phases: ParsedPhase[]) {
+    return createHandoffValidationContext(() => ({
+      status: 'resolved',
+      blueprint: blueprint.qualified_name,
+      phases,
+      selectionFingerprint: '[]'
+    }));
+  }
+
+  function validatePhaseOutputPolicy(
+    blueprint: ResolvedBlueprint,
+    phases: ParsedPhase[],
+    phase: ParsedPhase
+  ): { unresolvedOutputs: string[]; unresolvedErrors: string[]; unexplainedSkip: string | null } {
+    const phaseKey = `${blueprint.qualified_name}:${phase.name}`;
+    const authorizedSkip = AUTHORIZED_SKIPS.get(phaseKey);
+    if (authorizedSkip) {
+      return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
+    }
+    const pinnedPhase = pinScopeRoute(phase);
+    const pinnedPhases = phases.map((entry) => (entry === phase ? pinnedPhase : entry));
+    const dispatch = dispatchHandoff(blueprint, pinnedPhase);
+    const context = blueprintValidationContext(blueprint, pinnedPhases);
+    if (dispatch.unresolvedOutputs.length > 0) {
+      const mutationProbe: HandoffObject = {
+        ...dispatch.handoff,
+        outputs: {
+          log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+          deliverable_dir: blueprint.workspace_scope === 'named'
+            ? blueprint.artifact_root as string
+            : '.spec/testing/deliverables/blueprint-output-declarations/'
+        }
+      };
+      return {
+        unresolvedOutputs: dispatch.unresolvedOutputs,
+        unresolvedErrors: validateHandoffSchema(mutationProbe, phase.skill, context).errors,
+        unexplainedSkip: null
+      };
+    }
+    const result = validateHandoffSchema(dispatch.handoff, phase.skill, context);
+    expect(result.valid, `${phaseKey} should have a complete canonical handoff encoding: ${JSON.stringify(result.errors)}`).toBe(true);
+    return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
+  }
+
+  test('technical SEO preflight carries its authored log-only target in a complete canonical handoff', () => {
+    const blueprint = resolveBlueprint('seo/technical-seo-audit');
+    expect(blueprint !== null, 'technical SEO blueprint must resolve').toBe(true);
+    const phase = parseBlueprintPhases(blueprint.qualified_name)?.find((entry) => entry.name === 'seo-spider-preflight');
+    expect(phase !== undefined, 'seo-spider-preflight must resolve through the public phase parser').toBe(true);
+    writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
+    const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
+    const { handoff, unresolvedOutputs } = dispatchHandoff(blueprint, phase);
+    expect(unresolvedOutputs, 'preflight output declarations should fully substitute').toEqual([]);
+    expect(handoff.subroutines, 'slim handoffs must not carry subroutines').toBe(undefined);
+    expect(typeof handoff.outputs?.deliverable_dir, 'artifact-posture preflight must carry deliverable_dir').toBe('string');
+    const context = blueprintValidationContext(blueprint, phases);
+    const result = validateHandoffSchema(handoff, phase.skill, context);
+    expect(result.valid, `preflight handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('technical SEO analysis directory is a forward path at dispatch and exists after crawl closeout preparation', () => {
+    const blueprint = resolveBlueprint('seo/technical-seo-audit');
+    expect(blueprint !== null, 'technical SEO blueprint must resolve').toBe(true);
+    const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
+    const parsedPhase = phases.find((entry) => entry.name === 'seo-analysis');
+    expect(parsedPhase !== undefined, 'seo-analysis must resolve through the public phase parser').toBe(true);
+    // Blueprints are not yet route-converted; pin the analysis route for this dispatch.
+    const phase: ParsedPhase = { ...parsedPhase, route: 'analysis' };
+    phases[phases.indexOf(parsedPhase)] = phase;
+    writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
+
+    const siteSlug = 'mdconsultingny-com';
+    const fixtureSource = path.resolve(import.meta.dir, 'fixtures/technical-seo-crawl', siteSlug);
+    const stagedSiteRoot = path.join(FIXTURE_ROOT, 'technical-seo-crawl', siteSlug);
+    fs.cpSync(fixtureSource, stagedSiteRoot, { recursive: true });
+    const manifestPath = path.join(stagedSiteRoot, 'crawls', '2026.08.11.04.53.58', 'manifest.json');
+    const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8')) as {
+      status: string;
+      files: Array<{ name: string }>;
+    };
+    expect(manifest.status, 'honest crawl fixture must be complete').toBe('complete');
+    for (const file of manifest.files) {
+      expect(fs.existsSync(path.join(path.dirname(manifestPath), 'raw', file.name)), `crawl fixture is missing ${file.name}`).toBe(true);
+    }
+
+    const deliverableDir = `.spec/workspaces/seo/deliverables/seo/technical-seo-audit/${siteSlug}`;
+    const absoluteDeliverableDir = resolveAnalysisDirectory(siteSlug);
+    expect(absoluteDeliverableDir, 'analysis directory resolver drifted from the blueprint path').toBe(rootSpecPath('workspaces', 'seo', 'deliverables', 'seo', 'technical-seo-audit', siteSlug));
+    expect(fs.existsSync(absoluteDeliverableDir), 'deliverable_dir must be absent before preparation').toBe(false);
+
+    const handoff: HandoffObject = {
+      $schema: 'handoff-v1',
+      id: 'technical-seo-analysis-honest-dispatch',
+      skill: phase.skill,
+      mode: 'blueprint',
+      blueprint: blueprint.qualified_name,
+      phase: phase.name,
+      objective: 'Execute honest technical SEO analysis dispatch validation',
+      scope: phase.scope,
+      inputs: {
+        manifest_path: `.spec/_test-blueprint-output-declarations/technical-seo-crawl/${siteSlug}/crawls/2026.08.11.04.53.58/manifest.json`,
+        site_slug: siteSlug,
+        deliverable_dir: deliverableDir,
+        findings_path: `${deliverableDir}/findings.json`
+      },
+      verified_inputs: ['manifest_path', 'deliverable_dir', 'findings_path'],
+      outputs: {
+        log_path: '.spec/testing/logs/blueprint-output-declarations.md',
+        deliverable_dir: `${deliverableDir}/`
+      },
+      user_confirmation: { proceed: true }
+    };
+    const context = blueprintValidationContext(blueprint, phases);
+    const beforePreparation = validateHandoffSchema(handoff, phase.skill, context);
+    expect(beforePreparation.errors.some((error) => error.includes('deliverable_dir')), `deliverable_dir is a forward path covered by outputs.deliverable_dir and must not require pre-existence: ${JSON.stringify(beforePreparation.errors)}`).toBe(false);
+
+    const preparerPath = path.resolve(import.meta.dir, '../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts');
+    const preparation = Bun.spawnSync([
+      'bun',
+      preparerPath,
+      '--site-slug',
+      siteSlug
+    ], { cwd: path.resolve(import.meta.dir, '../../..'), env: process.env, stdout: 'pipe', stderr: 'pipe' });
+    expect(preparation.exitCode, `analysis directory preparer failed: ${new TextDecoder().decode(preparation.stderr)}`).toBe(0);
+    expect(fs.existsSync(absoluteDeliverableDir), 'deliverable_dir must exist after preparation').toBe(true);
+    expect(fs.readdirSync(absoluteDeliverableDir), 'preparer must leave deliverable_dir empty').toEqual([]);
+    expect(fs.existsSync(path.join(absoluteDeliverableDir, 'findings.json')), 'findings.json must be absent at dispatch').toBe(false);
+
+    const afterPreparation = validateHandoffSchema(handoff, phase.skill, context);
+    expect(afterPreparation.errors.some((error) => error.includes('deliverable_dir')), `prepared handoff must contain no deliverable_dir error: ${JSON.stringify(afterPreparation.errors)}`).toBe(false);
+
+    for (const invalidSlug of ['', '   ', 'bad/slug']) {
+      const refusal = Bun.spawnSync(
+        ['bun', preparerPath, '--site-slug', invalidSlug],
+        { cwd: path.resolve(import.meta.dir, '../../..'), env: process.env, stdout: 'pipe', stderr: 'pipe' }
+      );
+      const stderr = new TextDecoder().decode(refusal.stderr);
+      expect(refusal.exitCode !== 0, `preparer must refuse invalid slug ${JSON.stringify(invalidSlug)}`).toBe(true);
+      expect(stderr.includes(JSON.stringify({ received: invalidSlug })), `preparer refusal must name the received slug: ${stderr}`).toBe(true);
+    }
+  }, { timeout: 120000 });
+
+  test('every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block', () => {
+    fs.mkdirSync(SHARED_BUSINESS_DIR, { recursive: true });
+    const unresolvedOutputs: string[] = [];
+    const unresolvedErrors: string[] = [];
+    const unexplainedSkips: string[] = [];
+    for (const blueprint of shippedBlueprints()) {
+      writeActiveWorkspaceState(ROOT_STATE_PATH, blueprint.workspace_scope === 'named' ? blueprint.workspace_package : 'global');
+      const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
+      for (const phase of phases.filter((entry) => entry.skill !== 'manual' && entry.actor !== 'user')) {
+        const validation = validatePhaseOutputPolicy(blueprint, phases, phase);
+        unresolvedOutputs.push(...validation.unresolvedOutputs);
+        unresolvedErrors.push(...validation.unresolvedErrors);
+        if (validation.unexplainedSkip) unexplainedSkips.push(validation.unexplainedSkip);
+      }
+    }
+    expect(unresolvedOutputs, `every declared skill:subroutine:path output must fully substitute; canonical errors: ${JSON.stringify(unresolvedErrors)}`).toEqual([]);
+    expect(unexplainedSkips, 'every skipped phase must name an authorized sibling issue').toEqual([]);
+  });
+
+  afterAll(() => fs.rmSync(FIXTURE_ROOT, { recursive: true, force: true }));
+});
+
+describe('workspace-state-scoping', () => {
+  const WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
+  const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-state-scoping.bak`;
+  const WRITE_CONTENT_SKILL_FIXTURE = `---
+name: write-content
+---
+
+# Skill
+`;
+  let writeContentSkillHandle: BackupHandle;
+  const createdArtifactRoots: string[] = [];
+
+  function writeRootState(frontmatter: string): void {
+    const target = rootSpecPath('orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Root State\n`, 'utf8');
+    resetWorkspaceCache();
+  }
+
+  function writeRepoFile(repoPath: string, content: string): void {
+    const target = repoPath.startsWith('.spec/')
+      ? rootSpecPath(...repoPath.slice('.spec/'.length).split('/'))
+      : resolveInRepo(repoPath);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content, 'utf8');
+  }
+
+  function trackArtifactRoot(name: string): void {
+    const target = resolveInRepo(name);
+    if (!fs.existsSync(target)) createdArtifactRoots.push(target);
+  }
+
+  beforeAll(() => {
+    writeContentSkillHandle = backupFile(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_BACKUP);
+    fs.writeFileSync(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_FIXTURE, 'utf8');
+    invalidateSkillRegistryCache();
+    trackArtifactRoot('website');
+    trackArtifactRoot('seo');
+  });
+
+  test('handoff schema accepts active-workspace output paths and global business_data_path', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      id: 'website-write-content-project',
+      skill: 'write-content',
+      mode: 'direct',
+      outputs: {
+        log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+        deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/project/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'write-content');
+
+    expect(result.valid, `handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  test('handoff schema rejects workspace-prefixed business_data_path', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      skill: 'write-content',
+      mode: 'direct',
+      outputs: {
+        log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+        deliverable_dir: '.spec/workspaces/website/deliverables/writing/pages/project/'
+      },
+      inputs: {
+        business_data_path: 'website/business/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'write-content');
+
+    expect(result.valid, 'workspace-prefixed business root should fail validation').toBe(false);
+    expect(result.errors.some((error: string) => error.includes('Invalid business_data_path value')), 'Should reject workspace-prefixed business_data_path').toBe(true);
+  });
+
+  test('data-led PR prompt-intake angle-review handoff validates with filled prompt and evidence references', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      id: 'seo-pr-angle-review',
+      skill: 'manual',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-angle-review',
+      objective: 'Review prompt-intake outputs and select or revise the data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/manual/2026-06-03-pr-angle-review.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/',
+        source_prompt_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/source-prompt.md',
+        business_context_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/business-context.md',
+        filled_prompt_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/filled-prompt.md',
+        precondition_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+      },
+      verified_inputs: [
+        'business_data_path',
+        'source_prompt_path',
+        'business_context_path',
+        'filled_prompt_path',
+        'precondition_evidence_path'
+      ],
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'manual');
+
+    expect(result.valid, `prompt-intake handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  test('data-led PR angle-review research-build handoff validates with selected angle and checkpoint references', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md', '# Angle Options\n');
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md', '# Selected Angle\n');
+    writeRepoFile('.spec/orchestrator/checkpoints.md', '# Checkpoints\n');
+    writeRepoFile('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json', '{}\n');
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      id: 'seo-pr-research-build',
+      skill: 'browser-core',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-research-build',
+      objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/',
+        angle_options_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md',
+        selected_angle_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md',
+        checkpoint_approval_log_path: '.spec/orchestrator/checkpoints.md',
+        ideation_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+      },
+      verified_inputs: [
+        'business_data_path',
+        'angle_options_path',
+        'selected_angle_path',
+        'checkpoint_approval_log_path',
+        'ideation_evidence_path'
+      ],
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'browser-core');
+
+    expect(result.valid, `angle-review handoff should validate, got errors: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  test('data-led PR research-build handoff blocks without selected angle and approval inputs', () => {
+    ensureSpecExists();
+    writeRootState(`workspace: seo
+blocked: false
+last_updated: null`);
+    fs.mkdirSync(rootSpecPath('shared', 'business'), { recursive: true });
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md', '# Angle Options\n');
+    writeRepoFile('.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md', '# Selected Angle\n');
+    writeRepoFile('.spec/orchestrator/checkpoints.md', '# Checkpoints\n');
+    writeRepoFile('.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json', '{}\n');
+
+    const requiredInputs: Record<string, string> = {
+      business_data_path: '.spec/shared/business/',
+      angle_options_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/angle-options.md',
+      selected_angle_path: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/selected-angle.md',
+      checkpoint_approval_log_path: '.spec/orchestrator/checkpoints.md',
+      ideation_evidence_path: '.spec/workspaces/seo/browser-automation/runs/2026-06/manifest.json'
+    };
+    const baseHandoff: Record<string, unknown> = {
+      $schema: 'handoff-v1',
+      skill: 'browser-core',
+      mode: 'blueprint',
+      blueprint: '.claude/workspaces/seo/blueprints/data-led-pr-campaign.md',
+      phase: 'pr-research-build',
+      objective: 'Build source-backed research evidence for the operator-approved data-led PR angle.',
+      outputs: {
+        log_path: '.spec/workspaces/seo/logs/orchestrator/browser-core/2026-06-03-pr-research-build.md',
+        deliverable_dir: '.spec/workspaces/seo/data-led-pr-campaign/acme-health/2026-06/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    };
+
+    for (const missingInput of ['selected_angle_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']) {
+      const inputs = { ...requiredInputs };
+      delete inputs[missingInput];
+      const result = validateHandoffSchema({
+        ...baseHandoff,
+        inputs,
+        verified_inputs: Object.keys(inputs)
+      }, 'browser-core');
+
+      expect(result.valid, `${missingInput} omission should fail validation`).toBe(false);
+      expect(result.errors.some((error: string) => error.includes(`Missing required PCC-DLPR-003 input: ${missingInput}`)), `${missingInput} omission should report PCC-DLPR-003 missing input, got: ${result.errors.join('; ')}`).toBe(true);
+    }
+
+    const unverifiedResult = validateHandoffSchema({
+      ...baseHandoff,
+      inputs: requiredInputs,
+      verified_inputs: ['business_data_path', 'angle_options_path', 'checkpoint_approval_log_path', 'ideation_evidence_path']
+    }, 'browser-core');
+
+    expect(unverifiedResult.valid, 'unverified selected angle should fail validation').toBe(false);
+    expect(unverifiedResult.errors.some((error: string) => error.includes('PCC-DLPR-003 input "selected_angle_path" is not listed in verified_inputs')), `unverified selected angle should report missing verified_inputs entry, got: ${unverifiedResult.errors.join('; ')}`).toBe(true);
+  });
+
+  afterAll(() => {
+    restoreFile(writeContentSkillHandle);
+    invalidateSkillRegistryCache();
+    for (const artifactRoot of createdArtifactRoots) {
+      fs.rmSync(artifactRoot, { recursive: true, force: true });
+    }
+  });
+});
+
+describe('workspace-pathing-migration', () => {
+  const WRITE_CONTENT_SKILL_PATH = resolveInRepo('.claude', 'skills', 'write-content', 'SKILL.md');
+  const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-pathing-migration.bak`;
+  const WRITE_CONTENT_SKILL_FIXTURE = `---
+name: write-content
+---
+
+# Skill
+`;
+  let writeContentSkillHandle: BackupHandle;
+
+  function writeRootState(frontmatter: string): void {
+    const target = rootSpecPath('orchestrator', 'state.md');
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, `---\n${frontmatter}\n---\n\n# Root State\n`, 'utf8');
+    resetWorkspaceCache();
+  }
+
+  function writeSpecFile(repoPath: string, content: string): void {
+    const target = rootSpecPath(...repoPath.slice('.spec/'.length).split('/'));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, content, 'utf8');
+  }
+
+  beforeAll(() => {
+    writeContentSkillHandle = backupFile(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_BACKUP);
+    fs.writeFileSync(WRITE_CONTENT_SKILL_PATH, WRITE_CONTENT_SKILL_FIXTURE, 'utf8');
+    invalidateSkillRegistryCache();
+  });
+
+  test('handoff schema accepts workspace-scoped .spec outputs and global business data paths', () => {
+    writeRootState(`---
+workspace: website
+phase: null
+last_updated: null
+---`);
+    writeSpecFile('.spec/workspaces/website/writing/logs/write-content/.gitkeep', '');
+    writeSpecFile('.spec/workspaces/website/writing/deliverables/pages/site/home-pages/.gitkeep', '');
+    writeSpecFile('.spec/shared/business/persona.md', '# Business\n');
+    resetWorkspaceCache();
+
+    const result = validateHandoffSchema({
+      $schema: 'handoff-v1',
+      id: 'workspace-write-content-home',
+      skill: 'write-content',
+      mode: 'direct',
+      objective: 'Draft the home page',
+      outputs: {
+        log_path: '.spec/workspaces/website/writing/logs/write-content/2026-03-12-home.md',
+        deliverable_dir: '.spec/workspaces/website/writing/deliverables/pages/site/home-pages/'
+      },
+      inputs: {
+        business_data_path: '.spec/shared/business/'
+      },
+      user_confirmation: {
+        proceed: true
+      }
+    }, 'write-content');
+
+    expect(result.valid, `Workspace handoff schema passed: ${result.errors.join('; ')}`).toBe(true);
+  });
+
+  afterAll(() => {
+    restoreFile(writeContentSkillHandle);
+    invalidateSkillRegistryCache();
+  });
+});
