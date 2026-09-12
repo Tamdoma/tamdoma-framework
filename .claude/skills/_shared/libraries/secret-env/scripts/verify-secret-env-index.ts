@@ -9,9 +9,9 @@ import { FRAMEWORK_DEFAULT_SECRET_NAMES } from "../index";
 import {
   assertConsumerCoverage,
   assertNoDrift,
-  collectActiveIntegrationProfileCredentialNamesFromConfigs,
-  collectActiveIntegrationSettingsEnvNamesFromConfigs,
   collectDeployAccountEnvNamesFromRegistry,
+  collectIntegrationProfileCredentialNamesFromConfigs,
+  collectIntegrationSettingsEnvNamesFromConfigs,
   collectResolveSecretNamesFromSource,
   collectSecretEnvNamesFromValue,
   computeIndexDrift,
@@ -22,9 +22,9 @@ import { runSelfTest } from "./verify-secret-env-index-self-test";
 
 export {
   assertConsumerCoverage,
-  collectActiveIntegrationProfileCredentialNamesFromConfigs,
-  collectActiveIntegrationSettingsEnvNamesFromConfigs,
   collectDeployAccountEnvNamesFromRegistry,
+  collectIntegrationProfileCredentialNamesFromConfigs,
+  collectIntegrationSettingsEnvNamesFromConfigs,
   collectResolveSecretNamesFromSource,
   collectSecretEnvNamesFromValue,
   computeIndexDrift,
@@ -38,7 +38,7 @@ const LIVE_COVERAGE_EXPECTATIONS: readonly CoverageExpectation[] = [
   { source: "resolveSecretLiterals", names: ["AHREFS_API_KEY", "MONKEY_INDEXER_API_KEY"] },
   { source: "deployAccounts", names: ["TAMDOMA_CF_ACCOUNT_ID", "TAMDOMA_CF_WORKERS_BUILDS_API_TOKEN", "TAMDOMA_GITHUB_REPO_TOKEN"] },
   { source: "frameworkDefaultSecrets", names: ["TAMDOMA_ELEVENLABS_API_KEY"] },
-  { source: "integrationProfileCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_PROD", "LENS_PARTNER_API_KEY_PROD"] },
+  { source: "integrationProfileCredentials", names: ["SEO_SPIDER_SSH_KEY_PATH", "LENS_PROJECT_API_KEY_PROD", "LENS_PARTNER_API_KEY_PROD", "PORTAL_CLIENT_API_KEY_PROD", "PORTAL_PARTNER_API_KEY_PROD"] },
   { source: "integrationSettingsEnvs", names: ["LENS_PROJECT_ID_PROD", "SEO_SPIDER_SSH_HOST", "SEO_SPIDER_SSH_USER"] },
 ];
 
@@ -110,8 +110,8 @@ async function collectDeclaredNames(repoRoot: string): Promise<DeclaredNameSourc
     browserPackSecretEnv: collectBrowserPackSecretEnvNames(repoRoot),
     deployAccounts: collectDeployAccountEnvNamesFromRegistry(readDeployAccounts(repoRoot)),
     frameworkDefaultSecrets: new Set(Object.values(FRAMEWORK_DEFAULT_SECRET_NAMES)),
-    integrationProfileCredentials: collectActiveIntegrationProfileCredentialNamesFromConfigs(configs),
-    integrationSettingsEnvs: collectActiveIntegrationSettingsEnvNamesFromConfigs(configs),
+    integrationProfileCredentials: collectIntegrationProfileCredentialNamesFromConfigs(configs),
+    integrationSettingsEnvs: collectIntegrationSettingsEnvNamesFromConfigs(configs),
   };
   assertConsumerCoverage(sources, LIVE_COVERAGE_EXPECTATIONS);
   return sources;

@@ -3,9 +3,9 @@ import type { IntegrationConfig } from "../../../../../../integrations/_internal
 import {
   assertConsumerCoverage,
   assertNoDrift,
-  collectActiveIntegrationProfileCredentialNamesFromConfigs,
-  collectActiveIntegrationSettingsEnvNamesFromConfigs,
   collectDeployAccountEnvNamesFromRegistry,
+  collectIntegrationProfileCredentialNamesFromConfigs,
+  collectIntegrationSettingsEnvNamesFromConfigs,
   collectResolveSecretNamesFromSource,
   collectSecretEnvNamesFromValue,
   computeIndexDrift,
@@ -86,8 +86,8 @@ export function runSelfTest(): void {
     status: "active",
   };
   assert.deepEqual(
-    [...collectActiveIntegrationProfileCredentialNamesFromConfigs([activeIntegration, plannedIntegration, configOnlyIntegration])],
-    ["ACTIVE_API_KEY"],
+    sorted(collectIntegrationProfileCredentialNamesFromConfigs([activeIntegration, plannedIntegration, configOnlyIntegration])),
+    ["ACTIVE_API_KEY", "PLANNED_API_KEY"],
   );
 
   const partnerCredentialsIntegration: IntegrationConfig = {
@@ -104,11 +104,11 @@ export function runSelfTest(): void {
     },
   };
   assert.deepEqual(
-    sorted(collectActiveIntegrationProfileCredentialNamesFromConfigs([partnerCredentialsIntegration])),
+    sorted(collectIntegrationProfileCredentialNamesFromConfigs([partnerCredentialsIntegration])),
     ["PARTNER_KEY_PROD", "PARTNER_PROJECT_KEY"],
   );
   assertThrows(
-    () => collectActiveIntegrationProfileCredentialNamesFromConfigs([{
+    () => collectIntegrationProfileCredentialNamesFromConfigs([{
       integration: "malformed",
       status: "active",
       profiles: {
@@ -127,11 +127,11 @@ export function runSelfTest(): void {
     },
   };
   assert.deepEqual(
-    sorted(collectActiveIntegrationSettingsEnvNamesFromConfigs([activeIntegration, plannedIntegration, perProfileSettingsIntegration, configOnlyIntegration])),
+    sorted(collectIntegrationSettingsEnvNamesFromConfigs([activeIntegration, plannedIntegration, perProfileSettingsIntegration, configOnlyIntegration])),
     ["APP_PROJECT_ID", "APP_PROJECT_ID_LOCAL", "APP_PROJECT_ID_PROD"],
   );
   assertThrows(
-    () => collectActiveIntegrationSettingsEnvNamesFromConfigs([{
+    () => collectIntegrationSettingsEnvNamesFromConfigs([{
       integration: "malformed",
       status: "active",
       settings: { project_id_env: 7 },
@@ -139,7 +139,7 @@ export function runSelfTest(): void {
     'integration "malformed" settings.project_id_env: expected a non-empty env var name string',
   );
   assertThrows(
-    () => collectActiveIntegrationSettingsEnvNamesFromConfigs([{
+    () => collectIntegrationSettingsEnvNamesFromConfigs([{
       integration: "malformed",
       status: "active",
       settings: { project_id_env: { local: "" } },

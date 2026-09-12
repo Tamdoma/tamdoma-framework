@@ -1,0 +1,32 @@
+integration: portal
+status: planned
+
+profiles:
+  prod:
+    env_file: .env
+    credentials:
+      api_key_env: PORTAL_CLIENT_API_KEY_PROD
+      partner_api_key_env: PORTAL_PARTNER_API_KEY_PROD
+
+auth:
+  base_path: /v1
+  exchange_path: /auth/token
+  token_field: token
+  required_scopes:
+    - reports.write
+    - updates.write
+    - resources.write
+    - info-requests.read
+    - vault.read
+  base_urls:
+    prod: https://portal-api.tamdoma.ai
+
+commands:
+  - doctor
+  - push-report
+  - push-update
+  - push-resource
+  - create-info-request
+  - pull-request-responses
+  - pull-client-credentials
+  - list-modules

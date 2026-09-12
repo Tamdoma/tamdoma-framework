@@ -28,7 +28,7 @@ profiles:
 Declaring profiles has two effects:
 
 - The runner enforces the credential env for every command except credential-tolerant ones: `doctor` (always) plus any module-declared `credentialTolerantCommands`. Credential-tolerant commands resolve without the profile credential and own their credential checks.
-- The secret-env index collects every declared `credentials.*_env` name and every `settings.*_env` name from active integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
+- The secret-env index collects every declared `credentials.*_env` name and every `settings.*_env` name from active and planned integrations into the root `.env.example` (`.claude/skills/_shared/libraries/secret-env/scripts/verify-secret-env-index.ts`).
 
 Profile selection order: `--profile <name>` flag, then `TAMDOMA_PROFILE`, then the sole declared profile when exactly one exists, then `local`.
 

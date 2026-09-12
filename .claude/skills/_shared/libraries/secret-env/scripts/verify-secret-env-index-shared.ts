@@ -137,10 +137,10 @@ export function collectDeployAccountEnvNamesFromRegistry(registry: DeployAccount
   return names;
 }
 
-export function collectActiveIntegrationProfileCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+export function collectIntegrationProfileCredentialNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
   const names = new Set<string>();
   for (const config of configs) {
-    if (config.status !== "active" || !config.profiles) continue;
+    if (config.status === "disabled" || !config.profiles) continue;
     for (const [profileName, profile] of Object.entries(config.profiles)) {
       for (const [key, value] of Object.entries(profile.credentials)) {
         if (!key.endsWith("_env")) continue;
@@ -158,10 +158,10 @@ function ensureSettingsEnvName(value: unknown, label: string): string {
   return value.trim();
 }
 
-export function collectActiveIntegrationSettingsEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
+export function collectIntegrationSettingsEnvNamesFromConfigs(configs: readonly IntegrationConfig[]): Set<string> {
   const names = new Set<string>();
   for (const config of configs) {
-    if (config.status !== "active" || !config.settings) continue;
+    if (config.status === "disabled" || !config.settings) continue;
     for (const [key, value] of Object.entries(config.settings)) {
       if (!key.endsWith("_env")) continue;
       const label = `integration "${config.integration}" settings.${key}`;
