@@ -1,5 +1,5 @@
 slug: handoff-contract-slim
-phase: implement
+phase: check.fix
 created: 2026-09-12
 repo: framework
 debate: "yes"
@@ -9,7 +9,7 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-12T07:04:56.938Z
+  B: 2026-09-12T09:51:59.706Z
 busy_notified: 
   {}
 attempts: 
@@ -17,7 +17,7 @@ attempts:
   B: 1
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t7
