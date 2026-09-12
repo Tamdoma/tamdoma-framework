@@ -27,11 +27,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" cast-satellite-status-report "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # satellite network Status HTML Report
 

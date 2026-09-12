@@ -79,8 +79,8 @@ HALT conditions:
 ### Step 3: Partition into Batches
 
 ```yaml
-# units_per_agent_per_round from skill frontmatter (default: 5)
-batch_size = 5
+# units_per_agent_per_round from skill frontmatter (default: 8)
+batch_size = 8
 total_pages = pages.length
 total_batches = ceil(total_pages / batch_size)
 

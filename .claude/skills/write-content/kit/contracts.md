@@ -396,9 +396,6 @@ config:
   units_per_agent_per_round: 8  # Context window safety limit
   total_units: number        # Total count of units
   total_batches: number      # Computed: min(total_units, parallel_max)
-  # Round computation: total_rounds = ceil(total_units / (parallel_max × 5))
-  # Kicks in whenever units exceed single-round capacity (25 units for parallel_max=5)
-  total_rounds: number       # 1 for ≤25 units, 2+ for larger sets
 
 # Batch definitions (READ-ONLY during execution)
 batches:
@@ -407,23 +404,16 @@ batches:
       - "homepage"
       - "about"
       - "services-plumbing"
-      # ... round-robin assignment
+      # ... contiguous assignment
     unit_count: number       # Count of units in this batch
 
-# Execution rounds (when total_units > parallel_max × units_per_agent_per_round)
-# Example: 100 units with 5 agents × 5 units/round = 25 units/round → 4 rounds needed
-rounds:
-  - round_number: 1          # 1-based round identifier
-    batch_ids: [1, 2, 3, 4, 5]  # Batches to process in this round
-    units_in_round: 25       # Units processed in this round
 ```
 
 ### Batch Assignment Algorithm
 
 1. **Compute batch count:** `min(total_units, parallel_max)`
-2. **Round-robin assignment:** Distribute units across batches evenly
-3. **Compute rounds:** For large-scale (> parallel_max × units_per_agent_per_round), split into rounds
-4. **Write _batch-assignments.yaml** with all assignments computed
+2. **Contiguous assignment:** Distribute units across batches evenly
+3. **Write _batch-assignments.yaml** with all assignments computed
 
 ### Batch Status Determination
 

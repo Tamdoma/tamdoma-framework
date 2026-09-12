@@ -45,8 +45,6 @@ context_loading:
       analysis/shape-merge:
         libraries:
           - libraries/naming-convention.md
-      batch/shape-extraction-batch:
-        libraries: []
       build/component-construction:
         libraries:
           - libraries/component-taxonomy.md
@@ -76,15 +74,15 @@ context_loading:
           - libraries/tailwind-rule.md
           - libraries/aesthetic-doctrine.md
 parallelizable: true
-parallel_max: 5
+parallel_max: 2
 parallel_reason: "Content shape extraction (prep round) is parallelizable; build and finalize are sequential"
 unit_execution:
   spec_path_pattern: "[output_path]/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
   batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "design-shape-extraction-batch"
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 8
   allowed_prep:
     - "prep/compute-batch-assignments"
 parallel_dimension: pages
@@ -139,36 +137,18 @@ inputs:
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   variants:
-    - when:
-        subroutines: ["batch/shape-extraction-batch"]
-      required:
-        - key: batch_id
-          type: number
-          description: "Batch number (1-based) to process"
-        - key: manifest_path
-          type: path
-          description: "Path to manifest.yaml for status tracking"
-        - key: batch_assignments_path
-          type: path
-          description: "Path to _batch-assignments.yaml"
 routes:
   default:
     - phases/whole-skill-default
   prep:
     - prep/compute-batch-assignments
-  batch:
-    - batch/shape-extraction-batch
   targeted:
     - targeted/apply-change
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-components "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Create Component Library
 
@@ -187,7 +167,6 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `analysis/gap-analysis` | Cross-references section inventory, content shapes, and navigation needs into a prioritized build table. | Component build needs coverage decisions. | yes | section_inventory, content_only_sections, pages | gap table |
 | `analysis/section-extraction` | Parses the chosen variant HTML into reusable section inventory. | Variant sections need extraction. | yes | chosen_variant_path | section inventory |
 | `analysis/shape-merge` | Deduplicates content shapes across pages and merges them with variant sections. | Content-derived components need consolidation. | yes | content_path, pages | merged shape inventory |
-| `batch/shape-extraction-batch` | Processes a batch of pages for content-shape extraction. | A precomputed page batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path | batch shape inventory |
 | `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes | gap_table, chosen_variant_path, design_system_path | component library, map, notes |
 | `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes | output_path, chosen_variant_path, design_system_path, content_path | component library, map, notes, execution log |
 | `prep/compute-batch-assignments` | Partitions pages into content-shape extraction batches. | Preparation is needed before batch extraction. | yes | output_path, pages, content_path | `_batch-assignments.yaml`, manifest |

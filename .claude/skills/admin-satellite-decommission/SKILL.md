@@ -21,11 +21,9 @@ intent_id: teardown
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-decommission "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-satellite-decommission
 

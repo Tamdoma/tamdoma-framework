@@ -86,11 +86,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-design-landing-wireframe "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Create Landing Page Wireframe
 ## Subroutines

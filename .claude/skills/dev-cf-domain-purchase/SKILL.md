@@ -53,11 +53,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-domain-purchase "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Cloudflare Domain Purchaser
 

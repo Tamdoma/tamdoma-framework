@@ -53,14 +53,14 @@ Reads the IA deliverable to enumerate all pages and template types, then partiti
 
 Two batch assignment sets:
 
-**Meta-tag batches** (per-page): partition all pages into batches of 5.
+**Meta-tag batches** (per-page): partition all pages into batches of 3.
 
 **Schema batches** (per-template-type): partition template types into batches. Since template types are few (typically 4-6), this may be a single batch.
 
 ```yaml
 config:
-  parallel_max: 5
-  units_per_agent_per_round: 5
+  parallel_max: 2
+  units_per_agent_per_round: 3
   total_pages: [N]
   total_template_types: [T]
   total_batches: [M]

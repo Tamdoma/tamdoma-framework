@@ -72,15 +72,15 @@ Collect into list with `page_id` (slug) and `page_type` (custom/template-name/se
 ### Step 2: Read Parallel Config
 
 Read from SKILL.md frontmatter:
-- `parallel_max`: 5 (from skill config)
-- `units_per_agent_per_round`: 5
+- `parallel_max`: 2 (from skill config)
+- `units_per_agent_per_round`: 8
 
 ### Step 3: Partition Into Batches
 
-Round-robin distribution:
+Batch distribution:
 
 ```
-batch_size = units_per_agent_per_round  # 5
+batch_size = units_per_agent_per_round  # 8
 total_batches = ceil(total_pages / batch_size)
 
 FOR each page (index i):
@@ -94,11 +94,10 @@ Write to `/.spec/workspaces/[workspace]/context/development/[project]/_content-b
 
 ```yaml
 config:
-  parallel_max: 5
-  units_per_agent_per_round: 5
+  parallel_max: 2
+  units_per_agent_per_round: 8
   total_pages: [N]
   total_batches: [M]
-  total_rounds: [R]
   phase: content-extraction
 batches:
   - batch_id: 1

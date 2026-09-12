@@ -191,17 +191,6 @@ context_loading:
         libraries:
           - libraries/csp-security-guide.md
           - libraries/view-transitions-guide.md
-      batch/content-extraction-batch:
-        libraries:
-          - libraries/content-separation-patterns.md
-      batch/page-assembly-batch:
-        libraries:
-          - libraries/content-collections-guide.md
-          - libraries/content-separation-patterns.md
-          - libraries/islands-patterns.md
-          - libraries/mockup-to-components-guide.md
-          - libraries/seo-structured-data.md
-          - libraries/schema-graph-rendering.md
       finalize/content-extraction-finalize:
         libraries:
           - libraries/content-separation-patterns.md
@@ -322,7 +311,7 @@ mcp_tools:
 parallelizable: true
 parallel_mode: internal  # Mixed execution: sequential phases first, then parallel page assembly. Skill manages its own phase sequencing.
 parallel_dimension: pages
-parallel_max: 5
+parallel_max: 2
 parallel_condition: "All components must exist before page assembly"
 shared_inputs:
   - design_system_path
@@ -337,7 +326,7 @@ parallel_notes: |
   5.1a: Schema definition (sequential)
   5.1b: Navigation extraction + parity gate (single-writer, sequential)
   5.1c + 5.2: Data extraction + Component build (PARALLEL, navigation artifacts read-only)
-  5.3: Page assembly (PARALLEL up to 5 after barrier)
+  5.3: Page assembly (PARALLEL up to 2 after barrier)
   5.4: Polish/verification (sequential)
 
 # CC2.x Skill Tool Configuration
@@ -359,11 +348,7 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Astro Development v2.0
 
@@ -385,8 +370,6 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `analytics/consent-lifecycle` | Shared Consent Mode v2 lifecycle contract used by `analytics/gtm` and `analytics/ga4-direct`; owns consent defaults and reachable grant paths. | Invoked by `analytics/gtm` or `analytics/ga4-direct`; not chosen directly. | ordered-only | - | see subroutine outputs |
 | `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | `analytics-config.yaml` provider is GA4 without a GTM container. | ordered-only | - | see subroutine outputs |
 | `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | `analytics-config.yaml` provider is GTM. | ordered-only | - | see subroutine outputs |
-| `batch/content-extraction-batch` | Extracts page-local content to JSON data files for one batch of page routes, inline with no Agent spawns. | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
-| `batch/page-assembly-batch` | Processes a batch of pages for Astro page assembly within a single agent context. | A precomputed batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | see subroutine outputs |
 | `finalize/content-extraction-finalize` | Finalize phase for content extraction batching. Runs media-asset-integration | Single-writer finalization is needed after batched work. | yes | manifest_path, output_path, media_manifest_path, media_manifest_mode | see subroutine outputs |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
@@ -455,12 +438,13 @@ When local planning sees `handoff.scope: page-assembly`, choose this scoped plan
 ```yaml
 chosen_plan:
   - prep/compute-batch-assignments
-  - batch/page-assembly-batch
   - finalize/page-assembly-finalize
 rationale: "page-assembly scope partitions page routes into bounded batches, runs all page batches, then performs one single-writer finalization pass for shared page outputs"
+
+The batch step between prep and finalize is now `dev-assemble-batch` worker spawns, one per batch, not an inline subroutine.
 ```
 
-The finalize step runs once after every `batch/page-assembly-batch` run has finished. It is not part of any batch and must not be executed from inside `batch/page-assembly-batch`.
+The finalize step runs once after every `dev-assemble-batch` worker run has finished. It is not part of any batch and must not be executed from inside a batch worker.
 
 ## Universal Rules
 

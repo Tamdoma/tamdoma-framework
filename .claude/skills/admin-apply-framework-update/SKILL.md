@@ -21,11 +21,9 @@ argument-hint: "[handoff-json-path]"
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-apply-framework-update "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-apply-framework-update
 

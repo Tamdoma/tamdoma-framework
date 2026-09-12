@@ -48,11 +48,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Audit Design Impeccable
 

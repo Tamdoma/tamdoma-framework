@@ -123,9 +123,9 @@ libraries:
 #   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
 #   manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
 #   batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
-#   subroutine_path: "subroutines/batch/"
+#   subroutine_path: "<prefix>-<verb>-batch"   # Forked batch skill workers spawn
 #   batching:
-#     units_per_agent_per_round: 5    # Units each batch agent processes per round
+#     units_per_agent_per_round: 8    # Units each batch worker processes
 #   allowed_prep:                     # Prep subroutines the validator will permit
 #     - "prep/compute-batch-assignments"
 #
@@ -136,11 +136,9 @@ libraries:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # [Skill Name]
 

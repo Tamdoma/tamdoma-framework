@@ -21,11 +21,9 @@ intent_id: reject_or_halt
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-reject "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-satellite-reject
 

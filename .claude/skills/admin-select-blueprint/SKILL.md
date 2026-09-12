@@ -23,11 +23,9 @@ produces:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-select-blueprint "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-select-blueprint
 

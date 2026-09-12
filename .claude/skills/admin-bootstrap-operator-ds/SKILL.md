@@ -32,11 +32,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-bootstrap-operator-ds "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Admin Bootstrap Operator Design System
 

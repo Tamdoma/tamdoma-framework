@@ -50,11 +50,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-bootstrap-image-slots "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Design Bootstrap Image Slots
 

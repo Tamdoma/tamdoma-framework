@@ -123,19 +123,6 @@ inputs:
         - key: unit_id
           type: string
           description: "Unit identifier matching manifest entry"
-    - when:
-        subroutines: ["batch/batch-writer"]
-      required:
-        - key: batch_id
-          type: number
-          description: "Batch number (1-based) to process"
-        - key: manifest_path
-          type: path
-          description: "Path to manifest.yaml for status tracking"
-        - key: batch_assignments_path
-          type: path
-          description: "Path to _batch-assignments.yaml"
-
 kit:
   quickref: kit/quickref.md
   contracts: kit/contracts.md
@@ -151,7 +138,6 @@ context_loading:
   targets:
     full: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
     subroutines:
-      batch/batch-writer: { libraries: [../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
       conversion/cta-vectorization: { libraries: [libraries/seo-conversion-blueprint.md] }
       prep/extract-unit-specs: { libraries: [] }
       prep/init-manifest: { libraries: [] }
@@ -182,7 +168,7 @@ context_loading:
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/writing/[project]/unit-specs/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
-  subroutine_path: "subroutines/units/"
+  subroutine_path: "write-batch"
   batching:
     # batch_count derives from parallel_max
     units_per_agent_per_round: 8  # Context window safety limit per round
@@ -211,17 +197,12 @@ parallel_notes: |
   Recommended: 5 pages per wave for optimal performance.
 routes:
   default: [prep/init-manifest, prep/extract-unit-specs, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
-  batch: [batch/batch-writer]
   targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-content "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Write Content
 
@@ -229,7 +210,6 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/batch-writer` | Processes an assigned batch of units sequentially, executing each unit's subroutine inline without spawning... | Orchestrator dispatches with `subroutines: [batch/batch-writer]` - Part of bounded parallel execution (see `or... | yes | batch_id, manifest_path, batch_assignments_path, artifact_files, manifest | Artifact files for each completed unit - Updated manifest.yaml with unit statuses |
 | `conversion/cta-vectorization` | Transform generic CTAs into SEO-optimized, vectorized versions that include service and location keywords. | Invoke during Step 8 of write-content, for every CTA in the content. | yes | cta_text, service, location, business_name | Returns transformed CTA: original: "Contact us today" |
 | `prep/extract-unit-specs` | Transforms IA deliverable and business data into deterministic YAML unit spec files. Each spec defines one... | Prep phase of content writing execution - Before spawning parallel page writer Tasks | yes | ia_path, business_data_path, spec_output_path, output_path, meta_mapping_path | Unit spec files at `[spec_output_path]/[unit_id].yaml` - Internal links map at `[spec_output_path]/internal... |
 | `prep/init-manifest` | Creates the `manifest.yaml` file that tracks page completion status. Enables verification, progress trackin... | After `prep/extract-unit-specs` completes - Before spawning parallel page writer Tasks | yes | spec_path, output_path, project, batch_assignments_path, manifest | Manifest file at `[output_path]/manifest.yaml` - Output directories created |
@@ -314,7 +294,7 @@ If `handoff.subroutines` is omitted or empty, local-plan from the objective and 
 
 ### Step 0.5: Business Data Discovery — *Required so written content uses real business voice, testimonials, and service details instead of generic copy*
 
-Steps 0.5 and 0.7 run for prep and whole-skill routes only. A `batch/batch-writer` dispatch skips both: the unit specs already carry the business data and section structure, and the writer must not read `business_data_path`.
+Steps 0.5 and 0.7 run for prep and whole-skill routes only. A `write-batch` worker dispatch skips both: the unit specs already carry the business data and section structure, and the writer must not read `business_data_path`.
 
 For in-scope content types (`homepage`, `about`, `service-page`, `location-page`, `solution-page`, `industry-page`, `case-study-page`, `resource-page`), `business_data_path` is mandatory. HALT with `MISSING_BUSINESS_DATA` when the handoff omits it.
 

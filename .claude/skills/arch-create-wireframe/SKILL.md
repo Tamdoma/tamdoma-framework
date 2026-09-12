@@ -41,11 +41,6 @@ context_loading:
         - libraries/national-section-patterns.md
         - libraries/ecommerce-section-patterns.md
     subroutines:
-      batch/template-build-batch:
-        libraries:
-          - libraries/section-patterns.md
-          - libraries/national-section-patterns.md
-          - libraries/ecommerce-section-patterns.md
       definition/section-skeleton:
         libraries:
           - libraries/section-patterns.md
@@ -130,7 +125,7 @@ produces:
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: templates
-parallel_max: 5
+parallel_max: 2
 parallel_notes: |
   Research (page-section-intelligence) runs sequentially for all template types - NOT parallelized.
   Only definition (section-list) is batched per template type.
@@ -139,9 +134,9 @@ unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/manifest.yaml"
   batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "arch-template-build-batch"
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 8
   allowed_prep:
     - "prep/compute-template-batches"
 routes:
@@ -152,8 +147,6 @@ routes:
     - patterns/section-referencing
     - finalize/wireframe-merge
     - finalize/section-traceability
-  batch:
-    - batch/template-build-batch
   prep:
     - prep/compute-template-batches
   targeted:
@@ -162,11 +155,7 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-wireframe "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Create Wireframe
 
@@ -195,7 +184,6 @@ Do NOT include content samples, explanations, summaries, or next steps.
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/template-build-batch` | Processes definition and pattern-referencing steps for a batch of template types. |  | yes | batch_id, manifest_path, batch_assignments_path, output_path, section_research_path |  |
 | `definition/section-skeleton` | Define the section list (names and order) for each wireframe template type. | Invoke during Steps 4-5 of arch-create-wireframe. | yes | template_type, sections, section_research | Returns an ordered section list for the template type. |
 | `extraction/ia-deliverable` | Read and extract template types and sections from IA deliverable. | Invoke during Step 2 of arch-create-wireframe. | yes | ia_path, navigation_path | Returns: - Template type list with counts |
 | `finalize/section-traceability` | Cross-reference gate verifying every emitted section traces to research or IA extraction; HALTs on unbacked or unaddressed sections. | Run after all batch templates are complete and before wireframe merge writes `_wireframe-notes.md`. | yes | manifest_path, output_path, section_research_path, ia_sections_path | PASS or HALT with `SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, or `UNADDRESSED_CONSENSUS_SECTION`. |

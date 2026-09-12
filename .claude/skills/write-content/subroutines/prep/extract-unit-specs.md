@@ -726,26 +726,17 @@ total_batches = min(total_units, parallel_max)
 # Units per batch (approximately equal distribution)
 units_per_batch = ceil(total_units / total_batches)
 
-# Round computation - kicks in whenever units exceed single-round capacity
-# Threshold: 5 agents × 5 units/agent = 25 units
-units_per_round = parallel_max * units_per_agent_per_round  # 25
-total_rounds = ceil(total_units / units_per_round)
-
-# Examples:
-#   25 units → 1 round (25 ≤ 25)
-#   100 units → 4 rounds (100 / 25 = 4)
-#   200 units → 8 rounds (200 / 25 = 8)
 ```
 
-#### 8.3 Assign Units to Batches (Round-Robin)
+#### 8.3 Assign Units to Batches (Contiguous)
 
 ```python
-# Round-robin assignment ensures even distribution
+# Contiguous assignment groups consecutive units per batch
 batches = [[] for _ in range(total_batches)]
 
 for index, unit_spec in enumerate(unit_specs):
-    batch_id = (index % total_batches) + 1  # 1-based
-    batch_sequence = index // total_batches  # 0-based sequence within batch
+    batch_id = (index // units_per_batch) + 1  # 1-based
+    batch_sequence = index % units_per_batch  # 0-based sequence within batch
 
     batches[batch_id - 1].append(unit_spec.unit_id)
 
@@ -778,11 +769,10 @@ Write to `[spec_output_path]/_batch-assignments.yaml`:
 
 ```yaml
 config:
-  parallel_max: 5
-  units_per_agent_per_round: 5
+  parallel_max: 2
+  units_per_agent_per_round: 8
   total_units: 50
-  total_batches: 5
-  total_rounds: 1          # ceil(50 / (5 * 15)) = 1
+  total_batches: 2
 
 batches:
   - batch_id: 1

@@ -118,7 +118,7 @@ if len(scoped_pages) == 0 and len(written_pages) > 0:
 
 ```python
 total_pages = len(scoped_pages)
-parallel_max = skill.parallel_max  # 5
+parallel_max = skill.parallel_max  # 2
 
 # Fail fast when there are no completed pages to process
 if total_pages == 0:
@@ -133,19 +133,15 @@ total_batches = min(total_pages, parallel_max)
 
 # Pages per batch (approximately equal distribution)
 pages_per_batch = ceil(total_pages / total_batches)
-
-# Round computation
-pages_per_round = parallel_max * units_per_agent_per_round  # 25
-total_rounds = ceil(total_pages / pages_per_round)
 ```
 
-### Step 4: Assign Pages to Batches (Round-Robin)
+### Step 4: Assign Pages to Batches (Contiguous)
 
 ```python
 batches = [[] for _ in range(total_batches)]
 
 for index, unit in enumerate(scoped_pages):
-    batch_id = (index % total_batches) + 1  # 1-based
+    batch_id = (index // pages_per_batch) + 1  # 1-based
     # Resolve absolute page path from content manifest's relative path
     page_path = content_path + "/" + unit.path
     batches[batch_id - 1].append({
@@ -162,11 +158,10 @@ Write to `[output_path]/_batch-assignments.yaml`:
 
 ```yaml
 config:
-  parallel_max: 5
-  units_per_agent_per_round: 5
+  parallel_max: 2
+  units_per_agent_per_round: 8
   total_pages: 20
-  total_batches: 5
-  total_rounds: 1
+  total_batches: 2
 
 batches:
   - batch_id: 1

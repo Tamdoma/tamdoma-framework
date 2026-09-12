@@ -211,11 +211,9 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-backlink-portfolio "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # Backlink Portfolio Audit
 

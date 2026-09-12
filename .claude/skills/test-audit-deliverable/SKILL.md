@@ -57,14 +57,6 @@ context_loading:
         - libraries/rules/testing.md
         - libraries/rules/writing.md
     subroutines:
-      batch/check-batch:
-        libraries:
-          - libraries/rules/architecture.md
-          - libraries/rules/design.md
-          - libraries/rules/development.md
-          - libraries/rules/meta.md
-          - libraries/rules/testing.md
-          - libraries/rules/writing.md
       checks/category-rules:
         libraries:
           - libraries/rules/architecture.md
@@ -85,7 +77,7 @@ context_loading:
         libraries: []
 parallelizable: true
 parallel_dimension: check-categories
-parallel_max: 3
+parallel_max: 2
 parallel_notes: |
   Three independent check categories (universal, quality-criteria, category-rules)
   run concurrently. Finalize (check-merge) aggregates into unified QA report.
@@ -93,7 +85,7 @@ unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/manifest.yaml"
   batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "test-check-batch"
   batching:
     units_per_agent_per_round: 3
   allowed_prep:
@@ -111,19 +103,13 @@ routes:
     - reporting/qa-report
   prep:
     - prep/compute-check-batches
-  batch:
-    - batch/check-batch
   finalize:
     - finalize/check-merge
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-deliverable "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Deliverable QA
 
@@ -286,7 +272,6 @@ Produce QA report at: `/.spec/workspaces/[workspace]/deliverables/testing/qa-rep
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/check-batch` | Executes one check category for the deliverable audit. Each batch agent handles a single check category, running all checks within that category against all deliverables. |  | yes | batch_id, manifest_path, batch_assignments_path, target_skill, deliverable_paths |  |
 | `checks/category-rules` | Load and apply category-specific validation rules from rule pack. | Invoke during Phase 4 of test-audit-deliverable. | yes | category, target_skill, deliverable_content | Returns category rule findings. |
 | `checks/quality-criteria` | Compare deliverable against skill's Quality Criteria section. | Invoke during Phase 3 of test-audit-deliverable. | yes | deliverable_content, quality_criteria | Returns quality criteria findings and score. |
 | `checks/universal` | Run universal checks that apply to all deliverables regardless of category. | Invoke during Phase 2 of test-audit-deliverable. | yes | deliverable_paths, skill_output_spec, [TODO], [TBD], [PLACEHOLDER] | Returns universal check findings with severity. |

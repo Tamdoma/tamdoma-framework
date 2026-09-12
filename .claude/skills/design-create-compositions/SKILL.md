@@ -28,16 +28,16 @@ context_loading:
         libraries: []
 # PE2: Parallel Execution Flags
 parallelizable: true
-parallel_max: 5
+parallel_max: 2
 parallel_dimension: pages
 parallel_reason: "Each page composition is independent; template compositions share structure but can be batched"
 unit_execution:
   spec_path_pattern: "[output_path]/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
   batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "design-compose-batch"
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 8
   allowed_prep:
     - "prep/page-planner"
 # Input Manifest
@@ -85,8 +85,6 @@ routes:
     - finalize/composition-validator
   prep:
     - prep/page-planner
-  batch:
-    - batch/composition-batch
   targeted:
     - targeted/apply-change
     - targeted/missing-slots
@@ -94,11 +92,7 @@ routes:
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-compositions "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Composition Maps
 
@@ -106,7 +100,6 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/composition-batch` | Processes an assigned batch of pages for composition building sequentially, executing the build logic inlin... | Orchestrator dispatches with `subroutines: [batch/composition-batch]` - Part of bounded parallel execution (se... | yes | batch_id, manifest_path, batch_assignments_path, component_library_path, content_path |  |
 | `build/page-composition` | Build a bespoke composition JSON for a CUSTOM page by reading its written content and mapping content secti... | Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agent processes a batch of CUST... | yes | pages, content_path, component_map, design_tokens, media_path | One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`. |
 | `build/template-composition` | Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines shared... | Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside page-composition). | yes | template_types, content_path, component_map, design_tokens, output_path | One template composition JSON file per template type at `output_path/templates/[type].json`. |
 | `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes | output_path, component_map, ia_pages, composition_notes, vocabulary_manifest | Validation report written to `_composition-notes.md` at the output path: # Composition Validation Report |

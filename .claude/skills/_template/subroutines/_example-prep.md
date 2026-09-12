@@ -48,15 +48,14 @@ Read `parallel_max` and `units_per_agent_per_round` from the parent skill's SKIL
 
 ### Step 3: Partition Into Batches
 
-Use round-robin distribution:
+Use contiguous distribution:
 
 ```
 batch_size = units_per_agent_per_round
 total_batches = ceil(total_units / batch_size)
-total_rounds = ceil(total_batches / parallel_max)
 
 FOR each unit (index i):
-  batch_id = (i % total_batches) + 1
+  batch_id = (i // batch_size) + 1
   Assign unit to batch[batch_id]
 ```
 
@@ -70,7 +69,6 @@ config:
   units_per_agent_per_round: 5
   total_units: [N]
   total_batches: [M]
-  total_rounds: [R]
 batches:
   - batch_id: 1
     unit_ids: [id-1, id-2, id-3]

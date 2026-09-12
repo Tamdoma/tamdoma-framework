@@ -21,11 +21,9 @@ intent_id: approve
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-approve "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-satellite-approve
 

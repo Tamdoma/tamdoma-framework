@@ -11,11 +11,9 @@ argument-hint: "[upstream_ref]"
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-pre-update-check "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-pre-update-check
 

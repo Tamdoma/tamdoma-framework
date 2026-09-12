@@ -158,12 +158,6 @@ context_loading:
         - libraries/security-technical-guide.md
         - libraries/site-architecture-guide.md
     subroutines:
-      batch/meta-tag-batch:
-        libraries:
-          - libraries/on-page-elements-guide.md
-      batch/schema-batch:
-        libraries:
-          - libraries/schema-structured-data-guide.md
       finalize/audit-merge:
         libraries:
           - libraries/on-page-elements-guide.md
@@ -266,14 +260,14 @@ sources:
   - https://www.sangdigital.com/en/blog/seo/technical-seo-checklist/
 parallelizable: true
 parallel_dimension: pages
-parallel_max: 5
+parallel_max: 2
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/manifest.yaml"
   batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: ["test-meta-tag-batch", "test-schema-batch"]
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 3
   allowed_prep:
     - "prep/compute-audit-batches"
     - "prep/redirect-inventory"
@@ -319,20 +313,13 @@ routes:
   prep:
     - prep/compute-audit-batches
     - prep/redirect-inventory
-  batch:
-    - batch/meta-tag-batch
-    - batch/schema-batch
   finalize:
     - finalize/audit-merge
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-technical-seo "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Technical SEO
 
@@ -348,8 +335,6 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/meta-tag-batch` | Process a batch of pages for title and meta description generation. | Batch metadata planning is explicitly targeted. | yes | batch_id, batch_assignments_path | batch metadata output |
-| `batch/schema-batch` | Process a batch of template types for schema recommendations. | Batch schema planning is explicitly targeted. | yes | batch_id, batch_assignments_path | batch schema output |
 | `finalize/audit-merge` | Aggregate batch outputs into final metadata and schema deliverables. | Parallel planning batches need consolidation. | yes | batch outputs | meta mapping, schema recommendations |
 | `phases/whole-skill-crawl` | Run remote SEO Spider crawl and verify crawl artifacts. | `scope=crawl` or crawl objective without explicit targets. | no | target_url | crawl artifacts, log |
 | `phases/whole-skill-planning` | Generate SEO planning deliverables from IA. | `scope=planning` or metadata/schema planning objective. | no | ia_path, business inputs | meta mapping, schema recommendations, log |

@@ -84,11 +84,6 @@ context_loading:
         - libraries/gsap-patterns.md
         - libraries/animation-strategy.md
     subroutines:
-      batch/variant-batch:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
       build/page-builder:
         libraries:
           - libraries/motion-patterns.md
@@ -146,14 +141,14 @@ context_loading:
           - libraries/animation-strategy.md
 parallelizable: true
 parallel_dimension: variants
-parallel_max: 5
+parallel_max: 2
 unit_execution:
   spec_path_pattern: "[output_path]/"
   manifest_path_pattern: "[output_path]/manifest.yaml"
   batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "design-variant-batch"
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 8
   allowed_prep:
     - "prep/variant-planner"
     - "prep/page-planner"
@@ -181,19 +176,13 @@ routes:
     - validation/mobile-first
   variant-planner:
     - prep/variant-planner
-  batch:
-    - batch/variant-batch
   targeted:
     - targeted/apply-change
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-mockup "$ARGUMENTS"`
-
-<!-- END INJECTED LIBRARIES -->
 
 # Create Mockup Variants
 
@@ -209,7 +198,6 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `batch/variant-batch` | Executes a bounded batch of variant builds from `_batch-assignments.yaml`. | A precomputed variant batch should be executed inline. | yes | batch_id, manifest_path, batch_assignments_path, output_path | variant HTML files, batch log |
 | `build/page-builder` | Builds one definitive page mockup from a locked aesthetic and component library. | Page Mockups Mode needs one page HTML file. | yes | page_type, assignments_path, master_handoff_path | `[page-type].html`, execution log |
 | `build/variant-builder` | Builds one complete homepage variant HTML mockup from a DNA assignment. | Homepage Variant Exploration needs one variant. | yes | variant_number, assignments_path, master_handoff_path | `variant-NN-[style-name].html`, execution log |
 | `finalize/page-assembler` | Validates page mockup outputs, writes notes, and records final execution. | Page Mockups Mode build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_page-mockup-notes.md`, execution log |

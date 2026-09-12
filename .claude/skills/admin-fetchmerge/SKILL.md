@@ -10,11 +10,9 @@ user-invocable: true
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-fetchmerge "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 # admin-fetchmerge
 
