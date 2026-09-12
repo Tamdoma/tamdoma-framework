@@ -5,7 +5,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 
 const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
-const project = createTempProjectRoot('satellite-approve-trust-boundary-');
+const project = createTempProjectRoot('resolve-gate-');
 const tempRoot = project.root;
 for (const subtree of [
   ['workspaces', 'seo'],

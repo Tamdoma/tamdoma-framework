@@ -12,7 +12,7 @@ import {
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { afterAll, test, expect } from 'bun:test';
 
-const project = createTempProjectRoot('satellite-network-paths-');
+const project = createTempProjectRoot('network-paths-');
 const networkId = 'path-fixture-2026-q2';
 const siteId = 'site-1';
 const controlRoot = join(project.root, '.spec', 'workspaces', 'seo', 'satellite-network', networkId);

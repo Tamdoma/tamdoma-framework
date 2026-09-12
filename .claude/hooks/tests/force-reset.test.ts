@@ -8,7 +8,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { forceResetSite } from '../../skills/admin-satellite-resume/scripts/force-reset';
 import { afterAll, test, expect } from 'bun:test';
 
-const project = createTempProjectRoot('satellite-resume-force-reset-');
+const project = createTempProjectRoot('force-reset-');
 const networkId = 'satellite-resume-force-reset-fixture';
 const controlRoot = networkControlRoot(networkId);
 const artifactRoot = networkArtifactRoot(networkId);
