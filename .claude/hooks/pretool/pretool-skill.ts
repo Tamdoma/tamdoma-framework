@@ -9,9 +9,12 @@
  * - Same enforcement behaviors: checkpoint, log read, and phase sequence
  */
 
+import * as fs from 'fs';
+import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
+import { resolveRepoPathField } from '../infrastructure/paths';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
@@ -41,15 +44,33 @@ async function main(): Promise<void> {
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
-    const { normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');
+    const { normalizeInvocation, runEnforcement, formatResult } = require('../infrastructure/enforcement');
 
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
+
+    // Create declared output dirs before enforcement so skills can write into them.
+    if (invocation.handoff) {
+      const outputs = invocation.handoff.outputs;
+      for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
+        if (typeof target !== 'string' || target.trim() === '') continue;
+        try {
+          fs.mkdirSync(resolveRepoPathField(target), { recursive: true });
+        } catch (mkdirError) {
+          emit('WARN', 'handoff-output-dir-create-failed', 'Could not create declared output directory', {
+            script: 'pretool-skill.ts',
+            path: target,
+            error: (mkdirError as Error).message
+          });
+        }
+      }
+    }
+
     try {
       const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
 
       // Handle blocks
       if (!result.allowed) {
-        exitBlock();
+        exitBlock(formatResult(result));
       }
 
       // Forked skill workers write declared outputs directly; grant the same window the Agent lane gets.

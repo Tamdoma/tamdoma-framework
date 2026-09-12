@@ -6,7 +6,6 @@ description: |
   Audit resolved Lens annotations against one supplied applied-annotations
   manifest and persist the deterministic two-set report without mutating Lens
   or durable review state.
-handoff_output_mode: log-only
 inputs:
   required:
     - key: deliverable_dir

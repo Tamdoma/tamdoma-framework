@@ -30,7 +30,7 @@ type FindingKind =
   | 'catalog_presence'
   | 'id_shape'
   | 'surjection'
-  | 'plural_field'
+  | 'routes_field'
   | 'singular_residue'
   | 'leaf_static'
   | 'cross_skill_lane';
@@ -82,7 +82,7 @@ interface TrackerRow {
 interface ShapeChecks {
   catalog: ShapeStatus;
   surjection: ShapeStatus;
-  plural_field: ShapeStatus;
+  routes_field: ShapeStatus;
   singular_residue: ShapeStatus;
   leaf_static: ShapeStatus;
 }
@@ -143,7 +143,7 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
   catalog_presence: 'report-only',
   id_shape: 'report-only',
   surjection: 'report-only',
-  plural_field: 'report-only',
+  routes_field: 'report-only',
   singular_residue: 'report-only',
   leaf_static: 'report-only',
   cross_skill_lane: 'blocking'
@@ -449,10 +449,11 @@ function checkIdSurjection(skill: Skill, catalogRows: CatalogRow[], root: string
   return findings;
 }
 
-function checkPluralFieldVisibility(skill: Skill, root: string): Finding[] {
+function checkRoutesFieldVisibility(skill: Skill, root: string): Finding[] {
   if (!skill.partitioned) return [];
-  if (skill.content.includes('handoff.subroutines')) return [];
-  return [makeFinding(skill, root, 'plural_field', 'Partitioned skill does not mention handoff.subroutines', skill.skillPath, null)];
+  const frontmatter = skill.content.match(/^---\n([\s\S]*?)\n---/);
+  if (frontmatter && /^routes:\s*$/m.test(frontmatter[1])) return [];
+  return [makeFinding(skill, root, 'routes_field', 'Partitioned skill does not declare a routes: frontmatter map', skill.skillPath, null)];
 }
 
 function checkSingularResidue(skill: Skill, root: string): Finding[] {
@@ -591,7 +592,7 @@ function shapeChecksFromFindings(skill: Skill, findings: Finding[]): ShapeChecks
   return {
     catalog: skill.partitioned ? status(has('catalog_presence') || has('id_shape')) : 'skip',
     surjection: skill.partitioned ? status(has('surjection')) : 'skip',
-    plural_field: skill.partitioned ? status(has('plural_field')) : 'skip',
+    routes_field: skill.partitioned ? status(has('routes_field')) : 'skip',
     singular_residue: status(has('singular_residue')),
     leaf_static: skill.partitioned ? status(has('leaf_static')) : 'skip'
   };
@@ -647,7 +648,7 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       ...checkSize(skill, trackerRow, root),
       ...checkCatalogPresence(skill, catalog, root),
       ...checkIdSurjection(skill, catalog.rows, root),
-      ...checkPluralFieldVisibility(skill, root),
+      ...checkRoutesFieldVisibility(skill, root),
       ...checkSingularResidue(skill, root),
       ...checkLeafStatic(skill, root),
       ...checkCrossSkillLane(skill, skillNames, root)
@@ -711,7 +712,7 @@ export function renderJsonReport(report: ScanReport): string {
       shape_checks: {
         catalog: skill.shape_checks.catalog,
         surjection: skill.shape_checks.surjection,
-        plural_field: skill.shape_checks.plural_field,
+        routes_field: skill.shape_checks.routes_field,
         singular_residue: skill.shape_checks.singular_residue,
         leaf_static: skill.shape_checks.leaf_static
       },

@@ -27,8 +27,7 @@
               "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/testing/logs/test-verify.md",
-              "deliverable_path": "/.spec/testing/deliverables/test-verify.md"
+              "log_path": "/.spec/testing/logs/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true

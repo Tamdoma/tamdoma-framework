@@ -4,11 +4,10 @@
   "skill": "dev-lens-connector",
   "mode": "direct",
   "objective": "Provision is targeted but project_name and mockup_host are absent.",
-  "subroutines": ["connectors/provision"],
   "inputs": {},
   "outputs": {
     "log_path": ".temp/fixtures/lens-connector/invalid.log.md",
-    "deliverable_path": ".temp/fixtures/lens-connector/invalid.json"
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
   },
   "user_confirmation": { "proceed": true }
 }

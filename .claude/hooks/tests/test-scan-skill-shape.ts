@@ -79,15 +79,25 @@ function skillMd(name: string, body: string): string {
 }
 
 function partitionedSkill(name: string, rows: string): string {
-  return skillMd(name, [
-    'Dispatch uses handoff.subroutines.',
+  return [
+    '---',
+    `name: ${name}`,
+    'description: Test skill.',
+    'routes:',
+    '  default:',
+    '    - prep/start',
+    '---',
+    '',
+    '# Skill',
+    '',
+    'Dispatch resolves the blueprint phase route through the routes map.',
     '',
     '## Subroutines',
     '',
     '| id | purpose |',
     '|---|---|',
     rows
-  ].join('\n'));
+  ].join('\n');
 }
 
 function compliantTree(skillName = 'dev-fixture-skill'): FixtureTree {
@@ -157,7 +167,7 @@ test('T05 oversized skill without tracker row fails', () => {
 
 test('T06 partitioned missing catalog fails', () => {
   const report = run({
-    '.claude/skills/dev-fixture-skill/SKILL.md': skillMd('dev-fixture-skill', 'Dispatch uses handoff.subroutines.'),
+    '.claude/skills/dev-fixture-skill/SKILL.md': partitionedSkill('dev-fixture-skill', ''),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n'
   });
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'catalog_presence'), 'Expected report-only catalog-presence finding');
@@ -204,12 +214,12 @@ test('T10 catalog id missing on disk fails', () => {
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'surjection'), 'Expected report-only reverse surjection finding');
 });
 
-test('T11 missing handoff.subroutines mention fails', () => {
+test('T11 missing routes declaration fails', () => {
   const report = run({
     '.claude/skills/dev-fixture-skill/SKILL.md': skillMd('dev-fixture-skill', '## Subroutines\n\n| id | purpose |\n|---|---|\n| `prep/start` | Start. |'),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n'
   });
-  assert(toExitCode(report) === 0 && firstViolationKind(report, 'plural_field'), 'Expected report-only plural-field finding');
+  assert(toExitCode(report) === 0 && firstViolationKind(report, 'routes_field'), 'Expected report-only routes-field finding');
 });
 
 test('T12 singular handoff field fails with line number', () => {
@@ -307,7 +317,19 @@ test('T23 migrated row with violation is regression', () => {
 
 test('T24 oversized row does not suspend shape checks', () => {
   const report = runWithTracker({
-    '.claude/skills/dev-fixture-skill/SKILL.md': skillMd('dev-fixture-skill', `${oversizedBody(520)}\nhandoff.subroutines.`),
+    '.claude/skills/dev-fixture-skill/SKILL.md': [
+      '---',
+      'name: dev-fixture-skill',
+      'description: Test skill.',
+      'routes:',
+      '  default:',
+      '    - prep/start',
+      '---',
+      '',
+      '# Skill',
+      '',
+      oversizedBody(520)
+    ].join('\n'),
     '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': '# Start\n'
   }, ['| `dev-fixture-skill` | 05 | `oversized` | 530 | |']);
   assert(toExitCode(report) === 0 && firstViolationKind(report, 'catalog_presence'), 'Expected report-only shape finding for oversized row');

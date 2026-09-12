@@ -6,7 +6,7 @@
   "objective": "Outputs object lacks log_path.",
   "inputs": {},
   "outputs": {
-    "deliverable_path": ".temp/fixtures/lens-connector/invalid.json"
+    "deliverable_dir": ".temp/fixtures/lens-connector/deliverable"
   },
   "user_confirmation": { "proceed": true }
 }

@@ -28,8 +28,7 @@
               "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/test-verify.md",
-              "deliverable_path": "/.spec/orchestrator/deliverables/test-verify.md"
+              "log_path": "/.spec/orchestrator/logs/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true
@@ -67,8 +66,7 @@
               "phase_handoff_path"
             ],
             "outputs": {
-              "log_path": "/.spec/orchestrator/logs/test-verify.md",
-              "deliverable_path": "/.spec/orchestrator/deliverables/test-verify.md"
+              "log_path": "/.spec/orchestrator/logs/test-verify.md"
             },
             "user_confirmation": {
               "proceed": true

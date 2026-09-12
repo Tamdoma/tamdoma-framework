@@ -9,7 +9,6 @@
 
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
-import { getCanonicalSubroutines } from '../../subroutine-registry';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../../phase-actor';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import {
@@ -22,14 +21,12 @@ function phaseRequest(invocation: NormalizedInvocation): PhaseSequenceRequest | 
   if (!handoff || (invocation.tool !== 'Agent' && invocation.tool !== 'Skill') || handoff.mode === 'direct') {
     return null;
   }
-  const subroutines = getCanonicalSubroutines(handoff).entries;
   const work = handoff.work as { items?: string[] } | undefined;
   return {
     skillName: invocation.skillName,
     blueprintName: handoff.blueprint || null,
     phaseName: handoff.phase || null,
     scope: handoff.scope || null,
-    subroutine: subroutines[0] || null,
     workItems: Array.isArray(work?.items) ? work.items : null,
     deltaItemsInScope: Array.isArray(handoff.delta?.items_in_scope) ? handoff.delta.items_in_scope as string[] : null,
     pageToWrite: (handoff.inputs?.page_to_write as string | string[] | null | undefined) ?? null

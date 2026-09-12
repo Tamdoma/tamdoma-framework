@@ -20,9 +20,7 @@
             "skill": "test-verify",
             "mode": "direct",
             "inputs": {},
-            "outputs": {
-              "deliverable_path": "/.spec/testing/deliverables/review.md"
-            },
+            "outputs": {},
             "user_confirmation": {
               "proceed": true
             }
@@ -53,9 +51,7 @@
             "skill": "test-verify",
             "mode": "direct",
             "inputs": {},
-            "outputs": {
-              "deliverable_path": "/.spec/testing/deliverables/review.md"
-            },
+            "outputs": {},
             "user_confirmation": {
               "proceed": true
             }

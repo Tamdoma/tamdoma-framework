@@ -7,9 +7,8 @@
  * This ensures deterministic library loading (100%) instead of probabilistic (~70%).
  * The orchestrator context stays clean - libraries are injected at spawn time.
  *
- * Libraries to inject come from TWO sources:
- * 1. Skill frontmatter: context_loading contract
- * 2. Handoff JSON: handoff.libraries.force_load[] (explicit paths)
+ * Libraries to inject come from the skill frontmatter context_loading contract,
+ * selected by the handoff's resolved route entries.
  *
  * Detection source:
  * 1. handoff.skill (structured, required for Agent skill identity)
@@ -28,7 +27,7 @@ import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../..
 import type { HandoffObject } from '../../../types/contracts';
 import { getSkillByName, getSkillContextLoadingContract } from '../../skill-registry';
 import type { SkillContextLoadingContract } from '../../skill-registry';
-import { getCanonicalSubroutines } from '../../subroutine-registry';
+import { resolveHandoffRouteEntries } from '../../handoff-route';
 
 const INJECTION_START_MARKER = '<!-- BEGIN INJECTED LIBRARIES -->';
 const INJECTION_END_MARKER = '<!-- END INJECTED LIBRARIES -->';
@@ -65,7 +64,6 @@ interface InjectionPayload {
   block: string;
   alwaysLoadCount: number;
   targetLoadCount: number;
-  forceLoadCount: number;
 }
 
 interface CollectionContext {
@@ -127,8 +125,8 @@ function pushLibraryEntry(entries: LibraryEntry[], injectedPaths: Set<string>, e
   injectedPaths.add(entry.path);
 }
 
-function selectedLoadSet(contract: SkillContextLoadingContract, handoff: HandoffObject | null): LoadSelection | null {
-  const entries = getCanonicalSubroutines(handoff).entries;
+function selectedLoadSet(contract: SkillContextLoadingContract, handoff: HandoffObject | null, skillName: string): LoadSelection | null {
+  const entries = resolveHandoffRouteEntries(handoff, skillName).entries;
   if (entries.length > 0) {
     const missingEntries = entries.filter((entry) => !Object.prototype.hasOwnProperty.call(contract.subroutines, entry));
     if (missingEntries.length > 0) {
@@ -163,9 +161,9 @@ function skillPathFor(skillName: string): string | null {
 function collectConditionalLibraries(context: CollectionContext): LoadSelection | null | undefined {
   const { result, skillName, contract, handoff, skillPath, entries, injectedPaths } = context;
   if (contract?.mode !== 'conditional') return undefined;
-  const selection = selectedLoadSet(contract, handoff);
+  const selection = selectedLoadSet(contract, handoff, skillName);
   if (!selection) {
-    const selectedEntries = getCanonicalSubroutines(handoff).entries;
+    const selectedEntries = resolveHandoffRouteEntries(handoff, skillName).entries;
     const target = selectedEntries.length > 0 ? selectedEntries.join(', ') : 'full';
     pushBlock(result, 'library-target-uncovered',
       `Cannot inject libraries for ${skillName}: context_loading has no explicit target entry for ${target}`,
@@ -185,21 +183,6 @@ function collectConditionalLibraries(context: CollectionContext): LoadSelection 
   return selection;
 }
 
-function appendForceLoadLibraries(context: CollectionContext): void {
-  const { handoff, skillPath, entries, injectedPaths } = context;
-  const forceLoad = handoff?.libraries?.force_load;
-  if (!Array.isArray(forceLoad) || !skillPath) return;
-  for (const libraryPath of forceLoad) {
-    if (typeof libraryPath !== 'string' || !libraryPath || injectedPaths.has(libraryPath)) continue;
-    const library = loadLibraryByPath(skillPath, libraryPath);
-    pushLibraryEntry(entries, injectedPaths, {
-      path: library.path,
-      content: library.content,
-      source: 'force_load'
-    });
-  }
-}
-
 function collectLibraries(result: RuleResult, skillName: string, handoff: HandoffObject | null): LibraryCollection | null {
   const contract = getSkillContextLoadingContract(skillName);
   if (contract?.mode === null) {
@@ -214,7 +197,6 @@ function collectLibraries(result: RuleResult, skillName: string, handoff: Handof
   const context: CollectionContext = { result, skillName, contract, handoff, skillPath, entries, injectedPaths };
   const selection = collectConditionalLibraries(context);
   if (selection === null) return null;
-  appendForceLoadLibraries(context);
   return {
     entries,
     mode: contract?.mode === 'conditional' ? 'conditional' : 'no_libraries',
@@ -253,7 +235,6 @@ function hasReadableLibraries(result: RuleResult, skillName: string, entries: Li
 function buildInjectionPayload(collection: LibraryCollection, principles: PrinciplesLoad): InjectionPayload {
   const alwaysLoadCount = collection.entries.filter((library) => library.source === 'always').length;
   const targetLoadCount = collection.entries.filter((library) => library.source === 'target').length;
-  const forceLoadCount = collection.entries.filter((library) => library.source === 'force_load').length;
   const sections: string[] = [];
   if (principles.content && principles.fileName) {
     sections.push(`## Domain Principles\n\n### ${principles.fileName}\n\n${principles.content}`);
@@ -261,20 +242,18 @@ function buildInjectionPayload(collection: LibraryCollection, principles: Princi
   if (collection.entries.length > 0) {
     const libraryContents = collection.entries.map((library) => {
       const libraryName = library.path.split('/').pop();
-      const sourceNote = library.source === 'force_load' ? ' (force_load)' : '';
-      return `### Library: ${libraryName}${sourceNote}\n\n${library.content}`;
+      return `### Library: ${libraryName}\n\n${library.content}`;
     }).join('\n\n---\n\n');
     sections.push(`## Required Libraries
 
 The files below are already loaded in this fork.
-${alwaysLoadCount > 0 ? `- ${alwaysLoadCount} libraries from always\n` : ''}${targetLoadCount > 0 ? `- ${targetLoadCount} libraries from target ${collection.selectedTarget}\n` : ''}${forceLoadCount > 0 ? `- ${forceLoadCount} libraries from force_load\n` : ''}
+${alwaysLoadCount > 0 ? `- ${alwaysLoadCount} libraries from always\n` : ''}${targetLoadCount > 0 ? `- ${targetLoadCount} libraries from target ${collection.selectedTarget}\n` : ''}
 ${libraryContents}`);
   }
   return {
     block: `\n${INJECTION_START_MARKER}\n${sections.join('\n\n---\n\n')}\n\n${INJECTION_END_MARKER}\n`,
     alwaysLoadCount,
-    targetLoadCount,
-    forceLoadCount
+    targetLoadCount
   };
 }
 
@@ -299,7 +278,7 @@ function addInjectionNotice(context: NoticeContext): void {
   const { result, skillName, collection, principles, payload } = context;
   const principlesNote = principles.content ? ', 1 principles' : '';
   const libraryCountNote = collection.entries.length > 0
-    ? ` (${payload.alwaysLoadCount} always, ${payload.targetLoadCount} target, ${payload.forceLoadCount} force_load)`
+    ? ` (${payload.alwaysLoadCount} always, ${payload.targetLoadCount} target)`
     : '';
   pushNotice(result, 'library-injected',
     `Injected ${collection.entries.length} libraries${principlesNote} for ${skillName}${libraryCountNote}`,
@@ -310,7 +289,6 @@ function addInjectionNotice(context: NoticeContext): void {
       target: collection.selectedTarget,
       always_loaded: collection.alwaysLoaded,
       target_loaded: collection.targetLoaded,
-      force_loaded: collection.entries.filter((library) => library.source === 'force_load').map((library) => library.path),
       always_count: payload.alwaysLoadCount,
       target_count: payload.targetLoadCount,
       principles: principles.fileName || ''

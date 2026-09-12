@@ -2,7 +2,6 @@
 name: finalize/content-extraction-finalize
 parent_skill: dev-build-astro
 version: "1.0.0"
-handoff_output_mode: log-only
 description: |
   Finalize phase for content extraction batching. Runs media-asset-integration
   and team-data-integration sequentially after all batch agents complete.

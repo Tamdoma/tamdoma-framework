@@ -28,6 +28,7 @@ import {
   type EffectivePhasesResult
 } from '../infrastructure/phase-actor';
 import { extractFrontmatter } from './validate-yaml-frontmatter';
+import { resolveRouteEntries } from '../infrastructure/subroutine-registry';
 
 import type { DiagnosticEntry, Frontmatter, HandoffOptions, ParallelOverride } from '../types';
 
@@ -288,8 +289,8 @@ function internalParallelModeViolation(
 }
 
 /**
- * Infer default subroutine for blueprint-mode phase when SUBROUTINE is omitted.
- * Deterministic only when active phase has exactly one subroutine and skill matches.
+ * Resolve route entries for the active blueprint phase when the handoff carries
+ * no explicit selection. Deterministic only when the active phase's skill matches.
  */
 type InferredSubroutinesResult =
   | { status: 'resolved'; entries: string[] }
@@ -318,7 +319,9 @@ function inferPhaseDefaultSubroutines(
     : phaseResolution.phases.find((candidate) => candidate.name === snapshot.phase) ?? null;
   return {
     status: 'resolved',
-    entries: phase?.skill.toLowerCase() === skillName.toLowerCase() ? phase.subroutines || [] : []
+    entries: phase && phase.skill.toLowerCase() === skillName.toLowerCase()
+      ? resolveRouteEntries(phase.skill, phase).entries
+      : []
   };
 }
 

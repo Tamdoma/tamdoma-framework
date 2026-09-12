@@ -20,11 +20,11 @@ type RunEnforcement = (
 function prepareAgentInvocation(
   toolName: string,
   toolInput: Record<string, unknown>
-): { invocation: NormalizedInvocation; runEnforcement: RunEnforcement } {
+): { invocation: NormalizedInvocation; runEnforcement: RunEnforcement; formatResult: (result: EnforcementResult) => string } {
   const specResult = ensureSpecExists();
   if (specResult.warning) throw new Error(`Spec initialization failed: ${specResult.warning}`);
 
-  const { normalizeInvocation, runEnforcement, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
+  const { normalizeInvocation, runEnforcement, formatResult, isAllowedSkillSubagentType } = require('../infrastructure/enforcement');
   const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
   const subagentType: string = invocation.subagentType || '';
   if (invocation.skillName && !isAllowedSkillSubagentType(subagentType)) {
@@ -41,17 +41,18 @@ function prepareAgentInvocation(
     console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Agent dispatch blocked by Workspace Resume State freshness gate');
     exitBlock();
   }
-  return { invocation, runEnforcement };
+  return { invocation, runEnforcement, formatResult };
 }
 
 async function enforceAgentInvocation(
   invocation: NormalizedInvocation,
   runEnforcement: RunEnforcement,
+  formatResult: (result: EnforcementResult) => string,
   sessionId: string | null
 ): Promise<void> {
   try {
     const result = await runEnforcement(invocation, { phase: 'pre', sessionId });
-    if (!result.allowed) exitBlock();
+    if (!result.allowed) exitBlock(formatResult(result));
     if (invocation.handoffPath && invocation.handoff) {
       const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
       openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff);
@@ -87,8 +88,8 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
-    const { invocation, runEnforcement } = prepareAgentInvocation(toolName, toolInput);
-    await enforceAgentInvocation(invocation, runEnforcement, stdinResult.data.sessionId);
+    const { invocation, runEnforcement, formatResult } = prepareAgentInvocation(toolName, toolInput);
+    await enforceAgentInvocation(invocation, runEnforcement, formatResult, stdinResult.data.sessionId);
 
   } catch (error) {
     emit('BLOCK', 'pretool-agent-error', 'Agent pre-enforcement error, blocking', {

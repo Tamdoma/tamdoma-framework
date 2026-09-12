@@ -2,7 +2,6 @@
 name: phases/whole-skill-setup
 parent_skill: test-audit-technical-seo
 version: "1.0.0"
-handoff_output_mode: log-only
 description: Execute SEO Spider doctor-first setup and preflight readiness.
 inputs:
   required:

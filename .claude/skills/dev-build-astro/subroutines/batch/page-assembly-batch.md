@@ -2,7 +2,6 @@
 name: batch/page-assembly-batch
 parent_skill: dev-build-astro
 version: "1.0.0"
-handoff_output_mode: log-only
 description: |
   Processes a batch of pages for Astro page assembly within a single agent context.
   Part of bounded parallelization — parallel_max agents × N/5 pages instead of N agents.

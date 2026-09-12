@@ -4,7 +4,6 @@
   "skill": "dev-lens-connector",
   "mode": "direct",
   "objective": "Take the audited mockup variants to a client-ready Lens review link.",
-  "subroutines": ["connectors/doctor", "connectors/provision", "connectors/publish"],
   "inputs": {
     "project_name": "Fixture Client Site",
     "mockup_host": "mockups.fixture.example",
