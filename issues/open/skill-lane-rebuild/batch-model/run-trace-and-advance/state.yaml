@@ -1,5 +1,5 @@
 slug: run-trace-and-advance
-phase: check.review
+phase: merged
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -9,11 +9,11 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  A: 2026-09-12T11:53:04.907Z
+  A: 2026-09-12T11:56:00.590Z
 busy_notified: 
   {}
 attempts: 
-  A: 1
+  A: 0
   B: 0
 done: 
   []
@@ -26,4 +26,4 @@ pane:
   A: wA:pK
   B: wA:pM
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-run-trace-and-advance--/2026-09-12T11-28-48-417Z_01a09560-8f20-7274-823c-ff219ac75ef7.jsonl
+  {}

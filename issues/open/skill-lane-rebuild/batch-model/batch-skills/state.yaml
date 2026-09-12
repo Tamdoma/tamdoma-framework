@@ -1,7 +1,31 @@
 slug: batch-skills
 phase: plan.positions
-created: '2026-09-12'
+created: 2026-09-12
 repo: framework
-debate: 'yes'
-blocked-by: [batch-scripts]
-sources: []
+debate: "yes"
+blocked-by: 
+  - batch-scripts
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-12T11:55:22.142Z
+  B: 2026-09-12T11:55:25.665Z
+busy_notified: 
+  {}
+attempts: 
+  A: 1
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tE
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-skills
+pane: 
+  A: wA:pS
+  B: wA:pT
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-batch-skills--/2026-09-12T11-55-18-992Z_01a09578-d450-768b-b9d2-bc36ca74c4e0.jsonl
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-batch-skills--/2026-09-12T11-55-22-412Z_01a09578-e1ab-7532-9147-6247b0f5adc7.jsonl
