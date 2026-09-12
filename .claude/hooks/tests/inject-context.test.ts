@@ -133,3 +133,74 @@ test('missing handoff file exits non-zero with the path', () => {
   expect(r.stderr.includes('does-not-exist.json'), `stderr should name the path: ${r.stderr}`).toBeTruthy();
 });
 
+
+test('batch mode emits parent kit, libraries, and only present unit types', () => {
+  const handoff = writeHandoff({
+    blueprint: 'nonexistent-blueprint',
+    phase: 'nonexistent-phase',
+    work: {
+      items: [
+        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+        { unit_id: 'u2', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', output_path: '/o2.md' },
+        { unit_id: 'u3', unit_type: 'location-page', path: '/c.md', spec_path: '/s3.yaml', output_path: '/o3.md' },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const titles = sectionTitles(r.stdout);
+  expect(titles[0] === '## Principles', `first section is Principles, got ${titles[0]}`).toBeTruthy();
+  expect(titles.includes('## Quick reference'), 'missing parent Quick reference').toBeTruthy();
+  expect(titles.includes('## Contracts'), 'missing parent Contracts').toBeTruthy();
+  expect(titles.includes('## Library: ../_shared/libraries/humanizer-contract/INDEX.md'), 'missing batch library').toBeTruthy();
+  expect(titles.includes('## Library: libraries/humanizer-seo-reconciliation.md'), 'missing batch library').toBeTruthy();
+  const subs = titles.filter((t) => t.startsWith('## Subroutine:'));
+  expect(JSON.stringify(subs) === JSON.stringify(['## Subroutine: units/service-page', '## Subroutine: units/location-page'])).toBeTruthy();
+});
+
+test('batch mode emits repair subroutine for repair.kind present', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'u1', unit_type: 'core-about', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+        { unit_id: 'r1', unit_type: 'service-page', path: '/b.md', spec_path: '/s2.yaml', output_path: '/o2.md', repair: { kind: 'missing_sections', items: ['geo-areas'] } },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
+  expect(subs.includes('## Subroutine: targeted/missing-sections'), `missing repair subroutine: ${subs.join(', ')}`).toBeTruthy();
+  expect(subs.includes('## Subroutine: units/core-about'), `missing unit subroutine: ${subs.join(', ')}`).toBeTruthy();
+});
+
+test('batch mode unknown unit_type emits nothing and does not error', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'u1', unit_type: 'not-a-real-type', path: '/a.md', output_path: '/o1.md' },
+        { unit_id: 'r1', unit_type: 'not-a-real-type', path: '/b.md', output_path: '/o2.md', repair: { kind: 'not_a_kind', items: [] } },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
+  expect(subs.length === 0, `expected no subroutine sections, got ${subs.join(', ')}`).toBeTruthy();
+});
+
+test('batch mode missing mapped file exits non-zero', () => {
+  const handoff = writeHandoff({
+    work: { items: [{ unit_id: 'r1', path: '/a.md', output_path: '/o.md', repair: { kind: 'violations', items: ['x'] } }] },
+  });
+  const violations = path.join(repoRoot, '.claude/skills/write-content/subroutines/targeted/violations.md');
+  const moved = violations + '.test-moved';
+  fs.renameSync(violations, moved);
+  try {
+    const r = run(['write-batch', handoff]);
+    expect(r.code !== 0, 'expected non-zero exit for missing mapped file').toBeTruthy();
+    expect(r.stderr.includes('targeted/violations'), `stderr should name the missing file: ${r.stderr}`).toBeTruthy();
+  } finally {
+    fs.renameSync(moved, violations);
+  }
+});

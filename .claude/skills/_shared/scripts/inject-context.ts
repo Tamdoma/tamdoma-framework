@@ -29,6 +29,12 @@ type Frontmatter = {
   kit?: { quickref?: string; contracts?: string };
   libraries?: { required?: { path: string }[] };
   routes?: Record<string, string[]>;
+  batch?: {
+    parent: string;
+    libraries?: string[];
+    units?: Record<string, string>;
+    repairs?: Record<string, string>;
+  };
   context_loading?: {
     always?: { libraries?: string[] };
     targets?: {
@@ -63,6 +69,7 @@ const handoff = JSON.parse(readFileSync(handoffPath, 'utf8')) as {
   blueprint?: string | null;
   phase?: string | null;
   scope?: string | null;
+  work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
 };
 
 const blueprintDirs = (): string[] => {
@@ -103,14 +110,39 @@ const resolveRouteName = (): string => {
   return scoped[0].route ?? 'default';
 };
 
+// Batch mode: the skill carries no subroutines of its own; kit, libraries and the
+// subroutine set all resolve under batch.parent, driven by the handoff's work.items.
+const batch = fm.batch;
+let emitDir = skillDir;
+let emitFm = fm;
+if (batch) {
+  emitDir = join(root, '.claude', 'skills', batch.parent);
+  const parentSkillMd = join(emitDir, 'SKILL.md');
+  if (!existsSync(parentSkillMd)) fail(`batch parent skill not found: ${parentSkillMd}`);
+  emitFm = parseFrontmatter(readFileSync(parentSkillMd, 'utf8')) as Frontmatter;
+}
+
 const hasSubroutinesDir = existsSync(join(skillDir, 'subroutines'));
 const routes = fm.routes ?? {};
-if (hasSubroutinesDir && !fm.routes) fail(`skill ${skillName} has subroutines/ but no routes: frontmatter map`);
+if (!batch && hasSubroutinesDir && !fm.routes) fail(`skill ${skillName} has subroutines/ but no routes: frontmatter map`);
 
-const routeName = resolveRouteName();
-const route = routes[routeName];
-if (hasSubroutinesDir && !route) fail(`route ${routeName} not declared in ${skillName} routes:`);
-const selected = route ?? [];
+const selected: string[] = [];
+if (batch) {
+  const seen = new Set<string>();
+  for (const item of handoff.work?.items ?? []) {
+    for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
+      if (mapped && !seen.has(mapped)) {
+        seen.add(mapped);
+        selected.push(mapped);
+      }
+    }
+  }
+} else {
+  const routeName = resolveRouteName();
+  const route = routes[routeName];
+  if (hasSubroutinesDir && !route) fail(`route ${routeName} not declared in ${skillName} routes:`);
+  selected.push(...(route ?? []));
+}
 
 const sections: string[] = [];
 const section = (title: string, file: string): void => {
@@ -121,24 +153,26 @@ const section = (title: string, file: string): void => {
 const prefix = skillName.split('-')[0];
 const principlesFile = join(root, '.claude', 'skills', '_principles', `principles-${prefix}.md`);
 if (existsSync(principlesFile)) section('Principles', principlesFile);
-if (fm.kit?.quickref) section('Quick reference', join(skillDir, fm.kit.quickref));
-if (fm.kit?.contracts) section('Contracts', join(skillDir, fm.kit.contracts));
+if (emitFm.kit?.quickref) section('Quick reference', join(emitDir, emitFm.kit.quickref));
+if (emitFm.kit?.contracts) section('Contracts', join(emitDir, emitFm.kit.contracts));
 
-const cl = fm.context_loading;
+const cl = emitFm.context_loading;
 const libraryList: string[] = cl
   ? [
       ...(cl.always?.libraries ?? []),
-      ...(selected.length > 0
-        ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
-        : cl.targets?.full?.libraries ?? []),
+      ...(batch
+        ? (batch.libraries ?? [])
+        : selected.length > 0
+          ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+          : cl.targets?.full?.libraries ?? []),
     ]
-  : (fm.libraries?.required ?? []).map((l) => l.path);
-for (const lib of [...new Set(libraryList)]) section(`Library: ${lib}`, join(skillDir, lib));
+  : (emitFm.libraries?.required ?? []).map((l) => l.path);
+for (const lib of [...new Set(libraryList)]) section(`Library: ${lib}`, join(emitDir, lib));
 
 const subroutineFile = (entry: string): string => {
-  const flat = join(skillDir, 'subroutines', `${entry}.md`);
+  const flat = join(emitDir, 'subroutines', `${entry}.md`);
   if (existsSync(flat)) return flat;
-  const nested = join(skillDir, 'subroutines', entry, 'SKILL.md');
+  const nested = join(emitDir, 'subroutines', entry, 'SKILL.md');
   if (existsSync(nested)) return nested;
   fail(`Subroutine: ${entry} file missing: ${flat}`);
 };

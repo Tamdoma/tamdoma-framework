@@ -161,6 +161,8 @@ context_loading:
       seo/blueprint-application: { libraries: [libraries/seo-conversion-blueprint.md] }
       structure/paragraph-validation: { libraries: [libraries/seo-conversion-blueprint.md] }
       targeted/apply-change: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      targeted/missing-sections: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
+      targeted/violations: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
       units/buying-guide: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
       units/case-study-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
       units/category-page: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
@@ -210,7 +212,7 @@ parallel_notes: |
 routes:
   default: [prep/init-manifest, prep/extract-unit-specs, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
   batch: [batch/batch-writer]
-  targeted: [targeted/apply-change]
+  targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`

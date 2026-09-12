@@ -52,8 +52,12 @@ const parse = (s: string) => (load(/^---\n([\s\S]*?)\n---/.exec(s)?.[1] ?? '') ?
 const fm = parse(readFileSync(skillMd, 'utf8'));
 const handoff = JSON.parse(readFileSync(process.env.REPLAY_HANDOFF!, 'utf8'));
 
+const batch = fm.batch;
+const emitDir = batch ? join(root, '.claude/skills', batch.parent) : join(root, '.claude/skills', skill);
+const emitFm = batch ? parse(readFileSync(join(emitDir, 'SKILL.md'), 'utf8')) : fm;
+
 let routeName = '';
-if (!routeName && handoff.blueprint) {
+if (!batch && !routeName && handoff.blueprint) {
   const name = handoff.blueprint as string;
   const filename = (name.includes('/') ? name.split('/')[1] : name) + '.md';
   for (const base of ['workspaces', 'extensions']) {
@@ -73,15 +77,26 @@ if (!routeName) routeName = 'default';
 const out: string[] = [];
 const prefix = skill.split('-')[0];
 if (existsSync(join(root, '.claude/skills/_principles', `principles-${prefix}.md`))) out.push('Principles');
-if (fm.kit?.quickref) out.push('Quick reference');
-if (fm.kit?.contracts) out.push('Contracts');
-const selected: string[] = fm.routes?.[routeName] ?? [];
-const cl = fm.context_loading;
+if (emitFm.kit?.quickref) out.push('Quick reference');
+if (emitFm.kit?.contracts) out.push('Contracts');
+const selected: string[] = [];
+if (batch) {
+  const seen = new Set<string>();
+  for (const item of handoff.work?.items ?? []) {
+    for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
+      if (mapped && !seen.has(mapped)) { seen.add(mapped); selected.push(mapped); }
+    }
+  }
+} else {
+  selected.push(...(fm.routes?.[routeName] ?? []));
+}
+const cl = emitFm.context_loading;
 const libs: string[] = cl
   ? [...(cl.always?.libraries ?? []),
-     ...(selected.length ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
-                        : cl.targets?.full?.libraries ?? [])]
-  : (fm.libraries?.required ?? []).map((l: any) => l.path);
+     ...(batch ? (batch.libraries ?? [])
+              : selected.length ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+                                : cl.targets?.full?.libraries ?? [])]
+  : (emitFm.libraries?.required ?? []).map((l: any) => l.path);
 for (const l of [...new Set(libs)]) out.push(`Library: ${l}`);
 for (const s of selected) out.push(`Subroutine: ${s}`);
 console.log(out.join('\n'));
