@@ -4,15 +4,12 @@
 # (frontmatter: principles + kit + route subroutines + mapped libraries) against
 # the injected section headers.
 #
-# Usage: replay-injection.sh <skill-name> <handoff-path> [route-name]
+# Usage: replay-injection.sh <handoff-path>
 set -euo pipefail
 
-SKILL="${1:?usage: replay-injection.sh <skill-name> <handoff-path> [route-name]}"
-ARGUMENTS="${2:?usage: replay-injection.sh <skill-name> <handoff-path> [route-name]}"
-ROUTE_ARG="${3:-}"
+ARGUMENTS="${1:?usage: replay-injection.sh <handoff-path>}"
+ROUTE_ARG=""
 ROOT="$(git rev-parse --show-toplevel)"
-SKILL_MD="$ROOT/.claude/skills/$SKILL/SKILL.md"
-[ -f "$SKILL_MD" ] || { echo "replay-injection: no SKILL.md at $SKILL_MD" >&2; exit 1; }
 
 # Resolve the handoff path: native absolute when it exists, else repo-root-joined.
 if [[ "$ARGUMENTS" = /* && -f "$ARGUMENTS" ]]; then
@@ -20,6 +17,12 @@ if [[ "$ARGUMENTS" = /* && -f "$ARGUMENTS" ]]; then
 else
   HANDOFF_FILE="$ROOT/${ARGUMENTS#/}"
 fi
+[ -f "$HANDOFF_FILE" ] || { echo "replay-injection: no handoff at $HANDOFF_FILE" >&2; exit 1; }
+
+SKILL="$(bun -e 'console.log(JSON.parse(require("fs").readFileSync(process.argv[1],"utf8")).skill ?? "")' "$HANDOFF_FILE")"
+[ -n "$SKILL" ] || { echo "replay-injection: handoff carries no skill field" >&2; exit 1; }
+SKILL_MD="$ROOT/.claude/skills/$SKILL/SKILL.md"
+[ -f "$SKILL_MD" ] || { echo "replay-injection: no SKILL.md at $SKILL_MD" >&2; exit 1; }
 export REPLAY_HANDOFF="$HANDOFF_FILE" REPLAY_ROUTE="$ROUTE_ARG" REPLAY_ROOT="$ROOT"
 
 INJECTED="$(mktemp)"
@@ -31,6 +34,7 @@ while IFS= read -r line; do
   cmd="${line#!\`}"
   cmd="${cmd%\`}"
   eval "$cmd" >> "$INJECTED"
+  echo >> "$INJECTED"
 done < <(grep '^!`' "$SKILL_MD")
 
 echo "== injected =="
@@ -48,7 +52,7 @@ const parse = (s: string) => (load(/^---\n([\s\S]*?)\n---/.exec(s)?.[1] ?? '') ?
 const fm = parse(readFileSync(skillMd, 'utf8'));
 const handoff = JSON.parse(readFileSync(process.env.REPLAY_HANDOFF!, 'utf8'));
 
-let routeName = process.env.REPLAY_ROUTE || '';
+let routeName = '';
 if (!routeName && handoff.blueprint) {
   const name = handoff.blueprint as string;
   const filename = (name.includes('/') ? name.split('/')[1] : name) + '.md';

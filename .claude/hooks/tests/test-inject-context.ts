@@ -66,6 +66,29 @@ test('default route prints always + route-mapped libraries, not targets.full', (
   assert(!libs.includes('## Library: libraries/ecommerce-ia-guide.md'), 'targets.full-only library leaked into default route');
 });
 
+test('dev-build-astro default route prints exactly always + route-mapped libraries', () => {
+  const handoff = writeHandoff({ blueprint: null, phase: null, objective: 'test' });
+  const r = run(['dev-build-astro', handoff]);
+  assert(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`);
+  const libs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Library:')).sort();
+  const expected = [
+    '## Library: libraries/astro-syntax-quickref.md',
+    '## Library: libraries/content-collections-guide.md',
+    '## Library: libraries/content-separation-patterns.md',
+    '## Library: libraries/csp-security-guide.md',
+    '## Library: libraries/islands-patterns.md',
+    '## Library: libraries/middleware-auth-patterns.md',
+    '## Library: libraries/mockup-to-components-guide.md',
+    '## Library: libraries/performance-checklist.md',
+    '## Library: libraries/seo-structured-data.md',
+    '## Library: libraries/schema-graph-rendering.md',
+    '## Library: libraries/tailwind-integration.md',
+    '## Library: libraries/testing-setup.md',
+    '## Library: libraries/view-transitions-guide.md',
+  ].sort();
+  assert(JSON.stringify(libs) === JSON.stringify(expected), `library set mismatch:\n  got ${libs.join(', ')}`);
+});
+
 test('blueprint handoff resolves phase to its declared list via default', () => {
   const handoff = writeHandoff({
     mode: 'blueprint',
