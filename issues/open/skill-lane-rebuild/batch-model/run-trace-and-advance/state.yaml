@@ -1,7 +1,29 @@
 slug: run-trace-and-advance
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [handoff-contract-slim]
-sources: []
+debate: "no"
+blocked-by: 
+  - handoff-contract-slim
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T10:13:12.725Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tB
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/run-trace-and-advance
+pane: 
+  A: wA:pK
+  B: wA:pM
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-run-trace-and-advance--/2026-09-12T10-05-54-968Z_01a09514-ab98-7003-9f53-83f412a452c4.jsonl

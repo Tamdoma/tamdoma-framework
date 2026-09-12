@@ -31,3 +31,23 @@ Base: `a0a87fb8f3b5ea84efe91636503cd30ae62b98de` — reviewed head: `2231240f24d
 ## Verdict
 
 **fix** — F1 leaves a live integration command permanently dead (the recorded limitation understates it: no route exists to name), and F2 leaves a live enforcement surface emitting silent blocks. Both are small repairs on an otherwise faithful implementation of the plan.
+
+## Re-check after check.fix (head c4760564b)
+
+Repair diff reviewed against prior head `2231240f2` (13 files, +65/−26).
+
+- **F1 resolved**: `dev-lens-connector` routes map gained `pull`, `resolve`, `verify-closures` routes; `connectors/resolve` is now nameable by a blueprint phase, matching the recorded limitation. Test comment in test-integration-write-non-canonical.ts is now accurate.
+- **F2 resolved**: `pretool-web-surface.ts` calls `exitBlock(formatResult(result))`.
+- **N1 resolved**: `outputs.ownership` now rejected with `handoff-ownership-removed`; ownership tests updated to pin rejection.
+- **N3 resolved**: `path-security.ts` message and `isDeliverableKey` updated; golden test updated.
+- Additional repair changes, all sound: mkdir escape guard in pretool-skill (skips creation when resolved path leaves repo root); `extension.schema.yaml` phase `subroutines` → `route` (consistent with blueprint schema; extension `phases[].subroutines:` is dead syntax until blueprint-phase-split, same as blueprints — `contributions[].subroutines` is a distinct still-valid field); `phase-route-unknown` message typo fix; restored well-formed `outputs_written` in two backlink-portfolio subroutines (removed from KNOWN_MANIFEST_DEFECTS); two new AUTHORIZED_SKIPS entries for runtime-placeholder outputs_written (legitimate — placeholders cannot substitute at dispatch).
+- Checks rerun on repaired head: `bun run hooks:parity` → 34/0; `bun run contracts:verify` → ok; `bun run hooks:selftest` → exit 0 (87 result blocks, none failing).
+- No new defects introduced by the repair.
+
+**Re-check verdict: ready**
+
+## Merge evidence
+
+- Rebased onto `origin/main` `9cee45f86` (one same-line `learnings/LESSONS.md` conflict — kept both true entries). Rebased head `89113b053`.
+- `AKROGON_BASE=9cee45f86ee9baf68527e7f9bdcae42d9794fb8f`.
+- `bun run hooks:parity` → 34 passed, 0 failed. `bun run contracts:verify` → ok. `bun run hooks:selftest` → exit 0 (87 result blocks, none failing).

@@ -1,7 +1,29 @@
 slug: batch-scripts
 phase: plan.synthesis
-created: '2026-09-12'
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [handoff-contract-slim]
-sources: []
+debate: "no"
+blocked-by: 
+  - handoff-contract-slim
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T10:05:54.528Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tA
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-scripts
+pane: 
+  A: wA:pH
+  B: wA:pJ
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-batch-scripts--/2026-09-12T10-05-51-259Z_01a09514-9d1b-746c-81f5-f58397f0288d.jsonl

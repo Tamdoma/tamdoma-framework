@@ -1,7 +1,30 @@
 slug: skill-dispatch-rule
 phase: plan.synthesis
-created: '2026-09-12'
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [handoff-contract-slim, skill-frontmatter-sweep]
-sources: []
+debate: "no"
+blocked-by: 
+  - handoff-contract-slim
+  - skill-frontmatter-sweep
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T10:05:50.863Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t9
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/skill-dispatch-rule
+pane: 
+  A: wA:pF
+  B: wA:pG
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-skill-dispatch-rule--/2026-09-12T10-05-47-613Z_01a09514-8edd-72e3-87a8-c09dab38003e.jsonl

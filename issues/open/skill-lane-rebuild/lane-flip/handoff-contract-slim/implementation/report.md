@@ -12,7 +12,7 @@ Three sequential workers (briefs 1–3); B ran the full suite and final verifica
 6. `exitBlock(formatResult(result))` in `pretool-skill.ts`, `pretool-agent.ts`, `pretool-bash-astro-init.ts`; `emit` truncation unchanged.
 7. `.claude/hooks/scripts/validate-handoff.ts` prints all errors, exit 1 on any, `VALID`/0 clean — demonstrated on valid + invalid handoffs.
 8. All deleted-field readers rewired to `resolveRouteEntries`/`resolveHandoffRouteEntries` or deleted (rules, `shared-promotion`, `handoff-resolver`, `posttool-skill`, `deliverable-verification`, `declared-output-window`, `validate-phase-sequence`, `extension-registry.coercePhase`).
-9. `ParsedPhase.route` parsed; `subroutines` dropped; `blueprint.schema.yaml` `subroutines`→`route`; `local-business-website.md` blueprint converted (schema enforcement required it).
+9. `ParsedPhase.route` parsed; `subroutines` dropped; `blueprint.schema.yaml` `subroutines`→`route`. Correction (review A-N4): `local-business-website.md` was not converted — it still carries `subroutines:` under the recorded open limitation; conversion is blueprint-phase-split's job.
 10. Done (criterion 4).
 11. ~35 test/fixture files reworked; new coverage for every error name, removed-rule absence, log-only skills, F18 parity, dir creation (`test-handoff-schema-subroutine-contracts.ts` 83/83).
 12. Full suite green — evidence below.
@@ -30,9 +30,11 @@ Three sequential workers (briefs 1–3); B ran the full suite and final verifica
 
 ## Known limitations
 
-- Direct-mode connector handoffs resolve `default`; `pull`/`resolve`/`register-site-host`/`open-site-round`/`verify-closures` lose Lens write authorization until a blueprint phase names their route (plan D10).
+- Direct-mode connector handoffs still resolve `default`; every command now has a nameable route on `dev-lens-connector` (`pull`, `resolve`, `verify-closures`, `site-review`), so blueprint phases can authorize any `COMMAND_OWNERS` subroutine (plan D10).
 - Blueprint `subroutines:` lists remain dead syntax elsewhere; conversion is blueprint-phase-split's job.
 - `deliverable_dir`-only widens write authority to recursive-dir (accepted in design).
+- `cross-entry-ownership-conflict` demoted from a validation error to a promotion-time warning in `shared-promotion.ts` (ownership is skill-authored, not handoff-authored; review A-N2).
+- Incidental manifest type corrections in `test-audit-backlink-portfolio` `phases/whole-skill-setup` and `phases/whole-skill-analysis` (`string[]`→`array`, `Record<>`→`object`) were unrelated to this leaf and previously unrecorded (review B-N3).
 
 Changed files and reasons: see report-1.md (13 files, contract core), report-2.md (~16 files, consumers/hooks/preflight), report-3.md (31 files, fixtures/tests/docs) + commits `74992c5f9`, `6475ac108`.
 Tests run: commands above, all green.

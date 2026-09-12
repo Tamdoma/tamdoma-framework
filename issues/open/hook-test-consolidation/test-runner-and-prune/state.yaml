@@ -1,7 +1,29 @@
 slug: test-runner-and-prune
-phase: plan.positions
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'yes'
-blocked-by: [handoff-contract-slim]
-sources: ['Tamdoma/tamdoma-framework#3']
+debate: "yes"
+blocked-by: 
+  - handoff-contract-slim
+sources: 
+  - "Tamdoma/tamdoma-framework#3"
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T10:19:04.230Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tC
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/test-runner-and-prune
+pane: 
+  A: wA:pN
+  B: wA:pP
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-test-runner-and-prune--/2026-09-12T10-06-02-109Z_01a09514-c77d-76a1-9729-ae2d8543757c.jsonl
