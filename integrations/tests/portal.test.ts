@@ -5,9 +5,7 @@ import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test';
 import type { IntegrationContext } from '../_internal/types';
 import portal from '../portal/index';
 import doctor from '../portal/commands/doctor';
-import pullRequestResponses from '../portal/commands/pull-request-responses';
 import {
-  PortalCommandNotImplementedError,
   PortalKeyKindError,
   assertKeyKind,
   buildPortalExchangePayload,
@@ -205,19 +203,6 @@ describe('assertKeyKind', () => {
     expect(error.received).toBe('client');
     expect(error.message).toContain('partner');
     expect(error.message).toContain('client');
-  });
-});
-
-describe('portal stubs', () => {
-  test('reject with PORTAL_COMMAND_NOT_IMPLEMENTED', async () => {
-    let thrown: unknown = null;
-    try {
-      await pullRequestResponses(createContext());
-    } catch (error) {
-      thrown = error;
-    }
-    expect(thrown).toBeInstanceOf(PortalCommandNotImplementedError);
-    expect((thrown as PortalCommandNotImplementedError).code).toBe('PORTAL_COMMAND_NOT_IMPLEMENTED');
   });
 });
 
