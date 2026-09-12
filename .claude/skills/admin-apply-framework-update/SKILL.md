@@ -63,7 +63,6 @@ Required inputs:
 - [ ] `post_merge_sha`: Post-merge ref. The merge delta is the two-tree `git diff <pre_merge_sha> <post_merge_sha>` — there is **no** `HEAD~N..HEAD` default.
 
 Optional inputs:
-- [ ] `root_workspace`: The root sentinel's `workspace:` value (or null) — a live-liveness marker.
 - [ ] `skill_renames`: Unambiguous 1:1 `[{old, new}]` skill-rename pairs (Step 2). Anything not 1:1 goes to `ambiguous_renames`, never guessed.
 - [ ] `ambiguous_renames` / `removed_skills`: Old skill names with no unambiguous new mapping.
 - [ ] `dry_run`: Boolean. If true, report changes without applying. Default: false
@@ -168,7 +167,7 @@ the final `DONE`/`Log:` envelope; it is not a second writer for the core log.
    in non-`completed` workspaces under the field allowlist — only renamed skill
    references in the body are rewritten.
 3. **Severity (Tier 3):**
-   - **live** (root-selected `workspace:`, pending handoffs, `active_agent`, or `workflow_state ∈ {phase_active, phase_review, blocked, awaiting_operator_resume}`) + stale ref → **hard-block** with an explicit instruction; never mutated.
+   - **live** (`active_agent` set, or `workflow_state ∈ {phase_active, phase_review, blocked}`, as defined by `classifyLiveness` in `scripts/run-reconcile.ts`) + stale ref → **hard-block** with an explicit instruction naming the blocking field and value; never mutated. `awaiting_operator_resume` is dormant and repaired.
    - **dormant-resumable** + deterministic stale ref → **auto-repair** under the allowlist.
    - **dormant** + ambiguous/removed ref → **`MANUAL ATTENTION`**; never mutated.
    - **`completed`** → untouched (no `archived` enum exists).

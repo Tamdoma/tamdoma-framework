@@ -21,7 +21,11 @@ import { PREFIX_TO_CATEGORY } from "../../../hooks/infrastructure/skill-registry
 
 // --- Types -----------------------------------------------------------------
 
-export type Liveness = "live" | "dormant" | "completed";
+export type BlockingField = { field: "active_agent" | "workflow_state"; value: string };
+export type LivenessResult =
+  | { kind: "live"; blocked_by: BlockingField }
+  | { kind: "dormant" }
+  | { kind: "completed" };
 
 export type WorkspaceStateFrontmatter = {
   workflow_state?: string | null;
@@ -47,7 +51,7 @@ export type WorkspaceOutcome =
       renames: Array<{ old: string; new: string }>;
       new_content: string;
     }
-  | { kind: "hard_block"; workspace: string; stale: string[]; instruction: string }
+  | { kind: "hard_block"; workspace: string; stale: string[]; blocked_by: BlockingField; instruction: string }
   | { kind: "manual_attention"; workspace: string; ambiguous: string[] };
 
 export type ReconcileBuckets = {
@@ -85,7 +89,6 @@ const LIVE_WORKFLOW_STATES: ReadonlySet<string> = new Set([
   "phase_active",
   "phase_review",
   "blocked",
-  "awaiting_operator_resume",
 ]);
 
 export const splitFrontmatter = (
@@ -121,23 +124,16 @@ export const parseStateFrontmatter = (
 
 // --- Liveness classification ----------------------------------------------
 
-export const classifyLiveness = (
-  state: WorkspaceStateFrontmatter,
-  signals: { rootSelected: boolean; pendingHandoffs: boolean },
-): Liveness => {
+export const classifyLiveness = (state: WorkspaceStateFrontmatter): LivenessResult => {
   const workflowState = state.workflow_state;
-  if (workflowState === "completed") return "completed";
-  const hasActiveAgent =
-    state.active_agent != null && String(state.active_agent) !== "null";
-  if (
-    signals.rootSelected ||
-    signals.pendingHandoffs ||
-    hasActiveAgent ||
-    (typeof workflowState === "string" && LIVE_WORKFLOW_STATES.has(workflowState))
-  ) {
-    return "live";
+  if (workflowState === "completed") return { kind: "completed" };
+  if (state.active_agent != null && String(state.active_agent) !== "null") {
+    return { kind: "live", blocked_by: { field: "active_agent", value: String(state.active_agent) } };
   }
-  return "dormant";
+  if (typeof workflowState === "string" && LIVE_WORKFLOW_STATES.has(workflowState)) {
+    return { kind: "live", blocked_by: { field: "workflow_state", value: workflowState } };
+  }
+  return { kind: "dormant" };
 };
 
 // --- Stale-reference detection & allowlisted repair ------------------------
@@ -209,25 +205,22 @@ export type WorkspaceInput = {
   workspace: string;
   statePath: string;
   content: string;
-  rootSelected: boolean;
-  pendingHandoffs: boolean;
 };
 
-const HARD_BLOCK_INSTRUCTION =
-  "Live workspace carries stale framework-contract references after a structural merge. " +
-  "Resolve the active phase (park or complete it), then re-run admin-factory-update; " +
-  "reconciliation will not mutate a live workspace.";
+const hardBlockInstruction = (blockedBy: BlockingField): string =>
+  `Live workspace carries stale framework-contract references after a structural merge: ` +
+  `${blockedBy.field} = ${blockedBy.value} marks it live under classifyLiveness ` +
+  `(active_agent set, or workflow_state in {phase_active, phase_review, blocked}). ` +
+  `Resolve the active phase (park or complete it), then re-run admin-factory-update; ` +
+  `reconciliation will not mutate a live workspace.`;
 
 export const reconcileWorkspace = (
   input: WorkspaceInput,
   renameMap: RenameMap,
 ): WorkspaceOutcome => {
   const state = parseStateFrontmatter(input.content, input.statePath);
-  const liveness = classifyLiveness(state, {
-    rootSelected: input.rootSelected,
-    pendingHandoffs: input.pendingHandoffs,
-  });
-  if (liveness === "completed") {
+  const liveness = classifyLiveness(state);
+  if (liveness.kind === "completed") {
     return { kind: "completed", workspace: input.workspace };
   }
 
@@ -237,12 +230,14 @@ export const reconcileWorkspace = (
     return { kind: "clean", workspace: input.workspace };
   }
 
-  if (liveness === "live") {
+  if (liveness.kind === "live") {
+    const blockedBy = liveness.blocked_by;
     return {
       kind: "hard_block",
       workspace: input.workspace,
       stale: [...stale.deterministic, ...stale.ambiguous],
-      instruction: HARD_BLOCK_INSTRUCTION,
+      blocked_by: blockedBy,
+      instruction: hardBlockInstruction(blockedBy),
     };
   }
 
@@ -450,12 +445,6 @@ export const enumerateWorkspaceStates = (
   return entries;
 };
 
-const hasPendingHandoffs = (workspacesRoot: string, workspace: string): boolean => {
-  const handoffsDir = path.join(workspacesRoot, workspace, "orchestrator", "handoffs");
-  if (!existsSync(handoffsDir)) return false;
-  return readdirSync(handoffsDir).some((name) => name.endsWith(".json"));
-};
-
 const renderMigrationSections = (
   dryRun: boolean,
   migration: LegacyMigrationPlan,
@@ -505,7 +494,7 @@ export const renderLog = (input: {
   lines.push("", `## Hard Block (${buckets.hard_block.length})`);
   for (const outcome of buckets.hard_block) {
     if (outcome.kind !== "hard_block") continue;
-    lines.push(`- ${outcome.workspace}: stale ${outcome.stale.join(", ")} — ${outcome.instruction}`);
+    lines.push(`- ${outcome.workspace}: stale ${outcome.stale.join(", ")} — blocked by ${outcome.blocked_by.field}=${outcome.blocked_by.value} — ${outcome.instruction}`);
   }
   lines.push("", `## Manual Attention (${buckets.manual_attention.length})`);
   for (const outcome of buckets.manual_attention) {
@@ -583,7 +572,6 @@ if (import.meta.main) {
   const handoff = JSON.parse(readFileSync(handoffPath, "utf8")) as ReconcileHandoff;
   if (handoff.$schema !== "handoff-v1") throw new Error("HALT: INVALID_HANDOFF: expected handoff-v1");
 
-  const { root_workspace } = handoff.inputs;
   const { workspacesRoot, logPath } = resolveHandoffPaths(handoff);
   const preflight = prepareLogPreflight(handoff, logPath);
   const renameMap = buildRenameMap(handoff, preflight.normalizedShas.preSha, preflight.normalizedShas.postSha);
@@ -592,8 +580,6 @@ if (import.meta.main) {
     workspace: entry.workspace,
     statePath: entry.statePath,
     content: readFileSync(entry.statePath, "utf8"),
-    rootSelected: root_workspace != null && root_workspace === entry.workspace,
-    pendingHandoffs: hasPendingHandoffs(workspacesRoot, entry.workspace),
   }));
 
   const buckets = reconcileSet(inputs, renameMap);

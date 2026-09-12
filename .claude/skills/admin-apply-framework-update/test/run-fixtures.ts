@@ -1,7 +1,10 @@
 #!/usr/bin/env bun
 
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
-import { resolveInRepo } from "../../../hooks/infrastructure/paths";
+import { TEST_SPEC_ROOT_ENV, resolveInRepo } from "../../../hooks/infrastructure/paths";
 import {
   applyDeterministicRenames,
   assertDeclaredLogPath,
@@ -54,38 +57,40 @@ const dormantFm = [
 
 const input = (overrides: Partial<WorkspaceInput> & { content: string; workspace: string }): WorkspaceInput => ({
   statePath: `.spec/workspaces/${overrides.workspace}/orchestrator/state.md`,
-  rootSelected: false,
-  pendingHandoffs: false,
   ...overrides,
 });
 
 // --- Liveness classification matrix ----------------------------------------
-for (const live of ["phase_active", "phase_review", "blocked", "awaiting_operator_resume"]) {
-  assert(
-    classifyLiveness({ workflow_state: live }, { rootSelected: false, pendingHandoffs: false }) === "live",
-    `${live} is live`,
-  );
+for (const live of ["phase_active", "phase_review", "blocked"]) {
+  const result = classifyLiveness({ workflow_state: live });
+  assert(result.kind === "live", `${live} is live`);
+  if (result.kind === "live") {
+    assert(
+      result.blocked_by.field === "workflow_state" && result.blocked_by.value === live,
+      `${live} blocks via workflow_state`,
+    );
+  }
 }
 assert(
-  classifyLiveness({ workflow_state: "ready" }, { rootSelected: false, pendingHandoffs: false }) === "dormant",
+  classifyLiveness({ workflow_state: "awaiting_operator_resume" }).kind === "dormant",
+  "awaiting_operator_resume is dormant",
+);
+assert(
+  classifyLiveness({ workflow_state: "ready" }).kind === "dormant",
   "ready is dormant",
 );
 assert(
-  classifyLiveness({ workflow_state: "completed" }, { rootSelected: false, pendingHandoffs: false }) === "completed",
+  classifyLiveness({ workflow_state: "completed" }).kind === "completed",
   "completed is completed",
 );
-assert(
-  classifyLiveness({ workflow_state: "ready" }, { rootSelected: true, pendingHandoffs: false }) === "live",
-  "root-selected workspace is live",
-);
-assert(
-  classifyLiveness({ workflow_state: "ready" }, { rootSelected: false, pendingHandoffs: true }) === "live",
-  "pending handoffs make a workspace live",
-);
-assert(
-  classifyLiveness({ workflow_state: "ready", active_agent: "arch-create-ia" }, { rootSelected: false, pendingHandoffs: false }) === "live",
-  "active_agent makes a workspace live",
-);
+const agentLive = classifyLiveness({ workflow_state: "ready", active_agent: "arch-create-ia" });
+assert(agentLive.kind === "live", "active_agent makes a workspace live");
+if (agentLive.kind === "live") {
+  assert(
+    agentLive.blocked_by.field === "active_agent" && agentLive.blocked_by.value === "arch-create-ia",
+    "active_agent blocks via its value",
+  );
+}
 
 // --- Underreach: dormant + deterministic stale ref → repaired --------------
 const repaired = reconcileWorkspace(
@@ -134,6 +139,35 @@ const hardBlock = reconcileWorkspace(
 assert(hardBlock.kind === "hard_block", "live + stale ref hard-blocks");
 if (hardBlock.kind === "hard_block") {
   assert(hardBlock.instruction.length > 0, "hard block carries an explicit instruction");
+  assert(
+    hardBlock.blocked_by.field === "workflow_state" && hardBlock.blocked_by.value === "phase_active",
+    "hard block names the blocking field and value",
+  );
+  assert(
+    hardBlock.instruction.includes("workflow_state = phase_active"),
+    "hard-block instruction names the blocking field and value",
+  );
+}
+const agentHardBlock = reconcileWorkspace(
+  input({
+    workspace: "website",
+    content: stateMd(
+      dormantFm.replace("active_agent: null", "active_agent: arch-create-ia"),
+      "| info | arch-create-local-business-ia | In progress |\n",
+    ),
+  }),
+  renameMap(),
+);
+assert(agentHardBlock.kind === "hard_block", "active_agent + stale ref hard-blocks");
+if (agentHardBlock.kind === "hard_block") {
+  assert(
+    agentHardBlock.blocked_by.field === "active_agent" && agentHardBlock.blocked_by.value === "arch-create-ia",
+    "active_agent hard block names the blocking field and value",
+  );
+  assert(
+    agentHardBlock.instruction.includes("active_agent = arch-create-ia"),
+    "active_agent hard-block instruction names the blocking field and value",
+  );
 }
 
 // --- Overreach: completed workspace untouched even with stale ref ----------
@@ -329,5 +363,76 @@ assert(rendered.includes("mode: dry-run") && rendered.includes("status: rehearsa
 assert(rendered.includes("## Would Repair") && rendered.includes("## Would Migrate Legacy Logs"), "rehearsal uses would-be headings");
 assert(!logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMutations: [] }).message.includes("mutations already applied"), "preflight collision makes no mutation claim");
 assert(logAlreadyExistsHalt({ existingPath: expected, ...normalized, appliedMutations: ["repaired website"] }).message.includes("mutations already applied"), "racing collision discloses applied mutations");
+
+// --- End-to-end: awaiting_operator_resume + pending handoff + root sentinel
+// selects it → still dormant → repaired (subprocess, criterion 2) ------------
+{
+  const tmp = mkdtempSync(path.join(tmpdir(), "reconcile-liveness-"));
+  try {
+    const workspaceDir = path.join(tmp, "workspaces", "parked", "orchestrator");
+    mkdirSync(path.join(workspaceDir, "handoffs"), { recursive: true });
+    const statePath = path.join(workspaceDir, "state.md");
+    writeFileSync(
+      statePath,
+      stateMd(
+        [
+          "mode: blueprint",
+          "workspace: parked",
+          "blueprint: local-business-website",
+          "workflow_state: awaiting_operator_resume",
+          "phase: information-architecture",
+          "current_phase_index: 2",
+          "active_agent: null",
+        ].join("\n"),
+        "## Progress\n\n| info | arch-create-local-business-ia | Complete |\n",
+      ),
+    );
+    writeFileSync(path.join(workspaceDir, "handoffs", "next.json"), "{}\n");
+    mkdirSync(path.join(tmp, "orchestrator"), { recursive: true });
+    writeFileSync(path.join(tmp, "orchestrator", "state.md"), "---\nworkspace: parked\n---\n");
+
+    const head = execFileSync("git", ["rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+    const declaredLogPath = `/.spec/administration/logs/admin-apply-framework-update/${path.basename(
+      expectedLogPath({ date: "2026-07-24", preSha: head, postSha: head, dryRun: false }),
+    )}`;
+    const handoffPath = path.join(tmp, "handoff.json");
+    writeFileSync(
+      handoffPath,
+      JSON.stringify({
+        $schema: "handoff-v1",
+        inputs: {
+          pre_merge_sha: head,
+          post_merge_sha: head,
+          workspaces_root: "/.spec/workspaces/",
+          skill_renames: [{ old: "arch-create-local-business-ia", new: "arch-create-ia" }],
+          root_workspace: "parked",
+        },
+        outputs: { log_path: declaredLogPath },
+      }),
+    );
+
+    const reconcileScriptPath = resolveInRepo(
+      ".claude", "skills", "admin-apply-framework-update", "scripts", "run-reconcile.ts",
+    );
+    const stdout = execFileSync("bun", [reconcileScriptPath, handoffPath], {
+      encoding: "utf8",
+      env: { ...process.env, [TEST_SPEC_ROOT_ENV]: tmp },
+    });
+    assert(stdout.includes("DONE"), "subprocess reconcile completes with DONE");
+
+    const repairedState = readFileSync(statePath, "utf8");
+    assert(repairedState.includes("arch-create-ia"), "subprocess repairs the stale skill reference");
+    assert(
+      repairedState.includes("workflow_state: awaiting_operator_resume"),
+      "subprocess preserves workflow_state frontmatter",
+    );
+    const logPath = path.join(
+      tmp, "administration", "logs", "admin-apply-framework-update", path.basename(declaredLogPath),
+    );
+    assert(existsSync(logPath), "subprocess writes the reconciliation log under the test spec root");
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
 
 console.log(`admin-apply-framework-update reconcile fixtures: ${passed} assertions passed`);
