@@ -136,14 +136,46 @@ Parse the variant HTML to extract every reusable section:
 - Each entry gets `source: variant`
 - For each section, also capture composition metadata: background class from parent/adjacent elements, decorative elements (SVGs, overlays) adjacent to the section, and wrapper pattern if any (grid, carousel, etc.)
 
-**Step 4b -- Content Shape Extraction (parallel via batch protocol):**
-Execute `prep/compute-batch-assignments` to partition pages into batches, then spawn `design-shape-extraction-batch` workers (one per batch) to process pages in parallel. Each batch agent executes `prep/content-shape-extraction` logic inline for its assigned pages:
-- Read each written page markdown
-- Identify content shapes by semantic purpose -- both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
-- Name shapes by what the content IS, not just its layout structure (e.g., `pricing-table` not `comparison-table` when the content is pricing)
-- Produce per-page shape manifests with one representative sample per shape
+**Step 4b -- Content Shape Extraction (stem-sampled, inline):**
+Compute the sample set from `content_path/manifest.yaml` completed units, then execute `prep/content-shape-extraction` logic inline over the sampled pages only.
 
-> **Note:** `prep/content-shape-extraction` is internal logic executed inline by `design-shape-extraction-batch` workers -- it must NOT be spawned directly as an orchestrator entry point. The enforced flow is: `prep/compute-batch-assignments` -> `design-shape-extraction-batch` workers (parallel).
+1. **Resolve each completed unit's stem** -- the first resolvable of:
+   - `handoff.inputs.pages[i].pageType`, joined to the manifest unit by matching `inputs.pages[i].contentPath` to the unit's `path` (normalized, basename fallback)
+   - the page file's YAML frontmatter `pageType`
+   - the manifest `unit_type`
+2. **Select the sample:**
+   - Every page whose stem is `CUSTOM`
+   - The first completed page per other stem, in manifest order
+   - Any page whose stem resolves to nothing -- treated as its own stem
+
+<!-- verifier-contract: stem-sampling -->
+```yaml
+custom_token: CUSTOM
+stem_order:
+  - handoff_pageType      # inputs.pages[i].pageType joined on contentPath == manifest unit path
+  - frontmatter_pageType  # page file YAML frontmatter pageType
+  - manifest_unit_type    # content manifest unit_type
+representative: first-in-manifest-order
+unstemmed: own-stem
+```
+
+3. **Write `[output_path]/_sample-list.yaml`:**
+   ```yaml
+   samples:
+     - unit_id: [slug]
+       stem: [resolved stem]
+       path: [page file path]
+       reason: custom | stem-representative
+   stem_totals:
+     [stem]: [count]   # over ALL completed units, not just sampled pages
+   ```
+4. **Execute `prep/content-shape-extraction` logic inline** over the sampled pages only, writing per-page manifests to `[output_path]/shape-manifests/[unit_id].yaml`:
+   - Read each written page markdown
+   - Identify content shapes by semantic purpose -- both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
+   - Name shapes by what the content IS, not just its layout structure (e.g., `pricing-table` not `comparison-table` when the content is pricing)
+   - Produce per-page shape manifests with one representative sample per shape
+
+> **Note:** `prep/content-shape-extraction` is internal logic the skill agent executes inline over the sampled set -- it must NOT be spawned directly as an orchestrator entry point.
 
 **Step 4c -- Shape Merge:**
 Execute `analysis/shape-merge` subroutine:
