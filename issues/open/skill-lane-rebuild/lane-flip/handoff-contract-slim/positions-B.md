@@ -1,0 +1,44 @@
+# Position B: handoff-contract-slim
+
+## Recommendation
+
+Make the blueprint phase record plus the skill's `routes:` map the single source of subroutine selection, and shrink the handoff to the locked envelope: `id`, `mode`, `blueprint`, `phase`, `skill`, `objective`, `inputs`, `verified_inputs`, `outputs.deliverable_dir`, `outputs.log_path`. One resolver produces the ordered subroutine entry list; every consumer that today reads `handoff.subroutines` or `phase.subroutines` switches to it.
+
+Concretely:
+
+1. `phase-actor.ts`: add `route?: string` to `ParsedPhase` and parse it from blueprint frontmatter. The phase record already carries `name`, `skill`, `scope`; `route` is the same class of data and this is the only place phases are parsed. Duplicating blueprint frontmatter parsing inside the validator would be worse.
+2. `subroutine-registry.ts`: add `resolveRouteEntries(skillName, phase | null): { route: string; entries: string[] }` — route name is `phase.route ?? 'default'`, entries are `skill.routes[route]`. Delete `getCanonicalSubroutines` and `loadSubroutineHandoffOutputMode`; keep `loadSubroutineOutputsWrittenResult`, `loadSubroutineInputs`, `substituteTemplateSegments`, `normalizeDeclaredOutputPath`, `outputPathSatisfiesDeclaredPath`, `subroutineFileExists`, `canonicalSubroutineMarkdownFiles`.
+3. `validate-handoff-schema.ts`:
+   - Reject `subroutines`, `libraries`, and `outputs.deliverable_path` keys with named errors (`handoff-subroutines-removed`, `handoff-libraries-removed`, `handoff-deliverable-path-removed`). The design's interface list carries only `deliverable_dir` and `log_path`; a silently-tolerated `deliverable_path` would keep a dead field alive.
+   - Phase lookup becomes name-first: no name match → `phase-not-in-blueprint`; name matched but `h.scope` differs from the phase record → `phase-scope-mismatch` (a handoff omitting scope resolves to the unique name match; multiple same-name phases without scope → `phase-scope-mismatch` listing the scopes); name+scope matched but `phase.skill !== h.skill` → `skill-not-allowed-in-phase`. Delete the mirror rules (`phase-subroutines-not-carried`, `handoff-subroutines-without-phase-controller`, length/order checks) and `validateSubroutineEntries`.
+   - Route check: when the resolved phase (or direct mode) yields a route name not present in the skill's `routes:` map → `phase-route-unknown` listing the declared route names. When the skill declares no `routes:` at all, skip the check — `inject-context.ts` already fails on `subroutines/`-without-`routes:` at injection time, and a missing map is a skill defect, not a handoff defect.
+   - Output parity: `deliverable_dir` is accepted when every resolved `outputs_written` candidate equals or resolves inside it (normalized). This needs no file-vs-dir shape at all — equality covers the directory-declared case (`brand-tokens`), containment covers multi-file (`anti-ai-design-smell`). Delete `declaredOutputShape` usage in the parity path, `validateSubroutineOutputModes`, `hasCatalogFreeLogSkillPosture`, and the `deliverable_path` branch.
+   - `validateHandoffOutputs`: require `log_path` always; require `deliverable_dir` unless `getSkillByName(h.skill).outputType === 'log'`. Keep the `work.items → deliverable_dir` rule.
+   - In-phase input provenance: keep the strictly-earlier-producer rule but source producer order from the resolved route entries, and let a directory-declared `outputs_written` path excuse inputs inside it (an earlier subroutine's declared directory is a real producer). This is what removes the per-phase `mkdir` for inputs the route is about to write.
+4. `pretool-skill.ts`: after `normalizeInvocation` and before `runEnforcement`, `mkdirSync(recursive)` `outputs.deliverable_dir` and `dirname(outputs.log_path)` when the handoff parses. Creation must precede validation so required-path checks see the dirs.
+5. `validate-parallel-execution.ts`: replace `handoffSubroutines` param and `inferPhaseDefaultSubroutines` (which reads `phase.subroutines`) with `resolveRouteEntries`. The mandate logic is unchanged; only the entry source moves.
+6. Enforcement rules reading `getCanonicalSubroutines` — `parallel-execution.ts`, `manifest-enforcement.ts`, `context-embed.ts`, `phase-sequence.ts`, `shared-promotion.ts` — switch to `resolveRouteEntries`. In `phase-sequence.ts`, `request.subroutine` fed only `warnUnknownSubroutine` (a handoff-vs-phase divergence warning that cannot exist once the handoff carries no list); drop the field and the warning.
+7. `handoff-resolver.ts`: stop writing `subroutines` and `libraries` into drafts (and drop the `--subroutines` flag). Not in the design's owned-surface list, but leaving the writes means every resolver-drafted handoff fails the new validator — flag for review.
+8. `hook-logger`/`pretool-skill`: `emit` truncates BLOCK lines at 260 chars and `exitBlock()` prints nothing, so the tool result only ever saw the truncated first line. Pass `formatResult(result)` to `exitBlock` so the full block list reaches the tool result; keep `emit` truncation for the log stream.
+9. New `.claude/hooks/scripts/validate-handoff.ts` — port the client-repo version verbatim: parse args `<skill> <handoff>`, run `validateHandoffSchema`, print every error, exit non-zero on any.
+10. `handoff-schema.md` (only `.claude/workflow/orchestrator/handoff-schema.md` exists — the brief's `.claude/workflow/handoff-schema.md` path is stale): rewrite the envelope — drop `subroutines`, `libraries`, `deliverable_path`, `handoff_output_mode` posture text, the `run_path`/`deliverable_path` write-authority rule; document route resolution, the new error names, and the dir-creation behavior.
+11. Fixtures/tests: update the 4 `dev-lens-connector/fixtures/handoffs/*.json` (drop `subroutines`); rewrite `test-handoff-schema-subroutine-contracts.ts` around route resolution and the new error names; update `test-handoff-schema-conformance.ts` and `lens-connector-handoff.schema.json` (its `allOf` conditions key off `subroutines` — re-key on `phase`/`route` or drop); update `test-handoff-fixtures.ts` expectations; delete `handoff_output_mode` from the 6 subroutine files that declare it and retire `validate-subroutine-output-posture.ts` + its scan (the posture concept is gone).
+12. `ParsedPhase.subroutines` and blueprint `subroutines:` lists become dead syntax — `inject-context.ts` already ignores them. Leave the blueprint files untouched (out of scope); note for `skill-dispatch-rule` or a blueprint-schema cleanup.
+
+## Risks
+
+- R1. Agent-lane handoffs carrying `subroutines`/`libraries` now hard-fail schema validation, and `library-injection.ts` (Agent-only) loses its target selection, falling back to `full`. Acceptable: `agent-lane-removal` deletes the lane; interim behavior is degraded-but-explicit, not silently wrong.
+- R2. `phase-actor.ts` and `handoff-resolver.ts` are outside the design's owned-surface list. Both are forced: the route must be parsed where phases are parsed, and the resolver must stop authoring rejected keys. Recorded as deviations for the checker.
+- R3. "File-vs-dir from the subroutine's `outputs` type" has no literal implementation — every `outputs[].type` is `path`. My reading: with `deliverable_path` deleted, equals-or-inside `deliverable_dir` makes shape unnecessary; the only place shape still matters is the in-phase provenance excuse, where an `outputs` entry keyed `deliverable_dir` marks a directory. If slot A reads the brief as a new `type: file|directory` field on `outputs_written`, that is the rebuttal fork.
+- R4. `phase.route` on `ParsedPhase` collides with nothing today, but blueprints still declare `subroutines:` lists that nothing will read — a stale-syntax trap for future authors until the blueprint schema is cleaned.
+- R5. 62 undeclared phases resolve to `default`; skills whose `default` route is wrong for a phase fail at injection, not validation. The validator's `phase-route-unknown` only catches *named* routes that don't exist.
+
+## Simpler alternative
+
+Keep `handoff.subroutines` as a checked copy of the phase route (11b). Rejected by the operator — it re-creates the mirror-rule class this leaf deletes. No smaller change satisfies criterion 1.
+
+## Acceptance evidence
+
+- `bun .claude/hooks/scripts/validate-handoff.ts <skill> <handoff>` prints all errors and exits non-zero (new script, exercised in tests).
+- Fixture matrix: handoff with `subroutines`/`libraries`/`deliverable_path` → named errors; blueprint handoff with wrong scope → `phase-scope-mismatch`; wrong skill → `skill-not-allowed-in-phase`; phase naming a route absent from `routes:` → `phase-route-unknown` listing names; `output-type: log` skill with only `log_path` → valid; two-file subroutine (F18 shape) with `deliverable_dir` → valid; required path input inside an earlier route entry's declared dir → not missing.
+- `bun run hooks:selftest`, `bun run hooks:parity`, `bun run contracts:verify` exit 0.

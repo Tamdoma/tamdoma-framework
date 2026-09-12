@@ -16,7 +16,7 @@ Seed A5/A8/A10: one forked `<prefix>-<verb>-batch` skill per batch subroutine, p
 - (A, F9/F14) Without a repair lane the only remedy for a flagged unit is a full rewrite.
 - (A) Live constants: parallel_max 5 with units_per_agent_per_round 5 on wireframe, mockup, compositions, components, technical-seo. dev-build-astro parallel_max 5. test-audit-deliverable 3/3. write-content 2/8. _template comments still show 5/5.
 
-## Resolution (partial)
+## Resolution
 Operator 2026-09-12: "19a | 20 - explain it more | 21a | 22 - can we have multiple forks with 2 each? | 23a | 24a | 25a | 26a". One forked batch skill per batch subroutine. 8 units per worker default, audits 3. Probe script under `_shared/scripts` plus a LESSONS.md line per concurrency result. Repair lane: one `repair {kind, items}` unit field, `targeted/<kind>.md` per parent skill, one conditional inject line, one make-repair-handoffs.sh, gates emit `repairs`, gate phases marked `repairs_with`. One generic make-batch-handoffs.sh under `_shared/scripts`. Workers never write the manifest; finalize derives status from disk. Open: Q20 phase split (pending explanation), Q22 nested forks (docs check running).
 - (A, docs check 2026-09-12) Official docs do not document the 2-concurrent fork limit or any setting to raise it. `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` (default 3) allows nesting, but whether a nested fork gets its own concurrency budget of 2 is undocumented. Whether `Skill` can appear in a fork's `allowed-tools` is undocumented. Q22 needs a probe, not a decision.
 

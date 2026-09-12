@@ -1,7 +1,29 @@
 slug: handoff-contract-slim
-phase: plan.positions
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'yes'
-blocked-by: [injector-and-routes]
-sources: []
+debate: "yes"
+blocked-by: 
+  - injector-and-routes
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T07:04:56.938Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t7
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/handoff-contract-slim
+pane: 
+  A: wA:pB
+  B: wA:pC
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-handoff-contract-slim--/2026-09-12T06-13-13-780Z_01a0943f-a3b4-778b-a8b0-c10e0677579c.jsonl

@@ -1,5 +1,5 @@
 slug: injector-and-routes
-phase: plan.positions
+phase: merged
 created: 2026-09-12
 repo: framework
 debate: "yes"
@@ -9,15 +9,15 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-11T23:23:16.533Z
+  A: 2026-09-12T06:12:00.870Z
 busy_notified: 
   {}
 attempts: 
-  A: 1
-  B: 1
+  A: 0
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 2
 verdict: 
   {}
 tab: wA:t4
@@ -26,5 +26,4 @@ pane:
   A: wA:p6
   B: wA:p7
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-injector-and-routes--/2026-09-11T23-23-09-706Z_01a092c8-360a-744c-830f-ac27ba1d7a01.jsonl
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-injector-and-routes--/2026-09-11T23-23-13-227Z_01a092c8-43cb-75e1-8011-f0f863e946df.jsonl
+  {}
