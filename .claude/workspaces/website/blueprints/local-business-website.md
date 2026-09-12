@@ -120,6 +120,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
+    route: data-extraction
     parallelizable: true
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
@@ -901,7 +902,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
 - **Parallelizable:** Yes
-- **Purpose:** Extract structured data from content files into collection schemas and JSON data files
+- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. Runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction
 
 #### Phase 5b: Component Build
 - **YAML:** `development-component-build`

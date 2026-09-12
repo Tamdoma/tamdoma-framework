@@ -1,0 +1,247 @@
+---
+name: prep/shared-data-prepass
+parent_skill: dev-build-astro
+version: "1.0.0"
+description: |
+  Single-writer pre-pass for content extraction. Produces all shared
+  data artifacts before any batch runs: navigation.json, site-chrome.json,
+  derived canonical datasets, and meta-lookup.json.
+inputs:
+  required:
+    - key: output_path
+      type: path
+      path_class: workspace-artifact-root
+      description: "Astro project root"
+  optional:
+    - key: composition_maps_path
+      type: path
+      description: "Path to composition maps directory (JSON files from design-create-compositions)"
+    - key: ia_path
+      type: path
+      description: "Path to project IA document (fallback navigation source)"
+    - key: meta_mapping_path
+      type: path
+      description: "Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description)"
+    - key: design_system_path
+      type: path
+      description: "Path to design system deliverable. Its recorded logo path overrides the brand-assets lane."
+outputs:
+  - key: navigation_json_path
+    type: path
+    description: "src/data/shared/navigation.json"
+  - key: site_chrome_json_path
+    type: path
+    description: "src/data/shared/site-chrome.json carrying header, footer, logo, and contact chrome"
+  - key: shared_datasets
+    type: array
+    description: "Paths of generated shared datasets under src/data/shared/ (<projection>.json, <projection>--<variant>.json, meta-lookup.json)"
+---
+
+# Subroutine: prep/shared-data-prepass
+
+## Purpose
+
+Produce every shared data artifact that page-parallel content extraction consumes. This subroutine is the single writer for `src/data/shared/`: navigation, site chrome, derived canonical datasets, and the meta-mapping lookup. Running it before any batch removes the multi-writer hazard on shared files.
+
+## When to Use
+
+Invoke before any content-extraction batch, in a single-writer context. Page workers spawned by `phases/content-extraction` consume these outputs read-only and MUST NOT rewrite them.
+
+## Input
+
+| Input | Type | Required | Description |
+|-------|------|----------|-------------|
+| `output_path` | path | Yes | Astro project root |
+| `composition_maps_path` | path | No | Path to composition maps directory (JSON files from design-create-compositions) |
+| `ia_path` | path | No | Path to project IA document (fallback navigation source) |
+| `meta_mapping_path` | path | No | Path to seo-planning meta-mapping.md (authoritative source for meta.title/meta.description) |
+| `design_system_path` | path | No | Path to design system deliverable. Its recorded logo path overrides the brand-assets lane. |
+
+## Process
+
+### Step 1: Navigation Structure Extraction
+
+When `composition_maps_path` is provided, check for `_navigation-spec.json`:
+
+**If `_navigation-spec.json` exists:**
+Generate `src/data/shared/navigation.json` with full hierarchy:
+```json
+{
+  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "desktop": {
+    "items": [
+      { "label": "Home", "href": "/", "type": "link" },
+      {
+        "label": "Services", "href": "/services/", "type": "dropdown",
+        "groups": [
+          {
+            "header": "Residential",
+            "headerClickable": false,
+            "items": [
+              { "label": "Plumbing", "href": "/services/plumbing/" }
+            ]
+          }
+        ]
+      },
+      { "label": "Contact", "href": "/contact/", "type": "cta" }
+    ]
+  },
+  "mobile": { "strategy": "accordion", "items": "inherit" },
+  "cta": { "text": "Get Started", "href": "/contact/" }
+}
+```
+
+Structured navigation JSON must preserve:
+- Dropdown groupings with non-clickable headers
+- Mega-menu categories with featured flags
+- CTA button designation
+- Mobile treatment strategy
+- All labels verbatim from the IA (no renaming or truncation)
+
+**If `_navigation-spec.json` absent:**
+If `navigation.md` exists alongside `ia_path` (or `require_navigation_spec: true` is set in handoff options):
+`HALT: NAV_SPEC_MISSING — _navigation-spec.json not found in composition_maps_path. Structured navigation is required to preserve IA hierarchy.`
+
+If no navigation source exists, legacy fallback is allowed only when BOTH conditions are met:
+1. `allow_flat_navigation_fallback: true` is explicitly set in handoff options.
+2. `ia_path` is present and readable for fallback extraction.
+
+If legacy fallback is explicitly enabled, emit:
+`WARN: NAV_SPEC_MISSING_LEGACY_FALLBACK — using flat link extraction from ia_path. Navigation hierarchy (dropdowns, mega-menus, mobile strategy) will be lost.`
+Then fall back to flat link extraction from IA pages:
+```json
+{
+  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "links": [
+    { "text": "Home", "href": "/" },
+    { "text": "Services", "href": "/services/" }
+  ],
+  "cta": { "text": "Get Started", "href": "/contact/" }
+}
+```
+
+### Step 2: Verify Navigation Parity
+
+When `_navigation-spec.json` was used as the source (non-fallback path), compare the generated `navigation.json` against the source `_navigation-spec.json`:
+
+1. **Href completeness:** Every `href` in `_navigation-spec.json` must appear in `navigation.json`
+2. **Hierarchy preservation:** Dropdown groups and mega-menu categories must be structurally preserved (not flattened)
+3. **Label fidelity:** All labels must be verbatim — no renaming, truncation, or case changes
+4. **Mobile strategy match:** `mobile.strategy` in output must match the source spec
+5. **Href safety:** reject unsafe href schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `//`) and control characters
+
+Mismatches -> `HALT: NAV_PARITY_DRIFT — [summary of differences]` with a diff of the specific fields that diverge.
+
+> **Concurrency note:** `src/data/shared/navigation.json` is generated here in a single-writer pre-pass before page-parallel extraction begins. Page workers MUST NOT rewrite shared navigation artifacts.
+
+### Step 3: Derived Canonical Datasets
+
+When `composition_maps_path` is provided, read `_vocabulary-manifest.json` after navigation parity succeeds and before page-parallel extraction begins.
+
+1. If the manifest has zero entries with `source: "canonical"`, no-op and log `INFO: No canonical dataSource entries declared`.
+2. For each canonical entry, dispatch by `projection` and `variant`.
+3. Production projection: `county-grouped-cities`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Input slice: county-parent `desktop.items[].groups[]` from dropdown navigation, or `footer.columns[]` with county labels.
+   - Output: `src/data/shared/county-grouped-cities.json` for the default variant, or `src/data/shared/county-grouped-cities--<service-slug>.json` for a per-service variant.
+   - Shape: array of county groups, each with county label and city link items, assignable to the consuming component's Props interface.
+4. Production projection: `service-family-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Input slice: service-family navigation items, optionally narrowed by a `<location-slug>` variant when the spec exposes service availability under that location route.
+   - Output: `src/data/shared/service-family-routes.json` for the default variant, or `src/data/shared/service-family-routes--<location-slug>.json` for a per-location variant.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions.
+5. Production projection: `location-family-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Input slice: location-family navigation items, optionally narrowed by a `<service-slug>` variant when the spec exposes location availability under that service route.
+   - Output: `src/data/shared/location-family-routes.json` for the default variant, or `src/data/shared/location-family-routes--<service-slug>.json` for a per-service variant.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions.
+6. Production projection: `related-page-routes`.
+   - Source: `_navigation-spec.json` with `$schema: "navigation-spec-v1"`.
+   - Demand-driven: generate only the per-page variants consumed by current compositions.
+   - Mandatory per-consuming-page variant `--<page-route-slug>`, where `<page-route-slug>` is the consuming page's full route path with slashes stripped and segments kebab-joined (`/services/plumbing/` -> `services-plumbing`; the root route `/` uses `home`). A bare or `default` variant -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Input slice: the first navigation container whose normalized hrefs include the consuming page's route, resolved in order dropdown `groups[]` -> mega-menu `categories[]` -> `footer.columns[]`. A page resident in no container -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+   - Exact normalized-href self-exclusion: the consuming page's own route is removed from its rail. Normalize hrefs by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+   - Navigation order is preserved; `isFeatured` passes through.
+   - Output: `src/data/shared/related-page-routes--<page-route-slug>.json`.
+   - Shape: `Array<{ id: string; slug: string; label: string; href: string; isFeatured?: boolean }>` with no body copy, SEO meta, image fields, or descriptions. `slug` is the final path segment of the linked route's normalized href; `id` is the linked route's kebab-joined full-route slug (same derivation as the variant stem).
+   - Resolved slice empty after self-exclusion (family of one) -> `HALT: CANONICAL_DATASET_EMPTY` naming the consuming page that must move to conditional absence.
+   - Two declaring pages whose route paths kebab-join to the same `<page-route-slug>` -> HALT at generation.
+7. Default variant (`variant` absent or `"default"`) preserves existing URLs.
+8. Per-service-slug and per-location-slug variants use explicit IA projection data from `_navigation-spec.json` or an optional project IA `projection_variants` map. Do not guess URL transforms from titles or slugs alone.
+9. Extension points `flat-link-list` and `category-grouped-services` are documented in `.claude/docs/canonical-data-sources.md` but are not production dispatch targets in this step.
+10. Unknown production projection names -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
+11. Unknown production variants -> `HALT: CANONICAL_VARIANT_UNKNOWN`.
+12. Empty resolved dataset -> `HALT: CANONICAL_DATASET_EMPTY` with the projection, variant, and `.claude/docs/canonical-data-sources.md`.
+
+Run this inside the same single-writer pre-pass window as navigation generation. Page workers MUST NOT rewrite `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json`.
+
+### Step 4: Meta-Mapping Lookup Generation
+
+When `meta_mapping_path` is absent, no-op and log `INFO: meta_mapping_path absent - skipping meta-lookup generation`. Do not write `src/data/shared/meta-lookup.json`.
+
+When `meta_mapping_path` is present, parse the seo-planning mapping before page-parallel extraction begins:
+
+1. Parse the markdown Quick Reference Table whose columns are `Page URL`, `Title Tag`, and `Meta Description`.
+2. If the Quick Reference Table is absent, parse the Page-by-Page Mapping tables with `URL`, `Title Tag`, and `Meta Description` rows.
+3. Normalize each route key by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+4. Write `src/data/shared/meta-lookup.json` as a route-keyed object whose values are `{ "title": "...", "description": "..." }`.
+
+`meta-lookup.json` is a build-time intermediate. Keep the normalization rule in sync with `test-verify/subroutines/verify/meta-content-coverage.md`, which uses the same route-key comparison for render-layer assertions.
+
+Run this inside the same single-writer pre-pass window as navigation generation and canonical dataset generation. Page workers MUST NOT rewrite `src/data/shared/meta-lookup.json`.
+
+### Step 5: Site Chrome Generation
+
+Write `src/data/shared/site-chrome.json` as a plain JSON document with exactly four top-level keys: `header`, `footer`, `logo`, `contact`.
+
+```json
+{
+  "header": {
+    "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+    "items": [ /* desktop items from navigation.json */ ],
+    "cta": { "text": "Get Started", "href": "/contact/" }
+  },
+  "footer": {
+    "columns": [ /* footer.columns[] from _navigation-spec.json when present */ ],
+    "contact": { "phone": "...", "email": "...", "address": "..." }
+  },
+  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
+  "contact": {
+    "phone": "...",
+    "email": "...",
+    "address": "...",
+    "hours": "..."
+  }
+}
+```
+
+**Header chrome:** carry the resolved logo (below), the `desktop.items` hierarchy from `navigation.json`, and the `cta` entry.
+
+**Footer chrome:** carry `footer.columns[]` from `_navigation-spec.json` when the spec provides them; otherwise carry the flat link list from `navigation.json`. Include the contact block under `footer.contact` as well.
+
+**Logo resolution order:**
+1. When `design_system_path` is provided and the design-system deliverable records a logo path, that recorded path wins and is used verbatim as `logo.src`.
+2. When the recorded logo value is the `"text logo"` flag, emit `{ "type": "text", "text": <business name> }` instead of a `src`.
+3. Otherwise resolve from the brand-assets lane: glob `/.spec/shared/business/brand/assets/` for the logo file and set `logo.src` to its public path under `/images/brand/<filename>`. The bytes are copied into `public/images/brand/` by `phases/media-asset-integration` at finalize; this step declares the path only.
+4. When no logo source resolves, emit `{ "type": "text", "text": <business name> }` and log `INFO: no logo asset resolved - using text logo`.
+
+**Contact chrome:** read the business profile lane `/.spec/shared/business/` (per `_shared/business-data-discovery.md`, e.g. `business/info.md`) and populate `contact` with the fields present: `phone`, `email`, `address`, `hours`. Omit keys with no source value. Zero-hit is not a HALT; emit an empty `contact` object.
+
+**Business name:** read from the same business profile lane; it feeds `logo.alt` and the text-logo `text` value.
+
+## Output
+
+- `src/data/shared/navigation.json` — structured navigation
+- `src/data/shared/site-chrome.json` — header, footer, logo, contact chrome
+- `src/data/shared/<projection>.json` / `src/data/shared/<projection>--<variant>.json` — canonical datasets declared by `_vocabulary-manifest.json`
+- `src/data/shared/meta-lookup.json` — route-keyed meta lookup (only when `meta_mapping_path` was provided)
+
+## Validation Checklist
+
+- [ ] `navigation.json` written and parity-verified against `_navigation-spec.json` (non-fallback path)
+- [ ] All canonical `dataSource` entries produced a dataset file or HALTed with the declared code
+- [ ] `meta-lookup.json` written only when `meta_mapping_path` was provided
+- [ ] `site-chrome.json` carries exactly `header`, `footer`, `logo`, `contact`
+- [ ] Logo src came from the design-system recorded path, the brand-assets lane, or the text-logo fallback — never a hardcoded literal
+- [ ] Contact chrome populated from `/.spec/shared/business/` with absent fields omitted
+- [ ] All writes happened in this single-writer pre-pass; no page worker rewrites shared artifacts

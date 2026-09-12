@@ -1,0 +1,78 @@
+{
+  "hero": {
+    "sectionId": "hero",
+    "parseStatus": "structured",
+    "component": "comp-hero-service",
+    "blocks": [
+      {
+        "content": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
+        "shape": "body-prose"
+      }
+    ],
+    "heading": "Electrical Services in Harrison",
+    "body": "Licensed electricians for Harrison homes, from panel upgrades to rewiring."
+  },
+  "service-intro": {
+    "sectionId": "service-intro",
+    "parseStatus": "structured",
+    "component": "comp-section-intro",
+    "blocks": [
+      {
+        "heading": "Repairs",
+        "content": "Troubleshooting, outlet repair, and breaker replacement.",
+        "shape": "body-prose"
+      },
+      {
+        "heading": "Upgrades",
+        "content": "Panel upgrades, EV chargers, and whole-home surge protection.",
+        "shape": "body-prose"
+      }
+    ],
+    "heading": "What We Cover",
+    "body": ""
+  },
+  "cta": {
+    "sectionId": "cta",
+    "parseStatus": "structured",
+    "component": "comp-section-cta",
+    "blocks": [
+      {
+        "heading": "Schedule Service",
+        "content": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
+        "shape": "cards"
+      }
+    ],
+    "headline": "Schedule Service",
+    "body": "Book a licensed electrician for your Harrison home.\n\n[Book an electrician](/contact/)",
+    "ctaText": "Book an electrician",
+    "ctaHref": "/contact/",
+    "eyebrow": "Same-week appointments"
+  },
+  "faq": {
+    "sectionId": "faq",
+    "parseStatus": "structured",
+    "component": "comp-section-faq",
+    "blocks": [
+      {
+        "heading": "Do you offer emergency service?",
+        "content": "Yes, we dispatch emergency electricians around the clock.",
+        "shape": "faq-list"
+      },
+      {
+        "heading": "Are you licensed?",
+        "content": "Fully licensed and insured in New York.",
+        "shape": "faq-list"
+      }
+    ],
+    "items": [
+      {
+        "question": "Do you offer emergency service?",
+        "answer": "Yes, we dispatch emergency electricians around the clock."
+      },
+      {
+        "question": "Are you licensed?",
+        "answer": "Fully licensed and insured in New York."
+      }
+    ]
+  }
+}

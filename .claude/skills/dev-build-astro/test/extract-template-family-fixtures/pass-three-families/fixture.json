@@ -1,0 +1,19 @@
+{
+  "metaLookup": true,
+  "families": [
+    { "family": "services", "composition": "service.json", "expectStatus": "pass" },
+    { "family": "locations", "composition": "location.json", "expectStatus": "pass" },
+    { "family": "industries", "composition": "industry.json", "expectStatus": "pass" }
+  ],
+  "expectedFiles": [
+    "src/data/services/plumbing.json",
+    "src/data/services/electrical.json",
+    "src/data/locations/harrison.json",
+    "src/data/industries/restaurants.json"
+  ],
+  "absentFiles": [
+    "src/data/pages/about.json",
+    "src/data/cores/about.json",
+    "src/data/core/about.json"
+  ]
+}

@@ -19,7 +19,7 @@ inputs:
 outputs:
   - key: batch_assignments_path
     type: path
-    description: "Path to the generated _batch-assignments.yaml file"
+    description: "Path to the generated _batch-assignments.yaml file in the unit-specs lane: /.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml"
 ---
 
 # Compute Batch Assignments
@@ -112,7 +112,13 @@ batches:
 
 ### Step 4: Write _batch-assignments.yaml
 
-Write to `batch_assignments_path` (from handoff or `[output_path]/_batch-assignments.yaml`).
+Write to the `unit-specs` lane:
+
+```
+/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml
+```
+
+This matches the `unit-specs/_batch-assignments.yaml` pattern in `validate-spec-path.ts`. Set `batch_assignments_path` to this path.
 
 ### Step 4.5: Write Manifest
 
@@ -148,7 +154,7 @@ Total batches: [N]
 ## Validation
 
 - [ ] All components exist (phase gate passed)
-- [ ] _batch-assignments.yaml written with `unit_ids` on every batch
+- [ ] _batch-assignments.yaml written to `/.spec/workspaces/[workspace]/context/development/[project]/unit-specs/_batch-assignments.yaml` with `unit_ids` on every batch
 - [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch

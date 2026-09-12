@@ -118,6 +118,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
+    route: data-extraction
     parallelizable: true
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
@@ -920,6 +921,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
  ▼
 5.4 Polish/verification
 ```
+
+5.1b runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction.
 
 **Output:**
 - Built website in project folder

@@ -36,9 +36,6 @@ inputs:
     - key: component_map
       type: object
       description: "Component map object (output of phases/mockup-analysis; used for subroutine execution)"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly (e.g., phases/environment-check, analytics/apply-config). Omit or pass [] for Direct Mode local planning."
     - key: analytics_config_path
       type: path
       description: "Path to analytics-config.yaml (from arch-create-analytics-config)"
@@ -282,6 +279,8 @@ context_loading:
         libraries: []
       prep/compute-content-batch-assignments:
         libraries: []
+      prep/shared-data-prepass:
+        libraries: []
       targeted/apply-change:
         libraries:
           - libraries/content-separation-patterns.md
@@ -324,7 +323,7 @@ unique_inputs:
 parallel_notes: |
   5.0: Config/foundation (sequential)
   5.1a: Schema definition (sequential)
-  5.1b: Navigation extraction + parity gate (single-writer, sequential)
+  5.1b: Shared-data prepass — navigation extraction + parity gate (single-writer, sequential)
   5.1c + 5.2: Data extraction + Component build (PARALLEL, navigation artifacts read-only)
   5.3: Page assembly (PARALLEL up to 2 after barrier)
   5.4: Polish/verification (sequential)
@@ -344,6 +343,11 @@ routes:
     - targeted/apply-site-annotations
   analytics:
     - analytics/apply-config
+  data-extraction:
+    - phases/environment-check
+    - prep/shared-data-prepass
+    - prep/compute-content-batch-assignments
+    - finalize/content-extraction-finalize
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
@@ -389,6 +393,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
+| `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, ia_path, meta_mapping_path, design_system_path | see subroutine outputs |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing Astro project edits. | Focused existing-project change without the full build DAG. | no | output_path, project_name | affected_files, matched_template_classes |
 | `targeted/apply-site-annotations` | Apply one built-site Lens snapshot to bounded Astro sources and append proof only after build/regression gates pass. | A site-client-review fix round has a durable annotation snapshot. | no | output_path, project_name, annotations_path | applied_annotations_path, affected_files |
 | `targeted/missing-fields` | Repair an extracted content data file that a gate flagged for missing fields; changes only the flagged parts. | A repair unit carries `repair.kind: missing_fields`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
@@ -396,44 +401,31 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 
 ## Dispatch and Local Planning
 
-See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
-See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
+See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract` and `#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, the skill executes the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to the whole-skill path.
+When the resolved route carries entries, the skill executes them in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to the whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, the skill local-plans from `handoff.objective` plus resolved `handoff.inputs.*`. Choose an advertised subroutine, an ordered set of advertised subroutines, the whole-skill/default path, or halt with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
-
-Record local planning with this shape:
-
-```yaml
-execution_log_entry:
-  chosen_plan: ["<subroutine-id>", ...]   # array, possibly empty
-  rationale: "<short string>"
-```
+When the resolved route carries no entries, the skill local-plans from `handoff.objective` plus resolved `handoff.inputs.*`. Choose an advertised subroutine, an ordered set of advertised subroutines, the whole-skill/default path, or halt with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
 
 Examples:
 
 ```yaml
-# Case 1 - single advertised subroutine
 chosen_plan: ["targeted/apply-change"]
 rationale: "objective is one-shot CSS class swap; matches targeted fast-path"
 
-# Case 2 - ordered set
 chosen_plan: ["phases/mockup-analysis", "phases/component-library-analysis", "phases/component-build"]
 rationale: "objective requires fresh component derivation from a new mockup; analysis-then-library-then-build covers it"
 
-# Case 2b - targeted class change with plugin dependency setup
 chosen_plan: ["targeted/apply-change", "phases/plugin-dependency-setup"]
 rationale: "objective changes catalogue-matched component-map or template classes; targeted change records matched_template_classes, then plugin setup installs/registers dependencies"
 
-# Case 3 - whole-skill default (empty plan)
 chosen_plan: []
 rationale: "objective is a full Astro build from scratch; whole-skill/default DAG is the right fit"
 ```
 
 When local planning selects `targeted/apply-change` for an objective that adds or modifies `contentArea.proseClasses` or literal catalogue-matched `.astro`/`.svelte` class strings, choose the ordered set `["targeted/apply-change", "phases/plugin-dependency-setup"]`. `targeted/apply-change` remains a leaf executor: it records `matched_template_classes` in its execution log, and the parent skill passes those tokens into `phases/plugin-dependency-setup` before collecting the combined affected-file result.
 
-For explicit handoffs, the controller-owned `handoff.subroutines` array must include `phases/plugin-dependency-setup` after `targeted/apply-change` when the objective or inputs identify catalogue-matched class changes. If the selected explicit targets omit that required follow-up, halt before subroutine execution with `NEEDS_CLARIFICATION` rather than substituting or appending targets.
+For explicit handoffs, the resolved route must include `phases/plugin-dependency-setup` after `targeted/apply-change` when the objective or inputs identify catalogue-matched class changes. If the route omits that required follow-up, halt before subroutine execution with `NEEDS_CLARIFICATION` rather than substituting or appending targets.
 
 When local planning sees `handoff.scope: page-assembly`, choose this scoped plan:
 
@@ -447,6 +439,20 @@ The batch step between prep and finalize is now `dev-assemble-batch` worker spaw
 ```
 
 The finalize step runs once after every `dev-assemble-batch` worker run has finished. It is not part of any batch and must not be executed from inside a batch worker.
+
+When local planning sees `handoff.scope: data-extraction`, choose this scoped plan:
+```yaml
+chosen_plan:
+  - phases/environment-check
+  - prep/shared-data-prepass
+  - prep/compute-content-batch-assignments
+  - finalize/content-extraction-finalize
+rationale: "data-extraction scope checks the environment, runs the shared-data prepass once, partitions page routes into bounded batches, runs all extraction batches, then performs one single-writer finalization pass"
+
+The batch step between prep and finalize is `dev-extract-batch` worker spawns, one per batch, plus one `extract-template-family.ts` run per template family, not an inline subroutine.
+```
+
+The finalize step runs once after every `dev-extract-batch` worker run has finished. It is not part of any batch and must not be executed from inside a batch worker.
 
 ## Universal Rules
 

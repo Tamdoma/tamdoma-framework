@@ -119,6 +119,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
+    route: data-extraction
     parallelizable: true
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
@@ -894,7 +895,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Type:** log
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, navigation pre-pass
+- **Purpose:** Content extraction prep/batch/finalize. Phase gates: environment check, schema definition, `prep/shared-data-prepass` (single-writer navigation pre-pass)
 
 **Input:**
 - Written content from Phase 3bb

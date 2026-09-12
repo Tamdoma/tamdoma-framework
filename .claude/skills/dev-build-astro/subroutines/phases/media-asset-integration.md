@@ -22,7 +22,7 @@ inputs:
       description: "Path to user-provided photos directory. Used for image variant selection."
     - key: design_system_path
       type: path
-      description: "Path to design system directory (contains tokens.yaml). Used for photo treatment token precedence."
+      description: "Path to design system directory (contains tokens.yaml). Used for photo treatment token precedence. Its recorded logo path overrides the brand-assets lane."
 outputs:
   - key: service_data_files
     type: array
@@ -56,7 +56,7 @@ Invoke during content extraction or as a standalone subroutine dispatch. Control
 | `media_manifest_mode` | enum | No | `auto` (default), `require`, or `skip`. Controls behavior when manifest is absent. `auto` generates manifest from photos via shared resolver. |
 | `component_library_path` | string | No | Path to component library directory (contains `_component-map.json`). Required for Step 0.5 image variant selection. Inherited from the parent dev-build-astro handoff. |
 | `media_path` | string | No | Path to user-provided photos directory. Used by Step 0.5 to determine which sections get image variants. Inherited from the parent dev-build-astro handoff. |
-| `design_system_path` | string | No | Path to design system directory (contains `tokens.yaml`). Used by Step 3C for photo treatment token precedence. Inherited from the parent dev-build-astro handoff. |
+| `design_system_path` | string | No | Path to design system directory (contains `tokens.yaml`). Used by Step 3C for photo treatment token precedence. Its recorded logo path overrides the brand-assets lane in Step 1C. Inherited from the parent dev-build-astro handoff. |
 
 ## Process
 
@@ -78,7 +78,7 @@ Document the variant selection decisions in the execution log.
 
 | `media_manifest_path` | `media_manifest_mode` | Behavior |
 |------------------------|-----------------------|----------|
-| Present + valid file | any | Proceed to Step 1B (if needed), then Step 2 |
+| Present + valid file | any | Proceed to Step 1B and Step 1C (if needed), then Step 2 |
 | Present but file missing | any | **HALT: INVALID_INPUT: media_manifest_path - file not found** |
 | Present but invalid JSON | any | **HALT: INVALID_INPUT: media_manifest_path - invalid JSON** |
 | Absent/null | `auto` (default) | Invoke `_shared/subroutines/media/resolve-assets` (see Step 1A below), then proceed to Step 2 with generated manifest |
@@ -118,6 +118,15 @@ When the condition table path is "Present + valid file -> Proceed to Step 2" and
 4. **If no** (media_path absent or empty): skip - the provided manifest may reference pre-existing assets.
 5. **Why:** When a manifest is provided externally, the auto-resolve path (Step 1A) does not run, and neither does its file-copy delegation. Without this step, Step 6 would halt with `MISSING_ASSET` for files that were never copied to `public/`.
 6. **Breadcrumb:** After completion, emit `BREADCRUMB: Step 1B provisioning completed. Files copied: [count].` (or `BREADCRUMB: Step 1B skipped - no media_path.`)
+
+### Step 1C: Brand Asset Copy
+
+Copy brand assets into `public/images/brand/` in this single-writer finalize flow. `prep/shared-data-prepass` declares `logo.src` in `site-chrome.json`; this step delivers the bytes.
+
+1. **Logo source precedence:** when `design_system_path` is provided and the design-system deliverable records an explicit logo path, that path wins - copy the recorded file. Otherwise use `logo.*` from the brand-assets directory.
+2. **Guard:** if `/.spec/shared/business/brand/assets/` is absent or empty and no design-system logo path resolved, emit `WARN: brand assets directory missing or empty - skipping brand asset copy` and continue. A missing brand-assets directory is a WARN-skip, not a HALT.
+3. Copy the resolved logo plus `favicon.*` and `og-image.*` from `/.spec/shared/business/brand/assets/` into `public/images/brand/`, preserving filenames. Copy any additional brand assets present (e.g., `logo-white.*`, `logo-dark.*`) the same way.
+4. **Breadcrumb:** emit `BREADCRUMB: Step 1C brand asset copy completed. Files copied: [count].`
 
 ### Step 2: Validate Manifest
 
@@ -302,6 +311,7 @@ Status: [PASS / FAIL]
 - [ ] No filename conflicts across services and pages (same path assigned to multiple page scopes)
 - [ ] `needs_photography` services have empty `galleryImages` and no `heroImage`
 - [ ] All manifest-referenced image paths exist in `public/`
+- [ ] Brand assets copied to `public/images/brand/` (logo, favicon, og image), with the design-system recorded logo path winning when present, or WARN-skip emitted when the brand-assets directory is absent
 - [ ] Service data files have `galleryImages` where manifest had entries
 - [ ] Location data files have facility gallery where manifest had entries
 - [ ] General page data files have `galleryImages` and hero/background image fields where `manifest.pages` had entries

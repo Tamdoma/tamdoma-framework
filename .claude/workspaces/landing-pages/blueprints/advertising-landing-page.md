@@ -102,6 +102,7 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: data-extraction
+    route: data-extraction
     parallelizable: true
   - name: development-component-build
     skill: dev-build-astro
@@ -706,9 +707,10 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 - `/.spec/workspaces/[workspace]/logs/development/dev-build-astro/[YYYY-MM-DD]-landing-data-extraction.md`
 
 **Actions:**
-1. Normalize page copy and variant overrides into structured data.
-2. Extract form field definitions and analytics-event metadata for downstream implementation.
-3. Write the execution log using the shared execution-log convention and include the log path in the task output.
+1. Run `prep/shared-data-prepass` to produce shared data artifacts before batched extraction.
+2. Normalize page copy and variant overrides into structured data.
+3. Extract form field definitions and analytics-event metadata for downstream implementation.
+4. Write the execution log using the shared execution-log convention and include the log path in the task output.
 
 #### Phase 4b: Development Component Build
 - **Skill:** dev-build-astro

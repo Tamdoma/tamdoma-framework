@@ -54,6 +54,7 @@
     "test:image-prop-wiring": "node .claude/skills/dev-build-astro/scripts/verify-image-prop-wiring-fixtures.js",
     "test:n1-content-source": "node .claude/skills/dev-build-astro/scripts/verify-n1-content-source-fixtures.js",
     "test:sanctions-register": "node .claude/skills/_shared/libraries/sanctions-register/scripts/verify-fixtures.js",
+    "test:extract-template-family": "bun .claude/skills/dev-build-astro/scripts/verify-extract-template-family-fixtures.ts",
     "test:section-traceability": "bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability-fixtures.ts",
     "test:audit-satellite-network:integration": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts --integration",
     "test:satellite-network-decommission": "bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts",

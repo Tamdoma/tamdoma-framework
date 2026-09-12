@@ -1,0 +1,20 @@
+{
+  "$schema": "template-composition-v1",
+  "templateType": "location",
+  "contentArea": {
+    "sections": [
+      { "order": 1, "component": "comp-hero-location", "shape": "hero", "content_mapping": "hero" },
+      { "order": 2, "component": "comp-section-stats", "shape": "stats", "content_mapping": "stats" },
+      {
+        "order": 3,
+        "component": "comp-section-gallery",
+        "shape": "client-gallery",
+        "content_mapping": "gallery",
+        "images": [
+          { "slot": "card-1", "media_path": "/.spec/shared/business/media/photos/harrison-1.jpg" },
+          { "slot": "card-2", "media_path": "/.spec/shared/business/media/photos/harrison-2.jpg" }
+        ]
+      }
+    ]
+  }
+}

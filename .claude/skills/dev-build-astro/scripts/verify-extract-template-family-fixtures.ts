@@ -1,0 +1,129 @@
+#!/usr/bin/env bun
+/**
+ * verify-extract-template-family-fixtures.ts — fixture runner for extract-template-family.ts.
+ *
+ * Each case dir under test/extract-template-family-fixtures/ holds:
+ *   fixture.json     — families to run, expected outputs, absent files, expected halt text
+ *   writer/          — writer deliverable markdown
+ *   compositions/    — template-composition-v1 JSON per family
+ *   meta-lookup.json — optional route-keyed meta lookup
+ *   expected/        — golden data files (pass cases)
+ */
+import { cpSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { spawnSync } from 'node:child_process';
+
+const SCRIPT_DIR = import.meta.dir;
+const repoRoot = join(SCRIPT_DIR, '..', '..', '..', '..');
+const fixtureRoot = join(SCRIPT_DIR, '..', 'test', 'extract-template-family-fixtures');
+const script = join(SCRIPT_DIR, 'extract-template-family.ts');
+
+interface FamilyRun {
+  family: string;
+  composition: string;
+  expectStatus: 'pass' | 'fail';
+  expectIncludes?: string[];
+}
+
+interface Fixture {
+  families: FamilyRun[];
+  metaLookup?: boolean;
+  expectedFiles?: string[];
+  absentFiles?: string[];
+}
+
+function assert(condition: boolean, message: string): void {
+  if (!condition) {
+    console.error(`[FAIL] ${message}`);
+    process.exit(1);
+  }
+}
+
+function readFixture(name: string): Fixture {
+  return JSON.parse(readFileSync(join(fixtureRoot, name, 'fixture.json'), 'utf8')) as Fixture;
+}
+
+function runExtraction(root: string, fixture: Fixture, run: FamilyRun): { status: number; output: string } {
+  const args = [
+    script,
+    '--family', run.family,
+    '--composition', join(root, 'compositions', run.composition),
+    '--writer', join(root, 'writer'),
+    '--out', join(root, 'project'),
+  ];
+  if (fixture.metaLookup === true) args.push('--meta-lookup', join(root, 'meta-lookup.json'));
+  const result = spawnSync('bun', args, { cwd: repoRoot, encoding: 'utf8' });
+  return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+}
+
+function walkFiles(dir: string): string[] {
+  if (!existsSync(dir)) return [];
+  const out: string[] = [];
+  for (const ent of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, ent.name);
+    if (ent.isDirectory()) out.push(...walkFiles(full));
+    else if (ent.isFile()) out.push(full);
+  }
+  return out.sort();
+}
+
+for (const name of readdirSync(fixtureRoot, { withFileTypes: true })
+  .filter((e) => e.isDirectory())
+  .map((e) => e.name)
+  .sort()) {
+  const fixtureDir = join(fixtureRoot, name);
+  const fixture = readFixture(name);
+  const root = mkdtempSync(join(tmpdir(), `extract-template-family-${name}-`));
+  for (const dir of ['writer', 'compositions', 'expected']) {
+    const source = join(fixtureDir, dir);
+    if (existsSync(source)) cpSync(source, join(root, dir), { recursive: true });
+  }
+  const metaLookupSource = join(fixtureDir, 'meta-lookup.json');
+  if (existsSync(metaLookupSource)) cpSync(metaLookupSource, join(root, 'meta-lookup.json'));
+
+  for (const run of fixture.families) {
+    const first = runExtraction(root, fixture, run);
+    if (run.expectStatus === 'fail') {
+      assert(first.status !== 0, `${name}/${run.family} expected non-zero exit\n${first.output}`);
+      for (const expected of run.expectIncludes ?? []) {
+        assert(
+          first.output.includes(expected),
+          `${name}/${run.family} expected output to include ${expected}\n${first.output}`
+        );
+      }
+      continue;
+    }
+    assert(first.status === 0, `${name}/${run.family} expected exit 0\n${first.output}`);
+    const snapshot = new Map(
+      walkFiles(join(root, 'project')).map((f) => [f, readFileSync(f, 'utf8')])
+    );
+    const second = runExtraction(root, fixture, run);
+    assert(second.status === 0, `${name}/${run.family} second run expected exit 0\n${second.output}`);
+    const rerun = walkFiles(join(root, 'project'));
+    assert(
+      rerun.length === snapshot.size && rerun.every((f) => snapshot.get(f) === readFileSync(f, 'utf8')),
+      `${name}/${run.family} outputs are not deterministic across runs`
+    );
+  }
+
+  for (const rel of fixture.expectedFiles ?? []) {
+    const produced = join(root, 'project', rel);
+    const golden = join(root, 'expected', rel);
+    assert(existsSync(produced), `${name}: expected output ${rel} was not produced`);
+    assert(
+      readFileSync(produced, 'utf8') === readFileSync(golden, 'utf8'),
+      `${name}: output ${rel} differs from expected golden\n--- produced ---\n${readFileSync(produced, 'utf8')}`
+    );
+  }
+  for (const rel of fixture.absentFiles ?? []) {
+    assert(
+      !existsSync(join(root, 'project', rel)),
+      `${name}: ${rel} must not be produced (CUSTOM pages are not script-extracted)`
+    );
+  }
+  rmSync(root, { recursive: true, force: true });
+  console.log(`[PASS] ${name}`);
+}
+
+console.log('[PASS] extract-template-family fixtures verified');

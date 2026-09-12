@@ -3,8 +3,9 @@ name: prep/compute-content-batch-assignments
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Partitions page routes into batches for parallel content extraction.
-  Runs AFTER navigation pre-pass completes. Writes immutable
+  Consumes prepass outputs and partitions content extraction into
+  script-extracted template families and agent units (CUSTOM and
+  SECONDARY pages plus one representative page unit per family for review). Writes immutable
   _content-batch-assignments.yaml for batch agents.
 inputs:
   required:
@@ -32,17 +33,11 @@ outputs:
 
 ## Purpose
 
-Partitions all page routes needing data extraction into batches sized for parallel execution. This is the prep step for content extraction batching — it runs after the navigation pre-pass (Steps 2.5 and 1.6 of `phases/content-extraction.md`) completes.
+Partitions all page routes needing data extraction into two lanes: template families extracted deterministically by `scripts/extract-template-family.ts`, and agent units (CUSTOM pages, SECONDARY pages, and one representative `page` unit per family for review) partitioned into batches sized for parallel execution. This is the prep step for content extraction batching.
 
-## Phase Gate
+## Inputs Consumed
 
-**BLOCKING:** Navigation pre-pass must be complete before content extraction batching.
-
-Verify:
-- [ ] `src/data/shared/navigation.json` exists (navigation extraction complete)
-- [ ] Navigation parity check passed (Step 1.6 complete)
-
-If `navigation.json` does not exist: `HALT: PHASE_GATE_FAILED: navigation pre-pass must complete before content extraction batching. Run Steps 2.5 and 1.6 of phases/content-extraction first.`
+This subroutine consumes prepass outputs; it does not gate on them. `src/data/shared/navigation.json` and `src/data/shared/site-chrome.json` are produced by `prep/shared-data-prepass` and are read here as ordinary inputs. A missing file is an ordinary absent-input condition, not a phase gate — report it and let the caller decide whether to run the prepass first.
 
 ## Input
 
@@ -55,19 +50,19 @@ If `navigation.json` does not exist: `HALT: PHASE_GATE_FAILED: navigation pre-pa
 
 ## Process
 
-### Step 1: Enumerate Page Routes
+### Step 1: Enumerate and Classify Page Routes
 
-Discover all pages needing content extraction:
+Discover all pages needing content extraction, then classify each into one of three classes:
 
 1. If `composition_maps_path` provided:
-   - Read `custom/*.json` files → extract page slugs for CUSTOM pages
-   - Read `templates/*.json` files → extract page slugs for template pages
-   - Identify SECONDARY pages (no composition map → single prose block)
+   - Read `custom/*.json` files → `custom` pages (agent extraction)
+   - Read `templates/*.json` files → `family` pages (script extraction). Each `templates/[type].json` defines one family named `[type]`; group every page of that template type under its family name.
+   - Pages with no composition map → `secondary` (agent extraction as a single prose block)
 2. If `writer_content_path` provided:
-   - Read `manifest.yaml` → extract all page entries with `status: complete`
-3. Fallback: extract page routes from `component_map`
+   - Read `manifest.yaml` → extract all page entries with `status: complete`; classify each by its `page_type` against the template types found above (`custom`/`family`/`secondary`)
+3. Fallback: extract page routes from `component_map` and classify as `custom`
 
-Collect into list with `page_id` (slug) and `page_type` (custom/template-name/secondary) per item.
+Collect into a list with `page_id` (slug), `page_class` (`custom`/`family`/`secondary`), and `family` (template type name, family pages only) per item.
 
 ### Step 2: Read Parallel Config
 
@@ -75,17 +70,27 @@ Read from SKILL.md frontmatter:
 - `parallel_max`: 2 (from skill config)
 - `units_per_agent_per_round`: 8
 
-### Step 3: Partition Into Batches
+### Step 3: Partition Agent Units Into Batches
 
-Batch distribution:
+Agent units are:
+
+- One `page` unit per CUSTOM page
+- One `page` unit per SECONDARY page
+- One `page` unit per family for its representative page — `unit_id` is the representative page slug, marked `review_for: <family>` and `review_only: true`; the agent reviews the script-extracted files for that family instead of extracting
+
+Non-representative family pages are not agent units; they are extracted by `scripts/extract-template-family.ts` from the `script_families` work list. `dev-extract-batch` maps `unit_type: page` only — review units stay `page` units carrying the review markers, never a new `unit_type`.
+
+Ordering: run `extract-template-family.ts` once per `script_families` entry BEFORE dispatching agent batches, so review units have extracted files to review.
+
+Batch distribution over agent units only:
 
 ```
 batch_size = units_per_agent_per_round  # 8
-total_batches = ceil(total_pages / batch_size)
+total_batches = ceil(total_agent_units / batch_size)
 
-FOR each page (index i):
+FOR each agent unit (index i):
   batch_id = (i % total_batches) + 1
-  Assign page to batch[batch_id]
+  Assign unit to batch[batch_id]
 ```
 
 ### Step 4: Write `_content-batch-assignments.yaml`
@@ -96,25 +101,28 @@ Write to `/.spec/workspaces/[workspace]/context/development/[project]/_content-b
 config:
   parallel_max: 2
   units_per_agent_per_round: 8
-  total_pages: [N]
+  total_pages: [N]              # all pages: custom + family + secondary
+  total_agent_units: [A]        # custom + secondary + family review units
   total_batches: [M]
   phase: content-extraction
+script_families:
+  services: [services-plumbing, services-electrical]
+  locations: [locations-harrison]
+  industries: [industries-restaurants]
 batches:
   - batch_id: 1
-    unit_ids: [homepage, about, contact]
-    page_ids: [homepage, about, contact]
-    page_count: 3
-  - batch_id: 2
-    unit_ids: [services-plumbing, services-electrical]
-    page_ids: [services-plumbing, services-electrical]
-    page_count: 2
+    unit_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
+    page_ids: [homepage, services-plumbing, locations-harrison, industries-restaurants]
+    page_count: 4
 rounds:
   - round_number: 1
-    batch_ids: [1, 2]
-    pages_in_round: [N]
+    batch_ids: [1]
+    units_in_round: [A]
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
+`script_families` maps each family name to its page slugs — the work list `scripts/extract-template-family.ts` consumes, one run per family. `unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
+
+Example: a site with three families (services, locations, industries) and one CUSTOM page (homepage) yields one agent extraction unit (`homepage`) and one representative review unit per family (`services-plumbing`, `locations-harrison`, `industries-restaurants`) — four agent units in one batch, plus three `script_families` entries.
 
 **This file is IMMUTABLE after creation.**
 
@@ -122,7 +130,7 @@ rounds:
 
 ### Step 4.5: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires. `units:` covers agent units only — CUSTOM and SECONDARY pages plus one representative `page` unit per family. Non-representative script-extracted family pages are not manifest units.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
@@ -133,10 +141,27 @@ units:
     unit_type: page
     path: src/data/pages/homepage.ts
     status: pending
-  # ... one unit per page
+  - unit_id: services-plumbing
+    unit_type: page
+    review_for: services
+    review_only: true
+    path: src/data/services/plumbing.json
+    status: pending
+  - unit_id: locations-harrison
+    unit_type: page
+    review_for: locations
+    review_only: true
+    path: src/data/locations/harrison.json
+    status: pending
+  - unit_id: industries-restaurants
+    unit_type: page
+    review_for: industries
+    review_only: true
+    path: src/data/industries/restaurants.json
+    status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-extract-batch`'s `batch.units` key: `page`. `path` is the unit's extracted data file relative to `output_path`.
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`.
 
 ### Step 5: Return Summary
 
@@ -144,17 +169,22 @@ units:
 CONTENT BATCH ASSIGNMENTS COMPUTED
 ===================================
 Total pages: [N]
+Script families: [F]
+Agent units: [A]
 Total batches: [M]
 Total rounds: [R]
 Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch-assignments.yaml
-Navigation pre-pass: verified
 ```
 
 ## Validation Checklist
 
-- [ ] `navigation.json` exists (phase gate passed)
-- [ ] All page routes accounted for in batch assignments
+- [ ] `navigation.json` and `site-chrome.json` consumed as inputs (absence reported, no phase-gate HALT)
+- [ ] Every page classified `custom`, `family`, or `secondary`
+- [ ] `script_families` maps each family name to its page slugs
 - [ ] `_content-batch-assignments.yaml` written under `.spec/` with `unit_ids` on every batch
-- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
+- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`status`
+- [ ] No non-representative script-extracted family page appears as a manifest unit or batch `unit_ids` entry
+- [ ] One representative `page` unit per `script_families` entry, marked `review_for` + `review_only: true`
+- [ ] `script_families` script runs complete before agent batches dispatch
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`
 - [ ] Zero-page case handled with HALT + diagnostics
