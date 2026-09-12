@@ -1,0 +1,2 @@
+[test]
+preload = ["./.claude/hooks/tests/harness/spec-sandbox-preload.ts"]

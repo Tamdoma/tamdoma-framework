@@ -4,8 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
-import { test, finish } from './harness/test-harness';
-import { assert } from './harness/asserts';
+import { test, expect } from 'bun:test';
 
 console.log('\nDefault Browser Policy Tests');
 console.log('='.repeat(50));
@@ -23,16 +22,13 @@ function withScannerFixture(name: string, run: (rootDir: string) => void): void 
 
 test('repo tree has zero default-browser-policy violations', () => {
   const result = scanDefaultBrowserPolicy(process.cwd());
-  assert(result.violations.length === 0, `expected zero violations; got ${JSON.stringify(result.violations)}`);
+  expect(result.violations.length === 0, `expected zero violations; got ${JSON.stringify(result.violations)}`).toBe(true);
   console.log(`    ${result.summary}`);
 });
 
 test('fixture path stays excluded during the normal scan', () => {
   const result = scanDefaultBrowserPolicy(process.cwd());
-  assert(
-    !result.violations.some(hit => hit.filePath === '.claude/hooks/tests/fixtures/bypass-case.md'),
-    'fixture should stay excluded by the default allowlist'
-  );
+  expect(!result.violations.some(hit => hit.filePath === '.claude/hooks/tests/fixtures/bypass-case.md'), 'fixture should stay excluded by the default allowlist').toBe(true);
 });
 
 test('fixture is flagged when its allowlist entry is force-disabled for the selftest', () => {
@@ -40,8 +36,8 @@ test('fixture is flagged when its allowlist entry is force-disabled for the self
     forceScanPaths: ['.claude/hooks/tests/fixtures/bypass-case.md'],
   });
   const hit = result.violations.find(violation => violation.filePath === '.claude/hooks/tests/fixtures/bypass-case.md');
-  assert(hit !== undefined, `expected fixture violation; got ${JSON.stringify(result.violations)}`);
-  assert(hit!.expectedReplacement.includes('connectors/browser-automation'), 'expected replacement should point at the connector');
+  expect(hit !== undefined, `expected fixture violation; got ${JSON.stringify(result.violations)}`).toBe(true);
+  expect(hit!.expectedReplacement.includes('connectors/browser-automation'), 'expected replacement should point at the connector').toBe(true);
 });
 
 test('synthetic root discovers every added scanner surface and both MCP schemas', () => {
@@ -58,11 +54,11 @@ test('synthetic root discovers every added scanner surface and both MCP schemas'
       '.claude/mcp-tools.json',
       '.mcp.json',
     ]) {
-      assert(violationPaths.has(expectedPath), `expected discovery violation for ${expectedPath}`);
+      expect(violationPaths.has(expectedPath), `expected discovery violation for ${expectedPath}`).toBe(true);
     }
     const rootMcpViolation = result.violations.find(violation => violation.filePath === '.mcp.json');
-    assert(rootMcpViolation !== undefined, 'expected generic-key MCP execution shape to name .mcp.json');
-    assert(rootMcpViolation!.lineContent.includes('"devtools"'), 'expected generic MCP key in the source-path violation');
+    expect(rootMcpViolation !== undefined, 'expected generic-key MCP execution shape to name .mcp.json').toBe(true);
+    expect(rootMcpViolation!.lineContent.includes('"devtools"'), 'expected generic MCP key in the source-path violation').toBe(true);
   });
 });
 
@@ -70,21 +66,18 @@ test('literal WebFetch declarations and prescriptions stay bounded to instructio
   withScannerFixture('scanner-positive', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir);
     const hits = result.violations.filter(violation => violation.filePath === '.claude/docs/webfetch-prescription.md');
-    assert(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`);
+    expect(hits.length === 2, `expected declaration and prescription hits; got ${JSON.stringify(hits)}`).toBe(true);
   });
   withScannerFixture('scanner-negative', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir);
-    assert(
-      !result.violations.some(violation => violation.filePath === '.claude/docs/webfetch-guidance.md'),
-      'prohibition and historical examples should stay clean'
-    );
+    expect(!result.violations.some(violation => violation.filePath === '.claude/docs/webfetch-guidance.md'), 'prohibition and historical examples should stay clean').toBe(true);
   });
 });
 
 test('non-executable docs context and evidenced carve-outs remain clean', () => {
   withScannerFixture('scanner-negative', rootDir => {
     const result = scanDefaultBrowserPolicy(rootDir);
-    assert(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`);
+    expect(result.violations.length === 0, `expected clean negative fixture; got ${JSON.stringify(result.violations)}`).toBe(true);
   });
 });
 
@@ -96,8 +89,7 @@ test('MCP boundary failures name the source registry path', () => {
     } catch (error) {
       message = (error as Error).message;
     }
-    assert(message.includes('.mcp.json: invalid JSON'), `expected path-specific parse failure; got ${message}`);
+    expect(message.includes('.mcp.json: invalid JSON'), `expected path-specific parse failure; got ${message}`).toBe(true);
   });
 });
 
-finish();

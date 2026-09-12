@@ -109,7 +109,7 @@ function detectSkillNameFromText(text: string | null): string | null {
 /**
  * Canonical-tool normalization for the spawn lane:
  * - Claude Code exposes the canonical spawn surface as `Agent`.
- * - The canonicalization is locked by .claude/hooks/tests/test-normalize-agent-canonicalization.ts.
+ * - The canonicalization is locked by .claude/hooks/tests/normalize-agent-canonicalization.test.ts.
  */
 function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
   const canonicalToolName = toolName;

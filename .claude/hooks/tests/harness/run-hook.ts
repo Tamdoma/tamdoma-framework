@@ -29,6 +29,7 @@ export interface HookResult {
 export interface RunOptions {
   timeout?: number;
   env?: Record<string, string>;
+  cwd?: string;
 }
 
 export interface Expected {
@@ -104,7 +105,7 @@ export function runCliHook(hookPath: string, stdinJson: Record<string, unknown>,
     input: JSON.stringify(stdinJson),
     encoding: 'utf8',
     timeout,
-    cwd: process.cwd(),
+    cwd: options.cwd || process.cwd(),
     env: {
       ...process.env,
       TAMDOMA_TEST_MODE: 'true',

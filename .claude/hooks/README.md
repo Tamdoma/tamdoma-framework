@@ -47,7 +47,7 @@ hooks/
 │   ├── validate-wireframe-contract.ts
 │   └── ...
 ├── tests/                   # Test scripts
-│   └── test-hook-syntax.ts
+│   └── hook-syntax.test.ts
 └── checksums.json           # Hook file integrity registry
 ```
 
@@ -55,7 +55,7 @@ hooks/
 
 ```bash
 # Test all hooks for syntax and module loading
-bun .claude/hooks/tests/test-hook-syntax.ts
+bun test ./.claude/hooks/tests/hook-syntax.test.ts
 
 # Verify hook file integrity
 bun .claude/hooks/infrastructure/checksum-utils.ts verify
@@ -146,8 +146,8 @@ bun -e "await Bun.build({ entrypoints: ['.claude/hooks/validation/validate-orche
 # Test 2: Module loading (catches reference errors)
 bun -e "require('./.claude/hooks/validation/validate-orchestrator-work.ts')"
 
-# Or use the comprehensive test script:
-bun .claude/hooks/tests/test-hook-syntax.ts
+# Or use the comprehensive test:
+bun test ./.claude/hooks/tests/hook-syntax.test.ts
 ```
 
 ### Real Incident
@@ -168,7 +168,7 @@ On 2025-12-18, the `validate-orchestrator-work.ts` hook failed to load because o
  */
 ```
 
-The fix was discovered by running `test-hook-syntax.ts`, which tests module loading with `require()`, not just syntax-only parse checks.
+The fix was discovered by running `hook-syntax.test.ts`, which tests module loading with `require()`, not just syntax-only parse checks.
 
 ---
 
@@ -198,7 +198,7 @@ Hooks are registered in `.claude/settings.json`:
 
 1. Create hook file in appropriate directory
 2. Export main function or use CLI entry point
-3. Add to `CRITICAL_HOOKS` in `tests/test-hook-syntax.ts`
+3. Add to `CRITICAL_HOOKS` in `tests/hook-syntax.test.ts`
 4. Add to `settings.json` with appropriate matcher
 5. Run test suite to verify
 6. Update `checksums.json` with: `bun .claude/hooks/scripts/generate-checksums.ts`

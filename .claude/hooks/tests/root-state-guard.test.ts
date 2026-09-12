@@ -1,0 +1,271 @@
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { spawnSync, type SpawnSyncReturns } from 'child_process';
+import { test, expect } from 'bun:test';
+
+const sourceRoot = path.resolve(__dirname, '../../..');
+const guardScript = path.join(sourceRoot, '.claude', 'hooks', 'scripts', 'run-with-root-state-guard.ts');
+
+function withProjectRoot(run: (root: string, sentinelPath: string) => void): void {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'root-state-guard-'));
+  try {
+    run(root, path.join(root, '.spec', 'orchestrator', 'state.md'));
+  } finally {
+    fs.rmSync(root, { recursive: true });
+  }
+}
+
+function runGuard(root: string, command: string, args: string[]): SpawnSyncReturns<string> {
+  return spawnSync('bun', [guardScript, '--', '--', command, ...args], {
+    cwd: sourceRoot,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+    encoding: 'utf8'
+  });
+}
+
+function runBun(root: string, code: string): SpawnSyncReturns<string> {
+  return runGuard(root, 'bun', ['-e', code]);
+}
+
+function runDirectBun(code: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', ['-e', code], {
+    cwd: sourceRoot,
+    env: process.env,
+    encoding: 'utf8'
+  });
+}
+
+function normalizedTermination(result: SpawnSyncReturns<string>): string {
+  return result.signal ? `signal:${result.signal}` : `status:${result.status}`;
+}
+
+function childTerminationFact(result: SpawnSyncReturns<string>): string {
+  return result.signal
+    ? `child terminated by signal ${result.signal}`
+    : `child exited with code ${result.status}`;
+}
+
+function occurrenceCount(value: string, needle: string): number {
+  return value.split(needle).length - 1;
+}
+
+function writeSentinel(sentinelPath: string, content: Buffer | string): void {
+  fs.mkdirSync(path.dirname(sentinelPath), { recursive: true });
+  fs.writeFileSync(sentinelPath, content);
+}
+
+test('present sentinel remains byte-identical when child leaves it unchanged', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const original = Buffer.from([0x00, 0xff, 0x41]);
+    writeSentinel(sentinelPath, original);
+
+    const result = runBun(root, 'process.exit(0)');
+
+    expect(result.status, 'unchanged-present guard status').toBe(0);
+    expect(fs.readFileSync(sentinelPath).equals(original), 'present sentinel bytes should remain exact').toBe(true);
+  });
+});
+
+test('absent sentinel remains absent when child leaves it unchanged', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const result = runBun(root, 'process.exit(0)');
+
+    expect(result.status, 'unchanged-absent guard status').toBe(0);
+    expect(fs.existsSync(sentinelPath), 'absent sentinel should remain absent').toBe(false);
+  });
+});
+
+test('missing command separator is rejected with the usage error', () => {
+  withProjectRoot((root) => {
+    const result = spawnSync('bun', [guardScript, 'bun', '-e', 'process.exit(0)'], {
+      cwd: sourceRoot,
+      env: { ...process.env, CLAUDE_PROJECT_DIR: root },
+      encoding: 'utf8'
+    });
+
+    expect(result.status, 'missing-separator guard status').toBe(1);
+    expect(result.stderr, 'missing-separator usage error').toContain('Usage: run-with-root-state-guard.ts -- <command> [args...]');
+  });
+});
+
+test('modified sentinel fails without restoring original bytes', () => {
+  withProjectRoot((root, sentinelPath) => {
+    writeSentinel(sentinelPath, 'original');
+    const result = runBun(root, `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, 'changed')`);
+
+    expect(result.status, 'modified sentinel guard status').toBe(1);
+    expect(result.stderr, 'modified sentinel diagnostic').toContain('bytes changed');
+    expect(fs.readFileSync(sentinelPath, 'utf8'), 'guard should not restore modified bytes').toBe('changed');
+  });
+});
+
+test('deleted sentinel fails without recreating it', () => {
+  withProjectRoot((root, sentinelPath) => {
+    writeSentinel(sentinelPath, 'original');
+    const result = runBun(root, `require('fs').unlinkSync(${JSON.stringify(sentinelPath)})`);
+
+    expect(result.status, 'deleted sentinel guard status').toBe(1);
+    expect(result.stderr, 'deleted sentinel diagnostic').toContain('was present and was deleted');
+    expect(fs.existsSync(sentinelPath), 'guard should not recreate deleted sentinel').toBe(false);
+  });
+});
+
+test('materialized sentinel fails without deleting it', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const result = runBun(
+      root,
+      `const fs=require('fs');const path=require('path');fs.mkdirSync(path.dirname(${JSON.stringify(sentinelPath)}),{recursive:true});fs.writeFileSync(${JSON.stringify(sentinelPath)},'created')`
+    );
+
+    expect(result.status, 'materialized sentinel guard status').toBe(1);
+    expect(result.stderr, 'materialized sentinel diagnostic').toContain('was absent and was materialized');
+    expect(fs.readFileSync(sentinelPath, 'utf8'), 'guard should not delete materialized sentinel').toBe('created');
+  });
+});
+
+test('zero-byte present sentinel is distinct from absence and changed bytes', () => {
+  withProjectRoot((root, sentinelPath) => {
+    writeSentinel(sentinelPath, Buffer.alloc(0));
+    const result = runBun(root, `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, Buffer.from([1]))`);
+
+    expect(result.status, 'zero-byte mutation guard status').toBe(1);
+    expect(result.stderr, 'zero-byte mutation diagnostic').toContain('bytes changed');
+  });
+});
+
+test('unchanged child nonzero status is preserved', () => {
+  withProjectRoot((root) => {
+    const result = runBun(root, 'process.exit(23)');
+
+    expect(result.status, 'child nonzero status').toBe(23);
+    expect(result.stderr.includes('preservation violation'), 'unchanged child failure should not report state drift').toBe(false);
+  });
+});
+
+test('child nonzero plus sentinel mutation reports both facts once', () => {
+  withProjectRoot((root, sentinelPath) => {
+    writeSentinel(sentinelPath, 'original');
+    const result = runBun(
+      root,
+      `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, 'changed');process.exit(23)`
+    );
+
+    expect(result.status, 'combined failure guard status').toBe(1);
+    expect(result.stderr, 'combined failure diagnostic').toContain('bytes changed; child exited with code 23');
+    expect(result.stderr.split('Root activation sentinel preservation violation').length - 1, 'combined failure should emit one preservation diagnostic').toBe(1);
+  });
+});
+
+test('terminated child mutation reports state drift and the normalized child outcome once', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
+    const direct = runDirectBun(terminationCode);
+    const childFact = childTerminationFact(direct);
+    writeSentinel(sentinelPath, 'original');
+
+    const result = runBun(
+      root,
+      `require('fs').writeFileSync(${JSON.stringify(sentinelPath)}, 'changed');${terminationCode}`
+    );
+
+    expect(result.status, 'terminated mutation guard status').toBe(1);
+    expect(result.stderr, 'terminated child should still report sentinel mutation').toContain('bytes changed');
+    expect(result.stderr, 'terminated child diagnostic should report normalized child outcome').toContain(childFact);
+    expect(occurrenceCount(result.stderr, 'Root activation sentinel preservation violation'), 'terminated mutation should emit one preservation diagnostic').toBe(1);
+    expect(occurrenceCount(result.stderr, childFact), 'terminated mutation should emit the child outcome once').toBe(1);
+  });
+});
+
+test('unchanged terminated child preserves the direct normalized outcome', () => {
+  withProjectRoot((root) => {
+    const terminationCode = `process.kill(process.pid, 'SIGTERM')`;
+    const direct = runDirectBun(terminationCode);
+    const guarded = runBun(root, terminationCode);
+
+    expect(normalizedTermination(guarded), 'guarded termination outcome should match direct child outcome').toBe(normalizedTermination(direct));
+    expect(guarded.stderr.includes('preservation violation'), 'unchanged terminated child should not report state drift').toBe(false);
+  });
+});
+
+test('child cwd remains the repository while the guarded root comes from CLAUDE_PROJECT_DIR', () => {
+  withProjectRoot((root) => {
+    expect(root === sourceRoot, 'guarded root should be distinct from repository cwd').toBe(false);
+    const result = runBun(
+      root,
+      `if(process.cwd()!==${JSON.stringify(sourceRoot)})process.exit(41);if(process.env.CLAUDE_PROJECT_DIR!==${JSON.stringify(root)})process.exit(42)`
+    );
+
+    expect(result.status, 'separated cwd and guarded-root status').toBe(0);
+  });
+});
+
+test('spawn error is reported after unchanged-state comparison', () => {
+  withProjectRoot((root) => {
+    const result = runGuard(root, '__missing-root-state-guard-command__', []);
+
+    expect(result.status, 'spawn error guard status').toBe(1);
+    expect(result.stderr, 'spawn error diagnostic').toContain('child spawn failed');
+  });
+});
+
+test('destructive child fails both guarded public package entry points', () => {
+  withProjectRoot((root, sentinelPath) => {
+    const scriptsDir = path.join(root, '.claude', 'hooks', 'scripts');
+    const infrastructureDir = path.join(root, '.claude', 'hooks', 'infrastructure');
+    const repoPathsDir = path.join(root, '.claude', 'skills', '_shared', 'libraries', 'repo-paths');
+    fs.mkdirSync(scriptsDir, { recursive: true });
+    fs.mkdirSync(infrastructureDir, { recursive: true });
+    fs.mkdirSync(repoPathsDir, { recursive: true });
+    fs.copyFileSync(guardScript, path.join(scriptsDir, 'run-with-root-state-guard.ts'));
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'paths.ts'),
+      path.join(infrastructureDir, 'paths.ts')
+    );
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'skills', '_shared', 'libraries', 'repo-paths', 'index.ts'),
+      path.join(repoPathsDir, 'index.ts')
+    );
+    for (const dependency of ['frontmatter-utils.ts', 'hook-logger.ts']) {
+      fs.copyFileSync(
+        path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', dependency),
+        path.join(infrastructureDir, dependency)
+      );
+    }
+    fs.writeFileSync(
+      path.join(root, 'destructive.ts'),
+      `import * as fs from 'fs';\nimport * as path from 'path';\nconst target = path.join(process.env.CLAUDE_PROJECT_DIR!, '.spec', 'orchestrator', 'state.md');\nfs.mkdirSync(path.dirname(target), { recursive: true });\nfs.writeFileSync(target, 'destructive fixture');\n`,
+      'utf8'
+    );
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({
+        scripts: {
+          'hooks:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run hooks:verify:core',
+          'hooks:verify:core': 'bun destructive.ts',
+          'framework:verify': 'bun .claude/hooks/scripts/run-with-root-state-guard.ts -- -- bun run framework:verify:core',
+          'framework:verify:core': 'bun destructive.ts'
+        }
+      }),
+      'utf8'
+    );
+
+    for (const publicScript of ['hooks:verify', 'framework:verify']) {
+      fs.rmSync(sentinelPath, { force: true });
+      const result = spawnSync('bun', ['run', publicScript], {
+        cwd: root,
+        env: {
+          ...process.env,
+          CLAUDE_PROJECT_DIR: root,
+          NODE_PATH: path.resolve(path.dirname(require.resolve('js-yaml/package.json')), '..')
+        },
+        encoding: 'utf8'
+      });
+      expect(result.status, `${publicScript} destructive fixture status`).toBe(1);
+      expect(result.stderr, `${publicScript} guard diagnostic`).toContain('was absent and was materialized');
+      expect(fs.existsSync(sentinelPath), `${publicScript} guard should remain detection-only`).toBe(true);
+    }
+  });
+});
+

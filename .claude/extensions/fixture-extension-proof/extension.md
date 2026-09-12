@@ -5,7 +5,7 @@ the integration fixture every prior leaf of the `extension-system` series points
 at: a real registry-resident definition that inserts an ordered phase boundary
 and contributes to a downstream blueprint phase, verified green by
 `framework:verify` against the live production-clean assertion in
-`.claude/hooks/tests/test-extension-verify-gates.ts`. It ships no production
+`.claude/hooks/tests/extension-verify-gates.test.ts`. It ships no production
 content; the effective sequence is derived when needed and never persisted
 (`.claude/workflow/orchestrator/extension-composition.md`).
 

@@ -1,0 +1,725 @@
+/**
+ * Verification Gates Lifecycle Tests
+ *
+ * Covers:
+ * - pending_verification_gate create/read/clear lifecycle
+ * - Same-skill retry (enforcement rule recovery lane)
+ * - Phase matching (phases array vs legacy phase string)
+ * - Bypass removed (no skipVerificationGates in posttool-skill.ts)
+ * - Shell safety (no execSync in posttool-skill.ts)
+ * - Fail-closed behavior for missing script / malformed JSON
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { spawnSync } from 'child_process';
+import {
+  setPendingVerificationGate,
+  getPendingVerificationGate,
+  getCheckpointGate,
+  resolveVerificationGate,
+  resetState
+} from '../infrastructure/hook-state';
+import { evaluateVerificationDisposition, processProgression } from '../posttool/posttool-core';
+import type { ParsedHandoff } from '../types';
+import { makeRuleResult } from '../infrastructure/hook-logger';
+import { afterAll, test as runTest, expect } from 'bun:test';
+
+// ============================================================================
+// Test Harness
+// ============================================================================
+
+function test(name: string, fn: () => void): void {
+  runTest(name, () => {
+    resetState();
+    fn();
+  });
+}
+
+function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolean): string {
+  fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
+  const fixtureRoot = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-gate-phase-'));
+  const outputPath = path.join(fixtureRoot, 'site');
+  const deliverableDir = path.join(outputPath, '05-design-system');
+  const handoffPath = path.join(fixtureRoot, 'handoff.json');
+  fs.mkdirSync(deliverableDir, { recursive: true });
+  if (validTokens) {
+    fs.writeFileSync(path.join(deliverableDir, 'tokens.yaml'), 'meta:\n  name: test\nprimitive:\n  colors:\n    brand:\n      primary:\n        500: "#112233"\n      secondary:\n        500: "#223344"\n      accent:\n        500: "#334455"\nsemantic:\n  colors:\n    light:\n      surface:\n        base: "#445566"\n');
+  }
+  fs.writeFileSync(handoffPath, JSON.stringify({
+    $schema: 'handoff-v1',
+    mode: phase === undefined ? 'direct' : 'blueprint',
+    skill: 'design-create-design-system',
+    ...(phase === undefined ? {} : { phase }),
+    inputs: { output_path: outputPath },
+    outputs: { deliverable_dir: deliverableDir }
+  }));
+  try {
+    const result = spawnSync(process.execPath, [
+      '--preload',
+      path.join(process.cwd(), '.claude/hooks/tests/harness/spec-sandbox-preload.ts'),
+      path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts')
+    ], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill: 'design-create-design-system', args: path.relative(process.cwd(), handoffPath) },
+        tool_result: 'DONE'
+      })
+    });
+    expect(result.status, `PostToolUse runner should exit cleanly for ${phase ?? 'direct-mode'}: ${result.stderr}`).toBe(0);
+    return `${result.stdout}${result.stderr}`;
+  } finally {
+    fs.rmSync(fixtureRoot, { recursive: true, force: true });
+  }
+}
+
+// ============================================================================
+// Tests
+// ============================================================================
+
+console.log('Verification Gates Lifecycle Tests');
+console.log('==================================================\n');
+
+// --------------------------------------------------------------------------
+// 1. Basic lifecycle
+// --------------------------------------------------------------------------
+console.log('Basic lifecycle:');
+
+test('setPendingVerificationGate creates gate', () => {
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'Check failed: missing per-page data'
+  });
+  const gate = getPendingVerificationGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.skill, 'Skill name').toBe('dev-build-astro');
+  expect(gate!.gateId, 'Gate ID').toBe('architecture-compliance');
+  expect(gate!.script, 'Script path').toBe('scripts/verify-astro-architecture.js');
+  expect(gate!.phase, 'Phase').toBe('development');
+  expect(gate!.set_at, 'set_at timestamp should exist').not.toBeNull();
+});
+
+test('getPendingVerificationGate returns null when no gate set', () => {
+  expect(getPendingVerificationGate(), 'Should be null with no gate').toBeNull();
+});
+
+test('resolveVerificationGate clears gate', () => {
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+  resolveVerificationGate();
+  expect(getPendingVerificationGate(), 'Gate should be cleared').toBeNull();
+});
+
+test('resolveVerificationGate is no-op when no gate exists', () => {
+  resolveVerificationGate();
+  expect(getPendingVerificationGate(), 'Should remain null').toBeNull();
+});
+
+test('setPendingVerificationGate overwrites existing gate', () => {
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'first failure'
+  });
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'data-granularity',
+    script: 'scripts/verify-astro-data-granularity.js',
+    phase: 'development',
+    output: 'second failure'
+  });
+  const gate = getPendingVerificationGate();
+  expect(gate, 'Gate should exist').not.toBeNull();
+  expect(gate!.gateId, 'Should have second gate').toBe('data-granularity');
+});
+
+// --------------------------------------------------------------------------
+// 2. Same-skill retry (enforcement rule recovery lane)
+// --------------------------------------------------------------------------
+console.log('\nSame-skill retry (enforcement rule):');
+
+test('same skill is allowed through when gate is pending', () => {
+  // Load the rule module directly
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'dev-build-astro',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'Same skill should not be blocked').toBe(0);
+});
+
+test('different skill is blocked when gate is pending', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'write-content',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length > 0, 'Different skill should be blocked').toBe(true);
+  expect(result.blocks[0].message.includes('Re-run skill'), 'Block message should instruct re-run').toBe(true);
+});
+
+test('Agent tool is blocked when gate is pending', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Agent',
+    skillName: null,
+    subagentType: null,
+    taskPrompt: 'do something',
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length > 0, 'Agent should be blocked when gate is pending').toBe(true);
+});
+
+test('no block when no gate is pending', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'write-content',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'No gate = no blocks').toBe(0);
+});
+
+test('same-skill match is case-insensitive', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'Dev-Build-Astro',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'Case-insensitive match should allow through').toBe(0);
+});
+
+// --------------------------------------------------------------------------
+// 3. Phase matching
+// --------------------------------------------------------------------------
+console.log('\nPhase matching (verification-gates.json schema):');
+
+test('phases array: "development" matches "development"', () => {
+  const gate = { phases: ['development'], blocking: true, id: 'test', script: 'test.js' };
+  const matches = gate.phases.includes('development');
+  expect(matches, '"development" should be in phases array').toBe(true);
+});
+
+test('phases array: "development" does not match "post-build"', () => {
+  const gate = { phases: ['development'], blocking: true, id: 'test', script: 'test.js' };
+  const matches = gate.phases.includes('post-build');
+  expect(matches, '"post-build" should not be in phases array').toBe(false);
+});
+
+test('verification-gates.json uses phases array (not phase string)', () => {
+  const gatesPath = path.join(process.cwd(), '.claude/skills/dev-build-astro/verification-gates.json');
+  const gatesContent = JSON.parse(fs.readFileSync(gatesPath, 'utf8'));
+  for (const gate of gatesContent.gates) {
+    expect(gate.phases, `Gate "${gate.id}" should have phases array`).not.toBeNull();
+    expect(Array.isArray(gate.phases), `Gate "${gate.id}" phases should be an array`).toBe(true);
+    expect(gate.phases.includes('development'), `Gate "${gate.id}" should include "development" phase`).toBe(true);
+    expect(gate.phase, `Gate "${gate.id}" should not have legacy "phase" string`).toBe(undefined);
+  }
+});
+
+test('satellite token gate runner selects only per-site-design-system', () => {
+  const matching = runDesignSystemGatePhase('per-site-design-system', true);
+  expect(matching.includes('verification-gate-pass'), `Satellite phase should execute the token gate: ${matching}`).toBe(true);
+
+  for (const phase of ['design-system', 'operator-design-system', undefined]) {
+    const nonMatching = runDesignSystemGatePhase(phase, false);
+    expect(nonMatching.includes('verification-gate-fail'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
+    expect(nonMatching.includes('verification-gate-pass'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
+  }
+});
+
+// --------------------------------------------------------------------------
+// 4. Bypass removed
+// --------------------------------------------------------------------------
+console.log('\nBypass removed:');
+
+test('posttool-skill.ts does not contain skipVerificationGates', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('skipVerificationGates'), 'skipVerificationGates bypass must be removed').toBe(false);
+});
+
+// --------------------------------------------------------------------------
+// 5. Shell safety
+// --------------------------------------------------------------------------
+console.log('\nShell safety:');
+
+test('posttool-skill.ts does not contain execSync', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('execSync'), 'execSync must be replaced with spawnSync').toBe(false);
+});
+
+test('posttool-skill.ts uses spawnSync', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('spawnSync'), 'spawnSync should be used for gate execution').toBe(true);
+});
+
+test('posttool-skill.ts uses process.execPath for bun binary', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('process.execPath'), 'process.execPath should resolve the running bun binary').toBe(true);
+});
+
+// --------------------------------------------------------------------------
+// 6. Fail-closed behavior
+// --------------------------------------------------------------------------
+console.log('\nFail-closed behavior:');
+
+test('setPendingVerificationGate for missing script stores gate correctly', () => {
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/nonexistent.js',
+    phase: 'development',
+    output: 'Gate script not found: scripts/nonexistent.js'
+  });
+  const gate = getPendingVerificationGate();
+  expect(gate, 'Gate should be set for missing script').not.toBeNull();
+  expect(gate!.gateId, 'Gate ID should match').toBe('architecture-compliance');
+  expect(gate!.output.includes('not found'), 'Output should mention not found').toBe(true);
+});
+
+test('setPendingVerificationGate for malformed JSON stores gate correctly', () => {
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'parse-error',
+    script: 'verification-gates.json',
+    phase: 'development',
+    output: 'Failed to parse verification-gates.json: Unexpected token'
+  });
+  const gate = getPendingVerificationGate();
+  expect(gate, 'Gate should be set for parse error').not.toBeNull();
+  expect(gate!.gateId, 'Gate ID should be parse-error').toBe('parse-error');
+  expect(gate!.output.includes('parse'), 'Output should mention parse').toBe(true);
+});
+
+test('posttool-skill.ts runs verification before core progression dispatch', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+
+  const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
+  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
+  const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
+  const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({', helperPos);
+  const progressionPos = content.indexOf('processProgression({', helperPos);
+
+  expect(gateCallPos > 0, 'Unified verification gate call should exist').toBe(true);
+  expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
+  expect(verifyEvalPos > 0, 'Core verification evaluation call should exist').toBe(true);
+  expect(progressionPos > 0, 'Core progression dispatch should exist').toBe(true);
+  expect(gateCallPos < completionDispatchPos, 'Verification gates must run before verified completion dispatch').toBe(true);
+  expect(verifyEvalPos < progressionPos, 'Deliverable verification must run before progression dispatch').toBe(true);
+});
+
+// --------------------------------------------------------------------------
+// 7. Deliverable verification / verification-gate interaction
+// --------------------------------------------------------------------------
+console.log('\nDeliverable verification / verification-gate interaction:');
+
+test('deliverable verification remains deferred until after verification gates in the extracted flow', () => {
+  const skillPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const skillContent = fs.readFileSync(skillPath, 'utf8');
+  const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
+  const coreContent = fs.readFileSync(corePath, 'utf8');
+
+  const gateCallPos = skillContent.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
+  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
+  const verifyEvalPos = skillContent.indexOf('const verificationResult = evaluateVerificationDisposition({');
+  const verificationCallPos = coreContent.indexOf('const verificationResult = runDeliverableVerification(params.logPath, params.handoff);');
+
+  expect(gateCallPos > 0, 'Verification gate call should exist').toBe(true);
+  expect(completionDispatchPos > 0, 'Verified completion dispatch should exist').toBe(true);
+  expect(verifyEvalPos > 0, 'Skill adapter should dispatch to core deliverable verification evaluation').toBe(true);
+  expect(verificationCallPos > 0, 'Core evaluation should own deliverable verification').toBe(true);
+  expect(gateCallPos < completionDispatchPos, 'Core deliverable verification must stay behind verification gates').toBe(true);
+});
+
+test('deliverable verification is guarded by !verificationGatesFailed', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {'), 'Core verification/progression dispatch must be guarded by !verificationGatesFailed').toBe(true);
+});
+
+test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
+  const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
+  const coreContent = fs.readFileSync(corePath, 'utf8');
+  expect(coreContent.includes("emit('WARN', 'shared-promotion-failed'"), 'Promotion failure should emit a shared-promotion failure warning').toBe(true);
+  expect(coreContent.includes("return { disposition: 'blocked', blueprintPhases, phaseResolution };"), 'Shared-output verification failures must block progression').toBe(true);
+  expect(coreContent.includes("if (ctx.verificationDisposition === 'blocked') {"), 'Progression must early-exit when verification leaves the phase blocked').toBe(true);
+});
+
+test('posttool blueprint mismatch blocks verification and progression mutation', () => {
+  const phaseResolution = {
+    status: 'resolved' as const,
+    blueprint: 'global/fixture-extension-proof',
+    phases: [{
+      name: 'fixture-base-start',
+      skill: 'test-verify',
+      checkpoint: true,
+      actor: 'skill' as const,
+      scope: null,
+      parallelizable: false,
+      parallel_with: null
+    }],
+    selectionFingerprint: '[]'
+  };
+  const handoff = {
+    $schema: 'handoff-v1',
+    mode: 'blueprint',
+    blueprint: 'website/local-business-website',
+    phase: 'fixture-base-start',
+    skill: 'test-verify'
+  } as ParsedHandoff;
+
+  const verification = evaluateVerificationDisposition({
+    skillName: 'test-verify',
+    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    handoff,
+    handoffPath: null,
+    phaseResolution
+  });
+  expect(verification.disposition, 'Blueprint mismatch should block verification disposition').toBe('blocked');
+
+  processProgression({
+    skillName: 'test-verify',
+    logPath: '/.spec/testing/logs/test-verify/mismatch.md',
+    mode: 'blueprint',
+    blueprintName: 'website/local-business-website',
+    phaseName: 'fixture-base-start',
+    phaseIndex: 0,
+    phaseResolution,
+    verificationDisposition: 'skip'
+  });
+  expect(getCheckpointGate(), 'Blueprint mismatch must not create a checkpoint gate').toBeNull();
+});
+
+// --------------------------------------------------------------------------
+// 8. Runner error fail-closed (SEV-2 fix)
+// --------------------------------------------------------------------------
+console.log('\nRunner error fail-closed:');
+
+test('runVerificationGates outer catch sets pending gate (fail-closed)', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+
+  // The catch block should set a pending gate and return true
+  const catchBlock = content.indexOf("gateId: 'runner-error'");
+  expect(catchBlock > 0, 'Outer catch should set pending gate with runner-error gateId').toBe(true);
+
+  // Verify the catch returns true (fail-closed)
+  const returnTrueAfterCatch = content.indexOf('return true;', catchBlock);
+  expect(returnTrueAfterCatch > 0 && returnTrueAfterCatch - catchBlock < 500, 'Outer catch must return true (fail-closed)').toBe(true);
+});
+
+test('posttool-skill.ts supports evidence gate type', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const content = fs.readFileSync(posttoolPath, 'utf8');
+  expect(content.includes('gateType === \'evidence\''), 'runVerificationGates should handle evidence gate type').toBe(true);
+  expect(content.includes('mustContain'), 'Evidence gates should support mustContain checks').toBe(true);
+  expect(content.includes('mustNotContain'), 'Evidence gates should support mustNotContain checks').toBe(true);
+  expect(content.includes('mustMatch'), 'Evidence gates should support mustMatch regex checks').toBe(true);
+});
+
+test('skills with verification-gates phase doc must have verification-gates.json', () => {
+  const skillsRoot = path.join(process.cwd(), '.claude/skills');
+  const missing: string[] = [];
+
+  function walk(dir: string): string[] {
+    const out: string[] = [];
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      if (ent.isDirectory()) out.push(...walk(full));
+      else out.push(full);
+    }
+    return out;
+  }
+
+  const allFiles = walk(skillsRoot);
+  const phaseDocs = allFiles.filter(f => f.endsWith(path.join('subroutines', 'phases', 'verification-gates.md')));
+  for (const docPath of phaseDocs) {
+    const skillDir = docPath.slice(0, docPath.indexOf(path.join('subroutines', 'phases', 'verification-gates.md')));
+    const gatesPath = path.join(skillDir, 'verification-gates.json');
+    if (!fs.existsSync(gatesPath)) {
+      missing.push(path.relative(process.cwd(), skillDir));
+    }
+  }
+
+  expect(missing.length, `Skills missing verification-gates.json: ${missing.join(', ')}`).toBe(0);
+});
+
+// --------------------------------------------------------------------------
+// 9. Scoped recovery lane (SEV-2 fix)
+// --------------------------------------------------------------------------
+console.log('\nScoped recovery lane (skill + phase):');
+
+test('same skill + same phase is allowed through', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'dev-build-astro',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: { skill: 'dev-build-astro', phase: 'development', inputs: {}, outputs: {} },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'Same skill + same phase should be allowed').toBe(0);
+});
+
+test('same skill + different phase is blocked', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'dev-build-astro',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: { skill: 'dev-build-astro', phase: 'deployment', inputs: {}, outputs: {} },
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length > 0, 'Same skill + different phase should be blocked').toBe(true);
+});
+
+test('same skill + no handoff phase (direct-mode) is allowed through', () => {
+  const ruleMod = require('../infrastructure/enforcement/rules/verification-gate-failure');
+  const rule = ruleMod.default || ruleMod;
+
+  setPendingVerificationGate({
+    skill: 'dev-build-astro',
+    gateId: 'architecture-compliance',
+    script: 'scripts/verify-astro-architecture.js',
+    phase: 'development',
+    output: 'failed'
+  });
+
+  const invocation = {
+    tool: 'Skill',
+    skillName: 'dev-build-astro',
+    subagentType: null,
+    taskPrompt: null,
+    handoffPath: null,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    raw: {}
+  };
+
+  const result = rule.run(invocation, { phase: 'pre' as const });
+  expect(result.blocks.length, 'Same skill without handoff phase should be allowed (direct-mode retry)').toBe(0);
+});
+
+// --------------------------------------------------------------------------
+// Satellite token location gate
+// --------------------------------------------------------------------------
+console.log('\nSatellite token location gate:');
+
+const SATELLITE_GATES_PATH = path.join(process.cwd(), '.claude/skills/design-create-design-system/verification-gates.json');
+const SATELLITE_VERIFIER = path.join(process.cwd(), '.claude/skills/design-create-design-system/scripts/verify-satellite-tokens.mjs');
+fs.mkdirSync(path.join(process.cwd(), '.temp'), { recursive: true });
+const satelliteGateSandbox = fs.mkdtempSync(path.join(process.cwd(), '.temp', 'satellite-token-gate-'));
+const emittedTokensPath = path.join(satelliteGateSandbox, 'design-scratch', 'tokens.yaml');
+const canonicalTokensPath = path.join(satelliteGateSandbox, '05-design-system', 'tokens.yaml');
+fs.mkdirSync(path.dirname(emittedTokensPath), { recursive: true });
+fs.mkdirSync(path.dirname(canonicalTokensPath), { recursive: true });
+fs.writeFileSync(emittedTokensPath, 'not: a valid token projection\n', 'utf8');
+fs.writeFileSync(canonicalTokensPath, 'not: a valid token projection\n', 'utf8');
+
+function runSatelliteVerifier(args: readonly string[]): { status: number; output: string } {
+  // `posttool-skill.ts:runVerificationGates` spawns gate scripts with `process.execPath`, so the
+  // verifier runs under the hook runtime. Node cannot resolve the transitive `ajv/dist/2020` import
+  // in `satellite-tokens.mjs`, which is why this probe must not hardcode `node`.
+  const result = spawnSync(process.execPath, [SATELLITE_VERIFIER, ...args], { encoding: 'utf8' });
+  return { status: result.status ?? -1, output: `${result.stdout ?? ''}${result.stderr ?? ''}` };
+}
+
+test('the gate passes an independently sourced canonical path', () => {
+  const gates = JSON.parse(fs.readFileSync(SATELLITE_GATES_PATH, 'utf8')) as { gates: { id: string; args: string[] }[] };
+  const gate = gates.gates.find((entry) => entry.id === 'satellite-tokens-schema');
+  expect(gate !== undefined, 'the satellite-tokens-schema gate must exist').toBe(true);
+  expect(gate!.args.join(' ').includes('--canonical-path'), 'the gate must pass a canonical path argument').toBe(true);
+  expect(
+    gate!.args.join(' ').includes('${output_path}/05-design-system/tokens.yaml'),
+    'the canonical path must resolve from output_path, not from deliverable_dir'
+  ).toBe(true);
+});
+
+test('a divergent emitted path halts before schema validation and names both paths', () => {
+  const { status, output } = runSatelliteVerifier(['--tokens-path', emittedTokensPath, '--canonical-path', canonicalTokensPath]);
+  expect(status !== 0, 'a divergent path must exit nonzero').toBe(true);
+  expect(output.includes('SATELLITE_TOKEN_PATH_DIVERGENCE'), 'the failure must be a location failure, not a schema failure').toBe(true);
+  expect(output.includes(emittedTokensPath), 'the error must name the emitted path').toBe(true);
+  expect(output.includes(canonicalTokensPath), 'the error must name the canonical path').toBe(true);
+});
+
+test('identical paths fall through to schema validation', () => {
+  const { status, output } = runSatelliteVerifier(['--tokens-path', canonicalTokensPath, '--canonical-path', canonicalTokensPath]);
+  expect(status !== 0, 'an invalid token projection must still fail').toBe(true);
+  expect(
+    !output.includes('SATELLITE_TOKEN_PATH_DIVERGENCE'),
+    'identical paths must reach the schema check rather than the location check'
+  ).toBe(true);
+});
+
+test('a missing canonical file is reported as a location failure', () => {
+  const absent = path.join(satelliteGateSandbox, '05-design-system', 'absent.yaml');
+  const { status, output } = runSatelliteVerifier(['--tokens-path', emittedTokensPath, '--canonical-path', absent]);
+  expect(status !== 0, 'a missing canonical file must exit nonzero').toBe(true);
+  expect(output.includes(absent), 'the error must name the missing canonical path').toBe(true);
+});
+
+test('the canonical path argument is required', () => {
+  const { status, output } = runSatelliteVerifier(['--tokens-path', canonicalTokensPath]);
+  expect(status !== 0, 'omitting the canonical path must exit nonzero').toBe(true);
+  expect(output.includes('--canonical-path'), 'the refusal must name the missing argument').toBe(true);
+});
+
+// ============================================================================
+// Summary
+// ============================================================================
+
+afterAll(() => {
+  resetState();
+  fs.rmSync(satelliteGateSandbox, { recursive: true, force: true });
+});
+

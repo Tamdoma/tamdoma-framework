@@ -1,0 +1,153 @@
+/**
+ * Log Route Validation Tests
+ *
+ * Validates the Route: line contract in validate-log-route.ts.
+ */
+
+import * as path from 'path';
+import * as fs from 'fs';
+import { afterAll, expect, test } from 'bun:test';
+import { createTempProjectRoot } from './harness/temp-project-root';
+
+const project = createTempProjectRoot('log-route-');
+const tempRoot = project.root;
+
+function writeSkill(name: string, frontmatter: string, subroutines: Record<string, string>): void {
+  const skillDir = path.join(tempRoot, '.claude', 'skills', name);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(path.join(skillDir, 'SKILL.md'), frontmatter, 'utf8');
+  for (const [id, rel] of Object.entries(subroutines)) {
+    const file = path.join(skillDir, 'subroutines', rel);
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '# stub\n', 'utf8');
+  }
+}
+
+// dev-test-skill: routes map + flat (phases/one.md) and nested (phases/two/SKILL.md) subroutines
+writeSkill('dev-test-skill', `---
+name: dev-test-skill
+routes:
+  default:
+    - phases/one
+    - phases/two
+  quick:
+    - phases/one
+---
+# stub
+`, {
+  'phases/one': 'phases/one.md',
+  'phases/two': 'phases/two/SKILL.md'
+});
+
+// dev-nosub-skill: no subroutines dir, no routes -> whole-skill valid
+writeSkill('dev-nosub-skill', `---
+name: dev-nosub-skill
+---
+# stub
+`, {});
+
+const registry = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
+registry.invalidateCache();
+
+const { validateLogRoute } = require('../validation/validate-log-route') as typeof import('../validation/validate-log-route');
+
+function logPath(skill: string): string {
+  return path.join(tempRoot, '.spec', 'development', 'logs', skill, '2026-01-01-task.md');
+}
+
+function workspaceLogPath(skill: string): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'ws-1', 'logs', 'development', skill, '2026-01-01-task.md');
+}
+
+function logContent(routeLine: string | null): string {
+  const route = routeLine === null ? '' : `${routeLine}\n\n`;
+  return `---
+skill: dev-test-skill
+status: success
+---
+
+# Execution Log: Run
+
+${route}## Summary
+
+Did the thing.
+
+## Deliverables
+
+- /.spec/development/deliverables/dev-test-skill/out.md
+`;
+}
+
+afterAll(() => {
+  project.cleanup();
+});
+
+  test('1. Non-log path no-ops', () => {
+    const result = validateLogRoute(path.join(tempRoot, 'src', 'file.ts'), 'Route: bogus');
+    expect(result.allowed, 'Non-log path should be allowed').toBe(true);
+  });
+
+  test('2. Valid named route is allowed', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default'));
+    expect(result.allowed, 'Declared route name should be allowed').toBe(true);
+  });
+
+  test('3. Valid local-plan is allowed (flat + nested resolution)', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: local-plan: phases/one, phases/two'));
+    expect(result.allowed, 'local-plan with resolvable ids should be allowed').toBe(true);
+  });
+
+  test('4. whole-skill allowed when skill has no subroutines dir', () => {
+    const result = validateLogRoute(logPath('dev-nosub-skill'), logContent('Route: whole-skill'));
+    expect(result.allowed, 'whole-skill should be allowed without subroutines dir').toBe(true);
+  });
+
+  test('5. Missing Route line blocks with log-route-missing', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent(null));
+    expect(result.allowed, 'Missing Route line should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-missing').toContain('log-route-missing');
+  });
+
+  test('6. Unknown route blocks with log-route-unknown and lists declared routes', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: bogus'));
+    expect(result.allowed, 'Unknown route should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
+    expect(result.message ?? '', 'Message should list declared route names').toContain('default');
+    expect(result.message ?? '', 'Message should list declared route names').toContain('quick');
+  });
+
+  test('7. Missing subroutine file blocks with log-route-file-missing naming the id', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: local-plan: phases/one, phases/missing'));
+    expect(result.allowed, 'Missing subroutine file should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-file-missing').toContain('log-route-file-missing');
+    expect(result.message ?? '', 'Message should name the missing id').toContain('phases/missing');
+  });
+
+  test('8. Unknown skill blocks with log-route-skill-unknown', () => {
+    const result = validateLogRoute(logPath('dev-ghost-skill'), logContent('Route: default'));
+    expect(result.allowed, 'Unknown skill should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-skill-unknown').toContain('log-route-skill-unknown');
+  });
+
+  test('9. whole-skill blocked when skill has subroutines and non-empty routes', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: whole-skill'));
+    expect(result.allowed, 'whole-skill should block when routes resolve non-empty').toBe(false);
+  });
+
+  test('10. Workspace log path without Route blocks with log-route-missing', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent(null));
+    expect(result.allowed, 'Workspace log without Route line should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-missing').toContain('log-route-missing');
+  });
+
+  test('11. Workspace log path with valid Route is allowed', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: default'));
+    expect(result.allowed, 'Workspace log with declared route should be allowed').toBe(true);
+  });
+
+  test('12. Workspace log path with unknown route blocks with log-route-unknown', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: bogus'));
+    expect(result.allowed, 'Workspace log with unknown route should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
+    expect(result.message ?? '', 'Message should list declared routes for the named skill').toContain('default');
+  });

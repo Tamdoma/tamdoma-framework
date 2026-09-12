@@ -1,0 +1,70 @@
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { validateRunManifest } from '../infrastructure/run-manifest-validator';
+import { test, expect } from 'bun:test';
+
+function loadFixture(): Record<string, unknown> {
+  const fixturePath = path.join(__dirname, 'fixtures', 'runs', 'valid-run-manifest.json');
+  const parsed = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as unknown;
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('run fixture must be a JSON object');
+  }
+  return parsed as Record<string, unknown>;
+}
+
+console.log('\nBrowser Run Manifest Schema Tests');
+console.log('='.repeat(50));
+
+test('valid run manifest passes', () => {
+  const result = validateRunManifest(loadFixture(), 'fixtures/runs/valid-run-manifest.json');
+  expect(result.valid, `expected valid run manifest; got ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('missing workspace fails', () => {
+  const manifest = loadFixture();
+  delete manifest.workspace;
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.field.endsWith(':workspace')), 'expected workspace error').toBe(true);
+});
+
+test('missing phase fails', () => {
+  const manifest = loadFixture();
+  delete manifest.phase;
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.field.endsWith(':phase')), 'expected phase error').toBe(true);
+});
+
+test('both pack_id and recipe_id set fails', () => {
+  const manifest = { ...loadFixture(), recipe_id: 'fixture-recipe' };
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.field.endsWith(':pack_id')), 'expected pack_id exclusivity error').toBe(true);
+  expect(result.errors.some((error) => error.field.endsWith(':recipe_id')), 'expected recipe_id exclusivity error').toBe(true);
+});
+
+test('malformed timestamp fails', () => {
+  const manifest = { ...loadFixture(), started_at: '2026-04-18 10:00:00' };
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.field.endsWith(':started_at')), 'expected timestamp error').toBe(true);
+});
+
+test('DSL key in ops fails', () => {
+  const manifest = loadFixture();
+  manifest.ops = [{ op: 'snapshot', if: 'always' }];
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.field.includes('ops[0].if')), 'expected DSL-key error').toBe(true);
+});
+
+test('reserved interception op in a run manifest rejects deterministically while allowlist is empty', () => {
+  const manifest = loadFixture();
+  manifest.ops = [{ op: 'intercept_request', with: {} }];
+  const result = validateRunManifest(manifest, 'fixture');
+  expect(!result.valid, 'expected invalid manifest').toBe(true);
+  expect(result.errors.some((error) => error.message.includes('reserved interception op "intercept_request" is not activated; allowlisted ops: none')), `expected deterministic reserved-op rejection; got ${JSON.stringify(result.errors)}`).toBe(true);
+});
+

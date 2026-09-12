@@ -1,0 +1,18 @@
+{
+  "compilerOptions": {
+    "strict": true,
+    "target": "ES2022",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "types": ["bun"],
+    "noEmit": true
+  },
+  "include": [
+    ".claude/hooks/tests/harness/state-fixtures.ts",
+    ".claude/hooks/tests/harness/temp-project-root.ts",
+    ".claude/hooks/tests/state-fixtures.test.ts",
+    ".claude/hooks/tests/temp-project-root.test.ts"
+  ]
+}
