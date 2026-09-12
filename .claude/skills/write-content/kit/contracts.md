@@ -230,7 +230,7 @@ Disclaimer placement: legal, privacy, or compliance copy (privacy-policy referen
 
 Writers MUST use explicit display fields verbatim for primary entities: `inputs.primary_service`, `inputs.primary_location`, `solution_name`, `industry_name`, `customer_name`, `customer_industry`, `resource_topic`, `product_name`, `product_category`, `category_name`, `guide_topic`, and `comparison_category`. Deriving render-eligible strings from `route` or `unit_id` is forbidden. Title-casing a slug is forbidden as a derivation strategy for any render-eligible string.
 
-Conventional titles that intentionally combine a route segment with a generic title particle are allowed only when `.claude/skills/_shared/constants/render-ready-prohibitions.json` lists the exact title under that raw route segment. The exemption is pair-keyed; the same title text is not globally allowed on unrelated route segments.
+Conventional titles that intentionally combine a route segment with a generic title particle are allowed on standard pages, whose slugs are defined by the classification-rules table in `.claude/skills/arch-create-ia/SKILL.md` (home, about, pricing, 404, privacy, terms, contact). The exemption is slug-scoped: on a standard page the first route segment is the page itself, never a taxonomy, so no title is pair-keyed to a JSON list; the same title text on a non-standard route segment still leaks.
 
 Hero H1 canonical sources: `service-page` -> `inputs.primary_service`; `location-page` -> `inputs.primary_location`; `solution-page` -> `solution_name`; `industry-page` -> `industry_name`; `resource-page` -> `resource_topic`; `core-homepage` -> `inputs.business.name`; `core-about` -> `inputs.business.name`; `core-contact` -> `inputs.business.name`.
 

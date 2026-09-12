@@ -696,6 +696,7 @@ const results: CaseResult[] = [
   expectRun('render-ready-conventional-title-pass', 'pass', []),
   expectRun('render-ready-conventional-title-wrong-route', 'fail', ['taxonomy-particle-leak']),
   expectRun('render-ready-conventional-title-nonlisted', 'fail', ['taxonomy-particle-leak']),
+  expectRun('render-ready-conventional-title-terms', 'pass', []),
   expectRun('meta-jargon-clean', 'pass', []),
   expectMetaJargonBodyFixture(),
   expectRun('meta-jargon-containing-word-pass', 'pass', []),

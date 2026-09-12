@@ -1,4 +1,5 @@
 export type RuleSeverity = 'hard-fail' | 'density-capped';
+export type ParagraphKind = 'table' | 'blockquote';
 export type ThresholdState = 'seeded' | 'not_applicable' | 'requires-calibration';
 
 export interface RuleThreshold {
@@ -19,6 +20,7 @@ export interface RuleAdapter {
   contract_source: string;
   threshold: RuleThreshold;
   patterns?: string[];
+  exempts?: ParagraphKind[];
 }
 
 export interface ExtractedBody {
@@ -36,7 +38,7 @@ export interface Paragraph {
   end_line: number;
   text: string;
   sentences: string[];
-  kind?: 'table';
+  kind?: ParagraphKind;
   skip?: SkipMarker;
 }
 

@@ -3,6 +3,7 @@ family: paragraph-structure
 category: paragraph-rhythm
 severity: hard-fail
 binds_to_pass: 1
+exempts: [table, blockquote]
 contract_source: .claude/skills/write-content/subroutines/structure/paragraph-validation.md
 threshold:
   state: seeded

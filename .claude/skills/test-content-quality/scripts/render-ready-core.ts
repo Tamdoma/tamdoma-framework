@@ -8,7 +8,6 @@ import type { Violation } from '../../_shared/libraries/humanizer-validator/scri
 interface RenderReadyProhibitions {
   $schema: 'render-ready-prohibitions-v1';
   authoring_label_prefixes: string[];
-  conventional_titles: Record<string, string[]>;
 }
 
 interface Frontmatter {
@@ -22,6 +21,7 @@ interface RenderReadyField {
 }
 
 const constantsPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '_shared', 'constants', 'render-ready-prohibitions.json');
+const iaSkillPath = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'arch-create-ia', 'SKILL.md');
 
 export function validateRenderReadyFields(filePath: string, contentRoot: string): Violation[] {
   const source = readFileSync(filePath, 'utf8');
@@ -36,7 +36,7 @@ export function validateRenderReadyFields(filePath: string, contentRoot: string)
   const fields = extractRenderReadyFields(body.body, body.line_offset);
   const violations = [
     ...authoringLabelViolations(filePath, fields, prohibitions.authoring_label_prefixes),
-    ...taxonomyParticleViolations(filePath, fields, parentSlugTitleCased, prohibitions.conventional_titles[parentSlugSegment] ?? [])
+    ...taxonomyParticleViolations(filePath, fields, parentSlugSegment, parentSlugTitleCased, standardPageSlugs())
   ];
   return violations.sort((a, b) => a.line - b.line || a.rule.localeCompare(b.rule));
 }
@@ -51,6 +51,33 @@ function extractRoute(source: string): string | null {
 
 function readRenderReadyProhibitions(): RenderReadyProhibitions {
   return JSON.parse(readFileSync(constantsPath, 'utf8')) as RenderReadyProhibitions;
+}
+
+function standardPageSlugs(): Set<string> {
+  const lines = readFileSync(iaSkillPath, 'utf8').split('\n');
+  const markerIndex = lines.findIndex((line) => line.includes('**Classification rules:**'));
+  if (markerIndex === -1) return new Set();
+  const tableRows: string[] = [];
+  for (const line of lines.slice(markerIndex + 1)) {
+    if (!line.startsWith('|')) {
+      if (tableRows.length > 0) break;
+      continue;
+    }
+    tableRows.push(line);
+  }
+  tableRows.splice(0, 2);
+  return new Set(tableRows.flatMap((row) => {
+    const [condition, pageType] = row.split('|').slice(1, 3).map((cell) => cell.trim());
+    if (pageType.includes('Named template')) return [];
+    const listMatch = /\(([a-z0-9-]+(?:\s*,\s*[a-z0-9-]+)+)\)/.exec(condition);
+    if (listMatch) return listMatch[1].split(',').map((slug) => slug.trim());
+    const stripped = condition.replace(/(?:\s+Homepage|\s*pages?)$/, '');
+    return stripped !== condition && stripped !== '' ? [slugify(stripped)] : [];
+  }));
+}
+
+function slugify(text: string): string {
+  return text.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 function titleCaseSlugSegment(segment: string): string {
@@ -92,12 +119,12 @@ function authoringLabelViolations(filePath: string, fields: RenderReadyField[], 
   });
 }
 
-function taxonomyParticleViolations(filePath: string, fields: RenderReadyField[], parentSlugTitleCased: string, conventionalTitles: string[]): Violation[] {
+function taxonomyParticleViolations(filePath: string, fields: RenderReadyField[], parentSlugSegment: string, parentSlugTitleCased: string, standardSlugs: Set<string>): Violation[] {
+  if (standardSlugs.has(parentSlugSegment)) return [];
   const parentTokens = parentSlugTitleCased.split(/\s+/);
   return fields
     .filter((field) => field.kind === 'heading')
     .flatMap((field) => {
-      if (conventionalTitles.includes(field.value.trim())) return [];
       const tokens = field.value.trim().split(/\s+/);
       return tokens.length > parentTokens.length && parentTokens.every((token, index) => tokens[index] === token)
         ? [{

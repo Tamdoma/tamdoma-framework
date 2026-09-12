@@ -3,6 +3,7 @@ family: humanizer
 category: vocabulary-density
 severity: density-capped
 binds_to_pass: 1
+exempts: [blockquote]
 contract_source: .claude/skills/_shared/libraries/humanizer-contract/rules/banned-words.md
 threshold:
   state: seeded

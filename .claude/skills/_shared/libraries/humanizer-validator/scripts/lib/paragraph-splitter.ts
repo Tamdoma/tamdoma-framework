@@ -34,8 +34,13 @@ export function splitParagraphs(body: string, lineOffset: number, file: string):
 
   const flush = (): void => {
     if (pendingLines.length === 0) return;
-    const text = pendingLines.map((line) => line.text.trim()).join(' ').trim();
+    const isBlockquote = pendingLines.every((line) => line.text.trim().startsWith('>'));
+    const text = pendingLines
+      .map((line) => (isBlockquote ? line.text.trim().replace(/^> ?/, '') : line.text.trim()))
+      .join(' ')
+      .trim();
     pushParagraph({
+      ...(isBlockquote ? { kind: 'blockquote' as const } : {}),
       start_line: pendingLines[0].line,
       end_line: pendingLines[pendingLines.length - 1].line,
       text,

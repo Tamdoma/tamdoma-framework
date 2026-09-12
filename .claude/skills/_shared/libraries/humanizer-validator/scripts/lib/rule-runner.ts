@@ -1,12 +1,14 @@
 import type { Paragraph, RuleAdapter, ValidationReport, Violation } from './types';
 
 export function runRules(file: string, paragraphs: Paragraph[], skippedViolations: Violation[], skipped: ValidationReport['skipped'], rules: RuleAdapter[]): ValidationReport {
-  const evaluatedParagraphs = paragraphs.filter((paragraph) => !paragraph.skip);
   const violations = [
     ...skippedViolations,
-    ...rules.flatMap((rule) => rule.rule_id === 'paragraph-structure'
-      ? runParagraphStructure(file, evaluatedParagraphs, rule)
-      : runPatternRule(file, evaluatedParagraphs, rule))
+    ...rules.flatMap((rule) => {
+      const evaluated = paragraphs.filter((paragraph) => !paragraph.skip && !(paragraph.kind && rule.exempts?.includes(paragraph.kind)));
+      return rule.rule_id === 'paragraph-structure'
+        ? runParagraphStructure(file, evaluated, rule)
+        : runPatternRule(file, evaluated, rule);
+    })
   ].sort((left, right) => left.line - right.line || left.rule.localeCompare(right.rule));
   return {
     status: violations.length === 0 ? 'pass' : 'fail',
@@ -48,7 +50,6 @@ function runParagraphStructure(file: string, paragraphs: Paragraph[], rule: Rule
   const longSentenceWords = rule.threshold.long_sentence_word_threshold ?? 21;
   const maxLongSentences = rule.threshold.max_long_sentences_per_paragraph ?? 1;
   return paragraphs.flatMap((paragraph) => {
-    if (paragraph.kind === 'table') return [];
     const violation = (evidence: string): Violation => ({
       file,
       line: paragraph.start_line,
