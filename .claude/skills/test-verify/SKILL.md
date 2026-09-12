@@ -126,7 +126,19 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 3. Run the specified cross-reference
 4. Collect line-level or path-level citations for each finding
 
-### Step 3: Write the Verification Log
+### Step 3: Apply Sanctions
+
+For each collected finding, run the sanctions resolver:
+
+```bash
+node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <subroutine-id> --scope <cited-artifact-path>
+```
+
+- `rule_id` is the subroutine id (for example `verify/render-coverage`); `scope` is the artifact path the finding cites.
+- When `matched` is `true`, downgrade the finding to WARN and cite the entry's `authority`, `justification`, and `date`. Sanctioned findings stay listed in the log; no entry suppresses a finding.
+- When the resolver exits 2 (`SANCTIONS_REGISTER_INVALID`), fail the verification and record the stderr detail.
+
+### Step 4: Write the Verification Log
 
 Write `handoff.outputs.log_path` with:
 - Summary
@@ -134,7 +146,7 @@ Write `handoff.outputs.log_path` with:
 - Coverage Findings
 - Final Verdict
 
-The final verdict line in the log must be `PASS` or `FAIL` followed by the supporting citations.
+The final verdict line in the log must be `PASS` or `FAIL` followed by the supporting citations. `FAIL` requires at least one unsanctioned finding; sanctioned findings alone do not fail.
 
 ### Return Format
 

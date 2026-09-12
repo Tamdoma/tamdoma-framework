@@ -112,8 +112,8 @@ interface AntiAiDesignSmellFailure {
 5. Run pass 1 over each artifact.
 6. Capture 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one.
 7. Write `impeccable-audit.json` and `impeccable-audit.md`.
-8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`.
-9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived blocking pass-1 finding exists.
+8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
+9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
 10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
 11. Write the execution log at `handoff.outputs.log_path` with `Route: whole-skill`.
 12. Return only:
@@ -142,6 +142,7 @@ Log: [handoff.outputs.log_path]
 - [ ] `requires-calibration` density rules emit non-blocking calibration findings.
 - [ ] Browser evidence routes through `connectors/browser-automation` or an existing matching `browser_packs:` entry.
 - [ ] Waived findings remain visible in `impeccable-audit.json` and `impeccable-audit.md`.
+- [ ] Sanctioned findings downgrade to WARN and remain visible under `sanctions` in `impeccable-audit.json`.
 - [ ] `impeccable-audit.json`, `impeccable-audit.md`, and the execution log are written.
 
 ## Quality Criteria
@@ -153,5 +154,6 @@ Bad audit output silently drops waived findings, treats `requires-calibration` a
 ## HALT Conditions
 
 - `HALT: MISSING_INPUT: <key>`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`
 - `HALT: VALIDATION_FAIL: anti-ai-design-smell`
 - `VALIDATION_OK: anti-ai-design-smell`

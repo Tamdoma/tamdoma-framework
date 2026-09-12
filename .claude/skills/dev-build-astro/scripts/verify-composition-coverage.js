@@ -73,6 +73,7 @@ const { loadComponentMap } = require('./lib/composition/component-map.js');
 const { validateImagePropWiring } = require('./lib/composition/image-prop-wiring.js');
 const { validateTemplateSectionAtoms } = require('./lib/composition/template-atoms.js');
 const { checkAliasShadowPatterns } = require('./lib/composition/alias-shadow.js');
+const { loadSanctions, matchSanction } = require('../../_shared/libraries/sanctions-register/index.js');
 
 function main() {
   const args = process.argv.slice(2);
@@ -1158,6 +1159,36 @@ function main() {
     }
   }
 
+  // =============================================
+  // Sanctions Register Pass
+  // =============================================
+  // Coded violations with a matching sanctions.yaml entry are downgraded to
+  // warnings. Eligibility requires an UPPER_SNAKE_CASE code token and a
+  // custom/<slug>, template/<type>, or TS binding/<family> scope prefix.
+  // A malformed register fails closed as SANCTIONS_REGISTER_INVALID.
+  const sanctionsApplied = [];
+  let sanctionsRegister = null;
+  try {
+    sanctionsRegister = loadSanctions();
+  } catch (e) {
+    violations.push(e.message);
+  }
+  if (sanctionsRegister) {
+    const scopePattern = /^(custom\/[^\s:]+|template\/[^\s:]+|TS binding\/[^\s:]+):/;
+    const codePattern = /[A-Z][A-Z0-9_]{2,}/;
+    for (let i = violations.length - 1; i >= 0; i--) {
+      const message = violations[i];
+      const scopeMatch = message.match(scopePattern);
+      const codeMatch = message.match(codePattern);
+      if (!scopeMatch || !codeMatch) continue;
+      const entry = matchSanction(sanctionsRegister, codeMatch[0], scopeMatch[1]);
+      if (!entry) continue;
+      violations.splice(i, 1);
+      warnings.push(`[SANCTIONED ${entry.rule_id} ${scopeMatch[1]} — ${entry.authority}: ${entry.justification}] ${message}`);
+      sanctionsApplied.push({ rule_id: entry.rule_id, scope: scopeMatch[1], authority: entry.authority, message });
+    }
+  }
+
   // Collect orphan-key diagnostics from violations/warnings for the render-coverage report
   const orphanKeyPattern = /Orphan (?:data key|sections sub-key|key) "([^"]+)"/;
   const orphanViolations = violations.filter(v => orphanKeyPattern.test(v));
@@ -1197,7 +1228,10 @@ function main() {
         normalizedImages: imagePropWiring.normalizedImages,
         baseVariantSkipped: imagePropWiring.baseVariantSkipped
       },
-      perPage: perPageDiagnostics
+      perPage: perPageDiagnostics,
+      sanctions: {
+        applied: sanctionsApplied
+      }
     }
   };
   try {

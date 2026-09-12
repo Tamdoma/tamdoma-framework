@@ -49,6 +49,14 @@ Concretely, when an artifact is present at phase N, every cross-reference that
 can be expressed as a deterministic per-record assertion against that artifact
 belongs in the verification subroutine that runs at phase N — not at phase N+k.
 
+## Sanctions
+
+A matching entry in `.spec/workspaces/<workspace>/sanctions.yaml` downgrades a
+gate finding to WARN citing the entry's `authority`, `justification`, and `date`.
+Sanctioned findings stay visible in gate output; no entry suppresses a finding.
+Hard contract errors always block and are never downgraded. Absent an entry the
+gate default applies. A malformed register fails validation.
+
 ## Execution Order
 
 ```text
