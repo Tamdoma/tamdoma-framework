@@ -1,7 +1,29 @@
 slug: orchestrator-docs-skill-lane
 phase: plan.synthesis
-created: '2026-09-12'
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [skill-dispatch-rule]
-sources: []
+debate: "no"
+blocked-by: 
+  - skill-dispatch-rule
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T11:09:01.424Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tD
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/orchestrator-docs-skill-lane
+pane: 
+  A: wA:pQ
+  B: wA:pR
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-orchestrator-docs-skill-lane--/2026-09-12T11-08-58-169Z_01a0954e-65b9-70af-87fb-3d1cc569313d.jsonl
