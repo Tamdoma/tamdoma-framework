@@ -15,6 +15,7 @@
 - `.claude/skills/_shared/libraries/repo-paths/index.ts` is the canonical path resolver used by hooks and scripts.
 - `.claude/skills/_shared/libraries/secret-env/` owns secret environment handling.
 - `.claude/skills/_shared/scripts/inject-context.ts` prints a forked skill's dispatch context (principles, kit, route-mapped libraries, route subroutines) from the SKILL.md `routes:` map; `replay-injection.sh` reproduces a past handoff's injected prompt.
+- `.claude/skills/_shared/scripts/make-batch-handoffs.sh`, `make-repair-handoffs.sh`, `sync-manifest.sh` and `probe-fork-concurrency.sh` are the batch-dispatch helpers: handoff writers emit slim `work.items` handoffs, sync derives unit status from disk, the probe measures fork concurrency.
 - `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
 
 ## Non-obvious patterns

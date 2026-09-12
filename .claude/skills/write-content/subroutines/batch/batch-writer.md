@@ -106,7 +106,7 @@ DONE
 Log: [handoff.outputs.log_path]
 ```
 
-Nothing else in the return. The orchestrator reads the log and syncs the manifest with `scripts/sync-manifest.sh`.
+Nothing else in the return. The orchestrator reads the log and syncs the manifest with `_shared/scripts/sync-manifest.sh`.
 
 ## Error Handling
 
