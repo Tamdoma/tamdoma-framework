@@ -74,6 +74,10 @@ function logPath(skill: string): string {
   return path.join(tempRoot, '.spec', 'development', 'logs', skill, '2026-01-01-task.md');
 }
 
+function workspaceLogPath(skill: string): string {
+  return path.join(tempRoot, '.spec', 'workspaces', 'ws-1', 'logs', 'development', skill, '2026-01-01-task.md');
+}
+
 function logContent(routeLine: string | null): string {
   const route = routeLine === null ? '' : `${routeLine}\n\n`;
   return `---
@@ -147,6 +151,24 @@ try {
   test('9. whole-skill blocked when skill has subroutines and non-empty routes', () => {
     const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: whole-skill'));
     assertEqual(result.allowed, false, 'whole-skill should block when routes resolve non-empty');
+  });
+
+  test('10. Workspace log path without Route blocks with log-route-missing', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent(null));
+    assertEqual(result.allowed, false, 'Workspace log without Route line should block');
+    assertContains(result.message ?? '', 'log-route-missing', 'Block should name log-route-missing');
+  });
+
+  test('11. Workspace log path with valid Route is allowed', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: default'));
+    assertEqual(result.allowed, true, 'Workspace log with declared route should be allowed');
+  });
+
+  test('12. Workspace log path with unknown route blocks with log-route-unknown', () => {
+    const result = validateLogRoute(workspaceLogPath('dev-test-skill'), logContent('Route: bogus'));
+    assertEqual(result.allowed, false, 'Workspace log with unknown route should block');
+    assertContains(result.message ?? '', 'log-route-unknown', 'Block should name log-route-unknown');
+    assertContains(result.message ?? '', 'default', 'Message should list declared routes for the named skill');
   });
 } finally {
   project.cleanup();

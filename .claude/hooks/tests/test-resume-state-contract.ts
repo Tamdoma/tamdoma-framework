@@ -331,7 +331,7 @@ test('canonical resume-state execution log passes the complete Write validator',
   pathsModule.resetWorkspaceCache();
   const result = preWriteValidation(
     '.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-05-24-recovery.md',
-    '# Resume State Recovery\n'
+    '# Resume State Recovery\n\nRoute: whole-skill\n'
   );
   fs.rmSync(skillDir, { recursive: true, force: true });
   invalidateSkillRegistry();

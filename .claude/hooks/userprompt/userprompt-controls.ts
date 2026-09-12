@@ -333,9 +333,15 @@ function handleParallelOverride(prompt: string, controls: HookStateControls): bo
   return true;
 }
 
+// Mirrors LOG_PATH_PATTERNS in posttool/posttool-agent.ts; copied because
+// importing that module would run its top-level main().
 const TASK_NOTIFICATION_LOG_PATTERNS: RegExp[] = [
   /Log:\s*([\/\\]?.spec[\/\\][^\s]+\.md)/i,
+  /Log written to:\s*([\/\\]?.spec[\/\\][^\s]+\.md)/i,
+  /Execution log:\s*([\/\\]?.spec[\/\\][^\s]+\.md)/i,
+  /Change log:\s*([\/\\]?.spec[\/\\][^\s]+\.md)/i,
   /([\/\\]?.spec[\/\\][^\s]*logs[\/\\][^\/\\]+[\/\\][\d-]+[^\/\\\s]+\.md)/i,
+  /(logs[\/\\][^\/\\]+[\/\\][\d-]+[^\/\\]+\.md)/i,
 ];
 
 export function batchCompletionLine(prompt: string): string | null {

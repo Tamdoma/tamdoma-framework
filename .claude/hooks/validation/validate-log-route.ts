@@ -21,7 +21,7 @@ import * as path from 'path';
 import { emit } from '../infrastructure/hook-logger';
 import { resolveInClaude } from '../infrastructure/paths';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { isLogPath } from './validate-log-size';
+
 
 interface LogRouteResult {
   allowed: boolean;
@@ -29,8 +29,11 @@ interface LogRouteResult {
   warnings?: string[];
 }
 
-// Skill name is the segment immediately after logs/ in .spec/<category>/logs/<skill>/...
-const LOG_SKILL_PATTERN = /\.spec\/[^/]+\/logs\/([^/]+)\//i;
+// Two log shapes, mutually exclusive by construction:
+//   root:      .spec/<category>/logs/<skill>/<file>.md      -> skill is segment 1 after logs/
+//   workspace: .spec/workspaces/<ws>/logs/<category>/<skill>/<file>.md -> skill is segment 2
+const ROOT_LOG_PATTERN = /\.spec\/[^/]+\/logs\/([^/]+)\//i;
+const WORKSPACE_LOG_PATTERN = /\.spec\/workspaces\/[^/]+\/logs\/[^/]+\/([^/]+)\//i;
 const ROUTE_LINE_PATTERN = /^Route:\s*(.+)$/gm;
 const LOCAL_PLAN_PREFIX = 'local-plan:';
 
@@ -39,8 +42,14 @@ function block(code: string, detail: string, filePath: string): LogRouteResult {
   return { allowed: false, message: `[tamdoma][BLOCK][log-route][${code}] ${detail}` };
 }
 
+function isSkillLogPath(filePath: string): boolean {
+  const normalized = filePath.replace(/\\/g, '/');
+  return ROOT_LOG_PATTERN.test(normalized) || WORKSPACE_LOG_PATTERN.test(normalized);
+}
+
 function extractSkillName(filePath: string): string | null {
-  const match = filePath.replace(/\\/g, '/').match(LOG_SKILL_PATTERN);
+  const normalized = filePath.replace(/\\/g, '/');
+  const match = normalized.match(WORKSPACE_LOG_PATTERN) ?? normalized.match(ROOT_LOG_PATTERN);
   return match ? match[1] : null;
 }
 
@@ -65,7 +74,7 @@ function missingSubroutines(skillName: string, ids: string[]): string[] {
 }
 
 export function validateLogRoute(filePath: string, content: string): LogRouteResult {
-  if (!isLogPath(filePath)) {
+  if (!isSkillLogPath(filePath)) {
     return { allowed: true };
   }
 

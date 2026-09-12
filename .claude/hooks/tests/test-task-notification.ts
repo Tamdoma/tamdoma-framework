@@ -40,6 +40,20 @@ test('notification with Log: line produces batch-completion line', () => {
   );
 });
 
+test('notification with Log written to: line produces batch-completion line', () => {
+  const prompt = [
+    '<task-notification>',
+    'task_id: batch-004',
+    `Log written to: ${LOG_PATH}`,
+    '</task-notification>'
+  ].join('\n');
+  assertEqual(
+    batchCompletionLine(prompt),
+    `Batch 2026-01-27-batch-3 complete \u2014 log: ${LOG_PATH}`,
+    'log-written-to notification'
+  );
+});
+
 test('notification with bare .spec logs path produces batch-completion line', () => {
   const prompt = [
     '<task-notification>',
