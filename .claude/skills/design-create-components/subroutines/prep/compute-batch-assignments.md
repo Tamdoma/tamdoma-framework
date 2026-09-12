@@ -34,7 +34,7 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 ## When to Use
 
 - Orchestrator dispatches with `subroutines: ["prep/compute-batch-assignments"]`
-- Runs BEFORE `batch/shape-extraction-batch` — batch subroutines require `_batch-assignments.yaml` to exist
+- Runs BEFORE `design-shape-extraction-batch` workers — batch workers require `_batch-assignments.yaml` to exist
 
 ## Input
 
@@ -45,8 +45,8 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 | `output_path` | string | Yes | Component output directory (where batch manifest lives) |
 
 **From parent SKILL.md:**
-- `parallel_max`: 5 (max concurrent agents)
-- `unit_execution.batching.units_per_agent_per_round`: 5 (pages per agent per round)
+- `parallel_max`: 2 (max concurrent agents)
+- `unit_execution.batching.units_per_agent_per_round`: 8 (pages per agent per round)
 
 ## Process
 
@@ -54,9 +54,9 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 
 From parent SKILL.md frontmatter:
 ```yaml
-parallel_max: 5
+parallel_max: 2
 batching:
-  units_per_agent_per_round: 5
+  units_per_agent_per_round: 8
 ```
 
 ### Step 2: Discover Written Page Files
@@ -145,7 +145,7 @@ for index, unit in enumerate(scoped_pages):
     # Resolve absolute page path from content manifest's relative path
     page_path = content_path + "/" + unit.path
     batches[batch_id - 1].append({
-        "unit_id": unit.unit_id,       # from content manifest (slug)
+        "unit_id": unit.unit_id,       # from content manifest (slug); becomes unit_ids entry
         "path": page_path              # resolved from content_path + unit.path
     })
 ```
@@ -160,29 +160,32 @@ Write to `[output_path]/_batch-assignments.yaml`:
 config:
   parallel_max: 2
   units_per_agent_per_round: 8
-  total_pages: 20
+  total_pages: 8
   total_batches: 2
 
 batches:
   - batch_id: 1
+    unit_ids: [homepage, about, services-plumbing, services-electrical]
     page_paths:
       - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/homepage.md
-      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/services-plumbing.md
-      # ... every 5th page (paths resolved from content manifest)
-    page_count: 4
-
-  - batch_id: 2
-    page_paths:
       - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/about.md
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/services-plumbing.md
       - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/services-electrical.md
     page_count: 4
 
-  # ... batches 3-5
+  - batch_id: 2
+    unit_ids: [contact, locations-summit, services-hvac, pricing]
+    page_paths:
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/contact.md
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/locations-summit.md
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/services-hvac.md
+      - /.spec/workspaces/[workspace]/deliverables/writing/pages/project/pricing.md
+    page_count: 4
 
 rounds:
   - round_number: 1
-    batch_ids: [1, 2, 3, 4, 5]
-    pages_in_round: 20
+    batch_ids: [1, 2]
+    pages_in_round: 8
 ```
 
 ### Step 6: Write Initial `manifest.yaml`
@@ -190,31 +193,36 @@ rounds:
 Write to `[output_path]/manifest.yaml`:
 
 ```yaml
+blueprint: [blueprint name from handoff.blueprint]
 skill: design-create-components
 phase: prep
 status: in_progress
 batching:
-  parallel_max: 5
-  total_batches: 5
+  parallel_max: 2
+  total_batches: 2
 
-pages:
+units:
   - unit_id: homepage
     unit_type: core-homepage
+    path: shape-manifests/homepage.yaml
     batch_id: 1
     status: pending
   - unit_id: about
     unit_type: core-about
+    path: shape-manifests/about.yaml
     batch_id: 2
     status: pending
   # ... all pages (unit_id and unit_type from content manifest)
 ```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `path` is the unit's per-page shape manifest relative to `output_path` (`shape-manifests/[unit_id].yaml`) — the batch worker writes it and `sync-manifest.sh` derives status from it.
 
 ### Step 7: Return Summary
 
 ```
 BATCH ASSIGNMENTS
 =================
-Total batches: 5
+Total batches: 2
 Pages per batch: ~4
 Batch assignments: [output_path]/_batch-assignments.yaml
 Manifest: [output_path]/manifest.yaml
@@ -229,11 +237,11 @@ Manifest: [output_path]/manifest.yaml
 
 - [ ] `pages` scope values are normalized to write-content `unit_type` vocabulary before filtering
 - [ ] If normalized filtering yields zero matches but completed pages exist, fallback to all completed pages with warning
-- [ ] Every selected page appears in exactly one batch
+- [ ] Every selected page appears in exactly one batch's `unit_ids`
 - [ ] Page paths in `_batch-assignments.yaml` resolved from content manifest `path` field (not constructed from `pages` strings)
 - [ ] Field names match write-content manifest schema: `unit_id` (not `slug`), `unit_type` (not `page_type`), `path` (not `file_path`)
 - [ ] `_batch-assignments.yaml` written with all batches
-- [ ] `manifest.yaml` written with all pages at `pending` status
+- [ ] `manifest.yaml` written with top-level `blueprint:` and all units at `pending` status under `units:`
 - [ ] If no completed pages exist after scope resolution: HALT with actionable diagnostics (`NO_COMPLETED_PAGES_FOR_BATCHING`)
 - [ ] `total_batches <= parallel_max`
 - [ ] All page paths resolve to existing content files

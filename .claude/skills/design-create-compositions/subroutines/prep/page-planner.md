@@ -23,7 +23,7 @@ outputs:
     description: "Composition plan with custom_pages, template_types, secondary_pages, and component_inventory"
   - key: batch_assignments
     type: path
-    description: "_batch-assignments.yaml — standard batch contract for batch/composition-batch, written to output_path"
+    description: "_batch-assignments.yaml — standard batch contract for design-compose-batch, written to output_path"
 ---
 
 # Subroutine: prep/page-planner
@@ -114,22 +114,46 @@ plan:
 
 ## Write Batch Assignments
 
-After writing the plan YAML, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `batch/composition-batch`:
+After writing the plan YAML, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-compose-batch` workers:
 
 ```yaml
-total_units: N           # Total pages across all batches (CUSTOM + template types)
+total_units: N           # Total units across all batches (CUSTOM pages + template types)
 total_batches: M
-units_per_batch: 5       # From unit_execution.batching.units_per_agent_per_round
+units_per_batch: 8       # From unit_execution.batching.units_per_agent_per_round
 batches:
   - batch_id: 1
-    page_ids: [home, about, pricing]
-    page_count: 3
+    unit_ids: [home, about, pricing]
+    unit_count: 3
   - batch_id: 2
-    page_ids: [solutions-hub, industries-hub]
-    page_count: 2
+    unit_ids: [solutions-hub, industries-hub, service, location]
+    unit_count: 4
 ```
 
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. A unit_id is the page slug for CUSTOM pages and the lowercase template-type name for template units.
+
 **Derivation:** Transform `plan.custom_pages.batches` and `plan.template_types.types` into the standard `batches[]` format. Each batch gets a sequential `batch_id` (1-based). Template types can share batches with CUSTOM pages or get their own.
+
+## Write Manifest
+
+Also write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: design-create-compositions
+status: in_progress
+units:
+  - unit_id: home
+    unit_type: custom
+    path: custom/home.json
+    status: pending
+  - unit_id: service
+    unit_type: template
+    path: templates/service.json
+    status: pending
+  # ... one unit per CUSTOM page and per template type
+```
+
+`unit_type` values must equal `design-compose-batch`'s `batch.units` keys: `custom` for CUSTOM pages, `template` for template-type units. `path` is the unit's composition output relative to `output_path` (`custom/[slug].json`, `templates/[type].json`).
 
 ## Validation
 
@@ -138,5 +162,6 @@ batches:
 - [ ] Template types have sample pages identified
 - [ ] Component inventory loaded from `_component-map.json`
 - [ ] Batch assignments cover all CUSTOM pages
-- [ ] `_batch-assignments.yaml` exists at `output_path` with valid batch contract format
+- [ ] `_batch-assignments.yaml` exists at `output_path` with `unit_ids` on every batch
+- [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Every page appears in exactly one batch

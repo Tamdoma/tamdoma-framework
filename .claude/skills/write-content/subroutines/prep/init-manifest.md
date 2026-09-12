@@ -63,6 +63,7 @@ Read all unit spec files from `spec_path`:
 Read `_batch-assignments.yaml` (from extract-unit-specs) to populate batch fields.
 
 ```yaml
+blueprint: "[blueprint name from handoff.blueprint]"
 project: "[project-name]"
 created: "[YYYY-MM-DD]"
 updated: "[YYYY-MM-DD]"
@@ -72,7 +73,7 @@ total_units: [N]
 
 # Batching configuration (from _batch-assignments.yaml)
 batching:
-  parallel_max: 5              # From SKILL.md parallel_max
+  parallel_max: 2              # From SKILL.md parallel_max
   total_batches: [M]           # min(total_units, parallel_max)
 
 units:
@@ -154,7 +155,7 @@ Status: in_progress
 Total units: [N]
 
 Batching:
-- parallel_max: 5
+- parallel_max: 2
 - total_batches: [M]
 
 By type (only list types with count > 0):
@@ -189,7 +190,7 @@ Directories created:
 
 ## Validation
 
-- [ ] Manifest file created
+- [ ] Manifest file created with top-level `blueprint:` key
 - [ ] All unit specs have manifest entries
 - [ ] No duplicate `unit_id` values
 - [ ] All units start with `pending` status

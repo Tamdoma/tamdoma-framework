@@ -57,20 +57,25 @@ Three independent check categories:
 
 ```yaml
 config:
-  parallel_max: 3
+  parallel_max: 2
   total_categories: 3
   total_batches: 3
 batches:
   - batch_id: 1
     check_category: universal
+    unit_ids: [universal]
     subroutines: [checks/universal]
   - batch_id: 2
     check_category: quality-criteria
+    unit_ids: [quality-criteria]
     subroutines: [checks/quality-criteria]
   - batch_id: 3
     check_category: category-rules
+    unit_ids: [category-rules]
     subroutines: [checks/category-rules]
 ```
+
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is the check category name.
 
 ### Step 3: Load Shared Context for Batch Agents
 
@@ -82,7 +87,28 @@ Pre-read and cache for distribution to batch agents:
 ### Step 4: Write Files
 
 1. Write `_batch-assignments.yaml` under `.spec/testing/`
-2. Write initial manifest with 3 categories at `pending`
+2. Write initial manifest under `.spec/testing/` with 3 categories at `pending`:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: test-audit-deliverable
+status: in_progress
+units:
+  - unit_id: universal
+    unit_type: universal
+    path: checks/universal.md
+    status: pending
+  - unit_id: quality-criteria
+    unit_type: quality-criteria
+    path: checks/quality-criteria.md
+    status: pending
+  - unit_id: category-rules
+    unit_type: category-rules
+    path: checks/category-rules.md
+    status: pending
+```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to the manifest directory.
 
 ### Step 5: Return Summary
 
@@ -97,6 +123,8 @@ Target skill: [target_skill]
 ## Validation Checklist
 
 - [ ] All three check categories included
+- [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
+- [ ] Manifest has top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Target skill SKILL.md readable
 - [ ] Deliverable paths verified
 - [ ] Output paths under `.spec/`

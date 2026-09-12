@@ -17,7 +17,7 @@ outputs:
     description: "_variant-assignments.yaml — DNA assignments for all variants, written to unit-specs path"
   - key: batch_assignments
     type: path
-    description: "_batch-assignments.yaml — standard batch contract for batch/variant-batch, written to output_path"
+    description: "_batch-assignments.yaml — standard batch contract for design-variant-batch, written to output_path"
   - key: execution_log
     type: path
     description: "Prep summary with assignments path, written to outputs.log_path"
@@ -187,19 +187,39 @@ variants:
 
 ### Step 9.5: Write Batch Assignments
 
-After writing `_variant-assignments.yaml`, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `batch/variant-batch`:
+After writing `_variant-assignments.yaml`, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
 
 ```yaml
 total_units: N           # Total variant count
 total_batches: M
-units_per_batch: 5       # From unit_execution.batching.units_per_agent_per_round
+units_per_batch: 8       # From unit_execution.batching.units_per_agent_per_round
 batches:
   - batch_id: 1
-    variant_ids: ["variant-01", "variant-02", "variant-03"]
+    unit_ids: ["variant-01", "variant-02", "variant-03"]
     variant_count: 3
 ```
 
-**Derivation:** Transform `variants[]` from `_variant-assignments.yaml` into the standard `batches[]` format. Each variant's `variant_id` is `"variant-{variant_number:02d}"`. Group into batches of `units_per_agent_per_round`.
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`.
+
+**Derivation:** Transform `variants[]` from `_variant-assignments.yaml` into the standard `batches[]` format. Each variant's `unit_id` is `"variant-{variant_number:02d}"`. Group into batches of `units_per_agent_per_round`.
+
+### Step 9.6: Write Manifest
+
+Also write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-[style-name].html
+    status: pending
+  # ... one unit per variant
+```
+
+`unit_type` must equal `design-variant-batch`'s `batch.units` key: `variant`. `path` is the variant HTML file relative to `output_path` (`variant-NN-[style-name].html` per `build/variant-builder`).
 
 ### Step 10: Write Execution Log
 
@@ -214,7 +234,7 @@ Write prep execution log to `outputs.log_path` with:
 | File | Location | Description |
 |------|----------|-------------|
 | `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | DNA assignments for all variants |
-| `_batch-assignments.yaml` | `output_path` | Standard batch contract for `batch/variant-batch` |
+| `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch` |
 | Execution log | `outputs.log_path` | Prep summary with assignments path |
 
 ### Prep Handoff Contract

@@ -137,13 +137,13 @@ Parse the variant HTML to extract every reusable section:
 - For each section, also capture composition metadata: background class from parent/adjacent elements, decorative elements (SVGs, overlays) adjacent to the section, and wrapper pattern if any (grid, carousel, etc.)
 
 **Step 4b -- Content Shape Extraction (parallel via batch protocol):**
-Execute `prep/compute-batch-assignments` to partition pages into batches, then spawn `batch/shape-extraction-batch` agents (one per batch) to process pages in parallel. Each batch agent executes `prep/content-shape-extraction` logic inline for its assigned pages:
+Execute `prep/compute-batch-assignments` to partition pages into batches, then spawn `design-shape-extraction-batch` workers (one per batch) to process pages in parallel. Each batch agent executes `prep/content-shape-extraction` logic inline for its assigned pages:
 - Read each written page markdown
 - Identify content shapes by semantic purpose -- both structural patterns (heading-plus-prose, FAQ, numbered-steps) AND domain-specific content types (pricing-table, credentials-list, team-profile-grid, treatment-options)
 - Name shapes by what the content IS, not just its layout structure (e.g., `pricing-table` not `comparison-table` when the content is pricing)
 - Produce per-page shape manifests with one representative sample per shape
 
-> **Note:** `prep/content-shape-extraction` is internal logic executed inline by batch agents -- it must NOT be spawned directly as an orchestrator entry point. The enforced flow is: `prep/compute-batch-assignments` -> `batch/shape-extraction-batch` (parallel).
+> **Note:** `prep/content-shape-extraction` is internal logic executed inline by `design-shape-extraction-batch` workers -- it must NOT be spawned directly as an orchestrator entry point. The enforced flow is: `prep/compute-batch-assignments` -> `design-shape-extraction-batch` workers (parallel).
 
 **Step 4c -- Shape Merge:**
 Execute `analysis/shape-merge` subroutine:

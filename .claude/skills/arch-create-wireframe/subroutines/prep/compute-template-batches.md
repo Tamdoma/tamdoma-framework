@@ -62,32 +62,42 @@ If `_section-research.yaml` does not exist: `HALT: PHASE_GATE_FAILED: research/p
 
 ```yaml
 config:
-  parallel_max: 5
-  units_per_agent_per_round: 5
+  parallel_max: 2
+  units_per_agent_per_round: 8
   total_templates: [T]
   total_batches: [M]
 batches:
   - batch_id: 1
-    template_types: [HOME, SERVICE, LOCATION]
+    unit_ids: [HOME, SERVICE, LOCATION]
     type_count: 3
   - batch_id: 2
-    template_types: [SERVICE-LOCATION, CUSTOM, SECONDARY]
+    unit_ids: [SERVICE-LOCATION, CUSTOM, SECONDARY]
     type_count: 3
 ```
+
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is a template type name.
 
 Since template types are typically 4-6, this often results in a single batch.
 
 ### Step 3: Write Files
 
 1. Write `_batch-assignments.yaml` under `.spec/architecture/`
-2. Write initial manifest with all template types at `pending`. Each manifest row carries `template_type` for IA/research lookup and `wireframe_stem` for public markdown plus sidecar paths.
+2. Write initial manifest to `[output_path]/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, and `wireframe_stem` for public markdown plus sidecar paths.
 
 ```yaml
-templates:
-  - template_type: SERVICE-LOCATION
+blueprint: [blueprint name from handoff.blueprint]
+skill: arch-create-wireframe
+status: in_progress
+units:
+  - unit_id: SERVICE-LOCATION
+    unit_type: template-type
+    path: wireframes/service-location.md
+    template_type: SERVICE-LOCATION
     wireframe_stem: service-location
     status: pending
 ```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `arch-template-build-batch`'s `batch.units` key: `template-type`.
 
 ### Step 4: Return Summary
 
@@ -103,5 +113,6 @@ Research status: complete
 
 - [ ] `_section-research.yaml` exists (phase gate passed)
 - [ ] All template types accounted for
-- [ ] Manifest rows include both `template_type` and mapped `wireframe_stem`
+- [ ] Manifest has top-level `blueprint:` and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, and mapped `wireframe_stem`
+- [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
 - [ ] Output paths under `.spec/`

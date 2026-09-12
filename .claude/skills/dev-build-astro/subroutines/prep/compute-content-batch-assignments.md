@@ -101,20 +101,42 @@ config:
   phase: content-extraction
 batches:
   - batch_id: 1
+    unit_ids: [homepage, about, contact]
     page_ids: [homepage, about, contact]
     page_count: 3
   - batch_id: 2
+    unit_ids: [services-plumbing, services-electrical]
     page_ids: [services-plumbing, services-electrical]
     page_count: 2
 rounds:
   - round_number: 1
-    batch_ids: [1, 2, 3, 4, 5]
+    batch_ids: [1, 2]
     pages_in_round: [N]
 ```
+
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
 
 **This file is IMMUTABLE after creation.**
 
 **Path constraint:** Output must be under `.spec/` to satisfy containment enforcement.
+
+### Step 4.5: Write Manifest
+
+Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: homepage
+    unit_type: page
+    path: src/data/pages/homepage.ts
+    status: pending
+  # ... one unit per page
+```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-extract-batch`'s `batch.units` key: `page`. `path` is the unit's extracted data file relative to `output_path`.
 
 ### Step 5: Return Summary
 
@@ -132,6 +154,7 @@ Navigation pre-pass: verified
 
 - [ ] `navigation.json` exists (phase gate passed)
 - [ ] All page routes accounted for in batch assignments
-- [ ] `_content-batch-assignments.yaml` written under `.spec/`
+- [ ] `_content-batch-assignments.yaml` written under `.spec/` with `unit_ids` on every batch
+- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
 - [ ] Batch sizes do not exceed `units_per_agent_per_round`
 - [ ] Zero-page case handled with HALT + diagnostics

@@ -36,7 +36,7 @@ Finalizes page assembly work that must run exactly once after bounded page batch
 
 ## When to Use
 
-Invoke after all `batch/page-assembly-batch` agents have completed for the `page-assembly` scope. The manifest should show all page units at `complete` or `failed` status, with no `pending` or `in_progress` units.
+Invoke after all `dev-assemble-batch` workers have completed for the `page-assembly` scope. The manifest should show all page units at `complete` or `failed` status, with no `pending` or `in_progress` units.
 
 ## Input
 

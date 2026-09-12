@@ -67,18 +67,38 @@ config:
 batches:
   - batch_id: 1
     batch_type: meta-tags
-    page_ids: [homepage, about, contact]
+    unit_ids: [homepage, about, contact]
     page_count: 3
   - batch_id: 2
     batch_type: schema
-    template_types: [HOME, SERVICE, LOCATION]
+    unit_ids: [HOME, SERVICE, LOCATION]
     type_count: 3
 ```
+
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. Meta-tag batches list page ids; schema batches list template type names.
 
 ### Step 3: Write Files
 
 1. Write `_batch-assignments.yaml` under `.spec/testing/`
-2. Write initial manifest with all units at `pending`
+2. Write initial manifest to `[output_path]/manifest.yaml` with all units at `pending`:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: test-audit-technical-seo
+status: in_progress
+units:
+  - unit_id: homepage
+    unit_type: meta-tags
+    path: meta-tags/homepage.md
+    status: pending
+  - unit_id: HOME
+    unit_type: schema
+    path: schema/home.md
+    status: pending
+  # ... one meta-tags unit per page, one schema unit per template type
+```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`.
 
 ### Step 4: Return Summary
 
@@ -94,5 +114,7 @@ Schema batches: [M2]
 ## Validation Checklist
 
 - [ ] All pages from IA accounted for
+- [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
+- [ ] Manifest has top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Output paths under `.spec/`
 - [ ] Batch sizes within limits

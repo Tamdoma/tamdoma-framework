@@ -59,7 +59,7 @@ Invoke after mockup-analysis (Phase 3). This covers Phase 4 and Phase 4C of dev-
 Content extraction uses a pre-pass → batch → finalize model when processing multiple pages:
 
 1. **Sequential pre-pass** (Steps 2.5, 1.6, 2.6, and 2.7 below): Navigation extraction, parity verification, derived canonical dataset generation, and meta-mapping lookup generation. Single-writer — produces `src/data/shared/navigation.json`, canonical `src/data/shared/<projection>.json` or `src/data/shared/<projection>--<variant>.json` datasets, and `src/data/shared/meta-lookup.json` when `meta_mapping_path` is present.
-2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `batch/content-extraction-batch` for execution.
+2. **Batch execution** (Steps 2, 3, 4): Per-page content extraction. Each batch agent processes a subset of pages, writing only page-local data files. Uses `prep/compute-content-batch-assignments` for partitioning and `dev-extract-batch` workers for execution.
 3. **Sequential finalize** (Steps 5 and 6): Media-asset-integration and team-data-integration. Single-writer — writes to shared artifacts (`team-directory.json`, per-service/per-location files). Uses `finalize/content-extraction-finalize`.
 
 For small page counts (< 3 pages), all steps may run sequentially in a single agent context.

@@ -32,15 +32,13 @@ context_loading:
     subroutines:
       prep/compute-batch-assignments:
         libraries: []
-      batch/[unit]-batch:
-        libraries: [libraries/[domain]-reference.md]
 unit_execution:
   spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
   batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
-  subroutine_path: "subroutines/batch/"
+  subroutine_path: "<prefix>-batch"   # Forked batch skill workers spawn
   batching:
-    units_per_agent_per_round: 5
+    units_per_agent_per_round: 8
   allowed_prep:
     - "prep/compute-batch-assignments"
 # NOTE: One control plane only.
@@ -101,7 +99,7 @@ parallel_notes: |
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |----|---------|----------|-----------|------------|-------------|
-| `batch/batch-writer` | Process a batch of units sequentially. | Batch assignments exist and bounded parallel execution is active. | ordered-only | batch_id, manifest_path, batch_assignments_path | unit outputs, manifest updates |
+| `<prefix>-batch` | Forked batch skill; processes a batch of units sequentially. | Batch assignments exist and bounded parallel execution is active. | ordered-only | handoff path | unit outputs, log |
 | `finalize/[name]` | Perform cross-unit work such as dedupe, consistency, or link validation. | All units must be reviewed together before completion. | ordered-only | output_path, manifest_path | final manifest, cross-unit report |
 | `prep/compute-batch-assignments` | Partition units into bounded batches. | Unit specs exist and the orchestrator needs batch work assignments. | ordered-only | manifest_path | _batch-assignments.yaml |
 | `prep/extract-unit-specs` | Parse input into deterministic unit specs. | Shared source material must be split into unit specs before writing. | ordered-only | source inputs | unit spec files |

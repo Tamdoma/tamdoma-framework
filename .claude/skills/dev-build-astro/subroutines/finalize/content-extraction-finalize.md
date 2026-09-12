@@ -43,7 +43,7 @@ Aggregates batch outputs and runs shared-artifact integrations that cannot safel
 
 ## When to Use
 
-Invoke after all `batch/content-extraction-batch` agents have completed. The manifest should show all pages at `complete` or `failed` status (no `pending` or `in_progress`).
+Invoke after all `dev-extract-batch` workers have completed. The manifest should show all pages at `complete` or `failed` status (no `pending` or `in_progress`).
 
 ## Input
 

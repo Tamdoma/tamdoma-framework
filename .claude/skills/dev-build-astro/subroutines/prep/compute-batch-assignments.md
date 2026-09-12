@@ -86,6 +86,7 @@ total_batches = ceil(total_pages / batch_size)
 
 batches:
   - batch_id: 1
+    unit_ids: [homepage, about, contact]
     page_ids: [homepage, about, contact]
     units:
       - unit_id: homepage
@@ -102,13 +103,38 @@ batches:
           page_id: about
     page_count: 3
   - batch_id: 2
+    unit_ids: [services-plumbing, services-electrical, services-hvac]
     page_ids: [services-plumbing, services-electrical, services-hvac]
     page_count: 3
 ```
 
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
+
 ### Step 4: Write _batch-assignments.yaml
 
 Write to `batch_assignments_path` (from handoff or `[output_path]/_batch-assignments.yaml`).
+
+### Step 4.5: Write Manifest
+
+Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+
+```yaml
+blueprint: [blueprint name from handoff.blueprint]
+skill: dev-build-astro
+status: in_progress
+units:
+  - unit_id: homepage
+    unit_type: page
+    path: src/pages/index.astro
+    status: pending
+  - unit_id: about
+    unit_type: page
+    path: src/pages/about.astro
+    status: pending
+  # ... one unit per page
+```
+
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
 ### Step 5: Return
 
@@ -122,7 +148,8 @@ Total batches: [N]
 ## Validation
 
 - [ ] All components exist (phase gate passed)
-- [ ] _batch-assignments.yaml written
+- [ ] _batch-assignments.yaml written with `unit_ids` on every batch
+- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type: page`/`path`/`status`
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
 - [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
