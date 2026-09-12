@@ -1,5 +1,5 @@
 slug: skill-dispatch-rule
-phase: plan.synthesis
+phase: implement
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -10,7 +10,7 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-12T10:05:50.863Z
+  B: 2026-09-12T10:23:05.014Z
 busy_notified: 
   {}
 attempts: 
