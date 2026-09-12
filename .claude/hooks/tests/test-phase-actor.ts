@@ -219,7 +219,7 @@ test('parses local-business-website blueprint', () => {
   const mockups = phases.find(p => p.name === 'mockups');
   assertNotNull(mockups, 'Mockups phase exists');
   if (!mockups) throw new Error('unreachable');
-  assertEqual(mockups.subroutines?.[0], 'prep/variant-planner', 'Mockups default subroutine');
+  assertEqual(mockups.route, undefined, 'Mockups phase carries no route until blueprint conversion');
 
   const dataExtraction = phases.find(p => p.name === 'development-data-extraction');
   assertNotNull(dataExtraction, 'data-extraction sub-phase exists');

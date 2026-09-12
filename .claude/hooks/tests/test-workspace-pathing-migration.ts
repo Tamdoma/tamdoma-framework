@@ -93,6 +93,9 @@ function writeSkill(): void {
     path.join(tempRoot, '.claude', 'skills', 'writing', 'write-content', 'SKILL.md'),
     `---
 name: write-content
+routes:
+  default: [prep/init-manifest]
+  batch: [batch/write]
 ---
 `
   );
@@ -470,7 +473,7 @@ last_updated: null
       objective: 'Draft the home page',
       outputs: {
         log_path: '.spec/workspaces/website/writing/logs/write-content/2026-03-12-home.md',
-        deliverable_path: '.spec/workspaces/website/writing/deliverables/pages/site/home-pages/home.md'
+        deliverable_dir: '.spec/workspaces/website/writing/deliverables/pages/site/home-pages/'
       },
       inputs: {
         business_data_path: '.spec/shared/business/'
@@ -490,6 +493,25 @@ phase: null
 last_updated: null
 ---`);
     writeSkill();
+    writeWorkspaceBlueprint('batch-pathing', `---
+name: batch-pathing
+version: "1.0.0"
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: batch-run
+    skill: write-content
+    checkpoint: false
+    route: batch
+---
+`);
+    writeWorkspaceState(`---
+mode: blueprint
+blueprint: batch-pathing
+phase: batch-run
+---`);
     writeFile(
       path.join(tempRoot, '.spec', 'workspaces', 'website', 'writing', 'context', 'site', 'unit-specs', '_batch-assignments.yaml'),
       'batch_id: 1\n'
@@ -500,7 +522,10 @@ last_updated: null
       tool: 'Skill',
       skillName: 'write-content',
       handoff: {
-        subroutines: ['batch/write'],
+        skill: 'write-content',
+        mode: 'blueprint',
+        blueprint: 'batch-pathing',
+        phase: 'batch-run',
         inputs: {
           batch_id: 1,
           batch_assignments_path: '.spec/workspaces/website/writing/context/site/unit-specs/_batch-assignments.yaml'

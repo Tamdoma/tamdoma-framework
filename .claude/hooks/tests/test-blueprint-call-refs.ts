@@ -215,8 +215,7 @@ test('phase without invokes_blueprint preserves existing field carry', () => {
     actor: user
     scope: review
     parallelizable: true
-    subroutines:
-      - invoke/browser-pack
+    route: browser-pack
     browser_packs:
       - homepage-audit`),
   });
@@ -233,7 +232,7 @@ test('phase without invokes_blueprint preserves existing field carry', () => {
     assertEqual(phase.actor, 'user', 'actor carried');
     assertEqual(phase.scope, 'review', 'scope carried');
     assertEqual(phase.parallelizable, true, 'parallelizable carried');
-    assertEqual(phase.subroutines, ['invoke/browser-pack'], 'subroutines carried');
+    assertEqual(phase.route, 'browser-pack', 'route carried');
     assertEqual(phase.browser_packs, ['homepage-audit'], 'browser_packs carried');
     assertEqual(phase.invokes_blueprint, undefined, 'invokes_blueprint is undefined when absent');
   } finally {

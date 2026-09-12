@@ -42,7 +42,6 @@ let handoffCounter = 0;
 function makeInvocation(
   skillName: string,
   taskPrompt = 'Execute skill',
-  forceLoad: string[] = [],
   handoffPath = `.spec/orchestrator/handoffs/library-regression-${++handoffCounter}.json`
 ): Record<string, unknown> {
   const handoff = {
@@ -51,9 +50,6 @@ function makeInvocation(
     skill: skillName,
     mode: 'direct',
     inputs: {},
-    libraries: {
-      force_load: forceLoad
-    },
     outputs: {
       log_path: '.spec/testing/logs/temp.md',
       deliverable_dir: '.spec/testing/deliverables/'
@@ -101,17 +97,12 @@ test('dev-build-astro full target injects always plus full libraries and princip
   }
 });
 
-test('force_load libraries are merged, deduped, and tagged', () => {
-  const result = rule.run(makeInvocation('write-content', 'Execute writer', [
-    'libraries/seo-conversion-blueprint.md',
-    'kit/quickref.md'
-  ]), { phase: 'pre' });
+test('write-content default route injects its declared libraries once', () => {
+  const result = rule.run(makeInvocation('write-content', 'Execute writer'), { phase: 'pre' });
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
-  assertContains(prompt, '- 1 libraries from force_load', 'Expected force-load count');
   assertEqual(countOccurrences(prompt, '### Library: seo-conversion-blueprint.md'), 1, 'Expected default library only once');
-  assertContains(prompt, '### Library: quickref.md (force_load)', 'Expected tagged force-load library');
 });
 
 test('admin skill without principles file passes cleanly', () => {
@@ -150,7 +141,6 @@ test('workspace handoff publishes its sidecar in the workspace lane', () => {
   const invocation = makeInvocation(
     'write-content',
     'Execute workspace skill',
-    [],
     `.spec/workspaces/website/orchestrator/handoffs/library-regression-${++handoffCounter}.json`
   );
   const result = rule.run(invocation, { phase: 'pre' });

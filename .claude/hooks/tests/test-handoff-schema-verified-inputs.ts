@@ -17,7 +17,8 @@
  */
 
 import * as fs from 'fs';
-import { rootSpecPath } from '../infrastructure/paths';
+import * as path from 'path';
+import { repoRoot, rootSpecPath } from '../infrastructure/paths';
 import type { HandoffObject } from '../types/contracts';
 
 const { validateHandoffSchema, validateVerifiedInputs, validateManifestStructure } = require('../validation/validate-handoff-schema');
@@ -130,32 +131,79 @@ test('missing verified_inputs + null manifest â†’ no enforcement (backward 
 });
 
 test('in-phase produced path must still be listed in verified_inputs', () => {
-  const deliverableDir = rootSpecPath('_test-verified-inputs/provenance');
-  const manifestPath = rootSpecPath('_test-verified-inputs/manifest.json');
-  fs.mkdirSync(deliverableDir, { recursive: true });
-  fs.writeFileSync(manifestPath, '{}', 'utf8');
-  const h: HandoffObject = {
-    $schema: 'handoff-v1',
-    id: 'verified-in-phase-provenance',
-    skill: 'test-audit-technical-seo',
-    mode: 'direct',
-    subroutines: ['validation/spider-findings-ingest', 'validation/spider-findings-triage'],
-    inputs: {
-      manifest_path: manifestPath,
-      site_slug: 'fixture-site',
-      deliverable_dir: deliverableDir,
-      findings_path: `${deliverableDir}/findings.json`
-    },
-    outputs: {
-      log_path: '.spec/_test-verified-inputs/provenance.log',
-      deliverable_path: `${deliverableDir}/remediation-plan.md`
-    },
-    verified_inputs: ['manifest_path', 'deliverable_dir'],
-    user_confirmation: { proceed: true }
-  };
-  const result = validateHandoffSchema(h, 'test-audit-technical-seo');
-  assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
-  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
+  // Route resolution needs a blueprint phase carrying route: analysis. Stage a
+  // temporary workspace package in the real repo and point the sandbox state at it.
+  const workspace = '__verified-inputs-test__';
+  const packageDir = path.join(repoRoot(), '.claude', 'workspaces', workspace);
+  fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(
+    path.join(packageDir, 'manifest.yaml'),
+    `name: ${workspace}\nscope: named\ndefault_artifact_root: ${workspace}/\ndefault_planning_root: .spec/workspaces/${workspace}/\n`,
+    'utf8'
+  );
+  fs.writeFileSync(
+    path.join(packageDir, 'blueprints', 'provenance-fixture.md'),
+    [
+      '---',
+      'name: provenance-fixture',
+      'version: "1.0.0"',
+      'type: blueprint',
+      `workspace_package: ${workspace}`,
+      'workspace_scope: named',
+      `artifact_root: ${workspace}/`,
+      `planning_root: .spec/workspaces/${workspace}/`,
+      'phases:',
+      '  - name: analysis-run',
+      '    skill: test-audit-technical-seo',
+      '    checkpoint: false',
+      '    route: analysis',
+      '---',
+      ''
+    ].join('\n'),
+    'utf8'
+  );
+  const rootStateDir = rootSpecPath('orchestrator');
+  fs.mkdirSync(rootStateDir, { recursive: true });
+  fs.writeFileSync(path.join(rootStateDir, 'state.md'), `---\nworkspace: ${workspace}\n---\n`, 'utf8');
+  const workspaceStateDir = rootSpecPath('workspaces', workspace, 'orchestrator');
+  fs.mkdirSync(workspaceStateDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(workspaceStateDir, 'state.md'),
+    '---\nmode: blueprint\nblueprint: provenance-fixture\nphase: analysis-run\n---\n',
+    'utf8'
+  );
+
+  try {
+    const deliverableDir = rootSpecPath('_test-verified-inputs/provenance');
+    const manifestPath = rootSpecPath('_test-verified-inputs/manifest.json');
+    fs.mkdirSync(deliverableDir, { recursive: true });
+    fs.writeFileSync(manifestPath, '{}', 'utf8');
+    const h: HandoffObject = {
+      $schema: 'handoff-v1',
+      id: 'verified-in-phase-provenance',
+      skill: 'test-audit-technical-seo',
+      mode: 'blueprint',
+      blueprint: 'provenance-fixture',
+      phase: 'analysis-run',
+      inputs: {
+        manifest_path: manifestPath,
+        site_slug: 'fixture-site',
+        deliverable_dir: deliverableDir,
+        findings_path: `${deliverableDir}/findings.json`
+      },
+      outputs: {
+        log_path: '.spec/_test-verified-inputs/provenance.log',
+        deliverable_dir: deliverableDir
+      },
+      verified_inputs: ['manifest_path', 'deliverable_dir'],
+      user_confirmation: { proceed: true }
+    };
+    const result = validateHandoffSchema(h, 'test-audit-technical-seo');
+    assertContains(result.errors, 'findings_path" is not listed in verified_inputs', 'Matched provenance must not bypass verified-input listing');
+    assertNotContains(result.errors, 'findings_path" references non-existent file', 'Fixture must prove the omitted key is a matched in-phase output');
+  } finally {
+    fs.rmSync(packageDir, { recursive: true, force: true });
+  }
 });
 
 // ============================================================================

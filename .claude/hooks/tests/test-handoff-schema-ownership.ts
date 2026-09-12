@@ -2,7 +2,9 @@
 /**
  * Handoff Schema Ownership Validation Tests
  *
- * Covers the optional outputs.ownership contract on handoffs.
+ * outputs.ownership was removed from the handoff contract; ownership is
+ * resolved by shared-promotion at promotion time. These tests pin the
+ * surviving envelope behavior: the field is ignored, not validated.
  */
 
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
@@ -13,74 +15,53 @@ const fs = require('fs');
 import { test, finish } from './harness/test-harness';
 import { assertEqual } from './harness/asserts';
 
-function assertContains(haystack: string[], needle: string, message: string): void {
-  const found = haystack.some((entry) => entry.includes(needle));
-  if (!found) {
-    throw new Error(`${message}: missing "${needle}" in ${JSON.stringify(haystack)}`);
-  }
-}
+const TEST_DIR = path.join(rootSpecDir(), '_test-handoff-ownership');
+const PHASE_HANDOFF_REL = '.spec/_test-handoff-ownership/phase-handoff.json';
 
 function makeHandoff(ownership?: string): Record<string, unknown> {
   return {
     $schema: 'handoff-v1',
     id: `ownership-${ownership || 'omitted'}`,
-    skill: 'write-content',
+    skill: 'test-verify',
     mode: 'direct',
     inputs: {
-      output_path: '.spec/_test-handoff-ownership/output.md',
-      ia_path: '.spec/_test-handoff-ownership/ia.md',
-      wireframes_path: '.spec/_test-handoff-ownership/wireframes.md',
-      business_data_path: '.spec/shared/business/'
+      phase_handoff_path: PHASE_HANDOFF_REL
     },
-    verified_inputs: ['output_path', 'ia_path', 'wireframes_path'],
+    verified_inputs: ['phase_handoff_path'],
     outputs: {
-      deliverable_dir: '.spec/writing/deliverables/test-ownership/',
-      log_path: '.spec/writing/logs/write-content/test-ownership.md',
+      log_path: '.spec/testing/logs/test-ownership.md',
       ...(ownership === undefined ? {} : { ownership })
     },
     user_confirmation: { proceed: true }
   };
 }
 
-const TEST_DIR = path.join(rootSpecDir(), '_test-handoff-ownership');
-
-function setupTestDir(): void {
-  fs.mkdirSync(TEST_DIR, { recursive: true });
-  fs.writeFileSync(`${TEST_DIR}/output.md`, '# output\n', 'utf8');
-  fs.writeFileSync(`${TEST_DIR}/ia.md`, '# ia\n', 'utf8');
-  fs.writeFileSync(`${TEST_DIR}/wireframes.md`, '# wireframes\n', 'utf8');
-}
-
-function cleanupTestDir(): void {
-  fs.rmSync(TEST_DIR, { recursive: true, force: true });
-}
-
 console.log('Handoff Schema Ownership Validation Tests');
 console.log('========================================');
 
-setupTestDir();
+fs.mkdirSync(TEST_DIR, { recursive: true });
+fs.writeFileSync(path.join(TEST_DIR, 'phase-handoff.json'), '{}\n', 'utf8');
 
-test('ownership: shared passes validation', () => {
-  const result = validateHandoffSchema(makeHandoff('shared'), 'write-content');
+test('outputs.ownership: shared is ignored and the handoff validates', () => {
+  const result = validateHandoffSchema(makeHandoff('shared'), 'test-verify');
   assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
 });
 
-test('ownership: workspace passes validation', () => {
-  const result = validateHandoffSchema(makeHandoff('workspace'), 'write-content');
+test('outputs.ownership: workspace is ignored and the handoff validates', () => {
+  const result = validateHandoffSchema(makeHandoff('workspace'), 'test-verify');
   assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
 });
 
-test('missing ownership remains backward compatible', () => {
-  const result = validateHandoffSchema(makeHandoff(), 'write-content');
+test('missing ownership remains valid', () => {
+  const result = validateHandoffSchema(makeHandoff(), 'test-verify');
   assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
 });
 
-test('invalid ownership is rejected', () => {
-  const result = validateHandoffSchema(makeHandoff('direct'), 'write-content');
-  assertEqual(result.valid, false, 'Should fail validation');
-  assertContains(result.errors, 'outputs.ownership', 'Should report invalid outputs.ownership');
+test('unknown ownership values are no longer validated', () => {
+  const result = validateHandoffSchema(makeHandoff('direct'), 'test-verify');
+  assertEqual(result.valid, true, `Removed field must not fail validation. Errors: ${JSON.stringify(result.errors)}`);
 });
 
-cleanupTestDir();
+fs.rmSync(TEST_DIR, { recursive: true, force: true });
 
 finish();

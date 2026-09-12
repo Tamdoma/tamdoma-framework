@@ -157,7 +157,7 @@ function handoff(overrides: Partial<WindowHandoff> = {}): WindowHandoff {
     },
     outputs: {
       log_path: '/.spec/testing/logs/test-audit-journey-strategy/window.md',
-      deliverable_path: '/.spec/testing/deliverables/run/final.md'
+      deliverable_dir: '/.spec/testing/deliverables/run/'
     },
     verified_inputs: ['run_path'],
     ...overrides
@@ -175,7 +175,7 @@ function adapterHandoff(overrides: Partial<HandoffObject> = {}): HandoffObject {
     verified_inputs: [],
     outputs: {
       log_path: ADAPTER_LOG_PATH,
-      deliverable_path: ADAPTER_DELIVERABLE_PATH
+      deliverable_dir: '/.spec/testing/deliverables/test-audit-journey-strategy/'
     },
     user_confirmation: { proceed: true },
     ...overrides
@@ -275,13 +275,12 @@ async function waitForPath(filePath: string): Promise<void> {
 console.log('Declared Output Window Tests');
 console.log('==================================================\n');
 
-test('authority builder normalizes exact paths, directory roots, and qualified run root', () => {
+test('authority builder normalizes exact paths and directory roots', () => {
   const built = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff());
   assertDeepEqual(built.exact_paths, [
-    '.spec/testing/logs/test-audit-journey-strategy/window.md',
-    '.spec/testing/deliverables/run/final.md'
+    '.spec/testing/logs/test-audit-journey-strategy/window.md'
   ], 'exact authority');
-  assertDeepEqual(built.directory_roots, ['.spec/testing/deliverables/run'], 'run-root authority');
+  assertDeepEqual(built.directory_roots, ['.spec/testing/deliverables/run'], 'deliverable-dir authority');
 
   const directoryBuilt = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff({
     outputs: {
@@ -311,15 +310,10 @@ test('Lens durable review-state writes stay inside the client-review output wind
   );
 });
 
-test('run-root authority requires every qualifier', () => {
+test('directory authority comes only from outputs.deliverable_dir', () => {
   const cases: Array<{ label: string; value: WindowHandoff }> = [
-    { label: 'manifest undeclared', value: handoff({ skill: 'test-no-run' }) },
-    { label: 'unverified', value: handoff({ verified_inputs: [] }) },
-    { label: 'broader ancestor', value: handoff({ inputs: { scope: 'fixture', run_path: '/.spec/testing/deliverables/' } }) },
-    { label: 'outside root', value: handoff({ outputs: { log_path: '/.spec/testing/logs/window.md', deliverable_path: '/.spec/testing/other/final.md' } }) },
-    { label: 'non-run verified input', value: handoff({ verified_inputs: ['scope'] }) },
-    { label: 'deliverable-dir handoff', value: handoff({ outputs: { log_path: '/.spec/testing/logs/window.md', deliverable_dir: '/.spec/testing/deliverables/batch/' } }) },
-    { label: 'inactive variant', value: handoff({ skill: 'test-variant-run', mode: 'direct' }) }
+    { label: 'path-valued input', value: handoff({ inputs: { scope: 'fixture', run_path: '/.spec/testing/deliverables/other/' }, outputs: { log_path: '/.spec/testing/logs/window.md' } }) },
+    { label: 'deliverable-dir handoff', value: handoff({ outputs: { log_path: '/.spec/testing/logs/window.md', deliverable_dir: '/.spec/testing/deliverables/batch/' } }) }
   ];
 
   for (const fixture of cases) {

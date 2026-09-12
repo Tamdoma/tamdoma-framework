@@ -80,7 +80,7 @@ ${frontmatterTail}---
   );
 }
 
-function conditionalFrontmatter(full = true): string {
+function conditionalFrontmatter(full = true, route = false): string {
   return `libraries:
   required:
     - path: libraries/methodology.md
@@ -95,7 +95,7 @@ ${full ? '    full:\n      libraries: []\n' : ''}    subroutines:
       units/one:
         libraries:
           - libraries/target.md
-`;
+${route ? 'routes:\n  default:\n    - units/one\n' : ''}`;
 }
 
 function cleanupTempSkills(): void {
@@ -208,11 +208,11 @@ test('conditional full target loads always set and explicit empty full target', 
   assertNotContains(prompt, '### Library: target.md', 'Expected empty full target to load no target library');
 });
 
-test('conditional plural subroutine target loads always plus target set', () => {
-  writeTempSkill('test-library-conditional', conditionalFrontmatter(true));
+test('conditional route-resolved subroutine target loads always plus target set', () => {
+  writeTempSkill('test-library-conditional', conditionalFrontmatter(true, true));
   invalidateCache();
 
-  const result = rule.run(makeInvocation('test-library-conditional', { subroutines: ['units/one'] }), { phase: 'pre' });
+  const result = rule.run(makeInvocation('test-library-conditional'), { phase: 'pre' });
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
@@ -220,26 +220,29 @@ test('conditional plural subroutine target loads always plus target set', () => 
   assertContains(prompt, '### Library: target.md', 'Expected target library');
 });
 
-test('conditional plural subroutine target loads target set', () => {
-  writeTempSkill('test-library-conditional', conditionalFrontmatter(true));
+test('conditional uncovered route target blocks', () => {
+  writeTempSkill('test-library-conditional', `libraries:
+  required:
+    - path: libraries/methodology.md
+context_loading:
+  mode: conditional
+  always:
+    libraries:
+      - libraries/methodology.md
+  targets:
+    full:
+      libraries: []
+    subroutines:
+      units/one:
+        libraries:
+          - libraries/target.md
+routes:
+  default:
+    - units/missing
+`);
   invalidateCache();
 
-  const result = rule.run(makeInvocation('test-library-conditional', { subroutines: ['units/one'] }), { phase: 'pre' });
-  assertNoBlocks(result);
-
-  const prompt = String(result.updatedInput?.prompt || '');
-  assertContains(prompt, '### Library: methodology.md', 'Expected always library');
-  assertContains(prompt, '### Library: target.md', 'Expected plural target library');
-});
-
-test('conditional unknown subroutine target blocks before force_load', () => {
-  writeTempSkill('test-library-conditional', conditionalFrontmatter(true));
-  invalidateCache();
-
-  const result = rule.run(makeInvocation('test-library-conditional', {
-    subroutines: ['units/missing'],
-    libraries: { force_load: ['libraries/force.md'] }
-  }), { phase: 'pre' });
+  const result = rule.run(makeInvocation('test-library-conditional'), { phase: 'pre' });
   assertHasBlock(result, 'library-target-uncovered');
 });
 
@@ -251,12 +254,11 @@ test('conditional missing full target blocks even when always exists', () => {
   assertHasBlock(result, 'library-target-uncovered');
 });
 
-test('force_load remains additive after conditional target coverage succeeds', () => {
-  writeTempSkill('test-library-conditional', conditionalFrontmatter(true));
+test('carried libraries field is ignored by conditional target coverage', () => {
+  writeTempSkill('test-library-conditional', conditionalFrontmatter(true, true));
   invalidateCache();
 
   const result = rule.run(makeInvocation('test-library-conditional', {
-    subroutines: ['units/one'],
     libraries: { force_load: ['libraries/force.md'] }
   }), { phase: 'pre' });
   assertNoBlocks(result);
@@ -264,7 +266,7 @@ test('force_load remains additive after conditional target coverage succeeds', (
   const prompt = String(result.updatedInput?.prompt || '');
   assertContains(prompt, '### Library: methodology.md', 'Expected always library');
   assertContains(prompt, '### Library: target.md', 'Expected target library');
-  assertContains(prompt, '### Library: force.md (force_load)', 'Expected force_load library');
+  assertNotContains(prompt, '### Library: force.md', 'Removed force_load must not inject');
 });
 
 test('meta-update-skill-subroutines conditional full target loads always plus schema', () => {
@@ -276,18 +278,13 @@ test('meta-update-skill-subroutines conditional full target loads always plus sc
   assertContains(prompt, '### Library: subroutine-spec-schema.md', 'Expected full target schema');
 });
 
-test('meta-update-skill-subroutines conditional plural subroutine target narrows libraries', () => {
-  const result = rule.run(makeInvocation('meta-update-skill-subroutines', { subroutines: ['updater/skill-table'] }), { phase: 'pre' });
+test('meta-update-skill-subroutines default route resolves the union of covered target libraries', () => {
+  const result = rule.run(makeInvocation('meta-update-skill-subroutines'), { phase: 'pre' });
   assertNoBlocks(result);
 
   const prompt = String(result.updatedInput?.prompt || '');
   assertContains(prompt, '### Library: dispatcher-contract.md', 'Expected always dispatcher contract');
-  assertNotContains(prompt, '### Library: subroutine-spec-schema.md', 'Expected updater target to skip schema library');
-});
-
-test('meta-update-skill-subroutines unknown conditional target blocks', () => {
-  const result = rule.run(makeInvocation('meta-update-skill-subroutines', { subroutines: ['updater/missing'] }), { phase: 'pre' });
-  assertHasBlock(result, 'library-target-uncovered');
+  assertContains(prompt, '### Library: subroutine-spec-schema.md', 'Expected schema library from covered route entries');
 });
 
 test('principles read failure remains blocking in conditional mode', () => {

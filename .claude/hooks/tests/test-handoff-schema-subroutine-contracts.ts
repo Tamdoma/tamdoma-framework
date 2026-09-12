@@ -1790,6 +1790,61 @@ test('global workspace handoff without classed inputs remains valid', () => {
   assertEqual(result.valid, true, `Unclassed global handoff should keep working: ${JSON.stringify(result.errors)}`);
 });
 
+test('removed rules are absent from the engine registry and rules directory', () => {
+  const rulesDir = path.join(sourceRoot, '.claude', 'hooks', 'infrastructure', 'enforcement', 'rules');
+  const ruleFiles = fs.readdirSync(rulesDir).filter((entry) => entry.endsWith('.ts'));
+  assertEqual(ruleFiles.includes('subroutine-output-posture.ts'), false, 'subroutine-output-posture rule file must be deleted');
+  const { getApplicableRules } = require('../infrastructure/enforcement/engine');
+  const ruleIds = getApplicableRules('Skill', 'pre').map((rule: { id: string }) => rule.id);
+  assertEqual(ruleIds.includes('subroutine-output-posture'), false, 'subroutine-output-posture must not be registered');
+});
+
+test('pretool-skill creates declared output directories before enforcement', () => {
+  const { spawnSync } = require('child_process');
+  const handoffPath = '.spec/_test-pretool-skill-dirs/handoff.json';
+  fs.mkdirSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs'), { recursive: true });
+  fs.writeFileSync(path.join(tempRoot, handoffPath), JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'pretool-skill-dir-creation',
+    skill: 'test-verify',
+    mode: 'direct',
+    inputs: { phase_handoff_path: handoffPath },
+    outputs: {
+      deliverable_dir: '.spec/_test-pretool-skill-dirs/deliverables/',
+      log_path: '.spec/_test-pretool-skill-dirs/logs/run.md'
+    },
+    verified_inputs: ['phase_handoff_path'],
+    user_confirmation: { proceed: true }
+  }), 'utf8');
+
+  const result = spawnSync('bun', [path.join(sourceRoot, '.claude', 'hooks', 'pretool', 'pretool-skill.ts')], {
+    cwd: tempRoot,
+    input: JSON.stringify({
+      tool_name: 'Skill',
+      tool_input: { skill: 'test-verify', args: handoffPath }
+    }),
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: tempRoot,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+
+  assertEqual(
+    fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'deliverables')),
+    true,
+    `deliverable_dir must be created by pretool-skill: ${result.stderr}`
+  );
+  assertEqual(
+    fs.existsSync(path.join(tempRoot, '.spec', '_test-pretool-skill-dirs', 'logs')),
+    true,
+    'log_path parent must be created by pretool-skill'
+  );
+});
+
 cleanupTestDir();
 cleanupFixture();
 finish();

@@ -12,6 +12,7 @@ import * as path from 'path';
 
 import { test, finish } from './harness/test-harness';
 import { assert, assertEqual, assertContains } from './harness/asserts';
+import { createTempProjectRoot } from './harness/temp-project-root';
 import { resolveEffectiveOwnership } from '../infrastructure/shared-promotion';
 
 const REPO_ROOT = path.resolve(__dirname, '../../..');
@@ -19,6 +20,59 @@ const SITE_ROOT = 'seo/satellite-network/example-network/example-site';
 const PRODUCER_SKILL = '.claude/skills/design-create-design-system/SKILL.md';
 const SUBROUTINE = '.claude/skills/design-create-design-system/subroutines/finalize/satellite-tokens.md';
 const BLUEPRINT = '.claude/workspaces/seo/blueprints/satellite-network.md';
+
+// Route resolution needs a blueprint phase carrying route: satellite. The
+// shipped satellite-network blueprint is intentionally unconverted, so the
+// test stages a temp workspace package with an equivalent fixture blueprint.
+const WORKSPACE = '__satellite-token-test__';
+const project = createTempProjectRoot('satellite-token-contract-');
+const tempRoot = project.root;
+
+fs.cpSync(
+  path.join(REPO_ROOT, '.claude', 'skills', 'design-create-design-system'),
+  path.join(tempRoot, '.claude', 'skills', 'design-create-design-system'),
+  { recursive: true }
+);
+
+const packageDir = path.join(tempRoot, '.claude', 'workspaces', WORKSPACE);
+fs.mkdirSync(path.join(packageDir, 'blueprints'), { recursive: true });
+fs.writeFileSync(
+  path.join(packageDir, 'manifest.yaml'),
+  `name: ${WORKSPACE}\nscope: named\ndefault_artifact_root: ${WORKSPACE}/\ndefault_planning_root: .spec/workspaces/${WORKSPACE}/\n`,
+  'utf8'
+);
+fs.writeFileSync(
+  path.join(packageDir, 'blueprints', 'satellite-network.md'),
+  [
+    '---',
+    'name: satellite-network',
+    'version: "1.0.0"',
+    'type: blueprint',
+    `workspace_package: ${WORKSPACE}`,
+    'workspace_scope: named',
+    `artifact_root: ${WORKSPACE}/`,
+    `planning_root: .spec/workspaces/${WORKSPACE}/`,
+    'phases:',
+    '  - name: per-site-design-system',
+    '    skill: design-create-design-system',
+    '    checkpoint: false',
+    '    route: satellite',
+    '---',
+    ''
+  ].join('\n'),
+  'utf8'
+);
+
+const rootStateDir = path.join(tempRoot, '.spec', 'orchestrator');
+fs.mkdirSync(rootStateDir, { recursive: true });
+fs.writeFileSync(path.join(rootStateDir, 'state.md'), `---\nworkspace: ${WORKSPACE}\n---\n`, 'utf8');
+const workspaceStateDir = path.join(tempRoot, '.spec', 'workspaces', WORKSPACE, 'orchestrator');
+fs.mkdirSync(workspaceStateDir, { recursive: true });
+fs.writeFileSync(
+  path.join(workspaceStateDir, 'state.md'),
+  '---\nmode: blueprint\nblueprint: satellite-network\nphase: per-site-design-system\n---\n',
+  'utf8'
+);
 
 function read(repoRelative: string): string {
   return fs.readFileSync(path.join(REPO_ROOT, repoRelative), 'utf8');
@@ -30,7 +84,8 @@ function satelliteHandoff(): Record<string, unknown> {
     id: 'satellite-token-output-contract',
     skill: 'design-create-design-system',
     mode: 'blueprint',
-    subroutines: ['finalize/satellite-tokens'],
+    blueprint: 'satellite-network',
+    phase: 'per-site-design-system',
     inputs: { output_path: SITE_ROOT },
     outputs: { deliverable_dir: `${SITE_ROOT}/05-design-system` }
   };
@@ -48,7 +103,7 @@ test('a satellite handoff selecting that subroutine resolves workspace ownership
   assertEqual(resolved.source, 'subroutine', 'ownership must come from the subroutine, not the manifest');
 });
 
-test('the same skill without the subroutine keeps shared ownership for the client-brand dispatch', () => {
+test('the same skill on the default route keeps shared ownership for the client-brand dispatch', () => {
   const clientHandoff = {
     $schema: 'handoff-v1',
     id: 'client-brand-dispatch',
@@ -59,7 +114,7 @@ test('the same skill without the subroutine keeps shared ownership for the clien
   };
   const resolved = resolveEffectiveOwnership(clientHandoff as never);
   assertEqual(resolved.ownership, 'shared', 'the client-brand dispatch must stay shared');
-  assertEqual(resolved.source, 'skill-manifest', 'shared ownership must still come from the manifest');
+  assertEqual(resolved.source, 'subroutine', 'shared ownership must come from the default route brand-tokens subroutine');
 });
 
 test('the shared producer input keeps no workspace-artifact-root path class', () => {
@@ -75,7 +130,7 @@ test('the shared producer input keeps no workspace-artifact-root path class', ()
   );
 });
 
-test('the blueprint selects the subroutine on the per-site-design-system phase', () => {
+test('the blueprint selects the satellite route on the per-site-design-system phase', () => {
   const blueprint = read(BLUEPRINT);
   const phaseBlock = blueprint.slice(
     blueprint.indexOf('- name: per-site-design-system'),
@@ -92,4 +147,5 @@ test('the producer documents the satellite token home beside the client-brand ho
   assertContains(outputSection, 'deliverables/design/systems', 'the producer must keep the client-brand home');
 });
 
+project.cleanup();
 finish();

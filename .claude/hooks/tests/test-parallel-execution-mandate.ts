@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { parseBlueprintPhases } from '../infrastructure/phase-actor';
 import { resolveRepoPathField } from '../infrastructure/paths';
-import { loadSubroutineInputs, resolveSubroutinePath } from '../infrastructure/subroutine-registry';
+import { loadSubroutineInputs, resolveRouteEntries, resolveSubroutinePath } from '../infrastructure/subroutine-registry';
 import type { InputManifest } from '../types/contracts';
 
 const parallelRule = require('../infrastructure/enforcement/rules/parallel-execution').default;
@@ -120,7 +120,6 @@ function designHandoff(overrides: Record<string, unknown> = {}): Record<string, 
     mode: 'blueprint',
     blueprint: 'local-business-website',
     phase: 'design-components',
-    subroutines: ['phases/whole-skill-default'],
     inputs: {},
     ...overrides
   };
@@ -336,7 +335,6 @@ test('(h) Direct-mode Skill invocation for non-parallelizable arch-create-ia is 
       '$schema': 'handoff-v1',
       skill: 'arch-create-ia',
       mode: 'direct',
-      subroutines: ['phases/whole-skill-default'],
       inputs: {}
     }
   ));
@@ -604,20 +602,14 @@ test('five shipped blueprints preserve their authored no-evidence unit-skill pha
     );
 
     for (const phase of affectedPhases) {
+      const routeEntries = resolveRouteEntries(phase.skill, phase).entries;
       // Batch inputs are prep outputs and cannot exist at declaration time, so batch-route phases skip the authored-dispatch check.
-      if (phase.subroutines?.some((subroutine) => subroutine.startsWith('batch/'))) continue;
-      if (blueprint === 'landing-pages/advertising-landing-page' && phase.name === 'mockups') {
-        assertDeepEqual(phase.subroutines, [
-          'prep/variant-planner',
-          'validation/above-the-fold',
-          'validation/mobile-first'
-        ], 'advertising mockups ordered targets');
-      }
+      if (routeEntries.some((subroutine) => subroutine.startsWith('batch/'))) continue;
       const result = validateParallelExecution({
         taskContent: '',
         fullSkillPath: `./.claude/skills/${phase.skill}/SKILL.md`,
         skillName: phase.skill,
-        handoffSubroutines: phase.subroutines,
+        handoffSubroutines: routeEntries,
         handoffInputs: {},
         blueprint,
         phase: phase.name

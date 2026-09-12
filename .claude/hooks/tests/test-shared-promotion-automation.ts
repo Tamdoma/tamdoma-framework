@@ -37,14 +37,19 @@ function writeFile(relativePath: string, content: string): void {
 
 function writeState(): void {
   writeFile('.spec/orchestrator/state.md', `---
-mode: blueprint
-blueprint: local-business-website
-phase: brand-system
-current_phase_index: 0
 workspace: website
 ---
 
 # State
+`);
+  writeFile('.spec/workspaces/website/orchestrator/state.md', `---
+mode: blueprint
+blueprint: local-business-website
+phase: brand-system
+current_phase_index: 0
+---
+
+# Workspace State
 `);
 }
 
@@ -78,6 +83,39 @@ outputs_written:
 
 # Temporary Test Subroutine
 `);
+  // Route resolution needs a blueprint phase carrying a route. The shipped
+  // blueprint is intentionally unconverted, so stage a fixture package.
+  writeFile('.claude/workspaces/website/manifest.yaml', `name: website\nscope: named\ndefault_artifact_root: website/\ndefault_planning_root: .spec/workspaces/website/\n`);
+  writeFile('.claude/workspaces/website/blueprints/local-business-website.md', `---
+name: local-business-website
+version: "1.0.0"
+type: blueprint
+workspace_package: website
+workspace_scope: named
+artifact_root: website/
+planning_root: .spec/workspaces/website/
+phases:
+  - name: brand-system
+    skill: design-create-design-system
+    checkpoint: false
+    route: default
+  - name: conflict-run
+    skill: design-create-design-system
+    checkpoint: false
+    route: conflict
+---
+
+# Fixture Blueprint
+`);
+  // Extend the copied skill routes map with a conflict route for the
+  // cross-entry ownership test.
+  const skillPath = path.join(tempRoot, '.claude/skills/design-create-design-system/SKILL.md');
+  const skillSource = fs.readFileSync(skillPath, 'utf8');
+  fs.writeFileSync(skillPath, skillSource.replace(
+    '  targeted:\n    - targeted/apply-change',
+    '  targeted:\n    - targeted/apply-change\n  conflict:\n    - finalize/brand-tokens\n    - finalize/workspace-conflict-test'
+  ), 'utf8');
+  require('../infrastructure/skill-registry').invalidateCache();
 }
 
 function writeWorkspaceDefaultSkill(): void {
@@ -103,7 +141,6 @@ function writeTrackedHandoff(relativePath: string, ownership?: string): void {
     mode: 'blueprint',
     blueprint: 'local-business-website',
     phase: 'brand-system',
-    subroutines: ['finalize/brand-tokens'],
     inputs: {
       output_path: '.spec/workspaces/website/deliverables/design/brand-tokens/'
     },
@@ -173,10 +210,9 @@ try {
 
     const prepared = promotionModule.prepareHandoffOwnershipForExecution('.spec/workspaces/website/orchestrator/handoffs/shared.json', 'design-create-design-system');
     assertTrue(prepared, 'Expected prepared handoff');
-    assertEqual(prepared!.handoff.outputs.ownership, 'shared', 'Resolved ownership');
 
     const persisted = JSON.parse(fs.readFileSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'shared.json'), 'utf8'));
-    assertEqual(persisted.outputs.ownership, 'shared', 'Persisted ownership');
+    assertEqual(persisted.outputs.ownership, 'workspace', 'Preparation resolves ownership without mutating the handoff file');
   });
 
   test('cross-entry ownership conflict is detected without writeback', () => {
@@ -184,8 +220,9 @@ try {
     const handoff = {
       $schema: 'handoff-v1',
       skill: 'design-create-design-system',
-      mode: 'direct',
-      subroutines: ['finalize/brand-tokens', 'finalize/workspace-conflict-test'],
+      mode: 'blueprint',
+      blueprint: 'local-business-website',
+      phase: 'conflict-run',
       inputs: {
         output_path: '.spec/workspaces/website/deliverables/design/brand-tokens/'
       },
@@ -219,7 +256,7 @@ try {
     assertTrue(fs.existsSync(path.join(localRoot, 'promoted-to.txt')), 'promoted-to.txt should exist');
   });
 
-  test('skill manifest output scope resolves and auto-promotes without a subroutine', () => {
+  test('default route subroutine ownership resolves and auto-promotes', () => {
     writeFile('.spec/workspaces/website/deliverables/design/direct-brand-tokens/tokens.yaml', 'meta:\n  project: direct\n');
     writeDesignSkillHandoff('.spec/workspaces/website/orchestrator/handoffs/direct-shared.json', 'direct-brand-tokens');
 
@@ -228,24 +265,24 @@ try {
     const handoff = JSON.parse(fs.readFileSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'direct-shared.json'), 'utf8'));
     const resolved = promotionModule.resolveEffectiveOwnership(handoff, 'design-create-design-system');
     assertEqual(resolved.ownership, 'shared', 'Resolved ownership');
-    assertEqual(resolved.source, 'skill-manifest', 'Ownership source');
+    assertEqual(resolved.source, 'subroutine', 'Ownership source');
 
     const prepared = promotionModule.prepareHandoffOwnershipForExecution('.spec/workspaces/website/orchestrator/handoffs/direct-shared.json', 'design-create-design-system');
     assertTrue(prepared, 'Expected prepared direct handoff');
-    assertEqual(prepared!.handoff.outputs.ownership, 'shared', 'Missing ownership should use skill manifest output scope');
+    assertEqual(prepared!.handoff.outputs.ownership, undefined, 'Preparation resolves ownership without mutating the handoff file');
 
     const result = promotionModule.promoteSharedDeliverableForHandoff('.spec/workspaces/website/orchestrator/handoffs/direct-shared.json');
     assertTrue(result.promoted || result.alreadyPromoted, `Direct-mode promotion should succeed: ${result.error || 'unknown error'}`);
     assertTrue(fs.existsSync(path.join(tempRoot, '.spec/shared/deliverables/design/direct-brand-tokens/tokens.yaml')), 'Shared direct-mode tokens.yaml should exist');
   });
 
-  test('explicit handoff ownership overrides skill manifest output scope', () => {
+  test('explicit handoff ownership is ignored in favor of route subroutine ownership', () => {
     writeDesignSkillHandoff('.spec/workspaces/website/orchestrator/handoffs/explicit-workspace.json', 'explicit-workspace-brand-tokens', 'workspace');
 
     const handoff = JSON.parse(fs.readFileSync(path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'explicit-workspace.json'), 'utf8'));
     const resolved = promotionModule.resolveEffectiveOwnership(handoff, 'design-create-design-system');
-    assertEqual(resolved.ownership, 'workspace', 'Resolved ownership');
-    assertEqual(resolved.source, 'skill', 'Ownership source');
+    assertEqual(resolved.ownership, 'shared', 'Resolved ownership');
+    assertEqual(resolved.source, 'subroutine', 'Ownership source');
   });
 
   test('workspace-owned outputs remain local when no output scope is declared', () => {
@@ -259,7 +296,7 @@ try {
 
     const prepared = promotionModule.prepareHandoffOwnershipForExecution('.spec/workspaces/website/orchestrator/handoffs/workspace-default.json', 'test-workspace-default');
     assertTrue(prepared, 'Expected prepared workspace handoff');
-    assertEqual(prepared!.handoff.outputs.ownership, 'workspace', 'Missing ownership should default to workspace');
+    assertEqual(prepared!.handoff.outputs.ownership, undefined, 'Preparation resolves ownership without mutating the handoff file');
 
     const result = promotionModule.promoteSharedDeliverableForHandoff('.spec/workspaces/website/orchestrator/handoffs/workspace-default.json');
     assertEqual(result.attempted, false, 'Workspace-owned outputs should not attempt promotion');

@@ -20,7 +20,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { normalizeNewlines } from '../infrastructure/frontmatter-utils';
+import { extractFrontmatter, isFrontmatterError, normalizeNewlines } from '../infrastructure/frontmatter-utils';
 import { isValidSkillName } from '../infrastructure/skill-registry';
 
 type Status = 'oversized' | 'in-migration' | 'migrated' | 'intentionally-deferred' | 'exempt';
@@ -451,8 +451,8 @@ function checkIdSurjection(skill: Skill, catalogRows: CatalogRow[], root: string
 
 function checkRoutesFieldVisibility(skill: Skill, root: string): Finding[] {
   if (!skill.partitioned) return [];
-  const frontmatter = skill.content.match(/^---\n([\s\S]*?)\n---/);
-  if (frontmatter && /^routes:\s*$/m.test(frontmatter[1])) return [];
+  const frontmatter = extractFrontmatter(skill.content);
+  if (frontmatter && !isFrontmatterError(frontmatter) && frontmatter.routes !== undefined) return [];
   return [makeFinding(skill, root, 'routes_field', 'Partitioned skill does not declare a routes: frontmatter map', skill.skillPath, null)];
 }
 

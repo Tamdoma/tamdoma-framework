@@ -11,7 +11,7 @@ Current schema: `handoff-v1`
 
 ## Envelope Ownership
 
-This definition surface and the live `validate-handoff-schema.ts` hook own the handoff envelope. A skill-local handoff schema owns only `inputs`: its root requires only `inputs`, declares only the `inputs` property, and does not close or redeclare envelope fields such as `$schema`, `skill`, `mode`, `subroutines`, `outputs`, or `user_confirmation`. Root conditionals may inspect envelope fields only to select constraints that apply exclusively beneath `inputs`.
+This definition surface and the live `validate-handoff-schema.ts` hook own the handoff envelope. A skill-local handoff schema owns only `inputs`: its root requires only `inputs`, declares only the `inputs` property, and does not close or redeclare envelope fields such as `$schema`, `skill`, `mode`, `outputs`, or `user_confirmation`. Root conditionals may inspect envelope fields only to select constraints that apply exclusively beneath `inputs`.
 
 ## Full Schema Reference
 
@@ -22,7 +22,6 @@ This definition surface and the live `validate-handoff-schema.ts` hook own the h
   "mode": "blueprint",
   "skill": "arch-create-ia",
   "objective": "Produce an IA that maximizes organic search capture for plumbing services in the Denver metro area",
-  "subroutines": ["prep/extract-unit-specs"],
   "blueprint": "local-business-website",
   "phase": "information-architecture",
   "scope": null,
@@ -31,7 +30,7 @@ This definition surface and the live `validate-handoff-schema.ts` hook own the h
   },
   "verified_inputs": ["business_info_path"],
   "outputs": {
-    "deliverable_path": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/project.md",
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/",
     "log_path": "/.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-project.md"
   },
   "options": {},
@@ -59,7 +58,7 @@ These fields are required in every handoff. A contributor writing their first in
 | `mode` | string | `blueprint` (blueprint-governed) or `direct` (ad-hoc/manual). |
 | `skill` | string | Skill name, for example `arch-create-ia`. |
 | `inputs` | object | Resolved input payload for the skill. Use explicit file paths unless the manifest declares a directory contract. |
-| `outputs` | object | Output paths the skill will write. See Outputs below for `deliverable_path` vs `deliverable_dir`, plus optional ownership resolution. |
+| `outputs` | object | Output paths the skill will write. See Outputs below for `deliverable_dir` and `log_path`. |
 
 ### Contextual Fields
 
@@ -70,10 +69,9 @@ These fields are active runtime surfaces when blueprint mode, disk verification,
 | `blueprint` | string\|null | Blueprint name in Blueprint mode. Set to `null` in Direct mode. |
 | `phase` | string\|null | Active blueprint phase in Blueprint mode. Set to `null` in Direct mode. |
 | `scope` | string\|null | Scope discriminator for duplicate-skill phases. Include it when the blueprint uses the same skill in multiple phases that need disambiguation. |
-| `objective` | string | User outcome framing for the skill. Include it when the skill benefits from explicit intent beyond the raw task instruction. Required when `subroutines` is omitted or empty so the skill can plan locally. |
+| `objective` | string | User outcome framing for the skill. Required and non-empty in Blueprint mode; optional in Direct mode. |
 | `verified_inputs` | string[] | Include when the manifest declares any `type: path` or `source: deliverable` inputs. Hooks reject handoffs that omit required verified keys, including paths produced by an earlier selected subroutine in the same phase. |
 | `operator_invariant_refs` | string[] | Resolver-populated references to active workspace operator invariants declared at `/.spec/workspaces/<workspace>/orchestrator/invariants/INV-N.md`. The resolver auto-populates this field only when a workspace is active. Operators do not author it through `user_overlay`. |
-| `libraries` | object | Include when additional methodology must be published to the canonical `Agent` spawn lane's handoff-sibling sidecar via additive `force_load`. |
 | `fidelity_sources` | string[]\|null | Paths to HTML artifacts whose CSS classes, `<style>` definitions, and structural nesting must be preserved verbatim by the receiving skill. This is prompt-facing context for the LLM agent, not a hook-enforced field. Include when the skill receives HTML from a prior phase (mockup, component library) that is authoritative source material. For page-assembly scope, structured entries `[{path, authority, surface, page_id}]` are also supported; see Page-Assembly Authority Convention. For component-build scope, the existing `string[]\|null` form continues unchanged. |
 
 ### Operator Invariants
@@ -142,7 +140,6 @@ These fields are real and supported. They serve specialized skills and revision 
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `subroutines` | string[] | Contract target field. Optional ordered array of `<partition>/<name>` entries. Non-empty means mandatory exact ordered execution in array order; omitted/empty delegates local planning to `SKILL.md`. Field semantic contract: see [skill-shape-contract.md#blueprint-phase-target-encoding](../skill-shape-contract.md#blueprint-phase-target-encoding), [#explicit-target-execution](../skill-shape-contract.md#explicit-target-execution), and [#omitted-target-local-planning](../skill-shape-contract.md#omitted-target-local-planning). |
 | `work` | object | Include for batch or parallel execution when the handoff needs `items` and `parallel_max`. |
 | `delta` | object | Include for revision, followup, or retry handoffs that intentionally process a narrowed subset instead of the full scope. See Delta Handoffs above. |
 | `options` | object | Skill-specific execution options such as feature toggles or behavior flags. |
@@ -150,9 +147,9 @@ These fields are real and supported. They serve specialized skills and revision 
 | `inputs.asset_map` | object | Include when design or layout work needs per-section asset metadata instead of falling back to a directory-only asset path. |
 | `user_confirmation` | object | Optional compatibility metadata. When present, `proceed` is required and must be boolean; optional `confirmed_at` must be a string. `proceed: true` may record a prior user decision and `proceed: false` remains valid for parked resume handoffs, but hooks never treat either value as spawn authority. |
 
-#### Compatibility
+#### Removed Fields
 
-The canonical selected-target field is `handoff.subroutines`. Runtime readers consume the plural array through the centralized subroutine registry helper.
+The handoff no longer carries `subroutines`, `libraries`, or `outputs.deliverable_path`. Subroutine selection comes from the blueprint phase `route:` key resolved against the skill's `routes:` frontmatter map; a phase without `route:` resolves the `default` route. Library selection comes from the skill's `context_loading` contract. Handoffs carrying any removed field are blocked.
 
 ## Warnings
 
@@ -217,44 +214,25 @@ Inputs like `business_info_path`, `ia_path`, and `design_system_path` point to s
 
 ### Outputs
 
-The `outputs` object must always include `log_path` and normally includes either `deliverable_path` OR `deliverable_dir`. A non-empty explicit `subroutines` selection is authoritative and may omit the deliverable only when every selected subroutine declares `handoff_output_mode: log-only`. With no selection, omission is allowed only when the resolved skill declares `output-type: log` and has no canonical subroutine Markdown catalog; catalog-bearing skills must author and select a real log-only target. Mixed, undeclared, malformed, and unresolved catalog-bearing selections retain the deliverable requirement. Every selected subroutine's explicit posture is validated regardless of selection order or whether a deliverable is present. Batch `work.items` handoffs always retain the `deliverable_dir` requirement after either exemption.
+The `outputs` object must always include `log_path` and `deliverable_dir`. The only exemption is a skill whose manifest declares `output-type: log`; every other handoff carries `deliverable_dir`, and `work.items` batch handoffs always require it. `outputs.deliverable_path` is removed; handoffs carrying it are blocked.
 
 | Field | Type | When to Use |
 |-------|------|-------------|
 | `log_path` | string | **Required.** Explicit file path for execution log |
-| `deliverable_path` | string | Single-file output (one deliverable per handoff) |
-| `deliverable_dir` | string | Multi-file output (batch/parallel with `work.items`) |
-| `ownership` | string | Optional. Omit for the normal project-local path. Set `shared` for intentional shared promotion or `workspace` only as an explicit override. Pre-execution hooks resolve the effective value from: subroutine contract > explicit handoff value > skill manifest `output_scope: shared` > `workspace` fallback. Resolution source labels are `subroutine`, `skill`, `skill-manifest`, and `default`. |
+| `deliverable_dir` | string | **Required** unless the skill manifest declares `output-type: log`. Directory the skill writes deliverables into; also required for single-file outputs |
 
-All output keys accept repository-relative paths under `/.spec/` or `/.temp/`. `deliverable_path` and `deliverable_dir` may instead equal or descend from the active named workspace artifact root derived from `/.spec/orchestrator/state.md`; `log_path` may not. Inactive workspaces, other workspace roots, and the `global` workspace remain invalid. Global blueprint artifact-root authority is not available; `FU-GLOBAL-ARTIFACT-ROOT` tracks that separate design problem.
+All output keys accept repository-relative paths under `/.spec/` or `/.temp/`. `deliverable_dir` may instead equal or descend from the active named workspace artifact root derived from `/.spec/orchestrator/state.md`; `log_path` may not. Inactive workspaces, other workspace roots, and the `global` workspace remain invalid. Global blueprint artifact-root authority is not available; `FU-GLOBAL-ARTIFACT-ROOT` tracks that separate design problem.
 
-Subroutine frontmatter may declare only the closed posture value `handoff_output_mode: log-only`. A log-only subroutine may still report integration-owned scratch outputs, but its `outputs` list must not declare envelope keys named `deliverable_path` or `deliverable_dir`.
+Output ownership is resolved from the selected route's subroutine `outputs_written` contracts, then the skill manifest `output_scope`, then a `workspace` fallback. Resolution source labels are `subroutine`, `subroutine-conflict`, `skill-manifest`, and `default`. Ownership controls runtime deliverable promotion, not where framework files such as `SKILL.md` live.
 
-Ownership controls runtime deliverable promotion, not where framework files such as `SKILL.md` live. Most handoffs omit it; the hook writes the resolved value before execution.
-
-For the normal worker Write/Edit lane, `log_path` and `deliverable_path` grant exact-file authority while `deliverable_dir` grants recursive authority beneath that directory for the lifetime of the handoff's declared-output window. No undeclared sibling, parent, or arbitrary path-valued input gains authority.
-
-`verified_inputs` normally records input provenance. It also participates in one deliberately narrow write-authority rule: `inputs.run_path` grants a recursive staging root only when the active effective manifest declares `run_path` as `type: path`, the value is present, `verified_inputs` includes `run_path`, and its normalized value is exactly the parent of the exact `outputs.deliverable_path`. An inactive manifest variant, a `deliverable_dir` handoff, or any broader ancestor grants no run-root authority.
-
-**Use `deliverable_path` for single-file outputs (most common):**
+For the normal worker Write/Edit lane, `log_path` grants exact-file authority while `deliverable_dir` grants recursive authority beneath that directory for the lifetime of the handoff's declared-output window. No undeclared sibling, parent, or arbitrary path-valued input gains authority.
 
 ```json
 "outputs": {
-  "deliverable_path": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/project.md",
+  "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/",
   "log_path": "/.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-project.md"
 }
 ```
-
-**Use `deliverable_dir` for batch outputs (with `work.items`):**
-
-```json
-"outputs": {
-  "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/writing/local-business-content/",
-  "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-content/2026-01-22-batch.md"
-}
-```
-
-**CRITICAL:** Do not mix `deliverable_path` (file) with `work.items` (multi-item). Use `deliverable_dir` for batch operations.
 
 ## Operator Invariant Worked Examples
 
@@ -280,6 +258,7 @@ The next active-workspace handoff carries:
   "$schema": "handoff-v1",
   "mode": "blueprint",
   "skill": "write-content",
+  "objective": "Draft the page copy for the current phase",
   "phase": "page-copy",
   "operator_invariant_refs": ["INV-1"]
 }
@@ -317,22 +296,19 @@ Hooks use `work.items.length` to enforce parallel execution policy (instead of p
 
 ## Default-Load Libraries
 
-The library-injection hook loads `context_loading.always` plus the selected `targets.full` or `targets.subroutines[partition/name]` set. Use `libraries.force_load` only when you need to add extra libraries for a specific run:
+The library-injection hook loads `context_loading.always` plus the `targets.subroutines[partition/name]` set for the resolved route entries, falling back to `targets.full` when no entries resolve. Library selection is contract-driven; the handoff carries no `libraries` field.
 
 ## HTML Artifact Fidelity
 
-When a handoff passes authoritative HTML from one phase to another, populate both:
+When a handoff passes authoritative HTML from one phase to another, populate `fidelity_sources` with the authoritative HTML artifact path(s) the receiving skill must preserve verbatim.
 
-- `fidelity_sources`: the authoritative HTML artifact path(s) the receiving skill must preserve verbatim
-- `libraries.force_load`: `../_shared/libraries/html-artifact-fidelity.md`
+`fidelity_sources` is prompt-facing context for the spawned agent. It does not change hook behavior by itself.
 
-`fidelity_sources` is prompt-facing context for the spawned agent. It does not change hook behavior by itself. The paired `force_load` library carries the operating instructions for how to preserve classes, `<style>` blocks, attributes, and structural nesting.
-
-| Transition | Populate `fidelity_sources` with | Add `libraries.force_load` |
-|------------|----------------------------------|----------------------------|
-| `design-create-mockup` -> `design-create-components` | Chosen mockup or variant HTML path(s) that define the canonical section/component markup | `../_shared/libraries/html-artifact-fidelity.md` |
-| `design-create-components` -> `dev-build-astro` | Component library HTML path (for example `_component-library.html`) | `../_shared/libraries/html-artifact-fidelity.md` |
-| `composition maps + data` -> `dev-build-astro (page-assembly)` | Canonical mockup HTML path(s) as structured entries: `{path, authority: "canonical"\|"intermediate", surface: "page"\|"template", page_id}` | `../_shared/libraries/html-artifact-fidelity.md` |
+| Transition | Populate `fidelity_sources` with |
+|------------|----------------------------------|
+| `design-create-mockup` -> `design-create-components` | Chosen mockup or variant HTML path(s) that define the canonical section/component markup |
+| `design-create-components` -> `dev-build-astro` | Component library HTML path (for example `_component-library.html`) |
+| `composition maps + data` -> `dev-build-astro (page-assembly)` | Canonical mockup HTML path(s) as structured entries: `{path, authority: "canonical"\|"intermediate", surface: "page"\|"template", page_id}` |
 
 ### Page-Assembly Authority Convention
 
@@ -353,7 +329,7 @@ Example handoff:
   "id": "2026-03-26T10-30-00Z__development-component-build",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutines": ["phases/component-build"],
+  "objective": "Build the component library into Astro components",
   "blueprint": "local-business-website",
   "phase": "development-component-build",
   "scope": "component-build",
@@ -374,9 +350,6 @@ Example handoff:
   "fidelity_sources": [
     "/.spec/workspaces/[workspace]/deliverables/design/components/project/_component-library.html"
   ],
-  "libraries": {
-    "force_load": ["../_shared/libraries/html-artifact-fidelity.md"]
-  },
   "user_confirmation": {
     "proceed": true,
     "confirmed_at": "2026-03-26T10:30:00Z"
@@ -392,7 +365,7 @@ Page-assembly example handoff:
   "id": "2026-04-02T10-45-00Z__development-page-assembly",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutines": ["phases/page-assembly"],
+  "objective": "Assemble the batch pages from composition maps and data",
   "blueprint": "local-business-website",
   "phase": "development-page-assembly",
   "scope": "page-assembly",
@@ -430,9 +403,6 @@ Page-assembly example handoff:
       "page_id": "about"
     }
   ],
-  "libraries": {
-    "force_load": ["../_shared/libraries/html-artifact-fidelity.md"]
-  },
   "user_confirmation": {
     "proceed": true,
     "confirmed_at": "2026-04-02T10:45:00Z"
@@ -465,6 +435,7 @@ PreToolUse validates the field only as handoff data. Spawn authority comes from 
   "id": "2026-01-22T19-00-00Z__information-architecture",
   "mode": "blueprint",
   "skill": "arch-create-ia",
+  "objective": "Produce an IA for the plumbing services site",
   "blueprint": "local-business-website",
   "phase": "information-architecture",
   "scope": null,
@@ -472,7 +443,7 @@ PreToolUse validates the field only as handoff data. Spawn authority comes from 
     "business_info_path": "/.spec/shared/business/business/info.md"
   },
   "outputs": {
-    "deliverable_path": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/plumber-website.md",
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/architecture/local-business-ia/",
     "log_path": "/.spec/workspaces/[workspace]/logs/architecture/arch-create-ia/2026-01-22-plumber-website.md"
   },
   "user_confirmation": {
@@ -496,7 +467,7 @@ PreToolUse validates the field only as handoff data. Spawn authority comes from 
     "target_url": "https://example.com"
   },
   "outputs": {
-    "deliverable_path": "/.spec/workspaces/[workspace]/deliverables/testing/test-audit-technical-seo/example-com.md",
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/testing/test-audit-technical-seo/",
     "log_path": "/.spec/workspaces/[workspace]/logs/testing/test-audit-technical-seo/2026-01-22-example-com.md"
   },
   "user_confirmation": {
@@ -516,6 +487,7 @@ For true parallel execution, spawn one skill per item with its own handoff:
   "id": "2026-01-22T21-00-00Z__content-homepage",
   "mode": "blueprint",
   "skill": "write-content",
+  "objective": "Write the homepage content",
   "blueprint": "local-business-website",
   "phase": "content",
   "inputs": {
@@ -524,7 +496,7 @@ For true parallel execution, spawn one skill per item with its own handoff:
     "page_to_write": "homepage"
   },
   "outputs": {
-    "deliverable_path": "/.spec/workspaces/[workspace]/deliverables/writing/local-business-content/homepage.md",
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/writing/local-business-content/homepage/",
     "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-content/2026-01-22-homepage.md"
   },
   "user_confirmation": {
@@ -546,6 +518,7 @@ For batch operations where a single skill produces multiple files:
   "id": "2026-01-22T21-00-00Z__content-batch",
   "mode": "blueprint",
   "skill": "write-content",
+  "objective": "Write the batch of site pages",
   "blueprint": "local-business-website",
   "phase": "content",
   "inputs": {
@@ -567,7 +540,7 @@ For batch operations where a single skill produces multiple files:
 }
 ```
 
-**Note:** When using `work.items`, use `deliverable_dir` (not `deliverable_path`). The skill derives individual filenames from the items array.
+**Note:** `work.items` requires `deliverable_dir`. The skill derives individual filenames from the items array.
 
 ### Parallel Mandate Override
 
@@ -579,7 +552,7 @@ Use this only for a cross-dependency-bound compatibility run where a parallel-ex
   "id": "2026-05-24T10-30-00Z__design-components-compatibility",
   "mode": "blueprint",
   "skill": "design-create-components",
-  "subroutines": ["phases/whole-skill-default"],
+  "objective": "Run a collapsed compatibility pass over the component set",
   "blueprint": "local-business-website",
   "phase": "design-components",
   "work": {
@@ -617,6 +590,7 @@ Use this only for a cross-dependency-bound compatibility run where a parallel-ex
   "id": "2026-01-23T10-00-00Z__content-revision",
   "mode": "blueprint",
   "skill": "write-content",
+  "objective": "Revise the pricing and FAQ pages",
   "blueprint": "local-business-website",
   "phase": "content",
   "inputs": {
@@ -673,7 +647,7 @@ A sub-phase in the middle of a phase group relies on hook-owned deliverable veri
   "id": "2026-02-15T10-00-00Z__development-data-extraction",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutines": ["phases/data-extraction"],
+  "objective": "Extract page data into the data directory",
   "blueprint": "local-business-website",
   "phase": "development-data-extraction",
   "scope": "data-extraction",
@@ -694,9 +668,9 @@ A sub-phase in the middle of a phase group relies on hook-owned deliverable veri
 
 After this sub-phase completes, hooks run deterministic deliverable verification and the orchestrator constructs the next sub-phase handoff unless an explicit verification phase comes next.
 
-### Subroutine Dispatch
+### Route Dispatch
 
-A sub-phase that targets one or more subroutines uses the `subroutines` field to route the skill to exact ordered capabilities.
+A blueprint phase selects subroutines through its `route:` key, resolved against the skill's `routes:` frontmatter map. The handoff carries only the phase identity; the route resolves at dispatch.
 
 ```json
 {
@@ -704,7 +678,7 @@ A sub-phase that targets one or more subroutines uses the `subroutines` field to
   "id": "2026-02-15T10-30-00Z__development-component-build",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutines": ["phases/component-build"],
+  "objective": "Build the component library into Astro components",
   "blueprint": "local-business-website",
   "phase": "development-component-build",
   "scope": "component-build",
@@ -733,7 +707,7 @@ The final sub-phase in a group references outputs from prior sub-phases as its i
   "id": "2026-02-15T11-00-00Z__development-page-assembly",
   "mode": "blueprint",
   "skill": "dev-build-astro",
-  "subroutines": ["phases/page-assembly"],
+  "objective": "Assemble pages from extracted data and components",
   "blueprint": "local-business-website",
   "phase": "development-page-assembly",
   "scope": "page-assembly",
@@ -758,7 +732,7 @@ The `data_dir` and `components_dir` inputs are the `deliverable_dir` outputs fro
 
 ### Shared-Owned Output
 
-When a canonical deliverable should auto-promote to shared after QA, set `outputs.ownership` to `shared`:
+When a canonical deliverable should auto-promote to shared after QA, the selected route's subroutine declares `ownership: shared` in its `outputs_written` contract. The handoff carries no ownership field:
 
 ```json
 {
@@ -766,6 +740,7 @@ When a canonical deliverable should auto-promote to shared after QA, set `output
   "id": "2026-03-14T10-00-00Z__brand-tokens",
   "mode": "blueprint",
   "skill": "design-create-design-system",
+  "objective": "Produce the canonical brand token deliverable",
   "blueprint": "local-business-website",
   "phase": "brand-system",
   "inputs": {
@@ -773,8 +748,7 @@ When a canonical deliverable should auto-promote to shared after QA, set `output
   },
   "outputs": {
     "deliverable_dir": "/.spec/workspaces/website/deliverables/design/brand-tokens/",
-    "log_path": "/.spec/workspaces/website/logs/design-create-design-system/2026-03-14-brand-tokens.md",
-    "ownership": "shared"
+    "log_path": "/.spec/workspaces/website/logs/design-create-design-system/2026-03-14-brand-tokens.md"
   },
   "user_confirmation": {
     "proceed": true

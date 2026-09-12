@@ -76,16 +76,13 @@ function setWorkspace(workspace: string | null): void {
   fs.writeFileSync(CONFIG_PATH, ['---', 'mode: direct', '---'].join('\n'), 'utf8');
 }
 
-type OutputPathKey = 'log_path' | 'deliverable_path' | 'deliverable_dir';
+type OutputPathKey = 'log_path' | 'deliverable_dir';
 
 function draftWithOutputPath(key: OutputPathKey, value: string): ResolverReport {
   const outputs: NonNullable<HandoffObject['outputs']> = {
     log_path: '.spec/test/logs/path-policy.md',
-    deliverable_path: '.spec/test/deliverables/path-policy.md'
+    deliverable_dir: '.spec/test/deliverables/'
   };
-  if (key === 'deliverable_dir') {
-    delete outputs.deliverable_path;
-  }
   outputs[key] = value;
 
   return draft({
@@ -247,7 +244,7 @@ test('overlay objective and output path are preserved verbatim', () => {
     userOverlay: validateUserOverlayShape({
       objective: 'Custom objective',
       outputs: {
-        deliverable_path: '/.spec/custom/out.md',
+        deliverable_dir: '/.spec/custom/out/',
         log_path: '/.spec/custom/log.md'
       },
       inputs: {
@@ -257,19 +254,19 @@ test('overlay objective and output path are preserved verbatim', () => {
   });
 
   assertEqual(report.draft_handoff.objective, 'Custom objective', 'Objective should round-trip');
-  assertEqual(report.draft_handoff.outputs?.deliverable_path, '/.spec/custom/out.md', 'Output path should round-trip');
+  assertEqual(report.draft_handoff.outputs?.deliverable_dir, '/.spec/custom/out/', 'Output dir should round-trip');
   assertEqual(report.draft_handoff.inputs?.style_notes, 'Keep the client wording intact', 'Optional overlay input should round-trip');
 });
 
 test('resolver output overlay matches the complete spec, temp, and named-root key matrix', () => {
   try {
     setWorkspace('website');
-    for (const key of ['log_path', 'deliverable_path', 'deliverable_dir'] as const) {
+    for (const key of ['log_path', 'deliverable_dir'] as const) {
       for (const value of ['.spec/path-policy/out.md', '/.spec/path-policy/out.md', '.temp/path-policy/out.md', '/.temp/path-policy/out.md']) {
         assertEqual(draftWithOutputPath(key, value).draft_handoff.outputs?.[key], value, `${key} should preserve ${value}`);
       }
     }
-    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+    for (const key of ['deliverable_dir'] as const) {
       for (const value of ['website', 'website/', '/website', '/website/', 'website/project/out.md', '/website/project/out.md']) {
         assertEqual(draftWithOutputPath(key, value).draft_handoff.outputs?.[key], value, `${key} should preserve active root ${value}`);
       }
@@ -293,7 +290,7 @@ test('resolver output overlay rejects inactive, global, missing, and arbitrary r
   try {
     for (const testCase of cases) {
       setWorkspace(testCase.workspace);
-      for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+      for (const key of ['deliverable_dir'] as const) {
         assertThrowsWith(() => draftWithOutputPath(key, testCase.value), `Invalid output path for outputs.${key}`, `${key} should reject ${testCase.value}`);
       }
     }
@@ -305,7 +302,7 @@ test('resolver output overlay rejects inactive, global, missing, and arbitrary r
 test('resolver accepts seo deliverables and refuses seo logs', () => {
   try {
     setWorkspace('seo');
-    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+    for (const key of ['deliverable_dir'] as const) {
       assertEqual(draftWithOutputPath(key, 'seo/').draft_handoff.outputs?.[key], 'seo/', `${key} should preserve seo/`);
     }
     assertThrowsWith(() => draftWithOutputPath('log_path', 'seo/logs/run.md'), 'Invalid output path for outputs.log_path', 'seo log_path should remain restricted');
@@ -573,13 +570,12 @@ test('explicit earlier Lens phase is valid while mockups refine is active', () =
       mode: 'blueprint',
       blueprint: 'local-business-website',
       phase: 'lens-client-review',
-      subroutines: ['connectors/resolve'],
       manifest: { required: [] },
       dependencyRegistry
     });
     assertEqual(report.draft_handoff.phase, 'lens-client-review', 'Should preserve explicit earlier phase');
     assertEqual(report.draft_handoff.skill, 'dev-lens-connector', 'Should preserve target phase skill');
-    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['connectors/resolve']), 'Should preserve Lens resolve target');
+    assertEqual(report.draft_handoff.subroutines, undefined, 'Slim handoffs must not carry subroutines');
   } finally {
     restoreWorkspace();
   }
@@ -594,14 +590,13 @@ test('site review checkpoint permits the explicit earlier Astro annotation produ
       blueprint: 'local-business-website',
       phase: 'development-page-assembly',
       scope: 'page-assembly',
-      subroutines: ['targeted/apply-site-annotations'],
       phaseInputs: { annotations_path: '/.spec/workspaces/website/deliverables/development/site/site-review/round-001/annotations.json' },
       manifest: { required: [] },
       dependencyRegistry
     });
     assertEqual(report.draft_handoff.phase, 'development-page-assembly', 'Should preserve earlier Astro phase');
     assertEqual(report.draft_handoff.scope, 'page-assembly', 'Should preserve Astro phase scope');
-    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['targeted/apply-site-annotations']), 'Should preserve site annotation leaf');
+    assertEqual(report.draft_handoff.subroutines, undefined, 'Slim handoffs must not carry subroutines');
   } finally {
     restoreWorkspace();
   }
@@ -616,7 +611,6 @@ test('site review checkpoint permits the explicit earlier review deploy action',
       blueprint: 'local-business-website',
       phase: 'deployment-bringup',
       scope: 'bring_up',
-      subroutines: ['phases/review-deploy'],
       phaseInputs: { deploy_action: 'review_deploy', affected_files: ['src/data/home.json'] },
       manifest: { required: [] },
       dependencyRegistry
@@ -624,7 +618,7 @@ test('site review checkpoint permits the explicit earlier review deploy action',
     assertEqual(report.draft_handoff.phase, 'deployment-bringup', 'Should preserve earlier deployment phase');
     assertEqual(report.draft_handoff.scope, 'bring_up', 'Should preserve deployment phase scope');
     assertEqual(report.draft_handoff.inputs?.deploy_action, 'review_deploy', 'Should preserve explicit review action');
-    assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['phases/review-deploy']), 'Should preserve review deploy leaf');
+    assertEqual(report.draft_handoff.subroutines, undefined, 'Slim handoffs must not carry subroutines');
   } finally {
     restoreWorkspace();
   }
@@ -801,7 +795,7 @@ test('page-assembly derives HOME canonical fidelity source from chosen variant',
   assertEqual(sources[0].authority, 'canonical', 'Should mark source canonical');
   assertEqual(sources[0].surface, 'page', 'Should mark page surface');
   assertEqual(sources[0].page_id, 'homepage', 'Should key HOME source by page_id');
-  assertEqual(JSON.stringify(report.draft_handoff.libraries?.force_load), JSON.stringify(['../_shared/libraries/html-artifact-fidelity.md']), 'Should force-load HTML fidelity library');
+  assertEqual(report.draft_handoff.libraries, undefined, 'Slim handoffs must not carry libraries');
 });
 
 test('page-assembly chosen variant absence produces non-RESOLVED report', () => {
@@ -1175,7 +1169,7 @@ test('path-security-invalid overlay output makes CLI exit non-zero', () => {
   const overlayPath = path.join(TEST_DIR, 'bad-output-overlay.json');
   fs.writeFileSync(overlayPath, JSON.stringify({
     outputs: {
-      deliverable_path: 'C:\\bad\\out.md'
+      deliverable_dir: 'C:\\bad\\out\\'
     }
   }), 'utf8');
   const result = spawnSync('bun', ['.claude/hooks/infrastructure/handoff-resolver.ts', 'draft', 'write-content', '--mode', 'direct', '--overlay', overlayPath], {
@@ -1188,7 +1182,7 @@ test('path-security-invalid overlay output makes CLI exit non-zero', () => {
   assertContains(result.stderr, 'absolute Windows paths not allowed', 'CLI should explain path security failure');
 });
 
-test('CLI writes repeatable --subroutines as ordered plural field without mirror', () => {
+test('CLI rejects the removed --subroutines flag', () => {
   const result = spawnSync('bun', [
     '.claude/hooks/infrastructure/handoff-resolver.ts',
     'draft',
@@ -1196,18 +1190,15 @@ test('CLI writes repeatable --subroutines as ordered plural field without mirror
     '--mode',
     'direct',
     '--subroutines',
-    'prep/extract-unit-specs',
-    '--subroutines',
-    'units/core-homepage'
+    'prep/extract-unit-specs'
   ], {
     cwd: sourceRoot,
     encoding: 'utf8',
     env: childEnvironment
   });
 
-  assertEqual(result.status, 0, `CLI should pass: ${result.stderr}`);
-  const report = JSON.parse(result.stdout) as ResolverReport;
-  assertEqual(JSON.stringify(report.draft_handoff.subroutines), JSON.stringify(['prep/extract-unit-specs', 'units/core-homepage']), 'Should preserve plural order');
+  assertTrue(result.status !== 0, 'CLI should fail');
+  assertContains(result.stderr, '--subroutines is removed', 'CLI should explain the removal');
 });
 
 test('CLI rejects removed singular selected-target flag', () => {
@@ -1226,7 +1217,7 @@ test('CLI rejects removed singular selected-target flag', () => {
   });
 
   assertTrue(result.status !== 0, 'CLI should fail');
-  assertContains(result.stderr, 'Use repeatable --subroutines for selected targets', 'CLI should explain the plural-only flag');
+  assertContains(result.stderr, '--subroutines is removed', 'CLI should explain the removal');
 });
 
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {

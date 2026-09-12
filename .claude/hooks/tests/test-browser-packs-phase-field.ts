@@ -133,8 +133,7 @@ phases:
     actor: skill
     scope: sub-one
     parallelizable: true
-    subroutines:
-      - invoke/browser-pack
+    route: browser-pack
 ---
 
 # Browser Packs Fixture
@@ -153,7 +152,7 @@ phases:
     assertEqual(phase.actor, 'skill', 'actor carried');
     assertEqual(phase.scope, 'sub-one', 'scope carried');
     assertEqual(phase.parallelizable, true, 'parallelizable carried');
-    assertEqual(phase.subroutines, ['invoke/browser-pack'], 'subroutines carried');
+    assertEqual(phase.route, 'browser-pack', 'route carried');
     assertEqual(phase.browser_packs, undefined, 'browser_packs is undefined when absent');
   } finally {
     teardownSyntheticWorkspace();

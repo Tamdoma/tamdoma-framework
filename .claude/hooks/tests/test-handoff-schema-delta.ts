@@ -423,7 +423,7 @@ test('handoff without subroutines passes', () => {
   assertEqual(result.valid, true, 'Should be valid');
 });
 
-test('handoff with valid subroutines passes', () => {
+test('handoff carrying subroutines fails with the removal error', () => {
   const handoff = makeValidHandoff({
     mode: 'direct',
     blueprint: null,
@@ -431,28 +431,8 @@ test('handoff with valid subroutines passes', () => {
     subroutines: ['prep/extract-unit-specs']
   });
   const result = validateHandoffSchema(handoff, 'test-delta-stub');
-  assertEqual(result.valid, true, 'Should be valid');
-});
-
-test('handoff with invalid subroutine format fails', () => {
-  const handoff = makeValidHandoff({ subroutines: ['no-slash-here'] });
-  const result = validateHandoffSchema(handoff, 'test-delta-stub');
   assertEqual(result.valid, false, 'Should be invalid');
-  assertContains(result.errors, 'subroutine', 'Should mention subroutine');
-});
-
-test('handoff with empty subroutine fails', () => {
-  const handoff = makeValidHandoff({ subroutines: [''] });
-  const result = validateHandoffSchema(handoff, 'test-delta-stub');
-  assertEqual(result.valid, false, 'Should be invalid');
-  assertContains(result.errors, 'subroutine', 'Should mention subroutine');
-});
-
-test('handoff with multi-segment subroutine fails', () => {
-  const handoff = makeValidHandoff({ subroutines: ['a/b/c'] });
-  const result = validateHandoffSchema(handoff, 'test-delta-stub');
-  assertEqual(result.valid, false, 'Should be invalid');
-  assertContains(result.errors, 'subroutine', 'Should mention subroutine');
+  assertContains(result.errors, 'handoff-subroutines-removed', 'Should name the removal error');
 });
 
 // --- Output Path Policy ---
@@ -463,7 +443,7 @@ console.log('Output Path Policy:');
 test('output paths under .spec/ pass', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: '.spec/writing/deliverables/test.md',
+      deliverable_dir: '.spec/writing/deliverables/test/',
       log_path: '.spec/writing/logs/test.md'
     }
   });
@@ -474,7 +454,7 @@ test('output paths under .spec/ pass', () => {
 test('output paths under /.spec/ pass', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: '/.spec/writing/deliverables/test.md',
+      deliverable_dir: '/.spec/writing/deliverables/test/',
       log_path: '/.spec/writing/logs/test.md'
     }
   });
@@ -485,7 +465,7 @@ test('output paths under /.spec/ pass', () => {
 test('output paths under .temp/ pass', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: '.temp/test-output/test.md',
+      deliverable_dir: '.temp/test-output/test/',
       log_path: '.temp/test-output/log.md'
     }
   });
@@ -496,7 +476,7 @@ test('output paths under .temp/ pass', () => {
 test('output paths under .claude/ are rejected', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: '.claude/skills/test-output.md',
+      deliverable_dir: '.claude/skills/test-output/',
       log_path: '.spec/writing/logs/test.md'
     }
   });
@@ -508,7 +488,7 @@ test('output paths under .claude/ are rejected', () => {
 test('output paths under /.claude/ are rejected', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: '/.spec/writing/deliverables/test.md',
+      deliverable_dir: '/.spec/writing/deliverables/test/',
       log_path: '/.claude/hooks/test-log.md'
     }
   });
@@ -520,7 +500,7 @@ test('output paths under /.claude/ are rejected', () => {
 test('generic relative output paths are rejected', () => {
   const handoff = makeValidHandoff({
     outputs: {
-      deliverable_path: 'scripts/out.md',
+      deliverable_dir: 'scripts/out/',
       log_path: '.spec/writing/logs/test.md'
     }
   });

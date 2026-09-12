@@ -153,7 +153,7 @@ function deployHandoff(value: unknown): HandoffObject {
     },
     outputs: {
       log_path: `${FIXTURE_ROOT_RELATIVE}/deploy.log`,
-      deliverable_path: `${FIXTURE_ROOT_RELATIVE}/deploy-result.json`
+      deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
     },
     verified_inputs: ['project_root', 'project_config_path', 'registry_path'],
     user_confirmation: { proceed: true }
@@ -189,7 +189,7 @@ function prepDeployHandoff(overrides: Record<string, unknown> = {}): HandoffObje
     },
     outputs: {
       log_path: `${FIXTURE_ROOT_RELATIVE}/deploy-prep.log`,
-      deliverable_path: PROJECT_CONFIG_RELATIVE
+      deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
     },
     verified_inputs: ['project_root', 'project_config_path'],
     user_confirmation: { proceed: true }
@@ -205,12 +205,13 @@ function legacyOptionalHandoff(): HandoffObject {
     objective: 'Verify optional-input compatibility.',
     inputs: {
       scope: 'setup',
+      handoff: { scope: 'setup' },
       ia_path: `${FIXTURE_ROOT_RELATIVE}/missing-ia.md`,
       target_url: ''
     },
     outputs: {
       log_path: `${FIXTURE_ROOT_RELATIVE}/optional-compatibility.log`,
-      deliverable_path: `${FIXTURE_ROOT_RELATIVE}/optional-compatibility.json`
+      deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
     },
     verified_inputs: ['ia_path'],
     user_confirmation: { proceed: true }

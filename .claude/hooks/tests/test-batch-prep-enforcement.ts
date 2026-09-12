@@ -257,13 +257,11 @@ phases:
   - name: inferred-batch
     skill: design-create-components
     checkpoint: false
-    subroutines:
-      - batch/shape-extraction-batch
+    route: batch
   - name: inferred-non-batch
     skill: design-create-components
     checkpoint: false
-    subroutines:
-      - validation/visual-validation
+    route: prep
 ---
 
 # Unit Evidence Inference Fixture
@@ -345,7 +343,7 @@ test('parallelizable: false is not subject to structural check', () => {
 
 console.log('\nSection 6: blueprint-mode default subroutine inference');
 
-test('blueprint-mode phase infers mockup prep subroutine when omitted', () => {
+test('blueprint-mode phase infers the default route when the phase carries none', () => {
   activateWebsiteWorkspace();
   writeWorkspaceState(`---
 mode: blueprint
@@ -363,7 +361,8 @@ phase: mockups
     workItems: ['a', 'b'],
     handoffInputs: {}
   });
-  assertEqual(r.allowed, true, 'should allow by inferring prep/variant-planner');
+  assertEqual(r.allowed, false, 'inferred default route is not unit evidence and must fire the mandate');
+  assertIncludes(r.message, 'phases/whole-skill-page-mockups', 'diagnostic should name the inferred default route entries');
 });
 
 test('direct-mode style spawn without subroutine stays blocked', () => {

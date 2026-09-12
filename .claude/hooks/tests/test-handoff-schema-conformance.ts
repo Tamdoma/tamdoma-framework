@@ -52,7 +52,7 @@ function canonicalHandoff(
     inputs,
     outputs: {
       log_path: `${FIXTURE_ROOT_RELATIVE}/${skill}.log`,
-      deliverable_path: `${FIXTURE_ROOT_RELATIVE}/${skill}.json`
+      deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/`
     },
     user_confirmation: { proceed: true },
     ...additions
@@ -133,8 +133,13 @@ const FIXTURES: Record<string, FixtureDefinition> = {
     skill: 'dev-lens-connector',
     handoff: canonicalHandoff(
       'dev-lens-connector',
-      { project_name: 'Example Project', mockup_host: 'mockups.example.test' },
-      { subroutines: ['connectors/provision'] }
+      {
+        project_name: 'Example Project',
+        mockup_host: 'mockups.example.test',
+        variants_dir: `${FIXTURE_ROOT_RELATIVE}/dist`,
+        deliverable_dir: `${FIXTURE_ROOT_RELATIVE}/dist`
+      },
+      { verified_inputs: ['variants_dir', 'deliverable_dir'] }
     ),
     invalidInputs: (inputs) => ({ ...inputs, project_name: '' }),
     hookRejectsMutation: true
@@ -208,24 +213,7 @@ function assertNoRootApplicators(schema: JsonObject, schemaPath: string): void {
   assertEqual(present.length, 0, `${schemaPath} non-Lens root applicators: ${present.join(', ')}`);
 }
 
-function assertLensApplicators(schema: JsonObject, schemaPath: string): void {
-  assert(Array.isArray(schema.allOf), `${schemaPath} root allOf must be an array`);
-  assertEqual(schema.allOf.length, 7, `${schemaPath} must retain seven conditional branches`);
 
-  for (const [index, rawBranch] of schema.allOf.entries()) {
-    const branch = rawBranch as JsonObject;
-    assertDeepEqual(Object.keys(branch), ['if', 'then'], `${schemaPath} allOf[${index}] may contain only if/then`);
-    const condition = branch.if as JsonObject;
-    assertDeepEqual(Object.keys(condition), ['required', 'properties'], `${schemaPath} allOf[${index}].if may contain only required/properties`);
-    const conditionProperties = condition.properties as JsonObject;
-    assertDeepEqual(condition.required, ['subroutines'], `${schemaPath} allOf[${index}].if must require subroutines`);
-    assertDeepEqual(Object.keys(conditionProperties), ['subroutines'], `${schemaPath} allOf[${index}].if must select through subroutines`);
-    const consequence = branch.then as JsonObject;
-    assertDeepEqual(Object.keys(consequence), ['properties'], `${schemaPath} allOf[${index}].then may constrain only properties`);
-    assertDeepEqual(Object.keys(consequence.properties as JsonObject), ['inputs'], `${schemaPath} allOf[${index}].then may constrain only inputs`);
-    assert(!Object.hasOwn(branch, 'else'), `${schemaPath} allOf[${index}] must not declare else`);
-  }
-}
 
 function mutatedHandoff(fixture: FixtureDefinition): HandoffObject {
   return {
@@ -270,11 +258,7 @@ for (const schemaPath of discoveredPaths) {
 
   test(`${schemaPath} has an input-only root`, () => {
     assertInputOnlyRoot(schema, schemaPath);
-    if (fixture.skill === 'dev-lens-connector') {
-      assertLensApplicators(schema, schemaPath);
-    } else {
-      assertNoRootApplicators(schema, schemaPath);
-    }
+    assertNoRootApplicators(schema, schemaPath);
   });
 
   test(`${fixture.skill} canonical direct handoff passes live hook then local schema`, () => {

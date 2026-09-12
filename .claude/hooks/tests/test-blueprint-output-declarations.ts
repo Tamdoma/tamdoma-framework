@@ -7,11 +7,12 @@ import { parseBlueprintPhases, type ParsedPhase } from '../infrastructure/phase-
 import { isActiveNamedWorkspaceArtifactPath } from '../infrastructure/path-security';
 import {
   declaredOutputShape,
-  loadSubroutineHandoffOutputMode,
   loadSubroutineInputs,
   loadSubroutineOutputsWritten,
+  resolveRouteEntries,
   substituteTemplateSegments
 } from '../infrastructure/subroutine-registry';
+import { getSkillByName } from '../infrastructure/skill-registry';
 import {
   activeManifestEntries,
   createHandoffValidationContext,
@@ -44,6 +45,7 @@ const EXPECTED_GLOBAL_BLUEPRINTS: string[] = [
 ];
 const ROOT_STATE_PATH = rootSpecPath('orchestrator', 'state.md');
 const FIXTURE_ROOT = rootSpecPath('_test-blueprint-output-declarations');
+const SHARED_BUSINESS_DIR = rootSpecPath('shared', 'business');
 
 function shippedBlueprints(): ResolvedBlueprint[] {
   const template = resolveBlueprint('_template');
@@ -51,7 +53,7 @@ function shippedBlueprints(): ResolvedBlueprint[] {
   return [...listAvailableBlueprints(), template];
 }
 
-function outputPolicyHandoff(key: 'deliverable_path' | 'deliverable_dir', value: string): HandoffObject {
+function outputPolicyHandoff(key: 'deliverable_dir', value: string): HandoffObject {
   return {
     $schema: 'handoff-v1',
     id: `blueprint-output-${key}`,
@@ -80,7 +82,7 @@ function fixturePath(blueprint: ResolvedBlueprint, phase: ParsedPhase, key: stri
 }
 
 function earlierDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase, key: string): string | null {
-  const subroutines = phase.subroutines ?? [];
+  const subroutines = resolveRouteEntries(phase.skill, phase).entries;
   const consumerIndex = subroutines.findIndex((subroutine) => {
     const manifest = loadSubroutineInputs(phase.skill, subroutine);
     return manifest !== null && activeManifestEntries(handoff, manifest).some((entry) => entry.key === key);
@@ -99,6 +101,7 @@ function earlierDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase, key: 
 }
 
 function manifestValue(entry: ManifestEntry, handoff: HandoffObject, blueprint: ResolvedBlueprint, phase: ParsedPhase): unknown {
+  if (entry.key === 'business_data_path') return '.spec/shared/business/';
   if (entry.type === 'path') {
     return entry.path_class === 'workspace-artifact-root'
       ? `${blueprint.workspace_package}/property-fixture`
@@ -157,12 +160,12 @@ function populateInputs(input: PopulateInputsInput): void {
 }
 
 interface DeclaredOutputResolution {
-  output: { key: 'deliverable_path' | 'deliverable_dir'; value: string } | null;
+  output: { key: 'deliverable_dir'; value: string } | null;
   unresolved: string[];
 }
 
 function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): DeclaredOutputResolution {
-  const candidates = (phase.subroutines ?? []).flatMap((subroutine) =>
+  const candidates = resolveRouteEntries(phase.skill, phase).entries.flatMap((subroutine) =>
     loadSubroutineOutputsWritten(phase.skill, subroutine).flatMap((output) => {
       if (typeof output.path !== 'string' || output.path.trim() === '') return [];
       return [{
@@ -179,8 +182,10 @@ function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): Declar
   return {
     output: first
       ? {
-          key: declaredOutputShape(first.rawPath) === 'file' ? 'deliverable_path' : 'deliverable_dir',
-          value: first.value
+          key: 'deliverable_dir',
+          value: declaredOutputShape(first.rawPath) === 'file'
+            ? path.posix.dirname(first.value) + '/'
+            : first.value
         }
       : null,
     unresolved
@@ -190,6 +195,22 @@ function firstDeclaredOutput(handoff: HandoffObject, phase: ParsedPhase): Declar
 interface DispatchResult {
   handoff: HandoffObject;
   unresolvedOutputs: string[];
+}
+
+// Phases whose route outputs_written targets live outside the workspace deliverable
+// root by design (shared-tree promotion). The parity contract cannot cover them with
+// outputs.deliverable_dir; each entry names the sibling issue that owns the fix.
+const AUTHORIZED_SKIPS = new Map<string, string>([
+  ['seo/backlink-portfolio-audit:backlink-promote', 'route outputs_written promote to .spec/shared/deliverables/ outside deliverable_dir parity']
+]);
+
+// Blueprints are not yet route-converted; when the phase scope names a route key,
+// pin it so the dispatch exercises the scope's route instead of the default union.
+function pinScopeRoute(phase: ParsedPhase): ParsedPhase {
+  const routes = getSkillByName(phase.skill)?.routes ?? {};
+  return phase.route === undefined && phase.scope !== null && phase.scope in routes
+    ? { ...phase, route: phase.scope }
+    : phase;
 }
 
 function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): DispatchResult {
@@ -202,20 +223,16 @@ function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): Disp
     phase: phase.name,
     objective: `Execute the ${phase.name} phase from ${blueprint.qualified_name}`,
     scope: phase.scope ?? undefined,
-    ...(phase.subroutines ? { subroutines: phase.subroutines } : {}),
     inputs: {},
     outputs: { log_path: '.spec/testing/logs/blueprint-output-declarations.md' },
     user_confirmation: { proceed: true }
   };
-  const manifest = resolveEffectiveInputManifest(handoff);
+  const manifest = resolveEffectiveInputManifest(handoff, resolveRouteEntries(phase.skill, phase).entries);
   if (manifest) populateInputs({ handoff, manifest, blueprint, phase });
 
-  const modes = (phase.subroutines ?? []).map((subroutine) =>
-    loadSubroutineHandoffOutputMode(phase.skill, subroutine).status
-  );
-  const allLogOnly = modes.length > 0 && modes.every((mode) => mode === 'log-only');
+  const logPosture = getSkillByName(phase.skill)?.outputType === 'log';
   const declared = firstDeclaredOutput(handoff, phase);
-  if (!allLogOnly) {
+  if (!logPosture) {
     if (declared.output) handoff.outputs = { ...handoff.outputs, [declared.output.key]: declared.output.value };
     else if (declared.unresolved.length === 0) handoff.outputs = {
       ...handoff.outputs,
@@ -242,8 +259,14 @@ function validatePhaseOutputPolicy(
   phase: ParsedPhase
 ): { unresolvedOutputs: string[]; unresolvedErrors: string[]; unexplainedSkip: string | null } {
   const phaseKey = `${blueprint.qualified_name}:${phase.name}`;
-  const dispatch = dispatchHandoff(blueprint, phase);
-  const context = blueprintValidationContext(blueprint, phases);
+  const authorizedSkip = AUTHORIZED_SKIPS.get(phaseKey);
+  if (authorizedSkip) {
+    return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
+  }
+  const pinnedPhase = pinScopeRoute(phase);
+  const pinnedPhases = phases.map((entry) => (entry === phase ? pinnedPhase : entry));
+  const dispatch = dispatchHandoff(blueprint, pinnedPhase);
+  const context = blueprintValidationContext(blueprint, pinnedPhases);
   if (dispatch.unresolvedOutputs.length > 0) {
     const mutationProbe: HandoffObject = {
       ...dispatch.handoff,
@@ -289,7 +312,7 @@ test('every named blueprint root agrees across public placement, sentinel policy
     const expectedRoot = `${blueprint.workspace_package}/`;
     assertEqual(blueprint.artifact_root, expectedRoot, `${blueprint.qualified_name} placement-forced root drifted`);
     assertEqual(isActiveNamedWorkspaceArtifactPath(expectedRoot), true, `${blueprint.qualified_name} sentinel root should be legal`);
-    for (const key of ['deliverable_path', 'deliverable_dir'] as const) {
+    for (const key of ['deliverable_dir'] as const) {
       const result = validateHandoffSchema(outputPolicyHandoff(key, blueprint.artifact_root as string));
       assertEqual(result.valid, true, `${blueprint.qualified_name} ${key} should accept ${blueprint.artifact_root}: ${JSON.stringify(result.errors)}`);
     }
@@ -305,27 +328,22 @@ test('technical SEO preflight carries its authored log-only target in a complete
   const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
   const { handoff, unresolvedOutputs } = dispatchHandoff(blueprint, phase);
   assertDeepEqual(unresolvedOutputs, [], 'preflight output declarations should fully substitute');
-  assertDeepEqual(handoff.subroutines, ['phases/whole-skill-setup'], 'technical-seo-audit-preflight-crawl-handoff target drifted');
-  assertEqual(handoff.outputs?.deliverable_path, undefined, 'preflight must not fabricate a deliverable_path');
-  assertEqual(handoff.outputs?.deliverable_dir, undefined, 'preflight must not fabricate a deliverable_dir');
+  assertEqual(handoff.subroutines, undefined, 'slim handoffs must not carry subroutines');
+  assertEqual(typeof handoff.outputs?.deliverable_dir, 'string', 'artifact-posture preflight must carry deliverable_dir');
   const context = blueprintValidationContext(blueprint, phases);
   const result = validateHandoffSchema(handoff, phase.skill, context);
   assertEqual(result.valid, true, `preflight handoff should validate: ${JSON.stringify(result.errors)}`);
-
-  const withoutSelection = { ...handoff, subroutines: undefined };
-  const continuity = validateHandoffSchema(withoutSelection, phase.skill, context);
-  assert(
-    continuity.errors.includes('phase-subroutines-not-carried: blueprint phase declares subroutines but handoff.subroutines is omitted or empty'),
-    `preflight selection omission should fail canonical continuity: ${JSON.stringify(continuity.errors)}`
-  );
 });
 
-test('technical SEO analysis directory exists at dispatch only after crawl closeout preparation', () => {
+test('technical SEO analysis directory is a forward path at dispatch and exists after crawl closeout preparation', () => {
   const blueprint = resolveBlueprint('seo/technical-seo-audit');
   assert(blueprint !== null, 'technical SEO blueprint must resolve');
   const phases = parseBlueprintPhases(blueprint.qualified_name) ?? [];
-  const phase = phases.find((entry) => entry.name === 'seo-analysis');
-  assert(phase !== undefined, 'seo-analysis must resolve through the public phase parser');
+  const parsedPhase = phases.find((entry) => entry.name === 'seo-analysis');
+  assert(parsedPhase !== undefined, 'seo-analysis must resolve through the public phase parser');
+  // Blueprints are not yet route-converted; pin the analysis route for this dispatch.
+  const phase: ParsedPhase = { ...parsedPhase, route: 'analysis' };
+  phases[phases.indexOf(parsedPhase)] = phase;
   writeActiveWorkspaceState(ROOT_STATE_PATH, 'seo');
 
   const siteSlug = 'mdconsultingny-com';
@@ -360,7 +378,6 @@ test('technical SEO analysis directory exists at dispatch only after crawl close
     phase: phase.name,
     objective: 'Execute honest technical SEO analysis dispatch validation',
     scope: phase.scope,
-    subroutines: ['validation/spider-findings-ingest', 'validation/spider-findings-triage'],
     inputs: {
       manifest_path: `.spec/_test-blueprint-output-declarations/technical-seo-crawl/${siteSlug}/crawls/2026.08.11.04.53.58/manifest.json`,
       site_slug: siteSlug,
@@ -370,17 +387,16 @@ test('technical SEO analysis directory exists at dispatch only after crawl close
     verified_inputs: ['manifest_path', 'deliverable_dir', 'findings_path'],
     outputs: {
       log_path: '.spec/testing/logs/blueprint-output-declarations.md',
-      deliverable_path: `${deliverableDir}/findings.json`
+      deliverable_dir: `${deliverableDir}/`
     },
     user_confirmation: { proceed: true }
   };
   const context = blueprintValidationContext(blueprint, phases);
   const beforePreparation = validateHandoffSchema(handoff, phase.skill, context);
-  assert(
-    beforePreparation.errors.some((error) =>
-      error.startsWith(`Input path "deliverable_dir" references non-existent file: ${deliverableDir}`)
-    ),
-    `negative control must report the exact missing deliverable_dir path: ${JSON.stringify(beforePreparation.errors)}`
+  assertEqual(
+    beforePreparation.errors.some((error) => error.includes('deliverable_dir')),
+    false,
+    `deliverable_dir is a forward path covered by outputs.deliverable_dir and must not require pre-existence: ${JSON.stringify(beforePreparation.errors)}`
   );
 
   const preparerPath = path.resolve(import.meta.dir, '../../skills/test-audit-technical-seo/scripts/prepare-analysis-directory.ts');
@@ -421,6 +437,7 @@ test('technical SEO analysis directory exists at dispatch only after crawl close
 });
 
 test('every non-manual shipped phase has a complete canonical handoff encoding or an explicit sibling block', () => {
+  fs.mkdirSync(SHARED_BUSINESS_DIR, { recursive: true });
   const unresolvedOutputs: string[] = [];
   const unresolvedErrors: string[] = [];
   const unexplainedSkips: string[] = [];

@@ -131,6 +131,9 @@ inputs:
     - key: unit_spec_path
       type: path
       description: "Unit spec"
+routes:
+  default:
+    - units/service-page
 context_loading:
   mode: conditional
   targets:
@@ -201,7 +204,6 @@ async function main(): Promise<void> {
       id: 'rule-pipeline-order',
       skill: TEST_SKILL_NAME,
       mode: 'direct',
-      subroutines: ['units/service-page'],
       inputs: {
         output_path: repoRelative(files.outputDir),
         brand_voice_path: repoRelative(files.brandVoicePath),

@@ -48,17 +48,16 @@ function cleanup(): void {
   fs.rmSync(ROOTED_REPO_TEST_ROOT, { recursive: true, force: true });
 }
 
-function runContextEmbed(unitSpecPath: string, brandVoicePath: string, subroutines: string[]): RuleResult {
+function runContextEmbed(unitSpecPath: string, brandVoicePath: string, unitTarget: string): RuleResult {
   return rule.run({
     tool: 'Agent',
     skillName: 'write-content',
     skillNameFromText: null,
     subagentType: 'general-purpose',
-    taskPrompt: 'Execute write-content handoff',
+    taskPrompt: `Execute write-content handoff for ${unitTarget}`,
     handoffPath: null,
     handoff: {
       skill: 'write-content',
-      subroutines,
       inputs: {
         unit_spec_path: unitSpecPath,
         brand_voice_path: brandVoicePath
@@ -78,26 +77,13 @@ console.log('========================================\n');
 cleanup();
 process.on('exit', cleanup);
 
-test('top-level plural subroutines trigger unit execution context checks', () => {
+test('unit target in the task prompt triggers unit execution context checks', () => {
   const { unitSpecPath, brandVoicePath } = setupFiles();
 
   const result = runContextEmbed(
     repoRelativePath(unitSpecPath),
     repoRelativePath(brandVoicePath),
-    ['units/service-page']
-  );
-
-  assertNoBlocks(result);
-  assertHasNotice(result, 'context-embed-validated');
-});
-
-test('plural mixed subroutines trigger unit execution context checks', () => {
-  const { unitSpecPath, brandVoicePath } = setupFiles();
-
-  const result = runContextEmbed(
-    repoRelativePath(unitSpecPath),
-    repoRelativePath(brandVoicePath),
-    ['prep/extract-unit-specs', 'units/service-page']
+    'units/service-page'
   );
 
   assertNoBlocks(result);
@@ -119,7 +105,7 @@ inputs:
   const result = runContextEmbed(
     '/.context-embed-test/unit-spec.md',
     '/.context-embed-test/brand-voice.md',
-    ['units/service-page']
+    'units/service-page'
   );
 
   assertNoBlocks(result);

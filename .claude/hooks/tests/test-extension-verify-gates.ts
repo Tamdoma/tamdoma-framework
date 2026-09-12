@@ -7,6 +7,7 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { readExtensionRegistry, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
 import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
+import { getSkillByName } from '../infrastructure/skill-registry';
 import { test, finish } from './harness/test-harness';
 import { assert } from './harness/asserts';
 
@@ -243,21 +244,18 @@ function phaseSubroutineFindings(root: string, extension: ExtensionDefinition): 
   const findings: ExtensionVerifyFinding[] = [];
   for (let phaseIndex = 0; phaseIndex < extension.manifest.phases.length; phaseIndex++) {
     const phase = extension.manifest.phases[phaseIndex];
-    const subroutines = phase.subroutines ?? [];
-    for (let index = 0; index < subroutines.length; index++) {
-      const subroutine = subroutines[index];
-      const resolvedPath = resolveSubroutinePath(phase.skill, subroutine, root);
-      if (!subroutineFileExists(phase.skill, subroutine, root)) {
+    if (phase.route !== undefined) {
+      const routes = getSkillByName(phase.skill)?.routes;
+      if (routes !== null && routes !== undefined && !Object.prototype.hasOwnProperty.call(routes, phase.route)) {
         findings.push({
           check: 'subroutine',
           file: extension.manifestPath,
-          field: `phases[${phaseIndex}].subroutines[${index}]`,
+          field: `phases[${phaseIndex}].route`,
           extension_id: extension.id,
-          reason: 'extension phase subroutine does not exist on disk',
+          reason: 'extension phase route is absent from the skill routes map',
           phase: phase.name,
           skill: phase.skill,
-          subroutine,
-          resolved_path: normalizePath(root, resolvedPath)
+          subroutine: phase.route
         });
       }
     }
@@ -481,12 +479,11 @@ test('phase contracts fixture proves missing extension-internal coverage is bloc
   assert(findings.some((finding) => finding.reason.includes('unclassified-phase')), 'expected unclassified phase finding');
 });
 
-test('subroutine fixture proves phase-level and contribution subroutines resolve on disk', () => {
+test('subroutine fixture proves phase-level routes and contribution subroutines resolve', () => {
   const findings = fixtureFindings('fail-subroutine');
   assert(hasCheck(findings, 'subroutine'), `expected subroutine findings, got ${JSON.stringify(findings, null, 2)}`);
-  assert(findings.some((finding) => finding.field.includes('phases[0].subroutines')), 'expected phase-level missing subroutine finding');
+  assert(findings.some((finding) => finding.field.includes('phases[0].route')), 'expected phase-level unknown route finding');
   assert(findings.some((finding) => finding.field.includes('contributions[0].subroutines')), 'expected contribution missing subroutine finding');
-  assert(findings.some((finding) => finding.resolved_path?.endsWith('.claude/skills/test-verify/subroutines/validation/missing-phase-check.md')), 'expected phase-level resolved missing path');
   assert(findings.some((finding) => finding.blueprint === 'fixture/site' && finding.phase === 'build' && finding.skill === 'dev-build-astro' && finding.resolved_path?.endsWith('.claude/skills/dev-build-astro/subroutines/validation/missing-contribution-check.md')), 'expected contribution blueprint, phase, skill, and resolved missing path');
 });
 
