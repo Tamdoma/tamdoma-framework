@@ -245,6 +245,7 @@ export function devToolsCandidatePaths() {
   /** @type {(string | undefined)[]} */
   const raw = [
     process.env.CDP_PORT_FILE,
+    resolve(RUNTIME_DIR, 'DevToolsActivePort'),
     ...macBrowsers.flatMap(b => [
       resolve(home, 'Library/Application Support', b, 'DevToolsActivePort'),
       resolve(home, 'Library/Application Support', b, 'Default/DevToolsActivePort'),
@@ -282,6 +283,72 @@ export function getWsUrl() {
   }
   const host = process.env.CDP_HOST || '127.0.0.1';
   return `ws://${host}:${lines[0]}${lines[1]}`;
+}
+
+/**
+ * Pin discovery to an explicit CDP port. Fetches /json/version from the
+ * browser, writes RUNTIME_DIR/DevToolsActivePort (mode 0o600) so every later
+ * discovery pass finds it, and sets CDP_PORT_FILE so spawned engines and
+ * daemons inherit the pin.
+ * @param {number} port
+ * @returns {Promise<string>} path of the written port file
+ */
+export async function applyPortOverride(port) {
+  const host = process.env.CDP_HOST || '127.0.0.1';
+  const url = `http://${host}:${port}/json/version`;
+  /** @type {Response} */
+  let res;
+  try {
+    res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+  } catch (e) {
+    throw new BrowserCoreError(`Cannot reach CDP endpoint at ${url}`, {
+      code: 'port_unreachable',
+      retryable: true,
+      context: { host, port, reason: e instanceof Error ? e.message : String(e) },
+    });
+  }
+  if (!res.ok) {
+    throw new BrowserCoreError(`CDP endpoint at ${url} returned HTTP ${res.status}`, {
+      code: 'port_unreachable',
+      retryable: true,
+      context: { host, port, reason: `http_status_${res.status}` },
+    });
+  }
+  /** @type {unknown} */
+  let body;
+  try {
+    body = await res.json();
+  } catch (e) {
+    throw new BrowserCoreError(`Invalid /json/version response from ${url}`, {
+      code: 'invalid_version_response',
+      retryable: false,
+      context: { host, port, reason: e instanceof Error ? e.message : String(e) },
+    });
+  }
+  const wsUrl = /** @type {Record<string, unknown>} */ (body)?.webSocketDebuggerUrl;
+  if (typeof wsUrl !== 'string' || wsUrl === '') {
+    throw new BrowserCoreError(`Invalid /json/version response from ${url}: missing webSocketDebuggerUrl`, {
+      code: 'invalid_version_response',
+      retryable: false,
+      context: { host, port, reason: 'missing webSocketDebuggerUrl' },
+    });
+  }
+  /** @type {URL} */
+  let parsed;
+  try {
+    parsed = new URL(wsUrl);
+  } catch {
+    throw new BrowserCoreError(`Invalid /json/version response from ${url}: malformed webSocketDebuggerUrl`, {
+      code: 'invalid_version_response',
+      retryable: false,
+      context: { host, port, reason: 'malformed webSocketDebuggerUrl' },
+    });
+  }
+  const wsPath = parsed.pathname + parsed.search;
+  const portFile = resolve(RUNTIME_DIR, 'DevToolsActivePort');
+  writeFileSync(portFile, `${port}\n${wsPath}\n`, { mode: 0o600 });
+  process.env.CDP_PORT_FILE = portFile;
+  return portFile;
 }
 
 // ---------------------------------------------------------------------------
@@ -2111,7 +2178,10 @@ function buildCommandArgs(cmd, args) {
 const USAGE = `browser-core cdp-core — CDP-first browser control (Phase B)
 
 Usage: cdp-core <command> [args]
+       cdp-core --port <N> <command> [args]
 
+  --port <N>                        Pin discovery to CDP port N: fetch /json/version,
+                                     write runtime DevToolsActivePort, then run command
   --version                         Print version and exit
   --self-check                      Print JSON health payload and exit
   list                              List open pages (shows unique target prefixes)
@@ -2165,7 +2235,23 @@ const NEEDS_TARGET = new Set([
 ]);
 
 export async function main() {
-  const [cmd, ...args] = process.argv.slice(2);
+  let argv = process.argv.slice(2);
+
+  if (argv[0] === '--port') {
+    const port = Number(argv[1]);
+    if (argv.length < 3 || !Number.isInteger(port) || port < 1 || port > 65535) {
+      console.error('Error: --port requires an integer port (1-65535) followed by a command');
+      process.exit(1);
+    }
+    if (['stop', 'help', '--help', '-h', '--version', '--self-check'].includes(argv[2])) {
+      console.error(`Error: --port cannot be used with ${argv[2]}`);
+      process.exit(1);
+    }
+    await applyPortOverride(port);
+    argv = argv.slice(2);
+  }
+
+  const [cmd, ...args] = argv;
 
   if (cmd === '_daemon') { await runDaemon(args[0]); return; }
 

@@ -17,7 +17,7 @@ import {
   rmSync,
 } from 'node:fs';
 import { spawn, spawnSync } from 'node:child_process';
-import { resolve, join } from 'node:path';
+import { resolve, win32 } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 import {
@@ -44,9 +44,9 @@ const PROCESS_EXIT_WAIT_MS = 1500;
 const TARGET_CLOSE_TIMEOUT_MS = 500;
 
 const WINDOWS_CHROME_CANDIDATES = (env) => [
-  env.ProgramFiles ? join(env.ProgramFiles, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
-  env['ProgramFiles(x86)'] ? join(env['ProgramFiles(x86)'], 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
-  env.LOCALAPPDATA ? join(env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+  env.ProgramFiles ? win32.join(env.ProgramFiles, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+  env['ProgramFiles(x86)'] ? win32.join(env['ProgramFiles(x86)'], 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
+  env.LOCALAPPDATA ? win32.join(env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe') : '',
 ].filter(Boolean);
 
 const MACOS_CHROME_CANDIDATES = [

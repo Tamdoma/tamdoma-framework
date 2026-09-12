@@ -110,6 +110,7 @@ Environment knobs:
 
 - `BROWSER_CORE_QUIET` — set to `1` to suppress observable attach/detach/render NDJSON lines on stderr
 - `CDP_PORT_FILE` — override for `DevToolsActivePort` discovery when the browser writes it to a non-standard location
+- `--port <N>` — leading flag on `browser-core.mjs`/`cdp-core.mjs` that pins discovery to CDP port `N`: fetches `/json/version`, writes `$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort` (checked before all profile paths, after `CDP_PORT_FILE`), then runs the command. Control path only; rejected on `stop`, render, and meta commands
 - `CDP_HOST` — override CDP host (default `127.0.0.1`)
 - `BROWSER_CORE_RUNTIME_DIR` — override for the runtime-state directory (default `~/.tamdoma/browser-core/runtime/`)
 - `CHROME_PATH` — override Chrome binary discovery for the render path

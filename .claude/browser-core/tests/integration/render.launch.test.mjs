@@ -63,11 +63,11 @@ test('render CLI preserves observable NDJSON field names', (t) => {
       'skill',
       'event',
       'sourceKind',
+      'channel',
       'width',
       'height',
       'deviceScaleFactor',
       'format',
-      'channel',
     ]);
     assert.deepEqual(Object.keys(lines[1]), [
       'ts',

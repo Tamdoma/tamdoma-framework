@@ -33,6 +33,7 @@ import {
   BROWSER_CORE_VERSION,
   PHASE,
   BrowserCoreError,
+  applyPortOverride,
 } from './cdp-core.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -257,6 +258,7 @@ export function buildUsage() {
   lines.push('');
   lines.push('Usage:');
   lines.push('  browser-core.mjs <command> [args...]');
+  lines.push('  browser-core.mjs --port <N> <command> [args...]');
   lines.push('  browser-core.mjs --self-check');
   lines.push('  browser-core.mjs --version');
   lines.push('  browser-core.mjs --help');
@@ -278,6 +280,7 @@ export function buildUsage() {
   lines.push('Environment:');
   lines.push('  BROWSER_CORE_QUIET=1  suppress observable attach/render NDJSON on stderr');
   lines.push('  CDP_PORT_FILE=<path>  DevToolsActivePort override (control path)');
+  lines.push('  --port <N>            pin discovery to CDP port N (control path; writes runtime DevToolsActivePort)');
   lines.push('  CDP_HOST=<host>       CDP host override (default 127.0.0.1)');
   lines.push('  CHROME_PATH=<path>    Chrome binary override for the render path');
   lines.push('');
@@ -354,8 +357,25 @@ async function runSelfCheck() {
 }
 
 async function main() {
-  const argv = process.argv.slice(2);
+  let argv = process.argv.slice(2);
+  let portOverride = 0;
+
+  if (argv[0] === '--port') {
+    const port = Number(argv[1]);
+    if (argv.length < 3 || !Number.isInteger(port) || port < 1 || port > 65535) {
+      process.stderr.write('--port requires an integer port (1-65535) followed by a command\n');
+      process.exit(2);
+    }
+    portOverride = port;
+    argv = argv.slice(2);
+  }
+
   const cmd = argv[0];
+
+  if (portOverride && ['--help', '-h', '--version', '--self-check'].includes(cmd)) {
+    process.stderr.write(`--port cannot be used with ${cmd}\n`);
+    process.exit(2);
+  }
 
   if (!cmd || cmd === '--help' || cmd === '-h') {
     process.stdout.write(buildUsage());
@@ -376,6 +396,14 @@ async function main() {
   if (!binding) {
     process.stderr.write(`unknown command: ${cmd}\n\n${buildUsage()}`);
     process.exit(2);
+  }
+
+  if (portOverride) {
+    if (binding.engine !== 'cdp' || cmd === 'stop') {
+      process.stderr.write(`--port cannot be used with ${cmd}\n`);
+      process.exit(2);
+    }
+    await applyPortOverride(portOverride);
   }
 
   const status = runEngine(binding.engine, binding.internal, argv.slice(1));
