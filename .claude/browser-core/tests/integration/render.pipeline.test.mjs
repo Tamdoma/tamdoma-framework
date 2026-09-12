@@ -6,7 +6,10 @@ import { renderHtml, captureCreative, resolveChromeBinary } from '../../scripts/
 let harness = null;
 try {
   harness = await import('../helpers/render-harness.mjs');
-} catch {
+} catch (err) {
+  if (!(err instanceof Error && err.message.includes('Unable to locate parity fixtures'))) {
+    throw err;
+  }
   test('render pipeline fixtures', (t) => {
     t.skip('parity fixtures not present in this checkout');
   });
@@ -17,6 +20,16 @@ const {
   loadParityFixture,
   readImageSize,
 } = harness ?? {};
+
+test('harness import failure is only the fixture-resolution error', async () => {
+  // The skip above is gated on this exact message; any other import failure
+  // (missing pixelmatch/pngjs, syntax error) must propagate and fail the file.
+  if (harness !== null) return;
+  await assert.rejects(
+    () => import('../helpers/render-harness.mjs'),
+    /Unable to locate parity fixtures/
+  );
+});
 
 it('renderHtml preserves PNG viewport dimensions for html input', async (t) => {
   try {

@@ -1,4 +1,4 @@
-import { test } from 'node:test';
+import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import http from 'node:http';
@@ -257,11 +257,14 @@ test('applyPortOverride rejects with invalid_version_response when webSocketDebu
 // CLI rejections
 // ---------------------------------------------------------------------------
 
+const CLI_RUNTIME_DIR = mkdtempSync(resolve(tmpdir(), 'bc-port-cli-'));
+after(() => rmSync(CLI_RUNTIME_DIR, { recursive: true, force: true }));
+
 function cliEnv() {
   return {
     ...process.env,
     BROWSER_CORE_QUIET: '1',
-    BROWSER_CORE_RUNTIME_DIR: mkdtempSync(resolve(tmpdir(), 'bc-port-cli-')),
+    BROWSER_CORE_RUNTIME_DIR: CLI_RUNTIME_DIR,
   };
 }
 
@@ -279,6 +282,40 @@ test('cdp-core rejects --port on stop and meta commands', () => {
     assert.equal(r.status, 1, cmd);
     assert.match(r.stderr, /--port cannot be used with/, cmd);
   }
+});
+
+test('cdp-core rejects --port on unknown commands before fetching', () => {
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-bogus-'));
+  try {
+    const r = spawnSync(process.execPath, [CDP_SCRIPT, '--port', '1', 'bogus_cmd'], {
+      encoding: 'utf8',
+      env: { ...cliEnv(), BROWSER_CORE_RUNTIME_DIR: runtimeDir },
+    });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /--port cannot be used with bogus_cmd/);
+    assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+  } finally {
+    rmSync(runtimeDir, { recursive: true, force: true });
+  }
+});
+
+test('adapter prints the BrowserCoreError JSON envelope on --port failure', () => {
+  const r = spawnSync(process.execPath, [ADAPTER_SCRIPT, '--port', '1', 'list_tabs'], {
+    encoding: 'utf8',
+    env: cliEnv(),
+  });
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /Error: /);
+  const envelope = r.stderr
+    .trim()
+    .split('\n')
+    .map((line) => {
+      try { return JSON.parse(line); } catch { return null; }
+    })
+    .find((entry) => entry !== null && entry.code === 'port_unreachable');
+  assert.ok(envelope, `expected JSON error envelope on stderr, got: ${r.stderr}`);
+  assert.equal(envelope.name, 'BrowserCoreError');
+  assert.equal(envelope.retryable, true);
 });
 
 test('adapter rejects --port on render bindings, stop, and meta commands', () => {

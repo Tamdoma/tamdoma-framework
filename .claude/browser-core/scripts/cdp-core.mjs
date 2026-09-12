@@ -2234,6 +2234,11 @@ const NEEDS_TARGET = new Set([
   'set_user_agent','emulate_device',
 ]);
 
+// Commands that may run under --port: every target-bound command plus the
+// target-less list/open entry points. Anything else is rejected before the
+// /json/version fetch so no port file is written for invalid invocations.
+const PORT_COMMANDS = new Set([...NEEDS_TARGET, 'list', 'ls', 'open']);
+
 export async function main() {
   let argv = process.argv.slice(2);
 
@@ -2243,7 +2248,7 @@ export async function main() {
       console.error('Error: --port requires an integer port (1-65535) followed by a command');
       process.exit(1);
     }
-    if (['stop', 'help', '--help', '-h', '--version', '--self-check'].includes(argv[2])) {
+    if (!PORT_COMMANDS.has(argv[2])) {
       console.error(`Error: --port cannot be used with ${argv[2]}`);
       process.exit(1);
     }

@@ -416,7 +416,12 @@ const isDirectRun =
 
 if (isDirectRun) {
   main().catch((e) => {
-    process.stderr.write(String(e instanceof Error ? e.stack || e.message : e) + '\n');
+    if (e instanceof BrowserCoreError) {
+      process.stderr.write('Error: ' + e.message + '\n');
+      process.stderr.write(JSON.stringify(e.toJSON()) + '\n');
+    } else {
+      process.stderr.write(String(e instanceof Error ? e.stack || e.message : e) + '\n');
+    }
     process.exit(1);
   });
 }

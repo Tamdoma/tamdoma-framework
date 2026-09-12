@@ -8,7 +8,10 @@ import { renderHtml, resolveChromeBinary } from '../../scripts/render.mjs';
 let harness = null;
 try {
   harness = await import('../helpers/render-harness.mjs');
-} catch {
+} catch (err) {
+  if (!(err instanceof Error && err.message.includes('Unable to locate parity fixtures'))) {
+    throw err;
+  }
   test('CDP parity fixtures stay within committed tolerances', (t) => {
     t.skip('parity fixtures not present in this checkout');
   });
