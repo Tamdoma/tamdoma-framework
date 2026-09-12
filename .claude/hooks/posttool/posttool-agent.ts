@@ -224,9 +224,8 @@ function agentPrompt(toolInput: Record<string, unknown>): string {
 }
 
 function agentLogPath(handoff: ParsedHandoff | null, toolOutput: string): string | null {
-  return typeof handoff?.outputs?.log_path === 'string'
-    ? handoff.outputs.log_path
-    : extractLogPath(toolOutput);
+  return extractLogPath(toolOutput)
+    || (typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null);
 }
 
 function agentSkillSources(

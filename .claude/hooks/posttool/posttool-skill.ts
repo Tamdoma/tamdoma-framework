@@ -44,10 +44,8 @@ function parseHandoff(argsPath: string): ParsedHandoff | null {
 }
 
 function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string | undefined): string | null {
-  if (typeof handoff?.outputs?.log_path === 'string') {
-    return handoff.outputs.log_path;
-  }
-  return toolOutput?.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i)?.[1] || null;
+  return toolOutput?.match(/Log:\s*(\/?.spec\/[^\s]+\.md)/i)?.[1]
+    || (typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null);
 }
 
 function recordSkillLog(logPath: string | null, skillName: string): void {
