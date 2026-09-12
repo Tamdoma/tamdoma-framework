@@ -21,12 +21,19 @@ const SCHEMA_MAP: Record<string, string> = {
   'agent.md': 'agent.schema.yaml'
 };
 
+interface SchemaFieldCondition {
+  field: string;
+  in: string[];
+}
+
 interface SchemaFieldRules {
   type?: string;
   values?: string[];
   pattern?: string;
   nullable?: boolean;
   min_length?: number;
+  required_unless?: SchemaFieldCondition;
+  forbidden_when?: SchemaFieldCondition;
   item_fields?: Record<string, SchemaItemFieldRules>;
   [key: string]: unknown;
 }
@@ -198,6 +205,34 @@ function validateFrontmatter(
 
   for (const [field, rules] of Object.entries(schema.fields || {})) {
     const value = frontmatter[field];
+
+    const requiredUnless = rules.required_unless;
+    if (
+      (value === undefined || value === null) &&
+      requiredUnless &&
+      typeof requiredUnless.field === 'string' &&
+      Array.isArray(requiredUnless.in)
+    ) {
+      const refValue = frontmatter[requiredUnless.field];
+      if (!requiredUnless.in.includes(refValue as string)) {
+        const refDisplay = refValue === undefined || refValue === null ? 'absent' : String(refValue);
+        errors.push(`Missing required field: ${field} (${requiredUnless.field}: "${refDisplay}")`);
+      }
+    }
+
+    const forbiddenWhen = rules.forbidden_when;
+    if (
+      value !== undefined &&
+      value !== null &&
+      forbiddenWhen &&
+      typeof forbiddenWhen.field === 'string' &&
+      Array.isArray(forbiddenWhen.in)
+    ) {
+      const refValue = frontmatter[forbiddenWhen.field];
+      if (forbiddenWhen.in.includes(refValue as string)) {
+        errors.push(`${field}: must be absent when ${forbiddenWhen.field} is "${String(refValue)}"`);
+      }
+    }
 
     if (rules.nullable && (value === null || value === undefined)) {
       continue;

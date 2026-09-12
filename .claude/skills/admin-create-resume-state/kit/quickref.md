@@ -11,13 +11,14 @@ Is a workspace active?
   |
   v
 Is there a next-phase handoff candidate?
-  |-- no  -> HALT: MISSING_NEXT_HANDOFF_CANDIDATE
+  |-- no  -> parked_handoff_role: empty
   |
   v
-Is parked_handoff_role armed_gate or reentry_reference?
+Is parked_handoff_role armed_gate, reentry_reference, or empty?
   |-- armed_gate       -> require user_confirmation.proceed: false
   |-- reentry_reference -> require a finalized ledger record and no explicit proceed: false
-  |-- neither          -> HALT: INVALID_HANDOFF
+  |-- empty            -> require next_phase_handoff_path absent
+  |-- none of these    -> HALT: INVALID_HANDOFF
   |
   v
 Replace resume-state.md and set workflow_state: awaiting_operator_resume
@@ -31,9 +32,8 @@ Replace resume-state.md and set workflow_state: awaiting_operator_resume
 
 - workspace state timestamp or hash
 - last green verification verdicts
-- parked next-phase handoff path
-- parked next-phase handoff digest
-- explicit `parked_handoff_role`: `armed_gate` or `reentry_reference`
+- parked next-phase handoff path and digest (`armed_gate` and `reentry_reference` only)
+- explicit `parked_handoff_role`: `armed_gate`, `reentry_reference`, or `empty`
 - dispatch cue for the next session
 - carried-forward operator authorizations
 - open items register

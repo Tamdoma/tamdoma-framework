@@ -341,10 +341,11 @@ function writeResumeState(
   digest: string,
   options: {
     schemaVersion?: string;
-    parkedHandoffRole?: 'armed_gate' | 'reentry_reference';
+    parkedHandoffRole?: 'armed_gate' | 'reentry_reference' | 'empty';
     lastGreenVerdictsYaml?: string;
     openItemsYaml?: string;
     decisionsRegisterYaml?: string;
+    emptyShape?: boolean;
   } = {}
 ): void {
   const schemaVersion = options.schemaVersion || '1.0.0';
@@ -353,6 +354,9 @@ function writeResumeState(
   const decisionsRegister = options.decisionsRegisterYaml === undefined
     ? ''
     : `\n${yamlArrayField('decisions_register', options.decisionsRegisterYaml)}`;
+  const handoffFields = options.emptyShape
+    ? ''
+    : `next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next-phase.json\nnext_phase_handoff_digest: ${digest}\n`;
   fs.writeFileSync(resumeStatePath(), `---
 _schema_version: "${schemaVersion}"
 ${options.parkedHandoffRole ? `parked_handoff_role: ${options.parkedHandoffRole}\n` : ''}prepared_at: ${preparedAt}
@@ -360,9 +364,7 @@ session_id_at_prep: null
 source_state_evidence:
   state_last_updated: "2026-05-24T10:00:00.000Z"
 ${lastGreenVerdicts}
-next_phase_handoff_path: .spec/workspaces/website/orchestrator/handoffs/next-phase.json
-next_phase_handoff_digest: ${digest}
-next_phase_dispatch_cue: "Ask operator to authorize next-phase-dispatch."
+${handoffFields}next_phase_dispatch_cue: "Ask operator to authorize next-phase-dispatch."
 ${openItems}
 operator_authorizations_carried_forward: []
 mini_blueprints_completed: []${decisionsRegister}
@@ -558,7 +560,7 @@ test('blocks resume artifact with undeclared legacy schema version', () => {
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   expect(!result.allowed, 'expected legacy _schema_version to block').toBeTruthy();
-  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0]', 'schema message');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0, 1.3.0]', 'schema message');
 });
 
 test('blocks resume artifact with undeclared future schema version', () => {
@@ -569,7 +571,7 @@ test('blocks resume artifact with undeclared future schema version', () => {
     fs.readFileSync(resumeStatePath(), 'utf8')
   );
   expect(!result.allowed, 'expected future _schema_version to block').toBeTruthy();
-  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0]', 'schema message');
+  assertContains(result.message, '_schema_version: must be one of [1.0.0, 1.1.0, 1.2.0, 1.3.0]', 'schema message');
 });
 
 test('blocks unknown parked handoff role', () => {
@@ -660,7 +662,7 @@ test('resume schema 1.2.0 requires decisions register', () => {
 test('resume schema rejects unsupported versions', () => {
   const content = fs.readFileSync(handoffPath(), 'utf8');
   writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
-    schemaVersion: '1.3.0',
+    schemaVersion: '1.4.0',
     decisionsRegisterYaml: '[]'
   });
   const result = dispatchResult();
@@ -668,9 +670,93 @@ test('resume schema rejects unsupported versions', () => {
   assertContains(result.message, '_schema_version: must be one of', 'schema message');
 });
 
+test('resume schema 1.3.0 allows the empty park shape', () => {
+  writeResumeState('2026-05-24T10:01:00.000Z', '', {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'empty',
+    decisionsRegisterYaml: '[]',
+    emptyShape: true
+  });
+  const result = dispatchResult();
+  expect(result.allowed, `expected empty park shape to dispatch, got ${result.message}`).toBeTruthy();
+  const nonCanonical = validateResumeDispatch(null);
+  expect(nonCanonical.allowed, `expected empty park shape to allow non-canonical dispatch, got ${nonCanonical.message}`).toBeTruthy();
+});
+
+test('resume schema 1.3.0 still requires the handoff digest for armed_gate', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'armed_gate',
+    decisionsRegisterYaml: '[]'
+  });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    /^next_phase_handoff_digest:.*\n/m,
+    ''
+  ));
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  expect(!result.allowed, 'expected missing digest under armed_gate to block').toBeTruthy();
+  assertContains(result.message, 'next_phase_handoff_digest', 'schema message');
+  assertContains(result.message, 'armed_gate', 'schema message');
+});
+
+test('resume schema 1.3.0 forbids handoff fields for the empty park shape', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'empty',
+    decisionsRegisterYaml: '[]'
+  });
+  const withPath = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  expect(!withPath.allowed, 'expected handoff path under empty role to block').toBeTruthy();
+  assertContains(withPath.message, 'next_phase_handoff_path', 'schema message');
+  assertContains(withPath.message, 'empty', 'schema message');
+
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'empty',
+    decisionsRegisterYaml: '[]',
+    emptyShape: true
+  });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    'next_phase_dispatch_cue:',
+    'next_phase_handoff_digest: sha256:' + 'a'.repeat(64) + '\nnext_phase_dispatch_cue:'
+  ));
+  const withDigest = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  expect(!withDigest.allowed, 'expected handoff digest under empty role to block').toBeTruthy();
+  assertContains(withDigest.message, 'next_phase_handoff_digest', 'schema message');
+  assertContains(withDigest.message, 'empty', 'schema message');
+});
+
+test('dispatch block names resume-state.md and the armed_gate role', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'armed_gate',
+    decisionsRegisterYaml: '[]'
+  });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    /^next_phase_handoff_digest:.*\n/m,
+    ''
+  ));
+  const result = dispatchResult();
+  expect(!result.allowed, 'expected missing digest under armed_gate to block dispatch').toBeTruthy();
+  assertContains(result.message, 'resume-state.md', 'block message');
+  assertContains(result.message, 'armed_gate', 'block message');
+});
+
 test('parking skill authors accepted decision provenance artifacts', () => {
   const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'), 'utf8');
-  assertContains(skill, '_schema_version: "1.2.0"', 'parking skill version');
+  assertContains(skill, '_schema_version: "1.3.0"', 'parking skill version');
   assertContains(skill, 'decisions_register', 'parking skill register');
   assertContains(skill, 'Do not launder carried decisions', 'parking skill anti-laundering rule');
 });
@@ -708,6 +794,49 @@ test('resume runbooks carry the complete re-grounding obligation', () => {
     assertContains(runbook, 'the decision, the framework path consulted, and a `confirmed` or `rejected` verdict', 'report contents');
     assertContains(runbook, 'A `rejected` verdict halts dependent dispatch', 'rejected verdict consequence');
     assertContains(runbook, '`operator_authorizations_carried_forward` and `last_green_verdicts`', 'legacy exclusions');
+  }
+});
+
+test('resume schema 1.3.0 still requires the dispatch cue', () => {
+  const content = fs.readFileSync(handoffPath(), 'utf8');
+  writeResumeState('2026-05-24T10:01:00.000Z', sha256Digest(content), {
+    schemaVersion: '1.3.0',
+    parkedHandoffRole: 'empty',
+    decisionsRegisterYaml: '[]',
+    emptyShape: true
+  });
+  fs.writeFileSync(resumeStatePath(), fs.readFileSync(resumeStatePath(), 'utf8').replace(
+    /^next_phase_dispatch_cue:.*\n/m,
+    ''
+  ));
+  const result = validateYamlFrontmatter(
+    '.spec/workspaces/website/orchestrator/resume-state.md',
+    fs.readFileSync(resumeStatePath(), 'utf8')
+  );
+  expect(!result.allowed, 'expected missing dispatch cue to block').toBeTruthy();
+  assertContains(result.message, 'next_phase_dispatch_cue', 'schema message');
+});
+
+test('parking skill self-validates the written artifact', () => {
+  const skill = fs.readFileSync(path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'), 'utf8');
+  const step3Start = skill.indexOf('### Step 3: Write Resume State');
+  const step4Start = skill.indexOf('### Step 4: Park Workspace State');
+  expect(step3Start >= 0, 'expected parking skill Step 3 boundary').toBeTruthy();
+  expect(step4Start > step3Start, 'expected parking skill Step 4 boundary after Step 3').toBeTruthy();
+  const step3 = skill.slice(step3Start, step4Start);
+  assertContains(step3, 'resume-state.schema.yaml', 'Step 3 schema reference');
+  assertContains(step3, 'INVALID_ARTIFACT', 'Step 3 self-validation halt');
+  assertContains(skill, '| `INVALID_ARTIFACT` |', 'halt table entry');
+});
+
+test('parking skill and resume runbooks name the empty park shape', () => {
+  const docs = [
+    path.join(__dirname, '..', '..', 'skills', 'admin-create-resume-state', 'SKILL.md'),
+    path.join(__dirname, '..', '..', 'workflow', 'orchestrator', 'compact-boundary-resume.md'),
+    path.join(__dirname, '..', '..', 'workflow', 'orchestrator', 'startup.md')
+  ].map((file) => fs.readFileSync(file, 'utf8'));
+  for (const doc of docs) {
+    assertContains(doc, '`empty`', 'empty park shape');
   }
 });
 

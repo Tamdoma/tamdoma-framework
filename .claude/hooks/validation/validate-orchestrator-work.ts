@@ -39,7 +39,7 @@ import {
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
-import { evaluateResumeReadiness, loadFrontmatterFile, resolveRepoRelativePath, sha256Digest, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
+import { asParkedResumeState, evaluateResumeReadiness, loadFrontmatterFile, resolveRepoRelativePath, sha256Digest, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 
@@ -366,13 +366,14 @@ function validateResumeDispatch(handoffPath: string | null, skillName: string | 
 
   const readiness = evaluateResumeReadiness(workspaceState);
   if (readiness.ok) {
-    if (readiness.resumeState?.parked_handoff_role === 'reentry_reference' && handoffPath) {
+    const parkedResumeState = readiness.resumeState ? asParkedResumeState(readiness.resumeState) : null;
+    if (parkedResumeState?.parked_handoff_role === 'reentry_reference' && handoffPath) {
       // Secondary assertion only: classifyExistingAdmission owns the authoritative duplicate-handoff-id refusal.
       // Path-before-digest reflects pre-validation ownership rewrites; it is a known limitation, not an ordering guarantee.
       if (matchesParkedReentryHandoff(
         handoffPath,
-        readiness.resumeState.next_phase_handoff_path,
-        readiness.resumeState.next_phase_handoff_digest
+        parkedResumeState.next_phase_handoff_path,
+        parkedResumeState.next_phase_handoff_digest
       )) {
         return {
           allowed: false,

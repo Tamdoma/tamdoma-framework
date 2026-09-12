@@ -8,11 +8,26 @@ import { validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface ResumeStateFrontmatter {
   prepared_at: string | Date;
-  parked_handoff_role?: 'armed_gate' | 'reentry_reference';
+  parked_handoff_role?: 'armed_gate' | 'reentry_reference' | 'empty';
   last_green_verdicts: ResumeGreenVerdict[];
+  next_phase_handoff_path?: string;
+  next_phase_handoff_digest?: string;
+  [key: string]: unknown;
+}
+
+export interface ParkedResumeStateFrontmatter extends ResumeStateFrontmatter {
   next_phase_handoff_path: string;
   next_phase_handoff_digest: string;
-  [key: string]: unknown;
+}
+
+export function asParkedResumeState(resumeState: ResumeStateFrontmatter): ParkedResumeStateFrontmatter | null {
+  if (
+    typeof resumeState.next_phase_handoff_path !== 'string' ||
+    typeof resumeState.next_phase_handoff_digest !== 'string'
+  ) {
+    return null;
+  }
+  return resumeState as ParkedResumeStateFrontmatter;
 }
 
 export interface ResumeGreenVerdict {
@@ -134,7 +149,7 @@ export function predicateResumeStateArtifact(
   const content = readResult.content;
   const schemaResult = validateYamlFrontmatter(repoRelativePath(artifactPath), content);
   if (!schemaResult.allowed) {
-    return fail('resume_state_artifact', schemaResult.message);
+    return fail('resume_state_artifact', `resume-state.md at ${resumeStatePath}: ${schemaResult.message}`);
   }
 
   return ok('resume_state_artifact');
@@ -191,7 +206,7 @@ export function predicateLastGreenVerdictsConsistent(
 }
 
 export function predicateLastGreenVerdictsDoNotClaimParkedPhase(
-  resumeState: ResumeStateFrontmatter
+  resumeState: ParkedResumeStateFrontmatter
 ): FreshnessPredicateResult {
   const handoffPath = resolveRepoRelativePath(resumeState.next_phase_handoff_path);
   const readResult = readTextFile(handoffPath, 'last_green_verdicts_consistent');
@@ -218,14 +233,14 @@ export function predicateLastGreenVerdictsDoNotClaimParkedPhase(
   return ok('last_green_verdicts_consistent');
 }
 
-export function predicateParkedHandoffPath(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
+export function predicateParkedHandoffPath(resumeState: ParkedResumeStateFrontmatter): FreshnessPredicateResult {
   if (!fs.existsSync(resolveRepoRelativePath(resumeState.next_phase_handoff_path))) {
     return fail('parked_handoff_path', `parked handoff missing at ${resumeState.next_phase_handoff_path}`);
   }
   return ok('parked_handoff_path');
 }
 
-export function predicateParkedHandoffDigest(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
+export function predicateParkedHandoffDigest(resumeState: ParkedResumeStateFrontmatter): FreshnessPredicateResult {
   const handoffPath = resolveRepoRelativePath(resumeState.next_phase_handoff_path);
   const readResult = readTextFile(handoffPath, 'parked_handoff_digest');
   if (!readResult.ok) {
@@ -250,7 +265,7 @@ function parseParkedHandoff(content: string): ParkedHandoff | null {
   }
 }
 
-export function predicateParkedHandoffRole(resumeState: ResumeStateFrontmatter): FreshnessPredicateResult {
+export function predicateParkedHandoffRole(resumeState: ParkedResumeStateFrontmatter): FreshnessPredicateResult {
   const handoffPath = resolveRepoRelativePath(resumeState.next_phase_handoff_path);
   const readResult = readTextFile(handoffPath, 'parked_handoff_role');
   if (!readResult.ok) {
@@ -297,15 +312,37 @@ export function evaluateResumeReadiness(workspaceState: WorkspaceStateFrontmatte
 
   for (const check of [
     () => predicatePreparedAtFresh(workspaceState, resumeState),
-    () => predicateLastGreenVerdictsConsistent(workspaceState, resumeState),
-    () => predicateParkedHandoffPath(resumeState),
-    () => predicateParkedHandoffDigest(resumeState),
-    () => predicateParkedHandoffRole(resumeState),
-    () => predicateLastGreenVerdictsDoNotClaimParkedPhase(resumeState)
+    () => predicateLastGreenVerdictsConsistent(workspaceState, resumeState)
   ]) {
     const result = check();
     if (!result.ok) {
       return { ok: false, failed: result, resumeState };
+    }
+  }
+
+  if (resumeState.parked_handoff_role !== 'empty') {
+    const parkedResumeState = asParkedResumeState(resumeState);
+    if (!parkedResumeState) {
+      return {
+        ok: false,
+        failed: fail(
+          'parked_handoff_shape',
+          `resume-state.md declares parked_handoff_role "${resumeState.parked_handoff_role}" without next_phase_handoff_path/next_phase_handoff_digest`
+        ),
+        resumeState
+      };
+    }
+
+    for (const check of [
+      () => predicateParkedHandoffPath(parkedResumeState),
+      () => predicateParkedHandoffDigest(parkedResumeState),
+      () => predicateParkedHandoffRole(parkedResumeState),
+      () => predicateLastGreenVerdictsDoNotClaimParkedPhase(parkedResumeState)
+    ]) {
+      const result = check();
+      if (!result.ok) {
+        return { ok: false, failed: result, resumeState };
+      }
     }
   }
 
