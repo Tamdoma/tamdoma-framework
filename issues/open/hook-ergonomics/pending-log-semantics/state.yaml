@@ -1,0 +1,8 @@
+slug: pending-log-semantics
+phase: plan.synthesis
+created: '2026-09-12'
+repo: framework
+debate: 'no'
+blocked-by:
+  - remaining-module-tests
+sources: []

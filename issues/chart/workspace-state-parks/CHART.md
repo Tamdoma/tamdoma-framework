@@ -4,13 +4,23 @@
 Parking a workspace with nothing queued is representable, and writing the Workspace Resume State before compaction is cheap.
 
 ## Decisions So Far
-None.
+- [gate home](decisions/gate-home.md): `pretool-skill.ts` gets the resume gate, owned here
+- [empty park shape](decisions/empty-park-shape.md): `empty` role, conditional path/digest, skill self-validation, blanket fail-closed kept
+- [retention shape](decisions/retention-shape.md): archive sidecar with digest pin, retire on supersession or closure
+- [grouping and sequencing](decisions/grouping-and-sequencing.md): one issue, three leaves, blocked by remaining-module-tests
 
 ## Open Decisions
-None yet. Drain pending.
+None.
 
 ## Not Yet Specified
-- Grouping into issues and leaves. Territory only.
+- None beyond the open decisions.
 
 ## Out Of Scope
-- Nothing ruled out yet.
+- Hand-repairing any existing session's park artifact (both reports exclude it).
+- Deleting the Agent-lane call site: owned by skill-lane-rebuild agent-lane-removal.
+- Restructuring `test-resume-state-contract.ts`: owned by hook-test-consolidation remaining-module-tests.
+
+## Territory map
+See slots/map-merged.md and slots/map-rebuttal-B.md.
+
+Handed off 2026-09-12

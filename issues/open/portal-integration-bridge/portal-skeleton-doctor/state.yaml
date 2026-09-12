@@ -1,0 +1,29 @@
+slug: portal-skeleton-doctor
+phase: implement
+created: 2026-09-12
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T20:46:12.757Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tW
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/portal-skeleton-doctor
+pane: 
+  A: wA:p1J
+  B: wA:p1K
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-portal-skeleton-doctor--/2026-09-12T20-26-16-364Z_01a0974c-9fac-74b9-9a90-f6d3a6a0ba63.jsonl

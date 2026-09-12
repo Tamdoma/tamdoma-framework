@@ -1,7 +1,29 @@
 slug: remaining-module-tests
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [test-runner-and-prune]
-sources: ['Tamdoma/tamdoma-framework#3']
+debate: "no"
+blocked-by: 
+  - test-runner-and-prune
+sources: 
+  - "Tamdoma/tamdoma-framework#3"
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T20:51:17.048Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tN
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/remaining-module-tests
+pane: 
+  A: wA:p16
+  B: wA:p17
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-remaining-module-tests--/2026-09-12T15-08-42-652Z_01a09629-e31c-76f0-9a9c-a9fe91abc391.jsonl

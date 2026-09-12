@@ -1,7 +1,31 @@
 slug: blueprint-phase-split
-phase: plan.synthesis
-created: '2026-09-12'
+phase: check.review
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: [batch-skills]
-sources: []
+debate: "no"
+blocked-by: 
+  - batch-skills
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-12T20:46:25.841Z
+  B: 2026-09-12T20:46:26.347Z
+busy_notified: 
+  {}
+attempts: 
+  A: 1
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tQ
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/blueprint-phase-split
+pane: 
+  A: wA:p19
+  B: wA:p1A
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-blueprint-phase-split--/2026-09-12T20-46-22-560Z_01a0975f-0760-71b3-8313-93b532a8b9a7.jsonl
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-blueprint-phase-split--/2026-09-12T17-13-32-973Z_01a0969c-2e2d-73fa-af28-3088916c3164.jsonl

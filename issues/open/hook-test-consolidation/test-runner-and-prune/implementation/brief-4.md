@@ -66,7 +66,7 @@ Advisory size: ~18 files, under 50 turns.
 
 All criteria with pasted outputs; the `buildAgentCommitMessage` deletion noted as fail-first evidence (file could not compile before). Fill in below and return the report.
 
-Changed files and reasons: <paths and why>
-Tests run: <commands and results>
-Known limitations: <limitations or none known>
-Unverified criteria: <criterion and why, or none>
+Changed files and reasons: 18 special files converted (worker sa-9, exhausted turns before finishing). B completed: converted 6 leftover harness-import files (browser-default-chain, default-browser-policy, verify-script-graph, handoff-fixtures, workspace-paths, hooks-selftest-hermeticity); updated hermeticity SANCTIONED map to new names; `hooks:parity` = `bun test --isolate ./.claude/hooks/tests/enforcement-parity.test.ts` (`./` prefix required); `run-hook.ts` gained `cwd?: string` in RunOptions (worker); checkpoint-gate no-gate assertion updated to `{status:'resolved', gate:null}` shape; workspace-paths converted to `mock.module(repoPathsDir, freshQueryBustedImport)` + query-busted `paths.ts` import in `beforeAll` — require.cache eviction and plain query-bust both proved unreliable under `bun test`; module-scope try/finally env restore moved to `afterAll` (it ran at collection time, wiping CLAUDE_PROJECT_DIR before beforeAll).
+Tests run: `bun test --isolate` over all 18 files: 216 pass, 0 fail; `AKROGON_BASE=89113b053b92e7cd62b27e17f4d340370c56c9bc bun run hooks:parity` → 34 pass; `bun run contracts:verify` → contracts: ok.
+Known limitations: none.
+Unverified criteria: none.

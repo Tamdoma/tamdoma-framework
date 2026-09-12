@@ -7,11 +7,22 @@ Per-phase skill, gate and content defects found on website client runs (rebuild-
 None.
 
 ## Open Decisions
-None yet. Drain pending.
+- decisions/coverage-unit.md
+- decisions/impeccable-pass-two.md
+- decisions/sanctioned-register.md
+- decisions/press-release-home.md
+- decisions/model-effort-default.md
+- decisions/agreed-mechanisms.md
+- decisions/grouping.md
+
+Maps: slots/map-A.md, slots/map-B.md, slots/map-merged.md, slots/map-rebuttal-B.md.
 
 ## Not Yet Specified
-- Grouping of F13, F21-F40 into issues.
-- Which findings the Skill-lane epic already fixes by design (F26 object inputs, F32 batch generator) and which stay here.
+- Leaf contracts, written after the decision batch.
 
 ## Out Of Scope
 - Lane and dispatch work: issues/chart/skill-lane-rebuild.
+- Owned by skill-lane-rebuild leaves: A62, A66, A67, A68, A73, A76, A79, A86, A103.
+- Fixed on main: A50, A56, A60, A63, A65, A75, A77, A83, F30, F34, F35, F38 halt.
+- Typography `--` to em-dash item in rendered-annotation-leak: not actionable.
+Handed off 2026-09-12
