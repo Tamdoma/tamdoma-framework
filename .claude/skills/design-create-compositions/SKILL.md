@@ -105,6 +105,7 @@ routes:
 | `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes | output_path, component_map, ia_pages, composition_notes, vocabulary_manifest | Validation report written to `_composition-notes.md` at the output path: # Composition Validation Report |
 | `prep/page-planner` | Classify all pages from the IA by their pageType and plan the composition strategy. Determines which pages... | Invoke during Step 3 of design-create-compositions (Round 1, sequential). | yes | ia_path, content_path, component_map, plan, batch_assignments | plan: custom_pages: |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing composition-map edits. | A bounded composition JSON or composition notes change is requested. | yes | composition_maps_path | affected_files |
+| `targeted/missing-slots` | Repair a composition map that a gate flagged for missing slots; changes only the flagged parts. | A repair unit carries `repair.kind: missing_slots`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

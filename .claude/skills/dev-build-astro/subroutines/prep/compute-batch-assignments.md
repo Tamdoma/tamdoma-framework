@@ -69,7 +69,7 @@ surface: page
 page_id: "[page_id]"
 ```
 
-Do not attach `fidelity_sources` for template pages, SECONDARY pages, or CUSTOM pages with no definitive page-mockup artifact.
+Attach the entry as a `fidelity_source` key on that page's unit row (per-unit key, passed through to `work.items`). Do not attach `fidelity_source` for template pages, SECONDARY pages, or CUSTOM pages with no definitive page-mockup artifact.
 
 HALT conditions:
 - `HALT: PAGE_ASSEMBLY_FIDELITY_UNMAPPED_HOME` when the HOME handoff-level entry exists but no HOME row can receive it.
@@ -87,17 +87,19 @@ total_batches = ceil(total_pages / batch_size)
 batches:
   - batch_id: 1
     page_ids: [homepage, about, contact]
-    page_fidelity_sources:
-      homepage:
-        path: "/.spec/workspaces/website/deliverables/design/mockups/acme-site/variant-01-clean.html"
-        authority: canonical
-        surface: page
-        page_id: homepage
-      about:
-        path: "/.spec/workspaces/website/deliverables/design/page-mockups/acme-site/about.html"
-        authority: canonical
-        surface: page
-        page_id: about
+    units:
+      - unit_id: homepage
+        fidelity_source:
+          path: "/.spec/workspaces/website/deliverables/design/mockups/acme-site/variant-01-clean.html"
+          authority: canonical
+          surface: page
+          page_id: homepage
+      - unit_id: about
+        fidelity_source:
+          path: "/.spec/workspaces/website/deliverables/design/page-mockups/acme-site/about.html"
+          authority: canonical
+          surface: page
+          page_id: about
     page_count: 3
   - batch_id: 2
     page_ids: [services-plumbing, services-electrical, services-hvac]
@@ -123,6 +125,6 @@ Total batches: [N]
 - [ ] _batch-assignments.yaml written
 - [ ] Every page in manifest has a batch assignment
 - [ ] No page appears in more than one batch
-- [ ] HOME canonical fidelity source, when present, is mapped to the HOME row
-- [ ] CUSTOM page-mockup artifacts map only to the matching `page_id`
-- [ ] Template and SECONDARY pages do not receive `fidelity_sources`
+- [ ] HOME canonical fidelity source, when present, is mapped to the HOME unit row
+- [ ] CUSTOM page-mockup artifacts map only to the matching `page_id` unit
+- [ ] Template and SECONDARY pages do not receive `fidelity_source`

@@ -33,7 +33,7 @@ Handoff path: $ARGUMENTS
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-compose-batch "$ARGUMENTS"`
 
 
-## Task
+## Work
 
 Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
 

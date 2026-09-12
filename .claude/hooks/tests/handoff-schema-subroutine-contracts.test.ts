@@ -495,7 +495,7 @@ const CANONICAL_PARTITION_CASES: Array<{ skill: string; subroutine: string }> = 
   { skill: 'dev-build-astro', subroutine: 'analytics/apply-config' },
   { skill: 'dev-build-astro', subroutine: 'targeted/apply-change' },
   { skill: 'write-content', subroutine: 'units/service-page' },
-  { skill: 'write-content', subroutine: 'batch/batch-writer' },
+  { skill: 'write-content', subroutine: 'prep/init-manifest' },
   { skill: 'design-create-design-system', subroutine: 'finalize/brand-tokens' },
   { skill: 'test-verify', subroutine: 'verify/component-coverage' }
 ];

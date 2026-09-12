@@ -80,8 +80,6 @@ const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
   'design-pick-from-pool.inputs.required.output_path',
   'dev-anonymize-dom.inputs.required.dist_path',
   'dev-build-astro.inputs.required.output_path',
-  'dev-build-astro/batch/content-extraction-batch.inputs.required.output_path',
-  'dev-build-astro/batch/page-assembly-batch.inputs.required.output_path',
   'dev-build-astro/finalize/content-extraction-finalize.inputs.required.output_path',
   'dev-build-astro/finalize/page-assembly-finalize.inputs.required.output_path',
   'dev-build-astro/phases/environment-check.inputs.required.output_path',
