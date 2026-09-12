@@ -9,6 +9,14 @@ user-invocable: true
 argument-hint: "(no arguments)"
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-factory-update "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-factory-update
 
 Pull upstream framework changes as one gated operation. Composes the existing

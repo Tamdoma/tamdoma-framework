@@ -181,6 +181,20 @@ fields:
       orchestrator runs the skill itself with no worker; reserved for skills whose
       work is one runnable script per route.
 
+  routes:
+    type: object
+    nullable: true
+    description: |
+      Map of route name to ordered subroutine target list. Route entries use the
+      same partition/name token form as context_loading.targets.subroutines
+      (one forward slash, no extension; nested skills use partition/name/SKILL).
+      `default` is required when the skill has a subroutines/ folder; blueprint
+      phases name a route by name only, absent means `default`.
+    additional_properties:
+      type: array
+      items:
+        type: string
+
   parallel_mode:
     type: enum
     values: [internal]

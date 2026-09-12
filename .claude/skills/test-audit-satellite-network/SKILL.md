@@ -18,7 +18,20 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - phases/per-site
+  network-comparison:
+    - phases/network-comparison
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-satellite-network "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # satellite network Network Quality Audit
 

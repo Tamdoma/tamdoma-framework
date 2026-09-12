@@ -282,7 +282,57 @@ unit_execution:
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+routes:
+  default:
+    - phases/whole-skill-setup
+    - phases/whole-skill-crawl
+    - phases/whole-skill-planning
+    - phases/whole-skill-validation
+  setup:
+    - phases/whole-skill-setup
+  crawl:
+    - phases/whole-skill-crawl
+  analysis:
+    - validation/spider-findings-ingest
+    - validation/spider-findings-triage
+  planning-ecommerce:
+    - planning/ecommerce-schema-recommendation
+    - planning/ecommerce-meta-tag-generation
+  validation-ecommerce:
+    - validation/crawling-analysis
+    - validation/security-audit
+    - validation/ecommerce-seo-validation
+  planning-local:
+    - planning/meta-tag-generation
+    - planning/schema-recommendation
+  validation-local:
+    - validation/crawling-analysis
+    - validation/security-audit
+  planning-national:
+    - planning/national-meta-tag-generation
+    - planning/national-schema-recommendation
+    - planning/content-cluster-mapping
+  validation-national:
+    - validation/crawling-analysis
+    - validation/security-audit
+    - validation/content-cluster-validation
+  prep:
+    - prep/compute-audit-batches
+    - prep/redirect-inventory
+  batch:
+    - batch/meta-tag-batch
+    - batch/schema-batch
+  finalize:
+    - finalize/audit-merge
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-technical-seo "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Technical SEO
 

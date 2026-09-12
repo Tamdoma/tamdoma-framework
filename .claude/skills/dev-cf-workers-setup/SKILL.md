@@ -16,7 +16,23 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - prep/provision-handoff
+    - prep/registry-repair
+    - prep/smoke-handoff
+    - connectors/browser-automation
+    - validation/guarded-smoke
+    - phases/doctor
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-setup "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Cloudflare Workers Setup Wizard
 

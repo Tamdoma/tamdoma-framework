@@ -135,7 +135,26 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - prep/emit-deploy-config
+    - phases/bring-up
+    - phases/go-live
+  prep:
+    - prep/emit-deploy-config
+  bring-up:
+    - phases/bring-up
+  go-live:
+    - phases/go-live
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-deploy "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Cloudflare Workers Deployer
 

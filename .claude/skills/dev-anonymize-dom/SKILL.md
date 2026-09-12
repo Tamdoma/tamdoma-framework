@@ -32,7 +32,20 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - phases/full-pipeline
+  diagnostic:
+    - targeted/css-classes-only-diagnostic
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-anonymize-dom "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # DOM Anonymizer
 

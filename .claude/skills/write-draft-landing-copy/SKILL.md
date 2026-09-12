@@ -83,7 +83,37 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
+routes:
+  default:
+    - prep/voc-research-synthesis
+    - prep/awareness-stage-classifier
+    - prep/trust-signal-planner
+    - prep/section-sequence-planner
+    - sections/hero
+    - sections/benefits
+    - framework/rule-of-one
+    - validation/rule-of-one
+    - validation/seven-sweeps
+  prep:
+    - prep/voc-research-synthesis
+    - prep/awareness-stage-classifier
+    - prep/trust-signal-planner
+    - prep/section-sequence-planner
+  execution:
+    - framework/rule-of-one
+    - validation/rule-of-one
+    - validation/seven-sweeps
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-draft-landing-copy "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # write-draft-landing-copy
 

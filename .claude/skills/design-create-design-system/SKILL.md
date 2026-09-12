@@ -98,7 +98,24 @@ inputs:
     - mode: any_of
       keys: [brief_path, discovery_answers]
       description: "Provide brief_path OR discovery_answers"
+routes:
+  default:
+    - tokens/color-system
+    - tokens/typography-scale
+    - finalize/brand-tokens
+  satellite:
+    - finalize/satellite-tokens
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-design-system "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Design System
 

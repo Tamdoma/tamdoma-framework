@@ -144,7 +144,29 @@ unit_execution:
     units_per_agent_per_round: 5
   allowed_prep:
     - "prep/compute-template-batches"
+routes:
+  default:
+    - extraction/ia-deliverable
+    - research/page-section-intelligence
+    - definition/section-skeleton
+    - patterns/section-referencing
+    - finalize/wireframe-merge
+    - finalize/section-traceability
+  batch:
+    - batch/template-build-batch
+  prep:
+    - prep/compute-template-batches
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-wireframe "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Wireframe
 

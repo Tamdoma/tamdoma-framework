@@ -90,7 +90,20 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - phases/per-site
+  per-pitch:
+    - phases/per-pitch
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-pages-deploy "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Cloudflare Satellite And Pitch Deployer
 

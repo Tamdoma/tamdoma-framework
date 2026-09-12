@@ -8,6 +8,14 @@ lane: script
 user-invocable: true
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-project-status "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-project-status
 
 Display current project status from `/.spec/config.md`, the root activation sentinel, and workspace-aware runtime state.

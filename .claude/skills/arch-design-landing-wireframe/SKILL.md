@@ -76,7 +76,22 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
+routes:
+  default:
+    - layout/above-fold-strategy
+    - conversion/path-mapping
+    - social/proof-placement
+    - ascii/wireframe-generation
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-design-landing-wireframe "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # Create Landing Page Wireframe
 ## Subroutines
 | id | purpose | use when | multi-fit | key inputs | key outputs |

@@ -193,7 +193,29 @@ context_loading:
       validation/temporal-distribution-sanity:
         libraries:
           - libraries/patent-finding-contract.md
+routes:
+  default:
+    - phases/whole-skill-setup
+    - phases/whole-skill-pull
+    - phases/whole-skill-analysis
+    - phases/whole-skill-review
+  setup:
+    - phases/whole-skill-setup
+  pull:
+    - phases/whole-skill-pull
+  analysis:
+    - phases/whole-skill-analysis
+  review:
+    - phases/whole-skill-review
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-backlink-portfolio "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Backlink Portfolio Audit
 

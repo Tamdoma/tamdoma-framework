@@ -153,7 +153,40 @@ produces:
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/ia/[project].md"
     format: markdown
     description: "Information architecture document defining site structure and navigation"
+routes:
+  default:
+    - detection/business-type
+    - mapping/plb-locations
+    - mapping/sab-service-areas
+    - structure/url-design
+    - output/site-tree-diagram
+  ecommerce:
+    - detection/business-scope
+    - detection/ecommerce-model
+    - mapping/product-catalog
+    - mapping/commerce-pages
+    - mapping/buying-guides
+    - structure/url-design
+    - output/site-tree-diagram
+  national-brand:
+    - detection/business-scope
+    - detection/business-model
+    - mapping/solution-hierarchy
+    - mapping/industry-verticals
+    - mapping/content-hub
+    - structure/url-design
+    - output/site-tree-diagram
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-ia "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Website Information Architecture
 

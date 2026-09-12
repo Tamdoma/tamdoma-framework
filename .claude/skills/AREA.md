@@ -14,6 +14,7 @@
 - `.claude/skills/_shared/subroutines/README.md` catalogs reusable subroutines.
 - `.claude/skills/_shared/libraries/repo-paths/index.ts` is the canonical path resolver used by hooks and scripts.
 - `.claude/skills/_shared/libraries/secret-env/` owns secret environment handling.
+- `.claude/skills/_shared/scripts/inject-context.ts` prints a forked skill's dispatch context (principles, kit, route-mapped libraries, route subroutines) from the SKILL.md `routes:` map; `replay-injection.sh` reproduces a past handoff's injected prompt.
 - `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
 
 ## Non-obvious patterns

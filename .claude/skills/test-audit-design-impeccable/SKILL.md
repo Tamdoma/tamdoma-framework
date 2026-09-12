@@ -41,7 +41,18 @@ libraries:
   required:
     - path: ../_shared/libraries/impeccable-design-contract/INDEX.md
       purpose: "Rule index and severity contract for pass-1 and pass-2 design audit behavior."
+routes:
+  default:
+    - validation/anti-ai-design-smell
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Audit Design Impeccable
 

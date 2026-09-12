@@ -67,7 +67,22 @@ outputs:
 kit:
   quickref: kit/quickref.md
   handoff-fieldmap: kit/handoff-fieldmap.md
+routes:
+  default:
+    - validation/preflight
+    - discovery/source-dilutor-candidates
+    - connectors/browser-core-verify
+    - prep/select-eligible-pages
+    - prep/anchor-allocator
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-network-link-plan "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Write Network Link Plan
 

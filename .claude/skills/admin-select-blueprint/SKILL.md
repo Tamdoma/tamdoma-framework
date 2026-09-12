@@ -21,6 +21,14 @@ produces:
     description: "Active workspace runtime initialized for the selected blueprint"
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-select-blueprint "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-select-blueprint
 
 Select a blueprint inside the active workspace. This command does not activate workspaces and does not run the blueprint. It only records blueprint-governed project state.

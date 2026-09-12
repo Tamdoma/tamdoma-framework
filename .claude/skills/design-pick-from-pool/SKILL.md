@@ -46,7 +46,23 @@ kit:
   pool-curation-quickref: kit/pool-curation-quickref.md
 parallelizable: false
 sequential_only: true
+routes:
+  default:
+    - discovery/dry-run-pool-check/SKILL
+    - targeted/regenerate-layout-only/SKILL
+  dry-run-pool-check:
+    - discovery/dry-run-pool-check/SKILL
+  regenerate-layout-only:
+    - targeted/regenerate-layout-only/SKILL
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-pick-from-pool "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Pick Design System From Pool
 

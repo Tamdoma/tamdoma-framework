@@ -43,6 +43,14 @@ context_loading:
     subroutines: {}
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-draft-pitch-copy "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # write-draft-pitch-copy
 
 ## Purpose

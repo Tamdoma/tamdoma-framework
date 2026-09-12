@@ -101,7 +101,23 @@ inputs:
 kit: {}
 libraries:
   required: []
+routes:
+  default:
+    - connectors/doctor
+    - connectors/provision
+    - connectors/publish
+  site-review:
+    - connectors/register-site-host
+    - connectors/open-site-round
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-lens-connector "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Lens Connector
 

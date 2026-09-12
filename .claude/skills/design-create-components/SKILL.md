@@ -151,7 +151,24 @@ inputs:
         - key: batch_assignments_path
           type: path
           description: "Path to _batch-assignments.yaml"
+routes:
+  default:
+    - phases/whole-skill-default
+  prep:
+    - prep/compute-batch-assignments
+  batch:
+    - batch/shape-extraction-batch
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-components "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Component Library
 

@@ -56,7 +56,20 @@ inputs:
       description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
+routes:
+  default:
+    - phases/propose-map
+    - phases/review-and-freeze
+    - phases/emit-map
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-redirects "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Build Redirects
 

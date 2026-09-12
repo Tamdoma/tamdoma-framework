@@ -9,6 +9,14 @@ user-invocable: true
 argument-hint: "<pre_merge_sha> <post_merge_sha>"
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-schema-sync "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-schema-sync
 
 Verify and apply schema updates from an explicit merge range.

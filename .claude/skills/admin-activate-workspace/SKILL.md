@@ -19,6 +19,14 @@ allowed-tools: [Read, Write, Glob, Grep]
 user-invocable: true
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-activate-workspace "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-activate-workspace
 
 ## Purpose

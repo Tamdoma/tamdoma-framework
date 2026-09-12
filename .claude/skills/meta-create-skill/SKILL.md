@@ -67,7 +67,18 @@ context_loading:
           - libraries/semantic-description-guide.md
       validation/placeholder-scanning:
         libraries: []
+routes:
+  default:
+    - phases/whole-skill-default
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" meta-create-skill "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Skill
 

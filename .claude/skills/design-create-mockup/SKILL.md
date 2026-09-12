@@ -168,7 +168,32 @@ parallel_notes: |
   Each variant is an independent HTML file with its own aesthetic direction.
   Multiple variants can be created concurrently after tokens are loaded.
   Recommended: 5 variants per wave for optimal performance.
+routes:
+  default:
+    - phases/whole-skill-page-mockups
+  homepage-variants:
+    - phases/whole-skill-homepage-variants
+  mockup-refine:
+    - phases/whole-skill-mockup-refine
+  landing-variants:
+    - prep/variant-planner
+    - validation/above-the-fold
+    - validation/mobile-first
+  variant-planner:
+    - prep/variant-planner
+  batch:
+    - batch/variant-batch
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-mockup "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Mockup Variants
 

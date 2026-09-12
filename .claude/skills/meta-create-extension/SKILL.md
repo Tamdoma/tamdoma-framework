@@ -37,7 +37,21 @@ inputs:
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for the whole-skill pipeline."
+routes:
+  default:
+    - analysis/intent-normalization
+    - validation/sufficiency-analysis
+    - finalize/write-definition
+    - finalize/routed-report
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" meta-create-extension "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Extension
 

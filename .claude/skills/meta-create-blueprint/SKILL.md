@@ -69,7 +69,21 @@ context_loading:
           - libraries/blueprint-quickref.md
       validation/skill-existence:
         libraries: []
+routes:
+  default:
+    - detection/subroutine-scanning
+    - analysis/skill-gap
+    - analysis/semantic-matching
+    - validation/skill-existence
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" meta-create-blueprint "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Create Blueprint
 

@@ -61,7 +61,21 @@ context_loading:
       writer/subroutine-file:
         libraries:
           - libraries/subroutine-spec-schema.md
+routes:
+  default:
+    - spec/validate-schema
+    - migration/legacy-structure
+    - updater/skill-table
+    - writer/subroutine-file
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" meta-update-skill-subroutines "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # meta-update-skill-subroutines
 

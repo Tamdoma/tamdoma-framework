@@ -19,6 +19,14 @@ user-invocable: true
 intent_id: mark_handoff
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-mark-handoff "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-satellite-mark-handoff
 
 Marks one site as handed off after it is live.

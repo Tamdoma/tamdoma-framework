@@ -19,6 +19,14 @@ user-invocable: true
 intent_id: status
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-status "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-satellite-status
 
 Inspects the active satellite network without mutating the ledger.

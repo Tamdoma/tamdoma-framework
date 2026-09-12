@@ -152,6 +152,13 @@ Blueprint phases encode exact selected targets with `subroutines:` as an ordered
 
 Every surface that carries selected procedures uses the plural field name `subroutines`. Array order is execution order. `SKILL.md` must not reorder, skip, or substitute entries. The singular noun `subroutine` refers to one procedure at one `<partition>/<name>` path; the selected-target field name is plural.
 
+<a id="named-routes"></a>
+### Named Routes
+
+A skill with a `subroutines/` folder declares a `routes:` frontmatter map: route name to ordered list of subroutine targets (`<partition>/<name>` tokens, same shape as `context_loading.targets.subroutines`). `default` is required on every such skill and carries the whole-skill outcome path — the `whole-skill-*` subroutine where one exists, else the ordered set the SKILL.md local-planning block names for the full skill outcome.
+
+Named routes describe the work and are authored per skill; they are not derived from blueprint phase scope or name. A blueprint phase names a route by name only, or nothing, which means `default`. The injector (`.claude/skills/_shared/scripts/inject-context.ts`) resolves the route from the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, falling back to `default`, and prints that route's subroutine documents. An explicit `route:` value that names no declared route is an error, never a silent `default`.
+
 ## What This Contract Does Not Govern
 
 This contract deliberately defers implementation work:
@@ -184,5 +191,6 @@ These anchor IDs are frozen. Renaming one is a contract amendment and requires a
 - `#one-shot-local-planning`
 - `#mode-independent-dispatch`
 - `#plural-subroutines-field`
+- `#named-routes`
 - `#parallel-execution-mandate-carve-out`
 - `#cross-skill-lane-annotation`

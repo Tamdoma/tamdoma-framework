@@ -47,7 +47,49 @@ inputs:
     - key: wrangler_config_path
       type: path
       description: "Optional Wrangler static-assets config when deployment prep already exists."
+routes:
+  default:
+    - verify/render-coverage
+    - verify/image-coverage
+    - verify/meta-content-coverage
+    - verify/nav-render-coverage
+  writing:
+    - verify/content-writing-coverage
+    - verify/proper-noun-consistency
+  mockup-content:
+    - verify/mockup-content-coverage
+  foundation:
+    - verify/content-extraction-coverage
+    - verify/component-coverage
+  render:
+    - verify/render-coverage
+    - verify/image-coverage
+    - verify/meta-content-coverage
+    - verify/nav-render-coverage
+  render-minimal:
+    - verify/render-coverage
+    - verify/image-coverage
+  fixture-final:
+    - verify/render-coverage
+  remediation:
+    - verify/remediation-coverage
+  report-coverage:
+    - verify/report-coverage
+  redirect-continuity:
+    - verify/redirect-continuity
+  css-output:
+    - verify/css-output-coverage
+  invariant-adherence:
+    - verify/invariant-adherence
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-verify "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Test Verify
 

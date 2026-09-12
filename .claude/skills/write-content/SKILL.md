@@ -207,7 +207,29 @@ parallel_notes: |
   Each page is an independent artifact with no shared state.
   Multiple pages can be written concurrently with shared context.
   Recommended: 5 pages per wave for optimal performance.
+routes:
+  default:
+    - prep/init-manifest
+    - prep/extract-unit-specs
+    - research/competitor-analysis
+    - research/entity-extraction
+    - research/page-section-intelligence
+    - seo/blueprint-application
+    - structure/paragraph-validation
+    - conversion/cta-vectorization
+  batch:
+    - batch/batch-writer
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-content "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Write Content
 

@@ -103,7 +103,27 @@ unit_execution:
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+routes:
+  default:
+    - checks/universal
+    - checks/category-rules
+    - checks/quality-criteria
+    - reporting/qa-report
+  prep:
+    - prep/compute-check-batches
+  batch:
+    - batch/check-batch
+  finalize:
+    - finalize/check-merge
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-deliverable "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Deliverable QA
 

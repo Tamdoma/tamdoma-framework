@@ -333,7 +333,24 @@ parallel_notes: |
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+routes:
+  default:
+    - phases/whole-skill-default
+  targeted:
+    - targeted/apply-change
+  site-annotations:
+    - targeted/apply-site-annotations
+  analytics:
+    - analytics/apply-config
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-astro "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Astro Development v2.0
 

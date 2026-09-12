@@ -35,7 +35,60 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - prep/select-mode
+    - prep/resolve-voice-engine
+    - prep/discover-pitch-sources
+    - composition/draft-pitch-outline
+    - prep/estimate-narration-cost
+    - media/synthesize-narration
+    - composition/emit-tailwind-token-block
+    - composition/clip-hook-intro
+    - composition/clip-data-viz
+    - composition/clip-site-walkthrough
+    - composition/clip-talking-points-reveal
+    - composition/clip-before-after-comparison
+    - composition/clip-cta-outro
+    - composition/author-bespoke-clip
+    - media/render-clip
+    - finalize/assemble-pitch-page
+    - finalize/atomic-publish
+    - finalize/build-deploy-handoff
+  setup:
+    - prep/select-mode
+    - prep/resolve-voice-engine
+    - prep/discover-pitch-sources
+  outline:
+    - composition/draft-pitch-outline
+  narration-synthesis:
+    - prep/estimate-narration-cost
+    - media/synthesize-narration
+  composition:
+    - composition/emit-tailwind-token-block
+    - composition/clip-hook-intro
+    - composition/clip-data-viz
+    - composition/clip-site-walkthrough
+    - composition/clip-talking-points-reveal
+    - composition/clip-before-after-comparison
+    - composition/clip-cta-outro
+    - composition/author-bespoke-clip
+  render:
+    - media/render-clip
+  assemble:
+    - finalize/assemble-pitch-page
+  publish:
+    - finalize/atomic-publish
+    - finalize/build-deploy-handoff
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-create-pitch "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # dev-create-pitch
 

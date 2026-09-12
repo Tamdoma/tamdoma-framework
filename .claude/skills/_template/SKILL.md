@@ -58,6 +58,11 @@ libraries:
 #     subroutines:
 #       [partition]/[name]:
 #         libraries: []
+# routes:                            # REQUIRED when subroutines/ exists: map of route name
+#   default:                         #   to ordered subroutine targets (partition/name).
+#     - phases/whole-skill-default   # `default` = whole-skill outcome path; blueprint
+#   [route-name]:                    #   phases name a route or nothing (= default).
+#     - [partition]/[name]           # See skill-shape-contract.md#named-routes
 # cli_tools: []                      # Optional: CLI tools this skill uses
                                      # Example: [wrangler] for Cloudflare deploy tasks
 # mcp_tools: []                      # Optional: MCP tools this skill needs
@@ -128,6 +133,14 @@ libraries:
 #   writer and composition batch skills:   allowed-tools: [Read, Write]
 #   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # [Skill Name]
 

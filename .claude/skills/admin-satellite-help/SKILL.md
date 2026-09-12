@@ -18,6 +18,14 @@ allowed-tools: [Read]
 user-invocable: true
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-help "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-satellite-help
 
 Shows the operator commands, their intent ids, and their preconditions from the satellite-network runbook.

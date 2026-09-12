@@ -11,7 +11,26 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
+routes:
+  default:
+    - phases/full-teardown
+  abort:
+    - phases/abort
+  cancel-pending:
+    - phases/cancel-pending
+  stage-1:
+    - phases/stage-1
+  stage-2:
+    - phases/stage-2
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-network-decommission "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # admin-satellite-network-decommission
 

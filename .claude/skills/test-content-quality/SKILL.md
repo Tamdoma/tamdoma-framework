@@ -31,7 +31,20 @@ context_loading:
         libraries: []
       validation/run-content-quality:
         libraries: []
+routes:
+  default:
+    - phases/whole-skill-default
+  writing:
+    - validation/run-content-quality
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-content-quality "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Content Quality Test
 

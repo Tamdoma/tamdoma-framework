@@ -57,7 +57,20 @@ inputs:
       description: "Defaults to anthropic for production and replay for tests."
 kit:
   quickref: kit/quickref.md
+routes:
+  default:
+    - phases/per-site
+  dry-run-feasibility:
+    - phases/dry-run-feasibility
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-satellite-content "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Write Satellite Content
 

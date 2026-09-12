@@ -38,7 +38,23 @@ inputs:
     - key: subroutines
       type: array
       description: "Ordered dispatcher targets. Omit for the full image bootstrap path."
+routes:
+  default:
+    - targeted/regenerate-manifest-only
+    - targeted/regenerate-svg-only
+  manifest-only:
+    - targeted/regenerate-manifest-only
+  svg-only:
+    - targeted/regenerate-svg-only
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-bootstrap-image-slots "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Design Bootstrap Image Slots
 

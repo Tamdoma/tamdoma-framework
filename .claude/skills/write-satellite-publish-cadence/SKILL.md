@@ -15,7 +15,22 @@ allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"
 kit:
   quickref: kit/quickref.md
+routes:
+  default:
+    - phases/per-network
+  per-site:
+    - phases/per-site
+  dry-run:
+    - phases/dry-run
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-satellite-publish-cadence "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Write satellite network Drip Cadence
 

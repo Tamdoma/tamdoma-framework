@@ -123,7 +123,57 @@ context_loading:
       report/build-report:
         libraries:
           - ../_shared/libraries/journey-strategy-canon.md
+routes:
+  default: []
+  intake:
+    - r0/record-intake
+  harvest:
+    - r0/harvest-surfaces
+  recon:
+    - r0/recon-category
+  sweep:
+    - r0/sweep-signals
+  keywords:
+    - r0/extract-keywords
+  substrate:
+    - r0/synthesize-substrate
+  diffusion-curve:
+    - phases/build-diffusion-curve
+  reach:
+    - phases/build-reach
+  relevance:
+    - phases/build-relevance
+  relatability:
+    - phases/build-relatability
+  manifesto:
+    - phases/build-manifesto
+  identity:
+    - phases/build-identity
+  nurture:
+    - phases/build-nurture
+  crm:
+    - phases/build-crm
+  reliance:
+    - phases/build-reliance
+  reality-pr:
+    - phases/build-reality-pr
+  reality-audit:
+    - phases/build-reality-audit
+  report:
+    - report/build-report
+  promote:
+    - finalize/promote-deliverable
+  distill:
+    - finalize/distill-business-strategy
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-journey-strategy "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Journey Strategy Audit
 

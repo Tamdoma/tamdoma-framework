@@ -19,6 +19,14 @@ user-invocable: true
 intent_id: drip
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-publish-cadence "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-satellite-publish-cadence
 
 Passes through to `write-satellite-publish-cadence` after verifying at least one site is live or handed off.

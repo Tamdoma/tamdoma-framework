@@ -8,6 +8,14 @@ lane: script
 user-invocable: true
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-project-init "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-project-init
 
 Initialize a new Tamdoma project. Defaults to Direct mode.

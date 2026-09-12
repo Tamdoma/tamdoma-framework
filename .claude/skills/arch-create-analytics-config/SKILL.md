@@ -142,7 +142,32 @@ produces:
     description: "Derived analytics requirements JSON (generated when not provided in handoff)"
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json"
     conditional: "Only when analytics_requirements derived (not provided in handoff)"
+routes:
+  default:
+    - prep/analyze-requirements
+    - decisions/container-type
+    - planning/generate-desired-state
+    - output/write-deliverables
+  plan:
+    - prep/analyze-requirements
+    - decisions/container-type
+    - planning/generate-desired-state
+    - output/write-deliverables
+  preflight:
+    - api/check-credentials
+  execute:
+    - apply/execute-api-sequence
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-analytics-config "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Analytics Config V3
 

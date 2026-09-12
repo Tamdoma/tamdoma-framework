@@ -69,7 +69,27 @@ produces:
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/design/compositions/[project]/"
     format: directory
     description: "Per-page composition JSON files"
+routes:
+  default:
+    - prep/page-planner
+    - build/page-composition
+    - build/template-composition
+    - finalize/composition-validator
+  prep:
+    - prep/page-planner
+  batch:
+    - batch/composition-batch
+  targeted:
+    - targeted/apply-change
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-create-compositions "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Composition Maps
 

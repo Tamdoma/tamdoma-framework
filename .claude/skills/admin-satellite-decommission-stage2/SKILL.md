@@ -19,6 +19,14 @@ user-invocable: true
 intent_id: teardown
 ---
 
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-decommission-stage2 "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
+
 # admin-satellite-decommission-stage2
 
 Completes the second stage of `admin-satellite-network-decommission`.

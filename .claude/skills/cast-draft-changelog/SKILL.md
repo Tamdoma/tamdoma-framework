@@ -16,7 +16,20 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+routes:
+  default:
+    - phases/draft-changelog
+  dry-run:
+    - phases/dry-run
 ---
+
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+
+<!-- BEGIN INJECTED LIBRARIES -->
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" cast-draft-changelog "$ARGUMENTS"`
+
+<!-- END INJECTED LIBRARIES -->
 
 # Client Changelog Draft
 
