@@ -39,6 +39,11 @@ inputs:
     - key: "min_quota_threshold"
       type: "number"
       description: "API-mode quota threshold passed to prep/ahrefs-credentials-doctor after project-cost computes the bounded run projection."
+outputs_written:
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/"
+    description: "Per-run backlink audit workspace directory."
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/manifest.json"
+    description: "Setup manifest initialized before leaf dispatch and completed by preflight leaves."
 outputs:
   - key: "run_workspace"
     type: "path"

@@ -102,10 +102,10 @@ export function validateOutputPathPolicy(outputPath: string, key: string): strin
     ...getWorkspaceSpecPrefixes()
   ];
   const hasAllowedPrefix = allowedOutputPrefixes.some(prefix => outputPath.startsWith(prefix));
-  const isDeliverableKey = key === 'outputs.deliverable_path' || key === 'outputs.deliverable_dir';
+  const isDeliverableKey = key === 'outputs.deliverable_dir';
 
   if (!hasAllowedPrefix && !(isDeliverableKey && isActiveNamedWorkspaceArtifactPath(outputPath))) {
-    return `Invalid output path for ${key}: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_path and outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: ${outputPath}`;
+    return `Invalid output path for ${key}: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: ${outputPath}`;
   }
 
   return null;

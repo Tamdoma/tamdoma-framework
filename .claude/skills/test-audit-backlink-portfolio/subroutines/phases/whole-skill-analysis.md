@@ -17,6 +17,10 @@ inputs:
     - key: "backlink_pull_result"
       type: "object"
       description: "Canonical target plus optional competitor pulls from phases/whole-skill-pull."
+outputs_written:
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/findings.json"
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-team.md"
+  - path: "seo/<site-slug>/backlink-pulls/<run_id>/report-client.md"
 outputs:
   - key: "analysis_summary"
     type: "object"

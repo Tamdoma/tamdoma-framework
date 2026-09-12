@@ -72,13 +72,10 @@ fields:
         type: object
         required: false
         description: "Optional handoff.inputs mapping declared for this extension phase."
-      subroutines:
-        type: array
+      route:
+        type: string
         required: false
-        description: "Ordered allowlist of callable subroutines for this phase. Format: [partition]/[name]. Array order is execution order; the spawned handoff must carry the same ordered array verbatim."
-        items:
-          type: string
-          pattern: "^[a-z][a-z0-9-]*/[a-z][a-z0-9-]*$"
+        description: "Optional routes: map key on the assigned skill's frontmatter selecting which subroutine set this phase runs. Absent means 'default'."
       browser_packs:
         type: array
         required: false

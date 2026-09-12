@@ -29,7 +29,7 @@ async function main(): Promise<void> {
       sessionId: hookData.sessionId
     });
     if (!result.allowed) {
-      exitBlock();
+      exitBlock(formatResult(result));
     }
     if (result.warnings.length > 0) {
       const diagnostic = formatResult(result);

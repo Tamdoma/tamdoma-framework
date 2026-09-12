@@ -1225,6 +1225,9 @@ function validateHandoffEnvelope(handoff: unknown): HandoffValidationResult {
   if (isRecord(h.outputs) && (h.outputs as Record<string, unknown>).deliverable_path !== undefined) {
     errors.push('handoff-deliverable-path-removed: outputs.deliverable_path is removed; use outputs.deliverable_dir');
   }
+  if (isRecord(h.outputs) && (h.outputs as Record<string, unknown>).ownership !== undefined) {
+    errors.push("handoff-ownership-removed: outputs.ownership is no longer carried; ownership resolves from the route's outputs_written contracts");
+  }
   return { valid: errors.length === 0, errors, warnings: [] };
 }
 
@@ -1302,7 +1305,7 @@ function validateRouteContracts(
 
   const { route, entries } = resolveRouteEntries(h.skill ?? '', phase);
   if (skill?.routes && !(route in skill.routes)) {
-    errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes: (declared: ${Object.keys(skill.routes).join(', ')})`);
+    errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes (declared: ${Object.keys(skill.routes).join(', ')})`);
   }
   validateSubroutineOutputParity(h, entries, errors);
   return entries;

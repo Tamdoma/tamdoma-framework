@@ -3,8 +3,8 @@
  * Handoff Schema Ownership Validation Tests
  *
  * outputs.ownership was removed from the handoff contract; ownership is
- * resolved by shared-promotion at promotion time. These tests pin the
- * surviving envelope behavior: the field is ignored, not validated.
+ * resolved from the route's outputs_written contracts. These tests pin the
+ * surviving envelope behavior: the field is rejected, not validated.
  */
 
 const { validateHandoffSchema } = require('../validation/validate-handoff-schema');
@@ -42,14 +42,24 @@ console.log('========================================');
 fs.mkdirSync(TEST_DIR, { recursive: true });
 fs.writeFileSync(path.join(TEST_DIR, 'phase-handoff.json'), '{}\n', 'utf8');
 
-test('outputs.ownership: shared is ignored and the handoff validates', () => {
+test('outputs.ownership: shared is rejected with handoff-ownership-removed', () => {
   const result = validateHandoffSchema(makeHandoff('shared'), 'test-verify');
-  assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
+  assertEqual(result.valid, false, 'Removed field must fail validation');
+  assertEqual(
+    result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')),
+    true,
+    `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`
+  );
 });
 
-test('outputs.ownership: workspace is ignored and the handoff validates', () => {
+test('outputs.ownership: workspace is rejected with handoff-ownership-removed', () => {
   const result = validateHandoffSchema(makeHandoff('workspace'), 'test-verify');
-  assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
+  assertEqual(result.valid, false, 'Removed field must fail validation');
+  assertEqual(
+    result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')),
+    true,
+    `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`
+  );
 });
 
 test('missing ownership remains valid', () => {
@@ -57,9 +67,14 @@ test('missing ownership remains valid', () => {
   assertEqual(result.valid, true, `Should pass. Errors: ${JSON.stringify(result.errors)}`);
 });
 
-test('unknown ownership values are no longer validated', () => {
+test('unknown ownership values are rejected like known ones', () => {
   const result = validateHandoffSchema(makeHandoff('direct'), 'test-verify');
-  assertEqual(result.valid, true, `Removed field must not fail validation. Errors: ${JSON.stringify(result.errors)}`);
+  assertEqual(result.valid, false, 'Removed field must fail validation');
+  assertEqual(
+    result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')),
+    true,
+    `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`
+  );
 });
 
 fs.rmSync(TEST_DIR, { recursive: true, force: true });

@@ -70,8 +70,8 @@ test('repo-relative prefix message stays stable', () => {
 
 test('output path policy message stays stable', () => {
   assertEqual(
-    validateOutputPathPolicy('.claude/skills/out.md', 'outputs.deliverable_path'),
-    'Invalid output path for outputs.deliverable_path: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_path and outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: .claude/skills/out.md',
+    validateOutputPathPolicy('.claude/skills/out.md', 'outputs.log_path'),
+    'Invalid output path for outputs.log_path: all outputs must target /.spec/ or /.temp/ directories; only outputs.deliverable_dir may instead target the active named workspace artifact root derived from /.spec/orchestrator/state.md, got: .claude/skills/out.md',
     'Unexpected output path policy error'
   );
 });

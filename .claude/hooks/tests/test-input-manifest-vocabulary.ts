@@ -68,8 +68,6 @@ const KNOWN_MANIFEST_DEFECTS = new Set<string>([
   'test-audit-backlink-portfolio/data/ahrefs-anchors-pull',
   'test-audit-backlink-portfolio/data/ahrefs-backlinks-pull',
   'test-audit-backlink-portfolio/data/ahrefs-referring-domains-pull',
-  'test-audit-backlink-portfolio/phases/whole-skill-analysis',
-  'test-audit-backlink-portfolio/phases/whole-skill-setup',
   'test-audit-backlink-portfolio/report/render-client-report',
   'test-audit-backlink-portfolio/report/render-team-report',
   'test-audit-backlink-portfolio/validation/temporal-distribution-sanity',

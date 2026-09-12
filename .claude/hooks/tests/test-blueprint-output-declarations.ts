@@ -201,7 +201,9 @@ interface DispatchResult {
 // root by design (shared-tree promotion). The parity contract cannot cover them with
 // outputs.deliverable_dir; each entry names the sibling issue that owns the fix.
 const AUTHORIZED_SKIPS = new Map<string, string>([
-  ['seo/backlink-portfolio-audit:backlink-promote', 'route outputs_written promote to .spec/shared/deliverables/ outside deliverable_dir parity']
+  ['seo/backlink-portfolio-audit:backlink-promote', 'route outputs_written promote to .spec/shared/deliverables/ outside deliverable_dir parity'],
+  ['seo/backlink-portfolio-audit:backlink-preflight', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them'],
+  ['seo/backlink-portfolio-audit:backlink-analysis', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them']
 ]);
 
 // Blueprints are not yet route-converted; when the phase scope names a route key,

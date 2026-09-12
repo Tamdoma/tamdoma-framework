@@ -14,7 +14,7 @@ import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { resolveRepoPathField } from '../infrastructure/paths';
+import { repoRoot, resolveRepoPathField } from '../infrastructure/paths';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
@@ -53,8 +53,17 @@ async function main(): Promise<void> {
       const outputs = invocation.handoff.outputs;
       for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
         if (typeof target !== 'string' || target.trim() === '') continue;
+        const resolved = resolveRepoPathField(target);
+        const relative = path.relative(repoRoot(), resolved);
+        if (relative.startsWith('..') || path.isAbsolute(relative)) {
+          emit('WARN', 'handoff-output-dir-escapes-repo', 'Declared output directory resolves outside the repo root; skipping creation', {
+            script: 'pretool-skill.ts',
+            path: target
+          });
+          continue;
+        }
         try {
-          fs.mkdirSync(resolveRepoPathField(target), { recursive: true });
+          fs.mkdirSync(resolved, { recursive: true });
         } catch (mkdirError) {
           emit('WARN', 'handoff-output-dir-create-failed', 'Could not create declared output directory', {
             script: 'pretool-skill.ts',

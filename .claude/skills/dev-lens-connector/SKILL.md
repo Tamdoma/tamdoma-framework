@@ -109,6 +109,12 @@ routes:
   site-review:
     - connectors/register-site-host
     - connectors/open-site-round
+  pull:
+    - connectors/pull
+  resolve:
+    - connectors/resolve
+  verify-closures:
+    - connectors/verify-closures
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`

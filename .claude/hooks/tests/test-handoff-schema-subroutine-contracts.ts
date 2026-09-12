@@ -1634,7 +1634,7 @@ test('active named workspace root accepts only deliverable keys in all normalize
 
   for (const value of ['website', 'website/logs/run.md', '/website/logs/run.md']) {
     const result = validateHandoffSchema(makeOutputPathPolicyHandoff('log_path', value), FAKE_SKILL_NAME);
-    assertContains(result.errors, 'only outputs.deliverable_path and outputs.deliverable_dir', `log_path should reject ${value}`);
+    assertContains(result.errors, 'only outputs.deliverable_dir', `log_path should reject ${value}`);
   }
 });
 
