@@ -18,6 +18,14 @@ kit:
   contracts: kit/contracts.md
 libraries:
   required: []
+context_loading:
+  mode: conditional
+  always:
+    libraries: []
+  targets:
+    subroutines:
+      targeted/missing-slots:
+        libraries: []
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_max: 5
@@ -81,6 +89,7 @@ routes:
     - batch/composition-batch
   targeted:
     - targeted/apply-change
+    - targeted/missing-slots
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`

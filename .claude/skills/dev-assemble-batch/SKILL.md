@@ -1,0 +1,68 @@
+---
+name: dev-assemble-batch
+description: Forked batch writer for dev-build-astro. Assembles every page named in a batch handoff, one Astro page per unit, with the parent's kit, libraries, and only the unit and repair subroutines the batch actually carries. Invoke with the handoff path as the argument.
+context: fork
+agent: general-purpose
+background: true
+model: claude-opus-4-8
+effort: medium
+allowed-tools: [Read, Write, Bash]
+argument-hint: "[handoff-json-path]"
+output-type: log
+batch:
+  parent: dev-build-astro
+  libraries:
+    - libraries/content-collections-guide.md
+    - libraries/content-separation-patterns.md
+    - libraries/islands-patterns.md
+    - libraries/mockup-to-components-guide.md
+    - libraries/seo-structured-data.md
+    - libraries/schema-graph-rendering.md
+  units:
+    page: phases/page-assembly
+  repairs:
+    failing_checks: targeted/failing-checks
+---
+
+# Dev Assemble Batch (forked)
+
+Handoff path: $ARGUMENTS
+
+## Handoff
+
+```json
+!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+```
+
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-assemble-batch "$ARGUMENTS"`
+
+
+## Task
+
+Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
+
+**Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
+
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+
+Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+
+Log format:
+
+```markdown
+# Batch [batch_id] Execution Log
+Route: whole-skill
+Turns: <n>
+- Units assigned: N
+- Written: N
+- Failed: N (unit_id: reason, one per line)
+- Written units: unit_id -> output_path, one per line
+```
+
+Reply with exactly:
+
+```
+DONE
+Log: [outputs.log_path]
+```

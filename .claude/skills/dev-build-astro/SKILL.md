@@ -304,6 +304,17 @@ context_loading:
           - libraries/content-separation-patterns.md
           - libraries/islands-patterns.md
           - libraries/seo-structured-data.md
+      targeted/failing-checks:
+        libraries:
+          - libraries/content-collections-guide.md
+          - libraries/content-separation-patterns.md
+          - libraries/islands-patterns.md
+          - libraries/mockup-to-components-guide.md
+          - libraries/seo-structured-data.md
+          - libraries/schema-graph-rendering.md
+      targeted/missing-fields:
+        libraries:
+          - libraries/content-separation-patterns.md
 mcp_tools:
   - astro-docs
 
@@ -338,6 +349,8 @@ routes:
     - phases/whole-skill-default
   targeted:
     - targeted/apply-change
+    - targeted/missing-fields
+    - targeted/failing-checks
   site-annotations:
     - targeted/apply-site-annotations
   analytics:

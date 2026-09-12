@@ -46,11 +46,9 @@ Handoff path: $ARGUMENTS
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 ```
 
-<!-- BEGIN INJECTED LIBRARIES -->
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-batch "$ARGUMENTS"`
 
-<!-- END INJECTED LIBRARIES -->
 
 ## Task
 
