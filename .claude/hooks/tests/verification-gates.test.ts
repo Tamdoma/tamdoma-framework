@@ -44,7 +44,50 @@ function runDesignSystemGatePhase(phase: string | undefined, validTokens: boolea
   const handoffPath = path.join(fixtureRoot, 'handoff.json');
   fs.mkdirSync(deliverableDir, { recursive: true });
   if (validTokens) {
-    fs.writeFileSync(path.join(deliverableDir, 'tokens.yaml'), 'meta:\n  name: test\nprimitive:\n  colors:\n    brand:\n      primary:\n        500: "#112233"\n      secondary:\n        500: "#223344"\n      accent:\n        500: "#334455"\nsemantic:\n  colors:\n    light:\n      surface:\n        base: "#445566"\n');
+    const tokensPath = path.join(deliverableDir, 'tokens.yaml');
+    const foregroundRoles = '{ body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }';
+    fs.writeFileSync(tokensPath, `meta:
+  name: test
+  theme_mode: "light"
+primitive:
+  colors:
+    brand:
+      primary:
+        500: "#112233"
+      secondary:
+        500: "#223344"
+      accent:
+        500: "#334455"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        card: "#f5f5f5"
+        elevated: "#eeeeee"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        base: ${foregroundRoles}
+        card: ${foregroundRoles}
+        elevated: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`);
+    const stamp = spawnSync(process.execPath, [
+      path.join(process.cwd(), '.claude/skills/design-create-design-system/scripts/verify-token-contrast.ts'),
+      '--stamp',
+      tokensPath
+    ], { cwd: process.cwd(), encoding: 'utf8' });
+    expect(stamp.status, `token-contrast --stamp should succeed on the fixture: ${stamp.stderr}`).toBe(0);
   }
   fs.writeFileSync(handoffPath, JSON.stringify({
     $schema: 'handoff-v1',
@@ -324,12 +367,14 @@ test('verification-gates.json uses phases array (not phase string)', () => {
 
 test('satellite token gate runner selects only per-site-design-system', () => {
   const matching = runDesignSystemGatePhase('per-site-design-system', true);
-  expect(matching.includes('verification-gate-pass'), `Satellite phase should execute the token gate: ${matching}`).toBe(true);
+  expect(matching.includes('Gate "satellite-tokens-schema" passed'), `Satellite phase should execute the satellite token gate: ${matching}`).toBe(true);
 
   for (const phase of ['design-system', 'operator-design-system', undefined]) {
     const nonMatching = runDesignSystemGatePhase(phase, false);
-    expect(nonMatching.includes('verification-gate-fail'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
-    expect(nonMatching.includes('verification-gate-pass'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
+    expect(nonMatching.includes('satellite-tokens-schema'), `${phase ?? 'direct-mode'} should not execute the satellite token gate`).toBe(false);
+    // token-contrast is a wildcard gate (phases: ["*"]): it runs in every phase and
+    // passes vacuously here because no tokens.yaml exists among its arg candidates.
+    expect(nonMatching.includes('Gate "token-contrast" passed'), `${phase ?? 'direct-mode'} should execute the wildcard token-contrast gate`).toBe(true);
   }
 });
 

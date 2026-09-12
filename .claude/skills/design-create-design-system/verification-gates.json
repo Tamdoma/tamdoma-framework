@@ -11,6 +11,16 @@
       "args": ["--tokens-path", "${deliverable_dir}/tokens.yaml", "--canonical-path", "${output_path}/05-design-system/tokens.yaml"],
       "description": "Validates the satellite token projection required by image bootstrap.",
       "timeout_ms": 15000
+    },
+    {
+      "id": "token-contrast",
+      "phases": ["*"],
+      "blocking": true,
+      "type": "script",
+      "script": "scripts/verify-token-contrast.ts",
+      "args": ["--verify", "${deliverable_dir}/tokens.yaml", "${output_path}/05-design-system/tokens.yaml", "${design_system_path}"],
+      "description": "Verifies surface_foreground contrast contract and the contrast_verified sha256 stamp on tokens.yaml.",
+      "timeout_ms": 15000
     }
   ]
 }

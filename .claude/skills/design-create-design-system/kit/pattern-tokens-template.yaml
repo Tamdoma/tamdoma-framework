@@ -171,6 +171,7 @@ semantic:
 # ACCESSIBILITY
 # =============================================================================
 accessibility:
+  contrast_verified: ""  # sha256 stamp written by verify-token-contrast.ts --stamp
   contrast:
     body_text: "4.5:1"
     large_text: "3:1"

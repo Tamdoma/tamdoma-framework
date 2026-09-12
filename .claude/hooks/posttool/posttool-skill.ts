@@ -196,7 +196,7 @@ function runVerificationGates(
       const gateType = typeof gate.type === 'string' ? gate.type : 'script';
 
       if (Array.isArray(gate.phases)) {
-        if (!gate.phases.includes(currentPhase)) continue;
+        if (!gate.phases.includes(currentPhase) && !gate.phases.includes('*')) continue;
       } else if (typeof gate.phase === 'string') {
         if (gate.phase !== currentPhase && gate.phase !== '*') continue;
       }

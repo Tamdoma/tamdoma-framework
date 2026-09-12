@@ -37,7 +37,8 @@ Invoke as the finalize surface for the `per-site-design-system` phase when the s
 
 1. Read the finalized design-system decisions from the parent skill context.
 2. Write `design-system.md` and `tokens.yaml` into `[output_path]/05-design-system/`.
-3. Return the satellite design-system directory to the parent skill.
+3. Stamp the token file: run `bun .claude/skills/design-create-design-system/scripts/verify-token-contrast.ts --stamp [output_path]/05-design-system/tokens.yaml`. A non-zero exit fails this subroutine.
+4. Return the satellite design-system directory to the parent skill.
 
 ## Output
 
@@ -48,4 +49,5 @@ Returns the satellite design-system directory written to disk.
 - [ ] `output_path` is the satellite site root
 - [ ] `design-system.md` exists in `05-design-system/`
 - [ ] `tokens.yaml` exists in `05-design-system/`
+- [ ] `tokens.yaml` carries a current `accessibility.contrast_verified` stamp from `verify-token-contrast.ts --stamp`
 - [ ] Files describe the same token system

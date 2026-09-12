@@ -25,3 +25,4 @@ This is a thin wrapper over `/.claude/skills/_shared/subroutines/targeted/apply-
 - Read `_principles/principles-design.md` before editing.
 - Preserve the shared-output brand-token contract.
 - Keep color and typography changes internally consistent across human-readable and machine-readable token files.
+- When the bounded edit changes any color token, re-run `bun .claude/skills/design-create-design-system/scripts/verify-token-contrast.ts --stamp <tokens.yaml>` against the tokens file and include it in `affected_files`.

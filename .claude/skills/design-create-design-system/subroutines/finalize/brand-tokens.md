@@ -37,7 +37,8 @@ Invoke as the Step 5 finalize surface when the orchestrator wants an explicit su
 
 1. Read the finalized color, typography, accessibility, and optional photo-treatment decisions from the parent skill context.
 2. Write `design-system.md` and `tokens.yaml` into `output_path`.
-3. Return the canonical deliverable directory to the parent skill.
+3. Stamp the token file: run `bun .claude/skills/design-create-design-system/scripts/verify-token-contrast.ts --stamp <output_path>/tokens.yaml`. A non-zero exit fails this subroutine.
+4. Return the canonical deliverable directory to the parent skill.
 
 ## Output
 
@@ -48,4 +49,5 @@ Returns the canonical deliverable directory written to disk.
 - [ ] `output_path` is the canonical brand-token deliverable directory
 - [ ] `design-system.md` exists in `output_path`
 - [ ] `tokens.yaml` exists in `output_path`
+- [ ] `tokens.yaml` carries a current `accessibility.contrast_verified` stamp from `verify-token-contrast.ts --stamp`
 - [ ] Files describe the same token system

@@ -117,6 +117,8 @@ Normal text must reach 4.5:1. Large text is only text at least 18px at normal we
 
 Image, gradient, translucent, or otherwise non-deterministic surfaces require a scrim that produces one deterministic composite background. Prove contrast against the worst-case composite; do not certify an average image color.
 
+`tokens.yaml` must carry a current `accessibility.contrast_verified` stamp written by `verify-token-contrast.ts --stamp`; the token-contrast gate rejects stale or missing stamps.
+
 ### 4.2 Focus Indicators
 - All interactive elements must have visible focus
 - Focus ring: `2px` width minimum
