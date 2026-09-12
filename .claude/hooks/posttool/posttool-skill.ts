@@ -20,12 +20,14 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
-import { resolveInRepo } from '../infrastructure/paths';
+import { normalizeRepoRelative, resolveInRepo, resolveRepoPathField } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import {
+  clearPendingLogRead,
+  closeDeclaredOutputWindow,
   getPendingVerificationGate,
   resolveVerificationGate,
   setPendingHalt,
@@ -415,6 +417,46 @@ function runVerificationGates(
   }
 }
 
+function isAsyncSkillLaunch(raw: Record<string, unknown>): boolean {
+  const response = raw.tool_response;
+  return typeof response === 'object' && response !== null
+    && ((response as Record<string, unknown>).isAsync === true
+      || (response as Record<string, unknown>).status === 'async_launched');
+}
+
+function closeSkillDeclaredOutputWindow(argsPath: string): void {
+  if (!argsPath) return;
+  try {
+    closeDeclaredOutputWindow(normalizeRepoRelative(argsPath));
+  } catch (error) {
+    console.log(`[posttool-skill] Declared-output window close warning: ${(error as Error).message}`);
+  }
+}
+
+function resolveExistingSkillLogPath(logPath: string | null, handoff: ParsedHandoff | null): string | null {
+  const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
+  if (logPath && fs.existsSync(resolveRepoPathField(logPath))) {
+    return logPath;
+  }
+  if (declared && fs.existsSync(resolveRepoPathField(declared))) {
+    return declared;
+  }
+  return null;
+}
+
+function clearKilledSkillRun(logPath: string | null, handoff: ParsedHandoff | null): void {
+  const declared = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
+  for (const candidate of [logPath, declared]) {
+    if (candidate) {
+      clearPendingLogRead(candidate);
+    }
+  }
+  emit('INFO', 'pending-log-cleared-missing', 'Skill returned without writing its log; treating the run as killed', {
+    resolvedPath: logPath,
+    declaredPath: declared
+  });
+}
+
 function drainAndExitAllow(): never {
   try {
     const gitDrainResult = drainQueue();
@@ -449,7 +491,33 @@ async function main(): Promise<void> {
 
     const handoff = parseHandoff(argsPath);
 
-    const logPath = resolveSkillLogPath(handoff, typeof toolOutput === 'string' ? toolOutput : undefined);
+    if (isAsyncSkillLaunch(hookData.raw)) {
+      // Launch receipt only: the worker's log does not exist yet. Track the
+      // declared log so the orchestrator must read it once it lands, keep the
+      // declared-output window open, and skip gates/progression/halt recording.
+      const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
+      if (declaredLogPath) {
+        setPendingLogRead(declaredLogPath);
+      }
+      emit('NOTICE', 'agent-launch-deferred', 'Async Skill launch: output processing deferred until the log is read', {
+        handoffPath: argsPath || null,
+        logPath: declaredLogPath
+      });
+      drainAndExitAllow();
+    }
+
+    closeSkillDeclaredOutputWindow(argsPath);
+
+    const resolvedLogPath = resolveSkillLogPath(handoff, typeof toolOutput === 'string' ? toolOutput : undefined);
+    const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
+    if (!logPath && (resolvedLogPath || typeof handoff?.outputs?.log_path === 'string')) {
+      // Terminal return with no log on disk: the worker was killed. Clear any
+      // stale pending entries for both candidate paths and skip gates and
+      // progression — there is nothing to verify or advance.
+      clearKilledSkillRun(resolvedLogPath, handoff);
+      drainAndExitAllow();
+    }
+
     recordSkillLog(logPath, skillName);
 
     const hasHaltOrFailedEarly = typeof toolOutput === 'string' && (/HALT:/i.test(toolOutput) || /status:\s*failed/i.test(toolOutput));

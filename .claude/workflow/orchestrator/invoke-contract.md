@@ -127,7 +127,7 @@ Invoke the skill with the `Skill` tool. The argument is the handoff path: marker
 
 The skill then runs in a fork. Its SKILL.md `!` lines `cat` the handoff and run `inject-context.ts <skill> <handoff-path> [route-name]`, which prints the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context.
 
-`posttool-skill` sets `pending_log_read` from `outputs.log_path`, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator advances when no pending units remain), and sets `pending_halt` on a HALT output.
+`posttool-skill` sets `pending_log_read` from `outputs.log_path` on completion and on an async launch receipt, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator advances when no pending units remain), and sets `pending_halt` on a HALT output. On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, clearing its pending entry and window and skipping gates and progression.
 
 A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker.
 

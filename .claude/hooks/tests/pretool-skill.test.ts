@@ -95,6 +95,27 @@ last_updated: 2026-05-24T10:00:00.000Z
     return content;
   }
 
+  function writeHandoffWithDeliverableDir(): string {
+    const deliverableDir = '.spec/workspaces/website/deliverables/testing/next-phase/';
+    const content = `${JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'next-phase',
+      mode: 'direct',
+      skill: 'test-resume-gate',
+      inputs: {},
+      outputs: {
+        deliverable_dir: deliverableDir,
+        log_path: '.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md'
+      },
+      user_confirmation: {
+        proceed: false
+      }
+    }, null, 2)}\n`;
+    writeFile(HANDOFF_REL, content);
+    writeResumeState(sha256Digest(content));
+    return deliverableDir;
+  }
+
   function writeRecoveryHandoff(): void {
     writeFile(RECOVERY_HANDOFF_REL, `${JSON.stringify({
       $schema: 'handoff-v1',
@@ -209,6 +230,52 @@ mini_blueprints_completed: []
   test('gate is inactive when workflow_state is not awaiting_operator_resume', () => {
     fs.rmSync(path.join(tempRoot, RESUME_STATE_REL), { force: true });
     writeWorkspaceState('ready');
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+  });
+
+  test('blocks Skill dispatch when log_path already holds a DONE log', () => {
+    const deliverableDir = writeHandoffWithDeliverableDir();
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+skill: test-resume-gate
+status: success
+result: DONE
+---
+
+# Execution Log
+`);
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
+    expect(result.stderr).toContain('next-phase.md');
+    expect(
+      fs.existsSync(path.join(tempRoot, deliverableDir)),
+      'blocked dispatch must not create declared output directories'
+    ).toBe(false);
+  });
+
+  test('blocks Skill dispatch when log_path holds a legacy partial-status log', () => {
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+skill: test-resume-gate
+status: partial
+---
+
+# Execution Log
+`);
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
+  });
+
+  test('allows Skill dispatch when log_path holds a failed log', () => {
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
+skill: test-resume-gate
+status: failed
+result: FAILED
+---
+
+# Execution Log
+`);
     const result = runSkill('test-resume-gate', HANDOFF_REL);
     expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
   });

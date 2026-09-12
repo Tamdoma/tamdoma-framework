@@ -15,7 +15,11 @@ import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infras
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { repoRoot, resolveRepoPathField } from '../infrastructure/paths';
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
+
+const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
+const DONE_LOG_STATUSES: ReadonlySet<string> = new Set(['success', 'partial']);
 
 async function main(): Promise<void> {
   const stdinResult = await readRequiredHookStdinJson();
@@ -53,6 +57,25 @@ async function main(): Promise<void> {
     if (!resumeDispatchResult.allowed) {
       console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate');
       exitBlock();
+    }
+
+    // Reject dispatch when the declared log path already holds a DONE log.
+    const declaredLogPath = invocation.handoff?.outputs?.log_path;
+    if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {
+      const resolvedLogPath = resolveRepoPathField(declaredLogPath);
+      if (fs.existsSync(resolvedLogPath)) {
+        const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
+        const done = frontmatter !== null && !isFrontmatterError(frontmatter)
+          && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
+            || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+        if (done) {
+          emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log', {
+            script: 'pretool-skill.ts',
+            path: declaredLogPath
+          });
+          exitBlock();
+        }
+      }
     }
 
     // Create declared output dirs before enforcement so skills can write into them.

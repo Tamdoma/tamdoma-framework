@@ -33,10 +33,11 @@
             "user_confirmation": {
               "proceed": true
             }
-          }
+          },
+          "/.spec/orchestrator/logs/previous-run.log": "# Previous Run Log\n"
         },
         "pending_log_read": {
-          "path": "/.spec/orchestrator/logs/previous-task.log",
+          "path": "/.spec/orchestrator/logs/previous-run.log",
           "set_at": 9999999999999,
           "tool_calls_since": 6
         }

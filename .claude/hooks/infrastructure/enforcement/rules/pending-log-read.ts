@@ -8,7 +8,7 @@
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { getAllPendingLogReads, updateToolCallCount } from '../../hook-state';
+import { reconcilePendingLogReads, updateToolCallCount } from '../../hook-state';
 import { parseAllSelectablePhases } from '../../phase-actor';
 
 const PENDING_LOG_READ_MAX_TOOL_CALLS = 5;
@@ -32,7 +32,7 @@ const rule: Rule = {
   run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
 
-    const allPending = getAllPendingLogReads();
+    const allPending = reconcilePendingLogReads();
     if (allPending.length === 0 || dispatchesIntoParallelPhase(invocation)) {
       return result;
     }

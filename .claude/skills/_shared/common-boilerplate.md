@@ -161,12 +161,16 @@ ALL skills produce execution logs.
 **Log Format:**
 ```yaml
 ---
-skill: [prefix]-[skill-name]
-phase: [blueprint phase name from spawn prompt, if provided]
-scope: [scope discriminator, if provided for duplicate-skill phases]
+skill: "[prefix]-[skill-name]"
+phase: "[blueprint phase name from spawn prompt, if provided]"
+scope: "[scope discriminator, if provided for duplicate-skill phases]"
 status: success | partial | failed
-started: [ISO8601]
-completed: [ISO8601]
+result: DONE | PARTIAL | FAILED
+written: <n>
+failed: <n>
+warnings: <n>
+started: "[ISO8601]"
+completed: "[ISO8601]"
 ---
 ```
 
@@ -175,6 +179,10 @@ completed: [ISO8601]
 - `phase`: Blueprint phase name (if spawned with `Phase: [name]`)
 - `scope`: Scope discriminator (if spawned with `Scope: [scope]` for duplicate-skill phases)
 - `status`: Execution outcome
+- `result`: Terminal result (`DONE`, `PARTIAL`, or `FAILED`); a DONE/PARTIAL log at a handoff's `log_path` blocks re-dispatch
+- `written`: Count of deliverables written
+- `failed`: Count of items that failed
+- `warnings`: Count of warnings raised
 
 **Required Route Line (body, before `## Summary`):**
 - Exactly one `Route:` line: `Route: <route-name>` (a key in the skill's `routes:` map), `Route: local-plan: <partition>/<name>[, ...]`, or `Route: whole-skill` (only when no `subroutines/` dir or the route resolves empty). Enforced at write time; see `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`.

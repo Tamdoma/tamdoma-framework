@@ -6,7 +6,8 @@
  * facade.
  */
 
-import { normalizePath, normalizeRepoRelative } from './paths';
+import * as fs from 'fs';
+import { normalizePath, normalizeRepoRelative, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
 import { mutateHookStateStrict, readHookState, writeHookState } from './hook-state-core';
 import type {
@@ -160,6 +161,41 @@ export function getAllPendingLogReads(): PendingLogReadState[] {
   const state = readHookState();
   if (!state.pending_log_reads) return [];
   return Object.values(state.pending_log_reads);
+}
+
+/**
+ * Reconcile pending log reads against the filesystem and live declared-output windows.
+ * - Log file exists -> reported (returned for warn/block counting)
+ * - Log missing + live declared-output window covers the path -> in-flight (kept, exempt)
+ * - Log missing + no live window -> dead (deleted)
+ * Returns the reported entries.
+ */
+export function reconcilePendingLogReads(now: number = Date.now()): PendingLogReadState[] {
+  const pending = readHookState(true).pending_log_reads || {};
+  const reported: PendingLogReadState[] = [];
+  const deadKeys: string[] = [];
+
+  for (const [key, entry] of Object.entries(pending)) {
+    if (fs.existsSync(resolveRepoPathField(entry.path))) {
+      reported.push(entry);
+    } else if (!matchDeclaredOutputWindow(normalizeRepoRelative(entry.path), now)) {
+      deadKeys.push(key);
+    }
+  }
+
+  if (deadKeys.length > 0) {
+    mutateHookStateStrict((state) => {
+      if (!state.pending_log_reads) return;
+      for (const key of deadKeys) {
+        delete state.pending_log_reads[key];
+      }
+      if (Object.keys(state.pending_log_reads).length === 0) {
+        delete state.pending_log_reads;
+      }
+    });
+  }
+
+  return reported;
 }
 
 /**

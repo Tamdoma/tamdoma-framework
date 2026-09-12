@@ -1331,6 +1331,79 @@ Log: .spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md`
   });
 });
 
+describe('pending-log-reconcile', () => {
+  const hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
+
+  function resetSpec(): void {
+    fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
+    pathsModule.resetWorkspaceCache();
+    resetHookState();
+  }
+
+  function writeLog(repoRelativePath: string): void {
+    const fullPath = path.join(rootSpecDir(), ...repoRelativePath.replace(/^\.spec\//, '').split('/'));
+    fs.mkdirSync(path.dirname(fullPath), { recursive: true });
+    fs.writeFileSync(fullPath, '---\nskill: test-verify\nstatus: success\n---\n\n# Log\n', 'utf8');
+  }
+
+  function openWindow(handoffKey: string, coveredPaths: string[]): void {
+    hookState.openDeclaredOutputWindow(handoffKey, {
+      handoff_path: handoffKey,
+      exact_paths: coveredPaths,
+      directory_roots: []
+    });
+  }
+
+  beforeEach(() => {
+    resetSpec();
+  });
+
+  test('reconcile returns reported entries whose log file exists', () => {
+    const logPath = '.spec/testing/logs/test-verify/reported.md';
+    writeLog(logPath);
+    hookState.setPendingLogRead(logPath);
+
+    const reported = hookState.reconcilePendingLogReads();
+    expect(reported.length, 'one reported entry').toBe(1);
+    expect(reported[0].path, 'reported path').toBe(logPath);
+    expect(hookState.getAllPendingLogReads().length, 'reported entry kept').toBe(1);
+  });
+
+  test('reconcile keeps in-flight entries covered by a live declared-output window', () => {
+    const logPath = '.spec/testing/logs/test-verify/in-flight.md';
+    hookState.setPendingLogRead(logPath);
+    openWindow('.spec/testing/handoffs/in-flight.json', [logPath]);
+
+    const reported = hookState.reconcilePendingLogReads();
+    expect(reported.length, 'in-flight entry is not reported').toBe(0);
+    expect(hookState.getAllPendingLogReads().length, 'in-flight entry kept').toBe(1);
+  });
+
+  test('reconcile deletes dead entries with no log and no live window', () => {
+    hookState.setPendingLogRead('.spec/testing/logs/test-verify/dead.md');
+
+    const reported = hookState.reconcilePendingLogReads();
+    expect(reported.length, 'dead entry is not reported').toBe(0);
+    expect(hookState.getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
+    expect(hookState.readHookState(true).pending_log_reads, 'empty map removed').toBe(undefined);
+  });
+
+  test('reconcile deletes only dead entries in a mixed set', () => {
+    const reportedPath = '.spec/testing/logs/test-verify/reported.md';
+    const inFlightPath = '.spec/testing/logs/test-verify/in-flight.md';
+    writeLog(reportedPath);
+    hookState.setPendingLogRead(reportedPath);
+    hookState.setPendingLogRead('.spec/testing/logs/test-verify/dead.md');
+    hookState.setPendingLogRead(inFlightPath);
+    openWindow('.spec/testing/handoffs/mixed.json', [inFlightPath]);
+
+    const reported = hookState.reconcilePendingLogReads();
+    expect(reported.map((entry) => entry.path), 'only the on-disk log is reported').toEqual([reportedPath]);
+    const remaining = hookState.getAllPendingLogReads().map((entry) => entry.path).sort();
+    expect(remaining, 'dead entry deleted, in-flight and reported kept').toEqual([inFlightPath, reportedPath].sort());
+  });
+});
+
 afterAll(() => {
   project.cleanup();
 });

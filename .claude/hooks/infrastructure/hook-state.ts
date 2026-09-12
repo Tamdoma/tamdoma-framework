@@ -90,6 +90,7 @@ export {
   clearPendingLogRead,
   getPendingLogRead,
   getAllPendingLogReads,
+  reconcilePendingLogReads,
   hasPendingLogReads,
   findMatchingPendingLogPath,
   isMatchingPendingLog,

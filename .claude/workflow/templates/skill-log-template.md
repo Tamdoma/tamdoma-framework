@@ -1,9 +1,13 @@
 ---
-skill: [prefix]-[skill-name]
-task: [brief task description]
-started: [ISO8601]
-completed: [ISO8601]
+skill: "[prefix]-[skill-name]"
+task: "[brief task description]"
+started: "[ISO8601]"
+completed: "[ISO8601]"
 status: success | partial | failed
+result: DONE | PARTIAL | FAILED
+written: <n>
+failed: <n>
+warnings: <n>
 ---
 
 # Execution Log: [Work Name]
