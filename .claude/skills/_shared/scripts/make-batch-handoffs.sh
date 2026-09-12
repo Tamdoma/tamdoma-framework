@@ -45,6 +45,7 @@ mkdir -p "$h_abs"
 
 m_json=$(yaml2json "$m_abs")
 a_json=$(yaml2json "$a_abs")
+export OBJ_JSON="$(jq -Rs '.' "$obj_abs")"
 
 blueprint=$(jq -r '.blueprint // empty' <<<"$m_json")
 [ -n "$blueprint" ] || { echo "make-batch-handoffs: manifest has no top-level blueprint: key" >&2; exit 1; }
@@ -62,6 +63,9 @@ m_rel=$(rel_path "$m_abs")
 a_rel=$(rel_path "$a_abs")
 l_rel=$(rel_path "$l_abs")
 
+jq -e '.batches | type == "array"' <<<"$a_json" >/dev/null \
+  || { echo "make-batch-handoffs: assignments file has no batches: array" >&2; exit 1; }
+
 jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   bid=$(jq -r '.batch_id' <<<"$batch")
   items=$(jq -c --argjson batch "$batch" '($batch.unit_ids // []) as $ids | .units[] | select(.unit_id as $u | $ids | index($u))' <<<"$m_json" | while IFS= read -r unit; do
@@ -74,14 +78,13 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   id="$P-r$R-b$bid"
   f="$h_abs/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
-    --rawfile obj "$obj_abs" \
     --argjson bid "$bid" --arg m "$m_rel" --arg a "$a_rel" --arg o "$outdir_rel/" \
     --arg log "$l_rel/$id.md" --argjson items "$items" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
     skill: $skill,
-    objective: $obj,
+    objective: ($ENV.OBJ_JSON | fromjson),
     blueprint: $blueprint,
     phase: $phase,
     inputs: {

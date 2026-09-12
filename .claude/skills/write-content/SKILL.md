@@ -351,7 +351,7 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 - `prep/init-manifest` → Initialize manifest with pending units
 
 **If unit execution:**
-- `batch/batch-writer` routes each unit in `inputs.units` to `units/[unit-type]` and writes one page per unit
+- `batch/batch-writer` routes each unit in `work.items` to `units/[unit-type]` and writes one page per unit
 - The writer never touches the manifest. After the round the orchestrator runs `_shared/scripts/sync-manifest.sh [manifest_path]`, which marks a unit complete when its page file exists and pending otherwise
 
 ### 4. Apply Draft-Time Writing Contracts

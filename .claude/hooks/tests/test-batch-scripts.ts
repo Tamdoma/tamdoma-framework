@@ -148,6 +148,19 @@ test('make-batch-handoffs emits one VALID handoff per non-empty batch', () => {
   }
 });
 
+test('make-batch-handoffs fails loudly when assignments lack a batches array', () => {
+  writeFixture('assignments-no-batches.yaml', `config:\n  units_per_agent_per_round: 2\n`);
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-no-batches.yaml')),
+    rel(handoffDir),
+    'testpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  assert(r.code !== 0, `expected non-zero exit, got ${r.code}: ${r.stdout}`);
+  assert(r.stderr.length > 0, 'expected a stderr message on missing batches');
+});
+
 test('batch handoff units carry pass-through keys, output_path, and exclude disk-complete units', () => {
   const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
   assert(b1.inputs.batch_id === 1, `batch_id: ${JSON.stringify(b1.inputs.batch_id)}`);

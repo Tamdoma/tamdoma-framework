@@ -27,6 +27,7 @@ esac
 
 tmp="${m_abs}.sync"
 awk -v outdir="$outdir" '
+  /^[a-zA-Z_]/ { inunit=0 }
   /^- unit_id:/ { inunit=1; unitpath="" }
   inunit && /^  path:/ { unitpath=$2 }
   inunit && /^  status:/ {

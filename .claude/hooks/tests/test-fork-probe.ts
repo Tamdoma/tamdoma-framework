@@ -22,6 +22,9 @@ const script = path.join(repoRoot, '.claude/skills/_shared/scripts/probe-fork-co
 const runDirFile = path.join(repoRoot, '.claude/skills/_shared/test-fork-probe/run-dir');
 const fixtureRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fork-probe-test-'));
 
+// Clear residue from prior failed runs before the tests touch the fixture.
+fs.rmSync(runDirFile, { force: true });
+
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(args: string[]): RunResult {
@@ -78,6 +81,19 @@ test('report on an empty run-dir prints flat=0 nested=0', () => {
   const r = run(['report', runDir]);
   assert(r.code === 0, `report exited ${r.code}: ${r.stderr}`);
   assert(/flat=0 nested=0/.test(r.stdout), `expected flat=0 nested=0: ${r.stdout}`);
+});
+
+test('probe SKILL.md allows the Skill tool and carries the dispatcher branch', () => {
+  const skillMd = fs.readFileSync(path.join(repoRoot, '.claude/skills/_shared/test-fork-probe/SKILL.md'), 'utf8');
+  const fm = skillMd.match(/^---\n([\s\S]*?)\n---/);
+  assert(fm !== null, 'SKILL.md frontmatter missing');
+  const toolsLine = fm![1].match(/^allowed-tools:\s*\[(.*)\]/m);
+  assert(toolsLine !== null, `allowed-tools line missing: ${fm![1]}`);
+  const tools = toolsLine![1].split(',').map((t) => t.trim());
+  assert(tools.includes('Skill'), `allowed-tools must include Skill: ${toolsLine![1]}`);
+  assert(skillMd.includes('dispatcher-'), 'body must branch on dispatcher-* args');
+  assert(skillMd.includes('nested-'), 'body must dispatch nested-* workers');
+  assert(skillMd.includes('Skill(skill="test-fork-probe"'), 'dispatcher branch must invoke the probe skill');
 });
 
 fs.rmSync(runDirFile, { force: true });

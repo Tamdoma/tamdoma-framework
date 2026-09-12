@@ -48,6 +48,7 @@ case "$r_abs" in
   *.json) r_json=$(jq '.' "$r_abs") ;;
   *) r_json=$(yaml2json "$r_abs") ;;
 esac
+export OBJ_JSON="$(jq -Rs '.' "$obj_abs")"
 
 blueprint=$(jq -r '.blueprint // empty' <<<"$r_json")
 [ -n "$blueprint" ] || { echo "make-repair-handoffs: repairs file has no top-level blueprint: key" >&2; exit 1; }
@@ -95,14 +96,13 @@ jq -c '.[]' <<<"$chunks" | while IFS= read -r chunk; do
   id="$P-r$R-b$bid"
   f="$h_abs/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
-    --rawfile obj "$obj_abs" \
     --argjson bid "$bid" --arg m "$r_rel" --arg a "$batches_rel" --arg o "$outdir_rel/" \
     --arg log "$l_rel/$id.md" --argjson items "$items" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
     skill: $skill,
-    objective: $obj,
+    objective: ($ENV.OBJ_JSON | fromjson),
     blueprint: $blueprint,
     phase: $phase,
     inputs: {

@@ -2,12 +2,19 @@
 name: test-fork-probe
 description: Internal concurrency probe that timestamps fork start and end for the fork-concurrency report.
 context: fork
-allowed-tools: [Bash]
+allowed-tools: [Bash, Skill]
 ---
 
 # test-fork-probe
 
 Internal concurrency probe. The fork's args supply a single `<name>` used as the log filename.
+
+**Dispatcher branch:** when args match `dispatcher-d<N>`, invoke these two Skill calls in ONE message, write no timestamp log, then stop:
+
+- `Skill(skill="test-fork-probe", args="nested-d<N>-1")`
+- `Skill(skill="test-fork-probe", args="nested-d<N>-2")`
+
+**Worker branch** (all other args):
 
 1. Read the run directory path from the `run-dir` file sitting next to this SKILL.md:
    `cat "$(git rev-parse --show-toplevel)/.claude/skills/_shared/test-fork-probe/run-dir"`
