@@ -95,7 +95,7 @@ export async function readSatelliteConfig(networkId: string): Promise<SatelliteN
   const validate = satelliteConfigValidator();
   if (!validate(parsed)) {
     const firstError = validate.errors?.[0];
-    const stamped = typeof parsed._schema_version === 'string' ? parsed._schema_version : '<missing>';
+    const stamped = typeof parsed?._schema_version === 'string' ? parsed._schema_version : '<missing>';
     const failingPath = firstError?.instancePath || '(root)';
     const message = firstError?.message ?? 'unknown schema violation';
     throw new Error(

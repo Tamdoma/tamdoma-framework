@@ -55,6 +55,19 @@ test('a config stamped with an older schema version halts naming that version an
   expect(message.includes('/_schema_version'), 'halt should name the first failing path').toBe(true);
 });
 
+test('a null config halts with the schema-mismatch error instead of a TypeError', async () => {
+  mkdirSync(dirname(networkConfigPath(networkId)), { recursive: true });
+  writeFileSync(networkConfigPath(networkId), 'null', 'utf8');
+  let message = '';
+  try {
+    await readSatelliteConfig(networkId);
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('SATELLITE_CONFIG_SCHEMA_MISMATCH'), 'null config should halt with the schema-mismatch code').toBe(true);
+  expect(message.includes('_schema_version=<missing>'), 'null config should report a missing stamped version').toBe(true);
+});
+
 test('the image-bootstrap-handoff-inputs command halts on a schema-invalid config', () => {
   const site = {
     site_id: 'site-1',
