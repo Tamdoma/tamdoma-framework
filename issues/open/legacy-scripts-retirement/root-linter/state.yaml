@@ -1,8 +1,31 @@
 slug: root-linter
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
+debate: "no"
 blocked-by: 
   - retire-issue-scripts
-sources: []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T21:12:59.324Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t25
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/root-linter
+pane: 
+  A: wA:p44
+  B: wA:p45
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-root-linter--/2026-09-13T21-04-51-012Z_01a09c96-4d44-72e6-81b8-e8e93fdfa6b2.jsonl
+prompted_at: 
+  B: 2026-09-13T21:12:59.325Z

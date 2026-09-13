@@ -1,7 +1,31 @@
 slug: mandatory-rule-loading
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T21:11:36.603Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t29
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/mandatory-rule-loading
+pane: 
+  A: wA:p4C
+  B: wA:p4D
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-mandatory-rule-loading--/2026-09-13T21-05-05-766Z_01a09c96-86e6-72f7-a497-62f78c599b93.jsonl
+prompted_at: 
+  B: 2026-09-13T21:11:36.603Z

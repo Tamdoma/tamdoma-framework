@@ -1,7 +1,31 @@
 slug: browser-core-launch
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'yes'
-blocked-by: []
-sources: []
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T21:15:59.078Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2C
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/browser-core-launch
+pane: 
+  A: wA:p4J
+  B: wA:p4K
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-browser-core-launch--/2026-09-13T21-05-16-854Z_01a09c96-b236-7637-8b04-8d9d18d9ed07.jsonl
+prompted_at: 
+  B: 2026-09-13T21:15:59.079Z

@@ -1,0 +1,31 @@
+slug: terminal-skill-return
+phase: merged
+created: 2026-09-13
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T21:19:29.246Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t28
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/terminal-skill-return
+pane: 
+  A: wA:p4A
+  B: wA:p4B
+prompted: 
+  {}
+prompted_at: 
+  {}

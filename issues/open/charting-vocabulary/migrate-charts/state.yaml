@@ -1,7 +1,31 @@
 slug: migrate-charts
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 3
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t26
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/migrate-charts
+pane: 
+  A: wA:p46
+  B: wA:p47
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-migrate-charts--/2026-09-13T21-22-25-342Z_01a09ca6-63be-76d1-baa7-2bb124d53a7c.jsonl
+prompted_at: 
+  B: 2026-09-13T21:22:28.639Z

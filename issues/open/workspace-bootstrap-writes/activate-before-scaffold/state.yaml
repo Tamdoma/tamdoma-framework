@@ -1,7 +1,31 @@
 slug: activate-before-scaffold
-phase: plan.synthesis
-created: '2026-09-13'
+phase: merge
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T21:23:10.686Z
+busy_notified: 
+  {}
+attempts: 
+  A: 1
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2A
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/activate-before-scaffold
+pane: 
+  A: wA:p4E
+  B: wA:p4F
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-activate-before-scaffold--/2026-09-13T21-20-06-796Z_01a09ca4-468b-7792-b5c7-64ee365ba09d.jsonl
+prompted_at: 
+  A: 2026-09-13T21:23:10.687Z

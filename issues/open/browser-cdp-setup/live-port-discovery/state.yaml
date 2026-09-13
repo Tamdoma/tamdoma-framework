@@ -1,7 +1,31 @@
 slug: live-port-discovery
 phase: plan.synthesis
-created: '2026-09-13'
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T21:21:48.615Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2D
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/live-port-discovery
+pane: 
+  A: wA:p4M
+  B: wA:p4N
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-live-port-discovery--/2026-09-13T21-21-45-383Z_01a09ca5-c7a7-765f-ac40-5fb405cf31de.jsonl
+prompted_at: 
+  B: 2026-09-13T21:21:48.615Z
