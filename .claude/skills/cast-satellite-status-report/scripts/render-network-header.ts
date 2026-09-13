@@ -10,6 +10,7 @@ const operatorCommands = [
   '/satellite-approve',
   '/satellite-reject',
   '/satellite-publish-cadence',
+  '/satellite-republish',
   '/satellite-decommission',
   '/satellite-decommission-stage2',
   '/satellite-decommission-abort',

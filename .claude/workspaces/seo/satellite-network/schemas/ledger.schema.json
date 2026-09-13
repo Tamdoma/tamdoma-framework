@@ -597,7 +597,8 @@
             "reject_or_halt",
             "mark_handoff",
             "drip",
-            "teardown"
+            "teardown",
+            "republish"
           ]
         },
         "requested_at": {
