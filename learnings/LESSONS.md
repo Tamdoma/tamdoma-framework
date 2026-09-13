@@ -1,5 +1,6 @@
 # Lessons
 
+- 2026-09-13: a test helper that writes an executable shim must chmod it 0755 — mechanism: `Bun.spawn` throws raw EACCES on a 0644 script (no shell fallback), so `site-fixture.ts`'s wrangler shim needed an explicit exec bit; see learnings/history/2026-09-13-fixture-shim-exec-bit.md.
 - 2026-09-13: removing an input key in one subroutine doc leaves the live contract in kit docs — mechanism: `spa_mode` was dropped from `analyze-requirements` but stayed documented in `kit/contracts.md`/`kit/quickref.md`; see learnings/history/2026-09-13-input-removal-stale-kit-docs.md.
 
 - 2026-09-12: an input constraint added only to a skill manifest is unenforced on routes whose subroutines declare their own `inputs:` — mechanism: `resolveEffectiveInputManifest` flatMaps routed subroutine manifests, replacing the skill manifest; see learnings/history/2026-09-12-routed-subroutine-manifest-replacement.md.
