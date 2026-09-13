@@ -23,6 +23,7 @@
 | admin-satellite-network-decommission | no_libraries | 0 | 0 | - |
 | admin-satellite-publish-cadence | no_libraries | 0 | 0 | - |
 | admin-satellite-reject | no_libraries | 0 | 0 | - |
+| admin-satellite-republish | no_libraries | 0 | 0 | - |
 | admin-satellite-resume | no_libraries | 0 | 0 | - |
 | admin-satellite-status | no_libraries | 0 | 0 | - |
 | admin-schema-sync | no_libraries | 0 | 0 | - |

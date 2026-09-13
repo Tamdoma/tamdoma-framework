@@ -10,7 +10,7 @@ Build a surgical link-removal deploy handoff for each live or halted-with-prior-
 |---|---|---|
 | `site_root` | path | Site folder. |
 | `link_plan_path` | path | Per-site link plan. |
-| `deployer_entrypoint` | path | Peer deploy script or fixture mock. |
+| `deployer_entrypoint` | path | Peer deploy script; defaults to `dev-cf-pages-deploy/scripts/run-per-site.ts`, env override for fixtures. |
 | `log_path` | path | Per-site deploy log path. |
 
 ## Procedure

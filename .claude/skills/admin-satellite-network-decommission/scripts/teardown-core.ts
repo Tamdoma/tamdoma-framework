@@ -258,6 +258,7 @@ const repoRoot = path.resolve(skillRoot, "..", "..", "..");
 const defaultsPath = path.join(skillRoot, "data", "teardown-defaults.json");
 const readmeTemplatePath = path.join(skillRoot, "kit", "archive-readme.template.md");
 const defaultBrowserCoreEntryPoint = path.join(repoRoot, ".claude", "browser-core", "scripts", "browser-core.mjs");
+const defaultDeployerEntryPoint = path.join(repoRoot, ".claude", "skills", "dev-cf-pages-deploy", "scripts", "run-per-site.ts");
 const recognizedLinkPlanSchemaVersion = "0.2.0";
 
 const isRecord = (value: JsonValue): value is JsonObject =>
@@ -729,7 +730,7 @@ const runStage1 = async (context: RuntimeContext): Promise<SnapshotResult> => {
   if (context.ledger.tear_down_state === "archived") halt("NETWORK_ALREADY_ARCHIVED", "fresh tear-down refused for archived network");
   const candidates = await deployedSites(context);
   if (candidates.length === 0) return runCancelPending(context);
-  const deployerEntryPoint = await requiredEntryPoint("TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT");
+  const deployerEntryPoint = path.resolve(process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT ?? defaultDeployerEntryPoint);
   await updateLedger(context, { tear_down_state: "stage_1_running" });
   const snapshot = await createSnapshot(context);
   const siteRows = await Promise.all(candidates.map(async (site) => removeClientPayload(context, snapshot, site, await readLinkPlan(context, site), deployerEntryPoint)));
@@ -871,7 +872,7 @@ const runAbort = async (context: RuntimeContext): Promise<SnapshotResult> => {
   if (archivePath === "") halt("INVALID_HANDOFF", "ledger missing tear_down_archive_path");
   const snapshot = await snapshotFromArchive(archivePath);
   const deployerEntryPoint = context.handoff.inputs.restore_link === true
-    ? await requiredEntryPoint("TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT")
+    ? path.resolve(process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT ?? defaultDeployerEntryPoint)
     : "";
   const siteRows = context.handoff.inputs.restore_link === true
     ? await Promise.all((await deployedSites(context)).map(async (site) => restoreClientPayload(context, snapshot, site, await readLinkPlan(context, site), deployerEntryPoint)))

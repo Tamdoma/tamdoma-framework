@@ -476,7 +476,8 @@
             "force_reset",
             "status_refresh",
             "teardown_transition",
-            "handoff_marked"
+            "handoff_marked",
+            "republish"
           ]
         }
       }

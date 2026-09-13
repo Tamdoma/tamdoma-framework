@@ -23,7 +23,7 @@ export const SITE_STATE_TRANSITIONS: Record<SiteState, readonly SiteState[]> = {
   approved: ['domain_ready', 'building', 'halted'],
   domain_ready: ['deploying', 'building', 'halted'],
   deploying: ['live', 'domain_ready', 'building', 'halted'],
-  live: ['handed_off', 'tearing_down', 'halted'],
+  live: ['handed_off', 'tearing_down', 'built', 'halted'],
   handed_off: ['tearing_down', 'halted'],
   halted: ['building', 'built', 'audited', 'domain_ready'],
   tearing_down: ['archived', 'aborted', 'halted'],

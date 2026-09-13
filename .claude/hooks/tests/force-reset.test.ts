@@ -135,6 +135,7 @@ test('live, handed-off, and unknown-phase resets are refused', async () => {
   await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-handoff', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
   await expectReject('archived refusal', () => forceResetSite(networkId, 'site-archived', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
   await expectReject('unknown phase refusal', () => forceResetSite(networkId, 'site-1', 'invented-phase').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
+  await expectReject('per-site-deploy phase refusal', () => forceResetSite(networkId, 'site-1', 'per-site-deploy').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
 });
 
 afterAll(() => {

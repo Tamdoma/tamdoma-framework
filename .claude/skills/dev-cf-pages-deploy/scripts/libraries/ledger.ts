@@ -58,6 +58,7 @@ export const appendPhaseLog = (
     error: string | null;
     input_hash?: string;
     output_hash?: string;
+    event_type?: string;
   },
   now: string,
 ): Ledger => ({
@@ -75,6 +76,7 @@ export const appendPhaseLog = (
       output_hash: entry.output_hash ?? "",
       deliverables: entry.deliverables,
       error: entry.error,
+      ...(entry.event_type !== undefined ? { event_type: entry.event_type } : {}),
     },
   ],
 });

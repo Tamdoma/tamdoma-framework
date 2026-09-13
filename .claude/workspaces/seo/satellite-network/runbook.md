@@ -62,6 +62,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | `/satellite-decommission-stage2` | teardown stage2 | Cooldown elapsed | `current_state: archived` |
 | `/satellite-decommission-abort` | teardown abort | Teardown before stage2 | Abort event |
 | `/satellite-mark-handoff` | mark_handoff | Site live | Site `handed_off` |
+| `/satellite-republish` | republish | Site live, `--confirm` | `current_state: built`, republish phase-log event |
 | `/satellite-help` | documentation | None | None |
 
 Alias-smoke-check status: the integration runner verifies that `getSkillByName('satellite-status')` resolves through the live skill registry alias map. Canonical commands are `/admin-satellite-*`. Deprecated `/pbn-*` aliases still resolve during the migration window.
@@ -97,7 +98,7 @@ Force reset is deliberate invalidation:
 /satellite-resume --from-phase per-site-audit --confirm-reset
 ```
 
-The force-reset script refuses `live` or `handed_off` sites, refuses unknown phase ids with the allowed phase list, archives `08-audit/` to `08-audit.failed.event-<N>/`, and appends a `phase_log` event with `event_type: force_reset`.
+The force-reset script refuses `live` or `handed_off` sites, refuses unknown phase ids with the allowed phase list, archives `08-audit/` to `08-audit.failed.event-<N>/`, and appends a `phase_log` event with `event_type: force_reset`. Live sites return to `built` through `/satellite-republish`, not force-reset.
 
 ## Partial Deploy Recovery
 

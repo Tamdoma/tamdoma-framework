@@ -223,8 +223,8 @@ const run = async (): Promise<readonly CaseResult[]> => {
     await runWithInputs("live-verify-failure", { action: "stage_1", confirm: true, now: fixtureNow, simulate_live_verify_failure: true });
   }));
 
-  results.push(await expectHalt("missing stage 1 deployer override", "CONNECTOR_FAILED", async () => {
-    const paths = await resetCase("missing-stage1-deployer-override");
+  results.push(await expectHalt("default stage 1 deployer entrypoint", "CONNECTOR_FAILED", async () => {
+    const paths = await resetCase("default-stage1-deployer-entrypoint");
     const prior = process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
     delete process.env.TAMDOMA_TEARDOWN_DEPLOYER_ENTRYPOINT;
     let stage1Error: Error | undefined;
@@ -241,8 +241,11 @@ const run = async (): Promise<readonly CaseResult[]> => {
       }
     }
     const ledger = await readJson<{ readonly tear_down_state: string }>(path.join(paths.networkRoot, "ledger.json"));
-    assert(ledger.tear_down_state === "none", "missing deployer override should fail before stage_1_running");
-    throw stage1Error ?? new Error("stage 1 should fail without required deployer override");
+    assert(ledger.tear_down_state === "stage_1_running", "default deployer entrypoint should fail after stage_1_running");
+    assert(stage1Error instanceof TeardownHalt, "stage 1 should halt with TeardownHalt");
+    const entrypoint = stage1Error.context.entrypoint;
+    assert(typeof entrypoint === "string" && entrypoint.endsWith(path.join("dev-cf-pages-deploy", "scripts", "run-per-site.ts")), "halt context should name the default deployer entrypoint");
+    throw stage1Error;
   }));
 
   results.push(await pass("stage 1 happy path and snapshot immutability", "tier1", async () => {

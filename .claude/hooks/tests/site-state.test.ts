@@ -60,7 +60,7 @@ test('transition table covers exactly the schema site_state enum', () => {
 test('canTransitionSiteState allows declared edges and refuses undeclared ones', () => {
   expect(canTransitionSiteState('domain_ready', 'deploying'), 'domain_ready -> deploying must be allowed').toBe(true);
   expect(canTransitionSiteState('built', 'deploying'), 'built -> deploying must be refused').toBe(false);
-  expect(canTransitionSiteState('live', 'built'), 'live -> built must be refused').toBe(false);
+  expect(canTransitionSiteState('live', 'built'), 'live -> built must be allowed').toBe(true);
   expect(canTransitionSiteState('halted', 'building'), 'halted -> building must be allowed').toBe(true);
   expect(canTransitionSiteState('archived', 'halted'), 'archived is terminal and must refuse halted').toBe(false);
   expect(canTransitionSiteState('invented', 'built'), 'unknown source state must be refused').toBe(false);

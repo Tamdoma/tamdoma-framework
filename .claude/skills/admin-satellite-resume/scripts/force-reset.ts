@@ -13,9 +13,7 @@ const allowedForceResetPhases = [
   'per-site-image-bootstrap',
   'per-site-content-weave',
   'per-site-build',
-  'per-site-audit',
-  'per-site-domain-purchase',
-  'per-site-deploy'
+  'per-site-audit'
 ] as const;
 
 const lockRetryMs = 25;
