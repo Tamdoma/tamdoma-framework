@@ -1,5 +1,5 @@
 integration: portal
-status: planned
+status: active
 
 profiles:
   prod:

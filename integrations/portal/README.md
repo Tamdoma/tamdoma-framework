@@ -2,7 +2,7 @@
 
 Bridge to the portal agent API: pushes delivery artifacts (reports, updates, resources) to client workspaces and pulls portal-side data (info-request responses, client credentials, module catalog).
 
-Status is `planned`: the command surface, config, doctor, and all seven operational commands are wired. The integration flips to `active` only after doctor passes against the deployed portal with issued keys.
+Status is `active`: doctor passed against the deployed portal with issued keys (evidence: `.temp/integrations/portal/doctor-active.json`).
 
 ## Commands
 
