@@ -121,7 +121,6 @@
     "tests/inject-context.test.ts": "c9f9769ffdf792f24325e18ec9f065cac9728503102e74e8a421aa9c0bec66fe",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "5d86b8b7d1c843d225d25b4700f9f1b85aaaa2c4d2e26717b303d15199ec8860",
-    "tests/merge-docs-scripts.test.ts": "2f7d3b14c73c9c82a72d014b67cc8be3287348a574968ab7870b7e18d46388b0",
     "tests/network-paths.test.ts": "48a672f39673ef8259aeb460ad7dd9a1b66c2df104455b282e8ff236885e53b5",
     "tests/orchestrator-wrapper.test.ts": "7c33205df7981a10d02673a29b5bcba4e08b49c947b1947cda6fcc86a5096b44",
     "tests/override-validator.test.ts": "16f32edd9e0eb0c6b46616af3e10f8018e512d18e3e45c665fabe8f63a5358f7",

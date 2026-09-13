@@ -1,3 +1,2 @@
 * text=auto eol=lf
-issues/.scripts/*.ts text eol=lf
 .claude/workflow/.spec-template/*.md text eol=lf

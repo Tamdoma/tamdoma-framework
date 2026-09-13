@@ -3,9 +3,7 @@
 ## Commands
 
 - `bun run contracts:verify` checks workflow contracts.
-- `bun run docs:classify-merge` and `bun run docs:check-merge-recipe-coverage` self-test the merge docs scripts.
 - `bun run hooks:git-drain` drains the git executor queue.
-- `bun run issues:pull-init-payload` pulls `issues/.scripts/` from the upstream payload.
 
 ## Key files
 
@@ -21,8 +19,6 @@
 
 - Runtime state lives under `.spec/workspaces/<workspace>/`, which the framework repo never tracks.
 - Orchestrator modules under `.claude/workflow/orchestrator/` are read on demand by phase, not all at startup.
-- Merge-time docs review is triggered by `.claude/workflow/scripts/classify-merge-for-docs-review.ts` from the diff and commit message.
-- Fixtures under `.claude/workflow/fixtures/tamdoma-merge-issue/` are transcripts consumed by the recipe coverage check.
 
 ## See also
 
