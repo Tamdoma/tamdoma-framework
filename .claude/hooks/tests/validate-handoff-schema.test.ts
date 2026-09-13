@@ -24,8 +24,10 @@ import {
 import { ensureSpecExists } from '../infrastructure/ensure-spec-exists';
 import type { NormalizedInvocation, ParsedHandoff } from '../types';
 import {
+  repoRelativePath,
   repoRoot,
   resetWorkspaceCache,
+  resolveInClaude,
   resolveInRepo,
   resolveRepoPathField,
   rootSpecDir,
@@ -1499,6 +1501,239 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-deliverable/prep/compute-check-batches'
   ]);
 
+  // Pre-existing type: object inputs outside the four owned manifests (D3/D6).
+  // Entries not observed in the live scan fail as stale; new unlisted defects fail the rule.
+  const KNOWN_OBJECT_INPUT_DEFECTS = new Set<string>([
+    'arch-create-analytics-config/apply/execute-api-sequence:desired_state',
+    'arch-define-entity:archetype_override',
+    'arch-differentiate-satellite-anatomy:geography',
+    'arch-discover-page-schema:client',
+    'arch-discover-page-schema:entity_intake',
+    'arch-discover-page-schema:geography',
+    'design-create-design-system:brand_colors',
+    'design-create-design-system:discovery_answers',
+    'design-create-mockup:asset_map',
+    'design-pick-from-pool:anatomy',
+    'design-pick-from-pool:ledger',
+    'design-pick-from-pool:network_config',
+    'design-pick-from-pool:persona',
+    'dev-build-astro:component_map',
+    'dev-build-astro/phases/component-build:collection_types',
+    'dev-build-astro/phases/content-extraction:component_map',
+    'dev-build-astro/phases/image-prop-wiring:component_map',
+    'dev-build-astro/phases/page-assembly:component_map',
+    'dev-build-astro/phases/plugin-dependency-setup:component_map',
+    'dev-lens-connector/connectors/publish:gallery_presentation',
+    'meta-create-skill/phases/whole-skill-default:handoff',
+    'meta-update-skill-subroutines:context_targets',
+    'test-audit-backlink-portfolio:backlink_pull_result',
+    'test-audit-backlink-portfolio/analysis/anchor-classification:backlink_pull',
+    'test-audit-backlink-portfolio/analysis/anchor-cluster-keywords:backlink_pull',
+    'test-audit-backlink-portfolio/phases/whole-skill-analysis:backlink_pull_result',
+    'test-audit-backlink-portfolio/phases/whole-skill-analysis:handoff',
+    'test-audit-backlink-portfolio/phases/whole-skill-pull:handoff',
+    'test-audit-backlink-portfolio/phases/whole-skill-review:handoff',
+    'test-audit-backlink-portfolio/phases/whole-skill-setup:discovery.declared_competitors',
+    'test-audit-backlink-portfolio/phases/whole-skill-setup:handoff',
+    'test-audit-technical-seo/phases/whole-skill-crawl:handoff',
+    'test-audit-technical-seo/phases/whole-skill-planning:handoff',
+    'test-audit-technical-seo/phases/whole-skill-setup:handoff',
+    'test-audit-technical-seo/phases/whole-skill-validation:handoff',
+    'write-network-link-plan:anchor_distribution',
+    'write-network-link-plan:dilutor_count_range',
+    'write-network-link-plan:geography',
+    'write-network-link-plan:link_payload_config'
+  ]);
+
+  // Pre-existing subroutine-required keys the owning skill declares only in
+  // inputs.optional (D4). _shared subroutines are exempt: no owning manifest.
+  const KNOWN_REQUIRED_OPTIONAL_CONFLICTS = new Set<string>([
+    'arch-create-analytics-config/api/check-credentials:mode',
+    'arch-create-analytics-config/api/resolve-target:mode',
+    'arch-create-analytics-config/api/workspace-resolver:mode',
+    'design-create-mockup/phases/whole-skill-mockup-refine:annotations_path',
+    'design-create-mockup/phases/whole-skill-mockup-refine:chosen_variant_path',
+    'design-create-mockup/phases/whole-skill-page-mockups:chosen_variant_path',
+    'design-create-mockup/phases/whole-skill-page-mockups:component_library_path',
+    'design-create-mockup/phases/whole-skill-page-mockups:composition_maps_path',
+    'dev-build-astro/phases/component-build:design_system_path',
+    'dev-build-astro/phases/font-setup:design_system_path',
+    'dev-build-astro/phases/page-assembly:design_system_path',
+    'dev-build-redirects/phases/emit-map:approved_redirect_map_path',
+    'dev-build-redirects/phases/emit-map:public_redirects_path',
+    'dev-build-redirects/phases/propose-map:existing_url_inventory_path',
+    'dev-build-redirects/phases/propose-map:mapping_decisions_authoring_path',
+    'dev-build-redirects/phases/propose-map:mapping_decisions_path',
+    'dev-build-redirects/phases/propose-map:pages_root',
+    'dev-build-redirects/phases/propose-map:proposed_redirect_map_path',
+    'dev-build-redirects/phases/review-and-freeze:approved_redirect_map_path',
+    'dev-build-redirects/phases/review-and-freeze:existing_url_inventory_path',
+    'dev-build-redirects/phases/review-and-freeze:mapping_decisions_authoring_path',
+    'dev-build-redirects/phases/review-and-freeze:mapping_decisions_path',
+    'dev-build-redirects/phases/review-and-freeze:pages_root',
+    'dev-build-redirects/phases/review-and-freeze:proposed_redirect_map_path',
+    'test-audit-backlink-portfolio/analysis/competitor-discovery:manifest_path',
+    'test-audit-backlink-portfolio/analysis/disavow-tail-build:manifest_path',
+    'test-audit-backlink-portfolio/analysis/findings-consolidate:manifest_path',
+    'test-audit-backlink-portfolio/analysis/toxicity-tiering:manifest_path',
+    'test-audit-backlink-portfolio/data/ahrefs-anchors-pull:manifest_path',
+    'test-audit-backlink-portfolio/data/ahrefs-backlinks-pull:manifest_path',
+    'test-audit-backlink-portfolio/data/ahrefs-competitor-pull:manifest_path',
+    'test-audit-backlink-portfolio/data/ahrefs-referring-domains-pull:manifest_path',
+    'test-audit-backlink-portfolio/data/csv-normalise:manifest_path',
+    'test-audit-backlink-portfolio/finalize/promote-deliverable:manifest_path',
+    'test-audit-backlink-portfolio/phases/whole-skill-analysis:backlink_pull_result',
+    'test-audit-backlink-portfolio/phases/whole-skill-analysis:manifest_path',
+    'test-audit-backlink-portfolio/phases/whole-skill-pull:manifest_path',
+    'test-audit-backlink-portfolio/phases/whole-skill-review:manifest_path',
+    'test-audit-backlink-portfolio/prep/ahrefs-credentials-doctor:manifest_path',
+    'test-audit-backlink-portfolio/prep/ahrefs-credentials-doctor:min_quota_threshold',
+    'test-audit-backlink-portfolio/prep/csv-ingest-doctor:manifest_path',
+    'test-audit-backlink-portfolio/prep/input-source-select:manifest_path',
+    'test-audit-backlink-portfolio/prep/justification-gate:manifest_path',
+    'test-audit-backlink-portfolio/prep/target-resolution:manifest_path',
+    'test-audit-backlink-portfolio/report/render-client-report:manifest_path',
+    'test-audit-backlink-portfolio/report/render-team-report:manifest_path',
+    'test-audit-journey-strategy/finalize/promote-deliverable:approval_path',
+    'test-audit-journey-strategy/finalize/promote-deliverable:report_path',
+    'test-audit-journey-strategy/finalize/promote-deliverable:run_path',
+    'test-audit-journey-strategy/phases/build-crm:run_path',
+    'test-audit-journey-strategy/phases/build-diffusion-curve:run_path',
+    'test-audit-journey-strategy/phases/build-identity:run_path',
+    'test-audit-journey-strategy/phases/build-manifesto:run_path',
+    'test-audit-journey-strategy/phases/build-nurture:run_path',
+    'test-audit-journey-strategy/phases/build-reach:run_path',
+    'test-audit-journey-strategy/phases/build-reality-audit:run_path',
+    'test-audit-journey-strategy/phases/build-reality-pr:run_path',
+    'test-audit-journey-strategy/phases/build-relatability:run_path',
+    'test-audit-journey-strategy/phases/build-relevance:run_path',
+    'test-audit-journey-strategy/phases/build-reliance:run_path',
+    'test-audit-journey-strategy/r0/extract-keywords:run_path',
+    'test-audit-journey-strategy/r0/harvest-surfaces:run_path',
+    'test-audit-journey-strategy/r0/pull-ahrefs-data:run_path',
+    'test-audit-journey-strategy/r0/recon-category:run_path',
+    'test-audit-journey-strategy/r0/record-intake:client_brief_path',
+    'test-audit-journey-strategy/r0/record-intake:run_path',
+    'test-audit-journey-strategy/r0/sweep-signals:run_path',
+    'test-audit-journey-strategy/r0/synthesize-substrate:run_path',
+    'test-audit-journey-strategy/report/build-report:run_path',
+    'test-verify/verify/redirect-continuity:approved_redirect_map_path',
+    'test-verify/verify/redirect-continuity:dist_root',
+    'test-verify/verify/redirect-continuity:existing_url_inventory_path',
+    'test-verify/verify/redirect-continuity:public_redirects_path',
+    'test-verify/verify/redirect-continuity:redirect_coverage_report_path'
+  ]);
+
+  // Pre-existing runner-script input reads undeclared by the owning skill
+  // manifest (D5). Entries may include producer-handoff reads that static
+  // analysis cannot distinguish from invocation-handoff reads.
+  const KNOWN_RUNNER_KEY_DEFECTS = new Set<string>([
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:approved_image_sources',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:component_library_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:composition_maps_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:dist_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:image_slots_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:known_external_allowlist',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:local_provenance_exceptions',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:output_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:project_path',
+    '.claude/skills/_shared/libraries/image-slot-coverage/scripts/lib/handoff.ts:render_coverage_report_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:chosen_variant_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:composition_maps_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:content_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/coverage-core.ts:output_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:chosen_variant_path',
+    '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:composition_maps_path',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:ambiguous_renames',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:dry_run',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:post_merge_sha',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:pre_merge_sha',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:removed_skills',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:skill_renames',
+    '.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts:workspaces_root',
+    '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_account_id_env',
+    '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:cf_api_token_env',
+    '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:mode',
+    '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:site_id',
+    '.claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts:worker_name',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:action',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:archive_root',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:confirm',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:cooldown_days',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:network_id',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:network_root',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:now',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:restore_link',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:retirement_mode',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:simulate_archive_partial_failure',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:simulate_live_verify_failure',
+    '.claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts:simulate_stage2_failure',
+    '.claude/skills/cast-draft-changelog/scripts/derive-canonical.ts:canonical_domain',
+    '.claude/skills/cast-draft-changelog/scripts/derive-canonical.ts:workspace_root',
+    '.claude/skills/cast-draft-changelog/scripts/link-check.ts:link_overrides',
+    '.claude/skills/cast-draft-changelog/scripts/preflight.ts:change_narrative',
+    '.claude/skills/cast-draft-changelog/scripts/preflight.ts:frozen_date',
+    '.claude/skills/cast-draft-changelog/scripts/preflight.ts:slug',
+    '.claude/skills/cast-draft-changelog/scripts/preflight.ts:workspace_root',
+    '.claude/skills/cast-draft-changelog/scripts/reconcile.ts:proof_source',
+    '.claude/skills/cast-draft-changelog/scripts/reconcile.ts:workspace_root',
+    '.claude/skills/cast-draft-changelog/scripts/render-changelog.ts:change_narrative',
+    '.claude/skills/cast-draft-changelog/scripts/render-changelog.ts:frozen_date',
+    '.claude/skills/cast-draft-changelog/scripts/render-changelog.ts:slug',
+    '.claude/skills/cast-draft-changelog/scripts/run-changelog.ts:mode',
+    '.claude/skills/cast-draft-changelog/scripts/run-changelog.ts:proof_source',
+    '.claude/skills/cast-draft-changelog/scripts/run-changelog.ts:workspace_root',
+    '.claude/skills/cast-satellite-status-report/scripts/assemble-html.ts:frozen_time_iso',
+    '.claude/skills/cast-satellite-status-report/scripts/atomic-write.ts:simulate_locked_write',
+    '.claude/skills/cast-satellite-status-report/scripts/gather-network-state.ts:frozen_time_iso',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:ds_root_override',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:ledger_path',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:network_config_path',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:network_id',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:network_root',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:operator_ds_root',
+    '.claude/skills/cast-satellite-status-report/scripts/lib/state-types.ts:simulate_locked_write',
+    '.claude/skills/dev-anonymize-dom/scripts/run-pipeline.ts:site_id',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:account',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:approved_public_hostname',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:deploy_action',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:deploy_handoff_path',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:dry_run',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:provision',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:registry_path',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:setup_action',
+    '.claude/skills/dev-cf-workers-setup/scripts/setup-core.ts:smoke',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:contrast_recorded_output',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:exiftool_recorded_output',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:frozen_time_iso',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:ledger_path',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:lighthouse_recorded_output',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:mode',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_config_path',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_id',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:network_root',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:payload_paths',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:site_id',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-core.ts:site_root',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-io.ts:ledger_path',
+    '.claude/skills/test-audit-satellite-network/scripts/audit-io.ts:network_config_path',
+    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:seo',
+    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:target_word_count',
+    '.claude/skills/test-content-quality/scripts/content-depth-core.ts:voice',
+    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:content_root',
+    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:output_path',
+    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:proper_noun_evidence_path',
+    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:unit_specs_path',
+    '.claude/skills/test-content-quality/scripts/meta-description-core.ts:seo',
+    '.claude/skills/test-content-quality/scripts/meta-jargon-core.ts:seo',
+    '.claude/skills/test-content-quality/scripts/meta-jargon-core.ts:voice',
+    '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:approvedMapPath',
+    '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:distRoot',
+    '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:inventoryPath',
+    '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:publicRedirectsPath',
+    '.claude/skills/test-verify/scripts/verify-redirect-continuity-fixtures.ts:wranglerConfigPath'
+  ]);
+
   const EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS = [
     'design-bootstrap-image-slots.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
@@ -1726,6 +1961,195 @@ describe('input-manifest-vocabulary', () => {
     return [...errors, ...scanSubroutineManifests(skill, bindings)];
   }
 
+  interface ManifestInputEntry {
+    section: 'required' | 'optional' | 'variants.required';
+    key: string;
+    type: string;
+  }
+
+  function collectInputEntries(manifest: InputManifest | null): ManifestInputEntry[] {
+    const entries: ManifestInputEntry[] = [];
+    for (const entry of manifest?.required ?? []) {
+      entries.push({ section: 'required', key: entry.key, type: entry.type });
+    }
+    for (const entry of manifest?.optional ?? []) {
+      entries.push({ section: 'optional', key: entry.key, type: entry.type });
+    }
+    for (const variant of manifest?.variants ?? []) {
+      for (const entry of variant.required ?? []) {
+        entries.push({ section: 'variants.required', key: entry.key, type: entry.type });
+      }
+    }
+    return entries;
+  }
+
+  function objectInputDefects(manifest: InputManifest | null, identity: string): string[] {
+    return collectInputEntries(manifest)
+      .filter((entry) => entry.type === 'object')
+      .map((entry) => `${identity}:${entry.key}`);
+  }
+
+  function requiredOptionalConflicts(
+    subroutineManifest: InputManifest | null,
+    skillManifest: InputManifest | null,
+    identity: string
+  ): string[] {
+    const skillRequiredKeys = new Set(
+      collectInputEntries(skillManifest)
+        .filter((entry) => entry.section !== 'optional')
+        .map((entry) => entry.key)
+    );
+    const skillOptionalOnlyKeys = new Set(
+      (skillManifest?.optional ?? [])
+        .map((entry) => entry.key)
+        .filter((key) => !skillRequiredKeys.has(key))
+    );
+    return collectInputEntries(subroutineManifest)
+      .filter((entry) => entry.section !== 'optional' && skillOptionalOnlyKeys.has(entry.key))
+      .map((entry) => `${identity}:${entry.key}`);
+  }
+
+  interface ManifestLintDefects {
+    objectInputs: Set<string>;
+    requiredOptionalConflicts: Set<string>;
+  }
+
+  function scanSubroutineLintDefects(
+    skillName: string,
+    subroutinesRoot: string,
+    skillManifest: InputManifest | null,
+    defects: ManifestLintDefects
+  ): void {
+    if (!fs.existsSync(subroutinesRoot)) return;
+    for (const filePath of discoverMarkdownFiles(subroutinesRoot)) {
+      const id = subroutineId(subroutinesRoot, filePath);
+      const identity = `${skillName}/${id}`;
+      const manifest = loadSubroutineInputs(skillName, id);
+      if (!manifest) continue;
+      objectInputDefects(manifest, identity).forEach((defect) => defects.objectInputs.add(defect));
+      // Rule 2 applies only to prefix-name skills: _shared has no owning manifest.
+      if (skillName !== '_shared') {
+        requiredOptionalConflicts(manifest, skillManifest, identity)
+          .forEach((defect) => defects.requiredOptionalConflicts.add(defect));
+      }
+    }
+  }
+
+  function scanManifestLintDefects(): ManifestLintDefects {
+    const defects: ManifestLintDefects = {
+      objectInputs: new Set<string>(),
+      requiredOptionalConflicts: new Set<string>()
+    };
+    for (const skill of getSkillRegistry().skills) {
+      const skillManifest = getSkillInputs(skill.name);
+      objectInputDefects(skillManifest, skill.name)
+        .forEach((defect) => defects.objectInputs.add(defect));
+      scanSubroutineLintDefects(
+        skill.name,
+        path.join(path.dirname(resolveInRepo(skill.path)), 'subroutines'),
+        skillManifest,
+        defects
+      );
+    }
+    scanSubroutineLintDefects(
+      '_shared',
+      resolveInClaude('skills', '_shared', 'subroutines'),
+      null,
+      defects
+    );
+    return defects;
+  }
+
+  const RUNNER_KEY_PATTERNS = [
+    /[A-Za-z0-9_$]\.inputs\??\.([A-Za-z_][A-Za-z0-9_]*)/g,
+    /[A-Za-z0-9_$]\.inputs\s*\[\s*'([^']+)'\s*\]/g,
+    /[A-Za-z0-9_$]\.inputs\s*\[\s*"([^"]+)"\s*\]/g,
+    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*[A-Za-z_$][\w$.]*\.inputs\b\s*,\s*'([^']+)'\s*\)/g,
+    /\b[A-Za-z_$][A-Za-z0-9_$]*Field\(\s*[A-Za-z_$][\w$.]*\.inputs\b\s*,\s*"([^"]+)"\s*\)/g
+  ];
+
+  function runnerKeyReadsFromSource(source: string): string[] {
+    const keys = new Set<string>();
+    for (const pattern of RUNNER_KEY_PATTERNS) {
+      pattern.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      while ((match = pattern.exec(source)) !== null) keys.add(match[1]);
+    }
+    return [...keys].sort();
+  }
+
+  function runnerInputKeyReads(filePath: string): string[] {
+    return runnerKeyReadsFromSource(fs.readFileSync(filePath, 'utf8'));
+  }
+
+  function discoverScriptFiles(root: string): string[] {
+    const files: string[] = [];
+    const pending: string[] = [root];
+    while (pending.length > 0) {
+      const directory = pending.pop() as string;
+      for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+        const entryPath = path.join(directory, entry.name);
+        if (entry.isDirectory()) pending.push(entryPath);
+        else if (entry.isFile() && /\.(ts|mjs|js)$/.test(entry.name)) files.push(entryPath);
+      }
+    }
+    return files.sort();
+  }
+
+  function runnerOwningSkills(
+    scriptRelPath: string,
+    skillMarkdown: ReadonlyMap<string, string[]>
+  ): string[] {
+    const skillMatch = /^\.claude\/skills\/([a-z]+-[a-z0-9-]+)\/scripts\//.exec(scriptRelPath);
+    if (skillMatch) return [skillMatch[1]];
+    if (!scriptRelPath.startsWith('.claude/skills/_shared/')) return [];
+    const libMatch = /^(\.claude\/skills\/_shared\/libraries\/[^/]+)\//.exec(scriptRelPath);
+    const needles = libMatch ? [scriptRelPath, libMatch[1]] : [scriptRelPath];
+    const owners = new Set<string>();
+    for (const [skillName, contents] of skillMarkdown) {
+      if (contents.some((content) => needles.some((needle) => content.includes(needle)))) {
+        owners.add(skillName);
+      }
+    }
+    return [...owners].sort();
+  }
+
+  function runnerUndeclaredKeys(declaredKeys: ReadonlySet<string>, keys: string[]): string[] {
+    return keys.filter((key) => !declaredKeys.has(key));
+  }
+
+  function scanRunnerKeyDefects(): Set<string> {
+    const defects = new Set<string>();
+    const skillsRoot = resolveInClaude('skills');
+    const skillMarkdown = new Map<string, string[]>();
+    const scriptFiles: string[] = [];
+    for (const skill of getSkillRegistry().skills) {
+      const skillRoot = path.dirname(resolveInRepo(skill.path));
+      skillMarkdown.set(
+        skill.name,
+        discoverMarkdownFiles(skillRoot).map((filePath) => fs.readFileSync(filePath, 'utf8'))
+      );
+      const scriptsRoot = path.join(skillRoot, 'scripts');
+      if (fs.existsSync(scriptsRoot)) scriptFiles.push(...discoverScriptFiles(scriptsRoot));
+    }
+    const sharedRoot = path.join(skillsRoot, '_shared');
+    if (fs.existsSync(sharedRoot)) scriptFiles.push(...discoverScriptFiles(sharedRoot));
+
+    for (const filePath of scriptFiles) {
+      const relPath = repoRelativePath(filePath);
+      const keys = runnerInputKeyReads(filePath);
+      if (keys.length === 0) continue;
+      for (const owner of runnerOwningSkills(relPath, skillMarkdown)) {
+        const declared = new Set(
+          collectInputEntries(getSkillInputs(owner)).map((entry) => entry.key)
+        );
+        runnerUndeclaredKeys(declared, keys)
+          .forEach((key) => defects.add(`${relPath}:${key}`));
+      }
+    }
+    return defects;
+  }
+
   console.log('Input Manifest Vocabulary Tests');
   console.log('===============================');
 
@@ -1833,6 +2257,115 @@ describe('input-manifest-vocabulary', () => {
 
     expect(errors.length, `Live manifest vocabulary errors:\n${errors.join('\n')}`).toBe(0);
     expect(JSON.stringify([...bindings].sort()), 'Workspace artifact-root manifest bindings should match the reviewed semantic sweep').toBe(JSON.stringify([...EXPECTED_WORKSPACE_ARTIFACT_ROOT_BINDINGS].sort()));
+  });
+
+  test('manifest inputs reject type: object on required, optional, and variant entries', () => {
+    const fixture: InputManifest = {
+      required: [{ key: 'handoff', type: 'object' }],
+      optional: [{ key: 'context', type: 'object' }],
+      variants: [
+        { when: { mode: 'apply' }, required: [{ key: 'payload', type: 'object' }] }
+      ]
+    };
+    const defects = objectInputDefects(fixture, 'fixture-skill');
+    expect(defects, 'Object inputs must be rejected in every manifest section').toEqual([
+      'fixture-skill:handoff',
+      'fixture-skill:context',
+      'fixture-skill:payload'
+    ]);
+
+    const clean: InputManifest = {
+      required: [{ key: 'handoff_path', type: 'path' }],
+      optional: [{ key: 'context_path', type: 'path' }]
+    };
+    expect(objectInputDefects(clean, 'fixture-skill'), 'Path inputs must not be flagged').toEqual([]);
+  });
+
+  test('live manifests carry no unlisted type: object inputs', () => {
+    const defects = scanManifestLintDefects().objectInputs;
+    const unlisted = [...defects].filter((defect) => !KNOWN_OBJECT_INPUT_DEFECTS.has(defect));
+    const stale = [...KNOWN_OBJECT_INPUT_DEFECTS].filter((defect) => !defects.has(defect));
+    expect(
+      unlisted,
+      `New type: object manifest inputs (retype to path or catalogue the debt):\n${unlisted.join('\n')}`
+    ).toEqual([]);
+    expect(
+      stale,
+      `Stale KNOWN_OBJECT_INPUT_DEFECTS entries (remove them):\n${stale.join('\n')}`
+    ).toEqual([]);
+  });
+
+  test('subroutine-required keys the owning skill marks optional are rejected', () => {
+    const skillManifest: InputManifest = {
+      optional: [
+        { key: 'run_path', type: 'path' },
+        { key: 'shared_required', type: 'path' }
+      ],
+      variants: [
+        { when: { scope: 'analysis' }, required: [{ key: 'shared_required', type: 'path' }] }
+      ]
+    };
+    const subroutine: InputManifest = {
+      required: [
+        { key: 'run_path', type: 'path' },
+        { key: 'shared_required', type: 'path' },
+        { key: 'undeclared_key', type: 'path' }
+      ]
+    };
+    const defects = requiredOptionalConflicts(subroutine, skillManifest, 'fixture-skill/prep/work');
+    expect(
+      defects,
+      'Only optional-only skill keys conflict; variant-required and undeclared keys do not'
+    ).toEqual(['fixture-skill/prep/work:run_path']);
+  });
+
+  test('live subroutine manifests carry no unlisted required-vs-optional conflicts', () => {
+    const defects = scanManifestLintDefects().requiredOptionalConflicts;
+    const unlisted = [...defects].filter((defect) => !KNOWN_REQUIRED_OPTIONAL_CONFLICTS.has(defect));
+    const stale = [...KNOWN_REQUIRED_OPTIONAL_CONFLICTS].filter((defect) => !defects.has(defect));
+    expect(
+      unlisted,
+      `New subroutine-required keys the owning skill marks optional:\n${unlisted.join('\n')}`
+    ).toEqual([]);
+    expect(
+      stale,
+      `Stale KNOWN_REQUIRED_OPTIONAL_CONFLICTS entries (remove them):\n${stale.join('\n')}`
+    ).toEqual([]);
+  });
+
+  test('runner input reads must be declared by the owning skill manifest', () => {
+    const source = [
+      "const a = handoff.inputs.declared_key;",
+      "const b = handoff.inputs['bracket_key'];",
+      "const c = stringField(handoff.inputs, 'field_key');",
+      "const d = inputs.ignored_param_key;",
+      "const e = frontmatter?.inputs?.nested_key;"
+    ].join('\n');
+    const keys = runnerKeyReadsFromSource(source);
+    expect(keys, 'Member-access, bracket, and Field reads are extracted').toEqual([
+      'bracket_key',
+      'declared_key',
+      'field_key'
+    ]);
+    const declared = new Set(['declared_key', 'bracket_key']);
+    expect(
+      runnerUndeclaredKeys(declared, keys),
+      'Undeclared runner reads are defects'
+    ).toEqual(['field_key']);
+  });
+
+  test('live runner scripts carry no unlisted undeclared input reads', () => {
+    const defects = scanRunnerKeyDefects();
+    const unlisted = [...defects].filter((defect) => !KNOWN_RUNNER_KEY_DEFECTS.has(defect));
+    const stale = [...KNOWN_RUNNER_KEY_DEFECTS].filter((defect) => !defects.has(defect));
+    expect(
+      unlisted,
+      `New runner input reads undeclared by the owning skill manifest:\n${unlisted.join('\n')}`
+    ).toEqual([]);
+    expect(
+      stale,
+      `Stale KNOWN_RUNNER_KEY_DEFECTS entries (remove them):\n${stale.join('\n')}`
+    ).toEqual([]);
   });
 
   afterAll(() => {

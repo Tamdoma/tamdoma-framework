@@ -96,8 +96,8 @@ inputs:
       description: "Project identifier (kebab-case)"
   optional:
     - key: analytics_requirements
-      type: object
-      description: "Override derived requirements (skips derivation if provided)"
+      type: path
+      description: "Path to requirements file overriding derived requirements (skips derivation if provided)"
     - key: goals
       type: array
       description: "Structured goals (if not provided, derived from conversion.md)"

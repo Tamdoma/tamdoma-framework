@@ -8,8 +8,8 @@ description: |
 inputs:
   optional:
     - key: analytics_requirements
-      type: object
-      description: "Raw requirements object from load-handoff (or null to derive from conversion.md)"
+      type: path
+      description: "Path to raw requirements file from load-handoff (or null to derive from conversion.md)"
     - key: goals
       type: array
       description: "Goal definitions array from load-handoff"

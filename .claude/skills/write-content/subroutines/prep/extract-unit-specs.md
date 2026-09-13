@@ -33,8 +33,8 @@ inputs:
       type: path
       description: "Path to _content-research.yaml (consensus topics, recommended structure per page type)"
     - key: word_count_targets
-      type: object
-      description: "Pre-computed targets from competitor analysis"
+      type: path
+      description: "Path to pre-computed targets file from competitor analysis"
     - key: entity_vectors
       type: array
       description: "Pre-extracted geographical/topical vectors"

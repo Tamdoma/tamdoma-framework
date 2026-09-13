@@ -16,11 +16,11 @@ inputs:
       description: "Base path for unit spec files"
   optional:
     - key: unit_type_map
-      type: object
-      description: "Mapping rules for categorizing units by type"
+      type: path
+      description: "Path to mapping rules file for categorizing units by type"
     - key: shared_context
-      type: object
-      description: "Common fields to include in all unit specs"
+      type: path
+      description: "Path to common fields file to include in all unit specs"
 outputs:
   - key: unit_spec_files
     type: path
