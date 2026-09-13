@@ -328,3 +328,19 @@ Satellite image manifests use `_schema_version: "1.0.0"` while this data contrac
 `IMAGE_PROP_ASSET_MISSING` and `IMAGE_PROP_UNSAFE_PATH` cover post-translation paths introduced by `phases/image-prop-wiring`. `phases/media-asset-integration` Step 3 and Step 6 continue to own manifest path security and `MISSING_ASSET` for media-manifest paths.
 
 **Precedence rule:** `composition props > parsed content > component fallback`; for image sources, `composition images[] > media-manifest-v1 > image-manifest-v1 > component fallback`. Documented here and in `content-extraction.md` Mode A step 3b.
+
+---
+
+## G. Per-Page-Type Required Hero Fields
+
+Hero presence and required hero fields keyed on the writer manifest `page_type`. Consumed by `subroutines/finalize/content-extraction-finalize.md` Step 4.1.
+
+| page_type | hero presence | required hero fields |
+|-----------|---------------|----------------------|
+| `service`, `location`, `core`, `solution`, `industry` | required | `eyebrow`, `heading`, `subheadline`, `ctaText`, `ctaHref` |
+| `resource`, `buying-guide` | required | `eyebrow`, `heading`, `subheadline` |
+| `custom`, `secondary`, `legal`, `product`, `category`, `comparison` | optional | baseline fields `eyebrow`, `heading`, `subheadline` enforced when a hero entry is present |
+
+A `page_type` not listed in this table carries no hero gate.
+
+`eyebrow`, `ctaText`, and `ctaHref` are satisfied through composition `props`, not writer markdown — writer templates carry no eyebrow line and CTA fields arrive via the composition-override merge (§F).

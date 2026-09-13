@@ -29,7 +29,9 @@
       "sectionId": "hero",
       "parseStatus": "structured",
       "component": "comp-hero-service",
+      "eyebrow": "Plumbing Services",
       "heading": "   ",
+      "subheadline": "Licensed plumbers for repairs and installs",
       "blocks": []
     }
   }

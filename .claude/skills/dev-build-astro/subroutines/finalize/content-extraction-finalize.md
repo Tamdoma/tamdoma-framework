@@ -109,6 +109,20 @@ After all integrations complete, run the content coverage verification from `pha
 3. Calculate coverage percentage
 4. Thresholds: average < 90% -> WARN; any page < 50% -> HALT
 
+### Step 4.1: Per-Page-Type Hero Field Gate
+
+For each `pages[]` entry in the manifest with `status: complete`:
+
+1. Resolve `page_type` against the "Per-Page-Type Required Hero Fields" table in `kit/contracts.md` §G. If `page_type` is not listed in the table, skip this page — no gate applies.
+2. Locate the page data file by trying these paths in order; `.json` only, first match wins:
+   - `src/data/pages/<slug>.json` (slug `homepage` aliases to `home`)
+   - `src/data/<page_type>s/<slug>.json`
+   - `src/data/<page_type>/<slug>.json`
+3. If the located file is unreadable or fails JSON parsing: `HALT: HERO_DATA_UNREADABLE: <file path>`
+4. Find the hero entry: `data.sections.hero`, `data.hero`, or any `hero--<derived>` key under either level.
+5. If the table row marks hero presence `required` and no data file was found or no hero entry exists: `HALT: HERO_REQUIRED_ABSENT:<slug>`
+6. If a hero entry exists, check each required field in the table row (for `optional` rows, the baseline fields `eyebrow`, `heading`, `subheadline`). For each field missing or empty after normalization (missing, `""`, whitespace-only, or `[]`): `HALT: SECTION_FIELD_EMPTY:<slug>/hero:hero:<field>`
+
 ### Step 5: Return
 
 ```
@@ -133,4 +147,5 @@ After finalize completes, `src/data/` is fully populated:
 - [ ] `team-directory.json` written once (not per-page)
 - [ ] Per-service/per-location data files updated atomically
 - [ ] Content coverage verified across all pages
+- [ ] Per-page-type hero field gate applied to every `status: complete` page (§G table; `HERO_REQUIRED_ABSENT` / `SECTION_FIELD_EMPTY` halts)
 - [ ] Log written, return is `DONE\nLog: [path]`

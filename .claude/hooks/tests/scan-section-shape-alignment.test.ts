@@ -99,11 +99,11 @@ test('T01 live section scanner exits 0', () => {
   expect(report.fixture_results.length === 6, `Expected six live fixtures, got ${report.fixture_results.length}`).toBe(true);
 });
 
-test('T01b live vocabulary includes hero required heading', () => {
+test('T01b live vocabulary includes hero required heading eyebrow subheadline', () => {
   const hero = SECTION_SHAPE_VOCABULARY.find((entry) => entry.role === 'hero');
   expect(hero !== undefined, 'Expected hero role to exist').toBe(true);
   expect(hero.shape_kind === 'paragraphs', 'Expected hero role with paragraphs shape').toBe(true);
-  expect(hero.required_fields.length === 1 && hero.required_fields[0] === 'heading', 'Expected hero required_fields to be heading').toBe(true);
+  expect(hero.required_fields, 'Expected hero required_fields to be heading, eyebrow, subheadline').toEqual(['heading', 'eyebrow', 'subheadline']);
 });
 
 test('T01c live vocabulary declares required_fields on every entry', () => {

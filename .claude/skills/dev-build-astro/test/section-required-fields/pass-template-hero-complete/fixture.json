@@ -1,0 +1,34 @@
+{
+  "kind": "template",
+  "templateType": "service",
+  "slug": "plumbing",
+  "expectStatus": "pass",
+  "composition": {
+    "$schema": "template-composition-v1",
+    "templateType": "service",
+    "contentArea": {
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero-service",
+          "shape": "hero",
+          "content_mapping": "hero"
+        }
+      ]
+    }
+  },
+  "data": {
+    "meta": {
+      "title": "Plumbing"
+    },
+    "hero": {
+      "sectionId": "hero",
+      "parseStatus": "structured",
+      "component": "comp-hero-service",
+      "eyebrow": "Plumbing Services",
+      "heading": "Plumbing",
+      "subheadline": "Licensed plumbers for repairs and installs",
+      "blocks": []
+    }
+  }
+}

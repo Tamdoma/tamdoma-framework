@@ -2,7 +2,7 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'body-prose',
     shape_kind: 'paragraphs',
-    fields: ['blocks[].heading', 'blocks[].content', 'blocks[].shape'],
+    fields: ['heading', 'body', 'blocks[].heading', 'blocks[].content', 'blocks[].shape'],
     required_fields: [],
     writer_pattern: 'H3 plus plain paragraphs',
     extractor_projection: 'Project narrative paragraphs into blocks with shape "paragraphs".',
@@ -42,11 +42,11 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'faq',
     shape_kind: 'qa-pairs',
-    fields: ['items[].question', 'items[].answer', 'blocks[].shape'],
+    fields: ['heading', 'items[].question', 'items[].answer', 'blocks[].shape'],
     required_fields: [],
     writer_pattern: 'H3 question plus answer paragraph',
     extractor_projection: 'Project question headings and following paragraphs into QA pairs.',
-    component_props: ['items', 'blocks'],
+    component_props: ['heading', 'items', 'blocks'],
     allows_absent_when: 'conditional composition section is absent'
   },
   {
@@ -102,7 +102,7 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'client-gallery',
     shape_kind: 'cards',
-    fields: ['images[].slot', 'images[].media_path', 'blocks[].content', 'disclaimer', 'blocks[].shape'],
+    fields: ['images[].slot', 'images[].media_path', 'items[].title', 'items[].description', 'blocks[].content', 'disclaimer', 'blocks[].shape'],
     required_fields: [],
     writer_pattern: 'H3 plus card-shaped project summaries',
     extractor_projection: 'Project gallery framing and composition images into gallery cards.',
@@ -122,11 +122,11 @@ export const SECTION_SHAPE_VOCABULARY = [
   {
     role: 'hero',
     shape_kind: 'paragraphs',
-    fields: ['heading', 'body', 'blocks[].shape'],
-    required_fields: ['heading'],
+    fields: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks[].shape'],
+    required_fields: ['heading', 'eyebrow', 'subheadline'],
     writer_pattern: 'H1 plus value-prop prose with optional CTA or stats',
-    extractor_projection: 'Project hero H1 into heading field; project subsequent paragraphs into body and blocks.',
-    component_props: ['heading', 'body', 'blocks'],
+    extractor_projection: 'Project hero H1 into heading; project the first post-H1 paragraph into subheadline; project remaining paragraphs into body and blocks; project a trailing CTA line into ctaText and ctaHref. eyebrow is satisfied from composition props — writer markdown carries no eyebrow line.',
+    component_props: ['eyebrow', 'heading', 'subheadline', 'body', 'ctaText', 'ctaHref', 'blocks'],
     allows_absent_when: 'conditional composition section is absent'
   }
 ] as const;
