@@ -16,6 +16,13 @@ inputs:
     - key: ia_pages
       type: path
       description: "Path to the IA architecture.md whose page table carries pageType classifications"
+    - key: content_path
+      type: path
+      description: "Path to writer deliverables root containing manifest.yaml and written page files"
+  optional:
+    - key: unit_specs_path
+      type: path
+      description: "Path to writer-copy unit specs used to resolve propsSource bindings against canonical_section_props"
 outputs:
   - key: composition_notes
     type: path
@@ -42,6 +49,8 @@ Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs a
 | `output_path` | string | Yes | Path to composition deliverables directory |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
 | `ia_pages` | array | Yes | All pages from IA with pageType classifications |
+| `content_path` | string | Yes | Writer deliverables root containing `manifest.yaml` and written page files |
+| `unit_specs_path` | string | No | Writer-copy unit specs used to resolve `propsSource` bindings against `canonical_section_props` |
 
 ## Process
 
@@ -135,11 +144,11 @@ Validation failures → **HALT** with explicit list.
 ### Gate 6: Consistency Check
 
 Cross-reference compositions for consistency:
-1. Same component should use consistent background alternation across compositions
+1. Adjacent sections within a page must not share the same `background` class — background parity is an error. Violations → `HALT: BACKGROUND_PARITY: [page, section_ids]`.
 2. Chrome components (header, footer) should be consistent across template types
 3. Image assignments should be semantically appropriate (no team photos on product pages)
 
-Inconsistencies → WARN (not HALT) with list in validation report.
+Items 2–3 inconsistencies → WARN (not HALT) with list in validation report.
 
 ### Gate 7: Vocabulary Manifest Emission
 
@@ -221,9 +230,26 @@ Run this read-only gate for canonical local-business sections after Gate 8:
 1. `comp-section-client-gallery` sections with `mediaSource` must resolve `mediaSource.manifest_path` to a non-empty photo manifest. Empty manifests -> `HALT: CANONICAL_MEDIA_MANIFEST_EMPTY: [section_id]`.
 2. `comp-section-service-area-grid` sections with `dataSource` must resolve at least one canonical city link for the selected projection and variant. Zero links -> `HALT: CANONICAL_LINKS_EMPTY: [section_id]`.
 3. `dataSource.variant` must be known to the production variant vocabulary. Unknown variants -> `HALT: CANONICAL_VARIANT_UNKNOWN: [section_id, variant_value]`.
-4. `comp-section-service-area-grid` sections require `props.eyebrow`, `props.headline`, and `props.subhead` as non-empty strings. Optional `props.cta` must be an object with `label` and `href` strings when present. Missing or malformed framing -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, missing_field_list]`.
+4. `comp-section-service-area-grid` sections require a well-formed `propsSource` binding: `kind` must be `"canonical"`, `source` must be `"unit-spec-v1"`, `projection` must be `"service-area-framing"`, and `variant` must be a non-empty kebab-case page-type key. Missing or malformed binding -> `HALT: CANONICAL_FRAMING_MISSING: [section_id, detail]`. Any literal `eyebrow`, `headline`, `subhead`, or `cta` key in `props` -> `HALT: CANONICAL_FRAMING_LITERAL: [section_id, field]`. When the binding is well-formed, resolve `variant` against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` in the unit specs at `unit_specs_path`; an absent block or missing non-empty `eyebrow`, `headline`, or `subhead` -> `HALT: CANONICAL_FRAMING_MISSING` naming the spec path. When `unit_specs_path` is absent while a `comp-section-service-area-grid` section exists -> `HALT: CANONICAL_FRAMING_MISSING` with `unit_specs_path absent` detail. `propsSource` on any other component validates shape only; an unknown projection -> `HALT: UNKNOWN_CANONICAL_PROJECTION`.
 
 The validator does not mutate composition files. It only inspects the composition-map state written by the build subroutines.
+
+### Gate 10: Composition Structure
+
+Run this gate on every composition file, custom and template:
+
+1. **CTA-terminal:** The highest-`order` content-area section must be a non-conditional CTA — declared role `cta` via `shape` or a `content_atoms[]` entry with `role: "cta"`. Otherwise -> `HALT: CTA_TERMINAL_MISSING: [page]`.
+2. **One geo surface:** At most one geo surface per page, where a geo surface is a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`. Otherwise -> `HALT: GEO_SURFACE_MULTIPLE: [page, section_ids]`.
+
+### Gate 11: Orphan Section Coverage
+
+Run this gate for every non-SECONDARY page:
+
+1. Resolve the page's written file under `content_path`: template pages resolve their `pages[]` slug to the manifest `unit_id`; custom pages resolve their `page` route to the manifest `route`.
+2. Collect every `<!-- section: id -->` marker in the written file.
+3. Require each marker id to be referenced by a composition section — `content_mapping` on the family's template (conditional sections count as receiving) or `content_source` on the custom composition.
+
+An unreferenced id or an unresolvable page file -> `HALT: ORPHAN_SECTION: [page, section_id]`.
 
 ## Output
 
@@ -270,6 +296,17 @@ Validation report written to `_composition-notes.md` at the output path:
 - All canonical section data valid: YES/NO
 - Invalid canonical sections: [list if any]
 
+## Composition Structure
+- Compositions checked: N
+- All compositions end on a non-conditional CTA: YES/NO
+- All pages declare at most one geo surface: YES/NO
+- Violations: [list if any]
+
+## Orphan Section Coverage
+- Written pages checked: N
+- All written sections referenced by a composition: YES/NO
+- Orphan sections: [list if any]
+
 ## Consistency Warnings
 - [list of non-blocking warnings]
 ```
@@ -285,5 +322,9 @@ Validation report written to `_composition-notes.md` at the output path:
 - [ ] Navigation spec validated (when present)
 - [ ] Canonical Source Coherence validated for all `dataSource` sections
 - [ ] Canonical Section Coherence validated for local-business canonical sections
+- [ ] `propsSource` bindings validated and resolved against `canonical_section_props`
+- [ ] Composition Structure validated (CTA-terminal and one geo surface per page)
+- [ ] Orphan Section Coverage validated against written section markers
+- [ ] Background parity violations halted as errors
 - [ ] Vocabulary manifest written to `_vocabulary-manifest.json` with canonical keys for all section types
 - [ ] Validation report written to `_composition-notes.md`

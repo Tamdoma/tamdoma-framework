@@ -1,0 +1,106 @@
+{
+  "name": "positive",
+  "expectedHalt": null,
+  "compositions": {
+    "templates/service.json": {
+      "$schema": "template-composition-v1",
+      "templateType": "SERVICE",
+      "pageCount": 2,
+      "pages": ["plumbing", "electrical"],
+      "chrome": {
+        "header": "comp-header-main",
+        "footer": "comp-footer-main",
+        "sidebar": null,
+        "breadcrumbs": null
+      },
+      "contentArea": {
+        "sections": [
+          {
+            "order": 1,
+            "component": "comp-hero",
+            "variant": "image",
+            "shape": "hero",
+            "content_mapping": "hero",
+            "background": "bg-surface-base",
+            "conditional": false
+          },
+          {
+            "order": 2,
+            "component": "comp-section-service-area-grid",
+            "variant": "base",
+            "shape": "service-area-grid",
+            "dataSource": {
+              "kind": "canonical",
+              "source": "navigation-spec-v1",
+              "projection": "county-grouped-cities",
+              "variant": "default"
+            },
+            "propsSource": {
+              "kind": "canonical",
+              "source": "unit-spec-v1",
+              "projection": "service-area-framing",
+              "variant": "service-detail"
+            },
+            "background": "bg-surface-card",
+            "conditional": false
+          },
+          {
+            "order": 3,
+            "component": "comp-section-faq",
+            "variant": "base",
+            "shape": "faq",
+            "content_mapping": "faq",
+            "background": "bg-surface-base",
+            "conditional": true
+          },
+          {
+            "order": 4,
+            "component": "comp-section-cta",
+            "variant": "base",
+            "shape": "cta",
+            "content_mapping": "cta",
+            "background": "bg-surface-elevated",
+            "conditional": false
+          }
+        ]
+      }
+    },
+    "custom/about.json": {
+      "$schema": "composition-v1",
+      "page": "/about/",
+      "pageType": "CUSTOM",
+      "title": "About",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "bg-surface-base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "story",
+          "background": "bg-surface-card"
+        },
+        {
+          "order": 3,
+          "component": "comp-section-cta",
+          "variant": "base",
+          "shape": "cta",
+          "content_source": "cta",
+          "background": "bg-surface-base"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "plumbing": ["hero", "faq", "cta"],
+    "electrical": ["hero", "cta"],
+    "about": ["hero", "story", "cta"]
+  }
+}

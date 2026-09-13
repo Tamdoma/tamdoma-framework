@@ -2,6 +2,15 @@
   "name": "variant-unknown-negative",
   "productionVariants": ["default", "plumbing"],
   "expectedHalt": "CANONICAL_VARIANT_UNKNOWN",
+  "unitSpecBlocks": {
+    "service-area-framing": {
+      "homepage": {
+        "eyebrow": "Service areas",
+        "headline": "Serving customers across the region",
+        "subhead": "Find the nearest city page and see where our team is already working."
+      }
+    }
+  },
   "composition": {
     "$schema": "composition-v1",
     "page": "/",
@@ -19,10 +28,11 @@
           "projection": "county-grouped-cities",
           "variant": "nonexistent"
         },
-        "props": {
-          "eyebrow": "Service areas",
-          "headline": "Serving customers across the region",
-          "subhead": "Find the nearest city page and see where our team is already working."
+        "propsSource": {
+          "kind": "canonical",
+          "source": "unit-spec-v1",
+          "projection": "service-area-framing",
+          "variant": "homepage"
         }
       }
     ]

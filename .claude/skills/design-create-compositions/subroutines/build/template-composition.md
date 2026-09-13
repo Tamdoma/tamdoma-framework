@@ -16,7 +16,6 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 | `content_path` | string | Yes | Root content deliverable directory |
 | `component_map` | object | Yes | Parsed `_component-map.json` |
 | `design_tokens` | object | Yes | Design system tokens |
-| `unit_specs_path` | string | No | Path to writer-copy unit specs. Required when composing `dataSource`-bound `service-area-grid` sections that need writer-owned framing props. |
 | `output_path` | string | Yes | Where to write template composition JSON files |
 
 ## Process
@@ -121,11 +120,27 @@ Some sections may be present on some pages but not others:
 
 Mark these as `conditional: true` so the development phase knows to check for content presence.
 
-#### Step 4.5: Canonical Section Framing Hydration
+#### Step 4.5: Canonical Section Framing Binding
 
-For each `comp-section-service-area-grid` content-area section with `dataSource`, read the writer-copy unit spec named by `unit_specs_path` and find the named-prop block at `unit_spec.canonical_section_props.<section_id>.<template_type>.props`. Copy `eyebrow`, `headline`, `subhead`, and optional `cta` into the section's `props` field before writing JSON.
+For each `comp-section-service-area-grid` content-area section, emit a `propsSource` binding instead of copying framing values into `props`:
 
-If the unit-spec block is absent, write the section without `props`. Do not synthesize fallback framing copy. The finalize validator's Canonical Section Coherence gate halts with `CANONICAL_FRAMING_MISSING`.
+```json
+"propsSource": {
+  "kind": "canonical",
+  "source": "unit-spec-v1",
+  "projection": "service-area-framing",
+  "variant": "<family page-type key>"
+}
+```
+
+`variant` is the family's unit-spec page-type key (`homepage`, `service-detail`, `industry-detail`, `geo-page`). Never write literal `eyebrow`, `headline`, `subhead`, or `cta` keys into the section's `props` — there is no literal escape. The finalize validator resolves the binding against `unit_spec.canonical_section_props.service-area-grid.<variant>.props` and halts with `CANONICAL_FRAMING_MISSING` when the block is absent or incomplete.
+
+#### Step 4.6: Composition Structure Rules
+
+Two page-level rules apply to every composition, custom and template; the finalize validator's Composition Structure gate enforces both:
+
+1. **Every composition ends on its CTA.** The highest-`order` content-area section must be a non-conditional section with declared role `cta` (via `shape` or a `content_atoms[]` entry).
+2. **One geo surface per page.** At most one section may carry declared role `service-area-grid` or a `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
 
 #### Step 5: Write Template Composition JSON
 
@@ -181,5 +196,8 @@ One template composition JSON file per template type at `output_path/templates/[
 - [ ] Content atoms reference valid components from `_component-map.json`
 - [ ] Content atom roles use canonical vocabulary or are registered in the vocabulary manifest
 - [ ] Sections already mapped to specific components (hero, faq, cta) do not get redundant `content_atoms`
+- [ ] `comp-section-service-area-grid` sections carry a `propsSource` binding, never literal framing props
+- [ ] The highest-`order` content-area section is a non-conditional CTA
+- [ ] At most one geo surface per page
 - [ ] Background rhythm is consistent with CUSTOM page compositions
 

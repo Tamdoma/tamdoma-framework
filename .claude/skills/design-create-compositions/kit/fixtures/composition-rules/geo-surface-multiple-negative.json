@@ -1,0 +1,77 @@
+{
+  "name": "geo-surface-multiple-negative",
+  "expectedHalt": "GEO_SURFACE_MULTIPLE",
+  "compositions": {
+    "templates/location.json": {
+      "$schema": "template-composition-v1",
+      "templateType": "LOCATION",
+      "pageCount": 1,
+      "pages": ["springfield"],
+      "chrome": {
+        "header": "comp-header-main",
+        "footer": "comp-footer-main",
+        "sidebar": null,
+        "breadcrumbs": null
+      },
+      "contentArea": {
+        "sections": [
+          {
+            "order": 1,
+            "component": "comp-hero",
+            "variant": "base",
+            "shape": "hero",
+            "content_mapping": "hero",
+            "background": "bg-surface-base",
+            "conditional": false
+          },
+          {
+            "order": 2,
+            "component": "comp-section-service-area-grid",
+            "variant": "base",
+            "shape": "service-area-grid",
+            "dataSource": {
+              "kind": "canonical",
+              "source": "navigation-spec-v1",
+              "projection": "county-grouped-cities",
+              "variant": "default"
+            },
+            "propsSource": {
+              "kind": "canonical",
+              "source": "unit-spec-v1",
+              "projection": "service-area-framing",
+              "variant": "geo-page"
+            },
+            "background": "bg-surface-card",
+            "conditional": false
+          },
+          {
+            "order": 3,
+            "component": "comp-section-location-routes",
+            "variant": "base",
+            "shape": "related-links",
+            "dataSource": {
+              "kind": "canonical",
+              "source": "navigation-spec-v1",
+              "projection": "location-family-routes",
+              "variant": "default"
+            },
+            "background": "bg-surface-base",
+            "conditional": false
+          },
+          {
+            "order": 4,
+            "component": "comp-section-cta",
+            "variant": "base",
+            "shape": "cta",
+            "content_mapping": "cta",
+            "background": "bg-surface-elevated",
+            "conditional": false
+          }
+        ]
+      }
+    }
+  },
+  "writtenSections": {
+    "springfield": ["hero", "cta"]
+  }
+}

@@ -73,8 +73,9 @@ Used for CUSTOM pages — each page gets a bespoke composition.
 - `rationale`: Design reasoning (strongly recommended)
 - `dataSource`: Canonical inventory binding with `{ "kind": "canonical", "source": "navigation-spec-v1", "projection": "county-grouped-cities", "variant": "default" }`. Use instead of `content_source` when the section renders navigation-resident inventories. Production projections are the registry rows in `.claude/docs/canonical-data-sources.md`: `county-grouped-cities`, `service-family-routes`, `location-family-routes`, and `related-page-routes`. `variant` is optional (absent means `default`) except for `related-page-routes`, which requires an explicit per-consuming-page `--<page-route-slug>` variant.
 - `mediaSource`: Media-assignment metadata with `{ "kind": "manifest", "manifest_path": "/.spec/..." }`. Use for manifest-backed multi-image sections such as `client-gallery`. It is not a content authority and does not participate in the `content_source`/`dataSource` mutual exclusion rule. `manifest_path` must be project-relative under `/.spec/...`; absolute filesystem paths and external URLs are forbidden.
+- `propsSource`: Canonical prop-projection binding with `{ "kind": "canonical", "source": "unit-spec-v1", "projection": "service-area-framing", "variant": "<unit-spec page-type key>" }`. It is a prop authority, not a content authority — it does not participate in the `content_source`/`content_mapping`/`dataSource` mutual-exclusion rule. `variant` names the key under `unit_spec.canonical_section_props.service-area-grid` (`homepage`, `service-detail`, `industry-detail`, `geo-page`); CUSTOM compositions use the page's own page-type key. Required on `comp-section-service-area-grid`.
 - `image`: Image assignment object (only for `variant: image`)
-- `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions or when canonical writer-owned framing from `unit_specs_path` is hydrated for `dataSource`-bound sections such as `comp-section-service-area-grid`. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`, `eyebrow`), not section IDs.
+- `props`: Free-form JSON object of component-facing prop decisions. Each key is a component prop name; each value is the approved literal value. Present when `mockup_path` provided visual decisions. Stores explicit approved decisions - omission means "no prop decision was extracted," not "the default is confirmed correct." `props` keys are component prop names (for example `headingLine1`, `locationLabel`), not section IDs. On `comp-section-service-area-grid`, literal `eyebrow`, `headline`, `subhead`, and `cta` keys are forbidden — framing props bind through `propsSource` with no literal escape; other `props` keys remain legal.
 - `images`: Array of slot-addressable image assignments for multi-image sections. Each entry uses `{ slot, media_path }`. When absent, fall back to legacy `image`.
 - `background`: Exactly one closed semantic surface class for this text-bearing section wrapper: `bg-surface-base`, `bg-surface-card`, or `bg-surface-elevated`. Do not use raw palette, image, or gradient classes as the contrast carrier; an image/gradient decoration needs a deterministic scrim beneath text.
 - `decorations`: Array of decoration identifiers
@@ -138,7 +139,7 @@ Used for named template types — shared structure for all pages of that type.
       },
       {
         "order": 3,
-        "component": "comp-county-city-directory",
+        "component": "comp-section-service-area-grid",
         "variant": "base",
         "dataSource": {
           "kind": "canonical",
@@ -146,12 +147,13 @@ Used for named template types — shared structure for all pages of that type.
           "projection": "county-grouped-cities",
           "variant": "default"
         },
-        "props": {
-          "eyebrow": "Service areas",
-          "headline": "Find service near you",
-          "subhead": "Browse nearby city pages grouped by county."
+        "propsSource": {
+          "kind": "canonical",
+          "source": "unit-spec-v1",
+          "projection": "service-area-framing",
+          "variant": "service-detail"
         },
-        "rationale": "The section renders the IA-owned city inventory",
+        "rationale": "The section renders the IA-owned city inventory with writer-owned framing resolved from the unit spec",
         "background": "bg-surface-elevated",
         "decorations": [],
         "wrapper": null,
@@ -184,6 +186,7 @@ Used for named template types — shared structure for all pages of that type.
 ### Content Area Section Fields
 - Same as composition-v1 section fields, plus:
 - `content_mapping` or `dataSource`: Exactly one content authority. `content_mapping` describes how written content maps to the component; `dataSource` binds a canonical framework inventory. `dataSource.variant` is optional; absent means `default` — except for `related-page-routes`, where the per-consuming-page `--<page-route-slug>` variant is mandatory.
+- `propsSource`: Same canonical prop-projection binding shape as composition-v1. Template compositions set `variant` to the family's page-type key (for example `service-detail` for a SERVICE family).
 - `content_atoms`: Optional array of atom entries for sub-section rendering. When present, the section-level `component` becomes a wrapper shell and atoms render as children inside it. When absent, `component` renders everything as before. Each entry: `{role: string, atom: string, condition: "always" | "when_present"}`. Exactly one component ID per `atom` value.
 - `conditional`: Boolean — whether this section only appears when content exists for it
 - `wrapper`: Layout wrapper pattern (e.g., `"grid-3col"`, `"carousel"`, `null` for none)
@@ -308,6 +311,11 @@ Produced alongside composition files when `navigation.md` exists in the IA deliv
 10. **Images fallback:** When `images` is absent, the legacy `image` field is used. When both are present, `images` takes precedence.
 11. **Atom structure:** When `content_atoms` is present, it must be an array of objects each with `role` (string), `atom` (valid `comp-*` ID from `_component-map.json`), and `condition` (`"always"` or `"when_present"`)
 12. **Atom uniqueness:** Each `atom` value within a section's `content_atoms` should reference exactly one component ID (no concatenated strings)
-13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, `dataSource.projection` must be a production projection registered in `.claude/docs/canonical-data-sources.md` (`county-grouped-cities`, `service-family-routes`, `location-family-routes`, `related-page-routes`), and `dataSource.variant` is optional with `"default"` as the absent-value identity — except for `related-page-routes`, which requires an explicit `--<page-route-slug>` variant. A `related-links` section must not supply `props.links`; `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection. `mediaSource` is media-assignment metadata and does not count as a content authority.
+13. **Canonical data source authority:** `composition-v1` sections must declare exactly one of `content_source` or `dataSource`; `template-composition-v1` content-area sections must declare exactly one of `content_mapping` or `dataSource`. `dataSource.kind` must be `"canonical"`, `dataSource.source` must be `"navigation-spec-v1"`, `dataSource.projection` must be a production projection registered in `.claude/docs/canonical-data-sources.md` (`county-grouped-cities`, `service-family-routes`, `location-family-routes`, `related-page-routes`), and `dataSource.variant` is optional with `"default"` as the absent-value identity — except for `related-page-routes`, which requires an explicit `--<page-route-slug>` variant. A `related-links` section must not supply `props.links`; `links` is a dataSource-owned defining prop fed only by the `related-page-routes` projection. `mediaSource` is media-assignment metadata and `propsSource` is a prop authority; neither counts as a content authority.
 14. **Section shape declaration:** Every content-rendering section must declare a role. Atom mode declares roles on `content_atoms[].role`; legacy non-atom mode declares a top-level `shape: "<role>"` field.
 15. **Section shape vocabulary:** Every declared role must resolve to an entry in `.claude/skills/_shared/schemas/section-shape-contract.ts`; unresolved or missing roles HALT as `SECTION_SHAPE_UNDECLARED`.
+16. **Canonical prop source:** When `propsSource` is present it must be `{ "kind": "canonical", "source": "unit-spec-v1", "projection": "service-area-framing", "variant": "<non-empty kebab-case page-type key>" }`. On `comp-section-service-area-grid` the binding is required and literal `props.eyebrow`, `props.headline`, `props.subhead`, or `props.cta` are forbidden; other `props` keys remain legal.
+17. **CTA-terminal:** The highest-`order` content-area section of every composition must be a non-conditional CTA — declared role `cta` via `shape` or a `content_atoms[]` entry.
+18. **One geo surface:** Each page declares at most one geo surface — a section with declared role `service-area-grid` or `dataSource.projection` in `{county-grouped-cities, location-family-routes}`.
+19. **Orphan written sections:** Every `<!-- section: id -->` marker in a written page file must be referenced by a composition section — `content_mapping` on the family's template (conditional sections count) or `content_source` on the custom composition.
+20. **Background parity:** Adjacent sections sharing the same `background` class are a validation error, not a warning.

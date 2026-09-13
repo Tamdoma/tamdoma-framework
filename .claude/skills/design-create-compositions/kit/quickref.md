@@ -49,6 +49,8 @@ Follow buyer journey:
 3. **Decision:** Social proof, testimonials, FAQ, pricing
 4. **Action:** CTA, contact form, next steps
 
+Every composition ends on its CTA — the highest-`order` section is a non-conditional `cta` role. One geo surface per page.
+
 ## Image Assignment Rules
 
 - Only assign images to sections using `variant: image`

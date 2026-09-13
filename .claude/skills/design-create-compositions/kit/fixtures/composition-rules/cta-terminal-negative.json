@@ -1,0 +1,33 @@
+{
+  "name": "cta-terminal-negative",
+  "expectedHalt": "CTA_TERMINAL_MISSING",
+  "compositions": {
+    "custom/about.json": {
+      "$schema": "composition-v1",
+      "page": "/about/",
+      "pageType": "CUSTOM",
+      "title": "About",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "bg-surface-base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-content-body",
+          "variant": "base",
+          "shape": "body-prose",
+          "content_source": "story",
+          "background": "bg-surface-card"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "about": ["hero", "story"]
+  }
+}

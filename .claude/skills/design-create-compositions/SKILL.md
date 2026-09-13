@@ -67,7 +67,7 @@ inputs:
       description: "Path to approved HTML mockup for extracting visual prop decisions (CUSTOM pages only)"
     - key: unit_specs_path
       type: path
-      description: "Path to writer-copy unit specs for hydrating canonical section framing props during composition-map creation."
+      description: "Path to writer-copy unit specs consumed by the finalize validator to resolve propsSource bindings against canonical_section_props."
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
@@ -102,7 +102,7 @@ routes:
 |---|---|---|---|---|---|
 | `build/page-composition` | Build a bespoke composition JSON for a CUSTOM page by reading its written content and mapping content secti... | Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agent processes a batch of CUST... | yes | pages, content_path, component_map, design_tokens, media_path | One composition JSON file per CUSTOM page at `output_path/custom/[slug].json`. |
 | `build/template-composition` | Build template composition JSON for named template types (SERVICE, LOCATION, PRODUCT, etc.). Defines shared... | Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside page-composition). | yes | template_types, content_path, component_map, design_tokens, output_path | One template composition JSON file per template type at `output_path/templates/[type].json`. |
-| `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes | output_path, component_map, ia_pages, composition_notes, vocabulary_manifest | Validation report written to `_composition-notes.md` at the output path: # Composition Validation Report |
+| `finalize/composition-validator` | Validate all composition files for correctness, completeness, and safety. Ensures every composition referen... | Invoke during Step 5 of design-create-compositions (Round 3, sequential). Runs after all build subroutines... | yes | output_path, component_map, ia_pages, content_path, unit_specs_path, composition_notes, vocabulary_manifest | Validation report written to `_composition-notes.md` at the output path: # Composition Validation Report |
 | `prep/page-planner` | Classify all pages from the IA by their pageType and plan the composition strategy. Determines which pages... | Invoke during Step 3 of design-create-compositions (Round 1, sequential). | yes | ia_path, content_path, component_map, plan, batch_assignments | plan: custom_pages: |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing composition-map edits. | A bounded composition JSON or composition notes change is requested. | yes | composition_maps_path | affected_files |
 | `targeted/missing-slots` | Repair a composition map that a gate flagged for missing slots; changes only the flagged parts. | A repair unit carries `repair.kind: missing_slots`. | yes | path, spec_path, output_path, repair | repaired artifact at output_path |
@@ -144,7 +144,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 **Optional (null if not provided):**
 - `media_path`: Path to user-provided photos directory
 - `mockup_path`: Path to approved HTML mockup for extracting visual prop decisions on CUSTOM pages
-- `unit_specs_path`: Path to writer-copy unit specs for hydrating `service-area-grid` framing props during composition-map creation
+- `unit_specs_path`: Path to writer-copy unit specs consumed by the finalize validator to resolve `propsSource` bindings against `canonical_section_props`
 
 ## Subroutine Execution Contract
 

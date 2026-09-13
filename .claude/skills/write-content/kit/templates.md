@@ -329,7 +329,7 @@ client-gallery:
 
 ### Canonical Service Area Grid Framing
 
-Use this named-prop block when the Local-Business Coverage Contract requires `comp-section-service-area-grid`. The section is `dataSource`-bound, so composition-map creation hydrates these values into section `props`.
+Use this named-prop block when the Local-Business Coverage Contract requires `comp-section-service-area-grid`. The section is `dataSource`-bound; composition sections bind to this block through `propsSource`, and the finalize composition validator resolves the binding against `canonical_section_props`.
 
 ```yaml
 canonical_section_props:

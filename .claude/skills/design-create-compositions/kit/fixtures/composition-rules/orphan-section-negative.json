@@ -1,0 +1,33 @@
+{
+  "name": "orphan-section-negative",
+  "expectedHalt": "ORPHAN_SECTION",
+  "compositions": {
+    "custom/about.json": {
+      "$schema": "composition-v1",
+      "page": "/about/",
+      "pageType": "CUSTOM",
+      "title": "About",
+      "sections": [
+        {
+          "order": 1,
+          "component": "comp-hero",
+          "variant": "base",
+          "shape": "hero",
+          "content_source": "hero",
+          "background": "bg-surface-base"
+        },
+        {
+          "order": 2,
+          "component": "comp-section-cta",
+          "variant": "base",
+          "shape": "cta",
+          "content_source": "cta",
+          "background": "bg-surface-card"
+        }
+      ]
+    }
+  },
+  "writtenSections": {
+    "about": ["hero", "team", "cta"]
+  }
+}

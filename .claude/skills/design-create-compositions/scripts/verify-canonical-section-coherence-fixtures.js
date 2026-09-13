@@ -59,6 +59,41 @@ function validatePathSafety(fixture) {
   return unsafe ? `PATH_SAFETY: ${unsafe}` : null;
 }
 
+const FRAMING_LITERAL_FIELDS = ['eyebrow', 'headline', 'subhead', 'cta'];
+const FRAMING_REQUIRED_FIELDS = ['eyebrow', 'headline', 'subhead'];
+
+function validateFraming(fixture, section) {
+  const binding = section.propsSource;
+  const wellFormed =
+    binding &&
+    binding.kind === 'canonical' &&
+    binding.source === 'unit-spec-v1' &&
+    binding.projection === 'service-area-framing' &&
+    typeof binding.variant === 'string' &&
+    /^[a-z0-9]+(-[a-z0-9]+)*$/.test(binding.variant);
+  if (!wellFormed) {
+    return `CANONICAL_FRAMING_MISSING: ${section.component}, propsSource binding missing or malformed`;
+  }
+
+  const literal = FRAMING_LITERAL_FIELDS.find((field) => section.props && field in section.props);
+  if (literal) {
+    return `CANONICAL_FRAMING_LITERAL: ${section.component}, ${literal}`;
+  }
+
+  const blocks = fixture.unitSpecBlocks && fixture.unitSpecBlocks['service-area-framing'];
+  const specProps = blocks && blocks[binding.variant];
+  const missing = !specProps
+    ? FRAMING_REQUIRED_FIELDS
+    : FRAMING_REQUIRED_FIELDS.filter(
+        (field) => typeof specProps[field] !== 'string' || specProps[field].trim() === '',
+      );
+  if (missing.length > 0) {
+    return `CANONICAL_FRAMING_MISSING: ${section.component}, canonical_section_props.service-area-grid.${binding.variant}`;
+  }
+
+  return null;
+}
+
 function validateCanonicalCoherence(fixture) {
   const pathSafetyHalt = validatePathSafety(fixture);
   if (pathSafetyHalt) return pathSafetyHalt;
@@ -76,19 +111,16 @@ function validateCanonicalCoherence(fixture) {
       }
     }
 
-    if (section.component === 'comp-section-service-area-grid' && section.dataSource) {
-      const links = fixture.canonicalLinks[datasetKey(section.dataSource)];
-      if (links.length === 0) {
-        return `CANONICAL_LINKS_EMPTY: ${section.component}`;
+    if (section.component === 'comp-section-service-area-grid') {
+      if (section.dataSource) {
+        const links = fixture.canonicalLinks[datasetKey(section.dataSource)];
+        if (links.length === 0) {
+          return `CANONICAL_LINKS_EMPTY: ${section.component}`;
+        }
       }
 
-      const props = section.props || {};
-      const missing = ['eyebrow', 'headline', 'subhead'].filter(
-        (field) => typeof props[field] !== 'string' || props[field].trim() === '',
-      );
-      if (missing.length > 0) {
-        return `CANONICAL_FRAMING_MISSING: ${section.component}, ${missing.join(',')}`;
-      }
+      const framingHalt = validateFraming(fixture, section);
+      if (framingHalt) return framingHalt;
     }
   }
 
@@ -124,12 +156,27 @@ assert(
   'composition-validator must document the related-page-routes production projection',
 );
 
+for (const code of [
+  'CANONICAL_FRAMING_LITERAL',
+  'CTA_TERMINAL_MISSING',
+  'GEO_SURFACE_MULTIPLE',
+  'ORPHAN_SECTION',
+  'BACKGROUND_PARITY',
+]) {
+  assert(
+    validatorMarkdown.includes(`HALT: ${code}`),
+    `composition-validator must document ${code}`,
+  );
+}
+
 assertFixture('positive-local-business');
 assertFixture('positive-related-page-routes');
 assertFixture('related-page-routes-default-variant-negative');
 assertFixture('links-empty-negative');
 assertFixture('media-empty-negative');
 assertFixture('framing-missing-negative');
+assertFixture('framing-literal-negative');
+assertFixture('framing-unresolved-negative');
 assertFixture('unsafe-manifest-path-negative');
 assertFixture('unsafe-manifest-external-url-negative');
 assertFixture('unsafe-manifest-public-path-negative');
