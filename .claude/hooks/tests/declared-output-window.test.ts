@@ -707,7 +707,7 @@ test('Skill completion closes success, failure, HALT, and empty-output windows',
   }
 }, { timeout: 120000 });
 
-test('Skill async launch leaves the declared-output window open', () => {
+test('Skill async launch receipt is processed as a terminal return', () => {
   clearStateArtifacts();
   writeAdapterHandoff(adapterHandoff(), HANDOFF_PATH);
   openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), authority('async-launch'));
@@ -724,7 +724,9 @@ test('Skill async launch leaves the declared-output window open', () => {
     env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
   });
   expect(result.status, 'async launch status').toBe(0);
-  expect(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)] !== undefined, 'async launch window kept').toBe(true);
+  expect(readState().active_declared_output_windows?.[normalizePath(HANDOFF_PATH)], 'async launch window closed').toBe(undefined);
+  const pending = readState().pending_log_reads;
+  expect(pending === undefined || Object.keys(pending).length === 0, 'async launch creates no pending log reads').toBe(true);
 }, { timeout: 120000 });
 
 afterAll(() => {

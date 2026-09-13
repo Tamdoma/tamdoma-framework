@@ -415,13 +415,6 @@ function runVerificationGates(
   }
 }
 
-function isAsyncSkillLaunch(raw: Record<string, unknown>): boolean {
-  const response = raw.tool_response;
-  return typeof response === 'object' && response !== null
-    && ((response as Record<string, unknown>).isAsync === true
-      || (response as Record<string, unknown>).status === 'async_launched');
-}
-
 function closeSkillDeclaredOutputWindow(argsPath: string): void {
   if (!argsPath) return;
   try {
@@ -488,21 +481,6 @@ async function main(): Promise<void> {
     }
 
     const handoff = parseHandoff(argsPath);
-
-    if (isAsyncSkillLaunch(hookData.raw)) {
-      // Launch receipt only: the worker's log does not exist yet. Track the
-      // declared log so the orchestrator must read it once it lands, keep the
-      // declared-output window open, and skip gates/progression/halt recording.
-      const declaredLogPath = typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : null;
-      if (declaredLogPath) {
-        setPendingLogRead(declaredLogPath);
-      }
-      emit('NOTICE', 'agent-launch-deferred', 'Async Skill launch: output processing deferred until the log is read', {
-        handoffPath: argsPath || null,
-        logPath: declaredLogPath
-      });
-      drainAndExitAllow();
-    }
 
     closeSkillDeclaredOutputWindow(argsPath);
 

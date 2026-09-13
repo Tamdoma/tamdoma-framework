@@ -122,7 +122,7 @@ test('killed run clears the pending entry and closes the declared-output window'
   expect(result.stdout, 'killed run emits the cleared-missing INFO').toContain('pending-log-cleared-missing');
 });
 
-test('async receipt sets the pending entry and keeps the window open', () => {
+test('async receipt is processed as a terminal return', () => {
   openWindow();
 
   const result = runHook({}, {
@@ -130,9 +130,10 @@ test('async receipt sets the pending entry and keeps the window open', () => {
   });
 
   expect(result.status, `async receipt exit: ${result.stderr}`).toBe(0);
-  expect(pendingPaths(), 'async receipt must set the pending entry for the declared log').toEqual([LOG_REL]);
-  expect(windowOpen(), 'async receipt must keep the declared-output window open').toBe(true);
-  expect(result.stdout, 'async receipt emits the deferred NOTICE').toContain('agent-launch-deferred');
+  expect(pendingPaths(), 'async receipt must not leave a pending entry').toEqual([]);
+  expect(windowOpen(), 'async receipt must close the declared-output window').toBe(false);
+  expect(result.stdout, 'async receipt emits the cleared-missing INFO').toContain('pending-log-cleared-missing');
+  expect(result.stdout, 'async receipt must not emit the deferred NOTICE').not.toContain('agent-launch-deferred');
 });
 
 test('normal completion sets the pending entry and closes the window', () => {
