@@ -45,7 +45,7 @@ Workers run `test_changed`: `: "${AKROGON_BASE:?AKROGON_BASE is required}" && bu
 
 All six acceptance criteria verified with pasted command output; report filled below.
 
-Changed files and reasons: <paths and why>
-Tests run: <commands and results>
-Known limitations: <limitations or none known>
-Unverified criteria: <criterion and why, or none>
+Changed files and reasons: `package.json` (devDep `@biomejs/biome` 2.5.13 exact, `lint` script, `framework:verify:core` tail), `bun.lock` (regenerated), `biome.json` (new, plan D3), 15 source files with the 44 plan-D5 lint fixes, plus three pre-existing suite repairs that blocked done-criterion 2: `.claude/skills/write-content/SKILL.md` (missing `finalize/sync-manifest` context_loading entry), `integrations/tests/lens-closure-proof.test.ts` (handoff fixture carried removed `subroutines` field; now `route: 'resolve'`), `.claude/skills/test-audit-design-impeccable/test/run-fixtures.ts` (adjacency check read `phase.subroutines`, now `phase.route`, and groups consecutive design phases into one audit unit), `.claude/hooks/tests/test-satellite-network-paths.ts` (config fixture now schema-complete via `satelliteConfigFixture`, network_id carries required time token).
+Tests run: `bun run lint` exit 0 (0 errors, 698 warnings, 528 infos); `bun run framework:verify:core` exit 0; `bun run hooks:parity` 13/13; `bun run contracts:verify` ok; `bun run hooks:typecheck` exit 0; revert check on `integrations/verify.ts` — re-added `while ((match = ...) !== null)` → lint exit 1, restored → exit 0. All three pre-existing failures reproduced identically on clean base `786aead6e` before repair.
+Known limitations: `new RegExp` rewrites add 6 `useRegexLiterals` warnings (698 vs 691 baseline) and lose literal-syntax highlighting — accepted per plan open limitation. The three suite repairs are pre-existing defects from blueprint-phase-split/schema-version commits, fixed here because they blocked done-criterion 2.
+Unverified criteria: none.

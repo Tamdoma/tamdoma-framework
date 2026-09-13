@@ -1,5 +1,5 @@
 slug: activate-before-scaffold
-phase: merge
+phase: merged
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -13,7 +13,7 @@ busy_since:
 busy_notified: 
   {}
 attempts: 
-  A: 1
+  A: 0
   B: 0
 done: 
   []
@@ -26,6 +26,6 @@ pane:
   A: wA:p4E
   B: wA:p4F
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-activate-before-scaffold--/2026-09-13T21-20-06-796Z_01a09ca4-468b-7792-b5c7-64ee365ba09d.jsonl
+  {}
 prompted_at: 
-  A: 2026-09-13T21:23:10.687Z
+  {}

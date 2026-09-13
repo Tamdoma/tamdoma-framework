@@ -60,7 +60,7 @@ Advisory size: 4 files, under 16 turns.
 
 All six acceptance criteria verified with pasted command output: red-then-green for the new tests, the e2e spawn showing exit 2 with the file name, and the section-7 command exiting 0.
 
-Changed files and reasons: <paths and why>
-Tests run: <commands and results>
-Known limitations: <limitations or none known>
-Unverified criteria: <criterion and why, or none>
+Changed files and reasons: `.claude/hooks/infrastructure/enforcement/engine.ts` (fail-closed `loadRules(rulesDir?)` with `TAMDOMA_RULES_DIR` fallback); `.claude/hooks/tests/engine.test.ts` (7 new tests: missing dir, throwing file, unknown id, missing `run`, duplicate id, missing registered ids, e2e spawn); `.claude/hooks/tests/pretool-skill.test.ts` and `.claude/hooks/tests/pretool-web-surface.test.ts` (fixture completion: copy `lens-connector-handoff.schema.json`, plus `operator-invariant.schema.yaml` in web-surface, into temp roots — fail-closed surfaced module-load reads previously swallowed).
+Tests run: `bun test --isolate ./.claude/hooks/tests/engine.test.ts` red 5 pass/7 fail → green 12 pass/0 fail; `bun test --isolate ./.claude/hooks/tests/pretool-skill.test.ts ./.claude/hooks/tests/pretool-web-surface.test.ts` 26 pass/0 fail; `bun run hooks:selftest` 1323 pass/0 fail; `bun run hooks:typecheck` exit 0; `bun run hooks:parity` 13 pass/0 fail; `bun run contracts:verify` ok (pre-existing warnings).
+Known limitations: `loadRules` reports the first bad file rather than aggregating; new-test temp dirs are not cleaned up (matches suite convention); `TAMDOMA_RULES_DIR` is process-global (documented in plan).
+Unverified criteria: none.

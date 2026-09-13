@@ -1,5 +1,5 @@
 slug: nested-substitution-scan
-phase: plan.synthesis
+phase: merged
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -9,12 +9,12 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-13T21:05:01.619Z
+  A: 2026-09-13T21:41:45.683Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
 fix_rounds: 0
@@ -26,6 +26,6 @@ pane:
   A: wA:p48
   B: wA:p49
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-nested-substitution-scan--/2026-09-13T21-04-58-412Z_01a09c96-6a2c-76af-a650-261c7aa412b6.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-13T21:05:01.619Z
+  {}

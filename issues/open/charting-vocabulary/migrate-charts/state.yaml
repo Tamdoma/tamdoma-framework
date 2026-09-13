@@ -1,5 +1,5 @@
 slug: migrate-charts
-phase: implement
+phase: failed
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -7,14 +7,14 @@ blocked-by:
   []
 sources: 
   []
-failed_notified: false
+failed_notified: true
 busy_since: 
   {}
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 3
+  B: 0
 done: 
   []
 fix_rounds: 0
@@ -26,6 +26,6 @@ pane:
   A: wA:p46
   B: wA:p47
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-migrate-charts--/2026-09-13T21-22-25-342Z_01a09ca6-63be-76d1-baa7-2bb124d53a7c.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-13T21:22:28.639Z
+  {}

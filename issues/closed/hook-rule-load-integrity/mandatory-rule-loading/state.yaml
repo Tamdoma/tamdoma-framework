@@ -1,5 +1,5 @@
 slug: mandatory-rule-loading
-phase: implement
+phase: merged
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -9,12 +9,12 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-13T21:11:36.603Z
+  A: 2026-09-13T21:32:36.630Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
 fix_rounds: 0
@@ -26,6 +26,6 @@ pane:
   A: wA:p4C
   B: wA:p4D
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-mandatory-rule-loading--/2026-09-13T21-05-05-766Z_01a09c96-86e6-72f7-a497-62f78c599b93.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-13T21:11:36.603Z
+  {}
