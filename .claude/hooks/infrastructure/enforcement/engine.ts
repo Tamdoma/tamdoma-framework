@@ -46,33 +46,49 @@ const ALLOWED_RULE_IDS = new Set(Object.keys(RULE_PRIORITIES));
 
 /**
  * Load all rules from the rules/ directory
+ * Fails closed: any load or integrity problem throws so callers block.
  */
-function loadRules(): Rule[] {
-  const rulesDir = path.join(__dirname, 'rules');
+function loadRules(rulesDir?: string): Rule[] {
+  const resolvedDir = rulesDir ?? process.env.TAMDOMA_RULES_DIR ?? path.join(__dirname, 'rules');
   const rules: Rule[] = [];
 
-  if (!fs.existsSync(rulesDir)) {
-    return [];
+  if (!fs.existsSync(resolvedDir)) {
+    throw new Error(`Rules directory does not exist: ${resolvedDir}`);
   }
 
-  const files = fs.readdirSync(rulesDir).filter(f => f.endsWith('.ts'));
+  const files = fs.readdirSync(resolvedDir).filter(f => f.endsWith('.ts'));
 
   for (const file of files) {
-    try {
-      const rulePath = path.join(rulesDir, file);
-      // Clear require cache for hot reloading in development
-      if (process.env.TAMDOMA_DEV_MODE === 'true') {
-        delete require.cache[require.resolve(rulePath)];
-      }
-      const mod = require(rulePath);
-      const rule = mod.default || mod;
-
-      if (rule && ALLOWED_RULE_IDS.has(rule.id) && typeof rule.run === 'function') {
-        rules.push(rule);
-      }
-    } catch (e) {
-      console.error(`[engine] Failed to load rule ${file}: ${(e as Error).message}`);
+    const rulePath = path.join(resolvedDir, file);
+    // Clear require cache for hot reloading in development
+    if (process.env.TAMDOMA_DEV_MODE === 'true') {
+      delete require.cache[require.resolve(rulePath)];
     }
+    let rule: Rule;
+    try {
+      const mod = require(rulePath);
+      rule = (mod.default || mod) as Rule;
+    } catch (e) {
+      throw new Error(`Failed to load rule ${file}: ${(e as Error).message}`);
+    }
+
+    const ruleId = rule && typeof rule.id === 'string' ? rule.id : '<missing>';
+    if (!ALLOWED_RULE_IDS.has(ruleId)) {
+      throw new Error(`Rule file ${file} exports unregistered rule id '${ruleId}'`);
+    }
+    if (typeof rule.run !== 'function') {
+      throw new Error(`Rule file ${file} exports rule '${ruleId}' without a run function`);
+    }
+    if (rules.some(r => r.id === ruleId)) {
+      throw new Error(`Duplicate rule id '${ruleId}' loaded from ${file}`);
+    }
+    rules.push(rule);
+  }
+
+  const loadedIds = new Set(rules.map(r => r.id));
+  const missing = Object.keys(RULE_PRIORITIES).filter(id => !loadedIds.has(id));
+  if (missing.length > 0) {
+    throw new Error(`Registered rules missing from ${resolvedDir}: ${missing.join(', ')}`);
   }
 
   // Sort by priority (lower number = higher priority), then by ID for stable ordering

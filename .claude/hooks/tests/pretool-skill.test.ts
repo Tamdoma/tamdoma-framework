@@ -64,6 +64,12 @@ output-type: log
         path.join(tempRoot, '.claude', 'schemas', schema)
       );
     }
+    const connectorSchemaDir = path.join(tempRoot, '.claude', 'skills', 'dev-lens-connector', 'data');
+    fs.mkdirSync(connectorSchemaDir, { recursive: true });
+    fs.copyFileSync(
+      path.join(sourceRoot, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json'),
+      path.join(connectorSchemaDir, 'lens-connector-handoff.schema.json')
+    );
   }
 
   function writeRootState(): void {

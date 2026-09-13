@@ -11,7 +11,11 @@
  * - Rules are sorted by priority
  */
 
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
 import { loadRules, listRules, RULE_PRIORITIES } from '../infrastructure/enforcement/engine';
+import { runCliHook } from './harness/run-hook';
 import { test, expect } from 'bun:test';
 
 // ============================================================================
@@ -57,5 +61,72 @@ test('no duplicate rule IDs', () => {
   const ids = rules.map(r => r.id);
   const unique = new Set(ids);
   expect(ids.length, 'Duplicate rule IDs detected').toBe(unique.size);
+});
+
+// ============================================================================
+// Fail-closed loadRules tests
+// ============================================================================
+
+function makeTempRulesDir(files: Record<string, string>): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-rules-'));
+  for (const [name, content] of Object.entries(files)) {
+    fs.writeFileSync(path.join(dir, name), content, 'utf8');
+  }
+  return dir;
+}
+
+const VALID_RULE = "module.exports = { id: 'pending-log-read', appliesTo: { tools: ['Skill'], phase: 'pre' }, run: () => null };\n";
+
+test('throws when the rules directory does not exist', () => {
+  const missing = path.join(os.tmpdir(), 'engine-rules-missing-' + process.pid + '-' + Date.now());
+  expect(() => loadRules(missing)).toThrow(missing);
+});
+
+test('throws naming the file and cause when a rule file throws on load', () => {
+  const dir = makeTempRulesDir({ 'broken-rule.ts': "throw new Error('boom-import');\n" });
+  expect(() => loadRules(dir)).toThrow('Failed to load rule broken-rule.ts: boom-import');
+});
+
+test('throws naming the file and id when a rule id is not registered', () => {
+  const dir = makeTempRulesDir({
+    'rogue.ts': "module.exports = { id: 'rogue-rule', appliesTo: {}, run: () => null };\n"
+  });
+  expect(() => loadRules(dir)).toThrow(/rogue\.ts/);
+  expect(() => loadRules(dir)).toThrow(/rogue-rule/);
+});
+
+test('throws naming the file and id when a rule has no run function', () => {
+  const dir = makeTempRulesDir({
+    'no-run.ts': "module.exports = { id: 'pending-log-read', appliesTo: {} };\n"
+  });
+  expect(() => loadRules(dir)).toThrow(/no-run\.ts/);
+  expect(() => loadRules(dir)).toThrow(/pending-log-read/);
+});
+
+test('throws naming the id when two files export the same rule id', () => {
+  const dir = makeTempRulesDir({
+    'first.ts': VALID_RULE,
+    'second.ts': VALID_RULE
+  });
+  expect(() => loadRules(dir)).toThrow(/pending-log-read/);
+});
+
+test('throws naming registered ids absent from the directory', () => {
+  const dir = makeTempRulesDir({ 'only-one.ts': VALID_RULE });
+  expect(() => loadRules(dir)).toThrow(/checkpoint-gate/);
+});
+
+test('pretool-skill exits 2 and names the broken rule file on stderr', () => {
+  const rulesDir = makeTempRulesDir({ 'broken-rule.ts': "throw new Error('boom-import');\n" });
+  const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-e2e-spec-'));
+  const result = runCliHook('pretool/pretool-skill.ts', {
+    tool_name: 'Skill',
+    tool_input: { skill: 'admin-pre-update-check' },
+    session_id: 'test'
+  }, {
+    env: { TAMDOMA_RULES_DIR: rulesDir, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+  });
+  expect(result.exitCode, 'expected exit 2, got ' + result.exitCode + ' stderr=' + result.stderr).toBe(2);
+  expect(result.stderr).toContain('broken-rule.ts');
 });
 

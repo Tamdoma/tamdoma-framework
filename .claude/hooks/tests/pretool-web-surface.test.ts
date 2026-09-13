@@ -44,6 +44,18 @@ function runStructuredOutputProbe(rootDir: string): SpawnSyncReturns<string> {
 function createHookRoot(pendingHalt = false, initializedProject = false): string {
   const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-path-hook-'));
   fs.mkdirSync(path.join(rootDir, '.spec', 'orchestrator'), { recursive: true });
+  const connectorSchemaDir = path.join(rootDir, '.claude', 'skills', 'dev-lens-connector', 'data');
+  fs.mkdirSync(connectorSchemaDir, { recursive: true });
+  fs.copyFileSync(
+    path.resolve(__dirname, '..', '..', '..', '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json'),
+    path.join(connectorSchemaDir, 'lens-connector-handoff.schema.json')
+  );
+  const schemasDir = path.join(rootDir, '.claude', 'schemas');
+  fs.mkdirSync(schemasDir, { recursive: true });
+  fs.copyFileSync(
+    path.resolve(__dirname, '..', '..', '..', '.claude', 'schemas', 'operator-invariant.schema.yaml'),
+    path.join(schemasDir, 'operator-invariant.schema.yaml')
+  );
   if (pendingHalt) {
     fs.writeFileSync(
       path.join(rootDir, '.spec', 'orchestrator', '.hook-state.json'),
