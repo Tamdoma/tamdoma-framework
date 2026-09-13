@@ -122,7 +122,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `connectors/wrangler-deploy` | Upload static assets with a generated Workers config. | Build is ready. | yes | dist path, worker name, custom domain | Worker deploy evidence |
 | `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
 | `connectors/cf-custom-domain` | Retired legacy Pages custom-domain connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
-| `validation/liveness` | Fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
+| `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy and liveness succeeded. | yes | deploy result | deploy artifacts |
 
 When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`

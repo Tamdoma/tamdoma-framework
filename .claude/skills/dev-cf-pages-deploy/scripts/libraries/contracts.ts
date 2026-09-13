@@ -19,7 +19,8 @@ export type NetworkConfig = {
     cf_pages_compatibility_date?: string;
     liveness_check_timeout_seconds?: number;
     liveness_check_backoff_seconds?: number;
-    liveness_check_required?: boolean;
+    liveness_check_attempts?: number;
+    liveness_settle_timeout_sec?: number;
     cf_deploy_max_concurrent_per_account?: number;
     cf_account_quota_warn_threshold_pct?: number;
     cf_account_project_hard_limit?: number;

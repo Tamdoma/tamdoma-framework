@@ -1,6 +1,6 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, mock, test } from "bun:test";
 import { existsSync } from "fs";
-import { mkdir, readFile, rm, writeFile } from "fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import deployLogSchema from "../data/deploy-log.schema.json";
@@ -15,6 +15,9 @@ import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
 import { runPerPitchDeploy, runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
 import { requestCloudflareWorkersApi } from "../../_shared/libraries/cf-workers-deploy";
 import { createFixture } from "./_helpers/site-fixture";
+
+let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
+mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
 
 const originalEnv = { ...process.env };
 const originalFetch = globalThis.fetch;
@@ -31,6 +34,7 @@ const writeWranglerWrapper = async (fixture: Awaited<ReturnType<typeof createFix
 };
 
 beforeEach(() => {
+  lookupImpl = async () => [{ address: "203.0.113.1", family: 4 }];
   process.env.CF_TEST_ACCOUNT_ID = "acc-1";
   process.env.CF_TEST_API_TOKEN = "super-secret-token";
   process.env.CF_TEST_ACCOUNT_ID_B = "acc-2";
@@ -634,8 +638,26 @@ test("workers api helper retries rate limit then succeeds", async () => {
   }
 });
 
+test("liveness settle timeout writes deploy error and ledger failure", async () => {
+  const fixture = await createFixture("liveness-settle-timeout");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
+  config.infrastructure.liveness_settle_timeout_sec = 0;
+  await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
+  lookupImpl = async () => { throw new Error("ENOTFOUND"); };
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LIVENESS_SETTLE_TIMEOUT");
+  const failedDir = (await readdir(fixture.siteRoot)).find((entry) => entry.startsWith("09-deploy.failed."));
+  const deployError = JSON.parse(await readFile(path.join(fixture.siteRoot, failedDir ?? "", "deploy_error.json"), "utf8")) as { error_code: string };
+  expect(deployError.error_code).toBe("LIVENESS_SETTLE_TIMEOUT");
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { phase_log: Array<{ error: string | null }> };
+  expect(ledger.phase_log.at(-1)?.error).toBe("LIVENESS_SETTLE_TIMEOUT");
+});
+
 test("liveness retry exhaustion halts after retriable fetch failures", async () => {
   const fixture = await createFixture("liveness-exhaustion");
+  const config = JSON.parse(await readFile(fixture.configPath, "utf8")) as { infrastructure: Record<string, unknown> };
+  config.infrastructure.liveness_check_attempts = 5;
+  await writeFile(fixture.configPath, `${JSON.stringify(config, null, 2)}\n`);
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
   let attempts = 0;
   globalThis.fetch = (async (input: RequestInfo | URL) => {

@@ -578,9 +578,15 @@
           "minimum": 0,
           "default": 30
         },
-        "liveness_check_required": {
-          "type": "boolean",
-          "default": true
+        "liveness_check_attempts": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 60
+        },
+        "liveness_settle_timeout_sec": {
+          "type": "integer",
+          "minimum": 0,
+          "default": 1800
         },
         "cf_deploy_max_concurrent_per_account": {
           "type": "integer",

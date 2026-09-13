@@ -239,36 +239,6 @@ const deployWorker = async (
   });
 };
 
-const titleFromHtml = (html: string): string | null => {
-  const match = html.match(/<title[^>]*>([^<]+)<\/title>/i);
-  return match?.[1]?.trim() || null;
-};
-
-const checkPitchLiveness = async (run: PitchDeploymentRun): Promise<DeployLog["liveness_check"]> => {
-  const url = pitchLiveUrl(run.domain, run.targetPath);
-  const attempts = 5;
-  const timeoutSeconds = run.config.infrastructure.liveness_check_timeout_seconds ?? 30;
-  const backoffSeconds = run.config.infrastructure.liveness_check_backoff_seconds ?? 30;
-  for (let attempt = 1; attempt <= attempts; attempt += 1) {
-    const started = performance.now();
-    try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutSeconds * 1000) });
-      const duration = Math.max(0, (performance.now() - started) / 1000);
-      const contentType = response.headers.get("content-type") ?? "";
-      if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, "validation/liveness", { status_code: response.status });
-      if (!contentType.toLowerCase().includes("text/html")) halt("LIVENESS_HTTP_ERROR", `expected text/html from ${url}`, "validation/liveness", { status_code: response.status });
-      const title = titleFromHtml(await response.text());
-      if (title !== null) return { skipped: false, attempts: attempt, status_code: response.status, url, title, duration_seconds: duration };
-      halt("LIVENESS_HTTP_ERROR", `missing non-empty title from ${url}`, "validation/liveness", { status_code: response.status });
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith("LIVENESS_HTTP_ERROR")) throw error;
-      if (attempt < attempts) await Bun.sleep(backoffSeconds * 1000);
-    }
-  }
-  halt("LIVENESS_CHECK_FAILED", `failed to fetch ${url}`, "validation/liveness", { url });
-  throw new Error("unreachable");
-};
-
 const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string | null, livenessCheck: DeployLog["liveness_check"]): PitchDeployLog => ({
   _schema_version: "1.1.0",
   _deploy_run_id: run.deployRunId,
@@ -338,7 +308,7 @@ const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
 };
 
 const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {
-  const livenessCheck = await checkLiveness(run);
+  const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
   const log = {
     ...prior,
     liveness_check: livenessCheck,
@@ -373,7 +343,7 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
       customDomains: [run.domain],
     });
     await deployWorker(run, configPath);
-    const livenessCheck = await checkLiveness(run);
+    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
     const log = makeDeployLog(run, null, preflight.distHash, livenessCheck);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
@@ -407,7 +377,7 @@ export const runPerPitchDeploy = async (handoffPath: string): Promise<PitchDeplo
     customDomains: [run.domain],
   });
   await deployWorker(run, configPath);
-  const livenessCheck = await checkPitchLiveness(run);
+  const livenessCheck = await checkLiveness({ domain: run.domain, url: pitchLiveUrl(run.domain, run.targetPath), config: run.config });
   const log = makePitchDeployLog(run, null, livenessCheck);
   const deployLogPath = path.join(run.handoff.inputs.pitch_root, "deploy", "pitch-deploy-log.json");
   await mkdir(path.dirname(deployLogPath), { recursive: true });

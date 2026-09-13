@@ -119,7 +119,6 @@
     "cf_pages_compatibility_date": "2026-05-09",
     "liveness_check_timeout_seconds": 30,
     "liveness_check_backoff_seconds": 30,
-    "liveness_check_required": true,
     "cf_deploy_max_concurrent_per_account": 2,
     "cf_account_quota_warn_threshold_pct": 80,
     "cf_account_project_hard_limit": 25

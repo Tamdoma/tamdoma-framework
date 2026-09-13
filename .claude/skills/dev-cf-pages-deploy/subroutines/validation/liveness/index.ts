@@ -1,18 +1,47 @@
-import { DeploymentRun, DeployLog } from "../../../scripts/libraries/contracts";
+import { lookup } from "node:dns/promises";
+import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
 import { halt } from "../../../scripts/libraries/halt-codes";
+
+const SETTLE_POLL_SECONDS = 5;
+
+export type LivenessInput = {
+  domain: string;
+  url: string;
+  config: NetworkConfig;
+  skipLiveness?: boolean;
+  dryRun?: boolean;
+};
+
+export type LivenessDeps = {
+  lookup?: (hostname: string) => Promise<unknown[]>;
+  sleep?: (ms: number) => Promise<void>;
+};
 
 const titleFromHtml = (html: string): string | null => {
   const match = html.match(/<title[^>]*>([^<]+)<\/title>/i);
   return match?.[1]?.trim() || null;
 };
 
-export const checkLiveness = async (run: DeploymentRun): Promise<DeployLog["liveness_check"]> => {
-  const url = `https://${run.domain}/`;
-  if (run.skipLiveness) return { skipped: true, reason: "operator requested liveness follow-up" };
-  if (run.dryRun) return { skipped: false, attempts: 0, status_code: 200, url, title: "dry-run", duration_seconds: 0 };
-  const attempts = 5;
-  const timeoutSeconds = run.config.infrastructure.liveness_check_timeout_seconds ?? 30;
-  const backoffSeconds = run.config.infrastructure.liveness_check_backoff_seconds ?? 30;
+export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {}): Promise<DeployLog["liveness_check"]> => {
+  const { domain, url, config } = input;
+  if (input.skipLiveness) return { skipped: true, reason: "operator requested liveness follow-up" };
+  if (input.dryRun) return { skipped: false, attempts: 0, status_code: 200, url, title: "dry-run", duration_seconds: 0 };
+  const lookupHost = deps.lookup ?? ((hostname: string) => lookup(hostname, { all: true }));
+  const sleep = deps.sleep ?? ((ms: number) => Bun.sleep(ms));
+  const settleTimeoutSeconds = config.infrastructure.liveness_settle_timeout_sec ?? 1800;
+  const deadline = Date.now() + settleTimeoutSeconds * 1000;
+  for (;;) {
+    const resolved = await lookupHost(domain).then((records) => records.length > 0, () => false);
+    if (resolved) break;
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) {
+      halt("LIVENESS_SETTLE_TIMEOUT", `domain ${domain} did not resolve within ${settleTimeoutSeconds}s`, "validation/liveness", { domain, timeout_seconds: settleTimeoutSeconds });
+    }
+    await sleep(Math.min(SETTLE_POLL_SECONDS * 1000, remaining));
+  }
+  const attempts = config.infrastructure.liveness_check_attempts ?? 60;
+  const timeoutSeconds = config.infrastructure.liveness_check_timeout_seconds ?? 30;
+  const backoffSeconds = config.infrastructure.liveness_check_backoff_seconds ?? 30;
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const started = performance.now();
     try {
@@ -26,7 +55,7 @@ export const checkLiveness = async (run: DeploymentRun): Promise<DeployLog["live
       return { skipped: false, attempts: attempt, status_code: response.status, url, title: title ?? "", duration_seconds: duration };
     } catch (error) {
       if (error instanceof Error && error.message.startsWith("LIVENESS_HTTP_ERROR")) throw error;
-      if (attempt < attempts) await Bun.sleep(backoffSeconds * 1000);
+      if (attempt < attempts) await sleep(backoffSeconds * 1000);
     }
   }
   halt("LIVENESS_CHECK_FAILED", `failed to fetch ${url}`, "validation/liveness", { url });

@@ -1,4 +1,4 @@
-import { mkdir, rm, writeFile } from "fs/promises";
+import { chmod, mkdir, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import { treeHash } from "../../scripts/libraries/dist-tree-hash";
@@ -72,7 +72,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
       cf_pages_project_name_template: "<network_id>-<site_id>",
       liveness_check_timeout_seconds: 1,
       liveness_check_backoff_seconds: 0,
-      liveness_check_required: true,
+      liveness_check_attempts: 2,
+      liveness_settle_timeout_sec: 5,
       cf_account_project_hard_limit: 25,
       cf_worker_name_template: "<network_id>-<site_id>",
       cf_workers_compatibility_date: "2026-06-14",
@@ -126,5 +127,6 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
   await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
   await writeFile(path.join(binDir, "wrangler"), `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
+  await chmod(path.join(binDir, "wrangler"), 0o755);
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
 };
