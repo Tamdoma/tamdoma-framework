@@ -241,13 +241,15 @@ the built sitemap. The consumer-local sitemap finalizer runs once inside
 `astro:build:done`, reads rendered robots meta, removes noindex routes, and collapses
 an unnecessary one-chunk sitemap index before the build completes.
 
-Do not hand-edit `sitemap({ filter })` for page-level noindex exclusions. Use the
-page-level bare `noindex` head-slot directive as the declaration, let
+Do not hand-edit `sitemap({ filter })` for page-level noindex exclusions. Declare
+indexability with `noIndex={true}` on `BaseLayout`, let
 the config/finalizer pair remove it from the built sitemap, and let
 `verify-sitemap.js` fail if sitemap membership drifts.
 
-The `BaseLayout` `noIndex` prop emits `noindex, nofollow`; that prop remains
-available but is off the framework's bare-`noindex` indexability contract path.
+`noIndex={true}` on `BaseLayout` is the sole declaration path for page-level
+noindex. The layout emits the bare `<meta name="robots" content="noindex" />`
+directive and suppresses the canonical link and `og:url` meta. Page-level robots
+meta through `slot="head"` is prohibited.
 
 ## Robots.txt
 

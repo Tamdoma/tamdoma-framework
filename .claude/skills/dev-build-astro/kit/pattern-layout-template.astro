@@ -61,7 +61,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <meta name="description" content={description} />
 
     <!-- Robots directive -->
-    {noIndex && <meta name="robots" content="noindex, nofollow" />}
+    {noIndex && <meta name="robots" content="noindex" />}
 
     <!-- Favicon -->
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -85,14 +85,14 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     <!-- <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /> -->
     <!-- <link href="{google_fonts_url from tokens.yaml}" rel="stylesheet" /> -->
 
-    <!-- Canonical URL -->
-    <link rel="canonical" href={canonicalUrl} />
+    <!-- Canonical URL (suppressed on noindex pages) -->
+    {!noIndex && <link rel="canonical" href={canonicalUrl} />}
 
     <!-- Open Graph -->
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
     <meta property="og:image" content={ogImageUrl} />
-    <meta property="og:url" content={canonicalUrl} />
+    {!noIndex && <meta property="og:url" content={canonicalUrl} />}
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content={siteTitle} />
 

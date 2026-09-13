@@ -159,6 +159,36 @@ test('make-batch-handoffs fails loudly when assignments lack a batches array', (
   expect(r.stderr.length > 0, 'expected a stderr message on missing batches').toBe(true);
 });
 
+test('make-batch-handoffs fails on a batch unit_id with no manifest match', () => {
+  writeFixture('assignments-dangling.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u2, ghost]\n');
+  const danglingDir = path.join(fixtureRoot, 'handoffs-dangling');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-dangling.yaml')),
+    rel(danglingDir),
+    'testpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}: ${r.stdout}`).toBe(true);
+  expect(r.stderr.includes('ghost'), `stderr must name the unmatched key: ${r.stderr}`).toBe(true);
+  const emitted = fs.existsSync(danglingDir) ? fs.readdirSync(danglingDir).filter((f) => f.endsWith('.json')) : [];
+  expect(emitted.length === 0, `no handoff may be emitted, got: ${emitted.join(', ')}`).toBe(true);
+});
+
+test('make-batch-handoffs warns on manifest units assigned to no batch', () => {
+  writeFixture('assignments-partial.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1, u2]\n');
+  const partialDir = path.join(fixtureRoot, 'handoffs-partial');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-partial.yaml')),
+    rel(partialDir),
+    'testpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, `unassigned units are non-fatal, exited ${r.code}: ${r.stderr}`).toBe(true);
+  expect(r.stderr.includes('u3') && r.stderr.includes('u4'), `stderr must name unassigned units: ${r.stderr}`).toBe(true);
+});
+
 test('batch handoff units carry pass-through keys, output_path, and exclude disk-complete units', () => {
   const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
   expect(b1.inputs.batch_id === 1, `batch_id: ${JSON.stringify(b1.inputs.batch_id)}`).toBe(true);

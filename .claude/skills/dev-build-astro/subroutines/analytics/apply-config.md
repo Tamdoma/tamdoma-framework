@@ -46,7 +46,7 @@ ELSE:
 IF resolved_public_id is missing, empty, undefined, malformed, or denylisted:
   HALT: MISSING_ANALYTICS_ID: Real public analytics ID required for {provider_key}. Validity is defined in .claude/skills/dev-build-astro/scripts/analytics-id-rules.js.
 
-Write src/data/analytics.public.json with only the selected provider key.
+Write src/data/analytics.public.json with the selected provider key.
 ```
 
 `outputs.json` always wins when present. The committed sink is only a rerun
@@ -58,7 +58,28 @@ Confirm Astro project has required structure:
 - `src/layouts/` exists
 - At least one layout file exists (`.astro` extension)
 
-### 4. Dispatch to Provider and Consent Subroutines
+### 4. Derive spa_mode
+
+`tracking.page_views.spa_mode` in the config is a framework default emitted
+before the project exists. Derive the final value here, inside the built
+project:
+
+```
+spa_mode = false
+
+IF astro.config.mjs OR any src/layouts/*.astro imports or references
+   astro:transitions (ClientRouter or ViewTransitions):
+  spa_mode = true
+
+IF any src/layouts/*.astro sets enableViewTransitions={false}:
+  spa_mode = false
+
+Write spa_mode into src/data/analytics.public.json alongside the provider key.
+```
+
+The sink then holds the provider key plus `spa_mode`.
+
+### 5. Dispatch to Provider and Consent Subroutines
 
 Dispatch in two dimensions:
 
@@ -100,25 +121,25 @@ Use only when:
 - Minimal tracking requirements
 - No plans to add marketing pixels
 
-### 5. Verify Implementation
+### 6. Verify Implementation
 
 After provider subroutine completes, verify:
 
 - [ ] Analytics component created at `src/components/Analytics.astro`
 - [ ] Public ID sink written at `src/data/analytics.public.json`
-- [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`
+- [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`, plus `spa_mode`
 - [ ] Component imported in layout(s)
 - [ ] dataLayer initialized BEFORE tracking scripts
 - [ ] Consent Mode v2 default follows `privacy.consent.default`
 - [ ] `default: granted` grants `analytics_storage` only; ad signals remain `denied`
 - [ ] `default: denied` has a reachable grant path for `simple_banner` or `external_cmp`
-- [ ] SPA page view handler present using `astro:page-load`
-- [ ] Handler uses `{ once: false }` for repeated navigation
+- [ ] When `spa_mode` is true, SPA page view handler present using `astro:page-load`
+- [ ] When `spa_mode` is true, handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
 
-The same handler covers routerless mockup documents because BaseLayout supplies one synthetic `astro:page-load` event at native DOM readiness; analytics components must not add their own mockup-only listener.
+When `spa_mode` is true, the same handler covers routerless mockup documents because BaseLayout supplies one synthetic `astro:page-load` event at native DOM readiness; analytics components must not add their own mockup-only listener.
 
-### 6. Return
+### 7. Return
 
 ```
 DONE
@@ -141,7 +162,8 @@ This subroutine coordinates implementation. Actual files are created by the prov
 - [ ] Container type is `gtm` or `ga4-direct`
 - [ ] Analytics.astro component created
 - [ ] Layout imports Analytics component
-- [ ] SPA tracking implemented with `astro:page-load`
+- [ ] `spa_mode` derived from astro.config.mjs/layouts and written to the sink
+- [ ] SPA tracking implemented with `astro:page-load` when `spa_mode` is true
 - [ ] Consent Mode v2 initialized
 
 ## HALT Conditions
@@ -177,7 +199,7 @@ privacy:
 tracking:
   page_views:
     enabled: true
-    spa_mode: true
+    spa_mode: true  # framework default; apply-config derives the final value
   custom_events:
     - name: cta_click
       selector: '[data-track-cta]'
@@ -208,6 +230,8 @@ security:
     frame_src:
       - self
       - https://www.googletagmanager.com
+  headers:
+    Content-Security-Policy: "script-src 'self' https://www.googletagmanager.com 'unsafe-inline'; connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com; img-src 'self' https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com; style-src 'self' https://www.googletagmanager.com 'unsafe-inline'; frame-src 'self' https://www.googletagmanager.com"
 ```
 
 ## Notes

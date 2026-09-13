@@ -99,7 +99,7 @@ function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
 }
 
 function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
-  expect(phases.length, 'Phase count').toBe(44);
+  expect(phases.length, 'Phase count').toBe(45);
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
   expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);

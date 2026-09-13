@@ -22,10 +22,29 @@ inputs:
     - key: component_map
       type: path
       description: "Path to _component-map.json"
+    - key: schema_recommendations_path
+      type: path
+      description: "Path to schema-recommendations artifact, when bound by the active blueprint/handoff"
+outputs_written:
+  - path: "[output_path]/src/pages/404.astro"
+    description: "Framework default 404 page, written only when no project-authored override exists"
+  - path: "[output_path]/public/robots.txt"
+    description: "Static robots.txt with allow/disallow rules and the Sitemap line, written only when no project-authored override exists"
+  - path: "[output_path]/.indexability-intent.json"
+    description: "Indexability intent manifest listing routes stamped as nonindexable archetypes"
 outputs:
   - key: page_files
     type: array
     description: "Shared page files and machine artifacts written by the finalization pass"
+  - key: robots_txt
+    type: path
+    description: "Static robots.txt at public/robots.txt, or the project-authored override left unchanged"
+  - key: indexability_intent
+    type: path
+    description: "Indexability intent manifest at .indexability-intent.json"
+  - key: json_ld_routes
+    type: array
+    description: "Per-route JSON-LD presence results when schema_recommendations_path is bound"
 ---
 
 # Page Assembly Finalize
@@ -46,6 +65,7 @@ Invoke after all `dev-assemble-batch` workers have completed for the `page-assem
 | `output_path` | path | Yes | Astro project root |
 | `composition_maps_path` | path | No | Path to composition maps directory |
 | `component_map` | path | No | Path to `_component-map.json` |
+| `schema_recommendations_path` | path | No | Path to schema-recommendations artifact, when bound |
 
 ## Process
 
@@ -75,8 +95,7 @@ const title = 'Page Not Found';
 const description = 'The requested page could not be found.';
 ---
 
-<BaseLayout title={title} description={description}>
-  <meta name="robots" content="noindex" slot="head" />
+<BaseLayout title={title} description={description} noIndex={true}>
   <section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
     <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">404</p>
     <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Page Not Found</h1>
@@ -89,7 +108,7 @@ const description = 'The requested page could not be found.';
 Required properties:
 
 - Import and use `BaseLayout`.
-- Emit `<meta name="robots" content="noindex" slot="head" />` through the existing head slot. Do not use `noIndex={true}`, because the kit prop emits `noindex, nofollow`.
+- Declare indexability with `noIndex={true}` on `BaseLayout`. The layout emits the bare `noindex` robots meta and suppresses the canonical link and `og:url`. Never emit robots meta through `slot="head"`.
 - Render one visible H1 with `Page Not Found` or equivalent friendly wording.
 - Always include a homepage link as the universal floor.
 - Keep the page self-contained and do not require new handoff inputs.
@@ -105,7 +124,22 @@ Additional links may be added only from signals already available during page as
 
 Do not branch on blueprint identity. Do not invent links. Do not request a canonical projection that is not documented in `.claude/docs/canonical-data-sources.md`.
 
-### Step 5: Stamp Nonindexable Archetype Pages
+### Step 5: Write robots.txt
+
+1. Resolve the target as `[output_path]/public/robots.txt`.
+2. If that file already exists, do not modify it. Project override wins, same rule as the 404 page. Log: `robots.txt override present: public/robots.txt left unchanged`.
+3. Otherwise read `site` from `[output_path]/astro.config.mjs` and write exactly:
+
+```
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /api/
+
+Sitemap: <site>/sitemap.xml
+```
+
+### Step 6: Stamp Nonindexable Archetype Pages
 
 After the 404 writer, read `../../kit/nonindexable-archetypes.json`. Its `segments`
 array is matched by exact terminal route segment equality only: `/thank-you`,
@@ -114,19 +148,23 @@ array is matched by exact terminal route segment equality only: `/thank-you`,
 writer and is not driven by this constant.
 
 For each built page under `src/pages/` whose terminal route segment matches the
-constant, stamp this exact page-level head-slot directive inside the page's
-`BaseLayout` body:
+constant, declare indexability by setting `noIndex={true}` on the page's
+`BaseLayout` invocation. Always use `noIndex={true}`; never emit robots meta
+through `slot="head"`. The layout emits the bare `noindex` robots meta and
+suppresses the canonical link and `og:url`, which is the indexability contract
+path. If a project-authored page already carries an explicit robots/indexability
+declaration, leave it unchanged and treat that project override as authoritative.
 
-```astro
-<meta name="robots" content="noindex" slot="head" />
-```
+### Step 7: Verify JSON-LD Presence
 
-Do not use `noIndex={true}`; the layout prop emits `noindex, nofollow`, which is off
-the indexability contract path. If a project-authored page already carries an
-explicit robots/indexability declaration, leave it unchanged and treat that project
-override as authoritative.
+When `schema_recommendations_path` is bound, grep `src/pages/**` for
+`application/ld+json` and log per-route presence for every route covered by the
+recommendations artifact. Emission stays in page assembly via
+`../../libraries/schema-graph-rendering.md`; this step verifies presence only and
+the `SCHEMA_SPEC_UNCONSUMED` halt is unchanged. When the input is not bound, skip
+this step.
 
-### Step 6: Write Indexability Intent Manifest
+### Step 8: Write Indexability Intent Manifest
 
 Write `[output_path]/.indexability-intent.json` after archetype stamping. Use this
 exact schema:
@@ -140,10 +178,10 @@ exact schema:
 }
 ```
 
-List only routes stamped through Step 5. Do not include the 404 route and do not infer
+List only routes stamped through Step 6. Do not include the 404 route and do not infer
 intent from routes the project override kept indexable.
 
-### Step 7: Merge Form Declarations
+### Step 9: Merge Form Declarations
 
 Collect the `forms-config-v1` entries returned by the page batches (pages that
 invoked `forms/formspark` during island wiring). When at least one entry
@@ -161,35 +199,37 @@ exists, create or update
 This finalize pass is the single writer of `forms.yaml`; page batches only
 hand entries here. When no batch returned entries, do not create the file.
 
-### Step 8: Install Section Content Reader
+### Step 10: Install Section Content Reader
 
 Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
 
-### Step 9: Return
+### Step 11: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; forms.yaml when form entries were merged; src/utils/section-content.ts]
+Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; forms.yaml when form entries were merged; src/utils/section-content.ts]
 ```
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` unless a project-authored override was already present, `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass, and `forms.yaml` declares every provider-backed form the batches wired (when any).
+After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass, and `forms.yaml` declares every provider-backed form the batches wired (when any).
 
 ## Validation Checklist
 
 - [ ] All page batches verified complete before starting.
 - [ ] Finalization ran once in a single-writer context.
 - [ ] Existing `src/pages/404.astro` was left unchanged.
-- [ ] New default 404 imports and uses `BaseLayout`.
-- [ ] Robots tag uses exact `content="noindex"` through `slot="head"`.
+- [ ] New default 404 imports and uses `BaseLayout` with `noIndex={true}`.
+- [ ] No page emits robots meta through `slot="head"`; `noIndex={true}` is the only declaration path.
+- [ ] `public/robots.txt` was written with the Sitemap line, or an existing override was left unchanged.
 - [ ] Page renders one friendly H1 and a homepage link.
 - [ ] Optional links are backed by existing route or navigation evidence.
 - [ ] No page-batch subroutine writes or coordinates the default 404 page.
 - [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
-- [ ] Archetype pages are stamped with exact bare `noindex` through `slot="head"`.
+- [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical and `og:url`.
 - [ ] Project-authored indexability overrides are left unchanged.
+- [ ] JSON-LD presence was verified per route when `schema_recommendations_path` was bound.
 - [ ] `.indexability-intent.json` lists only the routes stamped through the archetype mechanism.
 - [ ] `forms.yaml` is written only by this finalize pass, merges without dropping entries from other batches, and is not created when no form entries were returned.
 - [ ] `kit/section-content.ts` was copied to `src/utils/section-content.ts`.

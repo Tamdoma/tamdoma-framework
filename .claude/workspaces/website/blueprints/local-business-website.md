@@ -105,6 +105,10 @@ phases:
     checkpoint: false
     scope: plan
     route: plan
+  - name: deployment-intake
+    skill: manual
+    checkpoint: true
+    actor: user
   - name: development-data-extraction-prep
     skill: dev-build-astro
     checkpoint: false
@@ -238,7 +242,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 44 phases (3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
+- **Complexity:** 45 phases (3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -484,26 +488,27 @@ content-writing (no checkpoint)
 | 21 | `composition-maps-finalize` | design-create-compositions | finalize | No |
 | 22 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
 | 23 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 24 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
-| 25 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
-| 26 | `development-component-build` | dev-build-astro | component-build | No |
-| 27 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
-| 28 | `development-foundation-verify` | test-verify | verification | No |
-| 29 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
-| 30 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
-| 31 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
-| 32 | `development-render-verify` | test-verify | verification | No |
-| 33 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 34 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 35 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 36 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 37 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 38 | `site-client-review` | dev-lens-connector | site-review | Yes |
-| 39 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 40 | `seo-audit-offer` | manual | user | Yes |
-| 41 | `seo-audit-call` | manual | system | No |
-| 42 | `seo-fix-call` | manual | system | Yes |
-| 43 | `url-indexing` | dev-index-urls | skill | Yes |
+| 24 | `deployment-intake` | manual | user | Yes |
+| 25 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
+| 26 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| 27 | `development-component-build` | dev-build-astro | component-build | No |
+| 28 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
+| 29 | `development-foundation-verify` | test-verify | verification | No |
+| 30 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
+| 31 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
+| 32 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
+| 33 | `development-render-verify` | test-verify | verification | No |
+| 34 | `seo-validation` | test-audit-technical-seo | validation | No |
+| 35 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 36 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| 37 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 38 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 39 | `site-client-review` | dev-lens-connector | site-review | Yes |
+| 40 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 41 | `seo-audit-offer` | manual | user | Yes |
+| 42 | `seo-audit-call` | manual | system | No |
+| 43 | `seo-fix-call` | manual | system | Yes |
+| 44 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -900,6 +905,50 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 
 ---
 
+### Phase 4f: Deployment Intake
+- **Skill:** Manual
+- **Type:** user
+- **Checkpoint:** Yes
+- **Purpose:** Collect deployment answers from the operator and seed the two deploy config files before build phases start, so `deployment-prep` (Phase 6-prep) does not open with every required input missing
+
+**Operator questions:**
+- Which Cloudflare account label to use, and the env var names holding the Cloudflare account id and API token (plus optional build-token-uuid and GitHub token env names)
+- GitHub owner, GitHub provider account id, and the intended repository name
+- The account's `workers.dev` subdomain
+- Worker name, production branch, and Wrangler compatibility date
+- Build command, output directory, and root directory for Workers Builds
+- Expected `workers.dev` URL, Cloudflare zone id, custom domains to attach at go-live, and the canonical production hostname
+
+**Output:**
+- `/.spec/shared/infrastructure/deploy-accounts.yaml` — full `deploy-accounts.schema.json` shape (`_schema_version: "1.0.0"`, `accounts[]` with `label`, `cf_account_id_env`, `cf_api_token_env`, `github_owner`, `github_provider_account_id`, `workers_dev_subdomain`, optional `build_token_uuid_env` and `github_token_env`). This file carries env var *names* only, never secret values; secrets live in the consumer repo's gitignored `.env`.
+- `/.spec/workspaces/[workspace]/infrastructure/deploy.yaml` — intentionally partial seed:
+
+```yaml
+_schema_version: "2.0.0"
+account_label: <label from deploy-accounts.yaml>
+repo:
+  owner: <github owner>
+  name: <repository name>
+worker:
+  name: <worker name>
+  production_branch: <branch>
+  compatibility_date: <date>
+  build_command: <command>
+  output_dir: <directory>
+  root_directory: <directory>
+  workers_dev_url: <url>
+  zone_id: <zone id>
+  custom_domains: [<hostnames>]
+  canonical_host: <hostname>
+builds: {}
+go_live:
+  durability_model: config_declared
+```
+
+The seed is not standalone schema-valid by design. `repo.id` is unknowable until the operator pushes the repository at deployment-prep, and `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes` are supplied by `prep/emit-deploy-config`. The seed still loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid. `deployment-prep` handoff inputs are drafted from this seed.
+
+---
+
 ### Phase 5: Development (7 sub-phases)
 
 Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md. Data extraction and page assembly are each prep/execution/finalize triples (SPLIT-01); component build runs parallel with data-extraction execution.
@@ -950,12 +999,6 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 
 **Developer implements (across sub-phases):**
 - Title tags and meta descriptions from meta-mapping.md
-- JSON-LD schema markup from schema-recommendations.md
-- Canonical tags (self-referential by default)
-- robots.txt and sitemap.xml
-- GTM container script via `analytics/apply-config` subroutine
-- dataLayer events per implementation-guide.md
-- CSP headers from analytics-config.yaml security.csp_hints
 
 ---
 
@@ -1472,6 +1515,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 |---|---|
 | composition-maps | Batch exec phase; its contract boundaries are carried by composition-maps-prep (consumes) and composition-maps-finalize (produces) |
 | development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
+| deployment-intake | Manual checkpoint phase; the operator-answered seed files it writes are intentionally partial and `deployment-prep` tolerates them, so no enforcement layer owns the boundary. |
 
 ## User Checkpoints
 

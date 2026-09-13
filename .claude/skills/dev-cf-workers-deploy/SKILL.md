@@ -128,6 +128,9 @@ inputs:
     - key: liveness_routes
       type: array
       description: "Prep-only routes that must return HTML 200 for bring-up and go-live; defaults to `/`."
+    - key: analytics_config_path
+      type: path
+      description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
     - key: subroutines
       type: array
       description: "Optional ordered subroutine targets to execute exactly."

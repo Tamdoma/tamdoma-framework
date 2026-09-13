@@ -7,11 +7,14 @@ Read:
 
 Cross-reference:
 - For each referenced component identifier, verify a corresponding component file exists on disk.
+- Typed nav markers: when the navigation spec or component map declares typed nav items (`type: "dropdown"` or `type: "mega-menu"`), grep the instantiated nav component sources (`src/components/**/Header*.astro`, `*MobileNav*.astro`, or the copied typed templates) for `data-nav-panel-type` and `data-nav-panel-label`. This greps component source at foundation-verify time, before built pages exist; it does not duplicate `verify/nav-render-coverage`'s built-HTML grep.
 
 PASS threshold:
 - PASS only if every referenced component resolves to a real file.
+- Typed nav markers: PASS only if every instantiated nav component source carries `data-nav-panel-type` and `data-nav-panel-label`. Vacuous PASS when the project declares no typed nav items, mirroring `verify/nav-render-coverage`'s `allow_flat_navigation_fallback` behavior.
 
 FAIL threshold:
 - FAIL if any referenced component is missing or duplicated ambiguously.
+- Typed nav markers: FAIL if any instantiated nav component source lacks `data-nav-panel-type` or `data-nav-panel-label`; cite the component file missing the marker.
 
 coverage_basis: scope=census; surface=every referenced component identifier; renditions=component files on disk

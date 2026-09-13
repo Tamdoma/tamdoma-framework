@@ -68,6 +68,14 @@ l_rel=$(rel_path "$l_abs")
 jq -e '.batches | type == "array"' <<<"$a_json" >/dev/null \
   || { echo "make-batch-handoffs: assignments file has no batches: array" >&2; exit 1; }
 
+dangling=$(jq -rn --argjson a "$a_json" --argjson m "$m_json" \
+  '([$a.batches[].unit_ids[]?] | unique) - [$m.units[].unit_id] | .[]')
+[ -z "$dangling" ] || { echo "make-batch-handoffs: unmatched unit_ids: $dangling" >&2; exit 1; }
+
+unassigned=$(jq -rn --argjson a "$a_json" --argjson m "$m_json" \
+  '[$m.units[].unit_id] - ([$a.batches[].unit_ids[]?] | unique) | .[]')
+[ -z "$unassigned" ] || echo "make-batch-handoffs: warning: unassigned manifest units: $unassigned" >&2
+
 jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   bid=$(jq -r '.batch_id' <<<"$batch")
   items=$(jq -c --argjson batch "$batch" '($batch.unit_ids // []) as $ids | .units[] | select(.unit_id as $u | $ids | index($u))' <<<"$m_json" | while IFS= read -r unit; do

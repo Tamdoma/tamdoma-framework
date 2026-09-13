@@ -26,6 +26,30 @@ accounts:
     github_token_env: TAMDOMA_GITHUB_REPO_TOKEN
 ```
 
+A blueprint `deployment-intake` phase may seed `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` ahead of `prep`. The seed is intentionally partial and is not standalone schema-valid: it carries `_schema_version: "2.0.0"`, `account_label`, `repo.owner`/`repo.name` without `repo.id`, the intake-answerable `worker` fields, `builds: {}`, and `go_live.durability_model`. `prep/emit-deploy-config` supplies `repo.id`, `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes`. The seed loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid.
+
+```yaml
+_schema_version: "2.0.0"
+account_label: tamdoma-primary
+repo:
+  owner: tamdoma
+  name: client-site
+worker:
+  name: client-site
+  production_branch: main
+  compatibility_date: "2025-01-01"
+  build_command: npm run build
+  output_dir: dist
+  root_directory: /
+  workers_dev_url: https://client-site.tamdoma.workers.dev
+  zone_id: "<zone id>"
+  custom_domains: ["www.example.com"]
+  canonical_host: www.example.com
+builds: {}
+go_live:
+  durability_model: config_declared
+```
+
 `github_token_env` is optional and authorizes GitHub REST calls and repository provisioning. When absent, the operator-created repository and numeric `repo_id` path remains supported. Git transport prefers an authenticating configured `origin` that identifies the target repository and uses the token only as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require the token. When present, `dev-cf-workers-setup provision_handoff` can resolve an existing private repo id and create the repo when the explicit greenfield policy is used.
 
 ## Halt Codes

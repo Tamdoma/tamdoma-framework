@@ -976,11 +976,103 @@ const restoreDeletedRecords = async (state: RollbackState): Promise<void> => {
   for (const record of state.deleted_records) await state.client.createDnsRecord(state.zone_id, record);
 };
 
+const analyticsSecurityHeaders = (artifact: unknown, configPath: string): Record<string, string> | null => {
+  if (typeof artifact !== "object" || artifact === null || !("security" in artifact)) return null;
+  const security = (artifact as Record<string, unknown>).security;
+  if (typeof security !== "object" || security === null || !("headers" in security)) return null;
+  const headers = (security as Record<string, unknown>).headers;
+  const malformed = typeof headers !== "object"
+    || headers === null
+    || Array.isArray(headers)
+    || Object.values(headers).some((value) => typeof value !== "string");
+  if (malformed) {
+    halt("INVALID_CONFIG", "analytics config security.headers must be a map of header name to string value", "prep/emit-deploy-config", {
+      config_path: configPath,
+    });
+  }
+  return headers as Record<string, string>;
+};
+
+const loadAnalyticsHeaders = async (configPath: string): Promise<Record<string, string> | null> => {
+  let artifact: unknown;
+  try {
+    artifact = load(await readFile(configPath, "utf8"));
+  } catch (error) {
+    if (error instanceof YAMLException) {
+      halt("INVALID_CONFIG", `analytics config is not valid YAML: ${error.message}`, "prep/emit-deploy-config", {
+        config_path: configPath,
+      });
+    }
+    throw error;
+  }
+  return analyticsSecurityHeaders(artifact, configPath);
+};
+
+const mergePublicHeaders = (existing: string | null, headers: Record<string, string>): string => {
+  const isBlockStart = (line: string): boolean => line.trim() !== "" && !line.startsWith(" ") && !line.startsWith("\t") && !line.trimStart().startsWith("#");
+  if (existing === null) {
+    return ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`), ""].join("\n");
+  }
+  const lines = existing.split("\n");
+  const blockStart = lines.findIndex((line) => isBlockStart(line) && line.trim() === "/*");
+  if (blockStart === -1) {
+    const block = ["/*", ...Object.entries(headers).map(([name, value]) => `  ${name}: ${value}`)];
+    const separator = existing.endsWith("\n") ? "" : "\n";
+    return `${existing}${separator}${block.join("\n")}\n`;
+  }
+  const blockEndOffset = lines.slice(blockStart + 1).findIndex(isBlockStart);
+  const blockEnd = blockEndOffset === -1 ? lines.length : blockStart + 1 + blockEndOffset;
+  const remaining = new Map(Object.entries(headers));
+  for (let index = blockStart + 1; index < blockEnd; index += 1) {
+    const match = /^(\s*)([^:\s][^:]*):/.exec(lines[index]);
+    if (match === null) continue;
+    const name = match[2].trim();
+    const value = remaining.get(name);
+    if (value === undefined) continue;
+    lines[index] = `${match[1]}${name}: ${value}`;
+    remaining.delete(name);
+  }
+  if (remaining.size > 0) {
+    let insertAt = blockEnd;
+    while (insertAt > blockStart + 1 && lines[insertAt - 1].trim() === "") insertAt -= 1;
+    lines.splice(insertAt, 0, ...[...remaining.entries()].map(([name, value]) => `  ${name}: ${value}`));
+  }
+  return lines.join("\n");
+};
+
+const writePublicHeaders = async (projectRoot: string, rootDirectory: string, headers: Record<string, string>): Promise<void> => {
+  const publicDir = path.join(configuredBuildRoot(projectRoot, rootDirectory), "public");
+  const headersPath = path.join(publicDir, "_headers");
+  let existing: string | null;
+  try {
+    existing = await readFile(headersPath, "utf8");
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+      existing = null;
+    } else {
+      throw error;
+    }
+  }
+  await mkdir(publicDir, { recursive: true });
+  await writeFile(headersPath, mergePublicHeaders(existing, headers));
+};
+
 export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
   const runId = deployRunId("prep");
   const handoff = await requirePrepHandoff(handoffPath);
   try {
     await assertArtifactAuthority(handoff);
+    if (handoff.inputs.analytics_config_path !== undefined) {
+      const headers = await loadAnalyticsHeaders(handoff.inputs.analytics_config_path);
+      if (headers === null) {
+        console.warn(JSON.stringify({
+          event: "analytics_security_headers_absent",
+          config_path: handoff.inputs.analytics_config_path,
+        }));
+      } else if (Object.keys(headers).length > 0) {
+        await writePublicHeaders(handoff.inputs.project_root, handoff.inputs.root_directory, headers);
+      }
+    }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
     const projectConfig = projectConfigFromPrep(handoff, preserved);
     await installReviewWrapper(handoff.inputs.project_root, projectConfig);

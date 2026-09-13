@@ -1820,6 +1820,83 @@ test("prep persists optional liveness routes", async () => {
   expect(config.worker.liveness_routes).toEqual(["/v/a", "/v/b"]);
 });
 
+test("prep copies analytics security headers into public/_headers", async () => {
+  const fixture = await createFixture("prep-headers");
+  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
+  await writeYaml(analyticsConfigPath, {
+    security: {
+      headers: {
+        "Content-Security-Policy": "default-src 'self'; script-src 'self'",
+        "X-Content-Type-Options": "nosniff",
+      },
+    },
+  });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
+  handoff.inputs.analytics_config_path = analyticsConfigPath;
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await runPrep(fixture.prepHandoffPath);
+  const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
+  expect(headers).toBe("/*\n  Content-Security-Policy: default-src 'self'; script-src 'self'\n  X-Content-Type-Options: nosniff\n");
+});
+
+test("prep merges analytics headers into an existing _headers without duplicating names", async () => {
+  const fixture = await createFixture("prep-headers-merge");
+  await mkdir(path.join(fixture.projectRoot, "public"), { recursive: true });
+  await writeFile(path.join(fixture.projectRoot, "public", "_headers"), [
+    "/*",
+    "  Content-Security-Policy: default-src 'none'",
+    "",
+    "/static/*",
+    "  Cache-Control: public, max-age=31536000",
+    "",
+  ].join("\n"));
+  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
+  await writeYaml(analyticsConfigPath, {
+    security: {
+      headers: {
+        "Content-Security-Policy": "default-src 'self'",
+        "X-Frame-Options": "DENY",
+      },
+    },
+  });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
+  handoff.inputs.analytics_config_path = analyticsConfigPath;
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await runPrep(fixture.prepHandoffPath);
+  const headers = await readFile(path.join(fixture.projectRoot, "public", "_headers"), "utf8");
+  expect(headers).toBe([
+    "/*",
+    "  Content-Security-Policy: default-src 'self'",
+    "  X-Frame-Options: DENY",
+    "",
+    "/static/*",
+    "  Cache-Control: public, max-age=31536000",
+    "",
+  ].join("\n"));
+  expect(headers.match(/Content-Security-Policy:/g)).toHaveLength(1);
+});
+
+test("prep without analytics_config_path writes no _headers file", async () => {
+  const fixture = await createFixture("prep-headers-absent");
+  await runPrep(fixture.prepHandoffPath);
+  expect(existsSync(path.join(fixture.projectRoot, "public", "_headers"))).toBe(false);
+});
+
+test("prep halts INVALID_CONFIG on malformed analytics security headers", async () => {
+  const fixture = await createFixture("prep-headers-malformed");
+  const analyticsConfigPath = path.join(fixture.root, "analytics-config.yaml");
+  await writeYaml(analyticsConfigPath, {
+    security: { headers: { "Content-Security-Policy": 7 } },
+  });
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { analytics_config_path?: string } };
+  handoff.inputs.analytics_config_path = analyticsConfigPath;
+  await writeJson(fixture.prepHandoffPath, handoff);
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    context: { config_path: analyticsConfigPath },
+  });
+});
+
 test("liveness defaults to root route for workers.dev and canonical host origins", async () => {
   const requests: string[] = [];
   globalThis.fetch = (async (url: Parameters<typeof fetch>[0]) => {

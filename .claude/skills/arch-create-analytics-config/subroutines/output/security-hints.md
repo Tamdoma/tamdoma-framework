@@ -104,17 +104,41 @@ csp_hints.img_src.push("*.workers.dev")
 Log: "Added Tamdoma first-party integration domains"
 ```
 
-### Step 6: Add Inline Script Consideration
+### Step 6: Decide Inline-Script Posture
 
 ```
-# Note for build skills about inline scripts
-IF container.type == "gtm":
-  csp_hints._notes = {
-    inline_scripts: "GTM and Custom HTML tags use inline scripts. Options: (1) Use nonces/hashes (preferred), (2) Add 'unsafe-inline' to script-src (less secure)"
-  }
+# The kit ships is:inline analytics/layout scripts and Astro experimental.csp
+# is off by default, and the kit has no nonce plumbing. The honest posture is
+# 'unsafe-inline' in script-src and style-src. Decide it once here; do not
+# defer the choice to build skills.
+inline_posture = "unsafe-inline"
+
+Log: "Inline posture: 'unsafe-inline' in script-src and style-src (kit ships is:inline scripts; experimental.csp off; no nonce plumbing)"
 ```
 
-### Step 7: Return CSP Hints
+### Step 7: Render Security Headers
+
+```
+# Render the complete Content-Security-Policy header value from csp_hints.
+# Directive order: script-src, connect-src, img-src, style-src, frame-src.
+# Bare 'self' tokens render as 'self'. 'unsafe-inline' is appended to
+# script-src and style-src per Step 6.
+
+csp_value = ""
+FOR each directive in [script_src, connect_src, img_src, style_src, frame_src]:
+  tokens = csp_hints[directive].map(t => t == "self" ? "'self'" : t)
+  IF directive in [script_src, style_src]:
+    tokens.push("'unsafe-inline'")
+  csp_value += "{directive.replace('_','-')} {tokens.join(' ')}; "
+
+security_headers = {
+  "Content-Security-Policy": csp_value.trim()
+}
+
+Log: "Rendered Content-Security-Policy header"
+```
+
+### Step 8: Return CSP Hints and Headers
 
 ```
 CSP_HINTS_GENERATED
@@ -124,6 +148,7 @@ connect_src: {csp_hints.connect_src.length} domains
 img_src: {csp_hints.img_src.length} domains
 style_src: {csp_hints.style_src.length} domains
 frame_src: {csp_hints.frame_src.length} domains
+headers: Content-Security-Policy rendered
 
 # Note: wildcard domains (*.pages.dev, *.workers.dev) must be quoted in YAML output
 --- CSP_HINTS ---
@@ -149,6 +174,8 @@ security:
 {FOR each domain in csp_hints.frame_src:}
       - {domain}
 {END FOR}
+  headers:
+    Content-Security-Policy: "{security_headers['Content-Security-Policy']}"
 --- END CSP_HINTS ---
 ```
 
@@ -161,7 +188,7 @@ security:
 | `csp_hints.img_src` | array | Domains for img-src directive |
 | `csp_hints.style_src` | array | Domains for style-src directive |
 | `csp_hints.frame_src` | array | Domains for frame-src directive |
-| `csp_hints._notes` | object | Implementation notes |
+| `security.headers` | map | Header name → value; at minimum `Content-Security-Policy` rendered from csp_hints with `'unsafe-inline'` in script-src and style-src |
 
 ## Provider Evidence
 
@@ -220,15 +247,12 @@ security:
 | `*.workers.dev` | connect_src | Lens Workers API backend |
 | `*.workers.dev` | img_src | Lens image serving |
 
-## Inline Scripts Note
+## Inline Scripts Posture
 
-GTM containers often require inline scripts. Build skills should handle this via:
-
-1. **Nonces** (preferred): Add `nonce` attribute to inline scripts, include in CSP
-2. **Hashes**: Compute hash of inline script, include in CSP
-3. **unsafe-inline** (fallback): Less secure but simplest
-
-The implementation guide will document this consideration.
+The kit ships `is:inline` analytics/layout scripts, Astro `experimental.csp` is
+off by default, and there is no nonce plumbing. `script-src` and `style-src`
+therefore carry `'unsafe-inline'` in the rendered `Content-Security-Policy`.
+This is decided once here; deploy copies `security.headers` verbatim.
 
 ## Validation
 
@@ -238,4 +262,5 @@ The implementation guide will document this consideration.
 - [ ] GA4 domains added to every directive the GA4 runtime uses
 - [ ] Clarity domains added to every directive the Clarity runtime uses, if enabled
 - [ ] Tamdoma first-party domains added (Lens, Workers, Pages)
-- [ ] Notes included for inline script handling
+- [ ] `security.headers` emitted with rendered `Content-Security-Policy`
+- [ ] `'unsafe-inline'` present in script-src and style-src of the rendered header

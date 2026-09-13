@@ -54,6 +54,8 @@ Page files never parse section blocks locally. All `blocks[]` access goes throug
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
+Joins and unrendered keys: joins to shared datasets (manifest units, content collections, composition maps) key on slug/id, never a display label. Every conditional nugget in a section's writer output renders or is listed under `Unrendered keys` in the log with the component prop it needs.
+
 Log format:
 
 ```markdown
@@ -64,6 +66,7 @@ Turns: <n>
 - Written: N
 - Failed: N (unit_id: reason, one per line)
 - Written units: unit_id -> output_path, one per line
+- Unrendered keys: <key> -> <component prop needed>, one per line, or "none"
 ```
 
 Reply with exactly:

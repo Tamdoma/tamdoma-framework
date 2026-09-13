@@ -40,7 +40,7 @@ outputs:
     description: "Regions requiring consent"
   - key: tracking.spa_mode
     type: boolean
-    description: "Whether SPA tracking is enabled"
+    description: "Framework default (true); reconciled by analytics/apply-config against the built project"
   - key: tracking.spa_event
     type: string
     description: "Event name for SPA navigation"
@@ -169,7 +169,7 @@ SET analytics_requirements = {
     # clarity: undefined - let decisions/clarity-decision.md handle after container type known
   },
   consent: <from Step 0c>,
-  spa_mode: true  # Default for Astro View Transitions
+  spa_mode: true  # Framework default; analytics/apply-config reconciles against the built project
 }
 
 SET goals = derived_goals  # From Step 0b
@@ -245,18 +245,14 @@ Log: "Consent: mode={consent_mode}, default={consent_default}, regions={consent_
 ### Step 3: Determine SPA Tracking
 
 ```
-# Default true for Astro View Transitions; only disable if explicitly false
-IF analytics_requirements.spa_mode is defined AND analytics_requirements.spa_mode == false:
-  spa_mode = false
-ELSE:
-  spa_mode = true
+# Framework default: true (kit enableViewTransitions default).
+# The Astro project does not exist at this phase, so spa_mode is not read
+# from analytics_requirements. analytics/apply-config derives the final
+# value from astro.config.mjs and src/layouts/*.astro.
+spa_mode = true
+spa_event = "astro:page-load"  # Default for Astro
 
-IF spa_mode:
-  spa_event = "astro:page-load"  # Default for Astro
-  Log: "SPA Mode: enabled (using {spa_event})"
-ELSE:
-  spa_event = null
-  Log: "SPA Mode: disabled"
+Log: "SPA Mode: framework default true (reconciled by analytics/apply-config)"
 ```
 
 ### Step 4: Extract Custom Events
@@ -365,7 +361,7 @@ Returns normalized configuration object:
 | `consent.mode` | enum | none/external_cmp/simple_banner |
 | `consent.default` | enum | "denied" when consent is required, "granted" only for confirmed opt-out-only/no-consent-required analytics |
 | `consent.regions` | array | Regions requiring consent |
-| `tracking.spa_mode` | boolean | SPA tracking enabled |
+| `tracking.spa_mode` | boolean | Framework default true; reconciled by analytics/apply-config |
 | `tracking.spa_event` | string | Event name for SPA nav |
 | `tracking.custom_events` | array | Custom events to track |
 | `ecommerce.enabled` | boolean | Has e-commerce goals |

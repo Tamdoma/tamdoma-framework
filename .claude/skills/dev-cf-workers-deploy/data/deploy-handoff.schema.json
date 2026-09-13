@@ -86,6 +86,7 @@
               },
               "canonical_host": { "type": "string" },
               "build_poll_budget_seconds": { "type": "integer", "minimum": 15 },
+              "analytics_config_path": { "type": "string" },
               "dry_run": { "type": "boolean" }
             },
             "unevaluatedProperties": false

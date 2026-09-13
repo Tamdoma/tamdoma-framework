@@ -93,7 +93,13 @@ Rules:
 - `contentArea` prose rendering is driven by the component map. On custom pages, prose should be rare — if a custom page section renders as prose and contains repeating content items, the component map likely has a missing block definition. On template pages, prose is expected and normal.
 - Href-bearing props, including props named `href`, `url`, `route`, or props shaped like route entries, are received from props or data. Components never derive render-eligible hrefs from sibling slugs.
 
-### Step 3: Convert HTML to Astro
+### Step 3: Typed Navigation Shell
+
+Instantiate `kit/typed-header-template.astro` and `kit/typed-mobile-nav-template.astro` per `libraries/typed-nav-rendering.md` Slot Recipe. Never rebuild the nav shell or mobile accordion from mockup HTML; only the panel content components come from the component library.
+
+The generated `Header.astro` imports `src/data/shared/navigation.json`, statically imports the matching `comp-dropdown-*`/`comp-mega-menu-*` panel content components, builds the `components` map, and passes both into the kit template. Mobile nav follows the same pattern through `kit/typed-mobile-nav-template.astro`.
+
+### Step 4: Convert HTML to Astro
 
 Transform the design component HTML into an Astro component:
 
@@ -105,7 +111,7 @@ Transform the design component HTML into an Astro component:
 6. **Add `data-section` attributes** using the root name (strip `comp-section-`, `comp-block-`, or `comp-` prefix in that specificity order from the component ID)
 7. **Route JavaScript-emitted local asset URLs through `assetUrl()`** from `src/scripts/asset-base.js`, passing a site-root-relative path without a leading slash. Per-component mockup-prefix derivation is prohibited.
 
-### Step 4: Handle Image Variants
+### Step 5: Handle Image Variants
 
 For components with image variants:
 1. Build base variant component (no image, design-complete without it)
@@ -113,7 +119,7 @@ For components with image variants:
 3. Both share props interface but have different HTML structure
 4. Wire variant selection in the parent via a `variant` prop
 
-### Step 5: Handle OverflowContent
+### Step 6: Handle OverflowContent
 
 Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before wiring overflow. Components own strategy-specific markup (`subsection`, `accordion`, `readmore`) and must preserve the content area classes declared there.
 
@@ -123,7 +129,7 @@ For components with `contentArea` overflow configuration, wire the overflow rend
 3. `"readmore"` → truncated container with show/hide toggle within the component
 4. Overflow content renders when content exceeds the component's `maxParagraphs` threshold or composition forces `overflow: true`
 
-### Step 6: Write Component Files
+### Step 7: Write Component Files
 
 Write to `src/components/[category]/[ComponentName].astro`:
 - One file per component (base variant)
@@ -146,4 +152,5 @@ Astro component files in `src/components/` organized by taxonomy category.
 - [ ] Image variants have structurally different HTML from base variants
 - [ ] OverflowContent wiring present where component map specifies it
 - [ ] `data-section` attributes match component IDs
+- [ ] Nav shell and mobile nav instantiate the typed kit templates; nav components carry `data-nav-panel-type`/`data-nav-panel-label` markers
 - [ ] When a parent component's scoped `<style>` targets CSS classes rendered by child components, those selectors use Astro's `:global()` wrapper because scoped styles do not cross component boundaries

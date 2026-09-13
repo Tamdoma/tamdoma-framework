@@ -78,7 +78,9 @@ const gtmId = analytics.gtm_container_id;
       }
     </script>
 
-    {/* SPA Page View Tracking - fires on every Astro navigation */}
+    {/* SPA Page View Tracking - emitted only when analytics.spa_mode is true.
+        When false, GTM's standard page-view trigger covers full loads. */}
+    {analytics.spa_mode && (
     <script is:inline define:vars={{ debug }}>
       // Fire on every page navigation (including initial load)
       // Uses astro:page-load which fires after View Transitions complete
@@ -99,6 +101,7 @@ const gtmId = analytics.gtm_container_id;
         }
       }, { once: false }); // CRITICAL: { once: false } ensures handler fires on EVERY navigation
     </script>
+    )}
 
     {/* Custom Event Tracking - uses event delegation for SPA compatibility */}
     <script is:inline define:vars={{ debug }}>
@@ -245,7 +248,7 @@ GTM Container Setup Required:
    - Tag Type: Google Analytics: GA4 Configuration
    - Measurement ID: {{GA4 Measurement ID}} (create constant variable)
    - Trigger: Page View - Window Loaded
-   - NOTE: Also create trigger for custom "page_view" event for SPA support
+   - NOTE: When spa_mode is true, also create trigger for custom "page_view" event for SPA support
 
 2. GA4 Page View Event Tag:
    - Tag Type: Google Analytics: GA4 Event
@@ -288,7 +291,7 @@ Files created/modified:
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
 - [ ] `default: granted` grants `analytics_storage` only
 - [ ] Deny-first modes include reachable grant wiring when consent is required
-- [ ] SPA page view handler uses `astro:page-load` with `{ once: false }`
+- [ ] When `analytics.spa_mode` is true, SPA page view handler uses `astro:page-load` with `{ once: false }`; when false, no listener is emitted
 - [ ] Custom event handlers use event delegation
 - [ ] Layout imports and renders Analytics component in `<head>`
 - [ ] GTM noscript fallback at opening of `<body>`
@@ -331,6 +334,11 @@ gtag('consent', 'update', {
 ```
 
 ### SPA Page View Tracking
+
+The `astro:page-load` listener is emitted only when `analytics.spa_mode` is
+true (derived by `analytics/apply-config` from astro.config.mjs and layouts).
+When false, GTM's standard page-view trigger covers full page loads and no
+listener is emitted.
 
 The `astro:page-load` event fires:
 - On initial page load

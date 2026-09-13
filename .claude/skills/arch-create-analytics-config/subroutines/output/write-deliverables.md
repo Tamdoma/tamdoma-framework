@@ -31,6 +31,7 @@ Writes all output files to `deliverable_dir`. Assembles content from templates a
 | `config` | From all decisions | Complete configuration |
 | `desired_state` | From generate-desired-state | GTM payloads |
 | `csp_hints` | From security-hints | CSP configuration |
+| `security.headers` | From security-hints | Rendered security headers map (Content-Security-Policy) |
 | `api_results` | From execute-api-sequence | API call results (apply mode) |
 | `fetched_docs` | From fetch-docs | Documentation content |
 
@@ -271,6 +272,7 @@ Files: {file_count}
 | `{connect_src_yaml}` | From CSP hints |
 | `{img_src_yaml}` | From CSP hints |
 | `{style_src_yaml}` | From CSP hints |
+| `{csp_header_value}` | From security-hints `security.headers` | Rendered Content-Security-Policy value |
 
 ## Error Handling
 

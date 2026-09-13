@@ -69,7 +69,8 @@ const measurementId = analytics.ga4_measurement_id;
       }
     </script>
 
-    {/* SPA-safe page view tracking */}
+    {/* SPA-safe page view tracking - emitted only when analytics.spa_mode is true */}
+    {analytics.spa_mode ? (
     <script is:inline define:vars={{ measurementId, debug }}>
       // Fire on every page navigation (including initial load)
       document.addEventListener('astro:page-load', () => {
@@ -87,6 +88,13 @@ const measurementId = analytics.ga4_measurement_id;
         }
       }, { once: false });
     </script>
+    ) : (
+    <script is:inline define:vars={{ measurementId }}>
+      // Standard page-view tracking on full loads (no SPA listener)
+      gtag('js', new Date());
+      gtag('config', measurementId);
+    </script>
+    )}
 </>
 ```
 
@@ -173,7 +181,7 @@ Files created/modified:
 - [ ] Analytics.astro exists at `src/components/Analytics.astro`
 - [ ] Component imports `src/data/analytics.public.json`
 - [ ] No hardcoded GA4 measurement IDs in component
-- [ ] Uses `astro:page-load` event with `{ once: false }` for SPA page views
+- [ ] When `analytics.spa_mode` is true, uses `astro:page-load` event with `{ once: false }` for SPA page views; when false, emits standard `gtag('config')` on load with no listener
 - [ ] Consent Mode v2 initialized through `analytics/consent-lifecycle`
 - [ ] `default: granted` grants `analytics_storage` only
 - [ ] Deny-first modes include reachable grant wiring when consent is required
@@ -200,6 +208,11 @@ Drawbacks:
 3. **No version control:** Changes are immediate, no GTM workspace drafts
 
 ### SPA Page View Tracking
+
+The `astro:page-load` listener is emitted only when `analytics.spa_mode` is
+true (derived by `analytics/apply-config` from astro.config.mjs and layouts).
+When false, the component emits the standard `gtag('js', ...)` /
+`gtag('config', ...)` snippet so full page loads still record page views.
 
 The `astro:page-load` event fires:
 - On initial page load
