@@ -98,7 +98,7 @@ export const assertProjectQuota = async (run: DeploymentRun): Promise<DeployLog[
 export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: string): Promise<{ distHash: string; quotaCheck: DeployLog["quota_check"] }> => {
   const ledger = await readLedger(run.handoff.inputs.ledger_path);
   const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
-  if (site.current_state !== "built") halt("LEDGER_STATE_NOT_BUILT", site.current_state, "validation/preflight", { current_state: site.current_state });
+  if (site.current_state !== "domain_ready") halt("LEDGER_STATE_CONTRACT_VIOLATION", `expected domain_ready, got ${site.current_state}`, "validation/preflight", { expected_state: "domain_ready", actual_state: site.current_state });
   let quotaCheck: DeployLog["quota_check"] = { project_count: null, hard_limit: null, warn_threshold_pct: null, warning: null };
   if (!run.dryRun) {
     await assertWranglerVersion(requiredWranglerVersion);

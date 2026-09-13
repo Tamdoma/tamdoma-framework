@@ -3,6 +3,9 @@ import path from "path";
 import { fileURLToPath } from "url";
 import { NetworkConfig } from "../../../dev-anonymize-dom/libraries/contracts";
 import { runPipelineFromParts } from "../../../dev-anonymize-dom/scripts/run-pipeline";
+import { networkLedgerPath } from "../../../../workspaces/seo/satellite-network/lib/network-paths";
+import { writeSiteState } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import type { SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
 
 export type Fixture = {
   root: string;
@@ -19,16 +22,18 @@ const writeJson = async (filePath: string, value: object): Promise<void> => {
   await writeFile(filePath, `${JSON.stringify(value, null, 2)}\n`);
 };
 
-export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: string; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string } = {}): Promise<Fixture> => {
+export const createFixture = async (name: string, options: { dryRun?: boolean; skipLiveness?: boolean; state?: SiteState; siteId?: string; strategy?: "round_robin" | "sticky"; hostingLabel?: string } = {}): Promise<Fixture> => {
   const siteId = options.siteId ?? "site-1";
+  const networkId = "test-network-2026-q2";
   const root = path.join(".temp", "dev-cf-pages-deploy-tests", `${name}-${process.pid}-${Date.now()}`);
   const networkRoot = path.join(root, "network");
   const siteRoot = path.join(networkRoot, siteId);
   const dist = path.join(siteRoot, "07-build", "dist");
   const configPath = path.join(networkRoot, "config.json");
-  const ledgerPath = path.join(networkRoot, "ledger.json");
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(root, ".spec");
+  const ledgerPath = networkLedgerPath(networkId);
   const handoffPath = path.join(root, "handoff.json");
-  const binDir = path.join(root, "bin");
+  const binDir = path.resolve(root, "bin");
   await rm(root, { recursive: true, force: true });
   await mkdir(path.join(dist, "_astro"), { recursive: true });
   await writeFile(path.join(dist, "index.html"), [
@@ -63,7 +68,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     propagation_check: { all_resolved: true },
   });
   await writeJson(configPath, {
-    network_id: "test-network-2026-q2",
+    network_id: networkId,
     infrastructure: {
       cf_hosting_pool: [
         {
@@ -95,7 +100,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   });
   await writeJson(ledgerPath, {
     _schema_version: "0.3.0",
-    network_id: "test-network-2026-q2",
+    network_id: networkId,
     config_hash: "hash",
     current_state: "approved",
     created_at: "2026-05-09T00:00:00.000Z",
@@ -103,7 +108,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     sites: [
       {
         site_id: siteId,
-        current_state: options.state ?? "built",
+        current_state: "planned",
         site_type: "partner_business",
         artifact_root: `seo/satellite-network/test-network-2026-q2/${siteId}`,
         domain: { mode: "new", name: `${siteId}.example.test`, status: "configured" },
@@ -131,6 +136,14 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
     indexing: [],
     operator_intents: [],
   });
+  const targetState = options.state ?? "domain_ready";
+  const advanceChain: SiteState[] = ["built", "audited", "domain_ready", "deploying"];
+  if (targetState !== "planned" && !advanceChain.includes(targetState)) {
+    throw new Error(`fixture cannot reach site state: ${targetState}`);
+  }
+  for (const state of advanceChain.slice(0, advanceChain.indexOf(targetState) + 1)) {
+    await writeSiteState(networkId, siteId, state);
+  }
   await writeJson(handoffPath, {
     $schema: "handoff-v1",
     objective: "Deploy one site",

@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
-import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, type SatelliteNetworkConfig } from './satellite-ledger';
+import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, writeSiteState, type SatelliteNetworkConfig } from './satellite-ledger';
 import { networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
+import type { SiteState } from '../lib/site-state';
 
 interface PhaseInputMap {
   [phase: string]: string[];
@@ -32,6 +33,12 @@ export interface ImageBootstrapHandoffInputs {
 }
 
 export type StatusReportRunner = (networkId: string) => Promise<void>;
+
+const PHASE_COMPLETION_SITE_STATE: Record<string, SiteState> = {
+  'per-site-build': 'built',
+  'per-site-audit': 'audited',
+  'per-site-domain-purchase': 'domain_ready'
+};
 
 export class StatusDebouncer {
   private firstTransitionAt = 0;
@@ -157,6 +164,31 @@ export class SatelliteNetworkOrchestratorWrapper {
       this.recordLedgerTransition(Date.parse(nowIso));
     }
     return decision;
+  }
+
+  async recordPhaseCompletion(
+    networkId: string,
+    siteId: string | null,
+    phase: string,
+    entry: { inputHash: string; outputHash: string; deliverables: string[] },
+    nowIso = new Date().toISOString(),
+  ): Promise<void> {
+    await appendPhaseLog(networkId, {
+      phase,
+      site_id: siteId,
+      started_at: nowIso,
+      completed_at: nowIso,
+      status: 'completed',
+      input_hash: entry.inputHash,
+      output_hash: entry.outputHash,
+      deliverables: entry.deliverables,
+      error: null
+    });
+    const siteState = siteId === null ? undefined : PHASE_COMPLETION_SITE_STATE[phase];
+    if (siteId !== null && siteState !== undefined) {
+      await writeSiteState(networkId, siteId, siteState, nowIso);
+    }
+    this.recordLedgerTransition(Date.parse(nowIso));
   }
 
   async flushStatusReportIfDue(networkId: string, now: number): Promise<boolean> {

@@ -24,6 +24,8 @@ halted -> building
 tearing_down|cooldown -> aborted
 ```
 
+The diagram above is the network machine. The site machine is defined by `SITE_STATE_TRANSITIONS` in `lib/site-state.ts`, which is the site-state authority; `domain_ready` precedes `deploying`.
+
 ## Phase Reference
 
 | # | Phase | Skill | Checkpoint | Operator note |

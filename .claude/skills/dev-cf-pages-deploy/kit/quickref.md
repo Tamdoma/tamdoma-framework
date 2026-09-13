@@ -15,7 +15,7 @@ Cloudflare auth is token-based. Each hosting pool entry names an account id env 
 Satellite success path:
 
 ```text
-built -> deploying -> live
+domain_ready -> deploying -> live
 ```
 
 `handed_off` is downstream operator intent. `--skip-liveness-check` halts with `LIVENESS_SKIPPED`, preserves `09-deploy/`, and leaves the site in `deploying` so the next non-skip invocation can finish liveness and post-deploy.
@@ -46,7 +46,7 @@ Halt codes:
 - `STALE_BUILD_DETECTED`
 - `MISSING_RECORDED_HASH`
 - `DOMAIN_NOT_READY`
-- `LEDGER_STATE_NOT_BUILT`
+- `LEDGER_STATE_CONTRACT_VIOLATION`
 - `LEDGER_ILLEGAL_TRANSITION`
 - `WRANGLER_PROJECT_FAILED`
 - `PROJECT_CREATE_FAILED`

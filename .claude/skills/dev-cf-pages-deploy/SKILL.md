@@ -113,7 +113,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `phases/per-site` | Run the full per-site deploy pipeline. | A built and approved site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
+| `phases/per-site` | Run the full per-site deploy pipeline. | A `domain_ready` site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
 | `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
 | `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
 | `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
@@ -165,7 +165,7 @@ The pitch lane shares the Cloudflare deployment primitives and writes pitch depl
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.
 - `handed_off` is reserved for operator intent after live state.
 - `--skip-liveness-check` preserves `09-deploy/` and leaves the site in `deploying` for follow-up.
-- Terminal deploy failures write `09-deploy/deploy_error.json`, preserve structured evidence, and roll `deploying` back to `built`.
+- Terminal deploy failures write `09-deploy/deploy_error.json`, preserve structured evidence, and roll `deploying` back to `domain_ready`.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.
 
 ## Validation Checklist

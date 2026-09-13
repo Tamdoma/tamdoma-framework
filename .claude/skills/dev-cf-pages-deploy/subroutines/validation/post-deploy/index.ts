@@ -218,7 +218,7 @@ export const recordDeployFailure = async (run: DeploymentRun, error: DeployHalt)
   await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
     const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
     const reset = error.code !== "LIVENESS_SKIPPED" && site.current_state === "deploying"
-      ? transitionSite(ledger, run.handoff.inputs.site_id, "built", now)
+      ? transitionSite(ledger, run.handoff.inputs.site_id, "domain_ready", now)
       : ledger;
     return appendPhaseLog(reset, {
       phase: "09-deploy",

@@ -2,6 +2,7 @@ import { mkdir, rename, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { appendPhaseLog, readNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { forceResetLockPath, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { canForceResetSiteState } from '../../../workspaces/seo/satellite-network/lib/site-state';
 
 const allowedForceResetPhases = [
   'per-site-persona',
@@ -74,7 +75,7 @@ async function forceResetSiteInner(networkId: string, siteId: string, phase: str
   const ledger = await readNetworkLedger(networkId);
   const site = ledger.sites.find((entry) => entry.site_id === siteId);
   if (!site) throw new Error(`SATELLITE_FORCE_RESET_SITE_UNKNOWN: network_id=${networkId} site_id=${siteId}`);
-  if (site.current_state === 'live' || site.current_state === 'handed_off' || site.handed_off === true) {
+  if (!canForceResetSiteState(site.current_state) || site.handed_off === true) {
     throw new Error(`SATELLITE_FORCE_RESET_REFUSED: network_id=${networkId} site_id=${siteId} state=${site.current_state} handed_off=${site.handed_off === true}`);
   }
   if (!allowedForceResetPhases.includes(phase as never)) {

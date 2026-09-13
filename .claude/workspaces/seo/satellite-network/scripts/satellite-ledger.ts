@@ -5,6 +5,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
 import { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } from '../lib/network-paths';
+import { canTransitionSiteState, type SiteState } from '../lib/site-state';
 
 export interface PhaseLogEntry {
   phase: string;
@@ -121,9 +122,30 @@ export async function writeHaltReason(networkId: string, siteId: string, reason:
   await writeHaltReasons(networkId, [siteId], reason);
 }
 
+export async function writeSiteState(networkId: string, siteId: string, state: SiteState, nowIso = new Date().toISOString()): Promise<void> {
+  const ledger = await readNetworkLedger(networkId);
+  const site = ledger.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  if (site.current_state === state) return;
+  if (!canTransitionSiteState(site.current_state, state)) {
+    throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> ${state}] network_id=${networkId} site_id=${siteId}`);
+  }
+  site.current_state = state;
+  site.last_updated_at = nowIso;
+  ledger.updated_at = nowIso;
+  await writeJson(networkLedgerPath(networkId), ledger);
+}
+
 export async function writeHaltReasons(networkId: string, siteIds: string[], reason: string): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   const halted = new Set(siteIds);
+  for (const siteId of siteIds) {
+    const site = ledger.sites.find((entry) => entry.site_id === siteId);
+    if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+    if (site.current_state !== 'halted' && !canTransitionSiteState(site.current_state, 'halted')) {
+      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> halted] network_id=${networkId} site_id=${siteId}`);
+    }
+  }
   ledger.sites = ledger.sites.map((site) => halted.has(site.site_id)
     ? { ...site, current_state: 'halted', halt_reason: reason }
     : site);
@@ -132,9 +154,14 @@ export async function writeHaltReasons(networkId: string, siteIds: string[], rea
 
 export async function writeHandoffState(networkId: string, siteId: string): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
-  ledger.sites = ledger.sites.map((site) => site.site_id === siteId
-    ? { ...site, current_state: 'handed_off', handed_off: true }
-    : site);
+  const site = ledger.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  if (!canTransitionSiteState(site.current_state, 'handed_off')) {
+    throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> handed_off] network_id=${networkId} site_id=${siteId}`);
+  }
+  ledger.sites = ledger.sites.map((entry) => entry.site_id === siteId
+    ? { ...entry, current_state: 'handed_off', handed_off: true }
+    : entry);
   await writeJson(networkLedgerPath(networkId), ledger);
 }
 

@@ -1,5 +1,6 @@
 import { mkdir, rm } from "fs/promises";
 import ledgerSchema from "../../../../workspaces/seo/satellite-network/schemas/ledger.schema.json";
+import { canTransitionSiteState, type SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
 import { Ledger, SiteLedger } from "./contracts";
 import { halt } from "./halt-codes";
 import { readJsonFile, writeJsonAtomic } from "./atomic-write";
@@ -18,11 +19,10 @@ export const findLedgerSite = (ledger: Ledger, siteId: string): SiteLedger => {
 };
 
 export const assertTransition = (from: string, to: string): void => {
-  const allowed = new Set(["built->deploying", "deploying->live", "deploying->built"]);
-  if (!allowed.has(`${from}->${to}`)) halt("LEDGER_ILLEGAL_TRANSITION", `${from} -> ${to}`, "validation/post-deploy", { from, to });
+  if (!canTransitionSiteState(from, to)) halt("LEDGER_ILLEGAL_TRANSITION", `${from} -> ${to}`, "validation/post-deploy", { from, to });
 };
 
-export const transitionSite = (ledger: Ledger, siteId: string, to: "deploying" | "live" | "built", now: string): Ledger => {
+export const transitionSite = (ledger: Ledger, siteId: string, to: SiteState, now: string): Ledger => {
   const site = findLedgerSite(ledger, siteId);
   assertTransition(site.current_state, to);
   return {

@@ -477,7 +477,7 @@ function validateStubsExecuted(siteIds: string[]): { deploys: FixtureDeploys; re
   return { deploys, result };
 }
 
-async function validatePhaseWalk(run: FixtureRun): Promise<Result> {
+async function validatePhaseWalk(run: FixtureRun, wrapper: SatelliteNetworkOrchestratorWrapper): Promise<Result> {
   writeJson(networkDeployReadinessPath(run.networkId), {
     overall_status: 'pass',
     network_audit_completed_at: '2026-05-10T00:00:00.000Z'
@@ -492,21 +492,30 @@ async function validatePhaseWalk(run: FixtureRun): Promise<Result> {
       });
       await approveSatelliteGate(run.networkId, '2026-05-11T00:00:00.000Z');
     }
-    await appendPhaseLog(run.networkId, {
-      phase: phase.name,
-      site_id: phase.name.startsWith('network-') || phase.name === 'foundation-init' ? null : 'site-1',
-      started_at: '2026-05-11T00:00:00.000Z',
-      completed_at: '2026-05-11T00:00:01.000Z',
-      status: 'completed',
-      input_hash: `phase:${phase.name}`,
-      output_hash: 'out',
-      deliverables: [],
-      error: null
-    });
+    if (phase.name.startsWith('network-') || phase.name === 'foundation-init') {
+      await appendPhaseLog(run.networkId, {
+        phase: phase.name,
+        site_id: null,
+        started_at: '2026-05-11T00:00:00.000Z',
+        completed_at: '2026-05-11T00:00:01.000Z',
+        status: 'completed',
+        input_hash: `phase:${phase.name}`,
+        output_hash: 'out',
+        deliverables: [],
+        error: null
+      });
+    } else {
+      await wrapper.recordPhaseCompletion(run.networkId, 'site-1', phase.name, {
+        inputHash: `phase:${phase.name}`,
+        outputHash: 'out',
+        deliverables: []
+      }, '2026-05-11T00:00:01.000Z');
+    }
   }
-  const phaseWalkLedger = readJson<{ phase_log: Array<{ phase: string }> }>(join(run.controlRoot, 'ledger.json'));
+  const phaseWalkLedger = readJson<{ sites: Array<{ site_id: string; current_state: string }>; phase_log: Array<{ phase: string }> }>(join(run.controlRoot, 'ledger.json'));
   const walkedPhases = new Set(phaseWalkLedger.phase_log.map((entry) => entry.phase));
-  return assertResult('eighteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null, `walked=${walkedPhases.size}`);
+  const siteOne = phaseWalkLedger.sites.find((site) => site.site_id === 'site-1');
+  return assertResult('eighteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null && siteOne?.current_state === 'domain_ready', `walked=${walkedPhases.size} site-1=${siteOne?.current_state}`);
 }
 
 async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
@@ -570,6 +579,9 @@ async function validateStatusRegeneration(run: FixtureRun, wrapper: SatelliteNet
 }
 
 async function validateForceResetEnvelope(run: FixtureRun): Promise<Result> {
+  const ledgerBeforeEnvelope = readJson<{ sites: Array<{ site_id: string; current_state: string }> }>(join(run.controlRoot, 'ledger.json'));
+  ledgerBeforeEnvelope.sites = ledgerBeforeEnvelope.sites.map((site) => site.site_id === 'site-2' ? { ...site, current_state: 'halted' } : site);
+  writeJson(join(run.controlRoot, 'ledger.json'), ledgerBeforeEnvelope);
   const archive = await forceResetSite(run.networkId, 'site-2', 'per-site-audit', '2026-05-11T00:00:04.000Z');
   return assertResult('force-reset-envelope', existsSync(archive) && archive.includes('08-audit.failed.event-'), archive);
 }
@@ -622,7 +634,7 @@ async function validateFixtureBehavior(): Promise<Result[]> {
 
   const results: Result[] = [
     stubsResult,
-    await validatePhaseWalk(run),
+    await validatePhaseWalk(run, wrapper),
     await validatePerSiteRejection(run),
     await validateMultiSiteHalt(run),
     await validateIdempotencyWithInputChange(run, wrapper),

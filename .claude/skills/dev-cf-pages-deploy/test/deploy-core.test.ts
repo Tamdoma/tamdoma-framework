@@ -56,13 +56,13 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-test("dry run writes shaped deploy log and leaves ledger built", async () => {
+test("dry run writes shaped deploy log and leaves ledger domain_ready", async () => {
   const fixture = await createFixture("dry-run", { dryRun: true });
   const log = await runPerSiteDeploy(fixture.handoffPath);
   const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: Array<{ current_state: string }> };
   expect(log.dry_run).toBe(true);
   expect(log._deployed_dist_tree_hash).toHaveLength(64);
-  expect(ledger.sites[0].current_state).toBe("built");
+  expect(ledger.sites[0].current_state).toBe("domain_ready");
   expect(existsSync(path.join(fixture.networkRoot, "09-network", "deploy-index.json"))).toBe(false);
 });
 
@@ -141,7 +141,7 @@ test("pitch deploy writes evidence without satellite ledger mutation", async () 
   const wranglerConfig = JSON.parse(await readFile(path.join(pitchRoot, "deploy", "wrangler.jsonc"), "utf8")) as { compatibility_date: string };
   expect(wranglerConfig.compatibility_date).toBe("2026-07-01");
   expect(existsSync(path.join(pitchRoot, "deploy", "pitch-deploy-log.json"))).toBe(true);
-  expect(ledger.sites[0].current_state).toBe("built");
+  expect(ledger.sites[0].current_state).toBe("domain_ready");
 });
 
 test("canonical pitch handoff path fields resolve under the repo root", async () => {
@@ -272,7 +272,7 @@ test("liveness follow-up rejects non-liveness-skipped deploying state", async ()
     iso_timestamp: "2026-05-09T00:00:00.000Z",
   }, null, 2));
   process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LEDGER_STATE_NOT_BUILT");
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LEDGER_STATE_CONTRACT_VIOLATION");
 });
 
 test("liveness follow-up boundary rejects wrong account and incomplete prior log", async () => {
@@ -325,8 +325,14 @@ test("liveness follow-up boundary rejects wrong account and incomplete prior log
     await mkdir(path.join(fixture.siteRoot, "09-deploy"), { recursive: true });
     await writeFile(path.join(fixture.siteRoot, "09-deploy", "deploy_log.json"), JSON.stringify({ ...baseLog, ...patch }, null, 2));
     process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
-    await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LEDGER_STATE_NOT_BUILT");
+    await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LEDGER_STATE_CONTRACT_VIOLATION");
   }
+});
+
+test("planned site halts with ledger state contract violation", async () => {
+  const fixture = await createFixture("planned-state", { state: "planned" });
+  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+  await expect(runPerSiteDeploy(fixture.handoffPath)).rejects.toThrow("LEDGER_STATE_CONTRACT_VIOLATION");
 });
 
 test("schema halt enum matches runtime halt codes", async () => {
@@ -350,7 +356,7 @@ test("skill contract preserves deploy-mode implementation fields", async () => {
   expect(skill).toContain("`prep/pick-pitch-hosting-account`");
   expect(skill).toContain("`validation/preflight`");
   expect(skill).toContain("`validation/pitch-preflight`");
-  expect(skill).toContain("roll `deploying` back to `built`");
+  expect(skill).toContain("roll `deploying` back to `domain_ready`");
 });
 
 test("wrangler version parser handles real prefixed output", () => {

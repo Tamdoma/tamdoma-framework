@@ -41,7 +41,8 @@ function writeFixture(): void {
       { site_id: 'site-1', current_state: 'halted' },
       { site_id: 'site-2', current_state: 'halted' },
       { site_id: 'site-live', current_state: 'live' },
-      { site_id: 'site-handoff', current_state: 'handed_off', handed_off: true }
+      { site_id: 'site-handoff', current_state: 'handed_off', handed_off: true },
+      { site_id: 'site-archived', current_state: 'archived' }
     ],
     phase_log: []
   });
@@ -49,6 +50,7 @@ function writeFixture(): void {
   writeAudit('site-2');
   writeAudit('site-live');
   writeAudit('site-handoff');
+  writeAudit('site-archived');
 }
 
 function readLedger(): FixtureLedger {
@@ -131,6 +133,7 @@ test('live, handed-off, and unknown-phase resets are refused', async () => {
   writeFixture();
   await expectReject('live-state refusal', () => forceResetSite(networkId, 'site-live', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
   await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-handoff', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
+  await expectReject('archived refusal', () => forceResetSite(networkId, 'site-archived', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
   await expectReject('unknown phase refusal', () => forceResetSite(networkId, 'site-1', 'invented-phase').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
 });
 

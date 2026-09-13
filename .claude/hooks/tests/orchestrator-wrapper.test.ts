@@ -48,8 +48,8 @@ function writeFixture(): void {
   });
 }
 
-function readLedger(): { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> } {
-  return JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { phase_log: Array<{ status: string; input_hash: string; event_type?: string }> };
+function readLedger(): { sites: Array<{ site_id: string; current_state: string }>; phase_log: Array<{ phase: string; site_id: string | null; status: string; input_hash: string; event_type?: string }> } {
+  return JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { sites: Array<{ site_id: string; current_state: string }>; phase_log: Array<{ phase: string; site_id: string | null; status: string; input_hash: string; event_type?: string }> };
 }
 
 
@@ -261,6 +261,30 @@ test('the producer documents the satellite token home beside the client-brand ho
   const outputSection = producer.slice(sectionStart, producer.indexOf('### ', sectionStart + 4));
   expect(outputSection.includes('05-design-system'), 'the producer must name the satellite token home').toBe(true);
   expect(outputSection.includes('deliverables/design/systems'), 'the producer must keep the client-brand home').toBe(true);
+});
+
+test('recordPhaseCompletion appends a completed entry and advances mapped site states', async () => {
+  writeFixture();
+  await wrapper.recordPhaseCompletion(networkId, 'site-1', 'per-site-build', { inputHash: 'in-build', outputHash: 'out-build', deliverables: ['07-build'] }, '2026-05-11T00:00:00.000Z');
+  expect(readLedger().sites[0].current_state === 'built', 'per-site-build completion should advance the site to built').toBe(true);
+  await wrapper.recordPhaseCompletion(networkId, 'site-1', 'per-site-audit', { inputHash: 'in-audit', outputHash: 'out-audit', deliverables: [] }, '2026-05-11T00:00:01.000Z');
+  expect(readLedger().sites[0].current_state === 'audited', 'per-site-audit completion should advance the site to audited').toBe(true);
+  await wrapper.recordPhaseCompletion(networkId, 'site-1', 'per-site-domain-purchase', { inputHash: 'in-domain', outputHash: 'out-domain', deliverables: [] }, '2026-05-11T00:00:02.000Z');
+  const ledger = readLedger();
+  expect(ledger.sites[0].current_state === 'domain_ready', 'per-site-domain-purchase completion should advance the site to domain_ready').toBe(true);
+  const lastEntry = ledger.phase_log[ledger.phase_log.length - 1];
+  expect(lastEntry.status === 'completed' && lastEntry.phase === 'per-site-domain-purchase' && lastEntry.site_id === 'site-1', 'recordPhaseCompletion should append a completed phase-log entry').toBe(true);
+});
+
+test('recordPhaseCompletion leaves site state untouched for unmapped phases and null site ids', async () => {
+  writeFixture();
+  await wrapper.recordPhaseCompletion(networkId, 'site-1', 'per-site-persona', { inputHash: 'in-persona', outputHash: 'out-persona', deliverables: [] }, '2026-05-11T00:00:00.000Z');
+  expect(readLedger().sites[0].current_state === 'building', 'an unmapped phase should not change site state').toBe(true);
+  await wrapper.recordPhaseCompletion(networkId, null, 'network-preapproval-status', { inputHash: 'in-status', outputHash: 'out-status', deliverables: [] }, '2026-05-11T00:00:01.000Z');
+  const ledger = readLedger();
+  expect(ledger.sites[0].current_state === 'building', 'a null site id should skip the site-state write').toBe(true);
+  const lastEntry = ledger.phase_log[ledger.phase_log.length - 1];
+  expect(lastEntry.site_id === null && lastEntry.status === 'completed', 'a null site id should still append the completed entry').toBe(true);
 });
 
 afterAll(() => {
