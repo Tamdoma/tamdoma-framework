@@ -1,0 +1,29 @@
+slug: humanizer-exemptions
+phase: merged
+created: 2026-09-12
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-12T21:31:20.861Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:tY
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/humanizer-exemptions
+pane: 
+  A: wA:p1P
+  B: wA:p1Q
+prompted: 
+  {}

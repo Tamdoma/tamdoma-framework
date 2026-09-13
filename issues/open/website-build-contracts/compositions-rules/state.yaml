@@ -1,7 +1,29 @@
 slug: compositions-rules
-phase: plan.synthesis
-created: '2026-09-12'
+phase: merged
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T00:14:35.316Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1H
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/compositions-rules
+pane: 
+  A: wA:p2W
+  B: wA:p2X
+prompted: 
+  {}

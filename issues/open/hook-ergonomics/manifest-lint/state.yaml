@@ -1,8 +1,29 @@
 slug: manifest-lint
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by:
+debate: "no"
+blocked-by: 
   - remaining-module-tests
-sources: []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T04:18:52.409Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1B
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/manifest-lint
+pane: 
+  A: wA:p2G
+  B: wA:p2H
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-manifest-lint--/2026-09-12T22-02-52-264Z_01a097a5-0fe8-7705-ab8d-ac2f1f74a68c.jsonl

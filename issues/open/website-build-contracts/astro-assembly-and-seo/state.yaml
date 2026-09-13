@@ -1,7 +1,29 @@
 slug: astro-assembly-and-seo
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T04:17:45.385Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t16
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/astro-assembly-and-seo
+pane: 
+  A: wA:p26
+  B: wA:p27
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-astro-assembly-and-seo--/2026-09-12T21-36-43-756Z_01a0978d-20ec-7791-935f-ef06462ee232.jsonl

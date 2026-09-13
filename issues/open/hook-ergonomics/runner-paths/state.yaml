@@ -1,8 +1,29 @@
 slug: runner-paths
-phase: plan.synthesis
-created: '2026-09-12'
+phase: merged
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by:
+debate: "no"
+blocked-by: 
   - remaining-module-tests
-sources: []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-12T23:49:17.981Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1F
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/runner-paths
+pane: 
+  A: wA:p2R
+  B: wA:p2S
+prompted: 
+  {}

@@ -1,10 +1,31 @@
 slug: portal-activation
-phase: plan.synthesis
-created: '2026-09-12'
+phase: implement
+created: 2026-09-12
 repo: framework
-debate: 'no'
-blocked-by:
+debate: "no"
+blocked-by: 
   - portal-skeleton-doctor
   - portal-push-commands
   - portal-pull-and-catalog
-sources: []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-12T22:03:26.118Z
+busy_notified: 
+  B: 2026-09-12T23:20:36.219Z
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1A
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/portal-activation
+pane: 
+  A: wA:p2E
+  B: wA:p2F
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-portal-activation--/2026-09-12T21-54-16-338Z_01a0979d-3092-71f2-99fb-15650c5bebe3.jsonl
