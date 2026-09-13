@@ -13,13 +13,13 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 **Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (29 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (30 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
 ## Prerequisites
 
-- Chrome, Chromium, Brave, Edge, or Vivaldi with remote debugging enabled (CDP path)
+- A Chrome-family browser with remote debugging enabled (CDP path). Easiest: `browser-core.mjs launch` spawns one with a loopback-only ephemeral CDP port and a dedicated profile, then pins the runtime port file.
 - Node.js 22+ (uses built-in WebSocket)
 - A local Chrome-family browser available for the render path. Set `CHROME_PATH` if the binary is not discoverable via the default platform lookup.
 
@@ -43,6 +43,7 @@ Call these through the unified adapter. Engine selection is internal.
 
 | Operation          | Signature                                | Path    | Summary |
 |--------------------|------------------------------------------|---------|---------|
+| `launch`           |                                          | CDP     | Launch a Chrome-family browser with `--remote-debugging-port=0` on `127.0.0.1`, a fixed profile, and write the runtime port file |
 | `list_tabs`        |                                          | CDP     | List open tabs with unique targetId prefixes |
 | `open_tab`         | `[url]`                                  | CDP     | Open a new tab (default `about:blank`) |
 | `navigate`         | `<target> <url>`                         | CDP     | Navigate a tab and wait for load |
@@ -100,20 +101,22 @@ Direct access to `cdp-core.mjs` and `render.mjs` remains available for operators
 
 ## Error surface
 
-All failures surface as `BrowserCoreError` subclasses with a stable `code`, a `retryable` boolean, and a structured `context`. `toJSON()` is inherited on all of them for clean tool-call serialization. Subclasses: `ChromeNotFoundError`, `ConnectionRefusedError`, `WebSocketDroppedError`, `CDPProtocolError`, `ActionFailedError`, `RenderFailedError`.
+All failures surface as `BrowserCoreError` subclasses with a stable `code`, a `retryable` boolean, and a structured `context`. `toJSON()` is inherited on all of them for clean tool-call serialization. Subclasses: `ChromeNotFoundError`, `ConnectionRefusedError`, `WebSocketDroppedError`, `CDPProtocolError`, `ActionFailedError`, `RenderFailedError`, `BrowserNotInstalledError`.
 
 ## Operator state
 
-Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-paths: `runtime/`, `logs/`, optionally `browser-profiles/` if a managed profile is later needed). Per-tab daemon sockets and the `pages.json` cache live in `runtime/`. Operators vendoring the runtime scripts can redirect that runtime root with `BROWSER_CORE_RUNTIME_DIR`. On Windows, per-tab daemon IPC uses named pipes in `\\.\pipe\browser-core-<targetId>` and is not runtime-dir-rooted. The override is captured at first import of `cdp-core.mjs` and is not re-read mid-process.
+Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-paths: `runtime/`, `logs/`; `launch` defaults its profile to `runtime/browser-profile`). Per-tab daemon sockets and the `pages.json` cache live in `runtime/`. Operators vendoring the runtime scripts can redirect that runtime root with `BROWSER_CORE_RUNTIME_DIR`. On Windows, per-tab daemon IPC uses named pipes in `\\.\pipe\browser-core-<targetId>` and is not runtime-dir-rooted. The override is captured at first import of `cdp-core.mjs` and is not re-read mid-process.
 
 Environment knobs:
 
 - `BROWSER_CORE_QUIET` — set to `1` to suppress observable attach/detach/render NDJSON lines on stderr
 - `CDP_PORT_FILE` — override for `DevToolsActivePort` discovery when the browser writes it to a non-standard location
-- `--port <N>` — leading flag on `browser-core.mjs`/`cdp-core.mjs` that pins discovery to CDP port `N`: fetches `/json/version`, writes `$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort` (checked before all profile paths, after `CDP_PORT_FILE`), then runs the command. Control path only; rejected on `stop`, render, and meta commands
+- `--port <N>` — leading flag on `browser-core.mjs`/`cdp-core.mjs` that pins discovery to CDP port `N`: fetches `/json/version`, writes `$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort` (checked before all profile paths, after `CDP_PORT_FILE`), then runs the command. Control path only; rejected on `launch`, `stop`, render, and meta commands
 - `CDP_HOST` — override CDP host (default `127.0.0.1`)
 - `BROWSER_CORE_RUNTIME_DIR` — override for the runtime-state directory (default `~/.tamdoma/browser-core/runtime/`)
 - `CHROME_PATH` — override Chrome binary discovery for the render path
+- `CDP_BROWSER_BINARY` — explicit Chrome-family binary for `launch` (bare name or absolute path); when unset, `launch` probes PATH for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order
+- `CDP_PROFILE_DIR` — profile directory for `launch` (default `<runtime>/browser-profile`)
 
 ## Install
 

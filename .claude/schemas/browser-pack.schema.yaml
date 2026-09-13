@@ -98,6 +98,7 @@ fields:
       op:
         type: enum
         values:
+          - launch
           - list_tabs
           - open_tab
           - navigate

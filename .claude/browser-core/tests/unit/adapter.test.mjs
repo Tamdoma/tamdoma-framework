@@ -15,6 +15,7 @@ const ADAPTER = resolve(HERE, '..', '..', 'scripts', 'browser-core.mjs');
 
 test('COMMAND_MAP covers the canonical framework contract', () => {
   const expected = [
+    'launch',
     'list_tabs', 'open_tab', 'navigate', 'click', 'click_xy',
     'type', 'eval', 'snapshot', 'screenshot', 'html', 'network', 'stop',
     'set_geolocation', 'set_locale', 'set_timezone', 'set_viewport',
@@ -33,7 +34,7 @@ test('COMMAND_MAP covers the canonical framework contract', () => {
 });
 
 test('control ops route to cdp and render ops route to render', () => {
-  const controlOps = ['list_tabs', 'open_tab', 'navigate', 'click', 'click_xy',
+  const controlOps = ['launch', 'list_tabs', 'open_tab', 'navigate', 'click', 'click_xy',
     'type', 'eval', 'snapshot', 'screenshot', 'html', 'network', 'stop',
     'set_geolocation', 'set_locale', 'set_timezone', 'set_viewport',
     'set_user_agent', 'emulate_device',

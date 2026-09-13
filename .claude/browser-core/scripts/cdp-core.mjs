@@ -28,7 +28,7 @@
 import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve, isAbsolute, sep } from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 import net from 'node:net';
 
@@ -194,6 +194,17 @@ export class RenderFailedError extends BrowserCoreError {
       context: opts.context ?? {},
     });
     this.name = 'RenderFailedError';
+  }
+}
+
+export class BrowserNotInstalledError extends BrowserCoreError {
+  /** @param {{ searched: string[], override?: string }} context */
+  constructor(context) {
+    super(
+      `No Chrome-family browser binary found. Searched PATH for: ${context.searched.join(', ')}. Set CDP_BROWSER_BINARY to an explicit binary.`,
+      { code: 'browser_not_installed', retryable: false, context }
+    );
+    this.name = 'BrowserNotInstalledError';
   }
 }
 
@@ -378,6 +389,145 @@ export async function applyPortOverride(port) {
   writeFileSync(portFile, `${port}\n${wsPath}\n`, { mode: 0o600 });
   process.env.CDP_PORT_FILE = portFile;
   return portFile;
+}
+
+// ---------------------------------------------------------------------------
+// Browser launch
+// ---------------------------------------------------------------------------
+
+/** Chrome-family binary names probed on PATH, in precedence order. */
+export const LAUNCH_BINARY_NAMES = [
+  'google-chrome-stable',
+  'google-chrome',
+  'chromium',
+  'chromium-browser',
+  'brave-browser',
+  'microsoft-edge',
+];
+
+const LAUNCH_TIMEOUT = 15000;
+
+/**
+ * Local copy of render.mjs's PATH probe. Not imported from render.mjs because
+ * render.mjs imports this module — importing back would create a cycle.
+ * @param {string} name
+ * @param {NodeJS.Platform} [platform]
+ * @returns {string | undefined}
+ */
+function probeExecutableOnPath(name, platform = process.platform) {
+  const result = spawnSync(platform === 'win32' ? 'where' : 'which', [name], {
+    encoding: 'utf8',
+  });
+  if (result.status !== 0) return undefined;
+  const first = result.stdout
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .find(Boolean);
+  return first || undefined;
+}
+
+/**
+ * Launch a Chrome-family browser with CDP bound to loopback on an ephemeral
+ * port, then pin discovery to the announced port via applyPortOverride.
+ *
+ * Binary resolution: non-empty CDP_BROWSER_BINARY wins unconditionally,
+ * otherwise LAUNCH_BINARY_NAMES are probed on PATH in order. Profile is
+ * CDP_PROFILE_DIR or <runtime>/browser-profile.
+ *
+ * @param {{
+ *   env?: NodeJS.ProcessEnv,
+ *   platform?: NodeJS.Platform,
+ *   pathProbe?: (name: string) => string | undefined,
+ *   spawnImpl?: typeof spawn,
+ *   pinPort?: (port: number) => Promise<string>,
+ * }} [deps]
+ * @returns {Promise<{ binary: string, pid: number, port: number, profile: string, portFile: string }>}
+ */
+export async function launchBrowser(deps = {}) {
+  const env = deps.env ?? process.env;
+  const platform = deps.platform ?? process.platform;
+  const pathProbe = deps.pathProbe ?? ((name) => probeExecutableOnPath(name, platform));
+  const spawnImpl = deps.spawnImpl ?? spawn;
+  const pinPort = deps.pinPort ?? applyPortOverride;
+
+  const override = env.CDP_BROWSER_BINARY?.trim();
+  let binary = override;
+  if (!binary) {
+    for (const name of LAUNCH_BINARY_NAMES) {
+      const found = pathProbe(name);
+      if (found) {
+        binary = found;
+        break;
+      }
+    }
+  }
+  if (!binary) {
+    throw new BrowserNotInstalledError({
+      searched: [...LAUNCH_BINARY_NAMES],
+      override: override || undefined,
+    });
+  }
+
+  const profile = env.CDP_PROFILE_DIR?.trim() || resolve(RUNTIME_DIR, 'browser-profile');
+  mkdirSync(profile, { recursive: true, mode: 0o700 });
+
+  const args = [
+    '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
+    '--new-window',
+    `--user-data-dir=${profile}`,
+    '--no-first-run',
+    '--no-default-browser-check',
+    'about:blank',
+  ];
+  const child = spawnImpl(binary, args, { detached: true, stdio: ['ignore', 'ignore', 'pipe'] });
+  child.unref();
+
+  return new Promise((resolvePromise, rejectPromise) => {
+    let stderrBuf = '';
+    let settled = false;
+
+    /** @param {string} reason */
+    const fail = (reason) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try { child.kill(); } catch {}
+      rejectPromise(new BrowserCoreError(`Browser launch failed: ${reason}`, {
+        code: 'browser_launch_failed',
+        retryable: true,
+        context: { binary, profile, reason },
+      }));
+    };
+
+    const timer = setTimeout(() => {
+      fail(`no DevTools announcement on stderr within ${LAUNCH_TIMEOUT / 1000}s`);
+    }, LAUNCH_TIMEOUT);
+
+    child.on?.('error', (err) => fail(`spawn error: ${err.message}`));
+    child.on?.('exit', (code, signal) => {
+      fail(`process exited before announcing DevTools (code=${code}, signal=${signal})`);
+    });
+
+    child.stderr.on('data', (chunk) => {
+      if (settled) return;
+      stderrBuf += chunk;
+      const match = stderrBuf.match(/DevTools listening on (ws:\/\/\S+)/);
+      if (!match) return;
+      settled = true;
+      clearTimeout(timer);
+      const port = Number(new URL(match[1]).port);
+      pinPort(port)
+        .then((portFile) => {
+          child.stderr.destroy();
+          resolvePromise({ binary, pid: /** @type {number} */ (child.pid), port, profile, portFile });
+        })
+        .catch((err) => {
+          try { child.kill(); } catch {}
+          rejectPromise(err);
+        });
+    });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2213,6 +2363,9 @@ Usage: cdp-core <command> [args]
                                      write runtime DevToolsActivePort, then run command
   --version                         Print version and exit
   --self-check                      Print JSON health payload and exit
+  launch                            Launch a Chrome-family browser with loopback-only CDP
+                                     and pin its port (binary: CDP_BROWSER_BINARY or PATH search;
+                                     profile: CDP_PROFILE_DIR or <runtime>/browser-profile)
   list                              List open pages (shows unique target prefixes)
   open  [url]                       Open a new tab (default: about:blank)
   snap  <target>                    Accessibility tree snapshot
@@ -2332,6 +2485,21 @@ export async function main() {
   }
 
   if (cmd === 'stop') { await stopDaemons(args[0]); return; }
+
+  if (cmd === 'launch') {
+    const result = await launchBrowser();
+    logObservable('cdp.launch', {
+      binary: result.binary,
+      pid: result.pid,
+      port: result.port,
+      profile: result.profile,
+    });
+    console.log(`Launched ${result.binary} (pid ${result.pid})`);
+    console.log(`DevTools port: ${result.port}`);
+    console.log(`Profile: ${result.profile}`);
+    setTimeout(() => process.exit(0), 100);
+    return;
+  }
 
   if (!NEEDS_TARGET.has(cmd)) {
     console.error(`Unknown command: ${cmd}\n`);

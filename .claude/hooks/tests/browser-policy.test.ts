@@ -80,6 +80,12 @@ test('MCP classifier catches exact, suffix, engine, and execution-shape records'
   }
 });
 
+test('raw google-chrome-stable debug launch stays blocked', () => {
+  const decision = classifyBrowserCommand('google-chrome-stable --remote-debugging-port=9222');
+  expect(decision.status).toBe('blocked');
+  expect(decision.status === 'blocked' && decision.violationKind).toBe('chrome-debug-launch');
+});
+
 test('runtime tool classifier warns only for the proven claude-in-chrome server identity', () => {
   expect(classifyBrowserToolName('mcp__claude-in-chrome__read_page').status, 'claude-in-chrome').toBe('warned');
   expect(classifyBrowserToolName('mcp__chrome-cdp__read_page').status, 'unproven chrome-cdp').toBe('unrelated');

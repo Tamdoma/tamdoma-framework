@@ -1,7 +1,7 @@
 ---
 name: connectors/browser-automation
 type: shared
-version: "3.0.0"
+version: "3.1.0"
 description: |
   Browser automation via the `browser-core` global skill. Attach-first CDP
   control to the operator's real Chrome, plus an internal managed-CDP render
@@ -27,7 +27,7 @@ Give any skill browser automation through one shared capability: `browser-core`.
 
 ## Prerequisites
 
-- Chrome (or Chromium / Brave / Edge / Vivaldi) running with remote debugging enabled. Easiest posture: launch Chrome once with `--remote-debugging-port=0 --remote-debugging-address=127.0.0.1` and a dedicated profile. The first tab interaction triggers a one-time "Allow debugging?" prompt from Chrome per tab; approve it.
+- A Chrome-family browser running with remote debugging enabled. Easiest posture: run `browser-core.mjs launch` once. It spawns a Chrome-family browser with `--remote-debugging-port=0` bound to `127.0.0.1` and a dedicated profile, then pins the runtime port file. Binary resolution: `CDP_BROWSER_BINARY` wins, otherwise PATH is searched for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order. The first tab interaction triggers a one-time "Allow debugging?" prompt from Chrome per tab; approve it.
 - Node.js 22+ available on PATH.
 - A local Chrome-family browser available for the render path. Set `CHROME_PATH` if the binary is not discoverable through the default platform lookup.
 
@@ -39,6 +39,7 @@ One contract, two engines, routed internally. Every operation is invoked through
 
 | Operation    | Arguments                        | Result |
 |--------------|----------------------------------|--------|
+| `launch`     |                                  | Launches a Chrome-family browser with loopback-only CDP on an ephemeral port and a dedicated profile, then writes the runtime port file. |
 | `list_tabs`  |                                  | Table of open tabs with unique targetId prefixes. |
 | `open_tab`   | `[url]`                          | Creates a new tab (default `about:blank`); prints the new targetId. |
 | `navigate`   | `<target> <url>`                 | Navigates the tab and waits for load. |
@@ -155,7 +156,9 @@ Always inspect the `code`, not the human message. Known codes:
 
 | Code                         | Meaning                                                                 | Retryable |
 |------------------------------|-------------------------------------------------------------------------|-----------|
-| `chrome_not_found`           | No live `DevToolsActivePort`: every existing file's port failed the `/json/version` probe. Inspect `context.dead_candidates`; start Chrome with remote debugging. | false     |
+| `chrome_not_found`           | No live `DevToolsActivePort`: every existing file's port failed the `/json/version` probe. Inspect `context.dead_candidates`; run `launch` or start Chrome with remote debugging. | false     |
+| `browser_not_installed`      | `launch` found no Chrome-family binary. Set `CDP_BROWSER_BINARY`.     | false     |
+| `browser_launch_failed`      | `launch` spawned the browser but it failed before announcing a CDP port. | true      |
 | `connection_refused`         | Port file pointed at an endpoint that wouldn't accept the WebSocket.    | true      |
 | `websocket_dropped`          | The CDP socket was dropped mid-command. Reconnect and retry.            | true      |
 | `cdp_protocol_error`         | Chrome returned a protocol-level error. Inspect `context.chrome_error`. | false     |
@@ -179,6 +182,8 @@ Always inspect the `code`, not the human message. Known codes:
 | `CDP_HOST`               | `127.0.0.1`   | Override CDP host. |
 | `BROWSER_CORE_QUIET`     | unset         | Set to `1` to suppress observable NDJSON lines on stderr. |
 | `CHROME_PATH`            | (auto-detect) | Override Chrome binary discovery for the render path. |
+| `CDP_BROWSER_BINARY`     | (auto-detect) | Explicit Chrome-family binary for `launch`; overrides the PATH search. |
+| `CDP_PROFILE_DIR`        | `<runtime>/browser-profile` | Profile directory used by `launch`. |
 
 Authentication in the relay era (`BROWSER_AUTOMATION_TOKEN`, `x-browser-automation-token`) is gone. The new core attaches directly to the operator's Chrome via CDP; trust is established by the browser's one-time "Allow debugging?" per-tab prompt.
 
@@ -227,5 +232,5 @@ Invoke subroutine: connectors/browser-automation
 
 - The adapter is identical across Claude Code and Codex; only the install root differs.
 - Per-tab daemons auto-exit after 20 minutes of idleness or when the tab closes.
-- Browser setup is up to the operator — the core does not auto-spawn Chrome. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable.
+- The core does not auto-spawn Chrome on attach, but `launch` spawns one on demand. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable.
 - Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of `browser-core`.

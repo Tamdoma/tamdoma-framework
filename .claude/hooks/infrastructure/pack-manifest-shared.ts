@@ -7,6 +7,7 @@ export type PackStatus = 'candidate' | 'verified' | 'deprecated';
 
 export const PACK_STATUSES: readonly PackStatus[] = ['candidate', 'verified', 'deprecated'];
 export const CANONICAL_BROWSER_OPS = [
+  'launch',
   'list_tabs',
   'open_tab',
   'navigate',

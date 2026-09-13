@@ -53,6 +53,12 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 /** @type {Record<string, CommandBinding>} */
 export const COMMAND_MAP = {
   // ---- CDP control path ----------------------------------------------------
+  launch: {
+    engine: 'cdp',
+    internal: 'launch',
+    signature: '',
+    summary: 'Launch a Chrome-family browser with loopback-only CDP and pin its port',
+  },
   list_tabs: {
     engine: 'cdp',
     internal: 'list',
@@ -399,7 +405,7 @@ async function main() {
   }
 
   if (portOverride) {
-    if (binding.engine !== 'cdp' || cmd === 'stop') {
+    if (binding.engine !== 'cdp' || cmd === 'stop' || cmd === 'launch') {
       process.stderr.write(`--port cannot be used with ${cmd}\n`);
       process.exit(2);
     }
