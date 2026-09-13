@@ -9,7 +9,7 @@ inputs:
   required:
     - key: page_paths
       type: array
-      description: "Stem-sampled set of written page file paths from _sample-list.yaml"
+      description: "Written page file paths to process — the stem-sampled set from _sample-list.yaml when produced by phases/whole-skill-default Step 4b"
     - key: content_path
       type: path
       description: "Root content deliverable directory"
@@ -33,14 +33,14 @@ Invoke during Step 4b of design-create-components (Round 1, parallel).
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `page_paths` | array | Yes | Stem-sampled set of written page file paths from `_sample-list.yaml` |
+| `page_paths` | array | Yes | Written page file paths to process — the stem-sampled set from `_sample-list.yaml` when produced by `phases/whole-skill-default` Step 4b |
 | `content_path` | string | Yes | Root content deliverable directory |
 
 ## Process
 
 ### Step 1: Read Written Pages
 
-`page_paths` is the stem-sampled set from `_sample-list.yaml` -- the sampling algorithm is defined in `phases/whole-skill-default` Step 4b and is not repeated here.
+When `page_paths` is produced by `phases/whole-skill-default` Step 4b it is the stem-sampled set from `_sample-list.yaml` -- the sampling algorithm is defined there and is not repeated here.
 
 For each page path in `page_paths`:
 1. Read the markdown file
@@ -179,7 +179,7 @@ Per-page YAML manifests written to a temporary working directory. Each manifest 
 
 ## Validation
 
-- [ ] `page_paths` derives from the `_sample-list.yaml` sample set (no unsampled pages added)
+- [ ] When `_sample-list.yaml` exists, `page_paths` derives from its sample set (no unsampled pages added)
 - [ ] Every page in `page_paths` has a manifest produced
 - [ ] Each manifest has at least one shape identified
 - [ ] Samples are truncated to ~200 words (no full page content in manifests)
