@@ -23,13 +23,8 @@ The compact-boundary warning is advisory and literal. It fires for compact-class
 1. Run the startup resume gate.
 2. If workspace state is `awaiting_operator_resume`, read `resume-state.md` before reconstructing phase intent from the conversation summary.
 3. Keep `selected_extension_ids` and `extension_selection_log` from the freshly-read workspace runtime `state.md`; do not derive them from `resume-state.md`.
-<<<<<<< HEAD
 4. For `armed_gate`, verify the parked handoff path, digest, timestamp, and role condition: `armed_gate` still has `user_confirmation.proceed: false`. For `empty`, verify artifact freshness and the dispatch cue only.
-5. Re-ground every `judgment` decision whose `touches_boundary` is `true` or absent against the current framework. Report the decision, the framework path consulted, and a `confirmed` or `rejected` verdict before asking the operator to choose. A `rejected` verdict halts dependent dispatch; do not request authorization until the recovered next action is repaired or the operator explicitly decides it. For pre-`1.2.0` artifacts that carry no decision register, re-ground the `next_phase_dispatch_cue` and the `open_items_register` entries about to be acted on; exclude `operator_authorizations_carried_forward` and `last_green_verdicts` at every version.
-=======
-4. For `armed_gate` and `reentry_reference`, verify the parked handoff path, digest, timestamp, and role condition: `armed_gate` still has `user_confirmation.proceed: false`; `reentry_reference` still has a finalized ledger record. For `empty`, verify artifact freshness and the dispatch cue only.
 5. Re-ground every `judgment` decision whose `touches_boundary` is `true` or absent against the current framework. Report the decision, the framework path consulted, and a `confirmed` or `rejected` verdict before asking the operator to choose. A `rejected` verdict halts dependent dispatch; do not request authorization until the recovered next action is repaired or the operator explicitly decides it. For pre-`1.2.0` artifacts that carry no decision register, re-ground the `next_phase_dispatch_cue` and the `open_items_register` entries about to be acted on; exclude `operator_authorizations_carried_forward` and `last_green_verdicts` at every version. Re-grounding reads the live `resume-state.md` only; the archive is never consulted at resume.
->>>>>>> 802cbbbb3 (feat(resume-state-retention): digest-pinned archive sidecar for retired registers)
 6. Present the recorded dispatch cue to the operator.
 7. Dispatch only after explicit operator authorization in the new session.
 
