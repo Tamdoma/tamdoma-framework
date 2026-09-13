@@ -1,5 +1,5 @@
 slug: retire-issue-scripts
-phase: implement
+phase: merged
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -9,13 +9,12 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  A: 2026-09-13T20:43:14.930Z
-  B: 2026-09-13T20:41:48.410Z
+  A: 2026-09-13T21:03:19.493Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 3
+  B: 0
 done: 
   []
 fix_rounds: 0
@@ -27,6 +26,6 @@ pane:
   A: wA:p42
   B: wA:p43
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-retire-issue-scripts--/2026-09-13T20-43-11-642Z_01a09c82-799a-719c-aeca-5f35c81a9a57.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-13T20:43:14.930Z
+  {}

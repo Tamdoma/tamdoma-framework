@@ -2,7 +2,7 @@
 
 ## What landed
 
-D1–D8 executed. `issues/.scripts/` (all tracked files + untracked `node_modules/`), `issues/config.legacy.yaml`, the three workflow scripts, `fixtures/tamdoma-merge-issue/`, and `merge-docs-scripts.test.ts` deleted. `checksums.json` lost only the test's entry. `package.json` lost the six scripts and four `framework:verify:core` steps. `.gitattributes` lost line 2. Three doc files rewritten per D6 (AREA.md also dropped the fixture-dir line 25, which described deleted machinery).
+D1–D8 executed. The `issues/` deletions landed on `origin/main` via the sync commit `9b287a558`; the leaf branch was rebased onto it, so the branch diff is code-only (commit `2abbc9d7f`). `issues/.scripts/` (all tracked files + untracked `node_modules/`), `issues/config.legacy.yaml`, the three workflow scripts, `fixtures/tamdoma-merge-issue/`, and `merge-docs-scripts.test.ts` deleted. `checksums.json` lost only the test's entry. `package.json` lost the six scripts and four `framework:verify:core` steps. `.gitattributes` lost line 2. Three doc files rewritten per D6 (AREA.md also dropped the fixture-dir line 25, which described deleted machinery).
 
 ## Verification evidence
 
@@ -34,3 +34,7 @@ The strip removed the `lifecycle.ts --self-test` step that was the design's name
 ## Unverified criteria
 
 - Criterion 3 as literally written (exit 0) — blocked by four pre-existing base failures documented above; no failure is attributable to this diff.
+
+## Note for review
+
+- `akrogon sync` failed on a git 2.55 quirk (`:(exclude,literal)` pathspecs naming ignored dirs error out); the sync was performed manually with identical steps: `git add -A -- issues/`, commit "sync issues", rebase, push. `advice.addIgnoredFile=false` was set repo-locally during diagnosis and left in place (harmless).
