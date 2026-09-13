@@ -67,7 +67,7 @@ When `composition_maps_path` is provided, check for `_navigation-spec.json`:
 Generate `src/data/shared/navigation.json` with full hierarchy:
 ```json
 {
-  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
   "desktop": {
     "items": [
       { "label": "Home", "href": "/", "type": "link" },
@@ -111,7 +111,7 @@ If legacy fallback is explicitly enabled, emit:
 Then fall back to flat link extraction from IA pages:
 ```json
 {
-  "logo": { "src": "/images/logo.svg", "alt": "Business Name" },
+  "logo": { "src": "/images/brand/logo.svg", "alt": "Business Name" },
   "links": [
     { "text": "Home", "href": "/" },
     { "text": "Services", "href": "/services/" }

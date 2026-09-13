@@ -2,6 +2,8 @@
 # Writes one handoff per batch for every manifest unit whose output file is not yet on disk.
 # Units come from the manifest units[] filtered by the batch unit_ids; disk existence
 # (<output_dir>/<unit.path>) is the source of truth, not manifest status.
+# Units marked review_only: true are always emitted: their path exists by design
+# (a prior step produced it) and the unit asks the worker to review that output.
 #
 # Usage: make-batch-handoffs.sh <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>
 #   manifest            YAML with top-level blueprint:, optional output_dir:, units: list
@@ -70,7 +72,8 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   bid=$(jq -r '.batch_id' <<<"$batch")
   items=$(jq -c --argjson batch "$batch" '($batch.unit_ids // []) as $ids | .units[] | select(.unit_id as $u | $ids | index($u))' <<<"$m_json" | while IFS= read -r unit; do
     upath=$(jq -r '.path // empty' <<<"$unit")
-    if [ -z "$upath" ] || [ ! -f "$outdir_abs/$upath" ]; then
+    review_only=$(jq -r '.review_only // false' <<<"$unit")
+    if [ "$review_only" = "true" ] || [ -z "$upath" ] || [ ! -f "$outdir_abs/$upath" ]; then
       jq -c --arg op "$outdir_rel/$upath" 'del(.status) + (if .path then {output_path: $op} else {} end)' <<<"$unit"
     fi
   done | jq -s '.')

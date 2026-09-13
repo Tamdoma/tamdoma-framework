@@ -39,7 +39,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
 
-**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. For a `review_only` unit, the file at `path` was already produced by the family's extraction script: read it and the writer source at `spec_path`, verify the extraction is faithful (all marked sections present, required fields populated, props applied), rewrite `output_path` only when a correction is unambiguous, and log `reviewed <unit_id>: PASS | CORRECTED | FAIL <reason>`. Do not re-extract from scratch. No verification re-read.
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 

@@ -161,7 +161,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`.
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`; `make-batch-handoffs.sh` emits `review_only: true` units even though their `path` already exists on disk.
 
 ### Step 5: Return Summary
 

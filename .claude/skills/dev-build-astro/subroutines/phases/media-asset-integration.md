@@ -81,9 +81,9 @@ Document the variant selection decisions in the execution log.
 | Present + valid file | any | Proceed to Step 1B and Step 1C (if needed), then Step 2 |
 | Present but file missing | any | **HALT: INVALID_INPUT: media_manifest_path - file not found** |
 | Present but invalid JSON | any | **HALT: INVALID_INPUT: media_manifest_path - invalid JSON** |
-| Absent/null | `auto` (default) | Invoke `_shared/subroutines/media/resolve-assets` (see Step 1A below), then proceed to Step 2 with generated manifest |
+| Absent/null | `auto` (default) | Invoke `_shared/subroutines/media/resolve-assets` (see Step 1A below), run Step 1C, then proceed to Step 2 with generated manifest |
 | Absent/null | `require` | **HALT: MISSING_INPUT: media_manifest_path - manifest is required (media_manifest_mode=require). Set mode to 'auto' to generate, or 'skip' to proceed without photos** |
-| Absent/null | `skip` | **No-op** + emit `INFO: media_manifest_mode=skip - skipping photo integration` |
+| Absent/null | `skip` | Run Step 1C, then **no-op** for photo integration + emit `INFO: media_manifest_mode=skip - skipping photo integration` |
 
 **Default mode is `auto`:** when no manifest is provided, the subroutine auto-generates one from available photos instead of halting. Handoffs that require the halt behavior must explicitly set `require`.
 
@@ -91,11 +91,12 @@ Document the variant selection decisions in the execution log.
 - Auto mode (no manifest): provisioning happens through Step 1A -> `media/resolve-assets` -> `prep/media-asset-preparation`
 - Require mode (manifest provided) + `media_path` set: provisioning happens through Step 1B -> `prep/media-asset-preparation`
 - Require mode (manifest provided) + no `media_path`: no provisioning; the manifest is assumed to reference pre-existing assets
-- Skip mode: no provisioning and no mapping
+- Skip mode: no photo provisioning and no mapping
+- Every non-HALT path runs Step 1C brand asset copy; it has no manifest precondition
 
 ### Step 1A: Auto-Resolve (when `media_manifest_mode=auto` and no manifest provided)
 
-1. **Guard:** Check if `media_path` is set and the directory contains image files. If `media_path` is absent, null, or the directory is empty -> emit `INFO: media_path not set or empty - no photos to resolve, proceeding without photo integration` -> skip all remaining steps (no error). The orchestrator's Step 2.6 auto-sets `media_path` when photos exist, so an absent `media_path` means no photos are available.
+1. **Guard:** Check if `media_path` is set and the directory contains image files. If `media_path` is absent, null, or the directory is empty -> emit `INFO: media_path not set or empty - no photos to resolve, proceeding without photo integration` -> skip all remaining photo steps (no error); Step 1C brand asset copy still runs. The orchestrator's Step 2.6 auto-sets `media_path` when photos exist, so an absent `media_path` means no photos are available.
 2. **If photos exist:** **MUST invoke** `_shared/subroutines/media/resolve-assets` (file: `.claude/skills/_shared/subroutines/media/resolve-assets.md`). Read the subroutine file and execute it. Do NOT skip this invocation or inline its behavior - the subroutine delegates file copy to `prep/media-asset-preparation`, which must also be invoked by reading its file. Invoke it with:
    - `media_path` = `media_path` (from parent handoff)
    - `target_base_path` = project root
