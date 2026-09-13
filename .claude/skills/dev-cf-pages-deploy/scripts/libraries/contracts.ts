@@ -61,12 +61,25 @@ export type SiteLedger = {
   deploy_log?: string;
 };
 
+export type PhaseLogEntry = {
+  phase: string;
+  site_id: string | null;
+  started_at: string;
+  completed_at: string | null;
+  status: "started" | "completed" | "failed" | "skipped";
+  input_hash: string;
+  output_hash: string;
+  deliverables: string[];
+  error: string | null;
+  event_type?: string;
+};
+
 export type Ledger = {
   _schema_version: "0.2.0" | "0.3.0";
   current_state: string;
   updated_at: string;
   sites: SiteLedger[];
-  phase_log: Array<Record<string, unknown>>;
+  phase_log: PhaseLogEntry[];
 };
 
 export type BaseHandoff = {

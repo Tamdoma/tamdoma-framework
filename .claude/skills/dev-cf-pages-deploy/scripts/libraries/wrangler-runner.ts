@@ -93,7 +93,7 @@ export const parseWranglerVersion = (stdout: string): string => {
 };
 
 export const assertWranglerVersion = async (expected: string): Promise<void> => {
-  const proc = Bun.spawn({ cmd: ["wrangler", "--version"], env: { PATH: process.env.PATH }, stdout: "pipe", stderr: "pipe" });
+  const proc = Bun.spawn({ cmd: ["wrangler", "--version"], stdout: "pipe", stderr: "pipe", env: { PATH: process.env.PATH } });
   const [stdout, stderr, exitCode] = await Promise.all([
     new Response(proc.stdout).text(),
     new Response(proc.stderr).text(),

@@ -1,7 +1,8 @@
-import { chmod, mkdir, rm, writeFile } from "fs/promises";
+import { chmod, mkdir, readFile, rm, writeFile } from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
-import { treeHash } from "../../scripts/libraries/dist-tree-hash";
+import { NetworkConfig } from "../../../dev-anonymize-dom/libraries/contracts";
+import { runPipelineFromParts } from "../../../dev-anonymize-dom/scripts/run-pipeline";
 
 export type Fixture = {
   root: string;
@@ -29,20 +30,33 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   const handoffPath = path.join(root, "handoff.json");
   const binDir = path.join(root, "bin");
   await rm(root, { recursive: true, force: true });
-  await mkdir(dist, { recursive: true });
-  await writeFile(path.join(dist, "index.html"), "<!doctype html><title>ok</title>");
-  await writeFile(path.join(dist, "_headers"), "/*\n  X-Robots-Tag: noindex\n");
-  const distHash = await treeHash(dist);
-  await writeJson(path.join(siteRoot, "07-build", "anonymizer-summary.json"), {
-    _schema_version: "1.0.0",
-    site_id: siteId,
-    dom_shape_hash: "0".repeat(64),
-    asset_dir_prefix: "_assets",
-    class_hash_prefix: "abcd",
-    inner_filename_count: 1,
-    status: "ok",
-  });
-  await writeJson(path.join(siteRoot, "07-build", "anonymizer-report.json"), { output_dist_hash: distHash });
+  await mkdir(path.join(dist, "_astro"), { recursive: true });
+  await writeFile(path.join(dist, "index.html"), [
+    "<!doctype html>",
+    "<html><head>",
+    "<meta name=\"generator\" content=\"Astro v5\">",
+    "<style>.inline-only{letter-spacing:0}</style>",
+    "<link rel=\"stylesheet\" href=\"/_astro/style.abc123.css\">",
+    "<script type=\"application/ld+json\">{\"@context\":\"https://schema.org\"}</script>",
+    "</head><body data-astro-cid-a=\"x\">",
+    "<main data-role=\"service-grid\"><section class=\"bg-red flex card\">Hello</section><section class=\"text-blue grid inline-only sm:bg-red w-[10px]\">World</section></main>",
+    "<svg class=\"icon text-blue\"><style>.icon{display:block}</style></svg>",
+    "<script src=\"/_astro/app.abc123.js\"></script>",
+    "</body></html>",
+  ].join(""));
+  await writeFile(path.join(dist, "_astro", "style.abc123.css"), ".bg-red{color:red}.flex{display:flex}.card:hover{color:blue}.text-blue,.grid{display:grid}.icon{width:1rem}@media (min-width: 640px){.sm\\:bg-red{color:red}}@supports (display:grid){.w-\\[10px\\]{width:10px}}");
+  await writeFile(path.join(dist, "_astro", "app.abc123.js"), "document.body.classList.add(\"bg-red\"); document.body.className = \"flex card\"; document.body.setAttribute(\"class\", \"text-blue grid\");");
+  const anonymizerConfig: NetworkConfig = {
+    structural_similarity_threshold: 0.6,
+    class_hash_length: 8,
+    asset_dir_prefix_format: "_a-<site-hash>",
+    reversibility_map_emit: false,
+    dom_permutation_enabled: false,
+    network_filename_ledger_path: path.join(root, "filename-ledger.json"),
+    idempotency_exclusion_extra: [],
+  };
+  await runPipelineFromParts(dist, `seed-${siteId}`, anonymizerConfig, siteId);
+  const report = JSON.parse(await readFile(path.join(siteRoot, "07-build", "anonymizer-report.json"), "utf8")) as { output_dist_hash: string };
   await writeJson(path.join(siteRoot, "08-domain", "purchase_log.json"), {
     domain: `${siteId}.example.test`,
     cf_assigned_hosting_account_id: "acc-1",
@@ -72,8 +86,7 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
       cf_pages_project_name_template: "<network_id>-<site_id>",
       liveness_check_timeout_seconds: 1,
       liveness_check_backoff_seconds: 0,
-      liveness_check_attempts: 2,
-      liveness_settle_timeout_sec: 5,
+      liveness_check_required: true,
       cf_account_project_hard_limit: 25,
       cf_worker_name_template: "<network_id>-<site_id>",
       cf_workers_compatibility_date: "2026-06-14",
@@ -100,7 +113,19 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
         ...(options.hostingLabel ? { cf_hosting_label: options.hostingLabel } : {}),
       },
     ],
-    phase_log: [],
+    phase_log: [
+      {
+        phase: "per-site-dom-anonymize",
+        site_id: siteId,
+        started_at: "2026-05-09T00:00:00.000Z",
+        completed_at: "2026-05-09T00:00:01.000Z",
+        status: "completed",
+        input_hash: "",
+        output_hash: report.output_dist_hash,
+        deliverables: [],
+        error: null,
+      },
+    ],
     drip_history: [],
     teardown: null,
     indexing: [],
@@ -126,7 +151,8 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   await mkdir(binDir, { recursive: true });
   const shimPath = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "wrangler-shim.mjs");
   await writeFile(path.join(binDir, "wrangler.cmd"), `@echo off\r\nbun "${shimPath}" %*\r\n`);
-  await writeFile(path.join(binDir, "wrangler"), `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
-  await chmod(path.join(binDir, "wrangler"), 0o755);
+  const shimWrapperPath = path.join(binDir, "wrangler");
+  await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
+  await chmod(shimWrapperPath, 0o755);
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
 };

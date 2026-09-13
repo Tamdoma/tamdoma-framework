@@ -7,6 +7,11 @@ import { readJsonFile, writeJsonAtomic } from "./atomic-write";
 export const readLedger = async (ledgerPath: string): Promise<Ledger> => readJsonFile<Ledger>(ledgerPath);
 const upgradeLedgerForWrite = (ledger: Ledger): Ledger => ({ ...ledger, _schema_version: "0.3.0" });
 
+export const readRecordedOutputHash = (ledger: Ledger, siteId: string): string | null =>
+  ledger.phase_log
+    .filter((entry) => entry.site_id === siteId && entry.phase === "per-site-dom-anonymize" && entry.status === "completed")
+    .at(-1)?.output_hash ?? null;
+
 export const findLedgerSite = (ledger: Ledger, siteId: string): SiteLedger => {
   const site = ledger.sites.find((candidate) => candidate.site_id === siteId);
   return site ?? halt("INVALID_HANDOFF", `site not found in ledger: ${siteId}`, "validation/preflight", { site_id: siteId });

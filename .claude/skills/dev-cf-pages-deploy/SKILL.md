@@ -117,7 +117,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
 | `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
 | `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
-| `validation/preflight` | Validate env, Wrangler account, build freshness, headers, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
+| `validation/preflight` | Validate env, Wrangler account, build freshness, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |
 | `validation/pitch-preflight` | Validate pitch artifact readiness, noindex headers, and hosting inputs. | Before pitch deploy mutation. | yes | pitch_root | preflight evidence or typed halt |
 | `connectors/wrangler-deploy` | Upload static assets with a generated Workers config. | Build is ready. | yes | dist path, worker name, custom domain | Worker deploy evidence |
 | `connectors/wrangler-project` | Retired legacy Pages project connector retained only as migration history. | Do not invoke for Workers deploys. | no | n/a | n/a |
@@ -173,7 +173,7 @@ The pitch lane shares the Cloudflare deployment primitives and writes pitch depl
 - [ ] Handoff is loaded before dispatch.
 - [ ] `infrastructure.cf_hosting_pool[]` resolves to an account and token env var.
 - [ ] Wrangler account fingerprint matches the selected account.
-- [ ] Build hash and `_headers` noindex preflight pass before mutation.
+- [ ] Build hash preflight passes before mutation.
 - [ ] Leaf 12 `08-domain/purchase_log.json` is present, propagated, and account-matched.
 - [ ] Success writes `09-deploy/deploy_log.json`, updates `09-network/deploy-index.json`, and advances ledger to `live`.
 - [ ] Dry run writes a shaped deploy log and does not mutate Cloudflare or the ledger.

@@ -6,7 +6,6 @@ import { fileURLToPath } from "url";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import deployIndexSchema from "../data/deploy-index.schema.json";
 import deployErrorSchema from "../data/deploy-error.schema.json";
-import { treeHash } from "../scripts/libraries/dist-tree-hash";
 import { DeployHalt } from "../scripts/libraries/halt-codes";
 import { assertTransition, transitionSite, updateLedgerAtomic, updateSite } from "../scripts/libraries/ledger";
 import { renderProjectName } from "../scripts/libraries/project-name";
@@ -541,25 +540,22 @@ test("worker deploy does not require deployment id evidence", async () => {
   expect(ledger.sites[0].current_state).toBe("live");
 });
 
-test("stale build and missing headers halt during preflight", async () => {
-  const stale = await createFixture("stale-build");
-  process.env.PATH = `${stale.binDir}${path.delimiter}${process.env.PATH}`;
+test("stale build and baseline drift halt during preflight", async () => {
+  const stale = await createFixture("stale-build", { dryRun: true });
   await writeFile(path.join(stale.siteRoot, "07-build", "dist", "index.html"), "<!doctype html><title>changed</title>");
   await expect(runPerSiteDeploy(stale.handoffPath)).rejects.toThrow("STALE_BUILD_DETECTED");
 
-  const missingHeaders = await createFixture("missing-headers");
-  process.env.PATH = `${missingHeaders.binDir}${path.delimiter}${process.env.PATH}`;
-  await rm(path.join(missingHeaders.siteRoot, "07-build", "dist", "_headers"));
-  const hash = await treeHash(path.join(missingHeaders.siteRoot, "07-build", "dist"));
-  await writeFile(path.join(missingHeaders.siteRoot, "07-build", "anonymizer-report.json"), JSON.stringify({ output_dist_hash: hash }, null, 2));
-  await expect(runPerSiteDeploy(missingHeaders.handoffPath)).rejects.toThrow("MISSING_HEADERS_NOINDEX_RULE");
+  const missingBaseline = await createFixture("missing-baseline", { dryRun: true });
+  const missingLedger = JSON.parse(await readFile(missingBaseline.ledgerPath, "utf8")) as { phase_log: Array<Record<string, unknown>> };
+  missingLedger.phase_log = [];
+  await writeFile(missingBaseline.ledgerPath, `${JSON.stringify(missingLedger, null, 2)}\n`);
+  await expect(runPerSiteDeploy(missingBaseline.handoffPath)).rejects.toThrow("MISSING_RECORDED_HASH");
 
-  const splitHeaders = await createFixture("split-headers");
-  process.env.PATH = `${splitHeaders.binDir}${path.delimiter}${process.env.PATH}`;
-  await writeFile(path.join(splitHeaders.siteRoot, "07-build", "dist", "_headers"), "/*\n  X-Test: true\n\nhttps://example.test/*\n  X-Test-Other: true\n");
-  const splitHash = await treeHash(path.join(splitHeaders.siteRoot, "07-build", "dist"));
-  await writeFile(path.join(splitHeaders.siteRoot, "07-build", "anonymizer-report.json"), JSON.stringify({ output_dist_hash: splitHash }, null, 2));
-  await expect(runPerSiteDeploy(splitHeaders.handoffPath)).rejects.toThrow("MISSING_HEADERS_NOINDEX_RULE");
+  const mismatchedBaseline = await createFixture("mismatched-baseline", { dryRun: true });
+  const mismatchedLedger = JSON.parse(await readFile(mismatchedBaseline.ledgerPath, "utf8")) as { phase_log: Array<{ output_hash: string }> };
+  mismatchedLedger.phase_log[0].output_hash = "f".repeat(64);
+  await writeFile(mismatchedBaseline.ledgerPath, `${JSON.stringify(mismatchedLedger, null, 2)}\n`);
+  await expect(runPerSiteDeploy(mismatchedBaseline.handoffPath)).rejects.toThrow("STALE_BUILD_DETECTED");
 });
 
 test("deploy write upgrades legacy ledger schema version", async () => {

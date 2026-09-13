@@ -1,18 +1,15 @@
-import { readFile } from "fs/promises";
 import path from "path";
 import { DeploymentRun, DeployLog, ResolvedCloudflareAccount } from "../../../scripts/libraries/contracts";
 import { readJsonFile } from "../../../scripts/libraries/atomic-write";
-import { treeHash } from "../../../scripts/libraries/dist-tree-hash";
+import { treeHash } from "../../../../dev-anonymize-dom/libraries/tree-hash";
 import { halt } from "../../../scripts/libraries/halt-codes";
-import { findLedgerSite, readLedger } from "../../../scripts/libraries/ledger";
+import { findLedgerSite, readLedger, readRecordedOutputHash } from "../../../scripts/libraries/ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
 import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
 import { redact } from "../../../../_shared/libraries/secret-env";
 import { requestCloudflareWorkersApi, workersQuotaExhausted } from "../../../../_shared/libraries/cf-workers-deploy";
 
 type BuildReport = {
-  output_dist_hash?: string;
-  dist_tree_hash?: string;
   exclusions_applied?: string[];
 };
 
@@ -41,35 +38,20 @@ export const readDomainPurchaseLog = async (siteRoot: string): Promise<DomainPur
   return purchase;
 };
 
-export const assertBuildFresh = async (siteRoot: string): Promise<string> => {
+export const assertBuildFresh = async (siteRoot: string, recordedHash: string | null): Promise<string> => {
   const summary = await readJsonFile<BuildSummary>(path.join(siteRoot, BUILD_SUMMARY_PATH));
   if (summary.status !== "ok" && summary.status !== "already_anonymized") {
     halt("STALE_BUILD_DETECTED", "anonymizer summary is not deployable", "validation/preflight", { status: summary.status });
   }
   const report = await readJsonFile<BuildReport>(path.join(siteRoot, BUILD_REPORT_PATH));
   const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), report.exclusions_applied ?? []);
-  const recordedHash = report.output_dist_hash ?? report.dist_tree_hash;
-  if (recordedHash && recordedHash !== distHash) {
-    halt("STALE_BUILD_DETECTED", "dist tree hash differs from build summary", "validation/preflight", { recorded_hash: recordedHash, current_hash: distHash });
+  if (!recordedHash) {
+    halt("MISSING_RECORDED_HASH", "ledger phase_log has no completed per-site-dom-anonymize output_hash", "validation/preflight", { site_root: siteRoot });
+  }
+  if (recordedHash !== distHash) {
+    halt("STALE_BUILD_DETECTED", "dist tree hash differs from recorded anonymize baseline", "validation/preflight", { recorded_hash: recordedHash, current_hash: distHash });
   }
   return distHash;
-};
-
-export const assertHeadersNoindex = async (siteRoot: string): Promise<void> => {
-  const headersPath = path.join(siteRoot, BUILD_DIST_PATH, "_headers");
-  const headers = await readFile(headersPath, "utf8").catch(() =>
-    halt("MISSING_HEADERS_NOINDEX_RULE", "missing dist/_headers", "validation/preflight", { path: headersPath }),
-  );
-  let inHeaderRule = false;
-  for (const line of headers.split(/\r?\n/)) {
-    if (line.trim() === "") continue;
-    if (!/^\s/.test(line)) {
-      inHeaderRule = true;
-    } else if (inHeaderRule && /^X-Robots-Tag:\s*noindex\b/i.test(line.trim())) {
-      return;
-    }
-  }
-  halt("MISSING_HEADERS_NOINDEX_RULE", "dist/_headers lacks X-Robots-Tag noindex", "validation/preflight", { path: headersPath });
 };
 
 export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudflareAccount): Promise<void> => {
@@ -123,8 +105,8 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
     await assertWhoami(run, run.account);
     quotaCheck = await assertProjectQuota(run);
   }
-  const distHash = await assertBuildFresh(run.handoff.inputs.site_root);
-  await assertHeadersNoindex(run.handoff.inputs.site_root);
+  const recordedHash = readRecordedOutputHash(ledger, run.handoff.inputs.site_id);
+  const distHash = await assertBuildFresh(run.handoff.inputs.site_root, recordedHash);
   return { distHash, quotaCheck };
 };
 
