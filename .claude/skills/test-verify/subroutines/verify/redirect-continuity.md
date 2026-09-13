@@ -38,3 +38,5 @@ bun .claude/skills/test-verify/scripts/verify-redirect-continuity.ts \
 ```
 
 The verifier may import the versioned schemas but must not import emitter generation code. It fails on any unclassified crawled `200`, stale or missing built redirect file, noncanonical path-only emitted source, semantic rule defect, chain, loop, nonterminal internal target, budget overflow, or custom Worker route shape. A confirmed `excluded` URL is listed visibly in the coverage report but is not by itself blocking.
+
+coverage_basis: scope=census; surface=every crawled-200 URL vs approved map; renditions=public/_redirects, dist/_redirects, rebuilt dist file tree (the JSON report carries coverage_basis enforced by redirect-coverage-report.schema.json)

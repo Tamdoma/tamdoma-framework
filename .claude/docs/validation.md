@@ -98,6 +98,8 @@ Use those phases after work that:
 
 `verify/nav-render-coverage` is the render-time verifier for `navigation-spec-v1`; it complements `MISSING_NAV_SPEC`, `NAV_COVERAGE_FAILED`, and `NAV_PARITY_DRIFT` by checking built HTML for typed dropdown and mega-menu panel markers plus sampled nested labels and hrefs.
 
+Every `test-verify` verdict must carry `coverage_basis` (`scope` of `census` or `sample`, `surface`, `renditions`). A verdict without it is invalid, and report validation rejects verdicts lacking it.
+
 ## Content Quality Proper Nouns
 
 `test-content-quality` validates authored writer markdown for source-backed person names, credentials, affiliations, and unit-spec meta-description length. `unit_specs_path` is required; every markdown output must match a unit spec whose `inputs.seo.description` is a string. Descriptions over 160 code points emit a blocking `meta-description-length` violation. Top-level unit-spec `content_origin: authored` includes a matched file in proper-noun scope and `content_origin: preserved` skips it; absent legacy `content_origin` remains `unknown` and uses directory fallback.

@@ -13,3 +13,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if any required source section is missing, renamed beyond recognition, or mapped to an empty value.
+
+coverage_basis: scope=census; surface=every user-authored section marker/heading in source markdown; renditions=extracted JSON output

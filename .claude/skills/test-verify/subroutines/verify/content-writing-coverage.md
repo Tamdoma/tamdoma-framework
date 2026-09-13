@@ -20,3 +20,5 @@ PASS threshold:
 FAIL threshold:
 - FAIL if any required section is missing, empty, or placeholder text.
 - FAIL with `WRITE_TITLE_KEYWORD_MISSING:<route>:<primary_keyword>` if the writer-source title omits the resolved primary keyword.
+
+coverage_basis: scope=census; surface=every required IA/wireframe section plus routes with a resolvable primary keyword; renditions=written content deliverable

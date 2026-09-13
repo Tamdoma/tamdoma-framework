@@ -43,6 +43,11 @@ interface Rule {
 export interface CoverageReport {
   version: "1.0.0";
   verdict: "PASS" | "FAIL";
+  coverage_basis: {
+    scope: "census" | "sample";
+    surface: string;
+    renditions: string[];
+  };
   classified_200_count: number;
   emitted_rule_count: number;
   excluded_200: string[];
@@ -349,11 +354,24 @@ export const verifyRedirectContinuity = (inputs: VerifyInputs): CoverageReport =
   return {
     version: "1.0.0",
     verdict: errors.length === 0 ? "PASS" : "FAIL",
+    coverage_basis: {
+      scope: "census",
+      surface: "every crawled-200 URL classified against the approved redirect map and every emitted _redirects rule",
+      renditions: ["public/_redirects", "dist/_redirects", "rebuilt dist file tree"],
+    },
     classified_200_count: coverage.classified,
     emitted_rule_count: rules.length,
     excluded_200: coverage.excluded.sort(),
     errors,
   };
+};
+
+export const validateCoverageReport = (report: unknown): void => {
+  const reportSchema = path.resolve(import.meta.dir, "../schemas/redirect-coverage-report.schema.json");
+  const schema = JSON.parse(fs.readFileSync(reportSchema, "utf8")) as object;
+  const ajv = new Ajv({ allErrors: true, strict: true });
+  const validate = ajv.compile(schema);
+  if (!validate(report)) throw new Error(`Coverage report schema validation failed: ${JSON.stringify({ reportSchema, errors: validate.errors })}`);
 };
 
 const parseArgs = (argv: string[]): Map<string, string> => {
@@ -383,11 +401,7 @@ if (import.meta.main) {
     distRoot: required(args, "dist-root"),
     wranglerConfigPath: args.get("wrangler-config"),
   });
-  const reportSchema = path.resolve(import.meta.dir, "../schemas/redirect-coverage-report.schema.json");
-  const schema = JSON.parse(fs.readFileSync(reportSchema, "utf8")) as object;
-  const ajv = new Ajv({ allErrors: true, strict: true });
-  const validate = ajv.compile(schema);
-  if (!validate(report)) throw new Error(`Coverage report schema validation failed: ${JSON.stringify({ reportSchema, errors: validate.errors })}`);
+  validateCoverageReport(report);
   fs.mkdirSync(path.dirname(reportPath), { recursive: true });
   fs.writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, "utf8");
   console.log(`${report.verdict}\n${report.errors.map((error) => `- ${error}`).join("\n")}`.trim());

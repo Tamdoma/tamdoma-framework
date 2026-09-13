@@ -20,3 +20,5 @@ FAIL threshold:
 
 Fixture coverage:
 - `.claude/skills/test-verify/kit/fixtures/report-coverage/`
+
+coverage_basis: scope=census; surface=report sections 3, 4, 11, 15; renditions=rendered report slice

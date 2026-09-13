@@ -36,6 +36,20 @@ Recommended subroutines:
 - `verify/render-coverage`
 - `verify/meta-content-coverage`
 
+## Verdict Contract
+
+Every `test-verify` verdict must carry a `coverage_basis` field:
+
+```text
+coverage_basis: { scope: "census" | "sample", surface: string, renditions: string[] }
+```
+
+- `scope` declares whether the check enumerated its full surface (`census`) or a representative subset (`sample`).
+- `surface` names what was searched.
+- `renditions` names which representations of one logical source were checked.
+
+A verdict without `coverage_basis` is invalid. Log-form verdicts carry it as a `coverage_basis:` line; machine-checked reports enforce it by schema.
+
 ## Verifier Allocation Rule
 
 Deterministic defects detectable from an upstream artifact must be allocated to the

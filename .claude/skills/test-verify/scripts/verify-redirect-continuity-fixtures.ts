@@ -11,7 +11,7 @@ import { renderRedirects } from "../../dev-build-redirects/scripts/emit-map";
 import { buildProposedMap, materializeMappingDecisions } from "../../dev-build-redirects/scripts/propose-map";
 import { buildReviewDecisionList, freezeRedirectMap } from "../../dev-build-redirects/scripts/review-and-freeze";
 import type { RedirectMap } from "../../dev-build-redirects/scripts/redirect-contract";
-import { verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
+import { validateCoverageReport, verifyRedirectContinuity, type VerifyInputs } from "./verify-redirect-continuity";
 
 const skillRoot = path.resolve(import.meta.dir, "..");
 const inventorySchema = path.resolve(skillRoot, "../test-audit-technical-seo/schemas/existing-url-inventory.schema.json");
@@ -127,6 +127,17 @@ test("passing map classifies every 200 and lists exclusions", () => {
   const report = verifyRedirectContinuity(fixture.inputs);
   assert(report.verdict === "PASS", report.errors.join("; "));
   assert(report.excluded_200.includes("/retired"), "excluded URL should remain visible");
+  cleanup(fixture);
+});
+
+test("coverage report requires coverage_basis and reports census scope", () => {
+  const fixture = createFixture();
+  const report = verifyRedirectContinuity(fixture.inputs);
+  validateCoverageReport(report);
+  assert(report.coverage_basis.scope === "census", "coverage basis should declare census scope");
+  const missing = JSON.parse(JSON.stringify(report)) as Record<string, unknown>;
+  delete missing.coverage_basis;
+  expectThrow(() => validateCoverageReport(missing), "Coverage report schema validation failed");
   cleanup(fixture);
 });
 

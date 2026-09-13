@@ -13,3 +13,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if any referenced component is missing or duplicated ambiguously.
+
+coverage_basis: scope=census; surface=every referenced component identifier; renditions=component files on disk

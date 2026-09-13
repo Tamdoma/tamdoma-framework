@@ -145,14 +145,24 @@ Write `handoff.outputs.log_path` with:
 - Deliverables Reviewed
 - Coverage Findings
 - Final Verdict
+- Coverage Basis
 
 The final verdict line in the log must be `PASS` or `FAIL` followed by the supporting citations. `FAIL` requires at least one unsanctioned finding; sanctioned findings alone do not fail.
+
+The log must carry a `coverage_basis` line declaring the check's coverage:
+
+```text
+coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<representations checked>
+```
+
+A verdict without `coverage_basis` is invalid.
 
 ### Return Format
 
 Return only:
 ```text
 PASS
+coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<representations checked>
 - [citation] ...
 ```
 
@@ -160,6 +170,7 @@ or
 
 ```text
 FAIL
+coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<representations checked>
 - [citation] ...
 ```
 

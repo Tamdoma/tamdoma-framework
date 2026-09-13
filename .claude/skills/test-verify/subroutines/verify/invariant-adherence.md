@@ -15,3 +15,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if any referenced declaration is missing, uses an unsupported recipe kind, or fails its recipe check.
+
+coverage_basis: scope=census; surface=every operator_invariant_refs[] declaration; renditions=declared target artifacts

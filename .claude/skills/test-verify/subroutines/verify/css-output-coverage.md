@@ -22,3 +22,5 @@ FAIL threshold:
 
 Informational:
 - Report `residual_dead` in the log, but do not flip the verdict for non-catalogue dead classes.
+
+coverage_basis: scope=census; surface=literal class attributes in source templates vs dist CSS selectors; renditions=dist/_astro/*.css

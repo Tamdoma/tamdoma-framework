@@ -36,3 +36,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if any execution-plan entry is unverified or unverifiable, any route mapping is ambiguous without explicit targets, the build fails, or any affected route fails content checks.
+
+coverage_basis: scope=census; surface=every execution-plan entry and every affected route; renditions=files on disk plus rendered HTML

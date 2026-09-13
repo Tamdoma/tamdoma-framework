@@ -21,3 +21,5 @@ FAIL threshold:
 
 Fixture coverage:
 - `.claude/skills/test-verify/kit/fixtures/proper-noun-consistency/`
+
+coverage_basis: scope=census; surface=every person/credential/affiliation surface on both compared phases; renditions=evidence records

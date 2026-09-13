@@ -23,3 +23,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, `STAND_IN_SRC`, `UNAPPROVED_SRC`, or `IMAGE_COVERAGE_NO_DIST`.
+
+coverage_basis: scope=census; surface=every rendered HTML page and every literal img src; renditions=built HTML plus image files

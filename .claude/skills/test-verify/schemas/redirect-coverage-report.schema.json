@@ -3,10 +3,20 @@
   "$id": "redirect-coverage-report-v1",
   "type": "object",
   "additionalProperties": false,
-  "required": ["version", "verdict", "classified_200_count", "emitted_rule_count", "excluded_200", "errors"],
+  "required": ["version", "verdict", "coverage_basis", "classified_200_count", "emitted_rule_count", "excluded_200", "errors"],
   "properties": {
     "version": { "const": "1.0.0" },
     "verdict": { "enum": ["PASS", "FAIL"] },
+    "coverage_basis": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["scope", "surface", "renditions"],
+      "properties": {
+        "scope": { "enum": ["census", "sample"] },
+        "surface": { "type": "string", "minLength": 1 },
+        "renditions": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 } }
+      }
+    },
     "classified_200_count": { "type": "integer", "minimum": 0 },
     "emitted_rule_count": { "type": "integer", "minimum": 0 },
     "excluded_200": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },

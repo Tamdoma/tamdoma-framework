@@ -16,3 +16,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if any typed panel item lacks its marker, sampled nested label, or sampled nested href; cite the source item and built file path.
+
+coverage_basis: scope=census of typed panels, sample of nested labels/hrefs; surface=_navigation-spec.json typed items; renditions=built HTML

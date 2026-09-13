@@ -17,3 +17,5 @@ PASS threshold:
 
 FAIL threshold:
 - FAIL if the build fails or any sampled page is missing required content.
+
+coverage_basis: scope=sample; surface=one rendered page per template type plus custom-layout pages; renditions=built HTML

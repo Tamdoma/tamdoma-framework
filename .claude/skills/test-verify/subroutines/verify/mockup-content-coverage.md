@@ -14,3 +14,5 @@ PASS threshold:
 FAIL threshold:
 - FAIL if any non-skipped writer paragraph is missing.
 - HALT if any mockup file cannot be paired or any `mockup-skip` marker is malformed.
+
+coverage_basis: scope=census; surface=every non-skipped writer paragraph; renditions=every paired mockup HTML file

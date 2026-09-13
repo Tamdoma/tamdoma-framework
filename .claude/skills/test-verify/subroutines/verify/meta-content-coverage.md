@@ -57,3 +57,5 @@ FAIL threshold:
 - FAIL with `META_ERROR_PAGE_INDEXABLE:<route>` when a 404 route lacks a `noindex` robots meta signal.
 - FAIL with `META_PLAN_AMBIGUOUS:<count>` when more than one candidate `meta-mapping.md` exists.
 - FAIL with `META_PLAN_UNREADABLE:<path>` when the selected `meta-mapping.md` cannot be read.
+
+coverage_basis: scope=census; surface=every built HTML route (indexable subset for per-route assertions); renditions=rendered meta slice plus meta-mapping.md
