@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-13T05:40:17.784Z",
+  "_generated": "2026-09-13T05:43:29.952Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "1a3a421d50e447def527d2516e33dc29fafa7f3570112bde5e06b8001b43e549",
@@ -186,7 +186,7 @@
     "tests/validate-parallel-execution.test.ts": "e044d865b226ca354cd7804d8396a322ed56c39303967e1a888cf5d9363a5e06",
     "tests/validate-phase-sequence.test.ts": "8ec61ee08f3f20e0bd8413f5ab2f72b9bb3f811cadca812da7d0777109e84982",
     "tests/verification-gates.test.ts": "88d8bcc5b412725820c9e090a31a57cd286d3dade71b87e39006b9d83907f468",
-    "tests/validate-handoff-schema.test.ts": "d33adacbda9abf800cf938999e94b227ace1ea8121a2b53f68a759506f86b503",
+    "tests/validate-handoff-schema.test.ts": "4daa08b03a1814052efc31818923cc01ecb740c5f436b3e1755270ca22a82579",
     "types/contracts.ts": "a954c7c212076f8d85d9b932591db26318476a178e9ea36a2dea0aeec46a827b",
     "types/index.ts": "2f895f33b1562cf8191c4354933be36ba2ed2a18a2c66eb8f44123de3bfa6721",
     "userprompt/userprompt-controls.ts": "95e8d0f42d13ca199817e2d24905083b5c62d17286aebdeb5301638fa44b496b",
