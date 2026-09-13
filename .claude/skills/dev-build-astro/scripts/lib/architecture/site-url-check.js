@@ -29,6 +29,9 @@ function checkSiteUrl(projectPath) {
     if (config.includes('[your-domain]')) {
       files.push(finding('astro.config.mjs', 'Placeholder site literal must be replaced by the site-url.cjs helper call'));
     }
+    if (!/import\s+resolveSiteUrl\s+from\s+['"]\.\/site-url\.cjs['"]/.test(config)) {
+      files.push(finding('astro.config.mjs', 'Missing sibling site-url resolver default import'));
+    }
     if (!/site\s*:\s*resolveSiteUrl\(/.test(config)) {
       files.push(finding('astro.config.mjs', 'site: must call resolveSiteUrl(process.env, loadEnv(...))'));
     }

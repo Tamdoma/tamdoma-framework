@@ -173,6 +173,7 @@ function runSiteUrlSelfTest() {
   const cases = [
     ['current', true, true],
     ['placeholder', true, false],
+    ['missing-import', true, false],
     ['missing-helper', false, false],
   ];
   for (const [name, copyHelper, expectedOk] of cases) {
