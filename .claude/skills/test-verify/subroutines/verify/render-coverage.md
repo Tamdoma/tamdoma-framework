@@ -1,21 +1,18 @@
 # Render Coverage
 
-Render-layer slice: body + meta-presence-only
-
 Read:
 - `phase_handoff_path`
-- `previous_phase_handoff_path` when needed for expected content strings
-- the built output directory and source specification artifacts named in the handoff
+- the producer handoff named by the test-verify handoff
+- the built output directory, project data files, and composition maps named by the handoffs
 
 Cross-reference:
-1. Run the project build command declared by the phase contract.
-2. Sample one rendered page per template type plus any custom-layout pages.
-3. Grep the sampled built HTML files for expected content strings taken from the specification.
+- Run `bun .claude/skills/_shared/libraries/render-paragraph-coverage/scripts/run-coverage.ts --handoff [test_verify_handoff_path]`.
 
 PASS threshold:
-- PASS only if the build succeeds and each sampled page contains its expected content strings.
+- PASS only if the runner exits 0: every extracted data paragraph appears in its paired route's built HTML.
 
 FAIL threshold:
-- FAIL if the build fails or any sampled page is missing required content.
+- FAIL if the runner exits 1. Cite `RENDER_PARAGRAPH_MISSING:<route>:<count>` for each route in the report's `failed_routes`, using that route's `missing_count`.
+- HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT`, `MISSING_DIST`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
 
-coverage_basis: scope=sample; surface=one rendered page per template type plus custom-layout pages; renditions=built HTML
+coverage_basis: scope=census; surface=every built HTML route; renditions=extracted data paragraphs plus built HTML

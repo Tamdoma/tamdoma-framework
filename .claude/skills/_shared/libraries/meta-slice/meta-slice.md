@@ -11,6 +11,10 @@ Shared runtime extractor for rendered HTML metadata used by `test-verify` and `d
 - Emit one record per route with `route`, `title`, `description`, `h1_count`, `h1_first_nonempty_text`, and `robots_content`.
 - Count only non-empty normalized H1 text.
 
+## Meta Mapping Parser
+
+`meta-mapping.js` (beside `index.js`) parses a planning `meta-mapping.md` into plan records. It exports `parseMetaMapping(markdown)`, which returns a `Map` of normalized route key to `{route, title, description, primary_keyword}` read from the Quick Reference Table and Page-by-Page Mapping tables, and `normalizeRouteKey(route)`, which lowercases, strips fragments, retains the leading slash, and trims trailing slashes except `/`. `test-verify/scripts/meta-plan-summary.js` is the primary consumer.
+
 ## Ownership
 
 `test-verify/scripts/extract-meta-slice.js` wraps this library for JSONL extraction. `dev-build-astro/scripts/verify-h1-meta-content.js` uses the same library for local post-build H1 verification.

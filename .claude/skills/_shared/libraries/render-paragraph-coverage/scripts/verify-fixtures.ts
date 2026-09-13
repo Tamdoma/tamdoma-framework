@@ -1,0 +1,111 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { runCoverage } from './lib/coverage-core';
+import { RenderCoverageHalt, type RenderCoverageReport } from './lib/types';
+
+interface ExpectedFixture {
+  status: 'pass' | 'fail' | 'halt';
+  halt_code?: string;
+  failed_routes?: string[];
+  missing_counts?: Record<string, number>;
+  checked_routes?: string[];
+  skipped_files?: number;
+}
+
+interface FixtureResult {
+  name: string;
+  status: 'pass' | 'fail';
+  message: string;
+}
+
+const fixtureRoot = '.claude/skills/_shared/libraries/render-paragraph-coverage/kit/fixtures';
+
+function readExpected(path: string): ExpectedFixture {
+  return JSON.parse(readFileSync(join(path, 'expected.json'), 'utf8')) as ExpectedFixture;
+}
+
+function fixtureDirectories(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (!entry.isDirectory()) return [];
+    if (existsSync(join(path, 'expected.json'))) return [path];
+    return fixtureDirectories(path);
+  }).sort();
+}
+
+function runFixture(path: string): FixtureResult {
+  const expected = readExpected(path);
+  const tmpDir = join(path, '.tmp');
+  const producerHandoffPath = join(tmpDir, 'producer-handoff.json');
+  const testVerifyHandoffPath = join(tmpDir, 'test-verify-handoff.json');
+  const logPath = join(tmpDir, 'coverage-report.json');
+  rmSync(tmpDir, { force: true, recursive: true });
+  mkdirSync(dirname(producerHandoffPath), { recursive: true });
+  writeFileSync(producerHandoffPath, JSON.stringify({
+    inputs: {
+      project_path: join(path, 'project'),
+      dist_path: join(path, 'project', 'dist'),
+      composition_maps_path: join(path, 'composition-maps'),
+    },
+    outputs: {},
+  }, null, 2));
+  writeFileSync(testVerifyHandoffPath, JSON.stringify({
+    inputs: {
+      phase_handoff_path: producerHandoffPath,
+    },
+    outputs: {
+      log_path: logPath,
+    },
+  }, null, 2));
+
+  try {
+    const report = runCoverage(testVerifyHandoffPath);
+    const problems = expectedMismatch(report, expected);
+    if (!existsSync(`${logPath}.render-coverage.json`)) problems.push('report was not written to <log_path>.render-coverage.json');
+    if (existsSync(logPath)) problems.push('runner wrote to log_path');
+    rmSync(tmpDir, { force: true, recursive: true });
+    return { name: path, status: problems.length === 0 ? 'pass' : 'fail', message: problems.join('; ') };
+  } catch (error) {
+    if (error instanceof RenderCoverageHalt) {
+      const ok = expected.status === 'halt' && expected.halt_code === error.code && !existsSync(logPath);
+      rmSync(tmpDir, { force: true, recursive: true });
+      return { name: path, status: ok ? 'pass' : 'fail', message: ok ? '' : `halt ${error.code}: ${error.message}` };
+    }
+    rmSync(tmpDir, { force: true, recursive: true });
+    throw error;
+  }
+}
+
+function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixture): string[] {
+  const problems: string[] = [];
+  if (report.status !== expected.status) problems.push(`expected status ${expected.status}, got ${report.status}`);
+  const actualFailed = [...report.failed_routes].sort();
+  const wantedFailed = [...(expected.failed_routes ?? [])].sort();
+  if (JSON.stringify(actualFailed) !== JSON.stringify(wantedFailed)) {
+    problems.push(`expected failed_routes ${JSON.stringify(wantedFailed)}, got ${JSON.stringify(actualFailed)}`);
+  }
+  const actualChecked = [...report.checked_routes].sort();
+  const wantedChecked = [...(expected.checked_routes ?? [])].sort();
+  if (JSON.stringify(actualChecked) !== JSON.stringify(wantedChecked)) {
+    problems.push(`expected checked_routes ${JSON.stringify(wantedChecked)}, got ${JSON.stringify(actualChecked)}`);
+  }
+  for (const [route, count] of Object.entries(expected.missing_counts ?? {})) {
+    const routeReport = report.reports.find((candidate) => candidate.route === route);
+    if (routeReport === undefined) {
+      problems.push(`no report for route ${route}`);
+    } else if (routeReport.missing_count !== count) {
+      problems.push(`expected missing_count ${count} for ${route}, got ${routeReport.missing_count}`);
+    }
+  }
+  if (expected.skipped_files !== undefined && report.skipped_files.length !== expected.skipped_files) {
+    problems.push(`expected ${expected.skipped_files} skipped_files, got ${report.skipped_files.length}`);
+  }
+  return problems;
+}
+
+const results = fixtureDirectories(fixtureRoot).map(runFixture);
+const failed = results.filter((result) => result.status === 'fail');
+for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}${result.message.length === 0 ? '' : ` - ${result.message}`}`);
+if (failed.length > 0) throw new Error(`render coverage fixture failures: ${failed.map((result) => result.name).join(', ')}`);

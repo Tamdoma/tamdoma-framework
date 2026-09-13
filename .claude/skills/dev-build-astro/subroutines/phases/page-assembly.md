@@ -107,6 +107,8 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
 
 Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy and preserves source markdown boundaries before rendering.
 
+Before generating page files, copy `kit/section-content.ts` to `src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components.
+
 #### CUSTOM Pages
 
 For each CUSTOM page:
@@ -128,7 +130,7 @@ For each CUSTOM page:
    - `"readmore"`: Render overflow content in a truncated container with a show/hide toggle within the parent section
 6. **Wire Svelte islands** for interactive components (mobile menu, form validation, etc.). When a page section renders a provider-backed form (Formspark), wire it by invoking `forms/formspark` (`.claude/skills/_shared/subroutines/forms/formspark.md`) instead of hand-writing submission code. Collect the returned `forms-config-v1` entry into the batch result for `finalize/page-assembly-finalize` — never write `forms.yaml` from this batch context.
 
-**Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. For a `content_source` with exactly one consumer, `key` is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`). For an N:1 writer source shared by multiple CUSTOM consumers, derive `key` from `kit/contracts.md` Section C as `<content_source>--<slug>` using the current composition section's `props.eyebrow` first and `props.heading` second. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`.
+**Structured data consumption:** `data.sections[key]` is the primary content source for composition-mode CUSTOM pages. For a `content_source` with exactly one consumer, `key` is the bare metadata section identifier (e.g., `data.sections.hero`, `data.sections.faq`). For an N:1 writer source shared by multiple CUSTOM consumers, derive `key` from `kit/contracts.md` Section C as `<content_source>--<slug>` using the current composition section's `props.eyebrow` first and `props.heading` second. Every resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units. Section container components render these blocks as child subcomponents — each block has optional `heading`, `content`, and `shape`. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
 
 **Route projection consumption:** When a composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import `src/data/shared/<projection>.json` for the default variant or `src/data/shared/<projection>--<variant>.json` for a variant. Pass the imported array as a typed `routes` prop to the resolved component. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` and pass the imported array as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Page assembly is the route-prop broker; components consume the supplied hrefs and do not derive sibling-family hrefs. Each section may declare only one projection. Multi-projection mapping is out of scope.
 
@@ -220,7 +222,7 @@ const heroData = getSectionData(data, 'hero');
 
 **Build-time completeness audit:** After assembling all template pages, iterate all pages × all composition sections and report any that resolve to null. A non-conditional section resolving to null is a vocabulary mismatch — the data file key does not match the composition's expected key.
 
-**Structured data consumption:** `data[key]` (flat, no `sections` wrapper — e.g., `data.hero`, `data.faq`) is the primary content source for composition-mode template pages. Keys are metadata section identifiers from wireframes. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units that section container components render as child subcomponents.
+**Structured data consumption:** `data[key]` (flat, no `sections` wrapper — e.g., `data.hero`, `data.faq`) is the primary content source for composition-mode template pages. Keys are metadata section identifiers from wireframes. Respect the `conditional` flag: skip rendering when content is absent. Every non-conditional resolved-composition section has an entry (never absent). Each entry contains a `blocks[]` array of content units that section container components render as child subcomponents. `src/utils/section-content.ts` is the single reader for all block access: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads.
 
 **Route projection consumption:** When a template composition section declares `dataSource.projection` as `service-family-routes` or `location-family-routes`, import the matching shared projection file and pass it as a typed `routes` prop. Use `src/data/shared/<projection>--<variant>.json` when the route's current service or location selects a variant. When the projection is `related-page-routes`, the variant is mandatory: import `src/data/shared/related-page-routes--<page-route-slug>.json` for the consuming route and pass it as the component's typed `links` prop instead — `links` is the dataSource-owned defining prop of `related-links` sections and never comes from composition `props`. Components consume the supplied hrefs; they never synthesize sibling-family URLs from slugs.
 
@@ -257,9 +259,9 @@ import SectionLabel from '../../components/blocks/SectionLabel.astro';
 import SectionHeading from '../../components/blocks/SectionHeading.astro';
 import ContentBody from '../../components/sections/ContentBody.astro';
 import CalloutBox from '../../components/blocks/CalloutBox.astro';
+import { sectionParts } from '../../utils/section-content';
 
-const sectionData = data['specialty-body'];
-const blocks = Array.isArray(sectionData?.blocks) ? sectionData.blocks : [];
+const blocks = sectionParts(data['specialty-body']);
 const introBlocks = blocks.filter((block) => block.shape === 'section-intro');
 const bodyBlocks = blocks.filter((block) => block.shape === 'body-prose');
 const calloutBlocks = blocks.filter((block) => block.shape === 'callout');

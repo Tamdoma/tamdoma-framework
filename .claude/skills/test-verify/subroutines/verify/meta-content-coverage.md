@@ -7,6 +7,7 @@ Read:
 - `previous_phase_handoff_path` when needed for upstream render inputs
 - the built output directory referenced by the handoff
 - `seo-planning`'s `meta-mapping.md` when discoverable from the workspace root
+- the JSON summary emitted by `.claude/skills/test-verify/scripts/meta-plan-summary.js` when a mapping is resolved
 - the rendered route's indexability signal from `<meta name="robots" content="...">`
 
 Meta mapping discovery:
@@ -14,13 +15,16 @@ Meta mapping discovery:
 - Glob `<workspace_root>/deliverables/testing/seo-planning/*/meta-mapping.md`.
 - Workspace root not found: emit `INFO: meta_mapping_path unresolved (workspace root not found)` and skip plan-correspondence assertions.
 - Zero matches: emit `INFO: meta_mapping_path unresolved (no seo-planning meta-mapping.md in workspace deliverables)` and skip plan-correspondence assertions.
-- One match: parse that mapping.
+- One match: run `meta-plan-summary.js --mapping <resolved> --dist <dist_path>` and read its JSON.
 - Two or more matches: FAIL with `META_PLAN_AMBIGUOUS:<count>`.
 
-Meta mapping parser shape:
-- Parse the markdown Quick Reference Table whose columns are `Page URL`, `Title Tag`, and `Meta Description`.
-- If the Quick Reference Table is absent, parse the Page-by-Page Mapping tables with `URL`, `Title Tag`, and `Meta Description` rows.
-- Normalize route keys before comparison by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+Meta plan summary script:
+- `.claude/skills/test-verify/scripts/meta-plan-summary.js` owns the `meta-mapping.md` parse and the rendered slice. Do not re-derive the parse in this subroutine.
+- Invoke it as `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_path>` and read its stdout JSON: `{plan, plan_violations, rendered}`.
+- `plan` rows are `{route, title, description, primary_keyword}` keyed by normalized route; `rendered` rows are the same records `extract-meta-slice.js` emits.
+- Route keys are normalized by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
+- `plan_violations` is data, not a verdict; this subroutine's FAIL verdicts come only from the codes below.
+- A script exit of 2 with `META_PLAN_UNREADABLE:<path>` on stderr maps to FAIL `META_PLAN_UNREADABLE:<path>`.
 
 Indexable route filter:
 - Routes whose rendered `<meta name="robots">` `content` attribute contains the case-insensitive substring `noindex` are excluded from per-route title, description, uniqueness, plan-correspondence, and H1 assertions.
@@ -28,15 +32,15 @@ Indexable route filter:
 
 Cross-reference:
 1. Resolve `dist_path` from the phase handoff or the build artifact named by the phase contract.
-2. Invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_path>` and collect one JSONL record per built HTML route.
+2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, it is the `rendered` array from the `meta-plan-summary.js` invocation above. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_path>` and collect one JSONL record per built HTML route.
 3. For each indexable route, assert a non-empty `<title>`.
 4. For each indexable route, assert title length is at or below 60 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
 5. For each indexable route, assert a non-empty `<meta name="description" content="...">`.
 6. For each indexable route, assert description length is at or below 160 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
 7. For indexable routes, assert title exact-string uniqueness.
 8. For indexable routes, assert description exact-string uniqueness.
-9. When `meta_mapping_path` is set, assert rendered title exact-string correspondence to the route's planned title.
-10. When `meta_mapping_path` is set, assert rendered description exact-string correspondence to the route's planned description.
+9. When `meta_mapping_path` is set, assert rendered title exact-string correspondence to the route's planned title from the script's `plan` records, matched by normalized route key.
+10. When `meta_mapping_path` is set, assert rendered description exact-string correspondence to the route's planned description from the script's `plan` records, matched by normalized route key.
 11. For each indexable route, assert exactly one non-empty `<h1>`. Count only whitespace-normalized non-empty H1 text and skip empty or `&nbsp;`-only elements.
 12. Assert the rendered 404 route ships `<meta name="robots" content="noindex">`.
 

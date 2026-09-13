@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 
 type MetaRecord = {
   route: string;
@@ -37,7 +38,14 @@ type FixturePage = {
   robots?: string;
 };
 
+const require = createRequire(import.meta.url);
+const { parseMetaMapping, normalizeRouteKey } = require("../../_shared/libraries/meta-slice/meta-mapping.js") as {
+  parseMetaMapping: (markdown: string) => Map<string, MetaMappingRecord>;
+  normalizeRouteKey: (route: string) => string;
+};
+
 const extractorPath = join(__dirname, "extract-meta-slice.js");
+const summaryPath = join(__dirname, "meta-plan-summary.js");
 
 function html(page: FixturePage): string {
   const robots = page.robots ? `<meta name="robots" content="${page.robots}">` : "";
@@ -125,79 +133,6 @@ function assertExtractorJsonlBaseline(): void {
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
-}
-
-function normalizeRouteKey(route: string): string {
-  const withoutFragment = route.split("#")[0];
-  const withLeadingSlash = withoutFragment.startsWith("/") ? withoutFragment : `/${withoutFragment}`;
-  const lower = withLeadingSlash.toLowerCase();
-  return lower.length > 1 ? lower.replace(/\/+$/, "") : lower;
-}
-
-function splitMarkdownRow(line: string): string[] {
-  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map(cell => cell.trim());
-}
-
-function cleanFieldName(value: string): string {
-  return value.replace(/\*/g, "").trim().toLowerCase();
-}
-
-function parseQuickReferenceTable(lines: string[], startIndex: number, records: Map<string, MetaMappingRecord>): void {
-  for (let index = startIndex + 2; index < lines.length; index += 1) {
-    const line = lines[index];
-    if (!line.trim().startsWith("|")) return;
-    const cells = splitMarkdownRow(line);
-    if (cells.length < 3) continue;
-    records.set(normalizeRouteKey(cells[0]), {
-      route: cells[0],
-      title: cells[1],
-      description: cells[2],
-      primary_keyword: ""
-    });
-  }
-}
-
-function parsePageMappingTables(lines: string[], records: Map<string, MetaMappingRecord>): void {
-  let current: Partial<MetaMappingRecord> = {};
-  const commit = (): void => {
-    if (!current.route) return;
-    const routeKey = normalizeRouteKey(current.route);
-    const existing = records.get(routeKey);
-    records.set(routeKey, {
-      route: existing ? existing.route : current.route,
-      title: existing && existing.title ? existing.title : current.title || "",
-      description: existing && existing.description ? existing.description : current.description || "",
-      primary_keyword: current.primary_keyword || (existing ? existing.primary_keyword : "") || ""
-    });
-    current = {};
-  };
-
-  for (const line of lines) {
-    if (line.startsWith("### ")) commit();
-    if (!line.trim().startsWith("|")) continue;
-    const cells = splitMarkdownRow(line);
-    if (cells.length < 2) continue;
-    const field = cleanFieldName(cells[0]);
-    if (field === "url") current.route = cells[1];
-    if (field === "title tag") current.title = cells[1];
-    if (field === "meta description") current.description = cells[1];
-    if (field === "target keyword") current.primary_keyword = cells[1];
-  }
-  commit();
-}
-
-function parseMetaMappingMarkdown(markdown: string): Map<string, MetaMappingRecord> {
-  const lines = markdown.split(/\r?\n/);
-  const records = new Map<string, MetaMappingRecord>();
-  const quickReferenceIndex = lines.findIndex(line => {
-    const normalized = line.toLowerCase();
-    return normalized.includes("| page url |") && normalized.includes("| title tag |") && normalized.includes("| meta description |");
-  });
-
-  if (quickReferenceIndex !== -1) parseQuickReferenceTable(lines, quickReferenceIndex, records);
-  parsePageMappingTables(lines, records);
-
-  return records;
 }
 
 function workspaceRootFromLogPath(logPath: string): string | null {
@@ -310,7 +245,7 @@ function runCase(name: string, pages: FixturePage[], expected: "PASS" | string, 
     mkdirSync(distPath, { recursive: true });
     for (const page of pages) writePage(distPath, page);
 
-    const mapping = parseMetaMappingMarkdown(metaMapping(mappingRows));
+    const mapping = parseMetaMapping(metaMapping(mappingRows));
     const result = evaluateProcedure(runExtractor(distPath), mapping);
 
     if (expected === "PASS") {
@@ -327,7 +262,7 @@ function runCase(name: string, pages: FixturePage[], expected: "PASS" | string, 
 }
 
 function assertMetaMappingOverlay(): void {
-  const mapping = parseMetaMappingMarkdown(metaMapping([
+  const mapping = parseMetaMapping(metaMapping([
     { route: "/about/", title: "About", description: "About description", h1: "<h1>About</h1>" }
   ]));
   const about = mapping.get("/about");
@@ -436,8 +371,49 @@ runCase(
   "PASS"
 );
 
+function assertMetaPlanSummary(): void {
+  const root = mkdtempSync(join(tmpdir(), "meta-plan-summary-"));
+  try {
+    const distPath = join(root, "dist");
+    mkdirSync(distPath, { recursive: true });
+    const pages: FixturePage[] = [
+      { route: "/", title: "Home", description: "Home description", h1: "<h1>Home</h1>" },
+      { route: "/about/", title: "About", description: "About description", h1: "<h1>About</h1>" }
+    ];
+    for (const page of pages) writePage(distPath, page);
+
+    const mappingPath = join(root, "meta-mapping.md");
+    writeFileSync(mappingPath, metaMapping([
+      { route: "/", title: "Home", description: "Home description" },
+      { route: "/about/", title: "A".repeat(69), description: "About description" }
+    ]));
+
+    const result = spawnSync("node", [summaryPath, "--mapping", mappingPath, "--dist", distPath], { encoding: "utf8" });
+    if (result.status !== 0) {
+      throw new Error(`meta-plan-summary failed: ${result.stderr}`);
+    }
+    const summary = JSON.parse(result.stdout) as {
+      plan: MetaMappingRecord[];
+      plan_violations: string[];
+      rendered: MetaRecord[] | null;
+    };
+    if (summary.plan.length !== 2) {
+      throw new Error(`meta-plan-summary: expected 2 plan rows, got ${summary.plan.length}`);
+    }
+    if (!summary.plan_violations.includes("META_PLAN_TITLE_OVERCAP:/about/:69")) {
+      throw new Error(`meta-plan-summary: expected over-cap violation, got ${summary.plan_violations.join(", ")}`);
+    }
+    if (!summary.rendered || summary.rendered.length !== 2) {
+      throw new Error(`meta-plan-summary: expected 2 rendered rows, got ${JSON.stringify(summary.rendered)}`);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+}
+
 assertExtractorJsonlBaseline();
 assertMetaMappingOverlay();
 assertDiscoveryPaths();
+assertMetaPlanSummary();
 
 console.log("PASS meta-content-coverage smoke");

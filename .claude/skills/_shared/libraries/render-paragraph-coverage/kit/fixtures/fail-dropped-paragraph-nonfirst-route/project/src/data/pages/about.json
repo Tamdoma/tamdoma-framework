@@ -1,0 +1,14 @@
+{
+  "meta": { "title": "About" },
+  "sections": {
+    "story": {
+      "sectionId": "story",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        { "heading": "Our Story", "content": "Founded by two tradespeople who wanted honest work.", "shape": "body-prose" },
+        { "heading": "Dropped", "content": "This paragraph never made it into the built about page.", "shape": "body-prose" }
+      ]
+    }
+  }
+}

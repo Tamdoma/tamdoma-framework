@@ -39,16 +39,18 @@
 // Purpose: [What this page displays]
 
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { sectionParts } from '../utils/section-content';
 // Import components as needed
 // import Hero from '../components/Hero.astro';
 // import CardGrid from '../components/CardGrid.astro';
 // import InteractiveWidget from '../components/InteractiveWidget.tsx';
 
-// Page data - can be fetched, imported, or defined inline
-const pageData = {
-  title: '[Page Title]',
-  description: '[SEO description for this page - 150-160 characters recommended]',
-};
+// Page data - imported from content extraction output (contracts.md Section A)
+import data from '../data/pages/[slug].json';
+
+// Section blocks are read only through src/utils/section-content.ts helpers.
+// CUSTOM pages read data.sections[key]; template pages read data[key].
+const storyBlocks = sectionParts(data.sections.story);
 
 // Example: Fetch data at build time
 // const response = await fetch('https://api.example.com/data');
@@ -61,20 +63,24 @@ const pageData = {
   - Children own content width (max-w-* + mx-auto) and internal spacing only.
   - Children NEVER carry section-level vertical or horizontal padding.
 -->
-<BaseLayout title={pageData.title} description={pageData.description}>
+<BaseLayout title={data.meta.title} description={data.meta.description}>
   <!-- Hero Section — section owns padding, container owns width -->
   <section class="py-16 px-4 text-center">
     <div class="max-w-[1200px] mx-auto">
-      <h1>{pageData.title}</h1>
+      <h1>{data.meta.title}</h1>
       <p class="text-xl text-role-muted mt-4">[Subtitle or tagline]</p>
     </div>
   </section>
 
-  <!-- Main Content Section -->
+  <!-- Main Content Section — every block renders, never truncate to blocks[0] -->
   <section class="py-16 px-4">
     <div class="max-w-[1200px] mx-auto">
-      <h2>[Section Heading]</h2>
-      <p>[Content paragraph...]</p>
+      {storyBlocks.map((block) => (
+        <>
+          {block.heading && <h2>{block.heading}</h2>}
+          <p>{block.content}</p>
+        </>
+      ))}
 
       <!-- Example: Component usage -->
       <!-- <CardGrid items={data.cards} /> -->

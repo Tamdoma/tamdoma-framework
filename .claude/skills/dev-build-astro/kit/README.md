@@ -71,6 +71,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Every generated component or runtime module that assigns a local asset URL from JavaScript.
 
+### section-content.ts
+
+**Purpose:** Single reader for `{shape, content}` section blocks (`sectionParts` / `sectionBody` / `sectionProse` / `itemText` / `firstLink`).
+
+**Usage:** Copy `section-content.ts` to `./src/utils/section-content.ts`. Page files and components read section entries only through its helpers; never hand-parse `block.items`, `block.intro`, or `entry.body`.
+
+**When to use:** Every page file or component that reads a structured section entry's `blocks[]`, item text, or link fields.
+
 ### page-template.astro
 
 **Purpose:** Route page structure

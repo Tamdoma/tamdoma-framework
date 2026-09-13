@@ -49,6 +49,8 @@ Everything you need is above. The injected context carries the parent's quickref
 
 When a unit carries `fidelity_source`, apply it as that page's `fidelity_sources` entry and follow `html-artifact-fidelity.md` for that page only. Units without `fidelity_source` execute the original no-fidelity path.
 
+Page files never parse section blocks locally. All `blocks[]` access goes through `src/utils/section-content.ts` helpers (`sectionParts` / `sectionBody` / `sectionProse` / `itemText` / `firstLink`); never read `block.items`, `block.intro`, `block.outro`, or `entry.body` in a page file.
+
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
 Log format:

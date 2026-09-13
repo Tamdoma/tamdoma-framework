@@ -1,0 +1,6 @@
+{
+  "status": "fail",
+  "failed_routes": ["/about/"],
+  "missing_counts": { "/about/": 1 },
+  "checked_routes": ["/", "/about/"]
+}
