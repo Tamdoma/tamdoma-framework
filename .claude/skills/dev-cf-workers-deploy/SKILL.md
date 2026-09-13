@@ -57,10 +57,7 @@ inputs:
           description: "Workers Builds command; prep resolves it to a package script that invokes astro build."
         - key: output_dir
           type: string
-          description: "Cloudflare Workers Builds static-assets directory inside the connected repo clone; written verbatim into wrangler assets.directory."
-        - key: root_directory
-          type: string
-          description: "Cloudflare Workers Builds root-directory descriptor; '/' means the connected repo root containing the finalizer pair and package script."
+          description: "Cloudflare Workers Builds static-assets directory inside the connected repo clone; prep emits wrangler assets.directory relative to repo_subdirectory."
         - key: workers_dev_url
           type: string
           description: "Expected workers.dev base URL."
@@ -125,6 +122,9 @@ inputs:
     - key: build_poll_budget_seconds
       type: integer
       description: "Prep-only first-build poll budget; defaults to 1200 seconds."
+    - key: repo_subdirectory
+      type: string
+      description: "Prep-only; repo-relative path of the workspace artifact root, default `/`."
     - key: liveness_routes
       type: array
       description: "Prep-only routes that must return HTML 200 for bring-up and go-live; defaults to `/`."
@@ -231,6 +231,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - The skill resolves and creates the GitHub repository through the deploy-owned provisioning primitive when `github_token_env` is configured; otherwise it preserves the manual repo creation and numeric `repo_id` path.
 - Git transport prefers the configured `origin` when it identifies the target repository and has push and remote-read access. The token is used only as an override after ambient transport is unavailable; `review_deploy` and `go_live` never require it.
 - `prep` is the only project-config producer and stamps `worker.artifact_authority` only after the configured build root passes the byte-exact finalizer-pair check and the selected package script invokes `astro build`.
+- Local build-closure proof, the review wrapper, and `public/_headers` anchor to `project_root`; `worker.repo_subdirectory` is the Cloudflare Workers Builds root-directory descriptor.
 - `prep` reruns preserve manifest-owned downstream regions and halt before mutation when required state is absent or any present owned region is malformed.
 - `prep` deliberately copies the kit-owned review wrapper byte-equal into every configured consumer project path; wrapper drift is blocking. The copied wrapper remains inert outside `dist/` and is not referenced by static `wrangler.jsonc` until `review_deploy` enables review mode.
 - Cloudflare authentication uses explicit process env passed to `Bun.spawn`; cached Wrangler login state is omitted.

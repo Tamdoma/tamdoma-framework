@@ -63,7 +63,7 @@ export type SmokeProjectInput = {
   compatibility_date: string;
   build_command: string;
   output_dir: string;
-  root_directory: string;
+  repo_subdirectory: string;
   workers_dev_url: string;
   zone_id: string;
   custom_domains: string[];

@@ -916,7 +916,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - GitHub owner, GitHub provider account id, and the intended repository name
 - The account's `workers.dev` subdomain
 - Worker name, production branch, and Wrangler compatibility date
-- Build command, output directory, and root directory for Workers Builds
+- Build command, output directory, and the repo subdirectory of the site (the workspace artifact root)
 - Expected `workers.dev` URL, Cloudflare zone id, custom domains to attach at go-live, and the canonical production hostname
 
 **Output:**
@@ -924,7 +924,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - `/.spec/workspaces/[workspace]/infrastructure/deploy.yaml` — intentionally partial seed:
 
 ```yaml
-_schema_version: "2.0.0"
+_schema_version: "3.0.0"
 account_label: <label from deploy-accounts.yaml>
 repo:
   owner: <github owner>
@@ -935,7 +935,7 @@ worker:
   compatibility_date: <date>
   build_command: <command>
   output_dir: <directory>
-  root_directory: <directory>
+  repo_subdirectory: <directory>
   workers_dev_url: <url>
   zone_id: <zone id>
   custom_domains: [<hostnames>]

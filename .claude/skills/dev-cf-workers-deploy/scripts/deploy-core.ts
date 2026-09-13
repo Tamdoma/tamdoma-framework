@@ -273,11 +273,35 @@ const readProjectDeployOwnedProjection = async (configPath: string): Promise<Pro
   return Object.fromEntries(projectedEntries) as ProjectDeployOwnedProjection;
 };
 
+const normalizeRepoSubdirectory = (value: string | undefined): string => {
+  if (value === undefined || value === "." || value === "/") return "/";
+  const stripped = value.replace(/^\.\//, "").replace(/\/+$/, "");
+  if (stripped === "" || stripped.startsWith("/") || stripped.split("/").includes("..")) {
+    halt("INVALID_CONFIG", "repo_subdirectory must be a repo-relative path without '..' segments", "validation/preflight", {
+      repo_subdirectory: value ?? null,
+    });
+  }
+  return stripped;
+};
+
+const assetsDirectoryFor = (worker: ProjectDeployConfig["worker"]): string => {
+  if (worker.repo_subdirectory === "/") return worker.output_dir;
+  const relative = path.posix.relative(worker.repo_subdirectory, worker.output_dir);
+  if (relative === "") return ".";
+  if (relative.startsWith("..") || path.posix.isAbsolute(relative)) {
+    halt("INVALID_CONFIG", "output_dir must resolve inside repo_subdirectory", "validation/preflight", {
+      output_dir: worker.output_dir,
+      repo_subdirectory: worker.repo_subdirectory,
+    });
+  }
+  return relative;
+};
+
 const projectConfigFromPrep = (
   handoff: PrepHandoff,
   preserved: ProjectDeployOwnedProjection,
 ): ProjectDeployConfig => ({
-  _schema_version: "2.0.0",
+  _schema_version: "3.0.0",
   account_label: handoff.inputs.account_label,
   repo: {
     owner: handoff.inputs.repo_owner,
@@ -290,7 +314,7 @@ const projectConfigFromPrep = (
     compatibility_date: handoff.inputs.compatibility_date,
     build_command: handoff.inputs.build_command,
     output_dir: handoff.inputs.output_dir,
-    root_directory: handoff.inputs.root_directory,
+    repo_subdirectory: normalizeRepoSubdirectory(handoff.inputs.repo_subdirectory),
     artifact_authority: {
       mode: "canonical_build_closure",
       finalizer_contract_version: finalizerContractVersion,
@@ -313,23 +337,20 @@ const projectConfigFromPrep = (
   ...(preserved.review === undefined ? {} : { review: preserved.review }),
 });
 
-const configuredBuildRoot = (projectRoot: string, rootDirectory: string): string =>
-  rootDirectory === "/" ? projectRoot : path.resolve(projectRoot, rootDirectory);
+const reviewWrapperPath = (projectRoot: string): string =>
+  path.join(projectRoot, reviewWrapperName);
 
-const reviewWrapperPath = (projectRoot: string, config: ProjectDeployConfig): string =>
-  path.join(configuredBuildRoot(projectRoot, config.worker.root_directory), reviewWrapperName);
-
-const reviewWrapperRelativePath = (projectRoot: string, config: ProjectDeployConfig): string =>
-  path.relative(projectRoot, reviewWrapperPath(projectRoot, config)).replace(/\\/g, "/");
+const reviewWrapperRelativePath = (projectRoot: string): string =>
+  path.relative(projectRoot, reviewWrapperPath(projectRoot)).replace(/\\/g, "/");
 
 const reviewContractPath = (wrapperPath: string): string => path.join(path.dirname(wrapperPath), reviewContractName);
 
-const reviewContractRelativePath = (projectRoot: string, config: ProjectDeployConfig): string =>
-  path.relative(projectRoot, reviewContractPath(reviewWrapperPath(projectRoot, config))).replace(/\\/g, "/");
+const reviewContractRelativePath = (projectRoot: string): string =>
+  path.relative(projectRoot, reviewContractPath(reviewWrapperPath(projectRoot))).replace(/\\/g, "/");
 
-const reviewInstalledFiles = (projectRoot: string, config: ProjectDeployConfig): string[] => [
-  reviewWrapperRelativePath(projectRoot, config),
-  reviewContractRelativePath(projectRoot, config),
+const reviewInstalledFiles = (projectRoot: string): string[] => [
+  reviewWrapperRelativePath(projectRoot),
+  reviewContractRelativePath(projectRoot),
 ];
 
 export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promise<void> => {
@@ -348,8 +369,8 @@ export const assertReviewWrapperMatchesKit = async (wrapperPath: string): Promis
   }
 };
 
-const installReviewWrapper = async (projectRoot: string, config: ProjectDeployConfig): Promise<string> => {
-  const wrapperPath = reviewWrapperPath(projectRoot, config);
+const installReviewWrapper = async (projectRoot: string): Promise<string> => {
+  const wrapperPath = reviewWrapperPath(projectRoot);
   await mkdir(path.dirname(wrapperPath), { recursive: true });
   await Promise.all([
     copyFile(new URL(`../kit/${reviewWrapperName}`, import.meta.url), wrapperPath),
@@ -400,7 +421,7 @@ const readPackageScripts = async (buildRoot: string): Promise<PackageScripts> =>
 };
 
 const assertArtifactAuthority = async (handoff: PrepHandoff): Promise<void> => {
-  const buildRoot = configuredBuildRoot(handoff.inputs.project_root, handoff.inputs.root_directory);
+  const buildRoot = handoff.inputs.project_root;
   const pair = checkSitemapFinalizer(buildRoot);
   if (!pair.ok) halt("INVALID_CONFIG", pair.message, "validation/preflight", {
     build_root: buildRoot,
@@ -423,7 +444,7 @@ const wranglerConfigFromProject = (config: ProjectDeployConfig): WranglerStaticA
   const rendered = renderWorkersStaticAssetsConfig({
     workerName: config.worker.name,
     compatibilityDate: config.worker.compatibility_date,
-    assetsDirectory: config.worker.output_dir,
+    assetsDirectory: assetsDirectoryFor(config.worker),
     customDomains: [],
     workersDev: false,
   });
@@ -438,7 +459,7 @@ const wranglerGoLiveConfigFromProject = (config: ProjectDeployConfig): WranglerG
   ...renderWorkersStaticAssetsConfig({
     workerName: config.worker.name,
     compatibilityDate: config.worker.compatibility_date,
-    assetsDirectory: config.worker.output_dir,
+    assetsDirectory: assetsDirectoryFor(config.worker),
     customDomains: config.worker.custom_domains,
     workersDev: config.worker.workers_dev_post_go_live === "keep_enabled",
   }),
@@ -1040,8 +1061,8 @@ const mergePublicHeaders = (existing: string | null, headers: Record<string, str
   return lines.join("\n");
 };
 
-const writePublicHeaders = async (projectRoot: string, rootDirectory: string, headers: Record<string, string>): Promise<void> => {
-  const publicDir = path.join(configuredBuildRoot(projectRoot, rootDirectory), "public");
+const writePublicHeaders = async (projectRoot: string, headers: Record<string, string>): Promise<void> => {
+  const publicDir = path.join(projectRoot, "public");
   const headersPath = path.join(publicDir, "_headers");
   let existing: string | null;
   try {
@@ -1070,12 +1091,12 @@ export const runPrep = async (handoffPath: string): Promise<PrepEvidence> => {
           config_path: handoff.inputs.analytics_config_path,
         }));
       } else if (Object.keys(headers).length > 0) {
-        await writePublicHeaders(handoff.inputs.project_root, handoff.inputs.root_directory, headers);
+        await writePublicHeaders(handoff.inputs.project_root, headers);
       }
     }
     const preserved = await readProjectDeployOwnedProjection(handoff.inputs.project_config_path);
     const projectConfig = projectConfigFromPrep(handoff, preserved);
-    await installReviewWrapper(handoff.inputs.project_root, projectConfig);
+    await installReviewWrapper(handoff.inputs.project_root);
     const wranglerConfig = wranglerConfigFromProject(projectConfig);
     assertValidSchema(projectDeploySchema, projectConfig, handoff.inputs.project_config_path);
     const forbiddenKeys = forbiddenRoutingKeys(wranglerConfig);
@@ -1285,7 +1306,7 @@ const expectedReviewCommit = async ({
 }: ReviewCommitContext): Promise<{ commitSha: string; remoteCommitVerified: boolean }> => {
   const exactFiles = [
     WRANGLER_CONFIG_NAME,
-    ...reviewInstalledFiles(handoff.inputs.project_root, config),
+    ...reviewInstalledFiles(handoff.inputs.project_root),
     ...handoff.inputs.affected_files,
   ];
   const commitSha = await (dependencies.commitExactFiles ?? commitExactFiles)({
@@ -1328,14 +1349,14 @@ export const runReviewDeploy = async (
       production_branch: config.worker.production_branch,
     });
     const dryRun = handoff.inputs.dry_run === true;
-    const wrapperPath = reviewWrapperPath(handoff.inputs.project_root, config);
+    const wrapperPath = reviewWrapperPath(handoff.inputs.project_root);
     await assertReviewWrapperMatchesKit(wrapperPath);
     const evidencePath = path.join(path.dirname(handoff.outputs.log_path), REVIEW_DEPLOY_EVIDENCE_NAME);
     const reviewOnConfig: ProjectDeployConfig = {
       ...config,
       review: {
         mode: "on",
-        wrapper_path: reviewWrapperRelativePath(handoff.inputs.project_root, config),
+        wrapper_path: reviewWrapperRelativePath(handoff.inputs.project_root),
       },
     };
     const wranglerConfig = wranglerReviewConfigFromProject(reviewOnConfig);
@@ -1358,7 +1379,7 @@ export const runReviewDeploy = async (
       });
     }
     const affectedFiles = [
-      ...reviewInstalledFiles(handoff.inputs.project_root, config),
+      ...reviewInstalledFiles(handoff.inputs.project_root),
       ...handoff.inputs.affected_files,
     ];
     const evidenceFields = {
@@ -1441,7 +1462,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       trigger_name: "Deploy production",
       build_command: config.worker.build_command,
       deploy_command: "npx wrangler deploy",
-      root_directory: config.worker.root_directory,
+      root_directory: config.worker.repo_subdirectory,
       branch_includes: [config.worker.production_branch],
       branch_excludes: [],
       path_includes: ["*"],
@@ -1457,7 +1478,7 @@ export const runBringUp = async (handoffPath: string): Promise<BringUpEvidence> 
       trigger_name: "Deploy preview branches",
       build_command: config.worker.build_command,
       deploy_command: "npx wrangler versions upload",
-      root_directory: config.worker.root_directory,
+      root_directory: config.worker.repo_subdirectory,
       branch_includes: ["*"],
       branch_excludes: [config.worker.production_branch],
       path_includes: ["*"],

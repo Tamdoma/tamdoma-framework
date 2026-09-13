@@ -118,7 +118,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
         compatibility_date: "2026-06-11",
         build_command: "bun run build",
         output_dir: "./dist",
-        root_directory: "/",
+        repo_subdirectory: "/",
         workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
         zone_id: "zone-1",
         custom_domains: ["smoke.example.test"],
@@ -156,7 +156,7 @@ const createFixture = async (name: string): Promise<Fixture> => {
         compatibility_date: "2026-06-11",
         build_command: "bun run build",
         output_dir: "./dist",
-        root_directory: "/",
+        repo_subdirectory: "/",
         workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
         zone_id: "zone-1",
         custom_domains: ["www.example.test"],
@@ -298,7 +298,7 @@ test("doctor derives GitHub owner, private repo, and app access through gh api p
     compatibility_date: "2026-06-11",
     build_command: "bun run build",
     output_dir: "./dist",
-    root_directory: "/",
+    repo_subdirectory: "/",
     workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
     zone_id: "zone-1",
     custom_domains: ["smoke.example.test"],
@@ -405,7 +405,7 @@ test("doctor maps private repo 404 to an operator GitHub readiness item", async 
     compatibility_date: "2026-06-11",
     build_command: "bun run build",
     output_dir: "./dist",
-    root_directory: "/",
+    repo_subdirectory: "/",
     workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
     zone_id: "zone-1",
     custom_domains: ["smoke.example.test"],
@@ -457,7 +457,7 @@ test("doctor reports selected GitHub App installation without smoke repo access"
     compatibility_date: "2026-06-11",
     build_command: "bun run build",
     output_dir: "./dist",
-    root_directory: "/",
+    repo_subdirectory: "/",
     workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
     zone_id: "zone-1",
     custom_domains: ["smoke.example.test"],
@@ -544,13 +544,14 @@ test("smoke_handoff reserves the prep-owned project config and writes prep plus 
   const smokeHandoff = JSON.parse(await readFile(fixture.smokeHandoffPath, "utf8")) as {
     inputs: { smoke: { project_config_path: string; prep_handoff_path: string; bring_up_handoff_path: string } };
   };
-  const prepHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.prep_handoff_path, "utf8")) as { inputs: { deploy_action: string } };
+  const prepHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.prep_handoff_path, "utf8")) as { inputs: { deploy_action: string; repo_subdirectory: string } };
   const bringUpHandoff = JSON.parse(await readFile(smokeHandoff.inputs.smoke.bring_up_handoff_path, "utf8")) as { inputs: { deploy_action: string } };
 
   expect(existsSync(smokeHandoff.inputs.smoke.project_config_path)).toBe(false);
   expect(validateWithSchema(deployHandoffSchema, prepHandoff)).toBe(true);
   expect(validateWithSchema(deployHandoffSchema, bringUpHandoff)).toBe(true);
   expect(prepHandoff.inputs.deploy_action).toBe("prep");
+  expect(prepHandoff.inputs.repo_subdirectory).toBe("/");
   expect(bringUpHandoff.inputs.deploy_action).toBe("bring_up");
 });
 

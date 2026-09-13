@@ -53,7 +53,6 @@
               "compatibility_date",
               "build_command",
               "output_dir",
-              "root_directory",
               "workers_dev_url",
               "zone_id",
               "custom_domains",
@@ -73,7 +72,7 @@
               "compatibility_date": { "type": "string" },
               "build_command": { "type": "string" },
               "output_dir": { "type": "string" },
-              "root_directory": { "type": "string" },
+              "repo_subdirectory": { "type": "string" },
               "workers_dev_url": { "type": "string" },
               "liveness_routes": {
                 "type": "array",

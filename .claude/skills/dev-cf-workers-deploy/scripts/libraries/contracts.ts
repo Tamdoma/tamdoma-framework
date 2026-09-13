@@ -31,7 +31,7 @@ export type ProjectDeployBuilds =
   | (ProjectDeployBuildIdentifiers & { provisioned: true });
 
 export type ProjectDeployConfig = {
-  _schema_version: "2.0.0";
+  _schema_version: "3.0.0";
   account_label: string;
   repo: {
     owner: string;
@@ -44,7 +44,7 @@ export type ProjectDeployConfig = {
     compatibility_date: string;
     build_command: string;
     output_dir: string;
-    root_directory: string;
+    repo_subdirectory: string;
     artifact_authority: {
       mode: "canonical_build_closure";
       finalizer_contract_version: "1.0.0";
@@ -187,7 +187,7 @@ export type PrepHandoff = BaseHandoff & {
     compatibility_date: string;
     build_command: string;
     output_dir: string;
-    root_directory: string;
+    repo_subdirectory?: string;
     workers_dev_url: string;
     liveness_routes?: string[];
     zone_id: string;

@@ -1844,7 +1844,7 @@ describe('input-manifest-vocabulary', () => {
         compatibility_date: '2025-01-01',
         build_command: 'bun run build',
         output_dir: 'dist',
-        root_directory: '/',
+        repo_subdirectory: '/',
         workers_dev_url: 'https://example-worker.workers.dev',
         zone_id: 'example-zone-id',
         custom_domains: ['example.com'],
@@ -2196,15 +2196,16 @@ describe('input-manifest-vocabulary', () => {
     expect(wrongType.some(error => error.includes("'path_class' is only valid for type 'path'")), 'Non-path path_class should be rejected').toBeTruthy();
   });
 
-  test('Cloudflare prep build settings remain config-relative instead of workspace artifact roots', () => {
+  test('Cloudflare prep build settings stay unclassed: output_dir required, repo_subdirectory optional', () => {
     const manifest = getSkillInputs('dev-cf-workers-deploy');
     const prep = manifest?.variants?.find((variant) => variant.when.deploy_action === 'prep');
-    const configRelativeEntries = prep?.required?.filter((entry) =>
-      entry.key === 'output_dir' || entry.key === 'root_directory'
-    ) ?? [];
 
-    expect(configRelativeEntries.length, 'Cloudflare prep should declare both config-relative build settings').toBe(2);
-    expect(configRelativeEntries.every((entry) => entry.type === 'string' && entry.path_class === undefined), 'Cloudflare prep output_dir and root_directory must be unclassed strings for values such as ./dist and /').toBeTruthy();
+    const outputDir = prep?.required?.find((entry) => entry.key === 'output_dir');
+    expect(outputDir?.type === 'string' && outputDir?.path_class === undefined, 'Cloudflare prep output_dir must be a required unclassed string for values such as ./dist').toBeTruthy();
+
+    const repoSubdirectory = manifest?.optional?.find((entry) => entry.key === 'repo_subdirectory');
+    expect(repoSubdirectory?.type === 'string' && repoSubdirectory?.path_class === undefined, 'repo_subdirectory must be an optional unclassed string for values such as /').toBeTruthy();
+    expect(prep?.required?.some((entry) => entry.key === 'repo_subdirectory') ?? false, 'repo_subdirectory must not be a prep variant required input').toBeFalsy();
   });
 
   for (const integerCase of INTEGER_CASES) {
@@ -2227,7 +2228,7 @@ describe('input-manifest-vocabulary', () => {
     const diagnostic = result.errors.join('\n');
     expect(result.valid, `Canonical prep descriptor inputs should validate: ${diagnostic}`).toBeTruthy();
     expect(!diagnostic.includes('output_dir'), 'Canonical prep validation should not report output_dir').toBeTruthy();
-    expect(!diagnostic.includes('root_directory'), 'Canonical prep validation should not report root_directory').toBeTruthy();
+    expect(!diagnostic.includes('repo_subdirectory'), 'Canonical prep validation should not report repo_subdirectory').toBeTruthy();
   });
 
   test('deploy prep enforces workspace artifact-root classing for project_root', () => {
@@ -2243,12 +2244,6 @@ describe('input-manifest-vocabulary', () => {
     const result = validateHandoffSchema(prepDeployHandoff({ output_dir: '' }), 'dev-cf-workers-deploy');
     expect(!result.valid, 'An empty prep output_dir should fail validation').toBeTruthy();
     expect(result.errors.join('\n').includes('Invalid value for input output_dir: string cannot be empty'), `An empty prep output_dir should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
-  });
-
-  test('deploy prep rejects an empty root_directory descriptor', () => {
-    const result = validateHandoffSchema(prepDeployHandoff({ root_directory: '' }), 'dev-cf-workers-deploy');
-    expect(!result.valid, 'An empty prep root_directory should fail validation').toBeTruthy();
-    expect(result.errors.join('\n').includes('Invalid value for input root_directory: string cannot be empty'), `An empty prep root_directory should report the string diagnostic: ${result.errors.join('; ')}`).toBeTruthy();
   });
 
   test('present non-integer optional inputs retain legacy non-blocking semantics', () => {
@@ -2518,7 +2513,7 @@ function canonicalCloudflarePrepHandoff(): HandoffObject {
       compatibility_date: '2026-06-11',
       build_command: 'bun run build',
       output_dir: './dist',
-      root_directory: '/',
+      repo_subdirectory: '/',
       workers_dev_url: 'https://fixture-site.tamdoma.workers.dev/',
       zone_id: 'zone-1',
       custom_domains: ['www.example.test'],

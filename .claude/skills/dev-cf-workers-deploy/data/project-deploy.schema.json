@@ -4,7 +4,7 @@
   "type": "object",
   "required": ["_schema_version", "account_label", "repo", "worker", "builds", "go_live"],
   "properties": {
-    "_schema_version": { "const": "2.0.0" },
+    "_schema_version": { "const": "3.0.0" },
     "account_label": { "type": "string" },
     "repo": {
       "type": "object",
@@ -18,14 +18,14 @@
     },
     "worker": {
       "type": "object",
-      "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "root_directory", "artifact_authority", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live"],
+      "required": ["name", "production_branch", "compatibility_date", "build_command", "output_dir", "repo_subdirectory", "artifact_authority", "workers_dev_url", "zone_id", "custom_domains", "canonical_host", "workers_dev_post_go_live"],
       "properties": {
         "name": { "type": "string" },
         "production_branch": { "type": "string" },
         "compatibility_date": { "type": "string" },
         "build_command": { "type": "string" },
         "output_dir": { "type": "string" },
-        "root_directory": { "type": "string" },
+        "repo_subdirectory": { "type": "string" },
         "artifact_authority": {
           "type": "object",
           "required": ["mode", "finalizer_contract_version"],

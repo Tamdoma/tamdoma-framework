@@ -26,10 +26,10 @@ accounts:
     github_token_env: TAMDOMA_GITHUB_REPO_TOKEN
 ```
 
-A blueprint `deployment-intake` phase may seed `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` ahead of `prep`. The seed is intentionally partial and is not standalone schema-valid: it carries `_schema_version: "2.0.0"`, `account_label`, `repo.owner`/`repo.name` without `repo.id`, the intake-answerable `worker` fields, `builds: {}`, and `go_live.durability_model`. `prep/emit-deploy-config` supplies `repo.id`, `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes`. The seed loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid.
+A blueprint `deployment-intake` phase may seed `.spec/workspaces/<workspace>/infrastructure/deploy.yaml` ahead of `prep`. The seed is intentionally partial and is not standalone schema-valid: it carries `_schema_version: "3.0.0"`, `account_label`, `repo.owner`/`repo.name` without `repo.id`, the intake-answerable `worker` fields, `builds: {}`, and `go_live.durability_model`. `prep/emit-deploy-config` supplies `repo.id`, `worker.artifact_authority`, `worker.workers_dev_post_go_live`, and `worker.liveness_routes`. The seed loads because the owned-region projection validates only `builds`, `go_live.config_sync_smoke`, and `review`, and `builds: {}` is schema-valid.
 
 ```yaml
-_schema_version: "2.0.0"
+_schema_version: "3.0.0"
 account_label: tamdoma-primary
 repo:
   owner: tamdoma
@@ -40,7 +40,7 @@ worker:
   compatibility_date: "2025-01-01"
   build_command: npm run build
   output_dir: dist
-  root_directory: /
+  repo_subdirectory: /
   workers_dev_url: https://client-site.tamdoma.workers.dev
   zone_id: "<zone id>"
   custom_domains: ["www.example.com"]
@@ -102,6 +102,6 @@ Pass `dry_run: true` to any action to produce shaped evidence without invoking W
 
 `worker.build_poll_budget_seconds` defaults to 1200 when omitted.
 
-`worker.artifact_authority` is required and fixed to `mode: canonical_build_closure` plus the current finalizer contract version. Prep writes this declaration only after the configured build root contains the byte-exact `sitemap-finalizer.cjs` and matching Astro build hook, and after `worker.build_command` resolves to a package script that invokes `astro build`. The closure is authoritative over `worker.output_dir`: Astro emits the site and sitemap, then the consumer-local finalizer is the only post-build sitemap mutator before Workers deploys that directory.
+`worker.artifact_authority` is required and fixed to `mode: canonical_build_closure` plus the current finalizer contract version. Prep writes this declaration only after `project_root` contains the byte-exact `sitemap-finalizer.cjs` and matching Astro build hook, and after `worker.build_command` resolves to a package script that invokes `astro build`. The closure is authoritative over `worker.output_dir`: Astro emits the site and sitemap, then the consumer-local finalizer is the only post-build sitemap mutator before Workers deploys that directory.
 
 Unconfirmed non-dry-run `go_live` emits the occupied-zone cutover plan without mutation. Confirmed non-dry-run `go_live` requires `go_live.config_sync_smoke` evidence matching the configured durability model and `workers_dev_post_go_live` policy. `go_live.durability_model: api_preserved` uses REST custom-domain attach. `go_live.durability_model: config_declared` deploys a temporary go-live config and writes durable domain routes into `wrangler.jsonc` only after attach succeeds.

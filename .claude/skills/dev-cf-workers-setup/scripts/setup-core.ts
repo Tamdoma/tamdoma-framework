@@ -577,7 +577,7 @@ const writePrepHandoff = async (project: DeployProjectInput, logPath: string, dr
       compatibility_date: project.compatibility_date,
       build_command: project.build_command,
       output_dir: project.output_dir,
-      root_directory: project.root_directory,
+      repo_subdirectory: project.repo_subdirectory,
       workers_dev_url: project.workers_dev_url,
       zone_id: project.zone_id,
       custom_domains: project.custom_domains,

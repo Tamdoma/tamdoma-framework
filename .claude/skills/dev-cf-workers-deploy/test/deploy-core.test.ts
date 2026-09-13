@@ -532,7 +532,7 @@ const writePrepFixtureHandoff = async (fixture: Fixture): Promise<void> => {
       compatibility_date: "2026-06-11",
       build_command: "bun run build",
       output_dir: "./dist",
-      root_directory: "/",
+      repo_subdirectory: "/",
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
       custom_domains: ["www.example.test", "example.test"],
@@ -833,7 +833,7 @@ test("prep rerun preserves earlier-version enriched downstream-owned regions", a
     go_live: { durability_model: string; config_sync_smoke?: object };
     review?: object;
   };
-  expect(rerun._schema_version).toBe("2.0.0");
+  expect(rerun._schema_version).toBe("3.0.0");
   expect(rerun.builds).toEqual(ownedRegions.builds);
   expect(rerun.go_live).toEqual({
     durability_model: "config_declared",
@@ -1818,6 +1818,82 @@ test("prep persists optional liveness routes", async () => {
   await runPrep(fixture.prepHandoffPath);
   const config = load(await readFile(fixture.projectConfigPath, "utf8")) as { worker: { liveness_routes?: string[] } };
   expect(config.worker.liveness_routes).toEqual(["/v/a", "/v/b"]);
+});
+
+test("prep anchors the local build root to project_root and derives assets.directory from repo_subdirectory", async () => {
+  const fixture = await createFixture("prep-subfolder");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "website/dist";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await runPrep(fixture.prepHandoffPath);
+
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.worker.repo_subdirectory).toBe("website");
+  const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as { assets: { directory: string } };
+  expect(wranglerConfig.assets.directory).toBe("dist");
+  expect(existsSync(path.join(fixture.projectRoot, "lens-review-worker.mjs"))).toBe(true);
+});
+
+test("bring_up wires both build triggers with worker.repo_subdirectory", async () => {
+  const fixture = await createFixture("bring-up-subfolder-trigger");
+  const prepHandoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  prepHandoff.inputs.repo_subdirectory = "website";
+  prepHandoff.inputs.output_dir = "website/dist";
+  await writeJson(fixture.prepHandoffPath, prepHandoff);
+  await runPrep(fixture.prepHandoffPath);
+  const bringUpHandoff = JSON.parse(await readFile(fixture.bringUpHandoffPath, "utf8")) as { inputs: { dry_run?: boolean } };
+  delete bringUpHandoff.inputs.dry_run;
+  await writeJson(fixture.bringUpHandoffPath, bringUpHandoff);
+  const requests = await installLiveBringUpStubs(() => new Response("<html><title>ok</title></html>", { status: 200, headers: { "content-type": "text/html" } }));
+
+  await runBringUp(fixture.bringUpHandoffPath);
+
+  const triggerPosts = requests.filter((request) => request.method === "POST" && request.url.endsWith("/builds/triggers"));
+  expect(triggerPosts).toHaveLength(2);
+  for (const request of triggerPosts) {
+    expect(JSON.parse(request.body as string)).toMatchObject({ root_directory: "website" });
+  }
+});
+
+test("prep halts INVALID_CONFIG when output_dir escapes repo_subdirectory", async () => {
+  const fixture = await createFixture("prep-subfolder-escape");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string; output_dir: string } };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "dist";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+    code: "INVALID_CONFIG",
+    phase: "validation/preflight",
+  });
+});
+
+test("prep halts INVALID_CONFIG on invalid repo_subdirectory values", async () => {
+  for (const [index, repoSubdirectory] of ["", "/abs", "../x"].entries()) {
+    const fixture = await createFixture("prep-subfolder-invalid-" + index);
+    const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string } };
+    handoff.inputs.repo_subdirectory = repoSubdirectory;
+    await writeJson(fixture.prepHandoffPath, handoff);
+
+    await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
+      code: "INVALID_CONFIG",
+      phase: "validation/preflight",
+    });
+  }
+});
+
+test("prep defaults an omitted repo_subdirectory to the repo root", async () => {
+  const fixture = await createFixture("prep-subfolder-default");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as { inputs: { repo_subdirectory?: string } };
+  delete handoff.inputs.repo_subdirectory;
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await runPrep(fixture.prepHandoffPath);
+
+  const config = load(await readFile(fixture.projectConfigPath, "utf8")) as ProjectDeployConfig;
+  expect(config.worker.repo_subdirectory).toBe("/");
 });
 
 test("prep copies analytics security headers into public/_headers", async () => {
@@ -3282,7 +3358,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
     resolved_build_token_uuid: "build-token-1",
   }, true);
   const status = await client.attachCustomDomain({
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -3291,7 +3367,7 @@ test("REST dry run performs no fetch for mutating methods", async () => {
       compatibility_date: "2026-06-11",
       build_command: "bun run build",
       output_dir: "./dist",
-      root_directory: "/",
+      repo_subdirectory: "/",
       artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
@@ -3477,7 +3553,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -3486,7 +3562,7 @@ test("REST canonical redirect skips mutation when only the canonical host exists
       compatibility_date: "2026-06-11",
       build_command: "bun run build",
       output_dir: "./dist",
-      root_directory: "/",
+      repo_subdirectory: "/",
       artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
@@ -3523,7 +3599,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
     resolved_build_token_uuid: "build-token-1",
   }, false);
   const status = await client.createCanonicalRedirect({
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -3532,7 +3608,7 @@ test("REST canonical redirect sends only rules for populated redirect hosts", as
       compatibility_date: "2026-06-11",
       build_command: "bun run build",
       output_dir: "./dist",
-      root_directory: "/",
+      repo_subdirectory: "/",
       artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
@@ -3612,7 +3688,7 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
     resolved_build_token_uuid: "build-token-1",
   }, false);
   await expect(client.connectRepository({
-    _schema_version: "2.0.0",
+    _schema_version: "3.0.0",
     account_label: "primary",
     repo: { owner: "tamdoma", name: "fixture-site", id: "987654" },
     worker: {
@@ -3621,7 +3697,7 @@ test("REST live mode maps missing GitHub App setup to a prerequisite halt", asyn
       compatibility_date: "2026-06-11",
       build_command: "bun run build",
       output_dir: "./dist",
-      root_directory: "/",
+      repo_subdirectory: "/",
       artifact_authority: { mode: "canonical_build_closure", finalizer_contract_version: "1.0.0" },
       workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
       zone_id: "zone-1",
