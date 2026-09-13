@@ -114,6 +114,7 @@ export interface HandoffObject {
   blueprint?: string;
   phase?: string;
   scope?: string;
+  route?: string;
   inputs?: Record<string, unknown>;
   outputs?: {
     log_path?: string;
@@ -195,6 +196,7 @@ export interface OrchestratorNextStep {
 
 export interface UserOverlay {
   objective?: string;
+  route?: string;
   inputs?: Record<string, unknown>;
   outputs?: HandoffObject['outputs'];
   libraries?: HandoffObject['libraries'];

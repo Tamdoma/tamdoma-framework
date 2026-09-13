@@ -87,9 +87,18 @@ phases:
     skill: test-verify
     scope: foundation
     route: foundation
-  - name: development-page-assembly
+  - name: development-page-assembly-prep
     skill: dev-build-astro
+    scope: page-assembly-prep
+    route: page-assembly-prep
+  - name: development-page-assembly
+    skill: dev-assemble-batch
     scope: page-assembly
+    parallelizable: true
+  - name: development-page-assembly-finalize
+    skill: dev-build-astro
+    scope: page-assembly-finalize
+    route: page-assembly-finalize
     checkpoint: true
   - name: development-render-verify
     skill: test-verify

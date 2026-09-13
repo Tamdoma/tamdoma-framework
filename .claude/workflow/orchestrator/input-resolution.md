@@ -49,10 +49,10 @@ bun .claude/hooks/infrastructure/skill-registry.ts manifest <skill-name>
 Invoke the deterministic resolver before writing the handoff. The resolver drafts fields only; it does not verify files for Step 3, ask the user for authority, write handoff JSON, spawn skills, or override user-supplied overlay values.
 
 ```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
 ```
 
-The resolver emits canonical plural `handoff.subroutines`. Use repeatable `--subroutines <partition/name>` flags to preserve selected-target order.
+The handoff carries no `subroutines` field; the `--subroutines` flag is removed and errors when passed. Subroutine selection comes from the blueprint phase `route:` key, or from `route` in the overlay JSON for a targeted dispatch that overrides the phase route.
 
 Consume the `ResolverReport` as follows:
 
@@ -233,19 +233,19 @@ When invoking a skill, write resolved inputs to handoff JSON (see [handoff-schem
 
 ### Subroutine Input Resolution
 
-When spawning a phase skill with selected subroutines through the resolver:
+When spawning a phase skill whose resolved route carries subroutine entries:
 
 1. **Resolve base inputs** for the phase skill (standard resolution)
-2. **Pass selected targets** with repeatable `--subroutines <partition/name>` flags in the intended execution order
-3. **Load subroutine definition** from the skill's subroutines folder
-4. **Let the resolver mirror the effective manifest**; the first selected subroutine's frontmatter with `inputs` wins, and subroutines without `inputs` fall through to the parent skill manifest.
+2. **Resolve the route** from the blueprint phase `route:` key (or `route` in the overlay for a targeted dispatch)
+3. **Load subroutine definitions** from the skill's subroutines folder for the route's entries
+4. **Let the resolver mirror the effective manifest**; the first route entry's frontmatter with `inputs` wins, and entries without `inputs` fall through to the parent skill manifest.
 
 **Input merge priority:**
-- `subroutines` is the canonical selected-target field emitted by the resolver
+- The resolved route's entries are the canonical selected targets
 - All other inputs follow standard resolution rules
 
 **Dispatcher pattern:**
-The resolver emits the canonical `subroutines` array and the skill dispatches to each target in order:
+The resolved route's entries dispatch in order to:
 `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 
 **Note:** Subroutine IDs are exactly two segments: `<partition>/<name>` (e.g., `forms/formspark`).
@@ -253,12 +253,12 @@ The resolver emits the canonical `subroutines` array and the skill dispatches to
 **Example:**
 ```
 Input (RESOLVED):
-- subroutines: [forms/formspark]           # Canonical selected target array
-- form_action: https://submit.example.com  # Base phase input
-- fields: [name, email, message]           # Base phase input
+- route: forms                               # Resolved route name
+- form_action: https://submit.example.com    # Base phase input
+- fields: [name, email, message]             # Base phase input
 ```
 
-The skill's dispatcher loads `subroutines/forms/formspark.md` and executes that subroutine's process with the resolved inputs.
+The skill's dispatcher loads `subroutines/forms/formspark.md` (the route's entry) and executes that subroutine's process with the resolved inputs.
 
 ### Working Directory Verification (MANDATORY for Development Skills)
 

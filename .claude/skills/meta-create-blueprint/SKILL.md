@@ -407,7 +407,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 
 ### Dispatch
 
-Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+Run startup before dispatch. The resolved route's entries execute as the mandatory ordered target list; an empty resolved route delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Validation Checklist
 
@@ -449,10 +449,10 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 - [ ] Subroutine file existence validated for each identifier
 - [ ] Conditional skills' referenced subroutines appear in context-loading coverage
 - [ ] Scope filtering applied correctly (`planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all)
-- [ ] Hard-pinned frontmatter phases include non-empty ordered `subroutines` array when applicable
-- [ ] Delegated phases omit `subroutines`
-- [ ] No generated phase emits an empty `subroutines` array
-- [ ] Manual phases do not have `subroutines` field
+- [ ] Hard-pinned frontmatter phases carry a `route:` key naming an entry in the skill's `routes:` map
+- [ ] Delegated phases omit `route:` (the skill's `default` route applies)
+- [ ] No generated phase emits a `subroutines:` key
+- [ ] Manual phases do not have a `route:` field
 
 ### Verification Awareness
 - [ ] Blueprint documents explicit `test-verify` phases where verification is warranted

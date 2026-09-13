@@ -23,6 +23,7 @@ batch:
     page: phases/page-assembly
   repairs:
     failing_checks: targeted/failing-checks
+    site_annotations: targeted/apply-site-annotations
 ---
 
 # Dev Assemble Batch (forked)

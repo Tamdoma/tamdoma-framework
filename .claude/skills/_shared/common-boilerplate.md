@@ -60,12 +60,12 @@ Required behavior:
 
 ## Subroutine Execution Contract {#subroutine-execution-contract}
 
-When a skill receives non-empty `handoff.subroutines`, targeted dispatch does not skip startup.
+When a skill's resolved route carries entries, targeted dispatch does not skip startup.
 
 Core rules:
 - Always run `Step 0` and every `Step 0.x` startup/context-loading step before dispatching.
-- After startup completes, execute only the requested subroutine.
-- Skip unrelated post-dispatch phase sequencing when the request targeted a single subroutine.
+- After startup completes, execute only the resolved route's subroutines.
+- Skip unrelated post-dispatch phase sequencing when the resolved route targeted a single subroutine.
 - Write logs exactly to `handoff.outputs.log_path`.
 
 Unit-execution exception:
@@ -80,16 +80,15 @@ Internal-parallel variant:
 ## Dispatch Contract {#dispatch-contract}
 
 Canonical: `/.claude/workflow/skill-shape-contract.md#mode-independent-dispatch`
-Canonical: `/.claude/workflow/skill-shape-contract.md#plural-subroutines-field`
 
-Dispatch is controlled by `handoff.subroutines`, not by `handoff.mode`.
+Dispatch is controlled by the resolved route, not by `handoff.mode`. Route resolution order: `handoff.route` (a key in the skill's `routes:` map), then the blueprint phase's `route:` key, then `default`.
 
 Required behavior:
-- Non-empty `handoff.subroutines` array: read each `subroutines/<partition>/<name>.md` target in array order and execute inline. Do not substitute, reorder, skip, or fall back. Record the executed plan in the log.
-- Omitted or empty `handoff.subroutines`: read `handoff.objective` plus resolved `handoff.inputs.*`, choose one subroutine or an ordered set from the advertised `## Subroutines` catalog, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION` when no safe plan exists. Record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill path is chosen.
+- Resolved route with entries: read each `subroutines/<partition>/<name>.md` target in route order and execute inline. Do not substitute, reorder, skip, or fall back. Record the executed plan in the log.
+- Resolved route with no entries: read `handoff.objective` plus resolved `handoff.inputs.*`, choose one subroutine or an ordered set from the advertised `## Subroutines` catalog, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION` when no safe plan exists. Record the chosen plan and rationale in the execution log, including an empty plan when the whole-skill path is chosen.
 - `handoff.mode` governs workspace, log path, deliverable path, checkpoint policy, and other non-dispatch concerns. It does not gate mandatory versus delegated dispatch.
 
-An empty `subroutines` array is treated identically to omission by the dispatch contract. Generators emit omission for clarity.
+The handoff carries no `subroutines` field; handoffs carrying one are blocked. A phase without `route:` resolves the `default` route.
 
 ---
 
@@ -114,7 +113,7 @@ Optional columns:
 
 Catalog rows are sorted lexicographically by `id`. Whole-skill skills with no `subroutines/` folder MUST NOT carry the catalog.
 
-The catalog lists advertised options for local planning. Blueprint phase frontmatter `subroutines:` carries only exact selected-and-mandatory targets, never the available-target list.
+The catalog lists advertised options for local planning. Blueprint phase frontmatter `route:` names the route whose entries are the exact selected-and-mandatory targets, never the available-target list.
 
 ---
 

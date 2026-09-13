@@ -83,6 +83,7 @@ export interface ResolverInput {
 
 const OVERLAY_KEYS: Set<string> = new Set([
   'objective',
+  'route',
   'inputs',
   'outputs',
   'fidelity_sources',
@@ -388,6 +389,7 @@ function addVerification(actions: VerificationAction[], key: string, target: str
 function applyPassThroughFields(draft: HandoffObject, overlay: UserOverlay | undefined): void {
   if (!overlay) return;
   if (overlay.objective !== undefined) draft.objective = overlay.objective;
+  if (overlay.route !== undefined) draft.route = overlay.route;
   if (overlay.outputs !== undefined) draft.outputs = { ...(draft.outputs || {}), ...overlay.outputs };
   if (overlay.fidelity_sources !== undefined) draft.fidelity_sources = overlay.fidelity_sources;
   if (overlay.work !== undefined) draft.work = overlay.work;

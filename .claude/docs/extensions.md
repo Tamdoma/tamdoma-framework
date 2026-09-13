@@ -36,10 +36,13 @@ The manifest also declares `contributions[]`. Each contribution names a
 
 ## Contribution Merge
 
-Subroutine contributions are append-only. Composition appends them after
-the target phase's resolved route entries (the skill's `routes:` map,
-`default` when the phase carries no `route`), then continues through
-`contributions[]` in manifest order.
+Subroutine contributions are validated statically against the target
+skill's subroutine catalog but are not carried into the handoff: the
+handoff has no `subroutines` field, and dispatch is governed by the
+resolved route (the target phase's `route:` key, or `handoff.route` for
+a targeted dispatch). A contribution that must change the dispatched
+subroutine set requires a `route:` on the target phase naming a route
+that includes those entries.
 
 Input contributions merge into the target phase's `inputs` object.
 A colliding key whose value is identical after YAML parsing (structural

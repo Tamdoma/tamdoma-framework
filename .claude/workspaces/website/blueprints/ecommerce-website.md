@@ -779,7 +779,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - Shareable client review link (reported to the operator)
 - `_lens-review/round-NNN/publish.json` round state
 
-**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` with `subroutines: [connectors/pull]` — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
 
 **Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
 
@@ -804,7 +804,6 @@ All skill phases still receive deterministic deliverable verification in the hoo
 {
   "skill": "design-create-mockup",
   "phase": "mockups-refine",
-  "subroutines": ["phases/whole-skill-mockup-refine"],
   "inputs": {
     "chosen_variant_path": ".spec/website/mockups/example-project/variant-2.html",
     "annotations_path": ".spec/website/mockups/example-project/_lens-review/round-001/annotations.json"
@@ -826,7 +825,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 **Verification:** The subroutine re-runs `verify/mockup-content-coverage` as an internal BLOCKING step; no separate verification phase follows.
 
-**Checkpoint contract (the loop decision point):** The operator either sends the walk backward to `lens-client-review` for another round (state-machine-sanctioned return to previous phase) or approves the refined canon. On approval the orchestrator collects one batch confirmation and dispatches `dev-lens-connector` with `subroutines: [connectors/resolve]`, `applied_annotations_path`, and `resolve_confirmed: true` — an earlier-phase dispatch, legal while this gate is pending — then advances to `design-components`. The loop exits only here, on operator say-so; a client-confirmation republish is an ordinary loop round whose refine pass records all-`already_applied` dispositions.
+**Checkpoint contract (the loop decision point):** The operator either sends the walk backward to `lens-client-review` for another round (state-machine-sanctioned return to previous phase) or approves the refined canon. On approval the orchestrator collects one batch confirmation and dispatches `dev-lens-connector` to `lens-client-review` with `route: resolve` on the handoff, `applied_annotations_path`, and `resolve_confirmed: true` — an earlier-phase dispatch, legal while this gate is pending — then advances to `design-components`. The loop exits only here, on operator say-so; a client-confirmation republish is an ordinary loop round whose refine pass records all-`already_applied` dispositions.
 
 ---
 

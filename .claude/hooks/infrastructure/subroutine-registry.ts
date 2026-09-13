@@ -130,9 +130,10 @@ export function loadSubroutineOutputsWritten(skillName: string, subroutineId: st
 
 export function resolveRouteEntries(
   skillName: string,
-  phase: ParsedPhase | null
+  phase: ParsedPhase | null,
+  routeOverride?: string
 ): { route: string; entries: string[] } {
-  const route = phase?.route ?? 'default';
+  const route = routeOverride ?? phase?.route ?? 'default';
   const skill = getSkillByName(skillName);
   return { route, entries: skill?.routes?.[route] ?? [] };
 }

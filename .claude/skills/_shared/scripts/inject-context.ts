@@ -3,7 +3,7 @@
 // route's subroutine documents. Used from a SKILL.md `!` line so the worker starts with everything loaded.
 //
 // Usage: bun .claude/skills/_shared/scripts/inject-context.ts <skill-name> <handoff-path> [route-name]
-// Route resolution: argv override -> handoff blueprint+phase(+scope) -> phase record `route:` -> `default`.
+// Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase record `route:` -> `default`.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import * as nodePath from 'node:path';
@@ -69,6 +69,7 @@ const handoff = JSON.parse(readFileSync(handoffPath, 'utf8')) as {
   blueprint?: string | null;
   phase?: string | null;
   scope?: string | null;
+  route?: string | null;
   work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
 };
 
@@ -100,6 +101,7 @@ const findBlueprintFile = (name: string): string => {
 
 const resolveRouteName = (): string => {
   if (routeArg) return routeArg;
+  if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
   if (!handoff.blueprint) return 'default';
   const blueprintFile = findBlueprintFile(handoff.blueprint);
   const phases = (parseFrontmatter(readFileSync(blueprintFile, 'utf8')).phases ?? []) as BlueprintPhase[];

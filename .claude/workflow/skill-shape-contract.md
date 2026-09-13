@@ -87,7 +87,7 @@ Context delivery is the SKILL.md `!` lines: `cat` the handoff path argument, the
 <a id="omitted-target-local-planning"></a>
 ### Mode-Independent Dispatch
 
-After a handoff passes admission, the discriminator for worker dispatch behavior is the resolved route — the blueprint phase's `route:` key resolved against the skill's `routes:` frontmatter map, falling back to `default` when the phase names no route — not `handoff.mode`. The handoff carries no subroutine field.
+After a handoff passes admission, the discriminator for worker dispatch behavior is the resolved route — `handoff.route` when present, else the blueprint phase's `route:` key resolved against the skill's `routes:` frontmatter map, falling back to `default` when the phase names no route — not `handoff.mode`. The handoff carries no subroutine field.
 
 When the resolved route carries entries, they are the mandatory ordered execution list. `SKILL.md` must dispatch to each listed `<partition>/<name>` subroutine, in route order, inline within the single skill invocation. It must not substitute, reorder, skip, or fall back to another route. The controller made the choice; the skill obeys exactly.
 
@@ -99,10 +99,10 @@ This rule applies to every handoff origin:
 |---|---|---|
 | Blueprint first dispatch from a phase with `route:` | the named route | mandatory exact ordered execution |
 | Blueprint first dispatch from a phase without `route:` | `default` | mandatory exact ordered execution of the `default` entries; delegated local planning when `default` is empty |
-| Follow-up dispatch from an active Blueprint phase | the phase's `route:` or `default` | same rule: entries = mandatory exact ordered execution; empty = delegated local planning |
-| Direct Mode | `default` (no blueprint phase exists to name a route) | mandatory exact ordered execution of the `default` entries; delegated local planning when `default` is empty |
+| Follow-up dispatch from an active Blueprint phase | `handoff.route` when present, else the phase's `route:` or `default` | same rule: entries = mandatory exact ordered execution; empty = delegated local planning |
+| Direct Mode | `handoff.route` when present, else `default` (no blueprint phase exists to name a route) | mandatory exact ordered execution of the resolved entries; delegated local planning when the resolved route is empty |
 
-An explicit `route-name` argument to `inject-context.ts` overrides this resolution for context printing; an override or phase `route:` value naming no declared route is an error, never a silent `default`.
+An explicit `route-name` argument to `inject-context.ts` overrides this resolution for context printing; an override, `handoff.route`, or phase `route:` value naming no declared route is an error, never a silent `default`.
 
 `handoff.mode` remains first-class. Before worker execution, it participates in admission, including blueprint-phase route continuity; after admission, it governs workspace resolution, deliverable paths, log paths, downstream verification context, checkpoint policy, and other non-dispatch concerns. `SKILL.md` may read it for those concerns, but must not use it to choose mandatory vs. delegated dispatch.
 
@@ -137,7 +137,7 @@ When a target skill declares `parallelizable: true` plus `parallel_mode: interna
 <a id="intent-vs-execution-surface"></a>
 ### Intent vs. Execution Surface
 
-Intent comes from a blueprint phase or a Direct Mode user request. The blueprint phase's `route:` key encodes that intent into one execution surface, resolved against the skill's `routes:` map. When the resolved route carries entries, the skill executes them exactly; when it carries none, the skill uses its bounded local-planning authority.
+Intent comes from a blueprint phase or a Direct Mode user request. The blueprint phase's `route:` key encodes that intent into one execution surface, resolved against the skill's `routes:` map; `handoff.route` overrides it for targeted follow-up dispatches. When the resolved route carries entries, the skill executes them exactly; when it carries none, the skill uses its bounded local-planning authority.
 
 <a id="blueprint-phase-target-encoding"></a>
 ### Blueprint Phase Target Encoding

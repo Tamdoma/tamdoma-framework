@@ -50,7 +50,7 @@ fields:
       parallelizable:
         type: boolean
         required: false
-        description: "Whether this phase supports parallel execution of its work items. Requires skill to have unit_execution or parallel_mode configured."
+        description: "Whether this phase supports parallel execution of its work items. Batch-backed phases are split into prep/exec/finalize triples with the flag on the exec phase; non-batch parallelizable phases keep the flag unsplit. Requires skill to have unit_execution or parallel_mode configured."
       parallel-with:
         type: string
         required: false

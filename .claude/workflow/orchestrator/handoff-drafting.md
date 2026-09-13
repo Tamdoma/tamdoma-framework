@@ -8,14 +8,14 @@
 ## Resolver Command
 
 ```bash
-bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--subroutines <partition/name>]... [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
+bun .claude/hooks/infrastructure/handoff-resolver.ts draft <skill-name> --mode <blueprint|direct> [--blueprint <name>] [--phase <name>] [--scope <name>] [--workspace <name>] [--project <name>] [--overlay <json>] [--existing-handoff <json>] [--delta-scope <json>] [--state <json>]
 ```
 
 The resolver is an internal drafting tool. It emits one `ResolverReport` JSON document on stdout. Malformed args, unknown overlay top-level keys, and path-security-invalid overlay output paths exit non-zero and emit no stdout JSON.
 
 ### Compatibility
 
-The resolver emits canonical plural `handoff.subroutines`. Use repeatable `--subroutines <partition/name>` flags to preserve selected-target order.
+The handoff carries no `subroutines` field; the `--subroutines` flag is removed and errors when passed. Subroutine selection comes from the blueprint phase `route:` key, or from `route` in the overlay JSON for a targeted dispatch that overrides the phase route.
 
 ## ResolverReport
 

@@ -3357,6 +3357,27 @@ test('later producer does not satisfy an earlier consumer', () => {
   assertContains(result.errors, 'findings_path" references non-existent file', 'Reversed order must retain existence enforcement');
 });
 
+test('handoff.route overrides the phase route for entry resolution', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('provenance'), route: 'provenance-reversed' };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'findings_path" references non-existent file', 'handoff.route must switch resolution to the reversed route');
+});
+
+test('handoff.route naming an undeclared route is rejected', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('provenance'), route: 'not-a-route' };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'phase-route-unknown', 'Unknown handoff.route must fail closed');
+});
+
+test('handoff.route with a non-string value is rejected', () => {
+  writeBasicProvenancePair();
+  const handoff = { ...makeProvenanceHandoff('provenance'), route: 7 };
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  assertContains(result.errors, 'handoff-route-invalid', 'Non-string handoff.route must be rejected');
+});
+
 test('different earlier file output reports candidates and retains existence enforcement', () => {
   writeBasicProvenancePair();
   const handoff = makeProvenanceHandoff(

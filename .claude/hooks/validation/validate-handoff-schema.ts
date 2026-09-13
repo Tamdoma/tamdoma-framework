@@ -1312,7 +1312,11 @@ function validateRouteContracts(
     return { entries: [], phase };
   }
 
-  const { route, entries } = resolveRouteEntries(h.skill ?? '', phase);
+  if (h.route !== undefined && (typeof h.route !== 'string' || h.route.trim() === '')) {
+    errors.push('handoff-route-invalid: route must be a non-empty string naming a key in the skill routes map');
+  }
+  const override = typeof h.route === 'string' && h.route.trim() !== '' ? h.route : undefined;
+  const { route, entries } = resolveRouteEntries(h.skill ?? '', phase, override);
   if (skill?.routes && !(route in skill.routes)) {
     errors.push(`phase-route-unknown: route ${route} is not declared in ${skill.name} routes (declared: ${Object.keys(skill.routes).join(', ')})`);
   }

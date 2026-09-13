@@ -198,6 +198,7 @@ phases:
     checkpoint: true
     scope: site-review
     route: site-review
+    repairs_with: dev-assemble-batch
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
@@ -779,7 +780,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 - Shareable client review link (reported to the operator)
 - `_lens-review/round-NNN/publish.json` round state
 
-**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` with `subroutines: [connectors/pull]` — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
+**Checkpoint contract:** The checkpoint presents the review link and waits. The operator relays (a) the client's chosen variant and (b) edits-done. The orchestrator then dispatches `dev-lens-connector` to `lens-client-review` with `route: pull` on the handoff — a same-phase dispatch, legal while this gate is pending — which copies the annotation snapshot to `_lens-review/round-NNN/annotations.json` and reports that path. The checkpoint resolves and `mockups-refine` spawns with `chosen_variant_path` (the relayed variant on round 1, `final.html` on round N) and `annotations_path` (pull's reported path).
 
 **Loop re-entry:** A loop round re-enters this whole phase — doctor and provision are idempotent, and publish takes the refined canon as its input. Never hand-pick individual subroutines on re-entry.
 
@@ -804,7 +805,6 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 {
   "skill": "design-create-mockup",
   "phase": "mockups-refine",
-  "subroutines": ["phases/whole-skill-mockup-refine"],
   "inputs": {
     "chosen_variant_path": ".spec/website/mockups/example-project/variant-2.html",
     "annotations_path": ".spec/website/mockups/example-project/_lens-review/round-001/annotations.json"
@@ -826,7 +826,7 @@ Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomp
 
 **Verification:** The subroutine re-runs `verify/mockup-content-coverage` as an internal BLOCKING step; no separate verification phase follows.
 
-**Checkpoint contract (the loop decision point):** The operator either sends the walk backward to `lens-client-review` for another round (state-machine-sanctioned return to previous phase) or approves the refined canon. On approval the orchestrator collects one batch confirmation and dispatches `dev-lens-connector` with `subroutines: [connectors/resolve]`, `applied_annotations_path`, and `resolve_confirmed: true` — an earlier-phase dispatch, legal while this gate is pending — then advances to `design-components`. The loop exits only here, on operator say-so; a client-confirmation republish is an ordinary loop round whose refine pass records all-`already_applied` dispositions.
+**Checkpoint contract (the loop decision point):** The operator either sends the walk backward to `lens-client-review` for another round (state-machine-sanctioned return to previous phase) or approves the refined canon. On approval the orchestrator collects one batch confirmation and dispatches `dev-lens-connector` to `lens-client-review` with `route: resolve` on the handoff, `applied_annotations_path`, and `resolve_confirmed: true` — an earlier-phase dispatch, legal while this gate is pending — then advances to `design-components`. The loop exits only here, on operator say-so; a client-confirmation republish is an ordinary loop round whose refine pass records all-`already_applied` dispositions.
 
 ---
 
@@ -1038,7 +1038,7 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 
 **First pass:** dispatch `deployment-bringup` with `deploy_action: review_deploy`, register the exact staging host, verify local/served identity plus exactly-once wrapper markers, and open one review link at the host root.
 
-**Fix loop:** `connectors/pull` → explicit earlier `development-page-assembly` with `targeted/apply-site-annotations` → explicit earlier `deployment-bringup` with `deploy_action: review_deploy` and its declared `affected_files` → refreshed site identity/widget verification → `connectors/resolve` with the produced proof. Repeat until the operator relays client approval.
+**Fix loop:** `connectors/pull` (dispatch `dev-lens-connector` to `site-client-review` with `route: pull`) → repair dispatch of `dev-assemble-batch` to `development-page-assembly` with `repair.kind: site_annotations` work items (the phase's `repairs_with` lane; the kind resolves `targeted/apply-site-annotations` from the parent's `batch.repairs` map) → explicit earlier `deployment-bringup` with `deploy_action: review_deploy` and its declared `affected_files` → refreshed site identity/widget verification → `connectors/resolve` (dispatch `dev-lens-connector` to `site-client-review` with `route: resolve`) with the produced proof. Repeat until the operator relays client approval.
 
 **Hard gates:** source proof is appended only after Astro build/regression success; review deploy must verify the exact remote production commit and successful staging probe; closure requires supplied proof. Review state lives under `/.spec/workspaces/[workspace]/deliverables/development/[project]/site-review/`, outside the deployed project tree.
 

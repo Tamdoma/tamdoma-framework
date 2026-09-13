@@ -17,6 +17,7 @@ export interface HandoffRouteCarrier {
   phase?: string;
   scope?: string;
   skill?: string;
+  route?: string;
 }
 
 export function resolveHandoffPhase(handoff: HandoffRouteCarrier): ParsedPhase | null {
@@ -40,5 +41,6 @@ export function resolveHandoffRouteEntries(
   handoff: HandoffRouteCarrier | null,
   skillName: string
 ): { route: string; entries: string[] } {
-  return resolveRouteEntries(skillName || handoff?.skill || '', handoff ? resolveHandoffPhase(handoff) : null);
+  const override = typeof handoff?.route === 'string' && handoff.route.trim() !== '' ? handoff.route : undefined;
+  return resolveRouteEntries(skillName || handoff?.skill || '', handoff ? resolveHandoffPhase(handoff) : null, override);
 }

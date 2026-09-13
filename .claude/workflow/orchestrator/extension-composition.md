@@ -50,24 +50,21 @@ For a target phase handoff:
 2. Visit selected extensions in the same order used for insertion.
 3. Within each selected extension, visit `contributions[]` in manifest order.
 4. Apply only contributions whose `target_phase` equals the target phase name.
-5. Append contributed `subroutines` after the target phase's resolved route entries.
-6. Merge contributed `inputs` into the target phase `inputs` object.
-7. Halt on an exact duplicate final `subroutines` entry.
-8. On an `inputs` key collision, merge cleanly when both values are identical after YAML parsing (structural equality); halt when the values differ.
+5. Merge contributed `inputs` into the target phase `inputs` object.
+6. On an `inputs` key collision, merge cleanly when both values are identical after YAML parsing (structural equality); halt when the values differ.
 
-The single-extension append and input-collision authoring rule lives in [Extensions](../../docs/extensions.md#contribution-merge). Keep that page as the authoring contract and this section as the multi-extension runtime merge order.
+The single-extension input-collision authoring rule lives in [Extensions](../../docs/extensions.md#contribution-merge). Keep that page as the authoring contract and this section as the multi-extension runtime merge order.
 
-The final `subroutines` array is the handoff's selected-target array. Its ordered, verbatim execution semantics come from [Skill Shape Contract](../skill-shape-contract.md#blueprint-phase-target-encoding) and [Mode-Independent Dispatch](../skill-shape-contract.md#mode-independent-dispatch), and the field is defined in [Handoff JSON Schema](./handoff-schema.md).
+Contributed `subroutines` entries are validated statically against the target skill's subroutine catalog but are not carried into the handoff: the handoff has no `subroutines` field, and dispatch is governed by the resolved route (the phase's `route:` key, or `handoff.route` for a targeted dispatch). A contribution that must change the dispatched subroutine set requires a `route:` on the target phase naming a route that includes those entries.
 
-## Merged-Array Validation
+## Contribution Validation
 
-Before writing the target handoff, validate the merged `subroutines` array against the same on-disk and verbatim-carry contracts used for ordinary blueprint phases:
+Before writing the target handoff, validate contributed `subroutines` entries against the target skill's subroutine catalog:
 
-- every selected entry must resolve to an on-disk target accepted by the target skill's subroutine catalog
-- the final array must be carried into `handoff.subroutines` without reordering, filtering, or substitution
-- omitted or empty arrays continue to delegate local planning to the target skill
+- every contributed entry must resolve to an on-disk target accepted by the target skill's subroutine catalog
+- contributed entries that are not reachable through the target phase's resolved route are flagged: they validate but do not execute
 
-[Mini-Blueprint Plan Runbook](./mini-blueprint-plan.md#subroutine-validation) is precedent for validating planned arrays before handoff writing. Static dangling-reference enforcement for extension manifests belongs to `06s-verify-gates`.
+Static dangling-reference enforcement for extension manifests belongs to `06s-verify-gates`.
 
 ## Resume
 
@@ -151,7 +148,7 @@ selected_extension_ids:
 
 Effective sequence: `collect-data`, `search-console-evidence`, `render-report`.
 
-When drafting `render-report`, merge the selected contribution into the ordinary `handoff-v1` shape:
+When drafting `render-report`, merge the selected contribution's `inputs` into the ordinary `handoff-v1` shape:
 
 ```json
 {
@@ -159,17 +156,13 @@ When drafting `render-report`, merge the selected contribution into the ordinary
   "mode": "blueprint",
   "skill": "test-audit-backlink-portfolio",
   "phase": "render-report",
-  "subroutines": [
-    "phases/whole-skill-review",
-    "report/render-client-report"
-  ],
   "inputs": {
     "search_console_evidence_path": ".spec/workspaces/seo/deliverables/search-console/evidence.json"
   }
 }
 ```
 
-The contributed subroutine is indistinguishable from a blueprint-declared selected target after the merge because the final handoff array is the execution contract.
+The contributed `subroutines` entry is validated against the skill's catalog but does not appear in the handoff; the `render-report` phase's `route:` governs which subroutines execute.
 
 ## Forward Verification Handoff
 
@@ -178,9 +171,8 @@ The contributed subroutine is indistinguishable from a blueprint-declared select
 - attach points that reference missing `after_phase` names
 - missing or dangling extension ids
 - selected ids that do not resolve
-- duplicate final `subroutines` entries after contribution merge
 - contributed `inputs` key collisions with differing values (identical values after YAML parsing dedupe cleanly)
-- invalid merged `subroutines` targets
+- invalid contributed `subroutines` targets
 
 This runbook remains the authoritative human-readable runtime contract.
 
