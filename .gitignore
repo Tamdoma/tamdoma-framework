@@ -47,3 +47,6 @@ issues/worktrees/
 issues/run/
 issues/seeds/
 .lock
+
+# Generated gate artifacts (regenerated on every gate run)
+.script-execution-report.json

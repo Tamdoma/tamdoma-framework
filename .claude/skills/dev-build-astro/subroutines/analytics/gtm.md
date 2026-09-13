@@ -232,7 +232,7 @@ const gtmId = analytics.gtm_container_id;
 - Analytics component renders ONCE in `<head>` - this loads all GTM scripts
 - The noscript iframe is for users without JavaScript (accessibility/SEO)
 - Never render `<Analytics />` twice - this causes double GTM initialization
-- Use DevTools Network tab to verify only ONE `gtm.js` request per page load
+- The `script-execution` verification gate proves the `gtm.js` loader request fires per page load; do not duplicate that check manually
 
 ### 3. Document GTM Setup Requirements
 

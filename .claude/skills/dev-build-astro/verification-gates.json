@@ -120,6 +120,15 @@
       "timeout_ms": 15000
     },
     {
+      "id": "script-execution",
+      "phases": ["development"],
+      "blocking": true,
+      "script": "scripts/verify-script-execution.js",
+      "args": ["${project_path}", "--analytics-config-path", "${analytics_config_path}"],
+      "description": "Runtime gate: serves dist/ on an ephemeral localhost port and drives it through the browser-core adapter to prove the declared analytics container actually executes - the container global holds and the loader request (gtm.js or gtag/js with the resolved public id) completed. Noops when no analytics config is declared; fails closed on unsupported container types.",
+      "timeout_ms": 60000
+    },
+    {
       "id": "mockup-prefix",
       "phases": ["development"],
       "blocking": true,
