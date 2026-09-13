@@ -1,7 +1,7 @@
 # Lessons
 
 - 2026-09-12: an input constraint added only to a skill manifest is unenforced on routes whose subroutines declare their own `inputs:` — mechanism: `resolveEffectiveInputManifest` flatMaps routed subroutine manifests, replacing the skill manifest; see learnings/history/2026-09-12-routed-subroutine-manifest-replacement.md.
-
+- 2026-09-13: a done-criterion naming a repo-wide check that is already red at baseline is unverifiable — mechanism: `tsc -p tsconfig.skills.json` fails at base with 158 unrelated errors, so the criterion could only be read as "no new errors in touched files"; see learnings/history/2026-09-13-criterion-names-red-baseline-check.md.
 - 2026-09-12: a doc rewrite plus a "no edits outside N files" criterion contradicts a blocking selftest that pins the old wording verbatim — mechanism: test-subagentstart-libraries.ts asserted the removed `.libraries.md` instruction and the scope tripwire fails on stale allowlist entries; see learnings/history/2026-09-12-doc-rewrite-verbatim-test-assertions.md.
 - 2026-09-12: a done-criterion that says "recorded in the leaf log" needs each named item written verbatim in the report — mechanism: criterion-2 port-difference record shipped as prose summary, not the three named differences; see learnings/history/2026-09-12-injector-and-routes.md.
 - Regenerate generated files after rebase, not before — rebase can change generator inputs. See `history/2026-09-12-checksums-after-rebase.md` (2026-09-12).
