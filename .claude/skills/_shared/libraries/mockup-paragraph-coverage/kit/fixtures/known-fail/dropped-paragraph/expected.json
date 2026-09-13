@@ -2,7 +2,7 @@
   "status": "fail",
   "mode": "variant-fan-out",
   "failed_files": ["variant-01-clean.html"],
-  "expected_paragraphs": [
+  "expected_sentences": [
     {
       "text": "The hero explains the service promise in plain language.",
       "status": "MATCHED"

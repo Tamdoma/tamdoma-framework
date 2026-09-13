@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
-import { normalizeText } from './normalizer';
+import { normalizeText, splitSentences } from './normalizer';
 import { haltNoTarget, readSkipMarker } from './skip-marker';
-import { CoverageHalt, type SkipMarker, type WriterFile, type WriterParagraph } from './types';
+import { CoverageHalt, type SkipMarker, type WriterFile, type WriterSentence } from './types';
 
 interface ManifestUnit {
   path: string;
@@ -25,16 +25,23 @@ interface FenceMarker {
   length: number;
 }
 
-export function extractWriterFiles(contentPath: string): WriterFile[] {
+export function extractWriterFiles(contentPath: string, pages?: string[]): WriterFile[] {
   const manifest = readManifest(contentPath);
-  return manifest.units.map((unit) => {
-    const file = join(contentPath, unit.path);
-    return {
+  return manifest.units
+    .map((unit) => ({
       page_id: unit.page_type ?? unit.slug ?? basenameWithoutExtension(unit.path),
-      file,
-      paragraphs: extractWriterParagraphs(file),
-    };
-  });
+      file: join(contentPath, unit.path),
+    }))
+    .filter((unit) => pages === undefined || pages.includes(unit.page_id))
+    .map((unit) => {
+      const bodyLines = extractBodyLines(readFileSync(unit.file, 'utf8'));
+      return {
+        page_id: unit.page_id,
+        file: unit.file,
+        sentences: extractWriterSentences(unit.file, bodyLines),
+        normalized_text: normalizeText(bodyLines.map((line) => line.text).filter((text) => !isCommentLine(text.trim())).join(' ')),
+      };
+    });
 }
 
 function readManifest(contentPath: string): ContentManifest {
@@ -60,36 +67,54 @@ function isManifestUnit(value: unknown): value is ManifestUnit {
     && (candidate.slug === undefined || typeof candidate.slug === 'string');
 }
 
-function extractWriterParagraphs(file: string): WriterParagraph[] {
-  const lines = extractBodyLines(readFileSync(file, 'utf8'));
-  const paragraphs: WriterParagraph[] = [];
+function extractWriterSentences(file: string, lines: BodyLine[]): WriterSentence[] {
+  const sentences: WriterSentence[] = [];
   let buffer: BodyLine[] = [];
+  let quoteBuffer: BodyLine[] = [];
   let pendingSkip: SkipMarker | undefined;
   let activeFence: FenceMarker | undefined;
+  let inTable = false;
+
+  function emitBlock(blockLines: BodyLine[]): void {
+    const text = blockLines.map((line) => line.text).join(' ').trim();
+    if (text.length === 0) return;
+    const rawSentences = splitSentences(text);
+    const normalizedSentences = splitSentences(normalizeText(text));
+    const skip = pendingSkip;
+    pendingSkip = undefined;
+    normalizedSentences.forEach((normalized, index) => {
+      sentences.push({
+        id: `${file}:${blockLines[0].line}:${index}`,
+        file,
+        line: blockLines[0].line,
+        text: rawSentences[index] ?? normalized,
+        normalized,
+        skip,
+      });
+    });
+  }
 
   function flush(): void {
-    if (buffer.length === 0) return;
-    const text = buffer.map((line) => line.text).join(' ').trim();
-    if (text.length > 0) {
-      const normalized = normalizeText(text);
-      paragraphs.push({
-        id: `${file}:${buffer[0].line}`,
-        file,
-        line: buffer[0].line,
-        text,
-        normalized,
-        skip: pendingSkip,
-      });
-      pendingSkip = undefined;
-    }
+    emitBlock(buffer);
     buffer = [];
+  }
+
+  function flushQuote(): void {
+    emitBlock(quoteBuffer);
+    quoteBuffer = [];
+  }
+
+  function flushAll(): void {
+    flush();
+    flushQuote();
   }
 
   for (const line of lines) {
     const trimmed = line.text.trim();
     const fence = readFenceMarker(trimmed);
     if (fence !== undefined && (activeFence === undefined || closesFence(activeFence, fence))) {
-      flush();
+      flushAll();
+      inTable = false;
       activeFence = activeFence === undefined ? fence : undefined;
       continue;
     }
@@ -97,17 +122,45 @@ function extractWriterParagraphs(file: string): WriterParagraph[] {
 
     const marker = readSkipMarker(trimmed, line.line);
     if (marker !== undefined) {
-      flush();
+      flushAll();
+      inTable = false;
       if (pendingSkip !== undefined) haltNoTarget(pendingSkip);
       pendingSkip = marker;
       continue;
     }
 
+    if (isCommentLine(trimmed)) continue;
+
     if (trimmed.length === 0) {
-      flush();
+      flushAll();
+      inTable = false;
       if (pendingSkip !== undefined) haltNoTarget(pendingSkip);
       continue;
     }
+
+    if (isTableRow(trimmed)) {
+      flush();
+      if (!inTable) {
+        inTable = true;
+        continue;
+      }
+      if (isTableSeparatorRow(trimmed)) continue;
+      emitBlock([{ text: trimmed, line: line.line }]);
+      continue;
+    }
+    inTable = false;
+
+    if (trimmed.startsWith('>')) {
+      flush();
+      const quoteText = trimmed.replace(/^>+\s?/, '');
+      if (quoteText.trim().length === 0) {
+        flushQuote();
+        continue;
+      }
+      quoteBuffer.push({ text: quoteText, line: line.line });
+      continue;
+    }
+    flushQuote();
 
     if (isSetextUnderline(trimmed)) {
       buffer = [];
@@ -129,9 +182,9 @@ function extractWriterParagraphs(file: string): WriterParagraph[] {
     buffer.push({ text: trimmed, line: line.line });
   }
 
-  flush();
+  flushAll();
   if (pendingSkip !== undefined) haltNoTarget(pendingSkip);
-  return paragraphs;
+  return sentences;
 }
 
 function extractBodyLines(source: string): BodyLine[] {
@@ -154,6 +207,18 @@ function frontmatterEndIndex(lines: string[]): number {
 
 function isHeading(line: string): boolean {
   return /^#{1,6}\s+/.test(line);
+}
+
+function isCommentLine(line: string): boolean {
+  return /^<!--.*-->$/.test(line);
+}
+
+function isTableRow(line: string): boolean {
+  return line.startsWith('|');
+}
+
+function isTableSeparatorRow(line: string): boolean {
+  return /^\|[\s:|-]*$/.test(line);
 }
 
 function readFenceMarker(line: string): FenceMarker | undefined {

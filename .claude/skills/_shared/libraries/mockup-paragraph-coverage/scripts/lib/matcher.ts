@@ -1,24 +1,24 @@
 import { MIN_PROSE_CHARS } from './normalizer';
-import type { MatchVerdict, MockupCorpus, ParagraphReport, WriterParagraph } from './types';
+import type { MatchVerdict, MockupCorpus, SentenceReport, WriterSentence } from './types';
 
-export function matchParagraph(paragraph: WriterParagraph, corpus: MockupCorpus): MatchVerdict {
-  if (paragraph.skip !== undefined) {
-    return { status: 'SKIPPED:MOCKUP_SKIP', reason: paragraph.skip.reason };
+export function matchSentence(sentence: WriterSentence, corpus: MockupCorpus): MatchVerdict {
+  if (sentence.skip !== undefined) {
+    return { status: 'SKIPPED:MOCKUP_SKIP', reason: sentence.skip.reason };
   }
-  if (paragraph.normalized.length < MIN_PROSE_CHARS) {
+  if (sentence.normalized.length < MIN_PROSE_CHARS) {
     return { status: 'SKIPPED:BELOW_MIN_PROSE_CHARS', reason: `below MIN_PROSE_CHARS=${MIN_PROSE_CHARS}` };
   }
-  if (corpus.normalized_text.includes(paragraph.normalized)) {
+  if (corpus.normalized_text.includes(sentence.normalized)) {
     return { status: 'MATCHED', matched_file: corpus.file };
   }
   return { status: 'MISSING' };
 }
 
-export function paragraphReport(paragraph: WriterParagraph, verdict: MatchVerdict): ParagraphReport {
+export function sentenceReport(sentence: WriterSentence, verdict: MatchVerdict): SentenceReport {
   return {
-    writer_file: paragraph.file,
-    line: paragraph.line,
-    text: paragraph.text,
+    writer_file: sentence.file,
+    line: sentence.line,
+    text: sentence.text,
     status: verdict.status,
     matched_file: verdict.matched_file,
     reason: verdict.reason,

@@ -1,32 +1,49 @@
 # Mockup Paragraph Coverage
 
-This shared verifier checks that writer paragraphs survive into `design-create-mockup` HTML deliverables.
+This shared verifier checks that writer sentences survive into `design-create-mockup` HTML deliverables.
 
 ## Contract
 
 The executable entrypoint is:
 
 ```bash
-bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <test-verify-handoff-path>
+bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <handoff-path> [--pages <page-id,page-id,...>]
 ```
 
-The handoff path is the `test-verify` handoff, not the producer handoff. The runner reads `inputs.phase_handoff_path` from the verifier handoff to locate the `design-create-mockup` handoff, then writes the JSON coverage report to `<log_path>.mockup-coverage.json` next to the verifier handoff's `outputs.log_path`. The runner never writes `outputs.log_path` itself; the skill run owns the log.
+`--handoff` accepts either handoff shape:
+
+- **Producer handoff** (`design-create-mockup`): detected by `inputs.content_path` + `outputs.deliverable_dir`. Used directly.
+- **Test-verify handoff**: detected by `inputs.phase_handoff_path` + `outputs.log_path`. The runner follows `phase_handoff_path` to the producer handoff.
+
+`--pages` is a comma-separated page-id filter. When omitted, the runner falls back to `inputs.pages` on the producer handoff, then to all manifest units. In `per-page-mockup` mode the filter scopes both sides: HTML files outside the filter are skipped, and only in-filter writers must have a matching `<page-id>.html`. In `variant-fan-out` mode it filters writers only.
+
+The runner writes the JSON report to `<deliverable_dir>/_coverage-report.json` and prints exactly one stdout line:
+
+```
+COVERAGE <pass|fail> matched=N missing=N invented=N
+```
+
+The runner never writes `outputs.log_path`; the skill run owns the log.
 
 ## Algorithm
 
 1. Read `manifest.yaml` from `inputs.content_path`.
-2. Read every `units[].path` writer file.
+2. Read every `units[].path` writer file (filtered by `pages` when set).
 3. Strip YAML frontmatter and ignore everything after `<!-- METADATA -->`.
-4. Split body copy on blank-line paragraph boundaries.
-5. Exclude headings and fenced code blocks.
-6. Normalize writer paragraphs and mockup HTML text by collapsing whitespace, lowercasing, and trimming outer punctuation.
-7. For homepage variant mode, compare the full writer paragraph set against every `variant-NN-*.html`.
-8. For page mockup mode, pair each `<page-type>.html` file with the matching manifest unit.
-9. PASS only when every non-skipped writer paragraph is contained in every paired mockup corpus.
+4. Split body copy into blocks on blank-line boundaries. Headings, fenced code blocks, and single-line `<!-- ... -->` comments are excluded. Each table row is one unit (header and separator rows skipped). A blockquote is split into parts at blank `>` lines; each part is one unit. List items are individual units.
+5. Split each block into sentences on `(?<=[.!?])\s+`. Sentences are the comparison unit on both sides.
+6. Normalize writer sentences and mockup HTML text by stripping markdown (`[text](url)` → `text`, `![alt](src)` → `alt`, inline `` ` ``/`*`/`_` removed, leading `>` and table `|` removed), collapsing whitespace, lowercasing, and trimming outer punctuation.
+7. For `variant-fan-out` mode, compare the full writer sentence set against every `variant-NN-*.html`.
+8. For `per-page-mockup` mode, pair each `<page-id>.html` file with the matching manifest unit. An HTML file or writer unit without a counterpart halts with `PAIRING_UNMATCHED_FILE`.
+9. PASS only when every non-skipped writer sentence is contained in every paired mockup corpus.
+
+## Invented Sentences
+
+Each mockup sentence at or above `MIN_PROSE_CHARS` that is absent from the paired writers' normalized body text is reported as `invented` per file and counted in the stdout line. It is informational — nav and footer boilerplate counts as invented — and never changes pass/fail.
 
 ## Skip Markers
 
-Place `<!-- mockup-skip: <reason> -->` immediately above the paragraph it suppresses. The reason must be non-empty after trimming. A blank line between the marker and its target is invalid.
+Place `<!-- mockup-skip: <reason> -->` immediately above the block it suppresses. The reason must be non-empty after trimming. A blank line between the marker and its target is invalid; a comment line between them is allowed.
 
 Malformed markers halt with:
 
@@ -43,4 +60,8 @@ HALT codes are `MARKER_EMPTY_REASON`, `MARKER_NO_TARGET`, `PAIRING_UNMATCHED_FIL
 
 ## Prose Floor
 
-`MIN_PROSE_CHARS = 12`. Paragraphs below that normalized length are reported as `SKIPPED:BELOW_MIN_PROSE_CHARS`; substantive list items at or above the floor are checked normally.
+`MIN_PROSE_CHARS = 12`. Sentences below that normalized length are reported as `SKIPPED:BELOW_MIN_PROSE_CHARS`; substantive list items at or above the floor are checked normally.
+
+## Known Limitations
+
+- Multi-line `<!-- ... -->` comments in writer files can leave residue text; only single-line comments are skipped.

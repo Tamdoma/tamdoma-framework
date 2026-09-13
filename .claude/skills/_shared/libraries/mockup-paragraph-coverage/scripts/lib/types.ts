@@ -1,6 +1,6 @@
 export type CoverageStatus = 'pass' | 'fail';
 export type MockupMode = 'variant-fan-out' | 'per-page-mockup';
-export type ParagraphStatus = 'MATCHED' | 'MISSING' | 'SKIPPED:BELOW_MIN_PROSE_CHARS' | 'SKIPPED:MOCKUP_SKIP';
+export type SentenceStatus = 'MATCHED' | 'MISSING' | 'SKIPPED:BELOW_MIN_PROSE_CHARS' | 'SKIPPED:MOCKUP_SKIP';
 export type HaltCode = 'MARKER_EMPTY_REASON' | 'MARKER_NO_TARGET' | 'PAIRING_UNMATCHED_FILE' | 'MANIFEST_SHAPE_MISMATCH' | 'MISSING_INPUT';
 
 export interface SkipMarker {
@@ -8,7 +8,7 @@ export interface SkipMarker {
   reason: string;
 }
 
-export interface WriterParagraph {
+export interface WriterSentence {
   id: string;
   file: string;
   line: number;
@@ -20,25 +20,27 @@ export interface WriterParagraph {
 export interface WriterFile {
   page_id: string;
   file: string;
-  paragraphs: WriterParagraph[];
+  sentences: WriterSentence[];
+  normalized_text: string;
 }
 
 export interface MockupCorpus {
   file: string;
   normalized_text: string;
+  sentences: string[];
 }
 
 export interface MatchVerdict {
-  status: ParagraphStatus;
+  status: SentenceStatus;
   matched_file?: string;
   reason?: string;
 }
 
-export interface ParagraphReport {
+export interface SentenceReport {
   writer_file: string;
   line: number;
   text: string;
-  status: ParagraphStatus;
+  status: SentenceStatus;
   matched_file?: string;
   reason?: string;
 }
@@ -46,7 +48,8 @@ export interface ParagraphReport {
 export interface MockupFileReport {
   mockup_file: string;
   status: CoverageStatus;
-  paragraphs: ParagraphReport[];
+  sentences: SentenceReport[];
+  invented: string[];
 }
 
 export interface CoverageReport {
@@ -54,7 +57,9 @@ export interface CoverageReport {
   mode: MockupMode;
   checked_files: string[];
   failed_files: string[];
-  skipped: ParagraphReport[];
+  matched_count: number;
+  missing_count: number;
+  skipped: SentenceReport[];
   reports: MockupFileReport[];
 }
 
@@ -79,6 +84,7 @@ export interface DesignMockupHandoff {
     output_path: string;
     chosen_variant_path?: string;
     composition_maps_path?: string;
+    pages?: string[];
   };
   outputs: {
     deliverable_dir: string;

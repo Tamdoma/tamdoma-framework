@@ -1,7 +1,7 @@
 {
   "status": "pass",
   "mode": "variant-fan-out",
-  "expected_paragraphs": [
+  "expected_sentences": [
     {
       "text": "The body paragraph below the Setext heading is the only prose that needs to appear in the mockup.",
       "status": "MATCHED"

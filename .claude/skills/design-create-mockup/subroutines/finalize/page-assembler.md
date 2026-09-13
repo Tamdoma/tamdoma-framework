@@ -155,6 +155,18 @@ and background sequencing. Fall back to composition maps + component library whe
 page mockup exists for a given page type.
 ```
 
+### Step 6.5: Mockup Coverage Gate (BLOCKING)
+
+Run the sentence-coverage gate against the full handoff before writing the execution log:
+
+```bash
+bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <master_handoff_path>
+```
+
+- Exit 0: continue. Stdout prints `COVERAGE pass matched=N missing=0 invented=N`.
+- Exit 1: **FAIL** as `FAIL: MOCKUP_COVERAGE` — list the missing writer sentences from the stdout line and `<deliverable_dir>/_coverage-report.json`.
+- Exit 2: **HALT** as `HALT: <code>` using the code printed on stderr (for example `HALT: PAIRING_UNMATCHED_FILE`).
+
 ### Step 7: Write Execution Log
 
 Write execution log to `outputs.log_path` with:
@@ -192,6 +204,7 @@ This uses the deterministic mapping from page-planner — no fuzzy matching. It 
 - [ ] Execution log written with per-page validation results
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` resolves from the HTML directory to a file under `media_path`; no external stock/placeholder URLs; no over-traversal past shared prefix
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
+- [ ] Mockup coverage gate passed: `run-coverage.ts --handoff <master_handoff_path>` exited 0 (Step 6.5)
 - [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
 
 ## Return

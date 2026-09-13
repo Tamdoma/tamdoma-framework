@@ -1,0 +1,183 @@
+import { test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { runCoverage } from './lib/coverage-core';
+import { extractMockupCorpus } from './lib/mockup-extractor';
+import { normalizeText } from './lib/normalizer';
+import { CoverageHalt, type CoverageReport, type SentenceReport, type SentenceStatus } from './lib/types';
+
+interface ExpectedSentence {
+  text: string;
+  status: SentenceStatus;
+  reason?: string;
+}
+
+interface ExpectedCorpusOccurrence {
+  file: string;
+  text: string;
+  count: number;
+}
+
+interface ExpectedFixture {
+  status: 'pass' | 'fail' | 'halt';
+  mode: 'variant-fan-out' | 'per-page-mockup';
+  failed_files?: string[];
+  halt_code?: string;
+  skipped_statuses?: string[];
+  expected_sentences?: ExpectedSentence[];
+  expected_corpus_occurrences?: ExpectedCorpusOccurrence[];
+  invented_count?: number;
+  producer_inputs?: Record<string, unknown>;
+}
+
+const fixtureRoot = '.claude/skills/_shared/libraries/mockup-paragraph-coverage/kit/fixtures';
+const runnerPath = '.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts';
+
+function readExpected(path: string): ExpectedFixture {
+  return JSON.parse(readFileSync(join(path, 'expected.json'), 'utf8')) as ExpectedFixture;
+}
+
+function fixtureDirectories(root: string): string[] {
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    if (!entry.isDirectory()) return [];
+    if (existsSync(join(path, 'expected.json'))) return [path];
+    return fixtureDirectories(path);
+  });
+}
+
+function writeHandoffs(path: string, expected: ExpectedFixture): { producerHandoffPath: string; testVerifyHandoffPath: string; producerLogPath: string; logPath: string } {
+  const producerHandoffPath = join(path, '.tmp', 'producer-handoff.json');
+  const testVerifyHandoffPath = join(path, '.tmp', 'test-verify-handoff.json');
+  const producerLogPath = join(path, '.tmp', 'producer.log');
+  const logPath = join(path, '.tmp', 'coverage-report.json');
+  rmSync(join(path, '.tmp'), { force: true, recursive: true });
+  mkdirSync(dirname(producerHandoffPath), { recursive: true });
+  writeFileSync(producerHandoffPath, JSON.stringify({
+    subroutines: expected.mode === 'per-page-mockup' ? ['prep/page-planner'] : ['prep/variant-planner'],
+    inputs: {
+      content_path: join(path, 'content'),
+      output_path: join(path, 'mockups'),
+      ...(expected.producer_inputs ?? {}),
+    },
+    outputs: {
+      deliverable_dir: join(path, 'mockups'),
+      log_path: producerLogPath,
+    },
+  }, null, 2));
+  writeFileSync(testVerifyHandoffPath, JSON.stringify({
+    inputs: {
+      phase_handoff_path: producerHandoffPath,
+    },
+    outputs: {
+      log_path: logPath,
+    },
+  }, null, 2));
+  return { producerHandoffPath, testVerifyHandoffPath, producerLogPath, logPath };
+}
+
+function assertFixture(path: string): void {
+  const expected = readExpected(path);
+  const { testVerifyHandoffPath, producerLogPath, logPath } = writeHandoffs(path, expected);
+  const reportPath = join(path, 'mockups', '_coverage-report.json');
+  try {
+    const report = runCoverage(testVerifyHandoffPath);
+    const actualFailedFiles = report.failed_files.map((file) => file.replace(/\\/g, '/').split('/').pop()).sort();
+    const expectedFailedFiles = (expected.failed_files ?? []).sort();
+    const actualSkipped = Array.from(new Set(report.skipped.map((sentence) => sentence.status))).sort();
+    const expectedSkipped = (expected.skipped_statuses ?? []).sort();
+    const actualInvented = report.reports.reduce((count, fileReport) => count + fileReport.invented.length, 0);
+    const failures: string[] = [];
+    if (expected.status !== report.status) failures.push(`status ${report.status} != expected ${expected.status}`);
+    if (expected.mode !== report.mode) failures.push(`mode ${report.mode} != expected ${expected.mode}`);
+    if (JSON.stringify(actualFailedFiles) !== JSON.stringify(expectedFailedFiles)) {
+      failures.push(`failed_files [${actualFailedFiles.join(', ')}] != expected [${expectedFailedFiles.join(', ')}]`);
+    }
+    if (JSON.stringify(actualSkipped) !== JSON.stringify(expectedSkipped)) {
+      failures.push(`skipped [${actualSkipped.join(', ')}] != expected [${expectedSkipped.join(', ')}]`);
+    }
+    failures.push(...expectedSentencesMismatches(report, expected.expected_sentences));
+    failures.push(...expectedCorpusOccurrencesMismatches(path, expected.expected_corpus_occurrences));
+    if (expected.invented_count !== undefined && actualInvented !== expected.invented_count) {
+      failures.push(`invented count ${actualInvented} != expected ${expected.invented_count}`);
+    }
+    if (!existsSync(reportPath)) failures.push(`missing report file ${reportPath}`);
+    if (existsSync(producerLogPath)) failures.push(`producer log_path ${producerLogPath} must not be written`);
+    if (existsSync(logPath)) failures.push(`log_path ${logPath} must not be written`);
+    if (failures.length > 0) throw new Error(failures.join('; '));
+  } catch (error) {
+    if (error instanceof CoverageHalt) {
+      if (expected.status !== 'halt' || expected.halt_code !== error.code) {
+        throw new Error(`halt ${error.code} (${error.message}) != expected ${expected.status}${expected.halt_code === undefined ? '' : `/${expected.halt_code}`}`);
+      }
+      if (existsSync(producerLogPath)) throw new Error(`producer log_path ${producerLogPath} must not be written`);
+      if (existsSync(logPath)) throw new Error(`log_path ${logPath} must not be written`);
+      return;
+    }
+    throw error;
+  } finally {
+    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+    rmSync(reportPath, { force: true });
+  }
+}
+
+function expectedSentencesMismatches(report: CoverageReport, expected: ExpectedSentence[] | undefined): string[] {
+  if (expected === undefined) return [];
+  const actual = report.reports.flatMap((fileReport) => fileReport.sentences).map(sentenceExpectation).sort();
+  const wanted = expected.map((sentence) => JSON.stringify(sentence)).sort();
+  if (JSON.stringify(actual) === JSON.stringify(wanted)) return [];
+  return [`expected_sentences [${actual.join(', ')}] != wanted [${wanted.join(', ')}]`];
+}
+
+function sentenceExpectation(sentence: SentenceReport): string {
+  return JSON.stringify({
+    text: sentence.text,
+    status: sentence.status,
+    reason: sentence.reason,
+  });
+}
+
+function expectedCorpusOccurrencesMismatches(path: string, expected: ExpectedCorpusOccurrence[] | undefined): string[] {
+  if (expected === undefined) return [];
+  return expected.flatMap((occurrence) => {
+    const corpus = extractMockupCorpus(join(path, 'mockups', occurrence.file));
+    const actual = occurrenceCount(corpus.normalized_text, normalizeText(occurrence.text));
+    return actual === occurrence.count ? [] : [`corpus occurrence "${occurrence.text}" count ${actual} != expected ${occurrence.count}`];
+  });
+}
+
+function occurrenceCount(haystack: string, needle: string): number {
+  let count = 0;
+  let offset = 0;
+  while (offset < haystack.length) {
+    const index = haystack.indexOf(needle, offset);
+    if (index === -1) return count;
+    count += 1;
+    offset = index + needle.length;
+  }
+  return count;
+}
+
+for (const path of fixtureDirectories(fixtureRoot)) {
+  test(path, () => assertFixture(path));
+}
+
+test('cli prints one-line coverage summary and writes report under deliverable dir', () => {
+  const path = join(fixtureRoot, 'known-pass', 'basic');
+  const { testVerifyHandoffPath } = writeHandoffs(path, readExpected(path));
+  const reportPath = join(path, 'mockups', '_coverage-report.json');
+  try {
+    const result = spawnSync('bun', [runnerPath, '--handoff', testVerifyHandoffPath], { encoding: 'utf8' });
+    if (result.status !== 0) {
+      throw new Error(`exit ${result.status}: ${result.stderr}`);
+    }
+    if (!/^COVERAGE pass matched=\d+ missing=0 invented=\d+$/.test(result.stdout.trim())) {
+      throw new Error(`stdout "${result.stdout.trim()}" does not match the coverage summary line`);
+    }
+    if (!existsSync(reportPath)) throw new Error(`missing report file ${reportPath}`);
+  } finally {
+    rmSync(join(path, '.tmp'), { force: true, recursive: true });
+    rmSync(reportPath, { force: true });
+  }
+});

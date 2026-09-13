@@ -295,7 +295,7 @@ function verifySharedStringParity(path: string, rounds: ManifestRound[], failure
       if (!corpus.normalized_text.includes(normalized)) {
         failures.push(`round ${round.round} ${entry.id}: applied_text is missing from final.html`);
       }
-      const inWriter = writerFiles.some((file) => file.paragraphs.some((paragraph) => paragraph.normalized.includes(normalized)));
+      const inWriter = writerFiles.some((file) => file.sentences.some((sentence) => sentence.normalized.includes(normalized)));
       if (!inWriter) {
         failures.push(`round ${round.round} ${entry.id}: applied_text is missing from the writer deliverable (shared-string parity)`);
       }

@@ -2,7 +2,7 @@
   "status": "pass",
   "mode": "variant-fan-out",
   "skipped_statuses": ["SKIPPED:MOCKUP_SKIP"],
-  "expected_paragraphs": [
+  "expected_sentences": [
     {
       "text": "This paragraph must be represented in the mockup.",
       "status": "MATCHED"

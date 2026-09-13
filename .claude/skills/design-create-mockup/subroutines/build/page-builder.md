@@ -122,6 +122,8 @@ Build the full page HTML using the locked aesthetic:
 3. **Section order:** Follow composition JSON exactly — each section maps to one or more `comp-*` components
 4. **Component usage:** Use `comp-*` classes verbatim from the library
 5. **Content:** Insert real content from writer deliverables into component slots
+   - Do not insert headings inside a writer paragraph — an injected heading breaks the sentence the coverage gate checks
+   - Attributions are verbatim — quote and testimonial attribution lines reproduce the writer text exactly
 6. **Spacing:** Apply locked `spacing_rhythm` values from assignments
 7. **Shadows:** Apply locked `shadow_approach` from assignments
 8. **Border radius:** Apply locked `border_radius` from assignments
@@ -142,6 +144,18 @@ Write per-page execution log to `outputs.log_path` with:
 - Components used (list of `comp-*` classes)
 - Locked aesthetic values applied
 - Section count and order
+
+### Step 7.1: Mockup Coverage Gate (BLOCKING)
+
+Run the sentence-coverage gate against the page you just wrote:
+
+```bash
+bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/run-coverage.ts --handoff <master_handoff_path> --pages <page_type>
+```
+
+- Exit 0: continue. Stdout prints `COVERAGE pass matched=N missing=0 invented=N`.
+- Exit 1: **FAIL** as `FAIL: MOCKUP_COVERAGE` — list the missing writer sentences from the stdout line and `<deliverable_dir>/_coverage-report.json`.
+- Exit 2: **HALT** as `HALT: <code>` using the code printed on stderr (for example `HALT: PAIRING_UNMATCHED_FILE`).
 
 ## Output
 
@@ -169,6 +183,7 @@ Run the **Page Mockup Validation Checklist** from `kit/contracts.md` as a self-c
 - [ ] `data-section` attributes on all section elements
 - [ ] Real content from writer deliverables (not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
+- [ ] Mockup coverage gate passed: `run-coverage.ts --handoff <master_handoff_path> --pages <page_type>` exited 0 (Step 7.1)
 - [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Return

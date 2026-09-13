@@ -1,47 +1,60 @@
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { writeJsonReport } from '../../../report-emitter';
 import { resolveRepoPathField } from '../../../repo-paths';
 import { extractMockupCorpus } from './mockup-extractor';
 import { extractWriterFiles } from './writer-extractor';
-import { matchParagraph, paragraphReport } from './matcher';
+import { matchSentence, sentenceReport } from './matcher';
 import { assertNoUnmatchedWriters, detectMockupMode, pairMockups } from './pairing';
+import { MIN_PROSE_CHARS } from './normalizer';
 import { CoverageHalt, type CoverageReport, type DesignMockupHandoff, type MockupFileReport, type TestVerifyHandoff } from './types';
 
-export function runCoverage(testVerifyHandoffPath: string): CoverageReport {
-  if (testVerifyHandoffPath.length === 0) {
-    throw new CoverageHalt('MISSING_INPUT', '--handoff requires a test-verify handoff path');
+export function runCoverage(handoffPath: string, pages?: string[]): CoverageReport {
+  if (handoffPath.length === 0) {
+    throw new CoverageHalt('MISSING_INPUT', '--handoff requires a handoff path');
   }
 
-  const testVerifyHandoff = readTestVerifyHandoff(resolveRepoPathField(testVerifyHandoffPath));
-  const producerHandoff = readDesignMockupHandoff(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
+  const handoff = readJson(resolveRepoPathField(handoffPath));
+  const testVerifyHandoff = isTestVerifyHandoff(handoff) ? handoff : undefined;
+  const producerHandoff = testVerifyHandoff === undefined
+    ? readDesignMockupHandoff(handoff, resolveRepoPathField(handoffPath))
+    : readDesignMockupHandoff(readJson(resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path)), resolveRepoPathField(testVerifyHandoff.inputs.phase_handoff_path));
   const mode = detectMockupMode(producerHandoff);
   const contentPath = resolveRepoPathField(producerHandoff.inputs.content_path);
   const deliverableDir = resolveRepoPathField(producerHandoff.outputs.deliverable_dir);
-  const writers = extractWriterFiles(contentPath);
-  assertNoUnmatchedWriters(deliverableDir, writers, mode);
-  const pairs = pairMockups(deliverableDir, writers, mode);
+  const effectivePages = pages ?? producerHandoff.inputs.pages;
+  const writers = extractWriterFiles(contentPath, effectivePages);
+  assertNoUnmatchedWriters(deliverableDir, writers, mode, effectivePages);
+  const pairs = pairMockups(deliverableDir, writers, mode, effectivePages);
   const reports: MockupFileReport[] = pairs.map((pair) => {
     const corpus = extractMockupCorpus(pair.mockup_file);
-    const paragraphs = pair.writer_files.flatMap((writer) =>
-      writer.paragraphs.map((paragraph) => paragraphReport(paragraph, matchParagraph(paragraph, corpus))),
+    const sentences = pair.writer_files.flatMap((writer) =>
+      writer.sentences.map((sentence) => sentenceReport(sentence, matchSentence(sentence, corpus))),
+    );
+    const writerText = pair.writer_files.map((writer) => writer.normalized_text).join(' ');
+    const invented = corpus.sentences.filter((sentence) =>
+      sentence.length >= MIN_PROSE_CHARS && !writerText.includes(sentence),
     );
     return {
       mockup_file: pair.mockup_file,
-      status: paragraphs.some((paragraph) => paragraph.status === 'MISSING') ? 'fail' : 'pass',
-      paragraphs,
+      status: sentences.some((sentence) => sentence.status === 'MISSING') ? 'fail' : 'pass',
+      sentences,
+      invented,
     };
   });
   const failedFiles = reports.filter((report) => report.status === 'fail').map((report) => report.mockup_file);
+  const allSentences = reports.flatMap((fileReport) => fileReport.sentences);
   const report: CoverageReport = {
     status: failedFiles.length === 0 ? 'pass' : 'fail',
     mode,
     checked_files: reports.map((fileReport) => fileReport.mockup_file),
     failed_files: failedFiles,
-    skipped: reports.flatMap((fileReport) => fileReport.paragraphs.filter((paragraph) => paragraph.status.startsWith('SKIPPED:'))),
+    matched_count: allSentences.filter((sentence) => sentence.status === 'MATCHED').length,
+    missing_count: allSentences.filter((sentence) => sentence.status === 'MISSING').length,
+    skipped: allSentences.filter((sentence) => sentence.status.startsWith('SKIPPED:')),
     reports,
   };
-  const logPath = resolveRepoPathField(testVerifyHandoff.outputs.log_path);
-  writeJsonReport(report, `${logPath}.mockup-coverage.json`, logPath);
+  writeJsonReport(report, join(deliverableDir, '_coverage-report.json'), producerHandoff.outputs.log_path ?? '');
   return report;
 }
 
@@ -49,16 +62,7 @@ function readJson(path: string): unknown {
   return JSON.parse(readFileSync(path, 'utf8')) as unknown;
 }
 
-function readTestVerifyHandoff(path: string): TestVerifyHandoff {
-  const value = readJson(path);
-  if (!isTestVerifyHandoff(value)) {
-    throw new CoverageHalt('MISSING_INPUT', `${path} must be a test-verify handoff with inputs.phase_handoff_path and outputs.log_path`);
-  }
-  return value;
-}
-
-function readDesignMockupHandoff(path: string): DesignMockupHandoff {
-  const value = readJson(path);
+function readDesignMockupHandoff(value: unknown, path: string): DesignMockupHandoff {
   if (!isDesignMockupHandoff(value)) {
     throw new CoverageHalt('MISSING_INPUT', `${path} must be a design-create-mockup handoff with inputs.content_path, inputs.output_path, and outputs.deliverable_dir`);
   }
@@ -79,6 +83,7 @@ function isDesignMockupHandoff(value: unknown): value is DesignMockupHandoff {
   return hasOptionalStringArrayField(candidate, 'subroutines')
     && hasOptionalStringField(candidate.inputs, 'chosen_variant_path')
     && hasOptionalStringField(candidate.inputs, 'composition_maps_path')
+    && hasOptionalStringArrayField(candidate.inputs, 'pages')
     && hasOptionalStringField(candidate.outputs, 'log_path');
 }
 

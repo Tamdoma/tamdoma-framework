@@ -9,7 +9,7 @@ export function detectMockupMode(handoff: DesignMockupHandoff): MockupMode {
   return 'variant-fan-out';
 }
 
-export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode): CoveragePair[] {
+export function pairMockups(deliverableDir: string, writers: WriterFile[], mode: MockupMode, pages?: string[]): CoveragePair[] {
   const htmlFiles = readdirSync(deliverableDir)
     .filter((file) => file.endsWith('.html'))
     .map((file) => join(deliverableDir, file))
@@ -26,19 +26,21 @@ export function pairMockups(deliverableDir: string, writers: WriterFile[], mode:
   }
 
   const writerByPage = new Map(writers.map((writer) => [writer.page_id, writer]));
-  return htmlFiles.map((file) => {
+  return htmlFiles.flatMap((file) => {
     const pageId = basename(file).replace(/\.html$/, '');
+    if (pages !== undefined && !pages.includes(pageId)) return [];
     const writer = writerByPage.get(pageId);
     if (writer === undefined) {
       throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${basename(file)} has no writer counterpart for per-page mockup mode`);
     }
-    return { mockup_file: file, writer_files: [writer] };
+    return [{ mockup_file: file, writer_files: [writer] }];
   });
 }
 
-export function assertNoUnmatchedWriters(deliverableDir: string, writers: WriterFile[], mode: MockupMode): void {
+export function assertNoUnmatchedWriters(deliverableDir: string, writers: WriterFile[], mode: MockupMode, pages?: string[]): void {
   if (mode !== 'per-page-mockup') return;
   for (const writer of writers) {
+    if (pages !== undefined && !pages.includes(writer.page_id)) continue;
     const htmlPath = join(deliverableDir, `${writer.page_id}.html`);
     if (!existsSync(htmlPath)) {
       throw new CoverageHalt('PAIRING_UNMATCHED_FILE', `${writer.file} has no mockup counterpart for per-page mockup mode`);

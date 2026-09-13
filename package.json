@@ -63,7 +63,7 @@
     "test:fetchmerge-root-artifacts": "bun .claude/skills/admin-fetchmerge/test/run-fixtures.ts",
     "test:apply-framework-update-reconcile": "bun .claude/skills/admin-apply-framework-update/test/run-fixtures.ts",
     "validators:verify-fixtures": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-validator-fixtures.ts",
-    "validators:verify-mockup-coverage-fixtures": "bun .claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.ts",
+    "validators:verify-mockup-coverage-fixtures": "bun test ./.claude/skills/_shared/libraries/mockup-paragraph-coverage/scripts/verify-fixtures.test.ts",
     "validators:verify-image-slot-coverage-fixtures": "bun .claude/skills/_shared/libraries/image-slot-coverage/scripts/verify-fixtures.ts",
     "validators:verify-repo-paths-fixtures": "bun .claude/skills/_shared/libraries/repo-paths/scripts/verify-fixtures.ts",
     "validators:verify-motion-vocabulary-fixtures": "bun .claude/skills/_shared/libraries/motion-vocabulary/scripts/verify-fixtures.ts",
