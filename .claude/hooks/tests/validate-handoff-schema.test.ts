@@ -1560,6 +1560,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/component-build:design_system_path',
     'dev-build-astro/phases/font-setup:design_system_path',
     'dev-build-astro/phases/page-assembly:design_system_path',
+    'dev-build-astro/phases/whole-skill-default:site_url',
     'dev-build-redirects/phases/emit-map:approved_redirect_map_path',
     'dev-build-redirects/phases/emit-map:public_redirects_path',
     'dev-build-redirects/phases/propose-map:existing_url_inventory_path',
@@ -3464,7 +3465,8 @@ function makeAstroArtifactRootHandoff(outputPath: string): Record<string, unknow
     mode: 'direct',
     inputs: {
       output_path: outputPath,
-      project_name: 'test-project'
+      project_name: 'test-project',
+      site_url: 'https://test-project.example'
     },
     outputs: {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
@@ -4453,6 +4455,7 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
     inputs: {
       output_path: 'website/test-project',
       project_name: 'test-project',
+      site_url: 'https://test-project.example',
       business_data_path: '.spec/shared/business/'
     },
     outputs: {

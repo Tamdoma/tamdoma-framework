@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
-import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, writeSiteState, type SatelliteNetworkConfig } from './satellite-ledger';
+import { appendPhaseLog, readLatestLedgerPhaseHash, readNetworkLedger, readSatelliteConfig, writeSiteState, type NetworkLedger, type SatelliteNetworkConfig } from './satellite-ledger';
 import { networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
 import type { SiteState } from '../lib/site-state';
 
@@ -19,6 +19,7 @@ export interface PhaseDecision {
 export interface DevBuildAstroHandoffInputs {
   output_path: string;
   project_name: string;
+  site_url: string;
   writer_content_path: string;
   design_system_path: string;
   image_slots_path: string;
@@ -97,14 +98,28 @@ export async function decidePhaseRun(networkId: string, siteId: string, phase: s
   };
 }
 
-export function buildDevBuildAstroHandoffInputs(siteId: string, siteRoot: string): DevBuildAstroHandoffInputs {
+export function buildDevBuildAstroHandoffInputs(ledger: NetworkLedger, siteId: string, siteRoot: string): DevBuildAstroHandoffInputs {
+  const site = ledger.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  if (!site.domain || site.domain.name === '' || site.domain.mode === 'deferred') {
+    throw new Error(`HALT: SATELLITE_SITE_DOMAIN_MISSING: [${siteId}]`);
+  }
   return {
     output_path: join(siteRoot, '07-build'),
     project_name: siteId,
+    site_url: `https://${site.domain.name}`,
     writer_content_path: join(siteRoot, '04-content', 'pages'),
     design_system_path: join(siteRoot, '05-design-system', 'tokens.yaml'),
     image_slots_path: join(siteRoot, '06-images')
   };
+}
+
+export async function resolveDevBuildAstroHandoffInputs(
+  networkId: string,
+  siteId: string,
+  siteRoot: string,
+): Promise<DevBuildAstroHandoffInputs> {
+  return buildDevBuildAstroHandoffInputs(await readNetworkLedger(networkId), siteId, siteRoot);
 }
 
 export function buildImageBootstrapHandoffInputs(
@@ -204,12 +219,18 @@ export async function readNetworkConcurrencyCap(networkId: string): Promise<numb
   return config.network_concurrency_cap ?? 4;
 }
 
+const handoffInputResolvers: Record<string, (networkId: string, siteId: string, siteRoot: string) => Promise<unknown>> = {
+  'image-bootstrap-handoff-inputs': resolveImageBootstrapHandoffInputs,
+  'dev-build-astro-handoff-inputs': resolveDevBuildAstroHandoffInputs
+};
+
 async function main(): Promise<void> {
   const [command, networkId, siteId] = process.argv.slice(2);
-  if (command !== 'image-bootstrap-handoff-inputs' || !networkId || !siteId) {
-    throw new Error('Usage: orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id>');
+  const resolver = handoffInputResolvers[command];
+  if (!resolver || !networkId || !siteId) {
+    throw new Error('Usage: orchestrator-wrapper.ts <image-bootstrap-handoff-inputs|dev-build-astro-handoff-inputs> <network-id> <site-id>');
   }
-  process.stdout.write(`${JSON.stringify(await resolveImageBootstrapHandoffInputs(networkId, siteId, siteArtifactRoot(networkId, siteId)))}\n`);
+  process.stdout.write(`${JSON.stringify(await resolver(networkId, siteId, siteArtifactRoot(networkId, siteId)))}\n`);
 }
 
 if (require.main === module) {

@@ -1107,6 +1107,7 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
     inputs: {
       output_path: 'website/resolver-test',
       project_name: 'resolver-test',
+      site_url: 'https://resolver-test.example',
       business_data_path: '.spec/shared/business/'
     },
     outputs: {
@@ -1125,6 +1126,12 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
   delete omitted.verified_inputs;
   const invalid = validateHandoffSchema(omitted, 'dev-build-astro');
   expect(invalid.errors.some(error => error.includes('verified_inputs is required')), 'Expected omitted verified_inputs to block').toBe(true);
+
+  const withoutSiteUrl: HandoffObject = { ...handoff, inputs: { ...handoff.inputs } };
+  delete withoutSiteUrl.inputs!.site_url;
+  const missingSiteUrl = validateHandoffSchema(withoutSiteUrl, 'dev-build-astro');
+  expect(missingSiteUrl.valid, 'Expected handoff without site_url to fail the whole-skill-default route').toBe(false);
+  expect(missingSiteUrl.errors.some(error => error.includes('Missing required input: site_url')), 'Expected missing site_url to block').toBe(true);
 });
 
 test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON', () => {

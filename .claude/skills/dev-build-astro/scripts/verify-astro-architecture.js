@@ -23,6 +23,7 @@
  * 24. No inline URL synthesis from sibling slugs in components or pages
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
  * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
+ * 27. astro.config.mjs site: must call resolveSiteUrl and site-url.cjs must match the kit helper
  *
  * WARNING by default (BLOCKING with --strict):
  *  5. No literal text content in pages (text should come from data files)
@@ -81,6 +82,7 @@ const { checkMotionMount } = require('./lib/architecture/motion-check.js');
 const { checkInlineUrlSynthesis } = require('./lib/architecture/url-synthesis-check.js');
 const { checkHeadSlotCarrier } = require('./lib/architecture/head-slot-check.js');
 const { checkSitemapFinalizer } = require('./lib/architecture/sitemap-finalizer-check.js');
+const { checkSiteUrl } = require('./lib/architecture/site-url-check.js');
 
 function runMarkdownFieldSelfTest() {
   const fixtureRoot = path.join(__dirname, '..', 'test', 'markdown-field-fixtures');
@@ -165,11 +167,34 @@ function runSitemapFinalizerSelfTest() {
   return 0;
 }
 
+function runSiteUrlSelfTest() {
+  const fixtureRoot = path.join(__dirname, '..', 'test', 'site-url-fixtures');
+  const helperTemplate = path.join(__dirname, '..', 'kit', 'pattern-site-url.cjs');
+  const cases = [
+    ['current', true, true],
+    ['placeholder', true, false],
+    ['missing-helper', false, false],
+  ];
+  for (const [name, copyHelper, expectedOk] of cases) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'site-url-check-' + name + '-'));
+    fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
+    if (copyHelper) fs.copyFileSync(helperTemplate, path.join(projectPath, 'site-url.cjs'));
+    const result = checkSiteUrl(projectPath);
+    if (result.ok !== expectedOk) {
+      console.error('[FAIL] site URL fixture ' + name + ': ' + result.message);
+      return 1;
+    }
+  }
+  console.log('[PASS] site URL architecture fixtures verified');
+  return 0;
+}
+
 function runArchitectureSelfTest(args) {
   const selfTest = [
     ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
     ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
     ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
+    ['--self-test-site-url', runSiteUrlSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
 }
@@ -184,6 +209,21 @@ function reportSitemapFinalizerCheck(projectPath) {
     }
   } else {
     console.log(`[PASS] ${check.message}`);
+  }
+  console.log('');
+  return { check, failures: check.ok ? 0 : 1 };
+}
+
+function reportSiteUrlCheck(projectPath) {
+  console.log('--- Check 27: Site URL Contract Pair ---');
+  const check = checkSiteUrl(projectPath);
+  if (!check.ok) {
+    console.log('[FAIL] ' + check.message);
+    for (const violation of check.files) {
+      console.log('   - ' + violation.file + ':' + violation.line + ' - ' + violation.detail);
+    }
+  } else {
+    console.log('[PASS] ' + check.message);
   }
   console.log('');
   return { check, failures: check.ok ? 0 : 1 };
@@ -644,6 +684,11 @@ function main() {
   const sitemapFinalizerCheck = sitemapFinalizerReport.check;
   failures += sitemapFinalizerReport.failures;
 
+  // Check 27: Consumer-local site URL pair (BLOCKING)
+  const siteUrlReport = reportSiteUrlCheck(projectPath);
+  const siteUrlCheck = siteUrlReport.check;
+  failures += siteUrlReport.failures;
+
   // Summary
   console.log('================================================================');
   if (failures > 0) {
@@ -675,6 +720,7 @@ function main() {
     if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
     if (!headSlotCarrierCheck.ok) console.log('   - BaseLayout.astro dropped the page-specific head slot carrier');
     if (!sitemapFinalizerCheck.ok) console.log('   - Sitemap finalizer config/helper pair is missing or stale');
+    if (!siteUrlCheck.ok) console.log('   - Site URL config/helper pair is missing or stale');
     console.log('\nRefer to skill specification for correction guidance.');
     return 1;
   } else {
@@ -691,4 +737,4 @@ if (require.main === module) {
   process.exit(main());
 }
 
-module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer };
+module.exports = { checkHeadSlotCarrier, checkInlineUrlSynthesis, checkSitemapFinalizer, checkSiteUrl };

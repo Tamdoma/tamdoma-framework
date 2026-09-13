@@ -73,6 +73,9 @@ inputs:
     - key: annotations_path
       type: path
       description: "Durable Lens annotation snapshot for a built-site review fix round."
+    - key: site_url
+      type: string
+      description: "Canonical site URL. Required for whole-build routes (phases/whole-skill-default); written to <output_path>/.env as SITE."
   variants:
     - when:
         subroutines: ["phases/mockup-analysis"]
@@ -397,7 +400,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
 | `phases/verification-gates` | Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation. | The local plan needs the phases/verification-gates phase. | yes | - | see subroutine outputs |
-| `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, mockup_path, design_system_path | see subroutine outputs |
+| `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, site_url, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |
 | `prep/shared-data-prepass` | Single-writer pre-pass producing all shared data artifacts (navigation, site chrome, canonical datasets, meta-lookup) before any extraction batch runs. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, ia_path, meta_mapping_path, design_system_path | see subroutine outputs |

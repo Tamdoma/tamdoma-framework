@@ -90,12 +90,21 @@ Run this migration before Step 4 can skip an existing config:
 3. If the config carries the recognized legacy `single-sitemap-output` integration with its `readdirSync` / `renameSync` / `rmSync` collapse hook, replace only that integration and its Node imports with the import and hook from `kit/pattern-astro-config-template.mjs`, then copy `kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `<output_path>/sitemap-finalizer.cjs`.
 4. For every other existing config/helper shape, **HALT** with `SITEMAP_FINALIZER_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
 
+### Step 3C: Site URL Migration (BLOCKING)
+
+Run this migration beside Step 3B before Step 4 can skip an existing config:
+
+1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
+2. If the config's `site:` calls `resolveSiteUrl(` and the sibling `site-url.cjs` is byte-equal to `kit/pattern-site-url.cjs`, the migration is complete.
+3. If the config's `site:` carries the placeholder literal `'https://[your-domain].com'`, replace the `site:` expression with the `resolveSiteUrl(process.env, loadEnv(...))` call from `kit/pattern-astro-config-template.mjs` (including its import), then copy `kit/pattern-site-url.cjs` byte-unchanged to `<output_path>/site-url.cjs`.
+4. For every other `site:` expression, **HALT** with `SITE_URL_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
+
 ### Step 4: Decision Logic
 
 | State | Action |
 |-------|--------|
 | NO project | Proceed to `setup` |
-| Config exists and Step 3B passes | Start at `tailwind` |
+| Config exists and Steps 3B and 3C pass | Start at `tailwind` |
 | src/ exists | Start at `mockup_analysis` |
 | Pages exist | Start at `optimize` |
 
@@ -114,4 +123,5 @@ Returns determination of:
 - [ ] No nested project risk identified
 - [ ] package.json type field preserved (if exists)
 - [ ] package.json scripts contain dev, build, and preview
+- [ ] Site URL config/helper pair migrated or verified (Step 3C)
 - [ ] Starting phase determined

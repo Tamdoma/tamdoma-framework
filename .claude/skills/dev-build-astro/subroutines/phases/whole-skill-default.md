@@ -15,6 +15,9 @@ inputs:
     - key: project_name
       type: string
       description: "Project identifier"
+    - key: site_url
+      type: string
+      description: "Canonical site URL written to <output_path>/.env as SITE for Astro site resolution"
   optional:
     - key: mockup_path
       type: path
@@ -161,7 +164,7 @@ Validate project state before any operations:
 
 **Decision Logic:**
 - NO project: Proceed to `setup`
-- Config exists: Run the named sitemap finalizer migration in `environment-check.md`; start at `tailwind` only after it passes
+- Config exists: Run the named sitemap finalizer and site URL migrations in `environment-check.md`; start at `tailwind` only after they pass
 - src/ exists: Start at `mockup_analysis`
 - Pages exist: Start at `optimize`
 
@@ -189,15 +192,17 @@ Create project structure manually (no interactive wizards):
 |   \-- styles/         # Global CSS
 |-- public/             # Static assets
 |-- astro.config.mjs    # Configuration
+|-- site-url.cjs        # Site URL resolver (byte-equal to kit pattern)
+|-- .env                # Build-provided SITE=<site_url> (gitignored)
 |-- .env.development    # Dev environment (SITE=http://localhost:4321)
 |-- .env.example        # Environment template for reference
 |-- tailwind.config.mjs # Tailwind config
 \-- package.json        # Dependencies
 ```
 
-**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`.
+**Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`.
 
-**Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`.
+**Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.
 
 **Gitignore:** Use `../../kit/pattern-gitignore` as the env section of the project's `.gitignore`.
 

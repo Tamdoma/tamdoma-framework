@@ -20,9 +20,16 @@ export interface PhaseLogEntry {
   event_type?: string;
 }
 
+export interface SiteLedgerDomain {
+  mode: 'new' | 'existing' | 'deferred';
+  name: string;
+  status: 'planned' | 'purchased' | 'configured' | 'deferred';
+}
+
 export interface SiteLedger {
   site_id: string;
   current_state: string;
+  domain: SiteLedgerDomain | null;
   halt_reason?: string;
   handed_off?: boolean;
   [key: string]: string | number | boolean | null | object | undefined;

@@ -7,8 +7,9 @@ import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedg
 import { rootSpecDir } from '../infrastructure/paths';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
-import { appendPhaseLog, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { parse as parseDotenv } from 'dotenv';
+import { appendPhaseLog, readNetworkLedger, type NetworkLedger, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('orchestrator-wrapper-');
@@ -43,7 +44,7 @@ function writeFixture(): void {
   writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'building',
-    sites: [{ site_id: 'site-1', current_state: 'building' }],
+    sites: [{ site_id: 'site-1', current_state: 'building', domain: { mode: 'new', name: 'site-1.example', status: 'planned' } }],
     phase_log: []
   });
 }
@@ -134,9 +135,70 @@ test('status report flushes on stable window and hard cap', async () => {
   expect(runnerCalls.length === 2, 'hard cap should produce the second status-report invocation').toBe(true);
 });
 
-test('dev-build-astro handoff inputs include the image slots path', () => {
-  const astroInputs = buildDevBuildAstroHandoffInputs('site-1', artifactRoot);
-  expect(astroInputs.image_slots_path === join(artifactRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path').toBe(true);
+function captureThrownMessage(run: () => unknown): string {
+  try {
+    run();
+  } catch (error) {
+    return (error as Error).message;
+  }
+  return '';
+}
+
+test('dev-build-astro handoff inputs source site_url from the ledger domain record', async () => {
+  const siteRoot = siteArtifactRoot(networkId, 'site-1');
+  const ledger = await readNetworkLedger(networkId);
+  const astroInputs = buildDevBuildAstroHandoffInputs(ledger, 'site-1', siteRoot);
+  expect(astroInputs.image_slots_path === join(siteRoot, '06-images'), 'dev-build-astro handoff should include image_slots_path').toBe(true);
+  expect(astroInputs.site_url === 'https://site-1.example', 'dev-build-astro handoff should derive site_url from the ledger domain name').toBe(true);
+
+  const resolved = await resolveDevBuildAstroHandoffInputs(networkId, 'site-1', siteRoot);
+  expect(JSON.stringify(resolved) === JSON.stringify(astroInputs), 'runtime dev-build-astro resolution should read the network ledger and compose the same inputs').toBe(true);
+
+  const cliResult = spawnSync(process.execPath, [
+    '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
+    'dev-build-astro-handoff-inputs',
+    networkId,
+    'site-1'
+  ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
+  expect(cliResult.status === 0, `runtime dev-build-astro handoff command should succeed: ${cliResult.stderr}`).toBe(true);
+  expect(JSON.stringify(JSON.parse(cliResult.stdout)) === JSON.stringify(astroInputs), 'runtime dev-build-astro handoff command should emit the resolved inputs').toBe(true);
+
+  const missingSiteError = captureThrownMessage(() => buildDevBuildAstroHandoffInputs(ledger, 'site-2', siteRoot));
+  expect(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-2]', 'dev-build-astro handoff should fail with the named missing-site error').toBe(true);
+
+  const domainVariants: Array<NetworkLedger['sites'][number]['domain']> = [
+    null,
+    { mode: 'new', name: '', status: 'planned' },
+    { mode: 'deferred', name: 'site-1.example', status: 'deferred' }
+  ];
+  for (const domain of domainVariants) {
+    const broken: NetworkLedger = { ...ledger, sites: [{ ...ledger.sites[0], domain }] };
+    const domainError = captureThrownMessage(() => buildDevBuildAstroHandoffInputs(broken, 'site-1', siteRoot));
+    expect(domainError === 'HALT: SATELLITE_SITE_DOMAIN_MISSING: [site-1]', `dev-build-astro handoff should halt on unusable domain record: ${JSON.stringify(domain)}`).toBe(true);
+  }
+}, { timeout: 30000 });
+
+test('dev-build-astro resolved inputs feed the kit site-url resolver and sitemap host', async () => {
+  const inputs = await resolveDevBuildAstroHandoffInputs(networkId, 'site-1', siteArtifactRoot(networkId, 'site-1'));
+  const projectDir = join(project.root, 'site-1-build');
+  mkdirSync(projectDir, { recursive: true });
+  writeFileSync(join(projectDir, '.env'), `SITE=${inputs.site_url}\n`, 'utf8');
+
+  const { resolveSiteUrl } = require('../../skills/dev-build-astro/kit/pattern-site-url.cjs') as { resolveSiteUrl: (processEnv: Record<string, string | undefined>, fileEnv: Record<string, string | undefined>) => string };
+  const siteUrl = resolveSiteUrl({}, parseDotenv(readFileSync(join(projectDir, '.env'))));
+  expect(siteUrl === 'https://site-1.example', 'kit resolver should return the ledger-derived site URL from the written .env').toBe(true);
+
+  const sitemapPath = join(projectDir, 'sitemap.xml');
+  writeFileSync(sitemapPath, [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    `  <url><loc>${siteUrl}/</loc></url>`,
+    `  <url><loc>${siteUrl}/about</loc></url>`,
+    '</urlset>'
+  ].join('\n'), 'utf8');
+  const locs = [...readFileSync(sitemapPath, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
+  expect(locs.length === 2, 'fixture sitemap should carry two loc entries').toBe(true);
+  expect(locs.every((loc) => loc.startsWith('https://site-1.example')), 'every sitemap loc should carry the ledger-derived host').toBe(true);
 });
 
 test('image bootstrap handoff inputs compose, dispatch, and deliver the exact five fields', async () => {

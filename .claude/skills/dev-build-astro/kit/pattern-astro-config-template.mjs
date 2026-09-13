@@ -2,7 +2,7 @@
  * Astro Configuration Template (v5.x)
  *
  * Features included:
- * - Environment-based site URL via loadEnv()
+ * - Site URL resolved by site-url.cjs (halts SITE_URL_MISSING when unresolved)
  * - Svelte integration (islands framework - REQUIRED)
  * - Tailwind v4 via Vite plugin
  * - View Transitions (browser-native)
@@ -23,23 +23,21 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import finalizeSitemapOutput from './sitemap-finalizer.cjs';
+import resolveSiteUrl from './site-url.cjs';
 
 // Deployment adapters (uncomment ONE as needed)
 // import vercel from '@astrojs/vercel';
 // import cloudflare from '@astrojs/cloudflare';
 // import node from '@astrojs/node';
 
-const { SITE } = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '');
-
-// Site URL resolution:
+// Site URL resolution (site-url.cjs):
 //   1. process.env.SITE         - explicit dashboard override (production go-live)
 //   2. process.env.CF_PAGES_URL - Cloudflare Pages auto-injects (zero-config staging)
-//   3. SITE from loadEnv        - .env.development file (localhost for local dev)
-//   4. Hardcoded fallback       - REPLACE [your-domain] with your production domain
+//   3. SITE from loadEnv        - .env (build-provided) or .env.development (local dev)
+//   Unresolved -> build halts with SITE_URL_MISSING
 export default defineConfig({
   // Site URL (required for sitemap, canonical URLs, and OG images)
-  // Replace [your-domain] before go-live.
-  site: process.env.SITE || process.env.CF_PAGES_URL || SITE || 'https://[your-domain].com',
+  site: resolveSiteUrl(process.env, loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), '')),
 
   // Base path (uncomment for subdirectory deployment)
   // base: '/[repo-name]',

@@ -37,6 +37,14 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 **When to use:** Setup phase and the named sitemap-finalizer migration step.
 
+### site-url.cjs
+
+**Purpose:** Consumer-local site URL resolver called by the Astro config `site:` field. Returns the first non-empty of `process.env.SITE`, `process.env.CF_PAGES_URL`, or `SITE` from loaded env files; throws `SITE_URL_MISSING` when none resolve.
+
+**Usage:** Copy `pattern-site-url.cjs` byte-unchanged to `./site-url.cjs` beside `astro.config.mjs`. Do not adapt it; the architecture site-URL check enforces exact kit parity.
+
+**When to use:** Setup phase and the named site-URL migration step.
+
 ### component-template.astro
 
 **Purpose:** Reusable .astro component structure
@@ -161,6 +169,7 @@ The astro config template uses `loadEnv()` plus platform env vars to resolve `As
 
 | File | Committed? | Purpose |
 |------|-----------|---------|
+| `.env` | **No** | `SITE=<site_url>` written by the build from the handoff |
 | `.env.development` | Yes | `SITE=http://localhost:4321` for local dev |
 | `.env.example` | Yes | Reference template that explains the full URL strategy |
 | `.env.local` | **No** | Local overrides that may contain secrets |
@@ -168,7 +177,7 @@ The astro config template uses `loadEnv()` plus platform env vars to resolve `As
 **Build commands per environment:**
 - `astro dev` - loads `.env.development` for localhost
 - `astro build` on Cloudflare - resolves `CF_PAGES_URL` for preview builds or `SITE` from the dashboard for production
-- `astro build` locally - falls through to the hardcoded fallback in `astro.config.mjs`
+- `astro build` locally - resolves `SITE` from `.env`; halts `SITE_URL_MISSING` when no source resolves
 
 **Usage:**
 1. Read `kit/pattern-env.development` and `kit/pattern-env.example`
@@ -185,13 +194,13 @@ The config template resolves the site URL in this order:
 |------|-------|--------|---------|
 | 1 | Platform dashboard | `process.env.SITE` | Explicit override, especially for production go-live |
 | 2 | Cloudflare Pages | `process.env.CF_PAGES_URL` | Zero-config staging previews on Cloudflare |
-| 3 | Project file | `SITE` from `.env.development` | Localhost URL for `astro dev` |
-| 4 | Config template | Hardcoded fallback in `astro.config.mjs` | Starter production domain that must be replaced |
+| 3 | Project file | `SITE` from `.env` or `.env.development` | Build-provided site URL or localhost for `astro dev` |
+| - | `site-url.cjs` | No source resolves | Build halts with `SITE_URL_MISSING` |
 
 **Workflow:**
 1. Local dev - `.env.development` provides `http://localhost:4321`
 2. Staging on Cloudflare - `CF_PAGES_URL` resolves automatically for preview builds
-3. Production go-live - set `SITE=https://yourdomain.com` in the hosting dashboard
+3. Production go-live - the build writes `.env` with `SITE=<site_url>` from the handoff, or set `SITE=https://yourdomain.com` in the hosting dashboard
 
 Workers Builds production bring-up sets `SITE=https://<canonical-host>` on the production build trigger before the first production build. `SITE` is public build-time URL configuration, not a secret.
 
