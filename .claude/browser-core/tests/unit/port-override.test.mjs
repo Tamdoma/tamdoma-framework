@@ -60,6 +60,10 @@ test('runtime DevToolsActivePort is discovered when CDP_PORT_FILE is unset', asy
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
   const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-home-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     process.env.HOME = homeDir;
@@ -67,9 +71,10 @@ test('runtime DevToolsActivePort is discovered when CDP_PORT_FILE is unset', asy
     delete process.env.CDP_PORT_FILE;
     delete process.env.CDP_HOST;
     const core = await loadCore('rt-discovery');
-    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), '19876\n/devtools/browser/rt-1\n');
-    assert.equal(core.getWsUrl(), 'ws://127.0.0.1:19876/devtools/browser/rt-1');
+    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), port + '\n/devtools/browser/rt-1\n');
+    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/rt-1');
   } finally {
+    server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
     rmSync(homeDir, { recursive: true, force: true });
@@ -80,19 +85,24 @@ test('CDP_PORT_FILE env wins over runtime DevToolsActivePort', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
   const envDir = mkdtempSync(resolve(tmpdir(), 'bc-port-env-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     delete process.env.CDP_HOST;
     const core = await loadCore('env-wins');
     writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), '11111\n/devtools/browser/rt\n');
     const envFile = resolve(envDir, 'DevToolsActivePort');
-    writeFileSync(envFile, '22222\n/devtools/browser/env\n');
+    writeFileSync(envFile, port + '\n/devtools/browser/env\n');
     process.env.CDP_PORT_FILE = envFile;
-    assert.equal(core.getWsUrl(), 'ws://127.0.0.1:22222/devtools/browser/env');
+    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/env');
     const paths = core.devToolsCandidatePaths();
     assert.equal(paths[0], envFile);
     assert.equal(paths[1], resolve(runtimeDir, 'DevToolsActivePort'));
   } finally {
+    server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
     rmSync(envDir, { recursive: true, force: true });
@@ -103,6 +113,10 @@ test('runtime DevToolsActivePort precedes profile paths in candidates', async ()
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
   const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-home-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     process.env.HOME = homeDir;
@@ -112,11 +126,12 @@ test('runtime DevToolsActivePort precedes profile paths in candidates', async ()
     const core = await loadCore('rt-before-profile');
     // A fake profile port file that would win if the runtime entry were absent.
     const profileFile = resolve(homeDir, '.config', 'google-chrome', 'DevToolsActivePort');
-    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), '33333\n/devtools/browser/rt\n');
+    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), port + '\n/devtools/browser/rt\n');
     mkdirSync(dirname(profileFile), { recursive: true });
     writeFileSync(profileFile, '44444\n/devtools/browser/profile\n');
-    assert.equal(core.getWsUrl(), 'ws://127.0.0.1:33333/devtools/browser/rt');
+    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/rt');
   } finally {
+    server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
     rmSync(homeDir, { recursive: true, force: true });
@@ -152,7 +167,7 @@ test('applyPortOverride writes runtime port file and pins CDP_PORT_FILE', async 
       assert.equal(statSync(expected).mode & 0o777, 0o600);
     }
     // getWsUrl now resolves through the written file.
-    assert.equal(core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/fake-ws-path?x=1');
+    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/fake-ws-path?x=1');
   } finally {
     server.close();
     restoreEnv(saved);

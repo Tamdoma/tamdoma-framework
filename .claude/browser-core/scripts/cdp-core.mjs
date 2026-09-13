@@ -126,7 +126,7 @@ export class BrowserCoreError extends Error {
 }
 
 export class ChromeNotFoundError extends BrowserCoreError {
-  /** @param {{ searched_paths: string[] }} context */
+  /** @param {{ searched_paths: string[], dead_candidates?: { path: string, port: number | null, reason: string }[] }} context */
   constructor(context) {
     super(
       'No DevToolsActivePort found. Start Chrome with --remote-debugging-port or enable remote debugging at chrome://inspect/#remote-debugging',
@@ -269,37 +269,21 @@ export function devToolsCandidatePaths() {
   return raw.filter(/** @type {(p: string | undefined) => p is string} */ ((p) => typeof p === 'string' && p.length > 0));
 }
 
-export function getWsUrl() {
-  const candidates = devToolsCandidatePaths();
-  const portFile = candidates.find(p => existsSync(p));
-  if (!portFile) throw new ChromeNotFoundError({ searched_paths: candidates });
-  const lines = readFileSync(portFile, 'utf8').trim().split('\n');
-  if (lines.length < 2 || !lines[0] || !lines[1]) {
-    throw new BrowserCoreError(`Invalid DevToolsActivePort file: ${portFile}`, {
-      code: 'invalid_port_file',
-      retryable: false,
-      context: { portFile, lines },
-    });
-  }
-  const host = process.env.CDP_HOST || '127.0.0.1';
-  return `ws://${host}:${lines[0]}${lines[1]}`;
-}
-
 /**
- * Pin discovery to an explicit CDP port. Fetches /json/version from the
- * browser, writes RUNTIME_DIR/DevToolsActivePort (mode 0o600) so every later
- * discovery pass finds it, and sets CDP_PORT_FILE so spawned engines and
- * daemons inherit the pin.
+ * Probe a candidate CDP port: GET http://{host}:{port}/json/version and return
+ * the parsed body. Throws BrowserCoreError port_unreachable (retryable) on
+ * fetch failure or non-2xx, invalid_version_response on JSON parse failure.
+ * @param {string} host
  * @param {number} port
- * @returns {Promise<string>} path of the written port file
+ * @param {number} timeoutMs
+ * @returns {Promise<unknown>}
  */
-export async function applyPortOverride(port) {
-  const host = process.env.CDP_HOST || '127.0.0.1';
+export async function probeCdpVersion(host, port, timeoutMs) {
   const url = `http://${host}:${port}/json/version`;
   /** @type {Response} */
   let res;
   try {
-    res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    res = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
   } catch (e) {
     throw new BrowserCoreError(`Cannot reach CDP endpoint at ${url}`, {
       code: 'port_unreachable',
@@ -325,6 +309,51 @@ export async function applyPortOverride(port) {
       context: { host, port, reason: e instanceof Error ? e.message : String(e) },
     });
   }
+  return body;
+}
+
+export async function getWsUrl() {
+  const candidates = devToolsCandidatePaths();
+  const host = process.env.CDP_HOST || '127.0.0.1';
+  /** @type {{ path: string, port: number | null, reason: string }[]} */
+  const dead = [];
+  for (const portFile of candidates) {
+    if (!existsSync(portFile)) continue;
+    /** @type {string[]} */
+    let lines;
+    try {
+      lines = readFileSync(portFile, 'utf8').trim().split('\n');
+    } catch {
+      dead.push({ path: portFile, port: null, reason: 'invalid_port_file' });
+      continue;
+    }
+    const port = Number(lines[0]);
+    if (lines.length < 2 || !lines[0] || !lines[1] || !Number.isFinite(port)) {
+      dead.push({ path: portFile, port: null, reason: 'invalid_port_file' });
+      continue;
+    }
+    try {
+      await probeCdpVersion(host, port, 1000);
+      return `ws://${host}:${lines[0]}${lines[1]}`;
+    } catch (e) {
+      dead.push({ path: portFile, port, reason: e instanceof BrowserCoreError ? e.code : String(e) });
+    }
+  }
+  throw new ChromeNotFoundError({ searched_paths: candidates, dead_candidates: dead });
+}
+
+/**
+ * Pin discovery to an explicit CDP port. Fetches /json/version from the
+ * browser, writes RUNTIME_DIR/DevToolsActivePort (mode 0o600) so every later
+ * discovery pass finds it, and sets CDP_PORT_FILE so spawned engines and
+ * daemons inherit the pin.
+ * @param {number} port
+ * @returns {Promise<string>} path of the written port file
+ */
+export async function applyPortOverride(port) {
+  const host = process.env.CDP_HOST || '127.0.0.1';
+  const url = `http://${host}:${port}/json/version`;
+  const body = await probeCdpVersion(host, port, 5000);
   const wsUrl = /** @type {Record<string, unknown>} */ (body)?.webSocketDebuggerUrl;
   if (typeof wsUrl !== 'string' || wsUrl === '') {
     throw new BrowserCoreError(`Invalid /json/version response from ${url}: missing webSocketDebuggerUrl`, {
@@ -1717,7 +1746,7 @@ async function runDaemon(targetId) {
 
   const cdp = new CDP();
   try {
-    await cdp.connect(getWsUrl());
+    await cdp.connect(await getWsUrl());
   } catch (e) {
     const msg = e instanceof BrowserCoreError ? JSON.stringify(e.toJSON()) : String(e);
     process.stderr.write(`Daemon: cannot connect to Chrome: ${msg}\n`);
@@ -2275,7 +2304,7 @@ export async function main() {
 
   if (cmd === 'list' || cmd === 'ls') {
     const cdp = new CDP();
-    await cdp.connect(getWsUrl());
+    await cdp.connect(await getWsUrl());
     logObservable('cdp.list', { pid: process.pid });
     const pages = await getPages(cdp);
     cdp.close();
@@ -2288,7 +2317,7 @@ export async function main() {
   if (cmd === 'open') {
     const url = args[0] || 'about:blank';
     const cdp = new CDP();
-    await cdp.connect(getWsUrl());
+    await cdp.connect(await getWsUrl());
     logObservable('cdp.open', { url, pid: process.pid });
     const { targetId } = await cdp.send('Target.createTarget', { url, background: true });
     const pages = await getPages(cdp);
