@@ -76,6 +76,7 @@ Operator setup must be beginner-friendly and repeatable. For every project, gene
 | `phases/account-status-report` | Read account domains, zones, and homepage signals without mutation. | Operators need account inventory and labeling. | yes | network_config_path | account-status report |
 | `prep/generate-slug-candidates` | Produce deterministic exact, partial, branded, and operator-supplied candidates. | Candidate lists are needed before availability checks. | yes | network_id, site_id | candidates |
 | `prep/check-availability` | Batch Cloudflare Registrar availability checks and prefilter results. | Candidate prices and registrability are needed. | yes | account_id, candidates | availability results |
+| `prep/adopt-existing-zone` | Verify and adopt an operator-owned zone on the assigned account without purchase. | A site's `domain.mode` is `existing`. | yes | site_id, network_config_path, ledger_path | purchase log, ledger domain record, domain_ready state |
 | `prep/operator-approve` | Shape one network-level approval matrix and enforce spend caps. | Operator approval is required before purchase. | yes | availability results | approved selections |
 | `connectors/cf-zone-list` | List Cloudflare zones for one account with pagination. | Preflight or status reporting needs zone inventory. | yes | account_id | zone list |
 | `connectors/cf-registrar-register` | Start registration and poll registration status. | A selected domain is approved for billable registration. | yes | account_id, domain | registration result |
@@ -138,6 +139,7 @@ Write the execution log exactly to `handoff.outputs.log_path`.
 - [ ] Availability is re-checked immediately before every registration POST.
 - [ ] Premium domains are not auto-registered.
 - [ ] Purchase logs and indexes are written atomically.
+- [ ] Existing-mode sites adopt without availability, approval, spend, or registration.
 - [ ] Account-status-report mode makes no purchase, zone mutation, registration mutation, or ledger-advancement calls.
 - [ ] Library self-test passes: `bun .claude/skills/dev-cf-domain-purchase/test/run-fixtures.ts` exits 0.
 

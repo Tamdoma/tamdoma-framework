@@ -136,6 +136,22 @@ export async function writeSiteState(networkId: string, siteId: string, state: S
   await writeJson(networkLedgerPath(networkId), ledger);
 }
 
+export interface SiteDomainRecord {
+  mode: 'new' | 'existing' | 'deferred';
+  name: string;
+  status: 'planned' | 'purchased' | 'configured' | 'deferred';
+}
+
+export async function writeSiteDomain(networkId: string, siteId: string, domain: SiteDomainRecord, nowIso = new Date().toISOString()): Promise<void> {
+  const ledger = await readNetworkLedger(networkId);
+  const site = ledger.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error('HALT: SATELLITE_SITE_NOT_FOUND: [' + siteId + ']');
+  site.domain = domain;
+  site.last_updated_at = nowIso;
+  ledger.updated_at = nowIso;
+  await writeJson(networkLedgerPath(networkId), ledger);
+}
+
 export async function writeHaltReasons(networkId: string, siteIds: string[], reason: string): Promise<void> {
   const ledger = await readNetworkLedger(networkId);
   const halted = new Set(siteIds);

@@ -4,7 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { canForceResetSiteState, canTransitionSiteState, SITE_STATE_TRANSITIONS } from '../../workspaces/seo/satellite-network/lib/site-state';
-import { writeHaltReasons, writeHandoffState, writeSiteState } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { writeHaltReasons, writeHandoffState, writeSiteDomain, writeSiteState } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { afterAll, test, expect } from 'bun:test';
 
@@ -18,6 +18,7 @@ interface FixtureSite {
   last_updated_at?: string;
   halt_reason?: string;
   handed_off?: boolean;
+  domain?: { mode: string; name: string; status: string };
 }
 
 interface FixtureLedger {
@@ -137,6 +138,27 @@ test('writeHandoffState validates the live to handed_off edge', async () => {
     message = (error as Error).message;
   }
   expect(message.includes('SATELLITE_ILLEGAL_SITE_TRANSITION') && message.includes('[building -> handed_off]'), 'handoff from a non-live state should halt with the transition error').toBe(true);
+});
+
+test('writeSiteDomain records the domain block and stamps timestamps', async () => {
+  writeFixture([{ site_id: 'site-1', current_state: 'building', last_updated_at: '2026-05-10T00:00:00.000Z' }]);
+  await writeSiteDomain(networkId, 'site-1', { mode: 'existing', name: 'example-fixture.com', status: 'configured' }, '2026-05-11T00:00:00.000Z');
+  const ledger = readLedger();
+  const domain = ledger.sites[0].domain;
+  expect(domain?.mode === 'existing' && domain?.name === 'example-fixture.com' && domain?.status === 'configured', 'writeSiteDomain should set the domain record').toBe(true);
+  expect(ledger.sites[0].last_updated_at === '2026-05-11T00:00:00.000Z', 'writeSiteDomain should stamp last_updated_at').toBe(true);
+  expect(ledger.updated_at === '2026-05-11T00:00:00.000Z', 'writeSiteDomain should stamp root updated_at').toBe(true);
+});
+
+test('writeSiteDomain throws on an unknown site', async () => {
+  writeFixture([{ site_id: 'site-1', current_state: 'building' }]);
+  let message = '';
+  try {
+    await writeSiteDomain(networkId, 'site-9', { mode: 'existing', name: 'example-fixture.com', status: 'configured' });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-9]', 'unknown site should halt with the named error').toBe(true);
 });
 
 afterAll(() => {

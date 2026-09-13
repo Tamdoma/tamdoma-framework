@@ -48,6 +48,8 @@ v1 uses same-account registration: the domain is registered on the same Cloudfla
 - `phases/account-status-report`: read-only account inventory and labeling.
 - `phases/rollback`: manual support-review instructions after a failed or unwanted purchase.
 
+Sites with `domain.mode: "existing"` adopt the operator's zone on the assigned account without approval or spend; `domain.mode: "deferred"` skips domain work for that site.
+
 ## Dry Run
 
 Use dry-run availability to inspect generated candidates, operator-supplied candidates, price bands, premium exclusions, and no-viable-candidate failures without advancing the ledger.
@@ -66,7 +68,7 @@ Account status reporting reads zones, registrar registrations, purchase indexes,
 
 ## Resume
 
-`phases/per-site` treats an existing non-final `08-domain/` as resumable. Only `08-domain.failed.*/` means forensic state exists; it is ignored as resumable state and a fresh attempt preserves the sticky hosting-account assignment from the ledger.
+`phases/per-site` treats an existing non-final `08-domain/` as resumable. Re-running an existing-mode site re-verifies the zone and atomically overwrites a non-final purchase log. Only `08-domain.failed.*/` means forensic state exists; it is ignored as resumable state and a fresh attempt preserves the sticky hosting-account assignment from the ledger.
 
 ## Flags
 

@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import {
   AccountSemaphore,
   DomainPurchaseHalt,
+  adoptExistingZone,
   aggregatePreflight,
   assertAvailabilityStillRegistrable,
+  buildAdoptionPurchaseLog,
   buildBrowserCoreAutomationPlan,
   buildOperatorReadinessReport,
   buildApprovalMatrix,
@@ -19,6 +21,7 @@ import {
   enforceSpendCaps,
   extractHomepageLinks,
   filterNoiseDomains,
+  fixturePath,
   generateSlugCandidates,
   HALT_CODES,
   haltWithRename,
@@ -35,7 +38,7 @@ import {
   writeTerminalPurchaseState
 } from '../libraries/domain-purchase-core';
 import type { AvailabilityResult, PurchaseSelection } from '../src/generated/domain-purchase-types';
-import type { FetchLikeResponse } from '../libraries/domain-purchase-core';
+import type { FetchLike, FetchLikeResponse, ResolveNs } from '../libraries/domain-purchase-core';
 
 interface CaseResult {
   name: string;
@@ -282,7 +285,10 @@ async function run(): Promise<CaseResult[]> {
       'CF_REGISTRATION_REJECTED',
       'CF_REGISTRATION_NETWORK_FAILURE',
       'PROJECT_MONEY_SITE_REQUIRED',
-      'POST_PURCHASE_VALIDATION_FAILED'
+      'POST_PURCHASE_VALIDATION_FAILED',
+      'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
+      'CF_ZONE_NOT_ACTIVE',
+      'CF_ZONE_DELEGATION_MISMATCH'
     ];
     assert(expected.every((code) => HALT_CODES.includes(code as typeof HALT_CODES[number])), 'all plan halt codes should be exported');
   }));
@@ -492,6 +498,62 @@ async function run(): Promise<CaseResult[]> {
     assert(zones[0].id === 'zone-1', 'zone parsed');
     assert(resolveZoneBranch('blocked_pending_smoke_test', null, zones[0]).branch === 'explicit', 'blocked auto-zone uses explicit');
     assert(resolveZoneBranch('enabled', zones[0], zones[0]).branch === 'auto', 'enabled auto-zone uses registration zone');
+  }));
+
+  results.push(await pass('adoption verifies an active delegated zone and persists a terminal purchase log', async () => {
+    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+    const fetcher: FetchLike = async () => response(200, zonesPayload);
+    const resolveNs: ResolveNs = async () => ['a.ns.cloudflare.com', 'b.ns.cloudflare.com'];
+    const adopted = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', resolveNs);
+    assert(adopted.ok, 'active zone with matching delegation should adopt');
+    if (!adopted.ok) return;
+    assert(adopted.value.propagation.all_resolved === true, 'propagation should report all_resolved');
+    const purchaseLog = buildAdoptionPurchaseLog({
+      purchase_run_id: 'run-adopt-1',
+      network_id: 'net-1',
+      site_id: 'site-1',
+      domain: 'example-fixture.com',
+      account_id: 'acct-1',
+      zone: adopted.value.zone,
+      propagation: adopted.value.propagation,
+      phase_log: [{ phase: 'adopt-existing-zone', status: 'completed', timestamp: '2026-05-09T00:00:00.000Z' }]
+    });
+    assert(purchaseLog.slug_type === 'operator-supplied', 'adoption log should use operator-supplied slug type');
+    assert(purchaseLog.zone?.branch === 'adopted', 'adoption log should record adopted zone branch');
+    const purchaseLogPath = join(tempRoot, 'site-adopted', '08-domain', 'purchase_log.json');
+    const indexPath = join(tempRoot, '09-network', 'purchase-index.json');
+    const persisted = writeTerminalPurchaseState(purchaseLogPath, indexPath, purchaseLog, [{ site_id: 'site-1', status: 'domain_ready', purchase_log_path: purchaseLogPath }]);
+    assert(persisted.ok, 'adoption purchase log should validate against the schema');
+    const parsed = JSON.parse(readFileSync(purchaseLogPath, 'utf8')) as { slug_type: string; zone: { branch: string }; propagation_check: { all_resolved: boolean } };
+    assert(parsed.slug_type === 'operator-supplied' && parsed.zone.branch === 'adopted' && parsed.propagation_check.all_resolved === true, 'persisted log should keep adoption fields');
+  }));
+
+  results.push(await pass('adoption halts when the zone is absent from the assigned account', async () => {
+    const fetcher: FetchLike = async () => response(200, { success: true, result: [] });
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'missing-fixture.com', async () => ['a.ns.cloudflare.com']);
+    assert(!result.ok && result.error.code === 'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT', 'absent zone should halt not-found');
+  }));
+
+  results.push(await pass('adoption halts when the zone is not active', async () => {
+    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+    const pendingPayload = { ...zonesPayload, result: zonesPayload.result.map((zone) => ({ ...zone, status: 'pending' })) };
+    const fetcher: FetchLike = async () => response(200, pendingPayload);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => ['a.ns.cloudflare.com', 'b.ns.cloudflare.com']);
+    assert(!result.ok && result.error.code === 'CF_ZONE_NOT_ACTIVE', 'pending zone should halt not-active');
+  }));
+
+  results.push(await pass('adoption halts when resolved nameservers do not match the zone', async () => {
+    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+    const fetcher: FetchLike = async () => response(200, zonesPayload);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => ['x.ns.other-dns.com', 'y.ns.other-dns.com']);
+    assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'mismatched delegation should halt');
+  }));
+
+  results.push(await pass('adoption treats unresolvable nameservers as a delegation mismatch', async () => {
+    const zonesPayload = JSON.parse(readFileSync(fixturePath('empirical', 'docs-fixture-2026-05-09', 'zones-list.json'), 'utf8')) as { result: Array<Record<string, unknown>> };
+    const fetcher: FetchLike = async () => response(200, zonesPayload);
+    const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => { throw new Error('ENOTFOUND'); });
+    assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'unresolvable NS should halt as mismatch');
   }));
 
   results.push(await pass('stableJson preserves nested keys', () => {

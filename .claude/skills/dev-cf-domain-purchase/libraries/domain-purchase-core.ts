@@ -1,4 +1,5 @@
 import { createHash, randomBytes } from 'node:crypto';
+import { resolveNs as dnsResolveNs } from 'node:dns/promises';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AvailabilityResult, DomainCandidate, PurchaseSelection, Result } from '../src/generated/domain-purchase-types';
@@ -191,7 +192,10 @@ export const HALT_CODES = [
   'CF_REGISTRATION_REJECTED',
   'CF_REGISTRATION_NETWORK_FAILURE',
   'PROJECT_MONEY_SITE_REQUIRED',
-  'POST_PURCHASE_VALIDATION_FAILED'
+  'POST_PURCHASE_VALIDATION_FAILED',
+  'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
+  'CF_ZONE_NOT_ACTIVE',
+  'CF_ZONE_DELEGATION_MISMATCH'
 ] as const;
 
 export type HaltCode = typeof HALT_CODES[number];
@@ -213,6 +217,17 @@ export interface AccountPreflightResult {
   failures: HaltCode[];
 }
 
+export interface PropagationRecord {
+  all_resolved: boolean;
+  min_ttl_seconds: number | null;
+  max_ttl_seconds: number | null;
+  attempts: Array<Record<string, unknown>>;
+}
+
+export type ResolveNs = (domain: string) => Promise<string[]>;
+
+export const resolveNsDefault: ResolveNs = (domain) => dnsResolveNs(domain);
+
 export interface TerminalPurchaseLog {
   _schema_version: '1.0.0';
   _purchase_run_id: string;
@@ -220,8 +235,16 @@ export interface TerminalPurchaseLog {
   site_id: string;
   domain: string;
   cf_assigned_hosting_account_id: string;
+  cf_assigned_hosting_account_label?: string;
+  slug_generation_seed?: string;
   slug_type: 'exact' | 'partial' | 'branded' | 'operator-supplied';
   status: 'registered' | 'zone_ready' | 'domain_ready' | 'failed';
+  candidates_filtered_pre_approval?: Array<{ candidate: string; reason: 'format_invalid' | 'premium_manual_only' | 'unavailable' | 'price_cap_exceeded' }>;
+  approval?: { approved_at: string; approved_by: string; registration_cost: number; currency: string };
+  registration_response?: { terminal_status: 'succeeded' | 'failed' | 'action_required' | 'blocked' | 'timeout'; attempts: Array<Record<string, unknown>>; workflow_id?: string | null; expires_at?: string | null; auto_renew_requested?: boolean; auto_renew_returned?: boolean | null };
+  zone?: { branch: 'auto' | 'explicit' | 'adopted'; id: string; name_servers: string[] };
+  propagation_check?: PropagationRecord;
+  preflight_notes?: Array<Record<string, unknown>>;
   phase_log: Array<{ phase: string; status: 'started' | 'completed' | 'failed'; timestamp: string; halt_reason?: string }>;
 }
 
@@ -665,6 +688,68 @@ export function resolveZoneBranch(autoZoneStatus: 'blocked_pending_smoke_test' |
   return autoZoneStatus === 'enabled' && registrationZone
     ? { branch: 'auto', zone: registrationZone }
     : { branch: 'explicit', zone: explicitZone };
+}
+
+function normalizeNameserver(value: string): string {
+  return value.toLowerCase().replace(/\.+$/, '');
+}
+
+export async function adoptExistingZone(fetcher: FetchLike, token: string, account_id: string, domain: string, resolveNs: ResolveNs = resolveNsDefault): Promise<Result<{ zone: ZoneRecord; propagation: PropagationRecord }, DomainPurchaseHalt>> {
+  const endpoint = '/zones?account.id=' + account_id + '&name=' + encodeURIComponent(domain);
+  const response = await cfApiRequestWithRetry<{ result: Array<Record<string, unknown>> }>(fetcher, token, account_id, endpoint, 'adopt-zone-resolve', { method: 'GET' }, { maxRetries: 2, initialBackoffSeconds: 2, sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)) });
+  if (!response.ok) {
+    return { ok: false, error: new DomainPurchaseHalt(cloudflareErrorToHaltCode(response.error), 'Cloudflare zone lookup failed during adoption.', { account_id, domain, endpoint, purpose: 'adopt-zone-resolve', kind: response.error.kind }) };
+  }
+  const zones = parseZonesList(response.value);
+  const zone = zones.find((entry) => entry.name === domain);
+  if (!zone) {
+    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT', 'Zone is absent from the assigned Cloudflare account.', { account_id, domain }) };
+  }
+  if (zone.status !== 'active') {
+    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_NOT_ACTIVE', 'Zone exists in the assigned account but is not active.', { account_id, domain, zone_id: zone.id, zone_status: zone.status }) };
+  }
+  const expected = new Set(zone.name_servers.map(normalizeNameserver));
+  let resolved: string[];
+  try {
+    resolved = await resolveNs(domain);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_MISMATCH', 'Domain nameservers could not be resolved; delegation is not verifiable.', { account_id, domain, resolver: 'system', resolve_error: message }) };
+  }
+  const actual = new Set(resolved.map(normalizeNameserver));
+  const matches = expected.size === actual.size && [...expected].every((entry) => actual.has(entry));
+  if (!matches) {
+    return { ok: false, error: new DomainPurchaseHalt('CF_ZONE_DELEGATION_MISMATCH', 'Resolved nameservers do not match the zone delegation.', { account_id, domain, expected_nameservers: [...expected].join(','), resolved_nameservers: [...actual].join(',') }) };
+  }
+  return {
+    ok: true,
+    value: {
+      zone,
+      propagation: {
+        all_resolved: true,
+        min_ttl_seconds: null,
+        max_ttl_seconds: null,
+        attempts: [{ resolver: 'system', nameservers: resolved, timestamp: new Date().toISOString() }]
+      }
+    }
+  };
+}
+
+export function buildAdoptionPurchaseLog(input: { purchase_run_id: string; network_id: string; site_id: string; domain: string; account_id: string; account_label?: string; zone: ZoneRecord; propagation: PropagationRecord; phase_log: TerminalPurchaseLog['phase_log'] }): TerminalPurchaseLog {
+  return {
+    _schema_version: '1.0.0',
+    _purchase_run_id: input.purchase_run_id,
+    network_id: input.network_id,
+    site_id: input.site_id,
+    domain: input.domain,
+    cf_assigned_hosting_account_id: input.account_id,
+    ...(input.account_label ? { cf_assigned_hosting_account_label: input.account_label } : {}),
+    slug_type: 'operator-supplied',
+    status: 'domain_ready',
+    zone: { branch: 'adopted', id: input.zone.id, name_servers: input.zone.name_servers },
+    propagation_check: input.propagation,
+    phase_log: input.phase_log
+  };
 }
 
 export function writePurchaseIndex(indexPath: string, network_id: string, sites: Array<Record<string, unknown>>): void {
