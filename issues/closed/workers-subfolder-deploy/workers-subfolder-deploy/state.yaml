@@ -1,0 +1,29 @@
+slug: workers-subfolder-deploy
+phase: merged
+created: 2026-09-13
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T08:01:57.033Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t10
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/workers-subfolder-deploy
+pane: 
+  A: wA:p3T
+  B: wA:p3V
+prompted: 
+  {}

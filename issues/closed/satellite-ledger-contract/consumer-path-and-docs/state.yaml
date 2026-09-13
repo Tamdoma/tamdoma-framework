@@ -1,0 +1,29 @@
+slug: consumer-path-and-docs
+phase: merged
+created: 2026-09-13
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T07:56:05.581Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1V
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/consumer-path-and-docs
+pane: 
+  A: wA:p3G
+  B: wA:p3H
+prompted: 
+  {}

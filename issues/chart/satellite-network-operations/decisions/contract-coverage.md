@@ -10,4 +10,4 @@ Leaf hash-and-baseline (row plus test) or a separate tool leaf.
 (A) Add the anonymize -> deploy row and a producer-side contract test that runs the anonymizer's treeHash against a real fixture. Fixes the instance with existing machinery. (B) Build a tool that derives the dependency graph from what skills read and write and diffs it against declared rows. Fixes the class; a hand-maintained row set misses the next skipped-phase pair.
 
 ## Resolution
-Pending.
+Operator 2026-09-13: "5a". Add the anonymize -> deploy row and a producer-side contract test. Foreclosed: a derived dependency-graph tool.

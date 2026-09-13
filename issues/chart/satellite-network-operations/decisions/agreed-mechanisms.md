@@ -18,4 +18,4 @@ Leaves state-authority, consumer-path-and-docs, hash-and-baseline, liveness-sett
 - M8 Workers deploy: `repo_subdirectory` input; local build root stays `project_root`; Cloudflare root-directory derived from the subdirectory; `deploy.yaml` carries it.
 
 ## Resolution
-Pending.
+Operator 2026-09-13: "6a". All eight accepted as written. Foreclosed: the alternates per item.

@@ -59,3 +59,16 @@ Conflicting files:
 Clean-merged but verify against upstream: `freshness-predicates.ts` (upstream `parked_handoff_role` is now `'armed_gate' | 'empty'` and `predicateParkedHandoffRole` no longer checks the ledger — our `archive` field + `predicateArchiveDigest` merged cleanly), `validate-spec-path.ts`, `resume-state.schema.yaml` (upstream enum is `["armed_gate", "empty"]`), `SKILL.md` (auto-merge kept no `reentry` text — confirmed), `skill-dependencies.yaml`.
 
 After resolution: refresh `AKROGON_BASE` from `akrogon config`, run all `checks` commands, then push.
+
+## Re-check after check.fix (round 1)
+
+Repair diff reviewed: `bc1542c9c..aef88ce9b` (baseline = rebase target `bc1542c9c`).
+
+- Conflicts resolved correctly: docs/runbook take upstream text (no `reentry_reference`) plus the archive clause; `learnings/LESSONS.md` keeps both entries; `checksums.json` regenerated; no `<<<<<<<` markers remain.
+- `pretool-agent.test.ts` deleted per upstream; all six archive tests + `simulatePark` ported to `pretool-skill.test.ts` under `pretool-skill-resume-gate`, adapted to `runSkill`/`expectResumeBlock`, `reentry_reference` cases dropped. Port is faithful to the original assertions.
+- `predicateArchiveDigest` intact, wired after `predicateLastGreenVerdictsConsistent` (line 334).
+- `issues/` diff vs base is empty (`requireCodeOnly` clean).
+- Evidence: `bun test ./.claude/hooks/tests/pretool-skill.test.ts` 15/0; `bun run hooks:selftest` 1322/0; `AKROGON_BASE=bc1542c9c… bun run hooks:parity` 13/0; `bun run contracts:verify` ok.
+- Earlier findings confirmed: N1/N2 stand. No defect introduced by the repair.
+
+Verdict: `nits`.
