@@ -78,14 +78,14 @@ Must produce:
 
 1. Validate the input and resolve the target through `/.claude/hooks/infrastructure/blueprint-resolution.ts`, or locate the package manifest directly when the input is already a workspace/package name.
 2. Read placement metadata from the resolved blueprint or package manifest and determine whether the target is `named` or `global`.
-3. Ensure runtime state exists at `/.spec/workspaces/<name>/`:
+3. Set `workspace: <name>` in `/.spec/orchestrator/state.md`. The sentinel must precede any `/.spec/workspaces/<name>/` write because the spec-path hook admits workspace runtime paths only for the active workspace.
+4. Ensure runtime state exists at `/.spec/workspaces/<name>/`:
    - `orchestrator/state.md`
    - `orchestrator/handoffs/`
    - `deliverables/`
    - `logs/`
-4. If `workspace_scope: named` and the artifact root needs a physical folder, create `<name>/`.
-5. If `workspace_scope: global`, never create `/global/`. Global flows only materialize runtime state under `/.spec/workspaces/global/`.
-6. Set `workspace: <name>` in `/.spec/orchestrator/state.md`.
+5. If `workspace_scope: named` and the artifact root needs a physical folder, create `<name>/`.
+6. If `workspace_scope: global`, never create `/global/`. Global flows only materialize runtime state under `/.spec/workspaces/global/`.
 7. Return the workspace name, package path, artifact root, planning root, and whether runtime state was created or reused.
 
 ## Must Not
