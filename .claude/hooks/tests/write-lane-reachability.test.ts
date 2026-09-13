@@ -635,6 +635,36 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
   expect(!protectedCase.allowed && protectedCase.code === 'spec-bash-write-blocked', 'Expected protected-core case-statement redirect to return the path-policy block').toBe(true);
 });
 
+test('Bash classifier keeps separators inside $(...) unsplit', () => {
+  for (const command of [
+    'x=$(ls .spec/foo | wc -l); echo $x',
+    'x=$(ls .spec/workspaces/website | wc -l)',
+    'x=$(ls .spec/workspaces/website && printf done)',
+    'x=$(ls .spec/workspaces/website); echo $x'
+  ]) {
+    const result = classifySpecBashMutation(command, 'website');
+    expect(result.allowed, `Expected $(...) separator shape to classify without throwing: ${command}`).toBe(true);
+  }
+
+  const environment = { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' };
+  const allowed = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: sourceRoot,
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'x=$(ls .spec/workspaces/website | head -5); echo $x' } }),
+    encoding: 'utf8',
+    env: environment
+  });
+  expect(allowed.status === 0, `Expected spawned hook to allow $(...) pipe shape: ${allowed.stderr}`).toBe(true);
+
+  const blocked = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+    cwd: sourceRoot,
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'echo $(printf bad > .spec/workspaces/website/orchestrator/state.md)' } }),
+    encoding: 'utf8',
+    env: environment
+  });
+  expect(blocked.status === 2, `Expected spawned hook to block $(...) spec write: ${blocked.stderr}`).toBe(true);
+  expect(blocked.stderr.includes('spec-bash-write-'), 'Expected spec-bash-write-* diagnostic from spawned hook').toBe(true);
+});
+
 test('spawned Bash hook blocks interpreter stdin forms with separators and compound owners', () => {
   for (const command of [
     ...INTERPRETER_HEREDOC_SEPARATOR_COMMANDS,

@@ -131,12 +131,23 @@ export function splitShellSegments(command: string): string[] {
   const segments: string[] = [];
   let start = 0;
   let state: ShellScanState = { quote: null, escaped: false };
+  let substitutionDepth = 0;
 
   for (let index = 0; index < command.length; index++) {
     const character = command[index]!;
     const scanned = scanShellCharacter(character, state);
     state = scanned.state;
     if (scanned.literal) continue;
+    if (character === '$' && command[index + 1] === '(') {
+      substitutionDepth++;
+      index++;
+      continue;
+    }
+    if (substitutionDepth > 0) {
+      if (character === '(') substitutionDepth++;
+      if (character === ')') substitutionDepth--;
+      continue;
+    }
     const separatorLength = shellSeparatorLength(character, command[index + 1]);
     if (separatorLength === 0) continue;
 
