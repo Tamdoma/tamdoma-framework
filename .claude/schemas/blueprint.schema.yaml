@@ -63,6 +63,10 @@ fields:
         type: string
         required: false
         description: "Optional routes: map key on the assigned skill's frontmatter selecting which subroutine set this phase runs. Absent means 'default'."
+      repairs_with:
+        type: string
+        required: false
+        description: "Optional batch skill that repairs this gate's findings (e.g., write-batch)."
       browser_packs:
         type: array
         required: false

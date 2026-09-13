@@ -1,4 +1,8 @@
-import { getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
+import * as fs from 'fs';
+import * as path from 'path';
+import { getSkillByName, getSkillInputs, getSkillRegistry } from '../infrastructure/skill-registry';
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { repoRoot } from '../infrastructure/paths';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../infrastructure/phase-actor';
 import type {
   InputManifest,
@@ -178,13 +182,37 @@ function producerBindingsFromRegistry(): ProducerDeliverableBinding[] {
   );
 }
 
+function batchParentSkill(skillName: string): string | null {
+  const skill = getSkillByName(skillName);
+  if (!skill?.path) return null;
+  let content: string;
+  try {
+    content = fs.readFileSync(path.join(repoRoot(), skill.path), 'utf8');
+  } catch {
+    return null;
+  }
+  const frontmatter = extractFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) return null;
+  const batch = frontmatter.batch;
+  if (typeof batch !== 'object' || batch === null || Array.isArray(batch)) return null;
+  const parent = (batch as Record<string, unknown>).parent;
+  return typeof parent === 'string' && parent.trim() !== '' ? parent : null;
+}
+
+function consumerSkillInputs(skillName: string): InputManifest | null {
+  const manifest = getSkillInputs(skillName);
+  if (manifest !== null) return manifest;
+  const parent = batchParentSkill(skillName);
+  return parent === null ? null : getSkillInputs(parent);
+}
+
 function consumerManifestsFor(bindings: ProducerDeliverableBinding[]): Record<string, InputManifest | null> {
   return Object.fromEntries(
     [...new Set(bindings.flatMap((binding) => binding.consumers
       .map(parseConsumerBinding)
       .filter((consumer): consumer is ProducesDeliverableConsumerBinding => consumer !== null && 'input' in consumer)
       .map((consumer) => consumer.skill)))]
-      .map((skill) => [skill, getSkillInputs(skill)])
+      .map((skill) => [skill, consumerSkillInputs(skill)])
   );
 }
 

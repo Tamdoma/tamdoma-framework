@@ -83,7 +83,7 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: report
-    subroutines: ["report/build-report"]
+    route: report
   - name: report-verify
     skill: test-verify
     checkpoint: false
@@ -97,7 +97,7 @@ phases:
     skill: test-audit-journey-strategy
     checkpoint: false
     scope: promote
-    subroutines: ["finalize/promote-deliverable"]
+    route: promote
 ---
 
 # Journey Strategy Audit

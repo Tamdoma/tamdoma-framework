@@ -357,8 +357,8 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'Next slot should be allowed with a DONE log for the current phase').toBe(true);
   });
@@ -370,8 +370,8 @@ afterAll(() => {
     removeLog();
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'Next slot should stay blocked without a DONE log').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
@@ -384,8 +384,8 @@ afterAll(() => {
     writeLog('failed');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'status: failed must not count as DONE').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
@@ -398,8 +398,8 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'A DONE log without a matching handoff must not count').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
@@ -412,8 +412,8 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'Handoff for another phase must not count').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
@@ -426,7 +426,7 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly'
     });
     expect(result.allowed, 'Skipping 2+ slots stays blocked').toBe(false);
@@ -440,8 +440,8 @@ afterAll(() => {
     writeLog('partial');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify'
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
     });
     expect(result.allowed, 'status: partial should count as DONE').toBe(true);
   });
@@ -453,11 +453,11 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-foundation-verify']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep']
     });
-    expect(result.allowed, 'Recorded skip of the intermediate slot should allow the jump').toBe(true);
+    expect(result.allowed, 'Recorded skip of the intermediate slots should allow the jump').toBe(true);
     expect(result.message, 'Allow message should name the recorded skip').toContain('development-foundation-verify');
   });
 
@@ -468,7 +468,7 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
       skippedPhases: []
     });
@@ -484,8 +484,8 @@ afterAll(() => {
     removeLog();
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'test-verify',
-      phaseName: 'development-foundation-verify',
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize',
       skippedPhases: ['development-data-extraction']
     });
     expect(result.allowed, 'Current phase listed in skippedPhases should satisfy the adjacent move').toBe(true);
@@ -498,11 +498,11 @@ afterAll(() => {
     removeLog();
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-foundation-verify']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep']
     });
-    expect(result.allowed, 'Covering only the intermediate slot must not allow the jump').toBe(false);
+    expect(result.allowed, 'Covering only the intermediate slots must not allow the jump').toBe(false);
     expect(result.message, 'Block message should mention skipping').toContain('Skipped');
     expect(result.message, 'Block message should name the uncovered current phase').toContain('development-data-extraction');
     expect(result.message, 'Block message should name the uncovered cohort phase').toContain('development-component-build');
@@ -515,9 +515,9 @@ afterAll(() => {
     writeLog('success');
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly',
-      skippedPhases: ['development-foundation-verify', 'wireframing']
+      skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep', 'wireframing']
     });
     expect(result.allowed, 'A stale listed name outside the required set must not block').toBe(true);
   });

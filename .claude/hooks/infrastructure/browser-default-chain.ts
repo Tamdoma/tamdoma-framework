@@ -63,7 +63,7 @@ function resolvePageSpeedConnectorChain(rootDir: string, flow: string, steps: Br
 
 function resolveLandingPagesFlow(rootDir: string): BrowserDefaultChainResult {
   const blueprintContent = readNormalized(rootDir, LANDING_BLUEPRINT);
-  assertContains(blueprintContent, '- validation/page-speed', LANDING_BLUEPRINT);
+  assertContains(blueprintContent, 'subroutines/validation/page-speed.md', LANDING_BLUEPRINT);
 
   return resolvePageSpeedConnectorChain(rootDir, 'landing-pages blueprint flow', [
     {

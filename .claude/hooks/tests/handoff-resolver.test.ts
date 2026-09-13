@@ -583,7 +583,7 @@ test('site review checkpoint permits the explicit earlier Astro annotation produ
   try {
     setBlueprintState('website/local-business-website', 'site-client-review');
     const report = draft({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       mode: 'blueprint',
       blueprint: 'local-business-website',
       phase: 'development-page-assembly',
@@ -944,7 +944,7 @@ test('page-assembly real blueprint phase chosen variant resolves from canonical 
   const result = spawnSync('bun', [
     '.claude/hooks/infrastructure/handoff-resolver.ts',
     'draft',
-    'dev-build-astro',
+    'dev-assemble-batch',
     '--mode',
     'blueprint',
     '--blueprint',
@@ -1055,7 +1055,7 @@ test('page-assembly preserves overlay fidelity sources without derivation', () =
     page_id: 'homepage'
   }];
   const report = draft({
-    skillName: 'dev-build-astro',
+    skillName: 'dev-assemble-batch',
     mode: 'blueprint',
     scope: 'page-assembly',
     workspace: 'website',
@@ -1076,6 +1076,7 @@ test('non-page-assembly scope does not derive fidelity sources', () => {
   const report = draft({
     skillName: 'dev-build-astro',
     mode: 'blueprint',
+    phase: 'development-component-build',
     scope: 'component-build',
     workspace: 'website',
     project: 'acme-site',

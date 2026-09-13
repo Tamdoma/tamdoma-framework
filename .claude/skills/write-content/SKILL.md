@@ -199,6 +199,8 @@ parallel_notes: |
   Recommended: 5 pages per wave for optimal performance.
 routes:
   default: [prep/init-manifest, prep/extract-unit-specs, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
+  prep: [prep/init-manifest, prep/extract-unit-specs]
+  finalize: [finalize/sync-manifest]
   targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
 ---
 
@@ -213,6 +215,7 @@ routes:
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `conversion/cta-vectorization` | Transform generic CTAs into SEO-optimized, vectorized versions that include service and location keywords. | Invoke during Step 8 of write-content, for every CTA in the content. | yes | cta_text, service, location, business_name | Returns transformed CTA: original: "Contact us today" |
+| `finalize/sync-manifest` | Reconcile `manifest.yaml` unit statuses against files actually written to disk. | Finalize phase of write-content, after all parallel unit writers finish. | yes | manifest_path | Updated manifest.yaml with per-unit status counts |
 | `prep/extract-unit-specs` | Transforms IA deliverable and business data into deterministic YAML unit spec files. Each spec defines one... | Prep phase of content writing execution - Before spawning parallel page writer Tasks | yes | ia_path, business_data_path, spec_output_path, output_path, meta_mapping_path | Unit spec files at `[spec_output_path]/[unit_id].yaml` - Internal links map at `[spec_output_path]/internal... |
 | `prep/init-manifest` | Creates the `manifest.yaml` file that tracks page completion status. Enables verification, progress trackin... | After `prep/extract-unit-specs` completes - Before spawning parallel page writer Tasks | yes | spec_path, output_path, project, batch_assignments_path, manifest | Manifest file at `[output_path]/manifest.yaml` - Output directories created |
 | `research/competitor-analysis` | Research target word counts by analyzing competitor content. Uses WebSearch to find organic results and cal... | Invoke during Step 4 of write-content, before writing content. | yes | pages_to_write, locations, services, keywords, competitor_urls | Returns word count targets per page type: word_count_targets: |

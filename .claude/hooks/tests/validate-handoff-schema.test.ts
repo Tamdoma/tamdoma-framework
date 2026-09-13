@@ -4708,15 +4708,6 @@ describe('blueprint-output-declarations', () => {
     ['seo/backlink-portfolio-audit:backlink-analysis', 'route outputs_written carry runtime placeholders (<site-slug>, <run_id>) that cannot substitute at dispatch; deliverable_dir parity cannot cover them']
   ]);
 
-  // Blueprints are not yet route-converted; when the phase scope names a route key,
-  // pin it so the dispatch exercises the scope's route instead of the default union.
-  function pinScopeRoute(phase: ParsedPhase): ParsedPhase {
-    const routes = getSkillByName(phase.skill)?.routes ?? {};
-    return phase.route === undefined && phase.scope !== null && phase.scope in routes
-      ? { ...phase, route: phase.scope }
-      : phase;
-  }
-
   function dispatchHandoff(blueprint: ResolvedBlueprint, phase: ParsedPhase): DispatchResult {
     const handoff: HandoffObject = {
       $schema: 'handoff-v1',
@@ -4767,10 +4758,8 @@ describe('blueprint-output-declarations', () => {
     if (authorizedSkip) {
       return { unresolvedOutputs: [], unresolvedErrors: [], unexplainedSkip: null };
     }
-    const pinnedPhase = pinScopeRoute(phase);
-    const pinnedPhases = phases.map((entry) => (entry === phase ? pinnedPhase : entry));
-    const dispatch = dispatchHandoff(blueprint, pinnedPhase);
-    const context = blueprintValidationContext(blueprint, pinnedPhases);
+    const dispatch = dispatchHandoff(blueprint, phase);
+    const context = blueprintValidationContext(blueprint, phases);
     if (dispatch.unresolvedOutputs.length > 0) {
       const mutationProbe: HandoffObject = {
         ...dispatch.handoff,

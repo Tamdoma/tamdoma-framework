@@ -20,26 +20,17 @@ phases:
     skill: write-draft-landing-copy
     checkpoint: false
     scope: prep
-    subroutines:
-      - prep/voc-research-synthesis
-      - prep/awareness-stage-classifier
-      - prep/trust-signal-planner
-      - prep/section-sequence-planner
+    route: prep
   - name: copy-execution
     skill: write-draft-landing-copy
     checkpoint: false
     scope: execution
-    subroutines:
-      - framework/rule-of-one
-      - validation/rule-of-one
-      - validation/seven-sweeps
+    route: execution
   - name: copy-verify
     skill: test-verify
     checkpoint: false
     scope: writing
-    subroutines:
-      - verify/content-writing-coverage
-      - verify/proper-noun-consistency
+    route: writing
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -49,60 +40,50 @@ phases:
   - name: mockups
     skill: design-create-mockup
     checkpoint: false
-    subroutines:
-      - prep/variant-planner
-      - validation/above-the-fold
-      - validation/mobile-first
+    route: landing-variants
   - name: mockups-content-verify
     skill: test-verify
     checkpoint: false
-    subroutines:
-      - verify/mockup-content-coverage
+    route: mockup-content
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
-    subroutines:
-      - connectors/doctor
-      - connectors/provision
-      - connectors/publish
   - name: mockups-refine
     skill: design-create-mockup
     checkpoint: true
-    subroutines:
-      - phases/whole-skill-mockup-refine
+    route: mockup-refine
   - name: design-components
     skill: design-create-components
     checkpoint: false
-    subroutines:
-      - prep/compute-batch-assignments
+    route: prep
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
   - name: composition-maps
     skill: design-create-compositions
     checkpoint: false
-    subroutines:
-      - prep/page-planner
+    route: prep
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    repairs_with: design-compose-batch
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
-    subroutines:
-      - prep/analyze-requirements
-      - decisions/container-type
-      - planning/generate-desired-state
-      - output/write-deliverables
-  - name: development-data-extraction
+    route: plan
+  - name: development-data-extraction-prep
     skill: dev-build-astro
     checkpoint: false
+    scope: data-extraction-prep
+    route: data-extraction-prep
+  - name: development-data-extraction
+    skill: dev-extract-batch
+    checkpoint: false
     scope: data-extraction
-    route: data-extraction
     parallelizable: true
   - name: development-component-build
     skill: dev-build-astro
@@ -110,67 +91,72 @@ phases:
     scope: component-build
     parallelizable: true
     parallel-with: development-data-extraction
+  - name: development-data-extraction-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction-finalize
+    route: data-extraction-finalize
   - name: development-foundation-verify
     skill: test-verify
     checkpoint: false
     scope: foundation
-    subroutines:
-      - verify/content-extraction-coverage
-      - verify/component-coverage
-  - name: development-page-assembly
+    route: foundation
+    repairs_with: dev-extract-batch
+  - name: development-page-assembly-prep
     skill: dev-build-astro
     checkpoint: false
+    scope: page-assembly-prep
+    route: page-assembly-prep
+  - name: development-page-assembly
+    skill: dev-assemble-batch
+    checkpoint: false
     scope: page-assembly
+    parallelizable: true
     inputs:
       chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
+  - name: development-page-assembly-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: page-assembly-finalize
+    route: page-assembly-finalize
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
     scope: render
-    subroutines:
-      - verify/render-coverage
-      - verify/image-coverage
+    route: render-minimal
+    repairs_with: dev-assemble-batch
   - name: pre-deploy-validation
     skill: internal
     checkpoint: true
-    subroutines:
-      - validation/message-match
-      - validation/no-navigation
-      - validation/page-speed
-      - validation/form-integration
-      - validation/build-check
   - name: deployment-prep
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
-    subroutines:
-      - prep/emit-deploy-config
+    route: prep
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: bring_up
-    subroutines:
-      - phases/bring-up
+    route: bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
     inputs:
       mode: apply
-    subroutines:
-      - api/check-credentials
+    route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: false
     scope: execute
     inputs:
       mode: apply
+    route: execute
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: go_live
-    subroutines:
-      - phases/go-live
+    route: go-live
 ---
 
 # Advertising Landing Page
@@ -180,7 +166,7 @@ End-to-end workflow for building an ad-driven landing page package: one conversi
 ## Metadata
 - **Name:** advertising-landing-page
 - **Version:** 2.0.0
-- **Complexity:** 25 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
+- **Complexity:** 29 executable phases across 4 grouped cohorts plus explicit verification phases and a client review ⇄ refine loop
 - **Characteristics:** one scroll conversion page, static delivery, form-provider integration, Joanna Wiebe-informed copy system, A/B-ready route variants, post-deploy analytics activation
 
 ## Workflow Diagram
@@ -312,17 +298,21 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 14 | `composition-maps` | design-create-compositions | skill | No | No |
 | 15 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
 | 16 | `analytics-config` | arch-create-analytics-config | plan | No | No |
-| 17 | `development-data-extraction` | dev-build-astro | data-extraction | No | Yes |
-| 18 | `development-component-build` | dev-build-astro | component-build | No | Yes |
-| 19 | `development-foundation-verify` | test-verify | verification | No | No |
-| 20 | `development-page-assembly` | dev-build-astro | page-assembly | No | No |
-| 21 | `development-render-verify` | test-verify | verification | No | No |
-| 22 | `pre-deploy-validation` | internal | system | Yes | No |
-| 23 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 24 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 25 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 26 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
-| 27 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| 17 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No | No |
+| 18 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
+| 19 | `development-component-build` | dev-build-astro | component-build | No | Yes |
+| 20 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
+| 21 | `development-foundation-verify` | test-verify | verification | No | No |
+| 22 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
+| 23 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
+| 24 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
+| 25 | `development-render-verify` | test-verify | verification | No | No |
+| 26 | `pre-deploy-validation` | internal | system | Yes | No |
+| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
+| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -682,14 +672,15 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 
 ### Development Group (Phases 4a-4c)
 
-All development sub-phases must use the shared execution-log convention at `/.claude/skills/_shared/subroutines/logging/execution-log.md`. Logs are written last and passed forward with each handoff.
+Phase group with fork/join parallelism. Data extraction and page assembly are each prep/execution/finalize triples; component build runs parallel with data-extraction execution. All development sub-phases must use the shared execution-log convention at `/.claude/skills/_shared/subroutines/logging/execution-log.md`. Logs are written last and passed forward with each handoff.
 
 #### Phase 4a: Development Data Extraction
-- **Skill:** dev-build-astro
-- **Scope:** `data-extraction`
+- **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
+- **Skills:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Type:** log
 - **Checkpoint:** No
-- **Parallelizable:** Yes
+- **Parallelizable:** Yes (execution)
 - **Purpose:** Convert validated copy, composition, and analytics planning into structured data inputs for Astro page assembly.
 
 **Input:**
@@ -717,6 +708,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 - **Scope:** `component-build`
 - **Type:** log
 - **Checkpoint:** No
+- **Parallelizable:** Yes
 - **Parallel-with:** `development-data-extraction`
 - **Purpose:** Translate the verified component library into Astro components and expose the agreed variant slots as component props.
 
@@ -737,10 +729,12 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 3. Write the execution log using the shared execution-log convention and include the log path in the task output.
 
 #### Phase 4c: Development Page Assembly
-- **Skill:** dev-build-astro
-- **Scope:** `page-assembly`
+- **YAML:** `development-page-assembly-prep` → `development-page-assembly` → `development-page-assembly-finalize`
+- **Skills:** dev-build-astro (routes `page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch
+- **Scope:** `page-assembly-prep` / `page-assembly` / `page-assembly-finalize`
 - **Type:** log
 - **Checkpoint:** No
+- **Parallelizable:** Yes (execution)
 - **Purpose:** Join the structured data and built components into a static Astro landing package with bounded variants, analytics hooks, and production-ready routes.
 
 **Input:**
@@ -778,7 +772,7 @@ All development sub-phases must use the shared execution-log convention at `/.cl
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/testing/landing-validation/[YYYY-MM-DD]-[project].md`
 
-**Subroutines:**
+**Checks:**
 - `/.claude/skills/_shared/subroutines/validation/message-match.md`
 - `/.claude/skills/_shared/subroutines/validation/no-navigation.md`
 - `/.claude/skills/_shared/subroutines/validation/page-speed.md`
@@ -900,9 +894,9 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | 3d | design-create-compositions | artifact | `/.spec/workspaces/[workspace]/deliverables/design/compositions/` |
 | 3d-audit | test-audit-design-impeccable | artifact | `/.spec/workspaces/[workspace]/deliverables/testing/impeccable/` |
 | 3e | arch-create-analytics-config (`plan`) | artifact | `/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/` |
-| 4a | dev-build-astro (`data-extraction`) | log | structured data files + execution log |
+| 4a | dev-build-astro (`data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch | log | structured data files + execution log |
 | 4b | dev-build-astro (`component-build`) | log | Astro components + execution log |
-| 4c | dev-build-astro (`page-assembly`) | log | built Astro package + variant manifest + execution log |
+| 4c | dev-build-astro (`page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch | log | built Astro package + variant manifest + execution log |
 | 5 | (internal) | system | pre-deploy validation report |
 | 6-prep | dev-cf-workers-deploy (`prep`) | artifact | deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (`bring_up`) | log | verified workers.dev URL |
@@ -1204,13 +1198,13 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-012 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-013 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-014 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-consent-lifecycle-closure` | analytics-config | development-data-extraction | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
+| `landing-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-015 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
 | `landing-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-016 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-017 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-page-assembly-fidelity-source` | mockups-refine | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LAND-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `landing-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LAND-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
+| `landing-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-render-predeploy-handoff` | development-render-verify | pre-deploy-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-928 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1220,14 +1214,14 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-analytics-apply-output` | analytics-apply-execute | deployment-go-live | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LAND-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `landing-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-024 | .claude/workflow/orchestrator/verification.md |
 | `landing-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LAND-025 | .claude/workflow/orchestrator/verification.md |
-| `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `landing-image-slot-coverage` | development-page-assembly | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
-| `landing-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+| `landing-canonical-data-source-coverage` | composition-maps | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LAND-026 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `landing-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LAND-027 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
+| `landing-image-prop-wiring` | composition-maps | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `section-shape-alignment` | composition-maps | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LAND-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `landing-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LAND-001 | .claude/hooks/validation/validate-parallel-execution.ts |
-| `landing-motion-driver-coverage` | mockups-refine | development-page-assembly | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
-| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
-| `landing-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
+| `landing-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
+| `design-system-motion` | design-system | development-page-assembly-finalize | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `landing-section-markdown-piping` | development-page-assembly-finalize | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LAND-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source and image coverage rows: `meta-update-skill-subroutines`.
@@ -1243,6 +1237,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | phase | reason_no_blocking_contract |
 |---|---|
+| development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
 ## User Checkpoints
 

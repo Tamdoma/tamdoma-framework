@@ -99,7 +99,7 @@ function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
 }
 
 function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
-  expect(phases.length, 'Phase count').toBe(37);
+  expect(phases.length, 'Phase count').toBe(44);
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
   expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);
@@ -223,7 +223,7 @@ test('parses local-business-website blueprint', () => {
   const mockups = phases.find(p => p.name === 'mockups');
   expect(mockups, 'Mockups phase exists').not.toBeNull();
   if (!mockups) throw new Error('unreachable');
-  expect(mockups.route, 'Mockups phase carries no route until blueprint conversion').toBe(undefined);
+  expect(mockups.route, 'Mockups phase route').toBe('variant-planner');
 
   const dataExtraction = phases.find(p => p.name === 'development-data-extraction');
   expect(dataExtraction, 'data-extraction sub-phase exists').not.toBeNull();
@@ -264,7 +264,7 @@ test('parses advertising-landing-page blueprint', () => {
   expect(phases, 'Should parse real blueprint').not.toBeNull();
   if (!phases) throw new Error('unreachable');
 
-  expect(phases.length, 'Phase count').toBe(28);
+  expect(phases.length, 'Phase count').toBe(32);
 
   const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
   expect(deploymentPrep, 'Deployment prep phase exists').not.toBeNull();

@@ -11,14 +11,17 @@ phases:
     skill: test-audit-backlink-portfolio
     checkpoint: true
     scope: setup
+    route: setup
   - name: backlink-pull
     skill: test-audit-backlink-portfolio
     checkpoint: false
     scope: pull
+    route: pull
   - name: backlink-analysis
     skill: test-audit-backlink-portfolio
     checkpoint: false
     scope: analysis
+    route: analysis
   - name: backlink-review
     skill: manual
     checkpoint: true
@@ -28,6 +31,7 @@ phases:
     skill: test-audit-backlink-portfolio
     checkpoint: false
     scope: review
+    route: review
 ---
 
 # Backlink Portfolio Audit

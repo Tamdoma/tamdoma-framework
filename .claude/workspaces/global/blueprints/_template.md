@@ -13,8 +13,7 @@ phases:
   - name: hard-pinned-phase
     skill: prefix-skill-name
     checkpoint: false
-    subroutines:
-      - partition/name
+    route: <route-name>
   - name: resumed-phase-startup
     skill: admin-project-status
     checkpoint: false
@@ -64,25 +63,30 @@ USER -> ORCHESTRATOR -> SUB-AGENT/SKILL -> ORCHESTRATOR -> USER
 
 Split phases only when `/.claude/workflow/phase-decomposition-rules.md` requires it.
 
-Example grouped execution:
+Example grouped execution (one prep/execution/finalize triple):
 
 ```yaml
 phases:
-  - name: development-data-extraction
+  - name: development-data-extraction-prep
     skill: dev-build-astro
+    scope: data-extraction-prep
+    route: data-extraction-prep
+  - name: development-data-extraction
+    skill: dev-extract-batch
     scope: data-extraction
-    route: data-extraction
     parallelizable: true
   - name: development-component-build
     skill: dev-build-astro
     scope: component-build
     parallel-with: development-data-extraction
+  - name: development-data-extraction-finalize
+    skill: dev-build-astro
+    scope: data-extraction-finalize
+    route: data-extraction-finalize
   - name: development-foundation-verify
     skill: test-verify
     scope: foundation
-    subroutines:
-      - verify/content-extraction-coverage
-      - verify/component-coverage
+    route: foundation
   - name: development-page-assembly
     skill: dev-build-astro
     scope: page-assembly
@@ -90,9 +94,7 @@ phases:
   - name: development-render-verify
     skill: test-verify
     scope: render
-    subroutines:
-      - verify/render-coverage
-      - verify/image-coverage
+    route: render
 ```
 
 ## Verification Phases
@@ -132,14 +134,14 @@ extension_points:
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Dispatch:** Delegates target selection to SKILL.md local planning; omit `subroutines:` in frontmatter.
+- **Dispatch:** Delegates target selection to SKILL.md local planning; omit `route:` in frontmatter so the skill's default route applies.
 
 ### Phase 2: [Name]
 - **Agent:** [prefix]-[name]
 - **Skill:** [prefix]-[skill]
 - **Type:** [artifact | log]
 - **Checkpoint:** [Yes/No]
-- **Dispatch:** Hard-pins exact ordered execution through non-empty `subroutines:` frontmatter.
+- **Dispatch:** Hard-pins execution to a named route through the `route:` frontmatter key; the value must exist in the skill's `routes:` map.
 
 ## Agent + Skill Assignments
 

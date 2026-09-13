@@ -11,7 +11,7 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: true
     scope: setup
-    subroutines: [phases/whole-skill-setup]
+    route: setup
   - name: seo-spider-crawl
     skill: test-audit-technical-seo
     checkpoint: false
@@ -20,9 +20,7 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: false
     scope: validation
-    subroutines:
-      - validation/spider-findings-ingest
-      - validation/spider-findings-triage
+    route: analysis
   - name: seo-review
     skill: manual
     checkpoint: true

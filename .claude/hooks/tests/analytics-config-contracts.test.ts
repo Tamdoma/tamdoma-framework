@@ -12,6 +12,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
 const yaml = require('js-yaml');
+const { resolveRouteEntries } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const { hasRequiredClarityConsent } = require('../../skills/arch-create-analytics-config/scripts/gtm-import-rules.js') as {
   hasRequiredClarityConsent: (settings: ClarityConsentSettings) => boolean;
 };
@@ -58,7 +59,7 @@ const FORBIDDEN_PREFLIGHT_TARGETS = [
 interface BlueprintPhase {
   name: string;
   inputs?: { mode?: string };
-  subroutines?: string[];
+  route?: string;
 }
 
 function parseBlueprintPhases(relPath: string): BlueprintPhase[] {
@@ -85,9 +86,11 @@ function assertApplyDefaultWiring(): void {
     const preflight = findPhase(phases, 'analytics-apply-preflight');
     expect(Boolean(preflight), `${relPath} must define an analytics-apply-preflight phase`).toBe(true);
     expect(Boolean(preflight!.inputs) && preflight!.inputs!.mode === 'apply', `${relPath} analytics-apply-preflight must set inputs.mode: apply`).toBe(true);
-    expect(Array.isArray(preflight!.subroutines) && preflight!.subroutines!.length > 0, `${relPath} analytics-apply-preflight must declare a bounded subroutines list`).toBe(true);
+    expect(preflight!.route, `${relPath} analytics-apply-preflight must declare a bounded route`).toBe('preflight');
+    const preflightEntries = resolveRouteEntries('arch-create-analytics-config', { route: 'preflight' }).entries;
+    expect(preflightEntries.length > 0, 'preflight route must resolve to a bounded entry list').toBe(true);
     for (const target of FORBIDDEN_PREFLIGHT_TARGETS) {
-      expect(!preflight!.subroutines!.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: must not list ${target}`).toBe(true);
+      expect(!preflightEntries.includes(target), `${relPath} analytics-apply-preflight must stay non-mutating: route must not resolve ${target}`).toBe(true);
     }
 
     const plan = findPhase(phases, 'analytics-config');

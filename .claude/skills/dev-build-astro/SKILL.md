@@ -335,6 +335,18 @@ argument-hint: "[handoff-json-path]"
 routes:
   default:
     - phases/whole-skill-default
+  data-extraction-prep:
+    - phases/environment-check
+    - prep/shared-data-prepass
+    - prep/compute-content-batch-assignments
+  data-extraction-finalize:
+    - finalize/content-extraction-finalize
+  page-assembly-prep:
+    - prep/compute-batch-assignments
+  page-assembly-finalize:
+    - finalize/page-assembly-finalize
+  apply-change:
+    - targeted/apply-change
   targeted:
     - targeted/apply-change
     - targeted/missing-fields
@@ -343,11 +355,6 @@ routes:
     - targeted/apply-site-annotations
   analytics:
     - analytics/apply-config
-  data-extraction:
-    - phases/environment-check
-    - prep/shared-data-prepass
-    - prep/compute-content-batch-assignments
-    - finalize/content-extraction-finalize
 ---
 
 !`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
@@ -439,20 +446,6 @@ The batch step between prep and finalize is now `dev-assemble-batch` worker spaw
 ```
 
 The finalize step runs once after every `dev-assemble-batch` worker run has finished. It is not part of any batch and must not be executed from inside a batch worker.
-
-When local planning sees `handoff.scope: data-extraction`, choose this scoped plan:
-```yaml
-chosen_plan:
-  - phases/environment-check
-  - prep/shared-data-prepass
-  - prep/compute-content-batch-assignments
-  - finalize/content-extraction-finalize
-rationale: "data-extraction scope checks the environment, runs the shared-data prepass once, partitions page routes into bounded batches, runs all extraction batches, then performs one single-writer finalization pass"
-
-The batch step between prep and finalize is `dev-extract-batch` worker spawns, one per batch, plus one `extract-template-family.ts` run per template family, not an inline subroutine.
-```
-
-The finalize step runs once after every `dev-extract-batch` worker run has finished. It is not part of any batch and must not be executed from inside a batch worker.
 
 ## Universal Rules
 

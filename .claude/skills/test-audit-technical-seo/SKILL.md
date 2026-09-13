@@ -16,11 +16,11 @@ produces:
     description: "Canonical inventory of crawled HTTP 200 URLs for redirect continuity mapping."
   - key: schema-recommendations
     consumers:
-      - skill: dev-build-astro
+      - skill: dev-assemble-batch
         input: schema_recommendations_path
   - key: meta-mapping
     consumers:
-      - skill: dev-build-astro
+      - skill: dev-extract-batch
         input: meta_mapping_path
 inputs:
   required:

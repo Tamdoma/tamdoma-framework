@@ -193,7 +193,7 @@ phases:
   - name: inferred-batch
     skill: design-create-components
     checkpoint: false
-    route: targeted
+    route: batch
   - name: inferred-non-batch
     skill: design-create-components
     checkpoint: false
@@ -272,13 +272,13 @@ test('parallelizable: false is not subject to structural check', () => {
   expect(r.allowed, 'should allow').toBe(true);
 });
 
-test('blueprint-mode phase infers the default route when the phase carries none', () => {
+test('blueprint-mode phase infers the declared route entries', () => {
   activateWebsiteWorkspace();
   writeWorkspaceState(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 6
-phase: mockups
+current_phase_index: 15
+phase: mockups-refine
 ---
 
 # Workspace State
@@ -290,8 +290,8 @@ phase: mockups
     workItems: ['a', 'b'],
     handoffInputs: {}
   });
-  expect(r.allowed, 'inferred default route is not unit evidence and must fire the mandate').toBe(false);
-  expect(r.message, 'diagnostic should name the inferred default route entries').toContain('phases/whole-skill-page-mockups');
+  expect(r.allowed, 'inferred route entries are not unit evidence and must fire the mandate').toBe(false);
+  expect(r.message, 'diagnostic should name the inferred route entries').toContain('phases/whole-skill-mockup-refine');
 });
 
 test('direct-mode style spawn without subroutine stays blocked', () => {
@@ -307,7 +307,7 @@ test('direct-mode style spawn without subroutine stays blocked', () => {
   expect(r.message, 'error code').toContain('unit-execution-required');
 });
 
-test('state-inferred batch target is blocked while non-batch mirror stays outside the mandate', () => {
+test('state-inferred unknown route resolves to zero entries while non-batch mirror stays outside the mandate', () => {
   activateWebsiteWorkspace();
   writeInferenceBlueprint();
   writeWorkspaceState(`---
@@ -323,11 +323,10 @@ phase: inferred-batch
     taskContent: '',
     fullSkillPath: DESIGN_SKILL,
     skillName: 'design-create-components',
-    workItems: ['a', 'b'],
     handoffInputs: {}
   });
-  expect(batch.allowed, 'state-inferred batch should be blocked').toBe(false);
-  expect(batch.code, 'state-inferred batch diagnostic').toBe(v.PARALLEL_EXECUTION_MANDATE_CODE);
+  expect(batch.allowed, 'state-inferred route that resolves to zero entries is allowed').toBe(true);
+  expect(batch.warning, 'state-inferred unknown route warning').toContain('parallel-unknown');
 
   writeWorkspaceState(`---
 mode: blueprint

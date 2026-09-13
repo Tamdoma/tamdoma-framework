@@ -22,14 +22,12 @@ phases:
     skill: dev-build-astro
     checkpoint: false
     scope: targeted
-    subroutines:
-      - targeted/apply-change
+    route: apply-change
   - name: verify-applied-fixes
     skill: test-verify
     checkpoint: false
     scope: verification
-    subroutines:
-      - verify/remediation-coverage
+    route: remediation
   - name: consumption-finalize
     skill: manual
     checkpoint: false

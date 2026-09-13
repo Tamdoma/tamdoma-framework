@@ -101,7 +101,7 @@ Orchestrator spawns this skill when:
 - **name:** lowercase-hyphenated (e.g., `website-content`, `api-development`)
 - **description:** 20+ character summary of what projects this blueprint serves
 - **version:** (optional) defaults to 1.0.0
-- **phases:** (min 2) array with: number, name, purpose, skill, checkpoint, output-type, deliverable-path, optional actor, optional scope, optional ownership, optional parallelizable, optional parallel-with, optional subroutines
+- **phases:** (min 2) array with: number, name, purpose, skill, checkpoint, output-type, deliverable-path, optional actor, optional scope, optional ownership, optional parallelizable, optional parallel-with, optional route, optional repairs_with
 - **handoffs:** context and validation criteria between phases
 - **checkpoints:** (min 1) user review points with approval/rejection actions
 - **prerequisites:** required skills, folders, user inputs, external services
@@ -275,7 +275,7 @@ Cross-check any recorded subroutine identifier against `.claude/hooks/tests/cont
 Generate all sections:
 - Workflow Diagram (ASCII showing phase flow and checkpoints)
 - Communication Flow
-- Phases (each with skill, checkpoint, optional actor/scope/parallelizable/parallel-with, output-type, deliverable-path, and subroutines when applicable)
+- Phases (each with skill, checkpoint, optional actor/scope/parallelizable/parallel-with, output-type, deliverable-path, and route when applicable)
 - Agent + Skill Assignments table
 - Handoffs (context, 2-4 validation criteria, failure action)
 - Phase Contracts
@@ -283,24 +283,23 @@ Generate all sections:
 - Constraints and Prerequisites
 
 **Frontmatter Phase Contract:**
-- Keep phase keys flat: `name`, `skill`, `checkpoint`, optional `actor`, `scope`, `ownership`, `parallelizable`, `parallel-with`, `subroutines`
+- Keep phase keys flat: `name`, `skill`, `checkpoint`, optional `actor`, `scope`, `ownership`, `parallelizable`, `parallel-with`, `route`, `repairs_with`
 - Do not add nested execution wrappers or a phase-level `agent` field
-- A phase that hard-pins targets must emit a non-empty ordered `subroutines:` array. A phase that delegates target choice must omit the `subroutines:` key entirely.
-- Never emit an empty `subroutines` array.
-- Blueprint Mode and Direct Mode use the same dispatch rule: non-empty `subroutines:` means mandatory exact ordered execution; omission delegates local planning to `SKILL.md`.
+- A phase that hard-pins targets must emit a `route:` key naming an entry in the skill's `routes:` map. A phase that delegates target choice must omit the `route:` key entirely (the skill's `default` route applies).
+- Never emit a `subroutines:` key on a phase; subroutine selection is expressed only through `route:`.
+- Blueprint Mode and Direct Mode use the same dispatch rule: a resolved route's entries are mandatory exact ordered execution; omission delegates local planning to `SKILL.md`.
 - Do not produce a hidden internal execution order anywhere downstream of the parse step.
 - Use optional `ownership` values `workspace` or `shared` only when the phase should explicitly override the skill's declared `output_scope`. Should this phase's output be promoted to shared scope after QA?
 
 **Convention:** Producer skills with `output-type: artifact` that emit markdown deliverables must use the `<!-- METADATA -->` boundary convention (see `_shared/subroutines/conventions/deliverable-metadata-boundary.md`).
 
-**Subroutine Population in Frontmatter:**
+**Route Selection in Frontmatter:**
 See `subroutines/detection/subroutine-scanning.md` for canonical rules.
 
 Quick reference:
-- Include non-empty `subroutines` only when the phase hard-pins exact targets.
-- Omit `subroutines` when the phase delegates to SKILL.md local planning, is `manual`, has no subroutines, or all targets are filtered out by scope.
-- Scope filtering: `planning` → `planning/*`, `validation` → `validation/*`, `full`/none → all
-- Conditional context loading: referenced subroutines must also appear in the scanner coverage matrix for that skill
+- Set `route` only when the phase hard-pins exact targets; the value must be a key in the skill's `routes:` map.
+- Omit `route` when the phase delegates to SKILL.md local planning or is `manual`; the skill's `default` route applies.
+- Conditional context loading: subroutines reachable through the selected route must also appear in the scanner coverage matrix for that skill
 
 ### 4.1 Generate Phase Contracts (BLOCKING)
 
@@ -327,7 +326,7 @@ If it fails, fix the blueprint Phase Contracts before returning `DONE`. Do not e
 
 ### 4.5. Document Per-Phase Dispatch Behavior
 
-For each generated phase, add prose in the phase section stating whether the frontmatter delegates target selection to `SKILL.md` local planning or hard-pins the listed `subroutines:` array for mandatory exact ordered execution.
+For each generated phase, add prose in the phase section stating whether the frontmatter delegates target selection to `SKILL.md` local planning or hard-pins the named `route:` for mandatory exact ordered execution.
 
 **Verification Awareness:**
 Use explicit `test-verify` phases after outputs that are lossy, fidelity-sensitive, or expensive to debug later.

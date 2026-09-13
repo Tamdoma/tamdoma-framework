@@ -226,16 +226,16 @@ blocked: false`);
   test('resolveCheckpointGate approve advances and clears gate', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
-phase: content-writing-execution
+phase: content-writing
 current_phase_index: 6
-active_skill: write-content
+active_skill: write-batch
 blocked: false`);
 
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
-      phase: 'content-writing-execution',
+      phase: 'content-writing',
       phaseIndex: 6,
-      skill: 'write-content'
+      skill: 'write-batch'
     });
 
     hookState.resolveCheckpointGate({ action: 'approve' });
@@ -244,7 +244,7 @@ blocked: false`);
 
     const fm = readFrontmatter();
     expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(7);
-    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-verify');
+    expect(getStringField(fm, 'phase'), 'phase').toBe('content-writing-finalize');
     expect(getStringField(fm, 'active_skill'), 'active_skill should be cleared').toBe('');
   });
 
@@ -257,9 +257,9 @@ blocked: false`);
     fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Next Action\n\nWait for approval.\n', 'utf8');
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
-      phase: 'content-writing-execution',
+      phase: 'content-writing',
       phaseIndex: 6,
-      skill: 'write-content'
+      skill: 'write-batch'
     });
 
     const result = hookState.resolveCheckpointGate({ action: 'approve' });
@@ -276,7 +276,7 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 36
+current_phase_index: 43
 active_skill: dev-index-urls
 blocked: false`);
 
@@ -286,7 +286,7 @@ blocked: false`);
     expect(result.to, 'to phase').toBe('completed');
 
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(37);
+    expect(getIntField(fm, 'current_phase_index'), 'current_phase_index').toBe(44);
     expect(getStringField(fm, 'phase'), 'phase').toBe('completed');
   });
 
@@ -294,14 +294,14 @@ blocked: false`);
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
 phase: url-indexing
-current_phase_index: 38
+current_phase_index: 45
 active_skill: dev-index-urls
 blocked: false
 selected_extension_ids: [journey-strategy-buildout]`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
       phase: 'url-indexing',
-      phaseIndex: 38,
+      phaseIndex: 45,
       skill: 'dev-index-urls'
     });
 
@@ -310,7 +310,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
 
     expect(result.status, 'final checkpoint approval status').toBe('resolved');
     const fm = readFrontmatter();
-    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(39);
+    expect(getIntField(fm, 'current_phase_index'), 'effective completed index').toBe(46);
     expect(getStringField(fm, 'phase'), 'effective completed phase').toBe('completed');
     const persisted = JSON.parse(fs.readFileSync(HOOK_STATE_PATH, 'utf8')) as {
       git_queue?: Array<{ action: string }>;
@@ -382,15 +382,15 @@ selected_extension_ids: [ext-alpha]`);
   test('checkpoint approval with stale snapshot index preserves gate, state, and Git signals', () => {
     writeWorkspaceStateMd(`mode: blueprint
 blueprint: local-business-website
-phase: content-writing-execution
+phase: content-writing
 current_phase_index: 5
-active_skill: write-content
+active_skill: write-batch
 blocked: false`);
     hookState.setCheckpointGate({
       blueprint: 'local-business-website',
-      phase: 'content-writing-execution',
+      phase: 'content-writing',
       phaseIndex: 6,
-      skill: 'write-content'
+      skill: 'write-batch'
     });
     const workspaceBefore = fs.readFileSync(WORKSPACE_STATE_PATH, 'utf8');
     const hookStateBefore = fs.readFileSync(HOOK_STATE_PATH, 'utf8');

@@ -46,11 +46,11 @@ Merge extension contributions only when drafting the target phase handoff throug
 
 For a target phase handoff:
 
-1. Start with the target phase's own `inputs` and `subroutines[]`.
+1. Start with the target phase's own `inputs` and the subroutine entries resolved from its `route` key (the skill's `routes:` map; `default` when the phase carries no `route`).
 2. Visit selected extensions in the same order used for insertion.
 3. Within each selected extension, visit `contributions[]` in manifest order.
 4. Apply only contributions whose `target_phase` equals the target phase name.
-5. Append contributed `subroutines` after the target phase's own `subroutines[]`.
+5. Append contributed `subroutines` after the target phase's resolved route entries.
 6. Merge contributed `inputs` into the target phase `inputs` object.
 7. Halt on an exact duplicate final `subroutines` entry.
 8. On an `inputs` key collision, merge cleanly when both values are identical after YAML parsing (structural equality); halt when the values differ.
@@ -93,10 +93,9 @@ phases:
     skill: test-verify
     checkpoint: false
   - name: render-report
-    skill: write-content
+    skill: test-audit-backlink-portfolio
     checkpoint: true
-    subroutines:
-      - report/render-client-report
+    route: review
 extension_points:
   - after_phase: collect-data
     extension_ids:
@@ -118,7 +117,7 @@ phases:
 contributions:
   - target_phase: render-report
     subroutines:
-      - validation/source-citation-check
+      - report/render-client-report
     inputs:
       search_console_evidence_path: .spec/workspaces/seo/deliverables/search-console/evidence.json
 ```
@@ -158,11 +157,11 @@ When drafting `render-report`, merge the selected contribution into the ordinary
 {
   "$schema": "handoff-v1",
   "mode": "blueprint",
-  "skill": "write-content",
+  "skill": "test-audit-backlink-portfolio",
   "phase": "render-report",
   "subroutines": [
-    "report/render-client-report",
-    "validation/source-citation-check"
+    "phases/whole-skill-review",
+    "report/render-client-report"
   ],
   "inputs": {
     "search_console_evidence_path": ".spec/workspaces/seo/deliverables/search-console/evidence.json"

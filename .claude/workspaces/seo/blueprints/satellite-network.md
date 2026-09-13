@@ -23,10 +23,9 @@ phases:
   - name: per-site-design-system
     skill: design-create-design-system
     checkpoint: false
+    route: satellite
     parallelizable: true
     parallel-with: per-site-persona
-    subroutines:
-      - finalize/satellite-tokens
   - name: per-site-design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false

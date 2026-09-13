@@ -17,14 +17,7 @@ phases:
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
-    subroutines:
-      - detection/business-scope
-      - detection/ecommerce-model
-      - mapping/product-catalog
-      - mapping/commerce-pages
-      - mapping/buying-guides
-      - structure/url-design
-      - output/site-tree-diagram
+    route: ecommerce
   - name: wireframing
     skill: arch-create-wireframe
     checkpoint: false
@@ -32,31 +25,34 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: false
     scope: planning
-    subroutines:
-      - planning/ecommerce-schema-recommendation
-      - planning/ecommerce-meta-tag-generation
+    route: planning-ecommerce
   - name: content-writing-prep
     skill: write-content
     checkpoint: false
     scope: prep
-  - name: content-writing-execution
-    skill: write-content
+    route: prep
+  - name: content-writing
+    skill: write-batch
     checkpoint: false
     scope: execution
     parallelizable: true
+  - name: content-writing-finalize
+    skill: write-content
+    checkpoint: false
+    scope: finalize
+    route: finalize
   - name: content-writing-verify
     skill: test-verify
     checkpoint: false
     scope: writing
-    subroutines:
-      - verify/content-writing-coverage
-      - verify/proper-noun-consistency
+    route: writing
+    repairs_with: write-batch
   - name: content-quality-check
     skill: test-content-quality
     checkpoint: false
     scope: writing
-    subroutines:
-      - validation/run-content-quality
+    route: writing
+    repairs_with: write-batch
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -66,59 +62,58 @@ phases:
   - name: mockups
     skill: design-create-mockup
     checkpoint: false
-    subroutines:
-      - prep/variant-planner
+    route: variant-planner
   - name: mockups-content-verify
     skill: test-verify
     checkpoint: false
-    subroutines:
-      - verify/mockup-content-coverage
+    route: mockup-content
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
-    subroutines:
-      - connectors/doctor
-      - connectors/provision
-      - connectors/publish
   - name: mockups-refine
     skill: design-create-mockup
     checkpoint: true
-    subroutines:
-      - phases/whole-skill-mockup-refine
+    route: mockup-refine
   - name: design-components
     skill: design-create-components
     checkpoint: false
-    subroutines:
-      - prep/compute-batch-assignments
+    route: prep
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-  - name: composition-maps
+  - name: composition-maps-prep
     skill: design-create-compositions
     checkpoint: false
+    route: prep
+  - name: composition-maps
+    skill: design-compose-batch
+    checkpoint: false
     parallelizable: true
-    subroutines:
-      - prep/page-planner
+  - name: composition-maps-finalize
+    skill: design-create-compositions
+    checkpoint: false
+    route: finalize
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    repairs_with: design-compose-batch
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
-    subroutines:
-      - prep/analyze-requirements
-      - decisions/container-type
-      - planning/generate-desired-state
-      - output/write-deliverables
-  - name: development-data-extraction
+    route: plan
+  - name: development-data-extraction-prep
     skill: dev-build-astro
     checkpoint: false
+    scope: data-extraction-prep
+    route: data-extraction-prep
+  - name: development-data-extraction
+    skill: dev-extract-batch
+    checkpoint: false
     scope: data-extraction
-    route: data-extraction
     parallelizable: true
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
@@ -131,71 +126,77 @@ phases:
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+  - name: development-data-extraction-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction-finalize
+    route: data-extraction-finalize
   - name: development-foundation-verify
     skill: test-verify
     checkpoint: false
     scope: foundation
-    subroutines:
-      - verify/content-extraction-coverage
-      - verify/component-coverage
-  - name: development-page-assembly
+    route: foundation
+    repairs_with: dev-extract-batch
+  - name: development-page-assembly-prep
     skill: dev-build-astro
     checkpoint: false
+    scope: page-assembly-prep
+    route: page-assembly-prep
+  - name: development-page-assembly
+    skill: dev-assemble-batch
+    checkpoint: false
     scope: page-assembly
+    parallelizable: true
     inputs:
       chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+  - name: development-page-assembly-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: page-assembly-finalize
+    route: page-assembly-finalize
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
     scope: render
-    subroutines:
-      - verify/render-coverage
-      - verify/image-coverage
-      - verify/meta-content-coverage
-      - verify/nav-render-coverage
     parallelizable: true
+    route: render
+    repairs_with: dev-assemble-batch
   - name: seo-validation
     skill: test-audit-technical-seo
     checkpoint: false
     scope: validation
-    subroutines:
-      - validation/crawling-analysis
-      - validation/security-audit
-      - validation/ecommerce-seo-validation
+    route: validation-ecommerce
   - name: deployment-prep
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
-    subroutines:
-      - prep/emit-deploy-config
+    route: prep
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: bring_up
-    subroutines:
-      - phases/bring-up
+    route: bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
     inputs:
       mode: apply
-    subroutines:
-      - api/check-credentials
+    route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: false
     scope: execute
     inputs:
       mode: apply
+    route: execute
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: go_live
-    subroutines:
-      - phases/go-live
+    route: go-live
   - name: seo-audit-offer
     skill: manual
     checkpoint: true
@@ -213,8 +214,7 @@ phases:
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
-    subroutines:
-      - phases/index-from-sitemap
+    route: index-from-sitemap
 extension_points:
   - after_phase: info-gathering
     extension_ids:
@@ -231,7 +231,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ## Metadata
 - **Name:** ecommerce-website
 - **Version:** 2.0.0
-- **Complexity:** 36 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail)
+- **Complexity:** 43 phases (sequential with parallel sub-phases, explicit verification phases, a client review ⇄ refine loop, and optional SEO excursion tail)
 - **E-commerce Models:** B2C, DTC, Marketplace, B2B Commerce
 
 ## Workflow Diagram
@@ -293,11 +293,18 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 │                              │                                          │
 │                              ▼                                          │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
-│  │  PHASE 4b: CONTENT-WRITING-EXECUTION                              │  │
-│  │  • Skill: write-content (scope: execution)                        │  │
+│  │  PHASE 4b: CONTENT-WRITING                                        │  │
+│  │  • Skill: write-batch (scope: execution)                          │  │
 │  │  • Product pages, category pages, buying guides, comparisons      │  │
 │  │  • Parallelizable — batch writer execution                        │  │
 │  │  • automated continuation                                        │  │
+│  └───────────────────────────────────────────────────────────────────┘  │
+│                              │                                          │
+│                              ▼                                          │
+│  ┌───────────────────────────────────────────────────────────────────┐  │
+│  │  PHASE 4b-f: CONTENT-WRITING-FINALIZE                             │  │
+│  │  • Skill: write-content (scope: finalize)                         │  │
+│  │  • Syncs manifest from disk                                       │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────────────┘
                               │
@@ -344,9 +351,10 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 4f: COMPOSITION MAPS                         │
-│  • Skill: design-create-compositions                             │
+│  • Prep: design-create-compositions (route: prep)                │
+│  • Execution: design-compose-batch (parallelizable)              │
+│  • Finalize: design-create-compositions (route: finalize)        │
 │  • Per-page composition JSON mapping content to components       │
-│  • Parallelizable (up to 5 agents)                               │
 │  • No checkpoint                                                 │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -364,20 +372,20 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 │                    DEVELOPMENT (phase group)                            │
 │  ┌────────────────────────────┐  ┌────────────────────────────┐        │
 │  │  PHASE 5a: DATA EXTRACTION │  │  PHASE 5b: COMPONENT BUILD │        │
-│  │  • dev-build-astro         │  │  • dev-build-astro         │        │
+│  │  • dev-extract-batch       │  │  • dev-build-astro         │        │
 │  │    (scope: data-extraction)│  │    (scope: component-build)│        │
 │  │  • Content extraction      │  │  • Library analysis +      │        │
 │  │    prep→batch→finalize     │  │    Astro component build   │        │
-│  │  • Parallelizable          │  │  • parallel-with:          │        │
-│  │  • Verification follows         │  │    data-extraction         │        │
-│  └─────────────┬──────────────┘  │  • Verification follows         │        │
-│                │                  └─────────────┬──────────────┘        │
+│  │    via dev-build-astro     │  │  • parallel-with:          │        │
+│  │  • Parallelizable          │  │    data-extraction         │        │
+│  │  • Verification follows         │  │  • Verification follows         │        │
+│  └─────────────┬──────────────┘  └─────────────┬──────────────┘        │
 │                └────────────┬───────────────────┘                       │
 │                             ▼ (barrier)                                 │
 │  ┌───────────────────────────────────────────────────────────────────┐  │
 │  │  PHASE 5c: PAGE ASSEMBLY                                          │  │
-│  │  • Skill: dev-build-astro (scope: page-assembly)                  │  │
-│  │  • Page assembly prep→batch + verification                        │  │
+│  │  • Skill: dev-assemble-batch (scope: page-assembly)               │  │
+│  │  • Page assembly prep→batch→finalize via dev-build-astro          │  │
 │  │  • Parallelizable                                                 │  │
 │  │  • automated continuation                                        │  │
 │  └───────────────────────────────────────────────────────────────────┘  │
@@ -429,7 +437,8 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 Content quality insertion:
 
 ```text
-content-writing-execution (no checkpoint)
+content-writing (no checkpoint)
+  -> content-writing-finalize (manifest sync)
   -> content-writing-verify (deterministic coverage)
   -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
@@ -445,7 +454,8 @@ content-writing-execution (no checkpoint)
 | 2b | wireframing | arch-create-wireframe | — | deliverable | No |
 | 2c | seo-planning | test-audit-technical-seo (planning) | — | deliverable + checkpoint | No |
 | 4 | content-writing-prep | write-content (prep) | single dispatch | deliverable | No |
-| 4b | content-writing-execution | write-content (execution) | lifecycle | deliverable + verification | No |
+| 4b | content-writing | write-batch (execution) | lifecycle | deliverable + verification | No |
+| 4b-f | content-writing-finalize | write-content (finalize) | single dispatch | deliverable | No |
 | 4b-v | content-writing-verify | test-verify | verification | deliverable verification | No |
 | 4c | content-quality-check | test-content-quality | verification | deliverable | No |
 | 4d | design-system | design-create-design-system | — | deliverable | No |
@@ -457,12 +467,18 @@ content-writing-execution (no checkpoint)
 | 4e-f | mockups-refine | design-create-mockup (refine) | - | deliverable + checkpoint | Yes |
 | 4f | design-components | design-create-components | — | deliverable | No |
 | 4f-audit | design-components-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
-| 4g | composition-maps | design-create-compositions | — | deliverable + checkpoint | No |
+| 4g-prep | composition-maps-prep | design-create-compositions (prep) | single dispatch | deliverable | No |
+| 4g | composition-maps | design-compose-batch | lifecycle | deliverable + checkpoint | No |
+| 4g-fin | composition-maps-finalize | design-create-compositions (finalize) | single dispatch | deliverable | No |
 | 4g-audit | composition-maps-impeccable-audit | test-audit-design-impeccable | — | deliverable | No |
 | 4h | analytics-config | arch-create-analytics-config (plan) | — | deliverable + checkpoint | No |
-| 5a | development-data-extraction | dev-build-astro (data-extraction) | lifecycle | deliverable | No |
+| 5a-prep | development-data-extraction-prep | dev-build-astro (data-extraction-prep) | single dispatch | deliverable | No |
+| 5a | development-data-extraction | dev-extract-batch (data-extraction) | lifecycle | deliverable | No |
 | 5b | development-component-build | dev-build-astro (component-build) | single dispatch | deliverable | No |
-| 5c | development-page-assembly | dev-build-astro (page-assembly) | lifecycle | deliverable | No |
+| 5a-fin | development-data-extraction-finalize | dev-build-astro (data-extraction-finalize) | single dispatch | deliverable | No |
+| 5c-prep | development-page-assembly-prep | dev-build-astro (page-assembly-prep) | single dispatch | deliverable | No |
+| 5c | development-page-assembly | dev-assemble-batch (page-assembly) | lifecycle | deliverable | No |
+| 5c-fin | development-page-assembly-finalize | dev-build-astro (page-assembly-finalize) | single dispatch | deliverable | No |
 | 5d | seo-validation | test-audit-technical-seo (validation) | — | deliverable | No |
 | 6-prep | deployment-prep | dev-cf-workers-deploy (prep) | single dispatch | deliverable + checkpoint | Yes |
 | 6-bringup | deployment-bringup | dev-cf-workers-deploy (bring_up) | single dispatch | deliverable | No |
@@ -640,12 +656,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4: Content Writing
-- **Skill:** write-content
+### Phase 4: Content Writing (3 sub-phases)
+- **Skill:** write-content (prep/finalize) + write-batch (execution)
 - **Scope:** ECOMMERCE
 - **Type:** artifact
 - **Checkpoint:** No
 - **Purpose:** Write copy for all pages — product pages, category pages, buying guides, comparisons, commerce functional, core pages
+
+**Sub-phases:** `content-writing-prep` (route `prep`, unit specs + batch assignments) → `content-writing` (write-batch, parallelizable) → `content-writing-finalize` (route `finalize`, manifest sync).
 
 **Input:**
 - IA deliverable (keywords, page list, catalog taxonomy)
@@ -831,12 +849,14 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4g: Composition Maps
-- **Skill:** design-create-compositions
+### Phase 4g: Composition Maps (3 sub-phases)
+- **Skill:** design-create-compositions (prep/finalize) + design-compose-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
-- **Parallelizable:** Yes (up to 5 agents)
+- **Parallelizable:** Yes (execution, up to 5 agents)
 - **Purpose:** Generate per-page composition JSON that maps written content to design components
+
+**Sub-phases:** `composition-maps-prep` (route `prep`, page planner) → `composition-maps` (design-compose-batch) → `composition-maps-finalize` (route `finalize`, composition validator).
 
 **Input:**
 - Component library from Phase 4f (`_component-library.html`, `_component-map.json`)
@@ -886,10 +906,12 @@ All skill phases still receive deterministic deliverable verification in the hoo
 ---
 
 ### Phase 5: Development
-- **Skill:** dev-build-astro
+- **Skill:** dev-build-astro (prep/finalize/component-build) + dev-extract-batch + dev-assemble-batch
 - **Type:** log
 - **Checkpoint:** No
 - **Purpose:** Build actual website from component library + composition maps
+
+**Sub-phase YAML names:** `development-data-extraction-prep` → `development-data-extraction` (dev-extract-batch) ∥ `development-component-build` → `development-data-extraction-finalize` → `development-foundation-verify` → `development-page-assembly-prep` → `development-page-assembly` (dev-assemble-batch) → `development-page-assembly-finalize` → `development-render-verify`.
 
 **Input:**
 - Component library from Phase 4f (authoritative for individual component internals)
@@ -1064,7 +1086,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 2 | arch-create-ia | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/ia/ |
 | 2b | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 4 | write-content (prep) | artifact | Content plan + batch assignments |
-| 4b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 4b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/pages/ |
+| 4b-f | write-content (finalize) | artifact | Manifest sync |
 | 4b-v | test-verify | log | /.spec/workspaces/[workspace]/logs/ |
 | 4c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4d | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
@@ -1076,10 +1099,10 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | 4e-f | design-create-mockup (refine) | artifact | final.html + _applied-annotations.json beside the chosen variant |
 | 4f | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4f-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
-| 4g | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4g | design-create-compositions (prep/finalize) + design-compose-batch | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
 | 4g-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4h | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5 | dev-build-astro | log | Project folder |
+| 5 | dev-build-astro (prep/finalize/component-build) + dev-extract-batch + dev-assemble-batch | log | Project folder |
 | 5a | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
@@ -1336,8 +1359,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-ia-wireframe-handoff` | information-architecture | wireframing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-content-prep-execution-handoff` | content-writing-prep | content-writing-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-content-execution-verify-handoff` | content-writing-execution | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-content-execution-verify-handoff` | content-writing-finalize | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-010 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1348,16 +1371,16 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-039 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-refine-components-handoff` | mockups-refine | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-040 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-composition-audit-handoff` | composition-maps-finalize | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-017 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-consent-lifecycle-closure` | analytics-config | development-data-extraction | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
+| `ecommerce-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
 | `ecommerce-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `ecommerce-page-assembly-fidelity-source` | mockups-refine | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-ECOM-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `ecommerce-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-ECOM-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
+| `ecommerce-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-928 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1372,17 +1395,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-038 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-028 | .claude/workflow/orchestrator/verification.md |
 | `ecommerce-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-ECOM-029 | .claude/workflow/orchestrator/verification.md |
-| `ecommerce-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-ECOM-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `ecommerce-image-slot-coverage` | development-page-assembly | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-ECOM-033 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
-| `ecommerce-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
-| `ecommerce-nav-closure` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
-| `ecommerce-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `ecommerce-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
-| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-ECOM-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+| `ecommerce-canonical-data-source-coverage` | composition-maps-finalize | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-ECOM-030 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `ecommerce-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-ECOM-033 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
+| `ecommerce-nav-render-coverage` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-031 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
+| `ecommerce-nav-closure` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
+| `ecommerce-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `ecommerce-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-ECOM-032 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `section-shape-alignment` | composition-maps-finalize | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-ECOM-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `ecommerce-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-ECOM-001 | .claude/hooks/validation/validate-parallel-execution.ts |
-| `ecommerce-motion-driver-coverage` | mockups-refine | development-page-assembly | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
-| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
-| `ecommerce-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
+| `ecommerce-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
+| `design-system-motion` | design-system | development-page-assembly-finalize | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `ecommerce-section-markdown-piping` | development-page-assembly-finalize | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-ECOM-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source, nav render coverage, nav closure, and image coverage rows: `meta-update-skill-subroutines`.
@@ -1398,6 +1421,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | phase | reason_no_blocking_contract |
 |---|---|
+| composition-maps | Batch exec phase; its contract boundaries are carried by composition-maps-prep (consumes) and composition-maps-finalize (produces) |
+| development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
 ## User Checkpoints
 

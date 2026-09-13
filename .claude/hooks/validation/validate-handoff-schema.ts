@@ -195,7 +195,7 @@ function resolveBlueprintPhase(input: {
     return null;
   }
 
-  const skillMatches = nameMatches.filter((candidate) => candidate.skill === h.skill);
+  const skillMatches = nameMatches.filter((candidate) => candidate.skill === h.skill || candidate.repairs_with === h.skill);
   if (skillMatches.length === 0) {
     errors.push(`skill-not-allowed-in-phase: phase ${h.phase} in blueprint ${h.blueprint} is assigned to ${nameMatches.map((candidate) => candidate.skill).join(', ')}, not ${h.skill}`);
     return null;

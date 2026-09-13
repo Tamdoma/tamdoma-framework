@@ -15,8 +15,8 @@ phases:
     # scope: sub-phase-name
     # parallelizable: true
     # parallel-with: other-phase
-    subroutines:           # Optional; only for hard-pinned exact targets
-      - [partition]/[name]
+    # route: route-name    # Optional; only for hard-pinned exact targets
+    # repairs_with: [prefix]-batch-skill
 ---
 
 # [Project Type]
@@ -58,16 +58,16 @@ For each phase:
 
 ## Subroutines
 
-Subroutines are optional exact targets within a phase skill.
+A phase `route:` names a key in the skill's `routes:` map; the route's entries are the phase's exact subroutine targets.
 
 **Rules:**
-- Non-empty `subroutines:` is ordered and mandatory; the skill executes exact targets in array order
-- Omit `subroutines:` to delegate target choice to SKILL.md local planning
-- Do not write an empty `subroutines` array
+- A resolved route's entries are ordered and mandatory; the skill executes exact targets in array order
+- Omit `route:` to delegate target choice to SKILL.md local planning (the `default` route applies)
+- Never write a `subroutines:` key on a phase; selection is expressed only through `route:`
 - Blueprint Mode and Direct Mode use the same dispatch rule
 - Phase does not advance just because one subroutine ran
-- Format: `[partition]/[name]` (e.g., `planning/meta-tag-generation`, `detection/business-type`)
-- Stored at: `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
+- Route entries use `[partition]/[name]` format (e.g., `planning/meta-tag-generation`, `detection/business-type`)
+- Entries are stored at: `/.claude/skills/{category}/{skill}/subroutines/{partition}/{name}.md`
 
 **Example:**
 ```yaml
@@ -75,19 +75,17 @@ phases:
   - name: integrations
     skill: dev-web-integrations
     checkpoint: false
-    subroutines:
-      - forms/formspark
-      - analytics/ga4
+    route: forms-and-analytics
 ```
 
-## Subroutine Population
+## Route Population
 
 See: `subroutines/detection/subroutine-scanning.md` for full rules.
 
 **Quick Reference:**
-- **Include when:** the phase hard-pins exact targets and at least one target survives validation/scope filtering
-- **Omit when:** the phase delegates to SKILL.md local planning, `manual`, no subroutines, all filtered by scope
-- **Scope filtering:** `planning` → only `planning/*`, `validation` → only `validation/*`, `full`/none → all
+- **Set `route` when:** the phase hard-pins exact targets and the skill's `routes:` map defines a matching key
+- **Omit `route` when:** the phase delegates to SKILL.md local planning or is `manual`
+- **Route keys** are authored in the skill's `routes:` frontmatter map; each key lists ordered `[partition]/[name]` entries
 
 ## Handoff Requirements
 

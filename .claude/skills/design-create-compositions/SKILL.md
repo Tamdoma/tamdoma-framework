@@ -85,6 +85,8 @@ routes:
     - finalize/composition-validator
   prep:
     - prep/page-planner
+  finalize:
+    - finalize/composition-validator
   targeted:
     - targeted/apply-change
     - targeted/missing-slots

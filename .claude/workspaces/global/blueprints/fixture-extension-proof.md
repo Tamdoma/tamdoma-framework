@@ -13,8 +13,7 @@ phases:
   - name: fixture-final-check
     skill: test-verify
     checkpoint: false
-    subroutines:
-      - verify/render-coverage
+    route: fixture-final
 extension_points:
   - after_phase: fixture-setup
     extension_ids:

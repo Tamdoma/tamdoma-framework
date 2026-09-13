@@ -333,10 +333,10 @@ test('canonical phase resolver matches phase, scope, and unique skill and blocks
     expect(byPhase.kind === 'resolved' && byPhase.phase.name === 'content-writing-prep', 'phase + skill target').toBe(true);
 
     const byScope = resolveCanonicalPhaseTarget({
-      skillName: 'write-content',
+      skillName: 'write-batch',
       scope: 'execution'
     });
-    expect(byScope.kind === 'resolved' && byScope.phase.name === 'content-writing-execution', 'scope + skill target').toBe(true);
+    expect(byScope.kind === 'resolved' && byScope.phase.name === 'content-writing', 'scope + skill target').toBe(true);
 
     const byUniqueSkill = resolveCanonicalPhaseTarget({ skillName: 'arch-create-wireframe' });
     expect(byUniqueSkill.kind === 'resolved' && byUniqueSkill.phase.name === 'wireframing', 'unique skill target').toBe(true);

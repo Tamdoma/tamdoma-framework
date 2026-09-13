@@ -117,23 +117,33 @@ console.log('\nPhase Decomposition Rules Tests');
 console.log('='.repeat(50));
 console.log('\nSection 1: SPLIT rule compliance');
 
-test('1. SPLIT-01: dev-build-astro split into 3 development sub-phases', () => {
-  assertTrue(
-    hasPhase(lbwPhases!, 'development-data-extraction'),
-    'development-data-extraction sub-phase should exist'
-  );
+test('1. SPLIT-01: dev-build-astro split into development prep/exec/finalize triples', () => {
+  for (const base of ['development-data-extraction', 'development-page-assembly']) {
+    assertTrue(
+      hasPhase(lbwPhases!, `${base}-prep`),
+      `${base}-prep sub-phase should exist`
+    );
+    assertTrue(
+      hasPhase(lbwPhases!, base),
+      `${base} exec sub-phase should exist`
+    );
+    assertTrue(
+      hasPhase(lbwPhases!, `${base}-finalize`),
+      `${base}-finalize sub-phase should exist`
+    );
+  }
   assertTrue(
     hasPhase(lbwPhases!, 'development-component-build'),
     'development-component-build sub-phase should exist'
   );
-  assertTrue(
-    hasPhase(lbwPhases!, 'development-page-assembly'),
-    'development-page-assembly sub-phase should exist'
-  );
 
-  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-build-astro');
+  expect(findPhase(lbwPhases!, 'development-data-extraction-prep')!.skill, 'development-data-extraction-prep skill').toBe('dev-build-astro');
+  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-extract-batch');
+  expect(findPhase(lbwPhases!, 'development-data-extraction-finalize')!.skill, 'development-data-extraction-finalize skill').toBe('dev-build-astro');
   expect(findPhase(lbwPhases!, 'development-component-build')!.skill, 'development-component-build skill').toBe('dev-build-astro');
-  expect(findPhase(lbwPhases!, 'development-page-assembly')!.skill, 'development-page-assembly skill').toBe('dev-build-astro');
+  expect(findPhase(lbwPhases!, 'development-page-assembly-prep')!.skill, 'development-page-assembly-prep skill').toBe('dev-build-astro');
+  expect(findPhase(lbwPhases!, 'development-page-assembly')!.skill, 'development-page-assembly skill').toBe('dev-assemble-batch');
+  expect(findPhase(lbwPhases!, 'development-page-assembly-finalize')!.skill, 'development-page-assembly-finalize skill').toBe('dev-build-astro');
 });
 
 test('2. SPLIT-01: write-content split plus content-quality gate', () => {
@@ -142,8 +152,12 @@ test('2. SPLIT-01: write-content split plus content-quality gate', () => {
     'content-writing-prep sub-phase should exist'
   );
   assertTrue(
-    hasPhase(lbwPhases!, 'content-writing-execution'),
-    'content-writing-execution sub-phase should exist'
+    hasPhase(lbwPhases!, 'content-writing'),
+    'content-writing exec sub-phase should exist'
+  );
+  assertTrue(
+    hasPhase(lbwPhases!, 'content-writing-finalize'),
+    'content-writing-finalize sub-phase should exist'
   );
   assertTrue(
     hasPhase(lbwPhases!, 'content-quality-check'),
@@ -151,7 +165,8 @@ test('2. SPLIT-01: write-content split plus content-quality gate', () => {
   );
 
   expect(findPhase(lbwPhases!, 'content-writing-prep')!.skill, 'content-writing-prep skill').toBe('write-content');
-  expect(findPhase(lbwPhases!, 'content-writing-execution')!.skill, 'content-writing-execution skill').toBe('write-content');
+  expect(findPhase(lbwPhases!, 'content-writing')!.skill, 'content-writing skill').toBe('write-batch');
+  expect(findPhase(lbwPhases!, 'content-writing-finalize')!.skill, 'content-writing-finalize skill').toBe('write-content');
   expect(findPhase(lbwPhases!, 'content-quality-check')!.skill, 'content-quality-check skill').toBe('test-content-quality');
 });
 
@@ -189,9 +204,13 @@ test('4. advertising-landing-page uses split dev-build-astro development phases'
     'development-page-assembly should exist in advertising blueprint'
   );
 
-  expect(findPhase(alpPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-build-astro');
+  expect(findPhase(alpPhases!, 'development-data-extraction-prep')!.skill, 'development-data-extraction-prep skill').toBe('dev-build-astro');
+  expect(findPhase(alpPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-extract-batch');
+  expect(findPhase(alpPhases!, 'development-data-extraction-finalize')!.skill, 'development-data-extraction-finalize skill').toBe('dev-build-astro');
   expect(findPhase(alpPhases!, 'development-component-build')!.skill, 'development-component-build skill').toBe('dev-build-astro');
-  expect(findPhase(alpPhases!, 'development-page-assembly')!.skill, 'development-page-assembly skill').toBe('dev-build-astro');
+  expect(findPhase(alpPhases!, 'development-page-assembly-prep')!.skill, 'development-page-assembly-prep skill').toBe('dev-build-astro');
+  expect(findPhase(alpPhases!, 'development-page-assembly')!.skill, 'development-page-assembly skill').toBe('dev-assemble-batch');
+  expect(findPhase(alpPhases!, 'development-page-assembly-finalize')!.skill, 'development-page-assembly-finalize skill').toBe('dev-build-astro');
 
   assertTrue(
     !hasPhase(alpPhases!, 'development'),
@@ -207,12 +226,12 @@ console.log('\nSection 3: Explicit verification phase coverage');
 
 test('5. content-writing and development groups keep their split execution phases', () => {
   expect(findPhase(lbwPhases!, 'content-writing-prep')!.skill, 'content-writing-prep skill').toBe('write-content');
-  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-build-astro');
+  expect(findPhase(lbwPhases!, 'development-data-extraction')!.skill, 'development-data-extraction skill').toBe('dev-extract-batch');
 });
 
 test('6. subphase execution and verification phases do not add confirmation checkpoints', () => {
   expect(findPhase(lbwPhases!, 'development-page-assembly')!.checkpoint, 'development-page-assembly checkpoint').toBe(false);
-  expect(findPhase(lbwPhases!, 'content-writing-execution')!.checkpoint, 'content-writing-execution checkpoint').toBe(false);
+  expect(findPhase(lbwPhases!, 'content-writing')!.checkpoint, 'content-writing checkpoint').toBe(false);
   expect(findPhase(lbwPhases!, 'content-quality-check')!.checkpoint, 'content-quality-check checkpoint').toBe(false);
   expect(findPhase(lbwPhases!, 'analytics-apply-execute')!.checkpoint, 'analytics-apply-execute checkpoint').toBe(false);
 });

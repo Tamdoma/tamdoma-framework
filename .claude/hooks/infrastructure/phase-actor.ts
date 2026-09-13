@@ -53,6 +53,7 @@ export interface ParsedPhase {
   parallel_with: string | null;  // name of another phase to run concurrently (cohort)
   inputs?: Record<string, unknown>; // optional handoff inputs for this phase
   route?: string;            // optional routes: map key selecting this phase's subroutines
+  repairs_with?: string;     // optional batch skill that repairs this gate's findings
   browser_packs?: string[];  // optional browser pack ids the phase may invoke
   invokes_blueprint?: string; // optional package-qualified blueprint call target
 }
@@ -271,6 +272,7 @@ function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
     parallel_with: nullableString(phase['parallel-with']),
     inputs: normalizedInputs(phase.inputs),
     route: optionalString(phase.route),
+    repairs_with: optionalString(phase.repairs_with),
     browser_packs: optionalValues(browserPacks),
     invokes_blueprint: optionalString(phase.invokes_blueprint)
   };

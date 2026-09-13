@@ -19,12 +19,6 @@ phases:
   - name: information-architecture
     skill: arch-create-ia
     checkpoint: true
-    subroutines:
-      - detection/business-type
-      - mapping/plb-locations
-      - mapping/sab-service-areas
-      - structure/url-design
-      - output/site-tree-diagram
   - name: wireframing
     skill: arch-create-wireframe
     checkpoint: false
@@ -32,33 +26,34 @@ phases:
     skill: test-audit-technical-seo
     checkpoint: false
     scope: planning
-    subroutines:
-      - planning/meta-tag-generation
-      - planning/schema-recommendation
+    route: planning-local
   - name: content-writing-prep
     skill: write-content
     checkpoint: false
     scope: prep
-  - name: content-writing-execution
-    skill: write-content
+    route: prep
+  - name: content-writing
+    skill: write-batch
     checkpoint: false
     scope: execution
     parallelizable: true
-    subroutines:
-      - batch/batch-writer
+  - name: content-writing-finalize
+    skill: write-content
+    checkpoint: false
+    scope: finalize
+    route: finalize
   - name: content-writing-verify
     skill: test-verify
     checkpoint: false
     scope: writing
-    subroutines:
-      - verify/content-writing-coverage
-      - verify/proper-noun-consistency
+    route: writing
+    repairs_with: write-batch
   - name: content-quality-check
     skill: test-content-quality
     checkpoint: false
     scope: writing
-    subroutines:
-      - validation/run-content-quality
+    route: writing
+    repairs_with: write-batch
   - name: design-system
     skill: design-create-design-system
     checkpoint: false
@@ -68,59 +63,57 @@ phases:
   - name: mockups
     skill: design-create-mockup
     checkpoint: false
-    subroutines:
-      - prep/variant-planner
+    route: variant-planner
   - name: mockups-content-verify
     skill: test-verify
     checkpoint: false
-    subroutines:
-      - verify/mockup-content-coverage
+    route: mockup-content
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
-    subroutines:
-      - connectors/doctor
-      - connectors/provision
-      - connectors/publish
   - name: mockups-refine
     skill: design-create-mockup
     checkpoint: true
-    subroutines:
-      - phases/whole-skill-mockup-refine
+    route: mockup-refine
   - name: design-components
     skill: design-create-components
     checkpoint: false
-    subroutines:
-      - phases/whole-skill-default
   - name: design-components-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-  - name: composition-maps
+  - name: composition-maps-prep
     skill: design-create-compositions
     checkpoint: false
+    route: prep
+  - name: composition-maps
+    skill: design-compose-batch
+    checkpoint: false
     parallelizable: true
-    subroutines:
-      - prep/page-planner
+  - name: composition-maps-finalize
+    skill: design-create-compositions
+    checkpoint: false
+    route: finalize
   - name: composition-maps-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    repairs_with: design-compose-batch
   - name: analytics-config
     skill: arch-create-analytics-config
     checkpoint: false
     scope: plan
-    subroutines:
-      - prep/analyze-requirements
-      - decisions/container-type
-      - planning/generate-desired-state
-      - output/write-deliverables
-  - name: development-data-extraction
+    route: plan
+  - name: development-data-extraction-prep
     skill: dev-build-astro
     checkpoint: false
+    scope: data-extraction-prep
+    route: data-extraction-prep
+  - name: development-data-extraction
+    skill: dev-extract-batch
+    checkpoint: false
     scope: data-extraction
-    route: data-extraction
     parallelizable: true
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
@@ -133,15 +126,24 @@ phases:
     inputs:
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+  - name: development-data-extraction-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: data-extraction-finalize
+    route: data-extraction-finalize
   - name: development-foundation-verify
     skill: test-verify
     checkpoint: false
     scope: foundation
-    subroutines:
-      - verify/content-extraction-coverage
-      - verify/component-coverage
-  - name: development-page-assembly
+    route: foundation
+    repairs_with: dev-extract-batch
+  - name: development-page-assembly-prep
     skill: dev-build-astro
+    checkpoint: false
+    scope: page-assembly-prep
+    route: page-assembly-prep
+  - name: development-page-assembly
+    skill: dev-assemble-batch
     checkpoint: false
     scope: page-assembly
     parallelizable: true
@@ -149,63 +151,58 @@ phases:
       chosen_variant_path: /.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/final.html
       schema_recommendations_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/schema-recommendations.md
       meta_mapping_path: /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/[project]/meta-mapping.md
+  - name: development-page-assembly-finalize
+    skill: dev-build-astro
+    checkpoint: false
+    scope: page-assembly-finalize
+    route: page-assembly-finalize
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
     scope: render
-    subroutines:
-      - verify/render-coverage
-      - verify/image-coverage
-      - verify/meta-content-coverage
-      - verify/nav-render-coverage
+    route: render
+    repairs_with: dev-assemble-batch
   - name: seo-validation
     skill: test-audit-technical-seo
     checkpoint: false
     scope: validation
     inputs:
       analytics_config_path: /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/analytics-config.yaml
-    subroutines:
-      - validation/crawling-analysis
-      - validation/security-audit
+    route: validation-local
   - name: deployment-prep
     skill: dev-cf-workers-deploy
     checkpoint: true
     scope: prep
-    subroutines:
-      - prep/emit-deploy-config
+    route: prep
   - name: deployment-bringup
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: bring_up
-    subroutines:
-      - phases/bring-up
+    route: bring-up
   - name: analytics-apply-preflight
     skill: arch-create-analytics-config
     checkpoint: false
     scope: preflight
     inputs:
       mode: apply
-    subroutines:
-      - api/check-credentials
+    route: preflight
   - name: analytics-apply-execute
     skill: arch-create-analytics-config
     checkpoint: false
     scope: execute
     inputs:
       mode: apply
+    route: execute
   - name: site-client-review
     skill: dev-lens-connector
     checkpoint: true
     scope: site-review
-    subroutines:
-      - connectors/register-site-host
-      - connectors/open-site-round
+    route: site-review
   - name: deployment-go-live
     skill: dev-cf-workers-deploy
     checkpoint: false
     scope: go_live
-    subroutines:
-      - phases/go-live
+    route: go-live
   - name: seo-audit-offer
     skill: manual
     checkpoint: true
@@ -223,8 +220,7 @@ phases:
   - name: url-indexing
     skill: dev-index-urls
     checkpoint: true
-    subroutines:
-      - phases/index-from-sitemap
+    route: index-from-sitemap
 extension_points:
   - after_phase: info-gathering
     extension_ids:
@@ -241,7 +237,7 @@ End-to-end workflow for creating a website for a local business with physical lo
 ## Metadata
 - **Name:** local-business-website
 - **Version:** 5.0.0
-- **Complexity:** 37 phases (3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
+- **Complexity:** 44 phases (3 phase groups with explicit verification sub-phases, mockup and built-site client review loops, 2 parallel cohorts, optional SEO excursion tail, and terminal URL indexing)
 - **Business Types:** PLB (Physical Location Business), SAB (Service Area Business)
 
 ## Workflow Diagram
@@ -301,9 +297,16 @@ End-to-end workflow for creating a website for a local business with physical lo
 │                              ▼                                   │
 │  ┌───────────────────────────────────────────────────────────┐  │
 │  │  Phase 3b: Execution                                       │  │
-│  │  • Skill: write-content (scope: execution)                 │  │
+│  │  • Skill: write-batch (scope: execution)                   │  │
 │  │  • Parallelizable                                          │  │
 │  │  • automated continuation                                │  │
+│  └───────────────────────────────────────────────────────────┘  │
+│                              │                                   │
+│                              ▼                                   │
+│  ┌───────────────────────────────────────────────────────────┐  │
+│  │  Phase 3c: Finalize                                        │  │
+│  │  • Skill: write-content (scope: finalize)                  │  │
+│  │  • Syncs manifest from disk                                │  │
 │  └───────────────────────────────────────────────────────────┘  │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -350,9 +353,10 @@ End-to-end workflow for creating a website for a local business with physical lo
                               ▼
 ┌─────────────────────────────────────────────────────────────────┐
 │               PHASE 4d: COMPOSITION MAPS                         │
-│  • Skill: design-create-compositions                            │
+│  • Prep: design-create-compositions (route: prep)               │
+│  • Execution: design-compose-batch (parallelizable)             │
+│  • Finalize: design-create-compositions (route: finalize)       │
 │  • Per-page composition JSON mapping content to components       │
-│  • Parallelizable (up to 5 agents)                              │
 │  • No checkpoint                                                 │
 └─────────────────────────────────────────────────────────────────┘
                               │
@@ -444,7 +448,8 @@ End-to-end workflow for creating a website for a local business with physical lo
 Content quality insertion:
 
 ```text
-content-writing-execution (no checkpoint)
+content-writing (no checkpoint)
+  -> content-writing-finalize (manifest sync)
   -> content-writing-verify (deterministic coverage)
   -> content-quality-check (test-content-quality, no checkpoint)
   -> design-system
@@ -460,37 +465,44 @@ content-writing-execution (no checkpoint)
 | 3 | `wireframing` | arch-create-wireframe | skill | No |
 | 4 | `seo-planning` | test-audit-technical-seo | planning | No |
 | 5 | `content-writing-prep` | write-content | prep | No |
-| 6 | `content-writing-execution` | write-content | execution | No |
-| 7 | `content-writing-verify` | test-verify | verification | No |
-| 8 | `content-quality-check` | test-content-quality | verification | No |
-| 9 | `design-system` | design-create-design-system | skill | No |
-| 10 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 11 | `mockups` | design-create-mockup | skill | No |
-| 12 | `mockups-content-verify` | test-verify | verification | No |
-| 13 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 14 | `lens-client-review` | dev-lens-connector | skill | Yes |
-| 15 | `mockups-refine` | design-create-mockup | skill | Yes |
-| 16 | `design-components` | design-create-components | skill | No |
-| 17 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 18 | `composition-maps` | design-create-compositions | skill | No |
-| 19 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 20 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 21 | `development-data-extraction` | dev-build-astro | data-extraction | No |
-| 22 | `development-component-build` | dev-build-astro | component-build | No |
-| 23 | `development-foundation-verify` | test-verify | verification | No |
-| 24 | `development-page-assembly` | dev-build-astro | page-assembly | No |
-| 25 | `development-render-verify` | test-verify | verification | No |
-| 26 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 31 | `site-client-review` | dev-lens-connector | site-review | Yes |
-| 32 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 33 | `seo-audit-offer` | manual | user | Yes |
-| 34 | `seo-audit-call` | manual | system | No |
-| 35 | `seo-fix-call` | manual | system | Yes |
-| 36 | `url-indexing` | dev-index-urls | skill | Yes |
+| 6 | `content-writing` | write-batch | execution | No |
+| 7 | `content-writing-finalize` | write-content | finalize | No |
+| 8 | `content-writing-verify` | test-verify | verification | No |
+| 9 | `content-quality-check` | test-content-quality | verification | No |
+| 10 | `design-system` | design-create-design-system | skill | No |
+| 11 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 12 | `mockups` | design-create-mockup | skill | No |
+| 13 | `mockups-content-verify` | test-verify | verification | No |
+| 14 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 15 | `lens-client-review` | dev-lens-connector | skill | Yes |
+| 16 | `mockups-refine` | design-create-mockup | skill | Yes |
+| 17 | `design-components` | design-create-components | skill | No |
+| 18 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 19 | `composition-maps-prep` | design-create-compositions | prep | No |
+| 20 | `composition-maps` | design-compose-batch | execution | No |
+| 21 | `composition-maps-finalize` | design-create-compositions | finalize | No |
+| 22 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 23 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 24 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
+| 25 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| 26 | `development-component-build` | dev-build-astro | component-build | No |
+| 27 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
+| 28 | `development-foundation-verify` | test-verify | verification | No |
+| 29 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
+| 30 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
+| 31 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
+| 32 | `development-render-verify` | test-verify | verification | No |
+| 33 | `seo-validation` | test-audit-technical-seo | validation | No |
+| 34 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 35 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| 36 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 37 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 38 | `site-client-review` | dev-lens-connector | site-review | Yes |
+| 39 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 40 | `seo-audit-offer` | manual | user | Yes |
+| 41 | `seo-audit-call` | manual | system | No |
+| 42 | `seo-fix-call` | manual | system | Yes |
+| 43 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -637,11 +649,11 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 3: Content Writing (2 sub-phases)
+### Phase 3: Content Writing (3 sub-phases)
 
-Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-rules.md.
+Phase group with prep/execution/finalize lifecycle. See SPLIT-01 in phase-decomposition-rules.md.
 
-- **Skill:** write-content
+- **Skill:** write-content (prep/finalize) + write-batch (execution)
 - **Type:** artifact
 - **Purpose:** Write copy for all pages based on IA and content structure
 
@@ -658,19 +670,27 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 - **Purpose:** Analyze IA, wireframes, and user files; produce content plan and batch assignments
 
 #### Phase 3b: Execution
-- **YAML:** `content-writing-execution`
+- **YAML:** `content-writing`
+- **Skill:** write-batch
 - **Scope:** `execution`
 - **Verification:** Deliverable verification plus content-writing coverage verification
 - **Checkpoint:** No
 - **Parallelizable:** Yes
 - **Purpose:** Write copy for all pages per batch assignments from prep
 
+#### Phase 3c: Finalize
+- **YAML:** `content-writing-finalize`
+- **Scope:** `finalize`
+- **Verification:** Deliverable verification only
+- **Checkpoint:** No
+- **Purpose:** Sync the writing manifest from disk and report per-unit status after all batches complete
+
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[page-name].md`
 
 ---
 
-#### Phase 3c: Content Quality Check
+#### Phase 3d: Content Quality Check
 - **YAML:** `content-quality-check`
 - **Skill:** test-content-quality
 - **Scope:** writing
@@ -829,11 +849,13 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 
 ---
 
-### Phase 4d: Composition Maps
-- **Skill:** design-create-compositions
+### Phase 4d: Composition Maps (3 sub-phases)
+- **Skill:** design-create-compositions (prep/finalize) + design-compose-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
 - **Purpose:** Produce per-page composition JSON files mapping written content to design components
+
+**Sub-phases:** `composition-maps-prep` (route `prep`, page planner) → `composition-maps` (design-compose-batch, parallelizable) → `composition-maps-finalize` (route `finalize`, composition validator).
 
 **Input:**
 - Component library from Phase 4c
@@ -878,11 +900,11 @@ Phase group with prep/execution lifecycle. See SPLIT-01 in phase-decomposition-r
 
 ---
 
-### Phase 5: Development (3 sub-phases)
+### Phase 5: Development (7 sub-phases)
 
-Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md.
+Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rules.md. Data extraction and page assembly are each prep/execution/finalize triples (SPLIT-01); component build runs parallel with data-extraction execution.
 
-- **Skill:** dev-build-astro
+- **Skill:** dev-build-astro (prep/finalize/component-build) + dev-extract-batch + dev-assemble-batch
 - **Type:** log
 - **Purpose:** Build actual website from component library with composition maps
 
@@ -897,12 +919,13 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - Analytics config from Phase 4e
 
 #### Phase 5a: Data Extraction
-- **YAML:** `development-data-extraction`
-- **Scope:** `data-extraction`
+- **YAML:** `development-data-extraction-prep` → `development-data-extraction` → `development-data-extraction-finalize`
+- **Skills:** dev-build-astro (routes `data-extraction-prep`/`data-extraction-finalize`) + dev-extract-batch
+- **Scope:** `data-extraction-prep` / `data-extraction` / `data-extraction-finalize`
 - **Verification:** Deliverable verification only
 - **Checkpoint:** No
-- **Parallelizable:** Yes
-- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. Runs `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction
+- **Parallelizable:** Yes (execution)
+- **Purpose:** Extract structured data from content files into collection schemas and JSON data files. The prep phase runs `phases/environment-check` and `prep/shared-data-prepass` (single-writer shared-data pre-pass) before batched extraction
 
 #### Phase 5b: Component Build
 - **YAML:** `development-component-build`
@@ -913,11 +936,12 @@ Phase group with fork/join parallelism. See SPLIT-02 in phase-decomposition-rule
 - **Purpose:** Translate HTML component library into Astro components with Tailwind styling
 
 #### Phase 5c: Page Assembly
-- **YAML:** `development-page-assembly`
-- **Scope:** `page-assembly`
+- **YAML:** `development-page-assembly-prep` → `development-page-assembly` → `development-page-assembly-finalize`
+- **Skills:** dev-build-astro (routes `page-assembly-prep`/`page-assembly-finalize`) + dev-assemble-batch
+- **Scope:** `page-assembly-prep` / `page-assembly` / `page-assembly-finalize`
 - **Verification:** Deliverable verification with automatic continuation
 - **Checkpoint:** No
-- **Parallelizable:** Yes
+- **Parallelizable:** Yes (execution)
 - **Purpose:** Assemble pages from components + data, implement SEO/analytics, polish and verify
 
 **Output:**
@@ -1076,8 +1100,9 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 2b | arch-create-wireframe | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/wireframes/ |
 | 2c | test-audit-technical-seo (planning) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-planning/ |
 | 3a | write-content (prep) | artifact | Content plan + batch assignments |
-| 3b | write-content (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
-| 3c | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
+| 3b | write-batch (execution) | artifact | /.spec/workspaces/[workspace]/deliverables/writing/ |
+| 3c | write-content (finalize) | artifact | Manifest sync |
+| 3d | test-content-quality | log | /.spec/workspaces/[workspace]/logs/ |
 | 4a | design-create-design-system | artifact | /.spec/workspaces/[workspace]/deliverables/design/ |
 | 4a-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4b | design-create-mockup | artifact | /.spec/workspaces/[workspace]/deliverables/design/mockups/ |
@@ -1087,12 +1112,12 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | 4b-f | design-create-mockup (refine) | artifact | final.html + _applied-annotations.json beside the chosen variant |
 | 4c | design-create-components | artifact | /.spec/workspaces/[workspace]/deliverables/design/components/ |
 | 4c-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
-| 4d | design-create-compositions | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
+| 4d | design-create-compositions (prep/finalize) + design-compose-batch | artifact | /.spec/workspaces/[workspace]/deliverables/design/compositions/ |
 | 4d-audit | test-audit-design-impeccable | artifact | /.spec/workspaces/[workspace]/deliverables/testing/impeccable/ |
 | 4e | arch-create-analytics-config (plan) | artifact | /.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/ |
-| 5a | dev-build-astro (data-extraction) | log | Collection schemas + JSON data |
+| 5a | dev-build-astro (data-extraction-prep/finalize) + dev-extract-batch | log | Collection schemas + JSON data |
 | 5b | dev-build-astro (component-build) | log | Astro components |
-| 5c | dev-build-astro (page-assembly) | log | Built website + change log |
+| 5c | dev-build-astro (page-assembly-prep/finalize) + dev-assemble-batch | log | Built website + change log |
 | 5d | test-audit-technical-seo (validation) | artifact | /.spec/workspaces/[workspace]/deliverables/testing/seo-audits/ |
 | 6-prep | dev-cf-workers-deploy (prep) | artifact | Deploy config + preview-safe wrangler.jsonc |
 | 6-bringup | dev-cf-workers-deploy (bring_up) | log | Verified workers.dev URL |
@@ -1162,7 +1187,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** retry
 
-### Phase 3a → Phase 3b (Content Writing Execution)
+### Phase 3a → Phase 3b (Content Writing)
 **Context to pass:**
 - Content plan and batch assignments from prep
 - All inputs from Phase 3a (pass-through)
@@ -1173,7 +1198,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 
 **Failure action:** retry
 
-### Phase 3b → Phase 4a
+### Phase 3b → Phase 3c → Phase 4a (via verify + quality check)
 **Context to pass:**
 - All page content files
 - Brand assets location
@@ -1372,8 +1397,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-ia-wireframe-handoff` | information-architecture | wireframing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-wireframe-seo-handoff` | wireframing | seo-planning | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-content-prep-handoff` | seo-planning | content-writing-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-005 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-content-prep-execution-handoff` | content-writing-prep | content-writing-execution | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-content-execution-verify-handoff` | content-writing-execution | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-prep-execution-handoff` | content-writing-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-content-execution-verify-handoff` | content-writing-finalize | content-writing-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-007 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1384,16 +1409,16 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-028 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-refine-components-handoff` | mockups-refine | design-components | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-029 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-components-audit-handoff` | design-components | design-components-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-015 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-composition-audit-handoff` | composition-maps | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-component-audit-composition-handoff` | design-components-impeccable-audit | composition-maps-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-016 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-composition-audit-handoff` | composition-maps-finalize | composition-maps-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-017 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-composition-audit-analytics-handoff` | composition-maps-impeccable-audit | analytics-config | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-018 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-analytics-data-handoff` | analytics-config | development-data-extraction | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-consent-lifecycle-closure` | analytics-config | development-data-extraction | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
+| `local-business-analytics-data-handoff` | analytics-config | development-data-extraction-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-consent-lifecycle-closure` | analytics-config | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | consent-lifecycle | CLC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-consent-lifecycle.js |
 | `local-business-data-component-handoff` | development-data-extraction | development-component-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `local-business-page-render-handoff` | development-page-assembly | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
+| `local-business-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-928 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1403,7 +1428,7 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-analytics-apply-output` | analytics-apply-execute | site-client-review | - | - | skill-gate-script | skill-gate-script | analytics-apply-output | AAO-LBW-001 | .claude/skills/arch-create-analytics-config/scripts/verify-analytics-apply.js |
 | `local-business-site-review-golive-handoff` | site-client-review | deployment-go-live | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-931 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-site-review-mode-on` | deployment-bringup | site-client-review | - | - | skill-gate-script | skill-gate-script | review-deploy | PCC-LBW-932 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
-| `local-business-site-annotation-proof` | development-page-assembly | site-client-review | - | - | skill-gate-script | skill-gate-script | site-annotation-proof | PCC-LBW-933 | integrations/lens/closure-proof.ts |
+| `local-business-site-annotation-proof` | development-page-assembly-finalize | site-client-review | - | - | skill-gate-script | skill-gate-script | site-annotation-proof | PCC-LBW-933 | integrations/lens/closure-proof.ts |
 | `local-business-site-redeploy-proof` | deployment-bringup | site-client-review | - | - | skill-gate-script | skill-gate-script | review-deploy | PCC-LBW-934 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
 | `local-business-site-closure-confirmed` | site-client-review | deployment-go-live | - | - | skill-gate-script | skill-gate-script | lens-closure-proof | PCC-LBW-935 | integrations/lens/closure-proof.ts |
 | `local-business-review-off-before-cutover` | site-client-review | deployment-go-live | - | - | skill-gate-script | skill-gate-script | review-off | PCC-LBW-936 | .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts |
@@ -1414,21 +1439,21 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-seo-offer-indexing-handoff` | seo-audit-offer | url-indexing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-916 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-data-foundation-barrier` | development-data-extraction | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-905 | .claude/workflow/orchestrator/verification.md |
 | `local-business-component-foundation-barrier` | development-component-build | development-foundation-verify | - | - | deterministic-deliverable-verification | phase | development-foundation-verify | PCC-LBW-906 | .claude/workflow/orchestrator/verification.md |
-| `local-business-data-shape-mismatch-example` | development-data-extraction | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
-| `local-business-canonical-source-split-example` | development-component-build | development-page-assembly | - | - | test-verify | verification-phase | development-page-assembly | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
-| `local-business-rendered-output-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-904 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
-| `local-business-image-slot-coverage` | development-page-assembly | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LBW-911 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
-| `local-business-nav-render-coverage` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
-| `local-business-nav-closure` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
-| `local-business-meta-slice-omission-example` | development-page-assembly | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-909 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
-| `local-business-canonical-data-source-coverage` | composition-maps | development-data-extraction | - | - | skill-gate-script | skill-gate-script | development-data-extraction | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `local-business-image-prop-wiring` | composition-maps | development-page-assembly | - | - | skill-gate-script | skill-gate-script | development-page-assembly | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
-| `local-business-canonical-section-coverage` | design-components | composition-maps | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
-| `section-shape-alignment` | composition-maps | development-data-extraction | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
+| `local-business-data-shape-mismatch-example` | development-data-extraction-finalize | development-foundation-verify | - | - | test-verify | verification-phase | development-foundation-verify | PCC-LBW-902 | .claude/skills/test-verify/subroutines/verify/content-extraction-coverage.md |
+| `local-business-canonical-source-split-example` | development-component-build | development-page-assembly-prep | - | - | test-verify | verification-phase | development-page-assembly-prep | PCC-LBW-903 | .claude/skills/test-verify/subroutines/verify/component-coverage.md |
+| `local-business-rendered-output-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-904 | .claude/skills/test-verify/subroutines/verify/render-coverage.md |
+| `local-business-image-slot-coverage` | development-page-assembly-finalize | development-render-verify | handoff:fidelity_sources->approved_image_sources | runtime:image-coverage-report | test-verify | verification-phase | development-render-verify | PCC-LBW-911 | .claude/skills/test-verify/subroutines/verify/image-coverage.md |
+| `local-business-nav-render-coverage` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-908 | .claude/skills/test-verify/subroutines/verify/nav-render-coverage.md |
+| `local-business-nav-closure` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | nav-closure | NVC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-nav-closure.js |
+| `local-business-meta-slice-omission-example` | development-page-assembly-finalize | development-render-verify | - | - | test-verify | verification-phase | development-render-verify | PCC-LBW-909 | .claude/skills/test-verify/subroutines/verify/meta-content-coverage.md |
+| `local-business-canonical-data-source-coverage` | composition-maps-finalize | development-data-extraction-finalize | - | - | skill-gate-script | skill-gate-script | development-data-extraction-finalize | PCC-LBW-907 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `local-business-image-prop-wiring` | composition-maps-finalize | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | development-page-assembly-finalize | IPW-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-composition-coverage.js |
+| `local-business-canonical-section-coverage` | design-components | composition-maps-prep | - | - | skill-gate-script | skill-gate-script | design-components | PCC-LBW-910 | .claude/skills/design-create-components/scripts/verify-local-business-coverage.ts |
+| `section-shape-alignment` | composition-maps-finalize | development-data-extraction-prep | - | - | framework-verify | framework-verify-script | framework:verify | SCA-LBW-001 | .claude/hooks/scripts/scan-section-shape-alignment.ts |
 | `local-business-parallelizable-skill-spawn-handoff` | mockups-refine | design-components | - | - | hook | hook | validate-parallel-execution | PXM-LBW-001 | .claude/hooks/validation/validate-parallel-execution.ts |
-| `local-business-motion-driver-coverage` | mockups-refine | development-page-assembly | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
-| `design-system-motion` | design-system | development-page-assembly | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
-| `local-business-section-markdown-piping` | development-page-assembly | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
+| `local-business-motion-driver-coverage` | mockups-refine | development-page-assembly-finalize | - | - | skill-gate-script | skill-gate-script | motion-coverage | MDC-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-motion-coverage.js |
+| `design-system-motion` | design-system | development-page-assembly-finalize | .claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml | .claude/skills/dev-build-astro/libraries/motion-mount-guide.md | skill-gate-script | skill-gate-script | verify-astro-architecture | DSM-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js |
+| `local-business-section-markdown-piping` | development-page-assembly-finalize | development-render-verify | - | - | skill-gate-script | skill-gate-script | markdown-leak-dist | MLP-LBW-001 | .claude/skills/dev-build-astro/scripts/verify-markdown-leak.js |
 
 Upkeep owner for the section-shape-alignment row: `meta-create-blueprint; meta-update-skill-subroutines`.
 Upkeep owner for the canonical data-source, nav render coverage, nav closure, and image coverage rows: `meta-update-skill-subroutines`.
@@ -1445,6 +1470,8 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | phase | reason_no_blocking_contract |
 |---|---|
+| composition-maps | Batch exec phase; its contract boundaries are carried by composition-maps-prep (consumes) and composition-maps-finalize (produces) |
+| development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
 ## User Checkpoints
 
@@ -1514,12 +1541,12 @@ This blueprint covers the local business website workflow through deployment and
 1. **Info gathering is critical** - All business info must be collected before IA begins
 2. **Wireframing before SEO and content** - Section structure from wireframes feeds into content writing and downstream phases
 3. **SEO planning before content** - Meta mapping informs content structure and title alignment
-4. **Content writing is a 2-sub-phase group** - Prep (plan + batch assignments) then parallelizable execution
+4. **Content writing is a 3-sub-phase group** - Prep (plan + batch assignments), parallelizable batch execution, then finalize (manifest sync)
 5. **Design phase lane** - Design system → homepage mockup variants → Lens client review ⇄ mockups refine → component extraction → composition maps
 6. **Simplified wireframes define section structure; composition maps assign components to those sections** - Per-page JSON files map written content to design components with section order, rationale, and image assignments
 7. **Mockups use real content** - No lorem ipsum; writer delivers before mockups
 8. **Client preview via Lens** - Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview. The `mockups-refine` phase turns annotations into the `final.html` canon; the loop repeats until the operator approves
-9. **Development is a 3-sub-phase group** - Data extraction and component build run in parallel, then page assembly after barrier
+9. **Development is a 7-sub-phase group** - Data extraction (prep/batch/finalize) and component build run in parallel, then page assembly (prep/batch/finalize) after barrier
 10. **SEO validation gates deployment** - Site must pass technical SEO audit before going live
 11. **Meta mapping carries through** - Generated in Phase 2c, implemented in Phase 5, verified in Phase 5d
 12. **Analytics config before development** — GTM/GA4/Clarity specs generated in Phase 4e (plan), implemented in Phase 5 via `analytics/apply-config` subroutine

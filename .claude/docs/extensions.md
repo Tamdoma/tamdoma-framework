@@ -28,7 +28,7 @@ Those phase items reuse the blueprint phase field inventory:
 
 ```text
 name, skill, checkpoint, actor, scope, parallelizable, parallel-with,
-inputs, subroutines, browser_packs, invokes_blueprint
+inputs, route, repairs_with, browser_packs, invokes_blueprint
 ```
 
 The manifest also declares `contributions[]`. Each contribution names a
@@ -37,7 +37,8 @@ The manifest also declares `contributions[]`. Each contribution names a
 ## Contribution Merge
 
 Subroutine contributions are append-only. Composition appends them after
-the target phase's own `subroutines[]`, then continues through
+the target phase's resolved route entries (the skill's `routes:` map,
+`default` when the phase carries no `route`), then continues through
 `contributions[]` in manifest order.
 
 Input contributions merge into the target phase's `inputs` object.

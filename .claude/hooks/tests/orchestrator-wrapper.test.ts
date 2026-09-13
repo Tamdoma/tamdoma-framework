@@ -243,7 +243,10 @@ test('the blueprint selects the satellite route on the per-site-design-system ph
     blueprint.indexOf('- name: per-site-design-system'),
     blueprint.indexOf('- name: per-site-design-system-impeccable-audit')
   );
-  expect(phaseBlock.includes('finalize/satellite-tokens'), 'the phase entry must select the satellite finalize subroutine').toBe(true);
+  expect(phaseBlock.includes('route: satellite'), 'the phase entry must select the satellite route').toBe(true);
+  const producer = readRepoFile(SATELLITE_PRODUCER_SKILL);
+  const satelliteRoute = producer.slice(producer.indexOf('  satellite:'), producer.indexOf('  targeted:'));
+  expect(satelliteRoute.includes('finalize/satellite-tokens'), 'the satellite route must resolve the satellite finalize subroutine').toBe(true);
 });
 
 test('the producer documents the satellite token home beside the client-brand home', () => {

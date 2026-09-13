@@ -10,34 +10,34 @@ phases:
   - name: setup
     skill: dev-create-pitch
     checkpoint: false
-    subroutines: [prep/select-mode, prep/resolve-voice-engine, prep/discover-pitch-sources]
+    route: setup
   - name: outline
     skill: dev-create-pitch
     checkpoint: true
-    subroutines: [composition/draft-pitch-outline]
+    route: outline
   - name: pitch-copy
     skill: write-draft-pitch-copy
     checkpoint: false
   - name: narration-synthesis
     skill: dev-create-pitch
     checkpoint: false
-    subroutines: [prep/estimate-narration-cost, media/synthesize-narration]
+    route: narration-synthesis
   - name: composition
     skill: dev-create-pitch
     checkpoint: true
-    subroutines: [composition/emit-tailwind-token-block, composition/clip-hook-intro, composition/clip-data-viz, composition/clip-site-walkthrough, composition/clip-talking-points-reveal, composition/clip-before-after-comparison, composition/clip-cta-outro, composition/author-bespoke-clip]
+    route: composition
   - name: render
     skill: dev-create-pitch
     checkpoint: true
-    subroutines: [media/render-clip]
+    route: render
   - name: assemble
     skill: dev-create-pitch
     checkpoint: true
-    subroutines: [finalize/assemble-pitch-page]
+    route: assemble
   - name: publish
     skill: dev-create-pitch
     checkpoint: false
-    subroutines: [finalize/atomic-publish, finalize/build-deploy-handoff]
+    route: publish
   - name: deploy
     skill: dev-cf-pages-deploy
     checkpoint: false

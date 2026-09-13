@@ -108,7 +108,7 @@ test('1. Parallel-with sibling allowed at slot boundary', () => {
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 12
+current_phase_index: 25
 phase: development-data-extraction
 ---
 `);
@@ -125,13 +125,13 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 12
+current_phase_index: 25
 phase: development-data-extraction
 ---
 `);
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-assemble-batch',
       phaseName: 'development-page-assembly'
     });
     expect(result.allowed, 'Skipping past the cohort slot should be blocked').toBe(false);
@@ -143,13 +143,13 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 14
+current_phase_index: 30
 phase: development-page-assembly
 ---
 `);
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'dev-build-astro',
+      skillName: 'dev-extract-batch',
       phaseName: 'development-data-extraction'
     });
     expect(result.allowed, 'Returning to a prior phase should be allowed').toBe(true);
@@ -166,8 +166,8 @@ phase: seo-planning
 `);
 
     const result = phaseSeq.validatePhaseSequence({
-      skillName: 'write-content',
-      phaseName: 'content-writing-execution'
+      skillName: 'write-batch',
+      phaseName: 'content-writing'
     });
     expect(result.allowed, 'Skipping non-parallel phases should be blocked').toBe(false);
     assertContains(result.message, 'Skipped', 'Block message should mention skipping');
@@ -178,7 +178,7 @@ phase: seo-planning
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: website/local-business-website
-current_phase_index: 14
+current_phase_index: 30
 phase: development-page-assembly
 ---
 `);
@@ -199,7 +199,7 @@ phase: development-page-assembly
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 12
+current_phase_index: 25
 phase: development-data-extraction
 ---
 `);
@@ -222,14 +222,14 @@ phase: development-data-extraction
     writeWorkspaceStateMd(`---
 mode: blueprint
 blueprint: local-business-website
-current_phase_index: 12
+current_phase_index: 25
 phase: development-data-extraction
 selected_extension_ids:
   - missing-extension
 ---
 `);
 
-    const result = rule.run(skillInvocation('development-data-extraction'), { phase: 'pre' } satisfies EnforcementContext);
+    const result = rule.run(skillInvocation('development-data-extraction-prep'), { phase: 'pre' } satisfies EnforcementContext);
 
     expect(result.blocks.length, 'Invalid selection should produce one blocking result').toBe(1);
     expect(result.blocks[0].code, 'Invalid selection should use the phase-sequence block lane').toBe('phase-sequence');
