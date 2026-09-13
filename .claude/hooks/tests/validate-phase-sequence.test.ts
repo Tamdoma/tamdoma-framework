@@ -318,13 +318,13 @@ function writeDoneHandoff(phase: string): void {
   }), 'utf8');
 }
 
-function writeLog(status: string): void {
+function writeLog(status: string, body: string = 'log body'): void {
   fs.mkdirSync(path.dirname(LOG_PATH), { recursive: true });
   fs.writeFileSync(LOG_PATH, `---
 status: ${status}
 ---
 
-log body
+${body}
 `, 'utf8');
 }
 
@@ -520,6 +520,33 @@ afterAll(() => {
       skippedPhases: ['development-data-extraction-finalize', 'development-foundation-verify', 'development-page-assembly-prep', 'wireframing']
     });
     expect(result.allowed, 'A stale listed name outside the required set must not block').toBe(true);
+  });
+
+  test('13. Residue log with partial status does not count as DONE', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('partial', '## Summary\n\nCoverage: residue: header checks');
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
+    });
+    expect(result.allowed, 'A residue log must not count as DONE').toBe(false);
+    expect(result.message, 'Block message should mention skipping').toContain('Skipped');
+  });
+
+  test('14. partial status with Coverage: complete still counts as DONE', () => {
+    const phaseSeq = loadPhaseSequence();
+    writeStateAtPhase('development-data-extraction');
+    writeDoneHandoff('development-data-extraction');
+    writeLog('partial', '## Summary\n\nCoverage: complete');
+
+    const result = phaseSeq.validatePhaseSequence({
+      skillName: 'dev-build-astro',
+      phaseName: 'development-data-extraction-finalize'
+    });
+    expect(result.allowed, 'status: partial with Coverage: complete should count as DONE').toBe(true);
   });
 });
 

@@ -47,7 +47,7 @@ Resolve the inputs the target skill needs before writing the handoff.
 - Resolve `ambiguous_fields` and `missing_fields` through `orchestrator_next_steps` before continuing.
 - Do not treat `RESOLVED` as filesystem verification.
 
-Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase without `route:` resolves the `default` route. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
+Route selection is not a handoff field: the blueprint phase's `route:` key names the route, resolved against the skill's `routes:` frontmatter map. A phase without `route:` resolves the `default` route. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation. See [skill-shape-contract.md](../skill-shape-contract.md) for route semantics.
 
 See [input-resolution.md](./input-resolution.md) for mode-specific resolution and prerequisite suggestions. See [handoff-drafting.md](./handoff-drafting.md) for the resolver report contract.
 
@@ -167,6 +167,8 @@ After the skill returns:
 - Read the execution log.
 - Verify deliverables on disk.
 - Run verification gates when required.
+
+Every log carrying a `Route:` line ends its `## Summary` section with exactly one `Coverage:` line as the last non-empty line: `Coverage: complete` or `Coverage: residue: <obligation>[; <obligation>]` naming each objective obligation the route did not execute. The returned summary ends with the same line. A residue run returns `PARTIAL` and its log carries `status: partial` and `result: PARTIAL`; a residue log is not DONE evidence and does not advance the phase. Reconciliation stays with the dispatching layer.
 
 #### Deliverable Versioning
 

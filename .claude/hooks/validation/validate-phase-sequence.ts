@@ -10,6 +10,7 @@ import * as path from 'path';
 import { resolveInRepo, specPath } from '../infrastructure/paths';
 import { emit, emitFrontmatterParseWarning } from '../infrastructure/hook-logger';
 import { extractFrontmatter as extractSharedFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { logHasResidueCoverage } from '../infrastructure/log-coverage';
 import {
   computePhaseSlots,
   formatInvalidSelection,
@@ -366,8 +367,9 @@ function currentPhaseDoneLogPath(state: StateFrontmatter, phases: ParsedPhase[])
       if (fs.statSync(logPath).size === 0) {
         continue;
       }
-      const frontmatter = extractSharedFrontmatter(fs.readFileSync(logPath, 'utf8'));
-      if (frontmatter && !isFrontmatterError(frontmatter) && DONE_LOG_STATUSES.has(String(frontmatter.status))) {
+      const content = fs.readFileSync(logPath, 'utf8');
+      const frontmatter = extractSharedFrontmatter(content);
+      if (frontmatter && !isFrontmatterError(frontmatter) && DONE_LOG_STATUSES.has(String(frontmatter.status)) && !logHasResidueCoverage(content)) {
         return logPath;
       }
     } catch {

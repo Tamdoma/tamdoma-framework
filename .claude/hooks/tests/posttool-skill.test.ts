@@ -18,6 +18,7 @@ const {
   setPendingLogRead
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const { peekGitQueue } = require('../infrastructure/git-signals') as typeof import('../infrastructure/git-signals');
 
 const SKILL_NAME = 'test-pending-log';
 const HANDOFF_REL = '.spec/orchestrator/handoffs/skill-run.json';
@@ -64,14 +65,13 @@ output-type: log
   }, null, 2)}\n`);
 }
 
-function writeLog(relativePath: string = LOG_REL): void {
+function writeLog(relativePath: string = LOG_REL, body: string = '# Execution Log\n'): void {
   writeFile(relativePath, `---
 skill: ${SKILL_NAME}
 status: success
 ---
 
-# Execution Log
-`);
+${body}`);
 }
 
 function openWindow(): void {
@@ -137,14 +137,40 @@ test('async receipt is processed as a terminal return', () => {
 });
 
 test('normal completion sets the pending entry and closes the window', () => {
-  writeLog();
+  writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
   openWindow();
 
-  const result = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}` });
+  const result = runHook({}, { tool_output: `DONE\nLog: /${LOG_REL}\nCoverage: complete` });
 
   expect(result.status, `normal completion exit: ${result.stderr}`).toBe(0);
   expect(pendingPaths(), 'normal completion must set the pending entry').toEqual([`/${LOG_REL}`]);
   expect(windowOpen(), 'normal completion must close the declared-output window').toBe(false);
+  invalidateCache();
+  expect(peekGitQueue().length, 'normal completion must leave git signals queued in the non-git temp root').toBeGreaterThan(0);
+});
+
+test('residue completion skips verification and progression but still sets the pending entry', () => {
+  writeFile(LOG_REL, `---
+skill: ${SKILL_NAME}
+status: partial
+result: PARTIAL
+---
+
+# Execution Log
+
+## Summary
+
+Coverage: residue: header checks
+`);
+  openWindow();
+
+  const result = runHook({}, { tool_output: `PARTIAL\nLog: /${LOG_REL}\nCoverage: residue: header checks` });
+
+  expect(result.status, `residue completion exit: ${result.stderr}`).toBe(0);
+  expect(pendingPaths(), 'residue completion must still set the pending entry').toEqual([`/${LOG_REL}`]);
+  expect(windowOpen(), 'residue completion must close the declared-output window').toBe(false);
+  invalidateCache();
+  expect(peekGitQueue(), 'residue completion must not enqueue git signals').toEqual([]);
 });
 
 afterAll(() => {

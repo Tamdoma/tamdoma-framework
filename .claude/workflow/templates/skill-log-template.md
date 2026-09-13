@@ -3,8 +3,8 @@ skill: "[prefix]-[skill-name]"
 task: "[brief task description]"
 started: "[ISO8601]"
 completed: "[ISO8601]"
-status: success | partial | failed
-result: DONE | PARTIAL | FAILED
+status: success | partial | failed  # residue Coverage => partial
+result: DONE | PARTIAL | FAILED  # residue Coverage => PARTIAL
 written: <n>
 failed: <n>
 warnings: <n>
@@ -17,6 +17,8 @@ Route: [route-name | local-plan: <partition>/<name>[, ...] | whole-skill]
 ## Summary
 
 [1-3 sentences describing what was accomplished. Be specific about outcomes, not just activities.]
+
+Coverage: complete | residue: <obligation>[; <obligation>]
 
 ## Deliverables
 

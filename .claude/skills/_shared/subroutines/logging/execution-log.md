@@ -46,10 +46,21 @@ Exactly one `Route:` line in the body before `## Summary`:
 
 See: `/.claude/workflow/skill-shape-contract.md#execution-log-route-line`
 
+## Required Coverage Line
+
+Exactly one `Coverage:` line as the last non-empty line of `## Summary`:
+
+- `Coverage: complete` — the route executed every objective obligation
+- `Coverage: residue: <obligation>[; <obligation>]` — names each objective obligation the route did not execute; the log carries `status: partial` and `result: PARTIAL`, is not DONE evidence, and does not advance the phase
+
+The returned summary ends with the same `Coverage:` line. Enforced at write time by `/.claude/hooks/validation/validate-log-route.ts`.
+
+See: `/.claude/workflow/skill-shape-contract.md#execution-log-coverage-line`
+
 ## Required Sections
 
 ### Summary
-1-3 sentences describing what was accomplished.
+1-3 sentences describing what was accomplished. The section ends with the Coverage line (see Required Coverage Line above).
 
 ### Deliverables
 List of output file paths:

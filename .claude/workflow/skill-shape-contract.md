@@ -115,7 +115,7 @@ Direct Mode remains usable without the user knowing subroutine IDs. A Direct Mod
 <a id="one-shot-local-planning"></a>
 ### Local Planning Bounds
 
-`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when the resolved route carries no entries. The orchestrator must include `handoff.objective` whenever the phase names no `route:` and the `default` route is empty, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`.
+`SKILL.md` uses `handoff.objective` plus resolved `handoff.inputs.*` to plan when the resolved route carries no entries. The orchestrator must include `handoff.objective` whenever the phase names no `route:` and the `default` route is empty, regardless of mode. Without an actionable objective, the skill halts with `NEEDS_CLARIFICATION`. When the resolved route carries entries, `handoff.objective` is scoping context and creates no execution obligation.
 
 Local plans run inline within the single skill invocation. The skill reads each selected `subroutines/<partition>/<name>.md` file in order and runs it. It must not invoke additional skills to chain its own subroutines.
 
@@ -174,6 +174,16 @@ Every skill execution log carries exactly one `Route:` line in the body before `
 
 Subroutine ids resolve skill-locally: flat `subroutines/<id>.md`, then nested `subroutines/<id>/SKILL.md`. The skill name comes from the `logs/<skill-name>/` path segment.
 
+<a id="execution-log-coverage-line"></a>
+### Execution Log Coverage Line
+
+Every log carrying a `Route:` line ends its `## Summary` section with exactly one `Coverage:` line as the last non-empty line, enforced at write time by `.claude/hooks/validation/validate-log-route.ts`. Accepted forms:
+
+- `Coverage: complete` — the route executed every objective obligation.
+- `Coverage: residue: <obligation>[; <obligation>]` — names each objective obligation the route did not execute.
+
+The returned summary ends with the same `Coverage:` line as its last line. A residue log carries `status: partial` and `result: PARTIAL`, is not DONE evidence, and does not advance the phase. Reconciliation stays with the dispatching layer.
+
 ## What This Contract Does Not Govern
 
 This contract deliberately defers implementation work:
@@ -208,5 +218,6 @@ These anchor IDs are frozen. Renaming one is a contract amendment and requires a
 - `#plural-subroutines-field`
 - `#named-routes`
 - `#execution-log-route-line`
+- `#execution-log-coverage-line`
 - `#parallel-execution-mandate-carve-out`
 - `#cross-skill-lane-annotation`

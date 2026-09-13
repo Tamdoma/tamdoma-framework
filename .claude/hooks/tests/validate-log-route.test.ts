@@ -59,8 +59,9 @@ function workspaceLogPath(skill: string): string {
   return path.join(tempRoot, '.spec', 'workspaces', 'ws-1', 'logs', 'development', skill, '2026-01-01-task.md');
 }
 
-function logContent(routeLine: string | null): string {
+function logContent(routeLine: string | null, coverage: string | null = 'Coverage: complete'): string {
   const route = routeLine === null ? '' : `${routeLine}\n\n`;
+  const coverageLine = coverage === null ? '' : `${coverage}\n`;
   return `---
 skill: dev-test-skill
 status: success
@@ -72,6 +73,7 @@ ${route}## Summary
 
 Did the thing.
 
+${coverageLine}
 ## Deliverables
 
 - /.spec/development/deliverables/dev-test-skill/out.md
@@ -150,4 +152,50 @@ afterAll(() => {
     expect(result.allowed, 'Workspace log with unknown route should block').toBe(false);
     expect(result.message ?? '', 'Block should name log-route-unknown').toContain('log-route-unknown');
     expect(result.message ?? '', 'Message should list declared routes for the named skill').toContain('default');
+  });
+
+  test('13. Missing Coverage line blocks with log-coverage-missing', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', null));
+    expect(result.allowed, 'Missing Coverage line should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-missing').toContain('log-coverage-missing');
+  });
+
+  test('14. Coverage: complete is allowed', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete'));
+    expect(result.allowed, 'Coverage: complete should be allowed').toBe(true);
+  });
+
+  test('15. Empty Coverage value blocks with log-coverage-shape', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage:'));
+    expect(result.allowed, 'Empty Coverage value should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
+  });
+
+  test('16. Two Coverage lines block with log-coverage-shape', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete\nCoverage: complete'));
+    expect(result.allowed, 'Two Coverage lines should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
+  });
+
+  test('17. Unknown Coverage value blocks with log-coverage-shape', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: bogus'));
+    expect(result.allowed, 'Unknown Coverage value should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-shape').toContain('log-coverage-shape');
+  });
+
+  test('18. Non-empty line after Coverage inside Summary blocks with log-coverage-not-last', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: complete\nTrailing line'));
+    expect(result.allowed, 'Coverage not last inside Summary should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-not-last').toContain('log-coverage-not-last');
+  });
+
+  test('19. Coverage: residue with an obligation is allowed', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default', 'Coverage: residue: header checks'));
+    expect(result.allowed, 'Coverage: residue with an obligation should be allowed').toBe(true);
+  });
+
+  test('20. Coverage line outside the Summary region blocks with log-coverage-missing', () => {
+    const result = validateLogRoute(logPath('dev-test-skill'), logContent('Route: default\n\nCoverage: complete', null));
+    expect(result.allowed, 'Coverage before ## Summary should block').toBe(false);
+    expect(result.message ?? '', 'Block should name log-coverage-missing').toContain('log-coverage-missing');
   });

@@ -19,6 +19,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { emit } from '../infrastructure/hook-logger';
+import { logSummaryRegion } from '../infrastructure/log-coverage';
 import { resolveInClaude } from '../infrastructure/paths';
 import { getSkillByName } from '../infrastructure/skill-registry';
 
@@ -35,6 +36,7 @@ interface LogRouteResult {
 const ROOT_LOG_PATTERN = /\.spec\/[^/]+\/logs\/([^/]+)\//i;
 const WORKSPACE_LOG_PATTERN = /\.spec\/workspaces\/[^/]+\/logs\/[^/]+\/([^/]+)\//i;
 const ROUTE_LINE_PATTERN = /^Route:\s*(.+)$/gm;
+const COVERAGE_LINE_PATTERN = /^Coverage:\s*(.*)$/gm;
 const LOCAL_PLAN_PREFIX = 'local-plan:';
 
 function block(code: string, detail: string, filePath: string): LogRouteResult {
@@ -71,6 +73,63 @@ function subroutineFileExists(skillName: string, subroutineId: string): boolean 
 
 function missingSubroutines(skillName: string, ids: string[]): string[] {
   return ids.filter((id) => !subroutineFileExists(skillName, id));
+}
+
+// After the Route check passes, the log's ## Summary region must end with
+// exactly one Coverage: line: 'Coverage: complete' or
+// 'Coverage: residue: <obligation>[; <obligation>]'.
+function coverageResult(body: string, filePath: string): LogRouteResult {
+  const region = logSummaryRegion(body);
+  if (region === null) {
+    return block(
+      'log-coverage-missing',
+      'Log has no ## Summary heading. Add one ending with exactly one Coverage: line: Coverage: complete or Coverage: residue: <obligation>.',
+      filePath
+    );
+  }
+
+  const coverageLines = [...region.matchAll(COVERAGE_LINE_PATTERN)];
+  if (coverageLines.length === 0) {
+    return block(
+      'log-coverage-missing',
+      'Log ## Summary region has no Coverage: line. End it with exactly one: Coverage: complete or Coverage: residue: <obligation>.',
+      filePath
+    );
+  }
+  if (coverageLines.length > 1) {
+    return block(
+      'log-coverage-shape',
+      'Log ## Summary region has ' + coverageLines.length + ' Coverage: lines; exactly one is required.',
+      filePath
+    );
+  }
+
+  const value = coverageLines[0][1].trim();
+  if (value === '') {
+    return block(
+      'log-coverage-shape',
+      'Coverage: line has an empty value. Use Coverage: complete or Coverage: residue: <obligation>.',
+      filePath
+    );
+  }
+  if (value !== 'complete' && !/^residue:\s*\S/.test(value)) {
+    return block(
+      'log-coverage-shape',
+      'Coverage value ' + value + ' is invalid. Use Coverage: complete or Coverage: residue: <obligation>.',
+      filePath
+    );
+  }
+
+  const afterCoverage = region.slice(coverageLines[0].index + coverageLines[0][0].length);
+  if (afterCoverage.split('\n').some((line) => line.trim() !== '')) {
+    return block(
+      'log-coverage-not-last',
+      'Coverage: line must be the last non-empty line of the ## Summary region.',
+      filePath
+    );
+  }
+
+  return { allowed: true };
 }
 
 export function validateLogRoute(filePath: string, content: string): LogRouteResult {
@@ -116,7 +175,7 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
     const hasSubroutinesDir = fs.existsSync(resolveInClaude('skills', skill.name, 'subroutines'));
     const routeEntries = skill.routes?.['whole-skill'] ?? skill.routes?.['default'] ?? [];
     if (!hasSubroutinesDir || routeEntries.length === 0) {
-      return { allowed: true };
+      return coverageResult(body, filePath);
     }
     return block(
       'log-route-unknown',
@@ -135,7 +194,7 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
         filePath
       );
     }
-    return { allowed: true };
+    return coverageResult(body, filePath);
   }
 
   const route = skill.routes?.[value];
@@ -156,5 +215,5 @@ export function validateLogRoute(filePath: string, content: string): LogRouteRes
     );
   }
 
-  return { allowed: true };
+  return coverageResult(body, filePath);
 }

@@ -302,7 +302,10 @@ Conventional path examples below are examples only, not authoritative.
 ```
 DONE
 Log: [handoff.outputs.log_path]
+Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
+
+The `Coverage:` line is the final line of the returned summary and matches the log's `## Summary` Coverage line. A residue run returns `PARTIAL` instead of `DONE`.
 
 Do NOT include:
 - Content samples or excerpts

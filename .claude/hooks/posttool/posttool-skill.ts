@@ -37,6 +37,7 @@ import {
 } from '../infrastructure/hook-state';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
 import { captureSkillResponse } from './dispatch-costs';
+import { logHasResidueCoverage } from '../infrastructure/log-coverage';
 import type { ParsedHandoff } from '../types';
 import { drainQueue } from '../../workflow/scripts/git-executor';
 
@@ -499,7 +500,11 @@ async function main(): Promise<void> {
 
     recordSkillLog(logPath, skillName);
 
-    const hasHaltOrFailedEarly = typeof toolOutput === 'string' && (/HALT:/i.test(toolOutput) || /status:\s*failed/i.test(toolOutput));
+    // A residue log (Coverage: residue: ...) means the run did not finish its
+    // route; skip gates and progression exactly as HALT does.
+    const hasResidueCoverage = logPath !== null && logHasResidueCoverage(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'));
+    const hasHaltOrFailedEarly = hasResidueCoverage
+      || (typeof toolOutput === 'string' && (/HALT:/i.test(toolOutput) || /status:\s*failed/i.test(toolOutput)));
     const verificationGatesFailed = !hasHaltOrFailedEarly
       ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
       : false;
