@@ -1,5 +1,5 @@
 slug: browser-core-launch
-phase: check.review
+phase: merge
 created: 2026-09-13
 repo: framework
 debate: "yes"
@@ -9,17 +9,17 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  A: 2026-09-13T21:39:47.576Z
+  A: 2026-09-13T21:47:23.801Z
 busy_notified: 
   {}
 attempts: 
   A: 1
-  B: 1
+  B: 0
 done: 
-  - B
+  []
 fix_rounds: 0
 verdict: 
-  B: ready
+  {}
 tab: wA:t2C
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/browser-core-launch
 pane: 
@@ -27,7 +27,5 @@ pane:
   B: wA:p4K
 prompted: 
   A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-browser-core-launch--/2026-09-13T21-39-44-277Z_01a09cb6-3e15-75f3-b149-d752e96e1746.jsonl
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-browser-core-launch--/2026-09-13T21-05-16-854Z_01a09c96-b236-7637-8b04-8d9d18d9ed07.jsonl
 prompted_at: 
-  A: 2026-09-13T21:39:47.577Z
-  B: 2026-09-13T21:39:48.083Z
+  A: 2026-09-13T21:47:23.802Z
