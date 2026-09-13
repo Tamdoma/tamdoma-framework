@@ -1,5 +1,7 @@
 # Lessons
 
+- 2026-09-13: removing an input key in one subroutine doc leaves the live contract in kit docs — mechanism: `spa_mode` was dropped from `analyze-requirements` but stayed documented in `kit/contracts.md`/`kit/quickref.md`; see learnings/history/2026-09-13-input-removal-stale-kit-docs.md.
+
 - 2026-09-12: an input constraint added only to a skill manifest is unenforced on routes whose subroutines declare their own `inputs:` — mechanism: `resolveEffectiveInputManifest` flatMaps routed subroutine manifests, replacing the skill manifest; see learnings/history/2026-09-12-routed-subroutine-manifest-replacement.md.
 - 2026-09-13: a done-criterion naming a repo-wide check that is already red at baseline is unverifiable — mechanism: `tsc -p tsconfig.skills.json` fails at base with 158 unrelated errors, so the criterion could only be read as "no new errors in touched files"; see learnings/history/2026-09-13-criterion-names-red-baseline-check.md.
 - 2026-09-12: a doc rewrite plus a "no edits outside N files" criterion contradicts a blocking selftest that pins the old wording verbatim — mechanism: test-subagentstart-libraries.ts asserted the removed `.libraries.md` instruction and the scope tripwire fails on stale allowlist entries; see learnings/history/2026-09-12-doc-rewrite-verbatim-test-assertions.md.
