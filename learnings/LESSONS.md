@@ -1,5 +1,6 @@
 # Lessons
 
+- 2026-09-13: adding a satellite admin skill leaves hardcoded command enumerations stale — mechanism: `test-satellite-network-blueprint.ts` `satelliteSkillNames`/`satelliteAliases` omit `admin-satellite-republish`, so registry/discoverability checks stay green while excluding it; see learnings/history/2026-09-13-satellite-skill-enumeration-drift.md.
 - 2026-09-13: a test helper that writes an executable shim must chmod it 0755 — mechanism: `Bun.spawn` throws raw EACCES on a 0644 script (no shell fallback), so `site-fixture.ts`'s wrangler shim needed an explicit exec bit; see learnings/history/2026-09-13-fixture-shim-exec-bit.md.
 - 2026-09-13: `bun test <path>` without a `./` prefix is a name filter that runs zero tests green — mechanism: `bun test .claude/hooks/tests/validate-handoff-schema.test.ts` matched nothing; `./` prefix ran the file; see learnings/history/2026-09-13-bun-test-path-needs-dot-slash.md.
 - 2026-09-13: removing an input key in one subroutine doc leaves the live contract in kit docs — mechanism: `spa_mode` was dropped from `analyze-requirements` but stayed documented in `kit/contracts.md`/`kit/quickref.md`; see learnings/history/2026-09-13-input-removal-stale-kit-docs.md.
