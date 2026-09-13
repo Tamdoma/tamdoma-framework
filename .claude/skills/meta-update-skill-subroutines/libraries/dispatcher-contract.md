@@ -122,7 +122,7 @@ The orchestrator invokes subroutines by:
 
 ```yaml
 skill: meta-update-skill-subroutines
-route: spec/validate-schema
+route: default
 inputs:
   spec_content: [yaml content]
 ```
