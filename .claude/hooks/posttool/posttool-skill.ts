@@ -36,6 +36,7 @@ import {
   shouldEmitNotice
 } from '../infrastructure/hook-state';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
+import { captureSkillResponse } from './dispatch-costs';
 import type { ParsedHandoff } from '../types';
 import { drainQueue } from '../../workflow/scripts/git-executor';
 
@@ -471,6 +472,8 @@ async function main(): Promise<void> {
     if (toolName !== 'Skill') {
       drainAndExitAllow();
     }
+
+    captureSkillResponse(hookData.raw);
 
     const skillName = typeof toolInput?.skill === 'string' ? toolInput.skill : '';
     const argsPath = typeof toolInput?.args === 'string' ? toolInput.args : '';
