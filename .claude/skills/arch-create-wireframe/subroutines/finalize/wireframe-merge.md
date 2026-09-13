@@ -46,7 +46,7 @@ Aggregates per-template wireframe outputs from batch agents into the final wiref
 
 ### Step 1: Verify Batch Completion
 
-1. Read manifest — verify no template types are `pending` or `in_progress`
+1. Read manifest — verify no manifest rows are `pending` or `in_progress`
 2. Count completed vs failed
 3. If any still pending: `HALT: BATCH_INCOMPLETE`
 

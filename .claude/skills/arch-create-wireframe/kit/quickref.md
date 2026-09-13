@@ -13,7 +13,7 @@ Default-loaded context. Load `libraries/*` files only when deeper reference is n
 
 ## What This Skill Produces
 
-**Section lists** — an ordered list of section identifiers (kebab-case IDs) per template type. Nothing more. No element contracts, no paragraph mandates, no layout prescriptions.
+**Section lists** — an ordered list of section identifiers (kebab-case IDs) per wireframe. Nothing more. No element contracts, no paragraph mandates, no layout prescriptions.
 
 Section IDs use the format from `/.claude/skills/_shared/constants/section-markers.json`.
 
@@ -21,7 +21,7 @@ Section IDs use the format from `/.claude/skills/_shared/constants/section-marke
 
 See `kit/contracts.md` for complete mapping tables per scope (local, national, e-commerce).
 
-**Rule:** One wireframe per template type. Wireframes are reused across all pages of the same type.
+**Rule:** One wireframe per manifest row (one per emitted stem). A template type may expand to multiple stems; `manifest.yaml` is the authoritative stem list.
 
 ## Section Pattern Library Routing
 
