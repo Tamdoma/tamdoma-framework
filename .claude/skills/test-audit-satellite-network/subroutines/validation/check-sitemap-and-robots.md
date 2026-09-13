@@ -13,8 +13,8 @@ Confirm sitemap and robots outputs exist and sitemap dates fit the configured ba
 
 ## Inputs
 
-- `dist/sitemap.xml`
-- `dist/robots.txt`
+- `07-build/dist/sitemap.xml`
+- `07-build/dist/robots.txt`
 - `sitemap_lastmod_band_days_min`
 - `sitemap_lastmod_band_days_max`
 

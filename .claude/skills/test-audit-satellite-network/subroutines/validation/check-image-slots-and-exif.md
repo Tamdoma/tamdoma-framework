@@ -15,7 +15,7 @@ Confirm every declared image slot has a conforming raster and no EXIF/XMP/IPTC m
 
 - `06-images/image-manifest.json`
 - `06-images/pages/**`
-- `dist/**`
+- `07-build/dist/**`
 
 ## Steps
 

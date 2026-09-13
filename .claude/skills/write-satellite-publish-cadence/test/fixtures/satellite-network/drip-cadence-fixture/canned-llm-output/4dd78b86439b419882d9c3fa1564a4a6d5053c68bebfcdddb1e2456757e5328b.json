@@ -1,7 +1,7 @@
 {
   "_schema_version": "1.0.0",
   "prompt_template": "dilutor-refresh",
-  "prompt_hash": "aa5afa64a41a76f1f7c0285e45f7029dbe3936c104d3f865d7cebe0e1e031c67",
+  "prompt_hash": "4dd78b86439b419882d9c3fa1564a4a6d5053c68bebfcdddb1e2456757e5328b",
   "model_used": "fixture-replay",
   "suggestions": [
     {

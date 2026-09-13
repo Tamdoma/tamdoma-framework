@@ -472,7 +472,7 @@ function readinessVersion(envValue: string | undefined, command: string[], halt:
 }
 
 function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Payload {
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
     page_slug: slugForHtml(dist, filePath),
     shingle_hashes: contentShingles(stripHtml(readFileSync(filePath, 'utf8')))
@@ -553,11 +553,15 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   return comparison;
 }
 
+function siteDist(siteRoot: string): string {
+  return join(siteRoot, '07-build', 'dist');
+}
+
 function requiredInputPaths(siteRoot: string): string[] {
   return [
-    join(siteRoot, 'dist', 'index.html'),
-    join(siteRoot, 'dist', 'robots.txt'),
-    join(siteRoot, 'dist', 'sitemap.xml'),
+    join(siteDist(siteRoot), 'index.html'),
+    join(siteDist(siteRoot), 'robots.txt'),
+    join(siteDist(siteRoot), 'sitemap.xml'),
     join(siteRoot, '01-persona', 'persona.json'),
     join(siteRoot, '03-ia', 'sitemap.json'),
     join(siteRoot, '04-content', 'link-plan.json'),
@@ -574,11 +578,11 @@ function htmlFiles(dist: string): string[] {
 }
 
 function allHtml(siteRoot: string): string {
-  return htmlFiles(join(siteRoot, 'dist')).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
+  return htmlFiles(siteDist(siteRoot)).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
 }
 
 function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; file_path: string }> {
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const htmlBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
   const pageRows = sitemap.pages || [];
@@ -687,7 +691,7 @@ function evaluateClientLink(filePathBySlug: Map<string, string>, planned: Planne
 
 function checkLinkPayload(siteRoot: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   const filePathBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
   const plannedLinks = plan.pages.map(plannedClientLink).sort(compareClientLinks);
   const missing = plannedLinks
@@ -748,7 +752,7 @@ function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditC
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
   const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
   const sampleFiles = sampledPageFiles(siteRoot, config);
-  const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(join(siteRoot, 'dist'), filePath));
+  const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(siteDist(siteRoot), filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
   if (recordedSlugs.join(',') !== sampleSlugs.join(',')) throw new AuditHalt('LIGHTHOUSE_SAMPLE_DRIFT', `${recordedSlugs.join(',')} != ${sampleSlugs.join(',')}`);
   const floors = config.lighthouse_floors || {};
@@ -906,7 +910,7 @@ function assertStaticContrastCarrier(dist: string, model: ContrastTokenModel, to
 }
 
 function expectedContrastPages(siteRoot: string, config: AuditConfig, model: ContrastTokenModel): ExpectedContrastPage[] {
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   return sampledPageFiles(siteRoot, config).flatMap((filePath) => schemePasses(model).map((scheme) => ({
     path: slugForHtml(dist, filePath),
     scheme,
@@ -948,7 +952,7 @@ function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPat
 function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): CheckResult {
   const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
   const model = readContrastTokenModel(tokenPath);
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   assertSchemeEmission(dist, model, tokenPath);
   assertStaticContrastCarrier(dist, model, tokenPath);
   const expected = expectedContrastPages(siteRoot, config, model);
@@ -1031,7 +1035,7 @@ export function assertRuntimePackageMajor(packageName: string, expectedMajor: st
 }
 
 function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecordedOutput {
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   return {
     pages: sampledPageFiles(siteRoot, config).map((filePath) => {
       const result = commandResult(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
@@ -1074,8 +1078,8 @@ function checkSchemaValidity(siteRoot: string, config: AuditConfig): void {
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindBySlug = pageKindMap(sitemap);
   const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
-  for (const filePath of htmlFiles(join(siteRoot, 'dist'))) {
-    const pageKind = pageKindBySlug[slugForHtml(join(siteRoot, 'dist'), filePath)];
+  for (const filePath of htmlFiles(siteDist(siteRoot))) {
+    const pageKind = pageKindBySlug[slugForHtml(siteDist(siteRoot), filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
       let payload: unknown;
       try {
@@ -1153,8 +1157,8 @@ function assertAnswerAuthorOrigin(nodes: Array<Record<string, unknown>>, clientO
 }
 
 function checkSitemapAndRobots(siteRoot: string): void {
-  const robots = readFileSync(join(siteRoot, 'dist', 'robots.txt'), 'utf8');
-  const sitemap = readFileSync(join(siteRoot, 'dist', 'sitemap.xml'), 'utf8');
+  const robots = readFileSync(join(siteDist(siteRoot), 'robots.txt'), 'utf8');
+  const sitemap = readFileSync(join(siteDist(siteRoot), 'sitemap.xml'), 'utf8');
   if (!robots.includes('User-agent') || !sitemap.includes('<urlset') || !sitemap.includes('<url>')) throw new AuditHalt('SITEMAP_OR_ROBOTS_INVALID', 'robots.txt or sitemap.xml');
 }
 
@@ -1195,7 +1199,7 @@ function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: Au
 }
 
 function answerAuthorTypes(siteRoot: string): string[] {
-  const dist = join(siteRoot, 'dist');
+  const dist = siteDist(siteRoot);
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindBySlug = pageKindMap(sitemap);
   return htmlFiles(dist).flatMap((filePath) => {

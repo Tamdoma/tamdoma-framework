@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
 import { appendPhaseLog, readLatestLedgerPhaseHash, readSatelliteConfig, type SatelliteNetworkConfig } from './satellite-ledger';
-import { networkConfigPath, networkLedgerPath } from '../lib/network-paths';
+import { networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
 
 interface PhaseInputMap {
   [phase: string]: string[];
@@ -173,11 +173,11 @@ export async function readNetworkConcurrencyCap(networkId: string): Promise<numb
 }
 
 async function main(): Promise<void> {
-  const [command, networkId, siteId, siteRoot] = process.argv.slice(2);
-  if (command !== 'image-bootstrap-handoff-inputs' || !networkId || !siteId || !siteRoot) {
-    throw new Error('Usage: orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id> <site-root>');
+  const [command, networkId, siteId] = process.argv.slice(2);
+  if (command !== 'image-bootstrap-handoff-inputs' || !networkId || !siteId) {
+    throw new Error('Usage: orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id>');
   }
-  process.stdout.write(`${JSON.stringify(await resolveImageBootstrapHandoffInputs(networkId, siteId, siteRoot))}\n`);
+  process.stdout.write(`${JSON.stringify(await resolveImageBootstrapHandoffInputs(networkId, siteId, siteArtifactRoot(networkId, siteId)))}\n`);
 }
 
 if (require.main === module) {

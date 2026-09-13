@@ -2,13 +2,14 @@
 
 import { createHash } from "crypto";
 import { existsSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "fs";
-import { join } from "path";
+import { join, resolve } from "path";
 import { spawnSync } from "bun";
 
 const root = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network";
 const fixtureRoot = ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture";
 const ledgerPath = join(root, "ledger.json");
-const fixtureEnv = { ...process.env, DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z" };
+const fixtureEnv = { ...process.env, CLAUDE_PROJECT_DIR: resolve(fixtureRoot), DRIP_CADENCE_FIXTURE_NOW: "2026-05-20T00:00:00.000Z" };
+const siteRootFor = (siteId: string): string => join(fixtureRoot, "seo", "satellite-network", "fixture-drip-2026-q2", siteId);
 type PromptTemplateName = "new-article" | "refresh-without-rewrite" | "internal-linking" | "outbound-authority-linking" | "dilutor-refresh";
 type TypedEmptyBundle = {
   readonly model_used: string;
@@ -41,7 +42,7 @@ const runExpectFailure = (args: readonly string[], expectedCode: string): void =
     throw new Error(`${args.join(" ")} failed without ${expectedCode}\n${output}`);
   }
   assert(!existsSync(join(root, "drip-cadence.log.jsonl")), `${expectedCode} failure must not append audit log`);
-  assert(!existsSync(join(root, "sites/site-1/09-maintenance/drip-suggestions.json")), `${expectedCode} failure must not write artifacts`);
+  assert(!existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), `${expectedCode} failure must not write artifacts`);
 };
 
 const hashFile = (path: string): string => createHash("sha256").update(readFileSync(path)).digest("hex");
@@ -94,16 +95,16 @@ const dryRunOutput = runEngine(["--dry-run"]);
 const dryRunProposal = JSON.parse(dryRunOutput) as { readonly bundles: readonly { readonly site_id: string; readonly new_articles: readonly unknown[]; readonly refresh_without_rewrite: readonly unknown[]; readonly internal_links: readonly unknown[]; readonly outbound_authority_links: readonly unknown[]; readonly dilutor_refreshes: readonly unknown[] }[] };
 assert(dryRunProposal.bundles.length === 4, "dry-run should emit full and typed-empty bundles");
 assert(!existsSync(join(root, "drip-cadence.log.jsonl")), "dry-run must not append audit log");
-assert(!existsSync(join(root, "sites/site-1/09-maintenance/drip-suggestions.json")), "dry-run must not write artifacts");
+assert(!existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), "dry-run must not write artifacts");
 
 const beforeWetLedger = hashFile(ledgerPath);
 runEngine();
 assert(hashFile(ledgerPath) === beforeWetLedger, "wet run without --apply must not mutate ledger");
-assert(existsSync(join(root, "sites/site-1/09-maintenance/drip-suggestions.json")), "site-1 artifact missing");
-assert(existsSync(join(root, "sites/site-2/09-maintenance/drip-suggestions.json")), "site-2 artifact missing");
-assert(existsSync(join(root, "sites/site-3/09-maintenance/drip-suggestions.json")), "site-3 paused typed-empty artifact missing");
-assert(existsSync(join(root, "sites/site-5/09-maintenance/drip-suggestions.json")), "site-5 halted typed-empty artifact missing");
-const wetSite1 = readJson<{ readonly new_articles: readonly unknown[]; readonly refresh_without_rewrite: readonly unknown[]; readonly internal_links: readonly unknown[]; readonly outbound_authority_links: readonly unknown[]; readonly dilutor_refreshes: readonly unknown[] }>(join(root, "sites/site-1/09-maintenance/drip-suggestions.json"));
+assert(existsSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json")), "site-1 artifact missing");
+assert(existsSync(join(siteRootFor("site-2"), "09-maintenance/drip-suggestions.json")), "site-2 artifact missing");
+assert(existsSync(join(siteRootFor("site-3"), "09-maintenance/drip-suggestions.json")), "site-3 paused typed-empty artifact missing");
+assert(existsSync(join(siteRootFor("site-5"), "09-maintenance/drip-suggestions.json")), "site-5 halted typed-empty artifact missing");
+const wetSite1 = readJson<{ readonly new_articles: readonly unknown[]; readonly refresh_without_rewrite: readonly unknown[]; readonly internal_links: readonly unknown[]; readonly outbound_authority_links: readonly unknown[]; readonly dilutor_refreshes: readonly unknown[] }>(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"));
 const drySite1 = dryRunProposal.bundles.find((bundle) => bundle.site_id === "site-1");
 assert(drySite1 !== undefined, "dry-run site-1 proposal missing");
 assert(JSON.stringify(suggestionCounts(wetSite1)) === JSON.stringify(suggestionCounts(drySite1)), "dry-run and wet-run proposal counts diverged");
@@ -114,12 +115,12 @@ assert(firstWetLog.finished_at >= firstWetLog.started_at, "finished_at must not 
 assert(firstWetLog.finished_at !== firstWetLog.started_at, "full wet run must record a distinct finished_at");
 assert(firstWetLog.runtime_ms > 0, "full wet run must record positive runtime_ms");
 assert(Object.keys(firstWetLog.prompt_template_version).sort().join(",") === ["dilutor-refresh", "internal-linking", "new-article", "outbound-authority-linking", "refresh-without-rewrite"].sort().join(","), "run log must expose all five prompt template versions");
-assert(!existsSync(join(root, "sites/site-4/09-maintenance/drip-suggestions.json")), "live/archived site should be skipped");
-assert(!existsSync(join(root, "sites/site-6/09-maintenance/drip-suggestions.json")), "tearing_down site should be skipped");
-assert(!existsSync(join(root, "sites/site-7/09-maintenance/drip-suggestions.json")), "archived site should be skipped");
-assert(!existsSync(join(root, "sites/site-8/09-maintenance/drip-suggestions.json")), "aborted site should be skipped");
-const pausedBundle = readJson<TypedEmptyBundle>(join(root, "sites/site-3/09-maintenance/drip-suggestions.json"));
-const haltedBundle = readJson<TypedEmptyBundle>(join(root, "sites/site-5/09-maintenance/drip-suggestions.json"));
+assert(!existsSync(join(siteRootFor("site-4"), "09-maintenance/drip-suggestions.json")), "live/archived site should be skipped");
+assert(!existsSync(join(siteRootFor("site-6"), "09-maintenance/drip-suggestions.json")), "tearing_down site should be skipped");
+assert(!existsSync(join(siteRootFor("site-7"), "09-maintenance/drip-suggestions.json")), "archived site should be skipped");
+assert(!existsSync(join(siteRootFor("site-8"), "09-maintenance/drip-suggestions.json")), "aborted site should be skipped");
+const pausedBundle = readJson<TypedEmptyBundle>(join(siteRootFor("site-3"), "09-maintenance/drip-suggestions.json"));
+const haltedBundle = readJson<TypedEmptyBundle>(join(siteRootFor("site-5"), "09-maintenance/drip-suggestions.json"));
 assert(pausedBundle.output_mode === "typed_empty" && pausedBundle.model_used === "not_applicable" && pausedBundle.prompt_template_version === "not_applicable", "paused typed-empty bundle must use non-LLM sentinel provenance");
 assert(haltedBundle.output_mode === "typed_empty" && haltedBundle.model_used === "not_applicable" && haltedBundle.prompt_template_version === "not_applicable", "halted typed-empty bundle must use non-LLM sentinel provenance");
 run([".claude/skills/write-satellite-publish-cadence/scripts/validate-schemas.ts"]);
@@ -135,7 +136,7 @@ const cadenceCurrentWithStaleOverrideOutput = runEngine(["--accept-stale-invento
 assert(cadenceCurrentWithStaleOverrideOutput.includes("sites_skipped=6"), "stale-inventory override must not bypass cadence");
 assert(!cadenceCurrentWithStaleOverrideOutput.includes("trigger_reason=accept_stale_inventory_override"), "stale-inventory trigger should only be recorded for otherwise eligible runs");
 
-const site1PersonaPath = join(root, "sites/site-1/01-persona/persona.json");
+const site1PersonaPath = join(siteRootFor("site-1"), "01-persona/persona.json");
 const site1Persona = readJson<{ readonly _schema_version: string; readonly persona_id: string; readonly business_name: string; readonly voice: string }>(site1PersonaPath);
 writeJson(site1PersonaPath, { ...site1Persona, voice: "changed practical local service guidance" });
 const personaChangedOutput = runEngine();
@@ -144,10 +145,10 @@ assert(personaChangedOutput.includes("trigger_reason=persona_content_changed"), 
 regenerate();
 await runConcurrentWet();
 assert(readFileSync(join(root, "drip-cadence.log.jsonl"), "utf8").trim().split(/\r?\n/).length === 2, "concurrent wet runs should append two audit log entries");
-JSON.parse(readFileSync(join(root, "sites/site-1/09-maintenance/drip-suggestions.json"), "utf8"));
+JSON.parse(readFileSync(join(siteRootFor("site-1"), "09-maintenance/drip-suggestions.json"), "utf8"));
 
 regenerate();
-const staleInventoryPath = join(root, "sites/site-1/09-maintenance/page-inventory.json");
+const staleInventoryPath = join(siteRootFor("site-1"), "09-maintenance/page-inventory.json");
 const staleInventory = readJson<Record<string, unknown>>(staleInventoryPath);
 writeJson(staleInventoryPath, { ...staleInventory, last_synced_at: "2025-01-01T00:00:00Z" });
 runExpectFailure([".claude/skills/write-satellite-publish-cadence/scripts/run-drip-cadence.ts", "--network-root", root], "STALE_PAGE_INVENTORY");

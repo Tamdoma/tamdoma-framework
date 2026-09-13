@@ -70,7 +70,7 @@ Optional handoff inputs:
 - `mode`: `per-network` or `dry-run`
 - `ledger_path`
 - `network_config_path`
-- `operator_ds_root`
+- `operator_ds_root` — owned by `admin-bootstrap-operator-ds` (writes `.claude/shared/design-systems/_operator/`)
 - `ds_root_override` only when `NODE_ENV=test`
 - `frozen_time_iso` for deterministic tests
 

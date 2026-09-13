@@ -100,7 +100,7 @@ After init, the orchestrator runs phases in order.
 
 - **Shared** (`.spec/shared/deliverables/`) — Cross-project assets like brand tokens (colors, fonts, spacing). Any workspace can read these.
 - **Workspace** (`.spec/workspaces/<name>/deliverables/`) — Project-specific outputs (site maps, mockups, design components). Skills read shared assets and write workspace-specific deliverables.
-- **Final named-workspace artifacts** (`<active artifact_root>/`) — Shipped outputs may use `outputs.deliverable_path` or `outputs.deliverable_dir` beneath the active named workspace root. This authority does not apply to logs, global workspaces, inactive workspaces, or caller-invented roots.
+- **Final named-workspace artifacts** (`<active artifact_root>/`) — Shipped outputs may use `outputs.deliverable_path` or `outputs.deliverable_dir` beneath the active named workspace root. This authority does not apply to logs, global workspaces, inactive workspaces, or caller-invented roots. Satellite-network artifacts live at the repo root under `seo/satellite-network/<network_id>/` (the `seo` workspace `artifact_root`); `.spec/` holds control-plane state only.
 
 ## State Structure
 

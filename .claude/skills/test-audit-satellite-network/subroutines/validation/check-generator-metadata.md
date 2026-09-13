@@ -13,7 +13,7 @@ Ensure built HTML does not expose generator metadata.
 
 ## Inputs
 
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `07-build/anonymizer-summary.json`
 
 ## Steps

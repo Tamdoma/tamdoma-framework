@@ -13,7 +13,7 @@ Validate every built page's semantic surface/foreground carrier, then evaluate t
 
 ## Inputs
 
-- `site_root/dist/`
+- `site_root/07-build/dist/`
 - `site_root/05-design-system/tokens.yaml`
 - `network_config.lighthouse_sample_size_per_site`
 - Optional `handoff.inputs.contrast_recorded_output` for deterministic fixtures

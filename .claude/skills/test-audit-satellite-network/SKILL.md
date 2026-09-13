@@ -65,7 +65,7 @@ Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exac
 
 ## Purpose
 
-This skill is the strict deploy-readiness gate for the satellite-network blueprint. It reads already-produced site deliverables, writes audit artifacts, and never mutates production deliverables such as `dist/`, `01-persona/`, or `06-images/`.
+This skill is the strict deploy-readiness gate for the satellite-network blueprint. It reads already-produced site deliverables, writes audit artifacts, and never mutates production deliverables such as `07-build/dist/`, `01-persona/`, or `06-images/`.
 
 ## Input
 

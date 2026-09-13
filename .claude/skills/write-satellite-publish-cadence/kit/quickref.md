@@ -4,7 +4,7 @@ This skill emits per-site maintenance idea bundles for satellite-network sites. 
 
 Primary output paths:
 
-- `<network>/sites/<site_id>/09-maintenance/drip-suggestions.json`
+- `seo/satellite-network/<network_id>/<site_id>/09-maintenance/drip-suggestions.json`
 - `<network>/drip-cadence.log.jsonl`
 
 Operator wrapper contract:

@@ -379,7 +379,9 @@ Final shipped outputs may be declared through `outputs.deliverable_path` or
 `outputs.deliverable_dir` beneath the resolved artifact root of the active
 named workspace, such as `website/` or `seo/`. That authority does not extend
 to `outputs.log_path`, global workspaces, inactive or other workspace roots,
-or roots supplied only by the caller.
+or roots supplied only by the caller. Satellite-network artifacts live at the
+repo root under `seo/satellite-network/<network_id>/` (the `seo` workspace
+`artifact_root`), not under `.spec/`; `.spec/` holds control-plane state only.
 
 ### How they connect
 

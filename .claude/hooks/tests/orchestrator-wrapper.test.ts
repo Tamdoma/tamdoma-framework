@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node
 import { spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
-import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
+import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { rootSpecDir } from '../infrastructure/paths';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
@@ -145,20 +145,20 @@ test('image bootstrap handoff inputs compose, dispatch, and deliver the exact fi
     strategy: { audit_evidence_ttl_days: 30 },
     sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
   };
-  const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', artifactRoot);
-  expect(imageInputs.persona_path === join(artifactRoot, '01-persona', 'persona.json'), 'image handoff should use canonical persona path').toBe(true);
-  expect(imageInputs.page_schema_path === join(artifactRoot, '02-schema', 'schema.json'), 'image handoff should use canonical page-schema path').toBe(true);
-  expect(imageInputs.design_tokens_path === join(artifactRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path').toBe(true);
+  const siteRoot = siteArtifactRoot(networkId, 'site-1');
+  const imageInputs = buildImageBootstrapHandoffInputs(config, 'site-1', siteRoot);
+  expect(imageInputs.persona_path === join(siteRoot, '01-persona', 'persona.json'), 'image handoff should use canonical persona path').toBe(true);
+  expect(imageInputs.page_schema_path === join(siteRoot, '02-schema', 'schema.json'), 'image handoff should use canonical page-schema path').toBe(true);
+  expect(imageInputs.design_tokens_path === join(siteRoot, '05-design-system', 'tokens.yaml'), 'image handoff should use canonical token path').toBe(true);
   expect(imageInputs.geography === 'Phoenix, AZ', 'image handoff should preserve target_city verbatim').toBe(true);
-  expect(imageInputs.output_path === artifactRoot, 'image handoff should write against the site root').toBe(true);
-  const resolvedImageInputs = await resolveImageBootstrapHandoffInputs(networkId, 'site-1', artifactRoot);
+  expect(imageInputs.output_path === siteRoot, 'image handoff should write against the site root').toBe(true);
+  const resolvedImageInputs = await resolveImageBootstrapHandoffInputs(networkId, 'site-1', siteRoot);
   expect(JSON.stringify(resolvedImageInputs) === JSON.stringify(imageInputs), 'runtime image handoff resolution should read network config and compose the exact five fields').toBe(true);
   const cliResult = spawnSync(process.execPath, [
     '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
     'image-bootstrap-handoff-inputs',
     networkId,
-    'site-1',
-    artifactRoot
+    'site-1'
   ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
   expect(cliResult.status === 0, `runtime image handoff command should succeed: ${cliResult.stderr}`).toBe(true);
   expect(JSON.stringify(JSON.parse(cliResult.stdout)) === JSON.stringify(imageInputs), 'runtime image handoff command should emit the exact five dispatch inputs').toBe(true);
@@ -166,7 +166,7 @@ test('image bootstrap handoff inputs compose, dispatch, and deliver the exact fi
     mkdirSync(dirname(inputPath), { recursive: true });
     writeFileSync(inputPath, '{}', 'utf8');
   }
-  const imageHandoffPath = join(artifactRoot, 'image-bootstrap-handoff.json');
+  const imageHandoffPath = join(siteRoot, 'image-bootstrap-handoff.json');
   writeJson(imageHandoffPath, { $schema: 'handoff-v1', inputs: JSON.parse(cliResult.stdout) as object });
   const consumerResult = spawnSync(process.execPath, [
     '-e',
@@ -176,7 +176,7 @@ test('image bootstrap handoff inputs compose, dispatch, and deliver the exact fi
   expect(stableJsonForHash(JSON.parse(consumerResult.stdout)) === stableJsonForHash(imageInputs as never), 'drafted handoff should deliver the exact five inputs to design-bootstrap-image-slots').toBe(true);
   let missingSiteError = '';
   try {
-    buildImageBootstrapHandoffInputs(config, 'site-2', artifactRoot);
+    buildImageBootstrapHandoffInputs(config, 'site-2', siteRoot);
   } catch (error) {
     missingSiteError = (error as Error).message;
   }

@@ -13,7 +13,7 @@ Confirm structured data parses and matches the site persona and type.
 
 ## Inputs
 
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `01-persona/persona.json`
 
 ## Steps

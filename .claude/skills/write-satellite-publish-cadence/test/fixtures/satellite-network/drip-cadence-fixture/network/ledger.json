@@ -8,7 +8,7 @@
       "site_id": "site-1",
       "site_type": "partner_business",
       "current_state": "live",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-1",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-1",
       "domain": {
         "mode": "new",
         "name": "site-1.example",
@@ -25,7 +25,7 @@
       "site_id": "site-2",
       "site_type": "info_or_blog",
       "current_state": "live",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-2",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-2",
       "domain": {
         "mode": "new",
         "name": "site-2.example",
@@ -42,7 +42,7 @@
       "site_id": "site-3",
       "site_type": "partner_business",
       "current_state": "live",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-3",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-3",
       "domain": {
         "mode": "new",
         "name": "site-3.example",
@@ -56,7 +56,7 @@
       "site_id": "site-4",
       "site_type": "info_or_blog",
       "current_state": "live",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-4",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-4",
       "domain": {
         "mode": "new",
         "name": "site-4.example",
@@ -70,7 +70,7 @@
       "site_id": "site-5",
       "site_type": "partner_business",
       "current_state": "halted",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-5",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-5",
       "domain": {
         "mode": "new",
         "name": "site-5.example",
@@ -84,7 +84,7 @@
       "site_id": "site-6",
       "site_type": "info_or_blog",
       "current_state": "tearing_down",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-6",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-6",
       "domain": {
         "mode": "new",
         "name": "site-6.example",
@@ -98,7 +98,7 @@
       "site_id": "site-7",
       "site_type": "partner_business",
       "current_state": "archived",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-7",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-7",
       "domain": {
         "mode": "new",
         "name": "site-7.example",
@@ -112,7 +112,7 @@
       "site_id": "site-8",
       "site_type": "info_or_blog",
       "current_state": "aborted",
-      "artifact_root": ".claude/skills/write-satellite-publish-cadence/test/fixtures/satellite-network/drip-cadence-fixture/network/sites/site-8",
+      "artifact_root": "seo/satellite-network/fixture-drip-2026-q2/site-8",
       "domain": {
         "mode": "new",
         "name": "site-8.example",

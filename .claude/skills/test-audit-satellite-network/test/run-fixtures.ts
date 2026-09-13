@@ -290,7 +290,7 @@ function siteFixturePages(siteRoot: string, options: SiteOptions): SiteFixturePa
     return {
       slug,
       page_kind: options.pageKinds?.[index] ?? (index === 0 ? 'home' : `kind-${index + 1}`),
-      output_path: index === 0 ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', slug, 'index.html'),
+      output_path: index === 0 ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', slug, 'index.html'),
       bodyText: options.pageBodyTexts?.[index]
     };
   });
@@ -307,9 +307,9 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
   const pages = siteFixturePages(siteRoot, options);
   pages.forEach((page) => writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText)));
-  writeText(join(siteRoot, 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
-  writeText(join(siteRoot, 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
-  writeText(join(siteRoot, 'dist', 'logo.jpg'), 'fixture image');
+  writeText(join(siteRoot, '07-build', 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
+  writeText(join(siteRoot, '07-build', 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
+  writeText(join(siteRoot, '07-build', 'dist', 'logo.jpg'), 'fixture image');
   return pages;
 }
 
@@ -326,11 +326,11 @@ function writeLighthouseFixture(siteRoot: string, pages: SiteFixturePage[]): voi
 
 function writeImageFixture(siteRoot: string, options: SiteOptions): void {
   writeJson(join(siteRoot, 'exiftool-recorded.json'), [{
-    SourceFile: join(siteRoot, 'dist', 'logo.jpg'),
+    SourceFile: join(siteRoot, '07-build', 'dist', 'logo.jpg'),
     ...(options.exifLeak ? { 'EXIF:Make': 'FixtureCam' } : {})
   }]);
   if (!options.omitImageManifest) {
-    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? 'dist/missing.jpg' : 'dist/logo.jpg', exif_stripped: true }] });
+    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { slots: [{ path: options.missingImageSlot ? '07-build/dist/missing.jpg' : '07-build/dist/logo.jpg', exif_stripped: true }] });
   }
 }
 
@@ -423,7 +423,7 @@ function localQaPlannedPages(pages: LocalQaFixturePage[], options: Required<Loca
 
 function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page: LocalQaFixturePage; plannedPage: ClientLinkPlanPage }>): void {
   for (const { page, plannedPage } of rows) {
-    const pagePath = page.slug === 'index' ? join(siteRoot, 'dist', 'index.html') : join(siteRoot, 'dist', page.slug, 'index.html');
+    const pagePath = page.slug === 'index' ? join(siteRoot, '07-build', 'dist', 'index.html') : join(siteRoot, '07-build', 'dist', page.slug, 'index.html');
     const clientLink = '<a href="https://client.example/">Client</a>';
     const placement = plannedPage.client_link.position === 'footer' ? `</main><footer>${clientLink}</footer>` : `${clientLink}</main>`;
     writeText(pagePath, `<html><head><script type="application/ld+json">${page.schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Local QA answer text for ${siteId}.</p>${placement.replace('<a ', '<a class="text-role-link" ')}<img src="/logo.jpg"></body></html>`);
@@ -433,7 +433,7 @@ function writeLocalQaPages(siteRoot: string, siteId: string, rows: Array<{ page:
 function writeLocalQaLighthouseFixture(siteRoot: string): void {
   if (!realLighthouseMode) {
     const remainingQuestionPages = ['page-3', 'page-4'].sort((left, right) => {
-      const pageHash = (slug: string): string => sha256(resolve(join(siteRoot, 'dist', slug, 'index.html')));
+      const pageHash = (slug: string): string => sha256(resolve(join(siteRoot, '07-build', 'dist', slug, 'index.html')));
       return pageHash(left).localeCompare(pageHash(right));
     });
     writeJson(join(siteRoot, 'lighthouse-recorded.json'), {
@@ -549,14 +549,14 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   };
   const selected = placements[scenario];
   writeText(
-    join(siteRoot, 'dist', 'index.html'),
+    join(siteRoot, '07-build', 'dist', 'index.html'),
     `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Home"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Home fixture paragraph.</p></main>${selected.home}<img src="/logo.jpg"></body></html>`
   );
   writeText(
-    join(siteRoot, 'dist', 'page-2', 'index.html'),
+    join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'),
     `<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"Nested"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Nested fixture paragraph.</p>${selected.nested}</main><img src="/logo.jpg"></body></html>`
   );
-  if (scenario === 'missing-page') rmSync(join(siteRoot, 'dist', 'page-2', 'index.html'));
+  if (scenario === 'missing-page') rmSync(join(siteRoot, '07-build', 'dist', 'page-2', 'index.html'));
   return siteRoot;
 }
 
@@ -1080,7 +1080,7 @@ function run(): CaseResult[] {
 
   results.push(expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', () => {
     const fixture = runPassingNetwork();
-    writeText(join(fixture.site1, 'dist', 'index.html'), '<html><body><main><p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
+    writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main><p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
     runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
@@ -1306,7 +1306,7 @@ function run(): CaseResult[] {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
-    writeText(join(site, 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><a class="text-role-link" href="https://client.example/">Client</a></body></html>');
+    writeText(join(site, '07-build', 'dist', 'page-2', 'index.html'), '<html><body class="bg-surface-base"><p class="text-role-muted">Unsampled unreadable text</p><a class="text-role-link" href="https://client.example/">Client</a></body></html>');
     const tokenPath = join(site, '05-design-system', 'tokens.yaml');
     writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);

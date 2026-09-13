@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
+import { siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteState, type StatusHandoff } from './lib/state-types';
 
 interface NetworkConfig {
@@ -113,18 +114,19 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const partials: PartialRenderSite[] = [];
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
   const sites = ledger.sites.map((site): SiteState => {
+    const siteRoot = siteArtifactRoot(ledger.network_id, site.site_id);
     try {
-      return gatherSite(site, ledger, partials);
+      return gatherSite(site, ledger, siteRoot, partials);
     } catch (error) {
       if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
         partials.push({
           site_id: site.site_id,
           error_class: error.code,
           error_message: error.message,
-          source_artifact: site.artifact_root,
+          source_artifact: siteRoot,
           layer: 'gather'
         });
-        return fallbackSite(site, error.message);
+        return fallbackSite(site, siteRoot, error.message);
       }
       throw error;
     }
@@ -150,12 +152,12 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   return state;
 }
 
-function gatherSite(site: Ledger['sites'][number], ledger: Ledger, partials: PartialRenderSite[]): SiteState {
-  const personaPath = join(site.artifact_root, '01-persona', 'persona.json');
+function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, partials: PartialRenderSite[]): SiteState {
+  const personaPath = join(siteRoot, '01-persona', 'persona.json');
   const persona = readArtifact<PersonaArtifact>(personaPath, personaSchema);
-  const deploy = readOptionalArtifact<DeployArtifact>(join(site.artifact_root, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
-  const audit = readOptionalArtifact<AuditArtifact>(join(site.artifact_root, '08-audit', 'deploy-readiness.json'), auditSchema, site, partials);
-  const drip = readOptionalArtifact<DripArtifact>(join(site.artifact_root, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
+  const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
+  const audit = readOptionalArtifact<AuditArtifact>(join(siteRoot, '08-audit', 'deploy-readiness.json'), auditSchema, site, partials);
+  const drip = readOptionalArtifact<DripArtifact>(join(siteRoot, '09-maintenance', 'drip-suggestions.json'), dripSchema, site, partials);
   const halt = ledger.phase_log.find((entry) => entry.site_id === site.site_id && entry.status === 'failed')?.error || null;
   return {
     site_id: site.site_id,
@@ -163,7 +165,7 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, partials: Par
     current_state: site.current_state,
     domain_name: site.domain?.name || null,
     live_url: deploy?.live_url || site.live_url || null,
-    artifact_root: site.artifact_root,
+    artifact_root: siteRoot,
     business_name: persona.business_name,
     tone: persona.tone || 'not recorded',
     biography: persona.biography || 'not recorded',
@@ -176,14 +178,14 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, partials: Par
   };
 }
 
-function fallbackSite(site: Ledger['sites'][number], message: string): SiteState {
+function fallbackSite(site: Ledger['sites'][number], siteRoot: string, message: string): SiteState {
   return {
     site_id: site.site_id,
     site_type: site.site_type,
     current_state: site.current_state,
     domain_name: site.domain?.name || null,
     live_url: null,
-    artifact_root: site.artifact_root,
+    artifact_root: siteRoot,
     business_name: 'partial render',
     tone: 'partial render',
     biography: 'partial render',

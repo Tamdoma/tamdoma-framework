@@ -13,7 +13,7 @@ Catch obvious LLM prose footprints in built HTML text.
 
 ## Inputs
 
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `data/llm-tic-bans.json`
 - `banned_word_threshold_per_1k_words`
 - `sentence_length_variance_min`

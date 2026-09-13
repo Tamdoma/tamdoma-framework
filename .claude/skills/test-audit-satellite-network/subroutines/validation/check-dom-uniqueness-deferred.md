@@ -13,7 +13,7 @@ Write deterministic DOM structural digests for later network pairwise comparison
 
 ## Inputs
 
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `07-build/anonymizer-summary.json`
 
 ## Steps

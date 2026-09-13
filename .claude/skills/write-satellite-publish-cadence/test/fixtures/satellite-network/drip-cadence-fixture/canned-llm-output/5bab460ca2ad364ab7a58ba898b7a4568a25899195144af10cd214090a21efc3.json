@@ -1,7 +1,7 @@
 {
   "_schema_version": "1.0.0",
   "prompt_template": "refresh-without-rewrite",
-  "prompt_hash": "1d953fcd6cbf4bcdca411effe67a1e69f14cb9889d4c5d838ed236c0557eadcb",
+  "prompt_hash": "5bab460ca2ad364ab7a58ba898b7a4568a25899195144af10cd214090a21efc3",
   "model_used": "fixture-replay",
   "suggestions": [
     {

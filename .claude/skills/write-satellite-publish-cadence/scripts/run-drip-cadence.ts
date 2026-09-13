@@ -3,6 +3,7 @@
 import { createHash, randomUUID } from "crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
 import { dirname, isAbsolute, resolve } from "path";
+import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
 
 type TriggerReason =
   | "scheduled_quarterly"
@@ -60,7 +61,6 @@ type LedgerSite = {
   readonly site_id: string;
   readonly site_type: string;
   readonly current_state: string;
-  readonly artifact_root: string;
   readonly domain: null | { readonly name: string };
   readonly drip_state: DripState;
   readonly drip_last_run_ts: string | null;
@@ -607,7 +607,7 @@ const main = (): void => {
       skipped.push({ site_id: site.site_id, reason: `${site.current_state}/${site.drip_state}` });
       continue;
     }
-    const siteRoot = resolveFromCwd(site.artifact_root);
+    const siteRoot = siteArtifactRoot(config.network_id, site.site_id);
     const personaPath = resolve(siteRoot, "01-persona", "persona.json");
     assert(existsSync(personaPath), "MISSING_INPUT", personaPath);
     const personaRaw = readFileSync(personaPath, "utf8");

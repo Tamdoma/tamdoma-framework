@@ -14,7 +14,7 @@ Confirm the built site contains the configured client-link placements.
 ## Inputs
 
 - `04-content/link-plan.json`
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `satellite-network-config.json`
 
 ## Steps

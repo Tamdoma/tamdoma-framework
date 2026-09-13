@@ -27,6 +27,7 @@ const writeText = (path: string, value: string): void => {
 rmSync(absoluteFixtureRoot, { recursive: true, force: true });
 
 const networkRoot = `${fixtureRoot}/network`;
+const siteRootFor = (siteId: string): string => `${fixtureRoot}/seo/satellite-network/fixture-drip-2026-q2/${siteId}`;
 const now = "2026-05-10T00:00:00Z";
 const oldRun = "2026-01-01T00:00:00Z";
 const recentRun = "2026-05-01T00:00:00Z";
@@ -57,7 +58,7 @@ writeJson(`${networkRoot}/network-config.json`, {
     approved_dilutor_pool_path: `${networkRoot}/approved-dilutor-pool.json`,
     banned_outbound_domains_path: `${networkRoot}/banned-outbound-domains.json`,
     site_domain_list_path: `${networkRoot}/site-domains.json`,
-    page_inventory_path_pattern: `${networkRoot}/sites/<site_id>/09-maintenance/page-inventory.json`
+    page_inventory_path_pattern: `${fixtureRoot}/seo/satellite-network/fixture-drip-2026-q2/<site_id>/09-maintenance/page-inventory.json`
   }
 });
 
@@ -70,7 +71,7 @@ writeJson(`${networkRoot}/ledger.json`, {
     site_id: site.site_id,
     site_type: index % 2 === 0 ? "partner_business" : "info_or_blog",
     current_state: site.current_state,
-    artifact_root: `${networkRoot}/sites/${site.site_id}`,
+    artifact_root: `seo/satellite-network/fixture-drip-2026-q2/${site.site_id}`,
     domain: { mode: "new", name: `${site.site_id}.example`, status: "configured" },
     drip_state: site.drip_state,
     drip_last_run_ts: site.drip_last_run_ts,
@@ -133,13 +134,13 @@ writeJson(`${networkRoot}/site-domains.json`, {
 
 for (const site of siteRows) {
   const siteId = site.site_id;
-  writeJson(`${networkRoot}/sites/${siteId}/01-persona/persona.json`, {
+  writeJson(`${siteRootFor(siteId)}/01-persona/persona.json`, {
     _schema_version: "1.0.0",
     persona_id: `${siteId}-persona`,
     business_name: `Fixture ${siteId}`,
     voice: "practical local service guidance"
   });
-  writeJson(`${networkRoot}/sites/${siteId}/09-maintenance/page-inventory.json`, {
+  writeJson(`${siteRootFor(siteId)}/09-maintenance/page-inventory.json`, {
     _schema_version: "1.0.0",
     network_id: "fixture-drip-2026-q2",
     site_id: siteId,
@@ -168,7 +169,7 @@ for (const site of siteRows) {
       }
     ]
   });
-  writeJson(`${networkRoot}/sites/${siteId}/09-maintenance/drip-history.json`, {
+  writeJson(`${siteRootFor(siteId)}/09-maintenance/drip-history.json`, {
     _schema_version: "1.0.0",
     refreshes: [
       { page_id: "home", last_suggested_at: oldRun }

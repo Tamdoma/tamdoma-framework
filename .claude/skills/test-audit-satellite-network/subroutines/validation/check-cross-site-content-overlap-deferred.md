@@ -13,7 +13,7 @@ Write deterministic per-page content shingles for later network pairwise compari
 
 ## Inputs
 
-- `dist/**/*.html`
+- `07-build/dist/**/*.html`
 - `persona.json`
 
 ## Steps

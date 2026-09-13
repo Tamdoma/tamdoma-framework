@@ -45,7 +45,7 @@ if (existsSync(fixtureNetwork)) {
   validateData(join(skillRoot, "data", "approved-authority-pool.schema.json"), join(fixtureNetwork, "approved-authority-pool.json"));
   validateData(join(skillRoot, "data", "approved-dilutor-pool.schema.json"), join(fixtureNetwork, "approved-dilutor-pool.json"));
   validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "site-domains.schema.json"), join(fixtureNetwork, "site-domains.json"));
-  validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "page-inventory.schema.json"), join(fixtureNetwork, "sites", "site-1", "09-maintenance", "page-inventory.json"));
+  validateData(join(".claude", "workspaces", "seo", "satellite-network", "schemas", "page-inventory.schema.json"), join(skillRoot, "test", "fixtures", "satellite-network", "drip-cadence-fixture", "seo", "satellite-network", "fixture-drip-2026-q2", "site-1", "09-maintenance", "page-inventory.json"));
 }
 
 if (failures.length > 0) {
