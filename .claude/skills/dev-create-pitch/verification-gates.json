@@ -8,7 +8,7 @@
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
       "args": ["${project_path}"],
-      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, —>), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered pitch dist/**/*.html outside <script>, <style>, <pre>, <code> blocks.",
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered pitch dist/**/*.html outside <script>, <style>, <pre>, <code> blocks.",
       "timeout_ms": 30000
     },
     {

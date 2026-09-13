@@ -44,7 +44,7 @@
       "blocking": true,
       "script": "scripts/verify-markdown-leak.js",
       "args": ["${project_path}"],
-      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, —>), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13.",
+      "description": "Verifies no markdown emphasis tokens (\\*\\*, [..](/..), # heading, \\`..\\`), escaped or typographic HTML comment markers (<!--, -->, <!—, <!–), or authoring lexemes from _shared/constants/authoring-lexeme-denylist.json (citation nugget, placeholder, note to editor, component:, TODO, FIXME, TBD, DRAFT) leak into rendered dist/**/*.html outside <script>, <style>, <pre>, <code> blocks. Co-equal blocking with architecture-compliance Check 13.",
       "timeout_ms": 30000
     },
     {

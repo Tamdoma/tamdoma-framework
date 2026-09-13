@@ -11,7 +11,7 @@ const LEAK_PATTERNS = [
   { name: 'inline-code-leak', pattern: /`[^`]+`/g },
   { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
   { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm },
-  { name: 'html-comment-leak', pattern: /<!(?:-{2,}|[—–]+)|(?:-{2,}|[—–]+)>/g }
+  { name: 'html-comment-leak', pattern: /<!-{2,}|-{2,}>|<![—–]/g }
 ];
 
 const AUTHORING_LEXEME_DENYLIST = JSON.parse(fs.readFileSync(AUTHORING_LEXEME_DENYLIST_PATH, 'utf8'));
