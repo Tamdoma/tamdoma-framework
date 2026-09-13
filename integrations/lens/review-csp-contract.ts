@@ -92,7 +92,8 @@ export class ReviewCspSyntaxError extends Error {
 }
 
 const assertPolicyText = (policyText: string): void => {
-  if (/[\u0000-\u0008\u000b-\u001f\u007f]/.test(policyText)) {
+  const controlChars = new RegExp('[\\u0000-\\u0008\\u000b-\\u001f\\u007f]');
+  if (controlChars.test(policyText)) {
     throw new ReviewCspSyntaxError('CSP policy contains a control character', policyText);
   }
 };

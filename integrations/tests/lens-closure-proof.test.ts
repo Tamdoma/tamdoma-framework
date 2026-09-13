@@ -829,7 +829,7 @@ describe('Lens resolve closure boundary', () => {
       id: 'lens-closure-proof-canonical-resolve',
       skill: 'dev-lens-connector',
       mode: 'direct',
-      subroutines: ['connectors/resolve'],
+      route: 'resolve',
       inputs: {
         deliverable_dir: deliverableArgument,
         applied_annotations_path: appliedAnnotationsArgument,

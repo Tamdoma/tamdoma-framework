@@ -440,6 +440,7 @@ const previousNodeEnv = process.env.NODE_ENV;
 process.env.NODE_ENV = 'test';
 let results: CaseResult[];
 let runCompleted = false;
+let cleanupFailure: unknown;
 try {
   results = run();
   runCompleted = true;
@@ -451,11 +452,15 @@ try {
     removeFixtureArtifacts();
   } catch (cleanupError) {
     // A cleanup failure must not mask the test error already propagating.
-    if (runCompleted) throw cleanupError;
-    console.error('fixture cleanup failed:', cleanupError);
+    if (runCompleted) {
+      cleanupFailure = cleanupError;
+    } else {
+      console.error('fixture cleanup failed:', cleanupError);
+    }
   }
 }
 
+if (cleanupFailure !== undefined) throw cleanupFailure;
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

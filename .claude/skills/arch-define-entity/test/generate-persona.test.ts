@@ -101,10 +101,10 @@ function walkStrings(value: object | string[] | string, found: string[]): void {
     return;
   }
   if (Array.isArray(value)) {
-    value.forEach((entry) => walkStrings(entry as object | string[] | string, found));
+    value.forEach((entry) => { walkStrings(entry as object | string[] | string, found); });
     return;
   }
-  Object.values(value).forEach((entry) => walkStrings(entry as object | string[] | string, found));
+  Object.values(value).forEach((entry) => { walkStrings(entry as object | string[] | string, found); });
 }
 
 describe('arch-define-entity deterministic core', () => {

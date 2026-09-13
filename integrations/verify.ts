@@ -16,13 +16,13 @@ function ensureExists(repoRoot: string, relativePath: string): void {
 
 function assertImportBoundary(source: string, sourceLabel: string, integration: string): void {
   const importPattern = new RegExp(`${integration}/([^'\"\\n]+)`, 'g');
-  let match: RegExpExecArray | null;
-  while ((match = importPattern.exec(source)) !== null) {
+  let match = importPattern.exec(source);
+  while (match !== null) {
     const suffix = match[1] ?? '';
-    if (suffix.startsWith('index')) {
-      continue;
+    if (!suffix.startsWith('index')) {
+      throw new Error(`${sourceLabel} must only import integrations/${integration}/index, found integrations/${integration}/${suffix}`);
     }
-    throw new Error(`${sourceLabel} must only import integrations/${integration}/index, found integrations/${integration}/${suffix}`);
+    match = importPattern.exec(source);
   }
 }
 

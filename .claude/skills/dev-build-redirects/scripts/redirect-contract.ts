@@ -83,8 +83,9 @@ interface ParsedRedirectPath {
 }
 
 const parseRedirectPath = (input: string): ParsedRedirectPath => {
+  const controlChars = new RegExp('[\\u0000-\\u001f\\u007f]');
   const invalidSyntax = [
-    { invalid: /[\u0000-\u001f\u007f]/.test(input), reason: "control characters" },
+    { invalid: controlChars.test(input), reason: "control characters" },
     { invalid: input.includes("#"), reason: "a fragment" },
     { invalid: input.includes("\\"), reason: "a backslash" },
   ].find((check) => check.invalid);

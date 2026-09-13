@@ -60,10 +60,11 @@ function hasDataSectionProse(componentHtml: string, componentId: string): boolea
 
 function hasWriterParagraph(componentHtml: string): boolean {
   const paragraphPattern = /<p\b[^>]*>([\s\S]*?)<\/p>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = paragraphPattern.exec(componentHtml)) !== null) {
+  let match = paragraphPattern.exec(componentHtml);
+  while (match !== null) {
     const text = match[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     if (/[A-Za-z{]/.test(text)) return true;
+    match = paragraphPattern.exec(componentHtml);
   }
   return false;
 }

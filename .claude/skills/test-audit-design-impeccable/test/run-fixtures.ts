@@ -51,7 +51,7 @@ interface CaseResult {
 interface BlueprintPhase {
   name: string;
   skill: string;
-  subroutines?: string[];
+  route?: string;
 }
 
 interface BlueprintDocument {
@@ -189,21 +189,33 @@ function hardFailBlocks(rules: ContractRule[]): boolean {
 
 function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseResult {
   const phases = readBlueprintPhases(smoke.path);
-  const designIndexes = phases
-    .map((phase, index) => ({ phase, index }))
-    .filter(({ phase }) => phase.skill.startsWith('design-'))
-    // whole-skill-mockup-refine runs verify/mockup-content-coverage as an internal
-    // BLOCKING step, so the refine phase carries no adjacent verify/audit phases.
-    .filter(({ phase }) => !phase.subroutines?.includes('phases/whole-skill-mockup-refine'));
-  const adjacency = designIndexes.every(({ phase, index }) => {
-    const auditIndex = phase.skill === 'design-create-mockup' ? index + 2 : index + 1;
-    const contentVerify = phases[index + 1];
-    const mockupCoverage = phase.skill !== 'design-create-mockup'
-      || (contentVerify?.name === `${phase.name}-content-verify`
+  const isDesign = (phase: BlueprintPhase | undefined): boolean =>
+    phase !== undefined && phase.skill.startsWith('design-');
+  // The mockup-refine route runs verify/mockup-content-coverage as an internal
+  // BLOCKING step, so the refine phase carries no adjacent verify/audit phases.
+  const isRefine = (phase: BlueprintPhase | undefined): boolean => phase?.route === 'mockup-refine';
+  // Consecutive design phases form one unit (a prep/exec/finalize triple shares a
+  // single audit named after the unit stem, i.e. the name minus a -prep/-finalize suffix).
+  const units: { start: number; end: number; stem: string }[] = [];
+  for (let index = 0; index < phases.length; index += 1) {
+    const phase = phases[index];
+    if (!isDesign(phase) || isRefine(phase)) continue;
+    let end = index;
+    while (isDesign(phases[end + 1]) && !isRefine(phases[end + 1])) end += 1;
+    const stem = phases[end].name.replace(/-(prep|finalize)$/, '');
+    units.push({ start: index, end, stem });
+    index = end;
+  }
+  const adjacency = units.every(({ start, end, stem }) => {
+    const unitIsMockup = phases[start].skill === 'design-create-mockup';
+    const auditIndex = unitIsMockup ? end + 2 : end + 1;
+    const contentVerify = phases[end + 1];
+    const mockupCoverage = !unitIsMockup
+      || (contentVerify?.name === `${phases[start].name}-content-verify`
         && contentVerify.skill === 'test-verify'
-        && contentVerify.subroutines?.includes('verify/mockup-content-coverage'));
+        && contentVerify.route === 'mockup-content');
     const audit = phases[auditIndex];
-    return audit?.name === `${phase.name}-impeccable-audit`
+    return audit?.name === `${stem}-impeccable-audit`
       && audit.skill === 'test-audit-design-impeccable'
       && mockupCoverage;
   });

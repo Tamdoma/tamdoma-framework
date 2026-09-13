@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 import { networkConfigPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { gatherNetworkState } from '../../skills/cast-satellite-status-report/scripts/gather-network-state';
 
@@ -17,14 +18,22 @@ const writeJson = (path: string, value: object): void => {
 };
 
 const project = createTempProjectRoot('satellite-network-paths-');
-const networkId = 'paths-fixture-network';
+const networkId = 'paths-fixture-network-2026-q2';
 
 try {
-  writeJson(networkConfigPath(networkId), {
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
-    strategy: { audit_evidence_ttl_days: 30 },
-    sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
-  });
+    audit_evidence_ttl_days: 30,
+    sites: [{
+      site_id: 'site-1',
+      site_type: 'info_or_blog',
+      working_title: 'Phoenix Fixture Guide',
+      persona_angle: 'Fixture publisher',
+      target_city: 'Phoenix, AZ',
+      target_keywords: ['phoenix fixture'],
+      domain: { mode: 'new', preferred_name: 'phoenix-fixture.example' }
+    }]
+  }));
 
   const wrapperResult = spawnSync(process.execPath, [
     '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',

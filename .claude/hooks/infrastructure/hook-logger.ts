@@ -69,7 +69,7 @@ export function emitFrontmatterParseWarning(path: string, reason: string): void 
 export function emitVerbose(title: string, lines: string[]): void {
   if (!VERBOSE) return;
   console.error(`[tamdoma][VERBOSE] ${title}`);
-  lines.forEach(line => console.error(`  ${line}`));
+  lines.forEach(line => { console.error(`  ${line}`); });
 }
 
 // ============================================================================

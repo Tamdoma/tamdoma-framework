@@ -306,7 +306,7 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
   const pages = siteFixturePages(siteRoot, options);
-  pages.forEach((page) => writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText)));
+  pages.forEach((page) => { writeText(page.output_path, siteFixtureHtml(siteId, options, page.bodyText ?? options.bodyText)); });
   writeText(join(siteRoot, '07-build', 'dist', 'robots.txt'), options.invalidSitemap ? 'bad robots' : 'User-agent: *\nAllow: /\n');
   writeText(join(siteRoot, '07-build', 'dist', 'sitemap.xml'), options.invalidSitemap ? '<bad />' : '<urlset><url><loc>/</loc></url></urlset>');
   writeText(join(siteRoot, '07-build', 'dist', 'logo.jpg'), 'fixture image');
@@ -798,7 +798,7 @@ function deterministicCase(): CaseResult {
     first.payload1,
     join(tempRoot, 'network-pass', 'network-deploy-readiness.json'),
     join(tempRoot, 'network-pass', 'network-comparison.json')
-  ].forEach((path, index) => writeText(snapshotPaths[index], readFileSync(path, 'utf8')));
+  ].forEach((path, index) => { writeText(snapshotPaths[index], readFileSync(path, 'utf8')); });
   runPerSite(perSiteHandoff('site-1', first.site1));
   runNetworkComparison(networkHandoff([first.payload1, first.payload2], 'pass'));
   assertByteIdentical(snapshotPaths, [

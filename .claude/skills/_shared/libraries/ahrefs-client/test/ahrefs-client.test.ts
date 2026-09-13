@@ -89,11 +89,12 @@ test("get sends bearer auth and captures the cost header", async () => {
   expect(result.costWarning).toBeUndefined();
 });
 
-if (false) {
+const typecheckOnly = (): void => {
   const client = createAhrefsClient(0);
   // @ts-expect-error Generic get requires an explicit response extractor.
   void client.get("/keywords-explorer/overview", new URLSearchParams());
-}
+};
+void typecheckOnly;
 
 test("get reports a cost warning when the cost header is absent", async () => {
   installFetchMock(() => jsonResponse({ limits_and_usage: {

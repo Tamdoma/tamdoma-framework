@@ -141,6 +141,7 @@ context_loading:
     full: { libraries: [libraries/seo-conversion-blueprint.md, ../_shared/libraries/humanizer-contract/INDEX.md, libraries/humanizer-seo-reconciliation.md] }
     subroutines:
       conversion/cta-vectorization: { libraries: [libraries/seo-conversion-blueprint.md] }
+      finalize/sync-manifest: { libraries: [] }
       prep/extract-unit-specs: { libraries: [] }
       prep/init-manifest: { libraries: [] }
       research/competitor-analysis: { libraries: [] }

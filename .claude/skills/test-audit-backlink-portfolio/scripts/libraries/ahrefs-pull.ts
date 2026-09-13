@@ -148,7 +148,7 @@ export const createAhrefsRestClient = (retries = 2): AhrefsRestClient => {
       }), {
         code: "SERP_API_ERROR",
         validateRows: (rows, status, body, context) => {
-          rows.forEach((row, index) => requireUrlField(row, index, status, body, context));
+          rows.forEach((row, index) => { requireUrlField(row, index, status, body, context); });
         },
         extractRows: extractSerpRows,
       });

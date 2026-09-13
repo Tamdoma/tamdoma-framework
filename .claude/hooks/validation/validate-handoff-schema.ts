@@ -148,7 +148,7 @@ function validateNoFillInputValue(value: unknown, key: string): string | null {
 
 const VALID_DELTA_REASONS: string[] = ['revision', 'followup', 'retry'];
 const HANDOFF_ID_MAX_LENGTH = 200;
-const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001F\u007F]/;
+const CONTROL_CHARACTER_PATTERN = new RegExp('[\\u0000-\\u001F\\u007F]');
 
 /** Framework/operational skill prefixes exempt from the business_data_path check */
 const BUSINESS_DATA_EXEMPT_PREFIXES: string[] = ['admin-', 'meta-', 'cast-'];
@@ -350,7 +350,7 @@ function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InP
   }
   const keys = new Set<string>();
   const consideredOutputs = new Map<string, string[]>();
-  requiredInputs.forEach((inputs, consumerIndex) => inputs.forEach((input) => {
+  requiredInputs.forEach((inputs, consumerIndex) => { inputs.forEach((input) => {
     const value = h.inputs?.[input.key];
     const candidates = outputs.slice(0, consumerIndex).flat();
     consideredOutputs.set(input.key, candidates.map((candidate) => `${candidate.subroutine}: ${candidate.normalizedPath}`));
@@ -362,7 +362,7 @@ function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InP
       )
     );
     if (matched) keys.add(input.key);
-  }));
+  }); });
   return { keys, consideredOutputs, deliverableDir };
 }
 

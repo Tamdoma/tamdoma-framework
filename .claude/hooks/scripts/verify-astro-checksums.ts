@@ -323,7 +323,7 @@ function main(): void {
       }
       break;
 
-    case 'init':
+    case 'init': {
       console.log(`Initializing checksums for: ${projectPath}`);
       const initResult: InitResult = initializeChecksums(projectPath);
       console.log(initResult.message);
@@ -334,8 +334,9 @@ function main(): void {
       }
       process.exit(initResult.success ? 0 : 1);
       break;
+    }
 
-    case 'update':
+    case 'update': {
       console.log(`Updating checksums for: ${projectPath}`);
       const updateResults: UpdateResult[] = updateChecksums(projectPath);
       console.log(`Updated ${updateResults.length} files:`);
@@ -343,9 +344,10 @@ function main(): void {
         console.log(`  ${file.status}: ${file.file} (${file.hash})`);
       }
       break;
+    }
 
     case 'verify':
-    default:
+    default: {
       console.log(`Verifying checksums for: ${projectPath}`);
       const verifyResults: VerifyResults = verifyChecksums(projectPath);
       console.log(formatReport(verifyResults));
@@ -355,6 +357,7 @@ function main(): void {
         process.exit(1);
       }
       break;
+    }
   }
 }
 

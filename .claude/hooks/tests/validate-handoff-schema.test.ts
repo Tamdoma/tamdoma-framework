@@ -1945,7 +1945,7 @@ describe('input-manifest-vocabulary', () => {
       console.log(`  scan subroutine manifest: ${identity}`);
       const manifest = loadSubroutineInputs(skill.name, id);
       if (!manifest) continue;
-      workspaceArtifactRootBindings(manifest, identity).forEach((binding) => bindings.add(binding));
+      workspaceArtifactRootBindings(manifest, identity).forEach((binding) => { bindings.add(binding); });
 
       const manifestErrors = validateManifestStructure(manifest, identity);
       if (KNOWN_MANIFEST_DEFECTS.has(identity)) {
@@ -1963,7 +1963,7 @@ describe('input-manifest-vocabulary', () => {
     const skillManifest = getSkillInputs(skill.name);
     if (skillManifest) {
       console.log(`  scan skill manifest: ${skill.name}`);
-      workspaceArtifactRootBindings(skillManifest, skill.name).forEach((binding) => bindings.add(binding));
+      workspaceArtifactRootBindings(skillManifest, skill.name).forEach((binding) => { bindings.add(binding); });
       errors.push(...validateManifestStructure(skillManifest, skill.name));
     }
     return [...errors, ...scanSubroutineManifests(skill, bindings)];
@@ -2037,11 +2037,11 @@ describe('input-manifest-vocabulary', () => {
       const identity = `${skillName}/${id}`;
       const manifest = loadSubroutineInputs(skillName, id);
       if (!manifest) continue;
-      objectInputDefects(manifest, identity).forEach((defect) => defects.objectInputs.add(defect));
+      objectInputDefects(manifest, identity).forEach((defect) => { defects.objectInputs.add(defect); });
       // Rule 2 applies only to prefix-name skills: _shared has no owning manifest.
       if (skillName !== '_shared') {
         requiredOptionalConflicts(manifest, skillManifest, identity)
-          .forEach((defect) => defects.requiredOptionalConflicts.add(defect));
+          .forEach((defect) => { defects.requiredOptionalConflicts.add(defect); });
       }
     }
   }
@@ -2054,7 +2054,7 @@ describe('input-manifest-vocabulary', () => {
     for (const skill of getSkillRegistry().skills) {
       const skillManifest = getSkillInputs(skill.name);
       objectInputDefects(skillManifest, skill.name)
-        .forEach((defect) => defects.objectInputs.add(defect));
+        .forEach((defect) => { defects.objectInputs.add(defect); });
       scanSubroutineLintDefects(
         skill.name,
         path.join(path.dirname(resolveInRepo(skill.path)), 'subroutines'),
@@ -2083,8 +2083,11 @@ describe('input-manifest-vocabulary', () => {
     const keys = new Set<string>();
     for (const pattern of RUNNER_KEY_PATTERNS) {
       pattern.lastIndex = 0;
-      let match: RegExpExecArray | null;
-      while ((match = pattern.exec(source)) !== null) keys.add(match[1]);
+      let match = pattern.exec(source);
+      while (match !== null) {
+        keys.add(match[1]);
+        match = pattern.exec(source);
+      }
     }
     return [...keys].sort();
   }
@@ -2155,7 +2158,7 @@ describe('input-manifest-vocabulary', () => {
           collectInputEntries(getSkillInputs(owner)).map((entry) => entry.key)
         );
         runnerUndeclaredKeys(declared, keys)
-          .forEach((key) => defects.add(`${relPath}:${key}`));
+          .forEach((key) => { defects.add(`${relPath}:${key}`); });
       }
     }
     return defects;

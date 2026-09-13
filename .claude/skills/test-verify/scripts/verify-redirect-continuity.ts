@@ -80,7 +80,8 @@ const normalizePath = (input: string): string => {
 };
 
 const assertValidPathSyntax = (trimmed: string, input: string): void => {
-  const invalid = [/[\u0000-\u001f\u007f]/.test(trimmed), trimmed.includes("#"), trimmed.includes("\\")];
+  const controlChars = new RegExp('[\\u0000-\\u001f\\u007f]');
+  const invalid = [controlChars.test(trimmed), trimmed.includes("#"), trimmed.includes("\\")];
   if (invalid.some(Boolean)) throw new Error(`Invalid redirect path: ${JSON.stringify({ input })}`);
 };
 
@@ -120,7 +121,8 @@ const parseRules = (content: string, errors: string[]): Rule[] => content.split(
       errors.push(`Malformed redirect rule: ${line}`);
       return [];
     }
-    const canonicalSource = /^\/[^?#\u0000-\u001f\u007f\\]*$/.test(fields[0]) && !fields[0].includes("//");
+    const canonicalSourcePattern = new RegExp('^/[^?#\\u0000-\\u001f\\u007f\\\\]*$');
+    const canonicalSource = canonicalSourcePattern.test(fields[0]) && !fields[0].includes("//");
     if (!canonicalSource) {
       errors.push(`Redirect rule source is not canonical path-only syntax: ${fields[0]}`);
       return [];

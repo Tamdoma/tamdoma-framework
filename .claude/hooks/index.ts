@@ -98,7 +98,7 @@ function validateWarnings(filePath: string, content: string): ValidationRun {
   if (isEnabled('log-size')) {
     const result = validateLogSize(filePath, content);
     results.push({ hook: 'log-size', ...result });
-    result.warnings?.forEach((warning: string) => console.warn(warning));
+    result.warnings?.forEach((warning: string) => { console.warn(warning); });
     if (!result.allowed) {
       if (shouldBlock('log-size')) return { allowed: false, results };
       console.warn(`[tamdoma][WARN][log-size] ${result.message} (profile: ${getProfile().name})`);
@@ -107,7 +107,7 @@ function validateWarnings(filePath: string, content: string): ValidationRun {
   if (isEnabled('log-route')) {
     const result = validateLogRoute(filePath, content);
     results.push({ hook: 'log-route', ...result });
-    result.warnings?.forEach((warning: string) => console.warn(warning));
+    result.warnings?.forEach((warning: string) => { console.warn(warning); });
     if (!result.allowed) {
       if (shouldBlock('log-route')) return { allowed: false, results };
       console.warn(`[tamdoma][WARN][log-route] ${result.message} (profile: ${getProfile().name})`);
@@ -121,7 +121,7 @@ function validateWarnings(filePath: string, content: string): ValidationRun {
   }
   const toolBudgetResult = validateToolBudget(filePath, content);
   if (toolBudgetResult.warnings?.length) {
-    toolBudgetResult.warnings.forEach((warning: string) => console.warn(warning));
+    toolBudgetResult.warnings.forEach((warning: string) => { console.warn(warning); });
     results.push({ hook: 'tool-budget', warnings: toolBudgetResult.warnings, budget: toolBudgetResult.budget });
   }
   const namingResult = validateSkillNaming(filePath, content);

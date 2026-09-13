@@ -107,13 +107,14 @@ function loadKnownAgents(): string[] {
     const content = fs.readFileSync(orchestratorPath, 'utf8');
     const skillPattern = /\|\s*((?:admin|arch|cast|design|dev|meta|test|write)-[a-z0-9-]+)\s*\|/g;
     const categories = new Set<string>();
-    let match: RegExpExecArray | null;
+    let match = skillPattern.exec(content);
 
-    while ((match = skillPattern.exec(content)) !== null) {
+    while (match !== null) {
       const prefix = match[1].split('-')[0];
       if (PREFIX_TO_CATEGORY[prefix]) {
         categories.add(PREFIX_TO_CATEGORY[prefix]);
       }
+      match = skillPattern.exec(content);
     }
 
     for (const cat of [

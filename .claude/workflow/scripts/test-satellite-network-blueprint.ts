@@ -199,7 +199,7 @@ function validateImageBootstrapContracts(): Result {
     const example = readJson<{ pages: Record<string, { page_kind: string }> }>(
       join('.claude', 'skills', 'arch-discover-page-schema', 'fixtures', 'examples', `${siteType}.example.json`)
     );
-    Object.values(example.pages).forEach((page) => exampleKinds.add(page.page_kind));
+    Object.values(example.pages).forEach((page) => { exampleKinds.add(page.page_kind); });
   }
   const normalized = (values: Iterable<string>): string => [...values].sort().join('|');
   const producerKinds = pageSchema.$defs.page.properties.page_kind.enum;

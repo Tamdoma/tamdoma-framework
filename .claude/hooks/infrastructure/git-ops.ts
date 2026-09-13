@@ -76,8 +76,9 @@ export function isValidBranchName(name: string): boolean {
  * Sanitize a commit message: strip control chars, limit length.
  */
 export function sanitizeCommitMessage(message: string): string {
+  const controlChars = new RegExp('[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f]', 'g');
   return message
-    .replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/g, '')
+    .replace(controlChars, '')
     .slice(0, 4096);
 }
 
