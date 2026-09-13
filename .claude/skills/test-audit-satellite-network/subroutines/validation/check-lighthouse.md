@@ -33,3 +33,4 @@ Confirm every sampled page meets configured Lighthouse category floors.
 - `LIGHTHOUSE_SAMPLE_TOO_SMALL`
 - `LIGHTHOUSE_SAMPLE_DRIFT`
 - `LIGHTHOUSE_VERSION_MISMATCH`
+- `LIGHTHOUSE_RUN_FAILED`

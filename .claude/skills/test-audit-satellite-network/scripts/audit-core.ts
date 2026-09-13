@@ -26,6 +26,7 @@ import {
 import {
   appendPhaseLogEvent,
   commandOutput,
+  commandResult,
   hashFile,
   hashTree,
   readConfig,
@@ -1033,8 +1034,15 @@ function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecorde
   const dist = join(siteRoot, 'dist');
   return {
     pages: sampledPageFiles(siteRoot, config).map((filePath) => {
-      const output = commandOutput(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless'], 'LIGHTHOUSE_VERSION_MISMATCH');
-      const parsed = JSON.parse(output) as { categories: Record<string, { score: number | null }> };
+      const result = commandResult(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
+      if (result.exitCode !== 0) console.error(`warning: lighthouse exited ${result.exitCode} for ${filePath}`);
+      let parsed: { categories: Record<string, { score: number | null }> };
+      try {
+        parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }> };
+      } catch (error) {
+        if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', filePath);
+        throw error;
+      }
       return {
         path: slugForHtml(dist, filePath),
         scores: {

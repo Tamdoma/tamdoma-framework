@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import {
   AuditHalt,
@@ -833,6 +833,35 @@ function lighthouseRecorded(scores: object, pages: string[]): string {
   return path;
 }
 
+const lighthouseStubReport = '{"categories":{"performance":{"score":1},"seo":{"score":1},"accessibility":{"score":1},"best-practices":{"score":1}}}';
+
+function installLighthouseStub(stdout: string, exitCode: number): Record<string, string> {
+  const binDir = join(tempRoot, 'lighthouse-stub-bin');
+  mkdirSync(binDir, { recursive: true });
+  const argvLog = join(tempRoot, 'lighthouse-stub-argv.log');
+  const stdoutPath = join(tempRoot, 'lighthouse-stub-stdout.txt');
+  writeFileSync(stdoutPath, stdout);
+  writeFileSync(join(binDir, 'lighthouse'), `#!/bin/sh
+printf '%s\n' "$@" >> "$LIGHTHOUSE_STUB_ARGV"
+cat "$LIGHTHOUSE_STUB_STDOUT"
+exit "\${LIGHTHOUSE_STUB_EXIT:-0}"
+`);
+  chmodSync(join(binDir, 'lighthouse'), 0o755);
+  return {
+    PATH: `${binDir}:${process.env.PATH ?? ''}`,
+    LIGHTHOUSE_STUB_ARGV: argvLog,
+    LIGHTHOUSE_STUB_STDOUT: stdoutPath,
+    LIGHTHOUSE_STUB_EXIT: String(exitCode),
+    LIGHTHOUSE_TEST_RECORDED_OUTPUT: ''
+  };
+}
+
+function liveLighthouseHandoff(siteRoot: string): AuditHandoff {
+  const handoff = perSiteHandoff('site-1', siteRoot);
+  handoff.inputs.lighthouse_recorded_output = '';
+  return handoff;
+}
+
 function expectCheckResultHalt(name: string, expectedCode: string, action: () => void): CaseResult {
   try {
     action();
@@ -1164,6 +1193,49 @@ function run(): CaseResult[] {
     const site = makeSite('site-1');
     runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
   }));
+
+  results.push(((): CaseResult => {
+    const name = 'lighthouse chrome flags disable crash reporter';
+    reset();
+    const handoff = liveLighthouseHandoff(makeSite('site-1'));
+    const env = installLighthouseStub(lighthouseStubReport, 0);
+    const status = withEnv(env, () => {
+      try {
+        runNamedCheck('check-lighthouse', handoff);
+        return { name, status: 'pass' as const };
+      } catch {
+        return { name, status: 'fail' as const };
+      }
+    }).status;
+    return { name, status: status === 'pass' && readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').includes('--disable-crash-reporter') ? 'pass' : 'fail' };
+  })());
+
+  results.push(((): CaseResult => {
+    const name = 'lighthouse accepts report json on non-zero exit';
+    reset();
+    const handoff = liveLighthouseHandoff(makeSite('site-1'));
+    return withEnv(installLighthouseStub(lighthouseStubReport, 1), () => {
+      try {
+        runNamedCheck('check-lighthouse', handoff);
+        return { name, status: 'pass' };
+      } catch {
+        return { name, status: 'fail' };
+      }
+    });
+  })());
+
+  results.push(((): CaseResult => {
+    const name = 'LIGHTHOUSE_RUN_FAILED';
+    reset();
+    const handoff = liveLighthouseHandoff(makeSite('site-1'));
+    return withEnv(installLighthouseStub('not json', 1), () => {
+      try {
+        return expectHalt(name, 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff));
+      } catch {
+        return { name, status: 'fail' as const };
+      }
+    });
+  })());
 
   results.push(expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', () => {
     reset();

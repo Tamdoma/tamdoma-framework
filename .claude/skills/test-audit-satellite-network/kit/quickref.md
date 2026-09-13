@@ -68,6 +68,7 @@ Default tests use fixture sites and recorded Lighthouse JSON when a fixture need
 | `LIGHTHOUSE_SAMPLE_TOO_SMALL` | page-kind count above sample size |
 | `LIGHTHOUSE_SAMPLE_DRIFT` | recorded Lighthouse page-count drift |
 | `LIGHTHOUSE_FLOOR_FAILED` | recorded Lighthouse score below floor |
+| `LIGHTHOUSE_RUN_FAILED` | Lighthouse run failed without parseable report JSON |
 | `CONTRAST_BELOW_AA` | recorded dark-desync and link-on-dark evidence below AA |
 | `CONTRAST_BACKGROUND_UNRESOLVED` | malformed tokens, unbacked image, and evidence-boundary fixtures |
 | `CONTRAST_DARK_SCHEME_INVALID` | declaration/emission mismatch fixtures |

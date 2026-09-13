@@ -5,7 +5,7 @@ import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { AuditHalt, type AuditConfig, type AuditHandoff, type LedgerDocument, type PhaseLogItem } from './audit-core';
 
 declare const Bun: {
-  spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+  spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe'; env?: Record<string, string | undefined> }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
 };
 
 export function sha256(input: string): string {
@@ -81,16 +81,22 @@ export function readConfig(handoff: AuditHandoff): AuditConfig {
   return readJson<AuditConfig>(networkConfigPath);
 }
 
-export function commandOutput(cmd: string[], haltCode: string): string {
+export function commandResult(cmd: string[], haltCode: string): { exitCode: number; stdout: string; stderr: string } {
   let result: { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
   try {
-    result = Bun.spawnSync({ cmd, stdout: 'pipe', stderr: 'pipe' });
+    result = Bun.spawnSync({ cmd, stdout: 'pipe', stderr: 'pipe', env: process.env });
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
     throw error;
   }
-  if (result.exitCode !== 0) throw new AuditHalt(haltCode, new TextDecoder().decode(result.stderr).trim());
-  return new TextDecoder().decode(result.stdout).trim();
+  const decoder = new TextDecoder();
+  return { exitCode: result.exitCode, stdout: decoder.decode(result.stdout).trim(), stderr: decoder.decode(result.stderr).trim() };
+}
+
+export function commandOutput(cmd: string[], haltCode: string): string {
+  const result = commandResult(cmd, haltCode);
+  if (result.exitCode !== 0) throw new AuditHalt(haltCode, result.stderr);
+  return result.stdout;
 }
 
 export function runtimePackageVersion(packageName: string, haltCode: string): string {
