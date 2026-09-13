@@ -55,9 +55,21 @@ If all four signals are already true, make no filesystem changes, report exactly
 Otherwise, apply each rule independently. Never overwrite an existing file:
 
 - If the marker is absent, add it using the framework's existing marker format from this repo's root `CLAUDE.md`: `<!-- TAMDOMA-FRAMEWORK v2.0.0 -->` at the top and `<!-- /TAMDOMA-FRAMEWORK -->` at the bottom. Preserve existing `CLAUDE.md` content between the markers; do not delete or reorder it.
-- If `/.spec/config.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/config.md`. If present, preserve it.
-- If `/.spec/orchestrator/state.md` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/orchestrator/state.md`. If present, preserve it.
-- If `/.spec/patches/.gitkeep` is missing, copy it byte-for-byte from `.claude/workflow/.spec-template/patches/.gitkeep`. If present, preserve it.
+- If `/.spec/config.md` is missing, Read `.claude/workflow/.spec-template/config.md` and Write the identical content to `/.spec/config.md`. If present, preserve it.
+- If `/.spec/orchestrator/state.md` is missing, Read `.claude/workflow/.spec-template/orchestrator/state.md` and Write the identical content to `/.spec/orchestrator/state.md`. If present, preserve it.
+- If `/.spec/patches/.gitkeep` is missing, Read `.claude/workflow/.spec-template/patches/.gitkeep` (an empty file) and Write the identical content to `/.spec/patches/.gitkeep`. If present, preserve it.
+
+Never use a shell command to create these files; Read and Write only.
+
+## Step 3: Verify Written Files
+
+For each of the three files, run `cmp <destination> <template>`:
+
+- `cmp /.spec/config.md .claude/workflow/.spec-template/config.md`
+- `cmp /.spec/orchestrator/state.md .claude/workflow/.spec-template/orchestrator/state.md`
+- `cmp /.spec/patches/.gitkeep .claude/workflow/.spec-template/patches/.gitkeep`
+
+If any `cmp` reports a difference, halt and report the differing path instead of the success summary.
 
 Report enough to distinguish created required artifacts from already-present ones, whether the marker was added, and a summary distinct from the terminal string.
 
@@ -73,4 +85,4 @@ If this command receives `--blueprint`:
 
 ## Integration Use
 
-Running on an existing project follows Steps 0-2 above. There is no separate Integration Mode behavior.
+Running on an existing project follows Steps 0-3 above. There is no separate Integration Mode behavior.
