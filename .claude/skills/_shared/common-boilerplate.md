@@ -69,7 +69,7 @@ Core rules:
 - Write logs exactly to `handoff.outputs.log_path`.
 
 Unit-execution exception:
-- Skills that require unit or batch dispatch must HALT when the dispatch carries no unit evidence (`work.items`, `inputs.unit_spec_path`, `inputs.batch_assignments_path`, or a resolved `batch/*`/`units/*` route entry): `HALT: INVALID_HANDOFF: unit evidence required`.
+- Skills that require unit or batch dispatch must HALT when the dispatch carries no unit evidence (`work.items`, `inputs.unit_spec_path`, or a resolved `units/*` route entry): `HALT: INVALID_HANDOFF: unit evidence required`.
 
 Internal-parallel variant:
 - Skills that declare `parallel_mode: internal` may keep their full internal phase sequence when no selected subroutine targets are present.
