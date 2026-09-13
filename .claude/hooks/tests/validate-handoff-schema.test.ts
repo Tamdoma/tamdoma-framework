@@ -3178,6 +3178,8 @@ routes:
   provenance-directory:
     - validation/provenance-directory-test
     - validation/provenance-consumer-test
+  provenance-consumer-only:
+    - validation/provenance-consumer-test
   provenance-precondition:
     - validation/provenance-precondition-test
     - validation/provenance-consumer-test
@@ -3930,7 +3932,7 @@ test('different earlier file output reports candidates and retains existence enf
   assertContains(result.errors, 'provenance-producer-test', 'Candidate diagnostic should name the producer');
 });
 
-test('directory-shaped earlier declaration grants provenance to contained inputs', () => {
+test('directory-shaped earlier declaration grants no provenance to contained inputs', () => {
   writeProvenanceSubroutine('validation/provenance-directory-test', `  required:
     - key: deliverable_dir
       type: path
@@ -3941,8 +3943,79 @@ test('directory-shaped earlier declaration grants provenance to contained inputs
   `);
   const handoff = makeProvenanceHandoff('provenance-directory');
   const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-directory'));
-  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-directory')).has('findings_path'), 'Directory-shaped output should grant provenance to contained inputs').toBe(true);
-  assertNotContains(result.errors, 'findings_path" references non-existent file', 'Provenanced findings path should skip existence enforcement');
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-directory')).has('findings_path'), 'Directory-shaped output must not grant provenance to contained inputs').toBe(false);
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Contained input under a directory declaration must retain existence enforcement');
+});
+
+test('nonexistent required file inside deliverable_dir with no producer fails naming the file', () => {
+  writeProvenanceSubroutine('validation/provenance-consumer-test', `  required:
+    - key: findings_path
+      type: path
+  `);
+  const deliverableDir = '.spec/_test-subroutine-contracts/provenance-forward';
+  const handoff = {
+    ...makeProvenanceHandoff('provenance-consumer-only', {
+      deliverable_dir: deliverableDir,
+      findings_path: `${deliverableDir}/findings.json`
+    }),
+    outputs: {
+      log_path: '.spec/_test-subroutine-contracts/provenance.log',
+      deliverable_dir: `${deliverableDir}/`
+    }
+  };
+  expect(fs.existsSync(path.join(repoRoot(), deliverableDir)), 'deliverable_dir must not exist for this case').toBe(false);
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-consumer-only'));
+  expect(result.valid, 'Undeclared file inside deliverable_dir must fail').toBe(false);
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Failure must name the missing file input');
+});
+
+test('exact file declared only by a later producer fails', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff('provenance-reversed');
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance-reversed'));
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance-reversed')).has('findings_path'), 'Later producer must not grant provenance').toBe(false);
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Later producer must retain existence enforcement');
+});
+
+test('sibling file of an exact earlier file producer fails', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff(
+    'provenance',
+    { findings_path: `${createPlaceholderDir('provenance')}sibling.json` }
+  );
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Sibling of the declared file must not grant provenance').toBe(false);
+  assertContains(result.errors, 'findings_path" references non-existent file', 'Sibling file must retain existence enforcement');
+});
+
+test('exact earlier file producer grants provenance without the file existing', () => {
+  writeBasicProvenancePair();
+  const handoff = makeProvenanceHandoff('provenance');
+  const findingsPath = (handoff.inputs as Record<string, string>).findings_path;
+  expect(fs.existsSync(path.join(repoRoot(), findingsPath)), 'Forward target must not be materialized by the fixture').toBe(false);
+  expect(resolveInPhaseInputKeys(handoff, routeEntriesFor('provenance')).has('findings_path'), 'Exact earlier file output must grant provenance').toBe(true);
+  const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+  expect(result.valid, `Exact earlier file producer should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+});
+
+test('input equal to deliverable_dir is exempt in trailing-slash and leading-slash spellings', () => {
+  writeBasicProvenancePair();
+  const deliverableDir = '.spec/_test-subroutine-contracts/provenance-forward';
+  for (const spelling of [`${deliverableDir}/`, `/${deliverableDir}`]) {
+    const handoff = {
+      ...makeProvenanceHandoff('provenance', {
+        deliverable_dir: deliverableDir,
+        findings_path: spelling
+      }),
+      outputs: {
+        log_path: '.spec/_test-subroutine-contracts/provenance.log',
+        deliverable_dir: `${deliverableDir}/`
+      }
+    };
+    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('provenance'));
+    assertNotContains(result.errors, 'findings_path" references non-existent file', `deliverable_dir spelling ${spelling} must skip existence enforcement`);
+    expect(result.valid, `deliverable_dir spelling ${spelling} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
 });
 
 test('unresolved earlier output placeholder does not grant provenance', () => {

@@ -356,6 +356,7 @@ function resolveInPhaseInputProvenance(h: HandoffObject, entries: string[]): InP
     consideredOutputs.set(input.key, candidates.map((candidate) => `${candidate.subroutine}: ${candidate.normalizedPath}`));
     if (typeof value !== 'string') return;
     const matched = candidates.some((candidate) =>
+      candidate.shape === 'file' &&
       outputPathSatisfiesDeclaredPath(candidate.substitutedPath, candidate.shape, value) &&
       !requiredInputs.slice(0, candidate.producerIndex + 1).some((entriesAtIndex) =>
         entriesAtIndex.some((required) => required.key === input.key)
@@ -867,7 +868,7 @@ function validateManifestInput(
     || absentByDecision.has(input.key)
     || (deliverableDir !== null
       && typeof value === 'string'
-      && outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', value));
+      && normalizeRepoRelativePath(value) === normalizeRepoRelativePath(deliverableDir));
   return forwardPath
     ? validateForwardPathInput(value, input)
     : validatePathInput(value, input, consideredOutputs.get(input.key));
