@@ -19,9 +19,6 @@ inputs:
       type: string
       description: "Client slug for .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/."
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered handoff.subroutines targets to execute exactly. Omit or pass [] for scope dispatch."
     - key: run_path
       type: path
       description: "Resolved Journey Strategy audit run directory. Defaults to .spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/ when omitted."
@@ -182,7 +179,7 @@ Provide the `test-audit-journey-strategy` destination for the `journey-strategy-
 Orchestrator spawns this skill when the strategy workspace enters a `journey-strategy-audit` phase with `skill: test-audit-journey-strategy`. The two coverage checks stay owned by `test-verify`; the report review stays manual.
 
 ## Dispatch
-This skill dispatches 20 scopes — the 19 blueprint producer scopes plus the extension-context `distill` — through the table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches 20 scopes — the 19 blueprint producer scopes plus the extension-context `distill` — through the table below. A resolved route with entries still executes exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surfaces`; `recon -> r0/recon-category`; `sweep -> r0/sweep-signals`; `keywords -> r0/extract-keywords`; `substrate -> r0/synthesize-substrate`; `diffusion-curve -> phases/build-diffusion-curve`; `reach -> phases/build-reach`; `relevance -> phases/build-relevance`; `relatability -> phases/build-relatability`; `manifesto -> phases/build-manifesto`; `identity -> phases/build-identity`; `nurture -> phases/build-nurture`; `crm -> phases/build-crm`; `reliance -> phases/build-reliance`; `reality-pr -> phases/build-reality-pr`; `reality-audit -> phases/build-reality-audit`; `report -> report/build-report`; `promote -> finalize/promote-deliverable`; `distill -> finalize/distill-business-strategy`.
 
@@ -205,7 +202,7 @@ Scope dispatch map: `intake -> r0/record-intake`; `harvest -> r0/harvest-surface
 | `phases/build-reliance` | Build the R6 reliance audit part. | `scope=reliance`. | ordered-only | client_slug, run_path | reliance.md |
 | `r0/extract-keywords` | Extract keyword and demand signals for R0. | `scope=keywords`. | ordered-only | client_slug, run_path | keywords.md |
 | `r0/harvest-surfaces` | Harvest owned surfaces and prior assets for R0. | `scope=harvest`. | ordered-only | client_slug, run_path | harvest.md |
-| `r0/pull-ahrefs-data` | Pull real Ahrefs authority or keyword data for R0 via the shared Ahrefs client. | Ahrefs-mode step inside `r0/sweep-signals` or `r0/extract-keywords`, or direct `handoff.subroutines` targeting. Refuses without an ahrefs source choice. | ordered-only | operation, client_slug, run_path | ahrefs/authority-snapshot.json or ahrefs/keyword-surfaces.json + pull-log.json |
+| `r0/pull-ahrefs-data` | Pull real Ahrefs authority or keyword data for R0 via the shared Ahrefs client. | Ahrefs-mode step inside `r0/sweep-signals` or `r0/extract-keywords`, or direct named-route targeting. Refuses without an ahrefs source choice. | ordered-only | operation, client_slug, run_path | ahrefs/authority-snapshot.json or ahrefs/keyword-surfaces.json + pull-log.json |
 | `r0/record-intake` | Record the client brief in Journey Strategy intake form. | `scope=intake`. | ordered-only | client_slug, client_brief_path, run_path | intake.md |
 | `r0/recon-category` | Gather competitive and category context. | `scope=recon`. | ordered-only | client_slug, run_path | recon.md |
 | `r0/sweep-signals` | Sweep gathered sources for marketing-health signals. | `scope=sweep`. | ordered-only | client_slug, run_path | sweep.md |
@@ -240,9 +237,9 @@ Required inputs:
 Resolve `run_path` from the handoff or from `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/`. For `scope == distill`, resolve `strategy_output_path` from the handoff or default it to `.spec/shared/business/strategy/`. If required inputs are missing, HALT with `MISSING_INPUT`; do not invent source material.
 
 ### Step 2: Dispatch
-If `handoff.subroutines` is non-empty, read each target in array order and execute only those targets inline.
+If the resolved route carries entries, read each target in array order and execute only those targets inline.
 
-If `handoff.subroutines` is omitted or empty, route `scope` through the dispatch map above. Read the selected `subroutines/<partition>/<name>.md` file and execute it inline with the validated handoff.
+If the resolved route carries no entries, route `scope` through the dispatch map above. Read the selected `subroutines/<partition>/<name>.md` file and execute it inline with the validated handoff.
 
 ### Step 3: Write Log Entry
 Write `handoff.outputs.log_path` with the resolved scope, chosen subroutine plan, run path, produced audit part or promotion declaration, and any HALT returned by the selected leaf.
@@ -261,7 +258,7 @@ Log: [handoff.outputs.log_path]
 - [ ] Step 0 ran before dispatch.
 - [ ] `scope` is one of the 20 tokens (19 blueprint producers plus `distill`).
 - [ ] Every blueprint `test-audit-journey-strategy` scope maps to exactly one catalog row.
-- [ ] Explicit `handoff.subroutines` executed exactly as supplied.
+- [ ] Resolved route entries executed exactly as supplied.
 - [ ] The selected leaf read `libraries/run-spine.md` and its mapped method library.
 - [ ] The output landed under `.spec/workspaces/strategy/deliverables/audit/journey-strategy/[client_slug]/` (producer scopes) or under the resolved `strategy_output_path` (`distill`).
 - [ ] `test-verify` remains untouched for `substrate-coverage` and `report-coverage`.

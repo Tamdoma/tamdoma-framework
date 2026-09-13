@@ -38,9 +38,6 @@ inputs:
       type: string
       description: "Deterministic timestamp for chosen-ds.json."
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
   pool-curation-quickref: kit/pool-curation-quickref.md
@@ -73,7 +70,7 @@ routes:
 
 ## Dispatch
 
-Run handoff validation before dispatch. When `handoff.subroutines` is non-empty, execute the listed targets in order with no substitution. When omitted or empty, run the full pick-and-layout path: read the pool, select one design system, write `chosen-ds.json`, read the section catalog, generate `layout-plan.json`, and validate both artifacts against the shipped schemas.
+Run handoff validation before dispatch. When the resolved route carries entries, execute the listed targets in order with no substitution. When the resolved route carries no entries, run the full pick-and-layout path: read the pool, select one design system, write `chosen-ds.json`, read the section catalog, generate `layout-plan.json`, and validate both artifacts against the shipped schemas.
 
 ## Contract
 

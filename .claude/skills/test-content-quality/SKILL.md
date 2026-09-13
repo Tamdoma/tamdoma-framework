@@ -52,13 +52,13 @@ routes:
 |---|---|---|---|---|---|
 | `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, provenance-aware proper-noun source matching, audience-language checks, meta-description length checks, and content-depth advisories. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
 | `validation/proper-noun-source` | Advertise the authored-content proper-noun evidence dependency enforced by the content-quality runner. | Operators need the source-matching input contract for writer pages. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, log_path | proper-noun-source violations in report.md and report.json |
-| `phases/whole-skill-default` | Run the default whole-skill content-quality route. | Direct Mode or a blueprint handoff omits `subroutines`. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
+| `phases/whole-skill-default` | Run the default whole-skill content-quality route. | Direct Mode or a blueprint phase omits `route:`. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
 
-When `handoff.subroutines` is omitted or empty, use `validation/run-content-quality` as the local plan. Halt with `NEEDS_CLARIFICATION` if the handoff does not identify a content root.
+When the resolved route carries no entries, use `validation/run-content-quality` as the local plan. Halt with `NEEDS_CLARIFICATION` if the handoff does not identify a content root.
 
 ## Dispatch
 
-Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets use the default local plan above.
+Run startup before dispatch. A resolved route with entries executes exact targets in order; never reorder, skip, substitute, or use a singular target field. A resolved route with no entries uses the default local plan above.
 
 ## Must Not
 

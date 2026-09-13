@@ -53,7 +53,7 @@ The hook injects libraries before the worker starts.
 
 **conditional** (the only mode)
 - Rejects `default_load` on `libraries.required[]` entries.
-- Requires an explicit selected target: `targets.full` when no subroutine is selected, or `targets.subroutines[partition/name]` when `handoff.subroutines` is non-empty.
+- Requires an explicit selected target: `targets.full` when no subroutine is selected, or `targets.subroutines[partition/name]` when the resolved route carries entries.
 - Loads `always.libraries[]` plus the selected target's `libraries[]`.
 - Allows explicit empty target entries.
 - Blocks unknown or absent selected targets with `library-target-uncovered`; `always` alone does not make a missing target valid.

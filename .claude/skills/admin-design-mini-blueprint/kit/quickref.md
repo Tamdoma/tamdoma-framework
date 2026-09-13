@@ -7,8 +7,7 @@ phases:
   - name: update-hero-copy
     skill: write-content
     objective: "Apply one approved hero-copy change to existing website copy."
-    subroutines:
-      - targeted/apply-change
+    route: targeted
     inputs:
       content_path: "/.spec/workspaces/website/deliverables/writing/pages/example/core-pages/homepage.md"
     outputs:
@@ -18,8 +17,7 @@ phases:
   - name: update-home-mockup
     skill: design-create-mockup
     objective: "Reflect the approved hero-copy change in the existing homepage mockup."
-    subroutines:
-      - targeted/apply-change
+    route: targeted
     parallel-with: update-hero-copy
     inputs:
       mockup_path: "/.spec/workspaces/website/deliverables/design/mockups/example/home.html"
@@ -40,8 +38,7 @@ phases:
   - name: update-service-pages
     skill: write-content
     objective: "Apply the approved disclaimer to selected service pages."
-    subroutines:
-      - targeted/apply-change
+    route: targeted
     work:
       items:
         - drain-cleaning
@@ -68,5 +65,5 @@ phases:
 
 - The planner emits this block in its log; it does not write handoff JSON.
 - `parallel-with` and `work.items[]` are scheduling hints for the orchestrator.
-- `subroutines: []` intentionally delegates local planning to the target skill.
+- Omitting `route` resolves the `default` route; an empty `default` delegates local planning to the target skill.
 - Malformed plan blocks halt with `HALT: PLAN_PARSE_FAILED`.

@@ -51,9 +51,6 @@ inputs:
     - key: public_redirects_path
       type: path
       description: "Destination public/_redirects path."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 routes:
@@ -85,7 +82,7 @@ Own the decision-to-rule transformation for launch redirect continuity. This ski
 
 ## Dispatch
 
-Load and validate the handoff before any work. A non-empty `handoff.subroutines` array runs only the listed targets in order. When no target is supplied, select the one phase that matches the objective and resolved paths; halt with `NEEDS_CLARIFICATION` when more than one phase could safely apply.
+Load and validate the handoff before any work. A resolved route with entries runs only the listed targets in order. When the resolved route carries no entries, select the one phase that matches the objective and resolved paths; halt with `NEEDS_CLARIFICATION` when more than one phase could safely apply.
 
 ## Invariants
 

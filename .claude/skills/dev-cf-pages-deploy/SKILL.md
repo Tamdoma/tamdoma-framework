@@ -83,9 +83,6 @@ inputs:
     - key: skip_liveness_check
       type: boolean
       description: "Stop after domain attachment with LIVENESS_SKIPPED for later follow-up."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -125,11 +122,11 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 | `validation/liveness` | Wait for DNS to settle, then fetch the custom domain with bounded retries. | Domain is attached and should be reachable. | yes | live URL | liveness result |
 | `validation/post-deploy` | Write deploy logs, deploy index, and final ledger fields. | Deploy and liveness succeeded. | yes | deploy result | deploy artifacts |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `deploy_mode` to choose `phases/per-site` or `phases/per-pitch`. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
-Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body.
+Run startup before dispatch. A resolved route with entries executes exact targets in order; never reorder, skip, substitute, or use a singular target field. A resolved route with no entries delegates local planning to this skill body.
 
 ## Startup
 

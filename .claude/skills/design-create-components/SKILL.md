@@ -133,9 +133,6 @@ inputs:
     - key: composition_maps_path
       type: path
       description: "Path to composition maps directory."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   variants:
 routes:
   default:
@@ -154,7 +151,7 @@ routes:
 
 ## Purpose
 
-Extract reusable design components from a chosen mockup variant and produce `_component-library.html`, `_component-map.json`, and `_component-notes.md`. The skill keeps Direct Mode usable by planning from the advertised catalog when `handoff.subroutines` is omitted or empty.
+Extract reusable design components from a chosen mockup variant and produce `_component-library.html`, `_component-map.json`, and `_component-notes.md`. The skill keeps Direct Mode usable by planning from the advertised catalog when the resolved route carries no entries.
 
 ## Startup Contract
 
@@ -180,9 +177,9 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-default` for full component library extraction, or choose a narrower advertised subroutine when the objective clearly names one. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-default` for full component library extraction, or choose a narrower advertised subroutine when the objective clearly names one. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
 
 Record local planning with this shape:
 

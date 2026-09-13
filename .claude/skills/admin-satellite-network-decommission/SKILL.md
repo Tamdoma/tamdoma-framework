@@ -60,7 +60,7 @@ routes:
 | `validation/post-stage-2` | Require terminal domain and project archive outcomes. | Stage 2 is about to archive ledger. | yes | report statuses | terminal gate |
 | `validation/preflight` | Validate handoff, confirm, writable archive root, and peer readiness. | Before any destructive action. | no | handoff, defaults | preflight result |
 
-When `handoff.subroutines` is non-empty, load the listed subroutine files in order and execute the requested procedure. When the array is omitted or empty, use the handoff objective and action to route through `phases/full-teardown`. Never use a singular selected-target field.
+When the resolved route carries entries, load the listed subroutine files in order and execute the requested procedure. When the resolved route carries no entries, use the handoff objective and action to route through `phases/full-teardown`. Never use a singular selected-target field.
 
 ## Dispatch and Local Planning
 

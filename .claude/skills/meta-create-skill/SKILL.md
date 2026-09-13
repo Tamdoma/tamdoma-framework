@@ -32,9 +32,6 @@ inputs:
       type: array
       description: "3+ domain-specific verification items"
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 kit:
   quickref: kit/quickref.md
   skill-template: kit/skill-template.md
@@ -82,7 +79,7 @@ routes:
 
 ## Purpose
 
-Generate complete, ready-to-use skill folders following framework robustness patterns. The skill keeps Direct Mode usable by selecting `phases/whole-skill-default` when `handoff.subroutines` is omitted or empty and required creation inputs are present.
+Generate complete, ready-to-use skill folders following framework robustness patterns. The skill keeps Direct Mode usable by selecting `phases/whole-skill-default` when the resolved route carries no entries and required creation inputs are present.
 
 ## Startup Contract
 
@@ -101,9 +98,9 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-default` when `name`, `description`, `output-type`, `process-steps`, and `validation-checks` are present. Choose `semantic/description-generation` or `validation/placeholder-scanning` only when the objective clearly names that surgical rerun. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-default` when `name`, `description`, `output-type`, `process-steps`, and `validation-checks` are present. Choose `semantic/description-generation` or `validation/placeholder-scanning` only when the objective clearly names that surgical rerun. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
 
 Record local planning with this shape:
 
@@ -120,7 +117,7 @@ execution_log_entry:
 | Startup first | Handoff load, schema validation, input resolution, and log path resolution happen before targeted dispatch or local planning. | `SKILL.md`, all subroutines |
 | Whole-skill first-class | Small single-purpose skills use the whole-skill template without a catalog. | `phases/whole-skill-default`, `kit/skill-template.md` |
 | Partition only when needed | Repeated units, branches, phases, or target-specific procedures use the partitioned template. | `phases/whole-skill-default`, `kit/partitioned-skill-template.md` |
-| Plural selected targets | Generated partitioned skills use `subroutines` as an optional ordered array, never a singular selected-target field. | `phases/whole-skill-default`, templates |
+| Route-selected targets | Generated partitioned skills select targets through `routes:` maps resolved from the phase `route:` key or `handoff.route`, never a handoff-carried target field. | `phases/whole-skill-default`, templates |
 | Semantic descriptions | Skill descriptions remain 40-80 words, specific, discoverable, and disambiguated from neighbors. | `semantic/description-generation`, `libraries/semantic-description-guide.md` |
 | Placeholder gate | Generated files contain no placeholder text before success. | `validation/placeholder-scanning` |
 | Required scaffolding | Every generated skill includes `scripts/.gitkeep` and `kit/quickref.md`. | `phases/whole-skill-default` |

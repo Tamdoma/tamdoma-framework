@@ -35,9 +35,6 @@ inputs:
       path_class: workspace-artifact-root
       description: "Site root where 06-images will be written."
   optional:
-    - key: subroutines
-      type: array
-      description: "Ordered dispatcher targets. Omit for the full image bootstrap path."
 routes:
   default:
     - targeted/regenerate-manifest-only
@@ -63,11 +60,11 @@ routes:
 | `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Page schema changed but design tokens and SVG references remain valid. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
 | `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and manifest slot topology stays unchanged. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | logo.svg, background.svg, og-card-template.svg |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
-Run Step 0 and every startup validation before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including the length-1 case `subroutines: ["targeted/regenerate-svg-only"]`; never use a singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`.
+Run Step 0 and every startup validation before dispatch. A resolved route with entries executes exact targets in order, including the length-1 case `subroutines: ["targeted/regenerate-svg-only"]`; never use a singular target field. A resolved route with no entries delegates local planning to this `SKILL.md`.
 
 ## Purpose
 

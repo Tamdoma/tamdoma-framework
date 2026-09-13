@@ -101,7 +101,7 @@ routes:
 | `finalize/link-plan-injection` | Place footer links, replace body sentinel, or record refusals. | After body generation. | yes | body, link-plan page | injected body and refusal records |
 | `finalize/dilutor-injection` | Replace dilutor placeholders and check ledger collisions. | After client-link injection. | yes | body, dilutors, ledger | injected body and placed URLs |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.inputs.mode`. `per-site` runs `validation/preflight`, prep fragments, page-kind generators in sitemap order, banned-word scan, link injection, dilutor injection, front-matter wrapping, manifest/refusal rendering, then `validation/post-weave`. `dry-run-feasibility` runs `validation/preflight`, body-link feasibility, dilutor count checks, ledger collision checks, and writes `04-content/dry-run-report.json`.
+When the resolved route carries no entries, use `handoff.inputs.mode`. `per-site` runs `validation/preflight`, prep fragments, page-kind generators in sitemap order, banned-word scan, link injection, dilutor injection, front-matter wrapping, manifest/refusal rendering, then `validation/post-weave`. `dry-run-feasibility` runs `validation/preflight`, body-link feasibility, dilutor count checks, ledger collision checks, and writes `04-content/dry-run-report.json`.
 
 ## Startup
 

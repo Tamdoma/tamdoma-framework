@@ -170,7 +170,7 @@ Skill descriptions are the discoverability surface. Write them clearly enough th
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-Generated partitioned skills must run startup before targeted dispatch. When `handoff.subroutines` is non-empty, the generated skill executes the requested targets in order after startup and skips unrelated post-dispatch sequencing. When targets are omitted or empty, the generated skill uses Direct Mode local planning or a whole-skill/default path.
+Generated partitioned skills must run startup before targeted dispatch. When the resolved route carries entries, the generated skill executes the requested targets in order after startup and skips unrelated post-dispatch sequencing. When the resolved route carries no entries, the generated skill uses Direct Mode local planning or a whole-skill/default path.
 
 ## Process
 

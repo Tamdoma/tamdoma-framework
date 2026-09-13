@@ -58,7 +58,6 @@ Include required frontmatter if applicable:
 ```yaml
 ---
 created: [YYYY-MM-DD]
-subroutines: ["[partition]/[name]"]
 status: complete
 ---
 ```

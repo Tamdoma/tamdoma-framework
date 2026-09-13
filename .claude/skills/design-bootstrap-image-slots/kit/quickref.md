@@ -32,7 +32,7 @@ Default-loaded context for deterministic `06-images/` bootstrapping.
 
 | Situation | Dispatch |
 |---|---|
-| Full bootstrap | Omit `handoff.subroutines`. |
+| Full bootstrap | Resolved route carries no entries. |
 | Design tokens changed only | `targeted/regenerate-svg-only` |
 | Page schema changed only | `targeted/regenerate-manifest-only` |
 

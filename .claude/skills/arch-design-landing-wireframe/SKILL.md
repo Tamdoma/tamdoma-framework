@@ -73,9 +73,6 @@ inputs:
     - key: form_requirements
       type: string
       description: "Lead capture fields if form is CTA"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 routes:
   default:
     - layout/above-fold-strategy
@@ -102,8 +99,8 @@ routes:
 ## Dispatch and Local Planning
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route for a full landing page wireframe, or choose a narrower advertised subroutine when the objective clearly names one. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route for a full landing page wireframe, or choose a narrower advertised subroutine when the objective clearly names one. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
 
 Record local planning with this shape:
 
@@ -154,7 +151,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 

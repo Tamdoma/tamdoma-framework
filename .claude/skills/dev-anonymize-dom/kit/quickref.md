@@ -16,7 +16,7 @@ Use a handoff JSON with:
 - `inputs.network_config_path`: JSON matching `schemas/network-config.schema.json`.
 - `outputs.log_path`: execution log path.
 
-Default or omitted subroutines run the full pipeline. Explicit diagnostic targets are:
+A resolved route with no entries runs the full pipeline. Explicit diagnostic targets are:
 
 | Target | Purpose |
 |---|---|

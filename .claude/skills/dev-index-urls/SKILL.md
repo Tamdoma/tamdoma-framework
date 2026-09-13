@@ -11,9 +11,6 @@ output-type: artifact
 workspace: development
 inputs:
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered handoff.subroutines targets to execute exactly. Omit or pass [] for Direct Mode local planning."
     - key: urls
       type: array
       description: "Direct Mode URL list to submit."
@@ -53,7 +50,7 @@ Submit URL lists to Monkey Indexer through a credential-boundary Bun runner. The
 4. Never write or log the resolved `MONKEY_INDEXER_API_KEY` value.
 
 ## Dispatch
-If `handoff.subroutines` is non-empty, execute each listed target exactly in order. Do not replace, reorder, or infer sibling targets.
+If the resolved route carries entries, execute each listed target exactly in order. Do not replace, reorder, or infer sibling targets.
 
 If no targets are supplied, use Direct Mode when `handoff.inputs.urls` contains the URL list. Write `{ "mode": "direct", "urls": [...] }` to a temporary request JSON file and run:
 

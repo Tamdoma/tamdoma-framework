@@ -28,9 +28,6 @@ inputs:
       path_class: workspace-artifact-root
       description: "Pitch workspace output root."
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -100,9 +97,9 @@ Pitch copy fields listed in the pitch copy artifact's `markdownFields` array are
 
 ## Local Planning
 
-When `handoff.subroutines` is omitted or empty, choose an ordered local plan from the advertised catalog using `handoff.objective` and resolved inputs. Record the selected plan and rationale in the execution log. Whole-pitch execution maps to `phases/per-pitch`, which halts with `NEEDS_BLUEPRINT_DISPATCH` because the blueprint owns sibling-skill dispatch. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely.
+When the resolved route carries no entries, choose an ordered local plan from the advertised catalog using `handoff.objective` and resolved inputs. Record the selected plan and rationale in the execution log. Whole-pitch execution maps to `phases/per-pitch`, which halts with `NEEDS_BLUEPRINT_DISPATCH` because the blueprint owns sibling-skill dispatch. Halt with `NEEDS_CLARIFICATION` when the objective cannot be mapped safely.
 
-Non-empty `handoff.subroutines` arrays are mandatory exact targets. Execute each listed subroutine inline in order. Never reorder, skip, substitute, or spawn another skill.
+A resolved route with entries is a mandatory exact target list. Execute each listed subroutine inline in order. Never reorder, skip, substitute, or spawn another skill.
 
 ## Subroutines
 

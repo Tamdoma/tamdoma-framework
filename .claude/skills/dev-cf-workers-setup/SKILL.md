@@ -61,7 +61,7 @@ Required outputs:
 - `log_path`
 
 Optional routing:
-- `handoff.subroutines` may name exact advertised subroutines to execute in order; when omitted, `inputs.setup_action` selects the route.
+- The resolved route may name exact advertised subroutines to execute in order; when it carries no entries, `inputs.setup_action` selects the route.
 
 ## Process
 

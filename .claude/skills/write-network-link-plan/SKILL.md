@@ -94,11 +94,11 @@ routes:
 | `prep/select-eligible-pages` | Select footer-vs-body client-link positions with full re-derivation on excluded slugs. | Sitemap pages are loaded. | ordered-only | sitemap, site_type, body rate, excluded kinds, excluded slugs, qa_client_cta_density for local_qa, seed | per-page position list with `qa_client_cta` on local_qa pages |
 | `prep/anchor-allocator` | Allocate anchor types by deterministic deficit/quota. | Client-link slots are known. | ordered-only | anchor distribution, running counts, planned totals, mode, seed | per-link anchor types and summary |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole per-site plan in this order: `validation/preflight`, `discovery/source-dilutor-candidates`, `connectors/browser-core-verify`, `prep/select-eligible-pages`, `prep/anchor-allocator`, then artifact assembly and schema validation. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required site inputs or output paths.
+When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole per-site plan in this order: `validation/preflight`, `discovery/source-dilutor-candidates`, `connectors/browser-core-verify`, `prep/select-eligible-pages`, `prep/anchor-allocator`, then artifact assembly and schema validation. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required site inputs or output paths.
 
 ## Dispatch
 
-Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1`, resolve all input paths, resolve `dilutors_path` and `link_plan_path`, and record the chosen subroutine plan in the execution log. Non-empty `handoff.subroutines` arrays execute exactly in array order; omitted or empty arrays delegate to the whole-plan path above.
+Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$schema: handoff-v1`, resolve all input paths, resolve `dilutors_path` and `link_plan_path`, and record the chosen subroutine plan in the execution log. A resolved route with entries executes exactly in array order; a resolved route with no entries delegates to the whole-plan path above.
 
 ## Mode Contract
 

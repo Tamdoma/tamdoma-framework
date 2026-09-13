@@ -47,9 +47,9 @@ Each phase must include:
 | `skill` | Existing framework skill name or operator-provided candidate name. |
 | `checkpoint` | Boolean. |
 
-Optional fields are allowed only when the operator intent requires them and the extension schema defines them: `actor`, `scope`, `parallelizable`, `parallel-with`, `inputs`, `subroutines`, `browser_packs`, `invokes_blueprint`.
+Optional fields are allowed only when the operator intent requires them and the extension schema defines them: `actor`, `scope`, `parallelizable`, `parallel-with`, `inputs`, `route`, `browser_packs`, `invokes_blueprint`.
 
-Do not emit an empty `subroutines` array. Omit the field when the inserted phase delegates local planning to the target skill.
+Omit `route` when the inserted phase resolves the `default` route or delegates local planning to the target skill.
 
 ### Step 3: Normalize Contributions
 

@@ -56,7 +56,7 @@ routes:
 | `finalize/append-log` | Append one structured network JSONL audit entry. | Every completed wet run. | ordered-only | run summary | audit log entry |
 | `analytics/summarize-run` | Print one fixed-field run summary line. | End of every invocation. | ordered-only | run summary | stdout summary |
 
-When `handoff.subroutines` is omitted or empty, load the handoff, resolve the requested network, run `phases/per-network`, and route finalization through the dry-run or wet-write boundary selected by the handoff inputs. Non-empty `handoff.subroutines` arrays execute exactly in order.
+When the resolved route carries no entries, load the handoff, resolve the requested network, run `phases/per-network`, and route finalization through the dry-run or wet-write boundary selected by the handoff inputs. A resolved route with entries executes exactly in order.
 
 ## Dispatch
 

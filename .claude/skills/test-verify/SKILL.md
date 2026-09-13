@@ -26,9 +26,6 @@ inputs:
     - key: previous_phase_handoff_path
       type: path
       description: "Previous phase handoff when verification needs upstream context"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
     - key: existing_url_inventory_path
       type: path
       description: "Canonical crawled-200 URL inventory."
@@ -99,7 +96,7 @@ Run one explicit verification subroutine against phase artifacts. This skill is 
 
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When `handoff.subroutines` is present and non-empty, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
+This skill runs Step 0 and any Step 0.x startup/context-loading steps before targeted dispatch. When the resolved route carries entries, dispatch only the requested subroutines after startup and skip unrelated post-dispatch sequencing.
 
 ## Process
 
@@ -117,7 +114,7 @@ This skill runs Step 0 and any Step 0.x startup/context-loading steps before tar
 1. Read `phase_handoff_path`
 2. Read `previous_phase_handoff_path` when the selected subroutine requires upstream context
 3. Resolve the selected verification subroutine from `subroutines/verify/[name].md`
-4. If `handoff.subroutines` is omitted or empty, local-plan from the objective and resolved inputs before choosing an advertised verification route.
+4. If the resolved route carries no entries, local-plan from the objective and resolved inputs before choosing an advertised verification route.
 
 ### Step 2: Execute the Selected Cross-Reference
 
@@ -200,9 +197,9 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Use the whole-skill default route when the objective asks for the full skill outcome, or choose the best-fit advertised subroutine or ordered subroutine set when the objective clearly names narrower work. Halt with `NEEDS_CLARIFICATION` only when no safe advertised route exists.
 
 Record local planning with this shape:
 

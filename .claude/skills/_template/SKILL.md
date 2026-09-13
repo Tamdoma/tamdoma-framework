@@ -88,8 +88,8 @@ libraries:
 #       type: boolean
 #       default: true
 #   variants:                             # Conditional requirements based on other inputs
-#     - when:                             # Condition: matches handoff.inputs value
-#         subroutines: ["forms/formspark"]
+#     - when:                             # Condition: matches handoff.inputs value or a top-level handoff field (e.g. route)
+#         route: ["forms"]
 #       required:                         # Additional required inputs when condition matches
 #         - key: form_action
 #           type: string
@@ -168,11 +168,11 @@ This skill has no subroutines; it always executes the whole-skill path documente
 |----|---------|----------|-----------|------------|-------------|
 | `[partition]/[name]` | [One-line purpose] | [Concrete trigger] | [yes/no/ordered-only] | [Optional inputs] | [Optional outputs] |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
-Run Step 0 and every Step 0.x startup/context-loading step before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+Run Step 0 and every Step 0.x startup/context-loading step before dispatch. A resolved route with entries executes exact targets in order; a resolved route with no entries delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Subroutine Execution Contract
 

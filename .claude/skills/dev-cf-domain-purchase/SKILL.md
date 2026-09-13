@@ -31,9 +31,6 @@ inputs:
     - key: operator_candidates_path
       type: path
       description: "Optional operator-supplied candidate file."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -85,11 +82,11 @@ Operator setup must be beginner-friendly and repeatable. For every project, gene
 | `validation/verify-activation` | Verify registrar holds clear and DNS nameservers resolve. | After registration and zone resolution. | yes | purchase_log_path | propagation report |
 | `validation/post-purchase` | Validate purchase log, purchase index, and ledger advancement. | After each terminal site purchase. | yes | purchase_log_path | post-purchase validation |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective`, `handoff.inputs.mode`, and resolved inputs to choose the best advertised route. Use `phases/per-network` for broad purchase requests, `phases/dry-run-availability` for non-billable availability research, and `phases/account-status-report` for read-only inventory. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
+When the resolved route carries no entries, use `handoff.objective`, `handoff.inputs.mode`, and resolved inputs to choose the best advertised route. Use `phases/per-network` for broad purchase requests, `phases/dry-run-availability` for non-billable availability research, and `phases/account-status-report` for read-only inventory. Halt with `NEEDS_CLARIFICATION` when no safe advertised route exists.
 
 ## Dispatch
 
-Run startup validation before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including length-1 arrays; never use a singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+Run startup validation before dispatch. A resolved route with entries executes exact targets in order, including length-1 arrays; never use a singular target field. A resolved route with no entries delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Input
 
@@ -103,7 +100,6 @@ Optional handoff inputs:
 - `mode`
 - `site_id`
 - `operator_candidates_path`
-- `subroutines`
 
 ## Process
 

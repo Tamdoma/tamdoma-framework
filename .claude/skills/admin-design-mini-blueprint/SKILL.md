@@ -91,8 +91,7 @@ phases:
   - name: bounded-artifact-change
     skill: dev-build-astro
     objective: "Apply one bounded change to the existing Astro project."
-    subroutines:
-      - targeted/apply-change
+    route: apply-change
     inputs:
       output_path: "/.spec/workspaces/website/deliverables/development/site"
       project_name: "example"
@@ -102,8 +101,7 @@ phases:
   - name: verify-change
     skill: test-verify
     objective: "Verify the completed development change."
-    subroutines:
-      - verify/render-coverage
+    route: render
     inputs:
       phase_handoff_path: "<filled-by-orchestrator>"
     checkpoint: false
@@ -124,7 +122,7 @@ Allowed phase keys:
 | `name` | yes | Unique kebab-case phase name. |
 | `skill` | yes | Existing framework skill. |
 | `objective` | yes | Actionable phase objective. |
-| `subroutines` | no | Empty or omitted delegates local planning; non-empty targets exact subroutines. |
+| `route` | no | Route name in the skill's `routes:` map; omitted resolves `default`, an empty `default` delegates local planning. |
 | `inputs` | no | Planner-known inputs only; orchestrator resolves paths before spawn. |
 | `outputs` | no | Planner-known output intent; orchestrator writes concrete handoff paths. |
 | `work.items` | no | Scheduling hint only. |

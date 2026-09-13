@@ -50,7 +50,7 @@ routes:
 | `validation/preflight` | Validate inputs, schemas, output directory, and DS presence. | Every invocation before gather/render. | ordered-only | handoff | preflight evidence |
 | `validation/post-render` | Parse rendered HTML and enforce no-JS/no-external-resource rules. | HTML has been assembled. | ordered-only | HTML | validation result |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.inputs.mode` or the operator objective to select `phases/per-network` or `phases/dry-run`. Non-empty `handoff.subroutines` arrays execute exact targets in order. Never use `Agent` from inside this leaf skill.
+When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/per-network` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
 
 ## Dispatch
 

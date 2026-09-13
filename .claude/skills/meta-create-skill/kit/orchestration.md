@@ -4,9 +4,9 @@ Sibling-skill directives must carry the canonical lane sentence from `/.claude/w
 
 ## Default Route
 
-When `handoff.subroutines` is omitted or empty and the handoff contains the required skill creation inputs, run `phases/whole-skill-default`.
+When the resolved route carries no entries and the handoff contains the required skill creation inputs, run `phases/whole-skill-default`.
 
-Targeted reruns may execute `semantic/description-generation` or `validation/placeholder-scanning` directly when the objective names that surgical work. A non-empty `handoff.subroutines` array is mandatory and ordered.
+Targeted reruns may execute `semantic/description-generation` or `validation/placeholder-scanning` directly when the objective names that surgical work. A resolved route with entries is mandatory and ordered.
 
 ## Whole-Skill Flow
 
@@ -14,4 +14,4 @@ The default phase loads the handoff, chooses whole-skill versus partitioned shap
 
 ## Generation Boundaries
 
-Whole-skill output remains first-class for simple skills. Partitioned output is used only when the generated skill has repeated units, branches, phases, or target-specific procedures. The generator must emit plural `subroutines` guidance and avoid recreating singular selected-target fields.
+Whole-skill output remains first-class for simple skills. Partitioned output is used only when the generated skill has repeated units, branches, phases, or target-specific procedures. The generator must emit `routes:`-map dispatch guidance and avoid recreating handoff-carried target fields.

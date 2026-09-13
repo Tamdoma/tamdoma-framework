@@ -43,7 +43,7 @@ routes:
 | `validation/post-render` | Enforce claim sourcing, link structure, and humanizer validation. | Changelog claims and body have been rendered. | ordered-only | claim map, body markdown | validation result |
 | `finalize/atomic-write` | Atomically write the verified markdown deliverable. | Draft mode passed every validation gate. | ordered-only | rendered document | write result |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.inputs.mode` or the operator objective to select `phases/draft-changelog` or `phases/dry-run`. Non-empty `handoff.subroutines` arrays execute exact targets in order. Never use `Agent` from inside this leaf skill.
+When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/draft-changelog` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
 
 ## Dispatch
 

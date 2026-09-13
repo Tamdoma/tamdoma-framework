@@ -18,9 +18,6 @@ inputs:
     - key: force
       type: boolean
       description: "Rebuild the shared operator design system after archiving the existing output."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -55,7 +52,7 @@ Create the framework-shared operator-tooling design system at `.claude/shared/de
 | `validation/post-bootstrap` | Validate generated output after upstream returns. | After upstream writes `_operator/`. | yes | output path | terminal validation result |
 | `finalize/write-bootstrap-log` | Append one audit-log phase entry after a real bootstrap write. | After post-bootstrap validation succeeds. | yes | bootstrap metadata | audit log |
 
-When `handoff.subroutines` is omitted or empty, run `phases/bootstrap`. Non-empty `handoff.subroutines` arrays execute exact targets in order after startup validation; do not substitute singular target fields.
+When the resolved route carries no entries, run `phases/bootstrap`. A resolved route with entries executes exact targets in order after startup validation; do not substitute singular target fields.
 
 ## Input
 
@@ -64,7 +61,6 @@ This skill receives inputs through a handoff JSON file passed as `$ARGUMENTS`. D
 Optional handoff inputs:
 
 - `force`: boolean, default `false`.
-- `subroutines`: ordered subroutine targets.
 
 ## Process
 
@@ -72,8 +68,8 @@ Optional handoff inputs:
 
 1. Read the handoff JSON when `$ARGUMENTS` is present.
 2. Validate `$schema: "handoff-v1"` for handoff-driven calls.
-3. Extract `handoff.inputs.force` and `handoff.subroutines`.
-4. Dispatch exact `handoff.subroutines` when provided; otherwise run `phases/bootstrap`.
+3. Extract `handoff.inputs.force`.
+4. Dispatch the resolved route entries exactly when the route carries entries; otherwise run `phases/bootstrap`.
 
 ### Step 1: Bootstrap Boundary
 
@@ -105,7 +101,7 @@ No-op returns set `bootstrapped: false`, `reason: "deliverable already exists"`,
 ## Validation Checklist
 
 - [ ] Handoff loaded before dispatch.
-- [ ] Explicit `handoff.subroutines` arrays execute exactly in order.
+- [ ] Resolved route entries execute exactly in order.
 - [ ] Lock acquisition uses atomic exclusive create.
 - [ ] Idempotency reads `_operator/design-system.md` and `_operator/tokens.yaml`, never the audit log.
 - [ ] Default valid-output no-op performs zero writes.

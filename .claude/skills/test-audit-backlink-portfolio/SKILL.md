@@ -16,9 +16,6 @@ inputs:
       values: [setup, pull, analysis, review]
       description: "Blueprint phase scope for this scaffold dispatch."
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered handoff.subroutines targets to execute exactly. Omit or pass [] for Direct Mode local planning."
     - key: target_url
       type: string
       description: "Website URL or domain for setup preflight."
@@ -227,7 +224,7 @@ Orchestrator spawns the testing agent with this skill when:
 - Review approval should promote the curated canonical backlink audit pack.
 
 ## Dispatch
-This skill dispatches setup, pull, analysis, and review through the subroutine table below. Explicit `handoff.subroutines` still execute exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+This skill dispatches setup, pull, analysis, and review through the subroutine table below. A resolved route with entries still executes exactly as supplied. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Subroutines
 
@@ -287,7 +284,6 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `target_url` - required when `scope` is `setup`
 
 ### Optional Inputs (from handoff)
-- `handoff.subroutines` - optional ordered subroutine targets to execute exactly. Omit or pass `[]` for Direct Mode local planning.
 - `min_quota_threshold` - API-mode quota threshold passed only to `prep/ahrefs-credentials-doctor`. Setup supplies `manifest.projected_quota_cost` from the `project-cost` runner operation. CSV mode does not require or use this value.
 - `manifest_path` - per-run backlink audit manifest; required when `scope == pull`, `scope == analysis`, or `scope == review`.
 - `backlink_pull_result` - canonical target plus optional competitor pulls; required when `scope == analysis`.
@@ -322,13 +318,13 @@ If any required input is missing:
 `HALT: MISSING_INPUT: scope`
 
 ### 1. Load Dispatch Context
-Load the resolved handoff payload, record the requested scaffold scope, and inspect `handoff.subroutines` only when the caller provided an explicit ordered subroutine list.
+Load the resolved handoff payload, record the requested scaffold scope, and check whether the resolved route carries entries.
 
 ### 2. Resolve Scope
 Confirm the requested scope belongs to the parent blueprint's phase set.
 
 ### 3. Dispatch Setup, Pull, Analysis, Review, or Explicit Targets
-If `handoff.subroutines` is non-empty, read each `subroutines/<partition>/<name>.md` target in the supplied order, execute only those targets inline, write the execution log for the explicit target set, and return `DONE`. Do not continue into the setup, pull, analysis, or review scope dispatch branches. Do not reorder, skip, replace, or infer sibling targets.
+If the resolved route carries entries, read each `subroutines/<partition>/<name>.md` target in the supplied order, execute only those targets inline, write the execution log for the explicit target set, and return `DONE`. Do not continue into the setup, pull, analysis, or review scope dispatch branches. Do not reorder, skip, replace, or infer sibling targets.
 
 If `scope == setup`, read `subroutines/phases/whole-skill-setup.md` and execute it inline with the validated handoff, `target_url`, and optional `min_quota_threshold`.
 

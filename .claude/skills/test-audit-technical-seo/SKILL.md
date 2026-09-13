@@ -62,9 +62,6 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config path used by validation/security-audit to read security.csp_hints when analytics is in scope"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   variants:
     - when:
         scope: setup
@@ -325,7 +322,7 @@ routes:
 
 ## Purpose
 
-Operate across technical SEO planning, validation, and SEO Spider workflow support. The skill keeps Direct Mode usable by selecting the correct phase from `scope` when `handoff.subroutines` is omitted or empty.
+Operate across technical SEO planning, validation, and SEO Spider workflow support. The skill keeps Direct Mode usable by selecting the correct phase from `scope` when the resolved route carries no entries.
 
 ## Startup Contract
 
@@ -361,9 +358,9 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective`, `handoff.inputs.scope`, and resolved inputs:
+When the resolved route carries no entries, local-plan from `handoff.objective`, `handoff.inputs.scope`, and resolved inputs:
 
 | resolved scope | chosen plan |
 |---|---|
@@ -392,7 +389,7 @@ execution_log_entry:
 | rule | invariant | executable owner |
 |---|---|---|
 | Startup first | Handoff load, schema validation, input resolution, and log path resolution happen before targeted dispatch or local planning. | `SKILL.md`, all phases |
-| Direct Mode preserved | Omitted or empty `handoff.subroutines` routes by `scope` instead of requiring a caller to know subroutine IDs. | `SKILL.md`, `kit/orchestration.md` |
+| Direct Mode preserved | A resolved route with no entries routes by `scope` instead of requiring a caller to know subroutine IDs. | `SKILL.md`, `kit/orchestration.md` |
 | Planning scope integrity | LOCAL, NATIONAL, ECOMMERCE, and hybrid ecommerce dispatch rules remain authoritative. | `phases/whole-skill-planning` |
 | Validation coverage | Crawlability, indexation, architecture, structured data, international SEO, security, mobile, and on-page checks keep evidence and severity classification. | `phases/whole-skill-validation`, libraries |
 | SEO Spider proof | Setup runs doctor-first; crawl verifies latest, manifest, and raw export artifacts. | `phases/whole-skill-setup`, `phases/whole-skill-crawl` |
@@ -404,7 +401,7 @@ execution_log_entry:
 | prohibition | rationale | enforcement owner |
 |---|---|---|
 | Inventing missing IA, target URL, business scope, or schema type | SEO output becomes false when source inputs are fabricated. | startup, phases |
-| Reordering explicit `handoff.subroutines` targets | The controller owns non-empty selected-target order. | dispatch contract |
+| Reordering resolved route targets | The controller owns non-empty selected-target order. | dispatch contract |
 | Running sibling subroutines through separate workers | Subroutines are leaf procedures executed inline. | phase files |
 | Dropping ecommerce hybrid handling | Local or national projects with ecommerce addons need both primary and ecommerce outputs. | `phases/whole-skill-planning` |
 | Severity inflation or vague findings | Technical audits require specific evidence and useful priority. | `phases/whole-skill-validation`, `libraries/severity-classification.md` |

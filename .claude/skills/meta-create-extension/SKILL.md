@@ -34,9 +34,6 @@ inputs:
     - key: candidate_target_blueprints
       type: array
       description: "Blueprint paths or package-qualified names used to validate contributions"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for the whole-skill pipeline."
 routes:
   default:
     - analysis/intent-normalization
@@ -83,9 +80,9 @@ Read the handoff JSON from `$ARGUMENTS` before any planning or file writes.
 
 ## Dispatch and Local Planning
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to the whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to the whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, run the whole-skill pipeline:
+When the resolved route carries no entries, run the whole-skill pipeline:
 
 1. `analysis/intent-normalization`
 2. `validation/sufficiency-analysis`

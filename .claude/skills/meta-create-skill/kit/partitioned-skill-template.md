@@ -72,16 +72,13 @@ parallel_notes: |
 #       type: path                        # string|path|boolean|number|integer|array|enum|object
 #       description: "Where to write deliverables"
 #   optional:
-#     - key: subroutines
-#       type: array
-#       description: "Ordered dispatcher targets (prep/*, units/*, finalize/*)"
 #  # one_of:                               # any_of|exactly_one (optional)
 #  #   - mode: any_of
 #  #     keys: [design_system_path, use_smart_defaults]
 #  #     description: "Provide a design system path OR set use_smart_defaults=true"
 #   variants:
 #     - when:
-#         subroutines: ["units/service-page"]
+#         route: ["units"]
 #       required:
 #         - key: unit_spec_path
 #           type: path
@@ -106,11 +103,11 @@ parallel_notes: |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing artifact edits. | A bounded artifact change is requested without rerunning the full skill pipeline. | yes | [artifact_path] | affected_files |
 | `units/[unit-type]` | Write one specific unit type. | A unit spec selects this unit writer. | yes | unit_spec_path, output_path, manifest_path | unit artifact, manifest update |
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. Whole-skill is legitimate when the request is broad setup, diagnosis, or non-unit orchestration rather than a specific target. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path when that fits better, or HALT with `NEEDS_CLARIFICATION`. Whole-skill is legitimate when the request is broad setup, diagnosis, or non-unit orchestration rather than a specific target. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
-Run Step 0 and every Step 0.x startup/context-loading step before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use the singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+Run Step 0 and every Step 0.x startup/context-loading step before dispatch. A resolved route with entries executes exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use the singular target field. A resolved route with no entries delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Purpose
 
@@ -207,9 +204,9 @@ Libraries are injected according to `context_loading`: the `always` set plus the
 
 ### 2. Dispatch from Handoff Targets or Local Plan
 
-If `handoff.subroutines` is non-empty, load each listed `subroutines/[partition]/[name].md` file in array order and execute inline.
+If the resolved route carries entries, load each listed `subroutines/[partition]/[name].md` file in array order and execute inline.
 
-If `handoff.subroutines` is omitted or empty, use the `## Subroutines` catalog plus `handoff.objective` to select one target, an ordered set, or the whole-skill path. HALT with `NEEDS_CLARIFICATION` when no safe plan exists.
+If the resolved route carries no entries, use the `## Subroutines` catalog plus `handoff.objective` to select one target, an ordered set, or the whole-skill path. HALT with `NEEDS_CLARIFICATION` when no safe plan exists.
 
 Anti-patterns:
 - Long reference manuals in `SKILL.md`

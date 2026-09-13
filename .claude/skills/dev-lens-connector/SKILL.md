@@ -14,9 +14,6 @@ user-invocable: true
 argument-hint: "[handoff-json-path]"
 inputs:
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
   variants:
     - when:
         target: connectors/doctor
@@ -142,11 +139,11 @@ Take either audited mockup variants or a deployed built site to a client-ready L
 | `connectors/resolve` | Consume leaf 03's `_applied-annotations.json`, collect one batch confirmation, dispatch N single-id guarded resolves, record per-id outcomes, continue-then-HALT on partial failure. | A refine round is applied and its annotations should close in Lens. | yes | applied_annotations_path, resolve_confirmed | per-id outcomes in `round-NNN/resolve.json` |
 | `connectors/verify-closures` | Audit resolved Lens annotations against one supplied proof manifest without mutating Lens or review state. | A resolved-state proof coverage report is needed. | yes | deliverable_dir, applied_annotations_path | integration-owned `verify-closures.latest.json` |
 
-When `handoff.subroutines` is omitted or empty, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a mockup client-review objective maps to `connectors/doctor` → `connectors/provision` → `connectors/publish`; a built-site review objective maps to `connectors/register-site-host` → `connectors/open-site-round`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
+When the resolved route carries no entries, plan locally from `handoff.objective` plus resolved `handoff.inputs.*`: a mockup client-review objective maps to `connectors/doctor` → `connectors/provision` → `connectors/publish`; a built-site review objective maps to `connectors/register-site-host` → `connectors/open-site-round`; a snapshot-shaped objective maps to `connectors/pull`; a close-out-shaped objective maps to `connectors/resolve`; an audit-shaped objective maps to `connectors/verify-closures`. Record the chosen plan and rationale in the execution log. Halt with `INVALID_HANDOFF` when no safe mapping exists or required inputs for the planned targets are missing.
 
 ## Dispatch
 
-Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body per the block above. Each selected `subroutines/connectors/<name>.md` file is read and executed inline within this single invocation.
+Run startup before dispatch. A resolved route with entries executes exact targets in order; never reorder, skip, substitute, or use a singular target field. A resolved route with no entries delegates local planning to this skill body per the block above. Each selected `subroutines/connectors/<name>.md` file is read and executed inline within this single invocation.
 
 ## Startup
 
@@ -196,7 +193,7 @@ Mockup state lives in `<deliverable_dir>/_lens-review/`; built-site state lives 
 ## Validation Checklist
 
 - [ ] Handoff loaded and schema-validated before dispatch.
-- [ ] Non-empty `handoff.subroutines` executed exactly in order; omitted targets local-planned with logged rationale.
+- [ ] Resolved route entries executed exactly in order; an empty resolved route local-planned with logged rationale.
 - [ ] Every runner dispatch used `bun run integration lens ...`; no direct Lens fetch.
 - [ ] Review-state writes went through `scripts/libraries/review-state.ts`; partial rounds reported, not repaired.
 - [ ] Halts carried the runner command, sanitized args, error context, and next operator action.

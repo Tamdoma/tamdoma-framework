@@ -45,7 +45,7 @@ This surfaces the problem to prep phase where it belongs.
 
 ## When to Use
 
-- Orchestrator dispatches with `subroutines: ["units/[unit-type]"]`
+- Orchestrator dispatches through the batch skill's `work.items` with `unit_type: [unit-type]`
 - Unit spec exists at provided `unit_spec_path`
 - Part of parallel execution wave for [skill-name]
 

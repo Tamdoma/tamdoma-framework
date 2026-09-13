@@ -33,7 +33,7 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 
 ## When to Use
 
-- Orchestrator dispatches with `subroutines: ["prep/compute-batch-assignments"]`
+- Orchestrator dispatches through the `prep` route (`prep/compute-batch-assignments`)
 - Runs BEFORE `design-shape-extraction-batch` workers — batch workers require `_batch-assignments.yaml` to exist
 
 ## Input

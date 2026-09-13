@@ -30,7 +30,6 @@ $schema: handoff-v1
 | `inputs.goals` | array | [] | Structured goals (see goals-schema.yaml) |
 | `inputs.mode` | enum | plan | `plan` or `apply` |
 | `inputs.ecommerce_platform` | enum | custom | Platform hints for implementation |
-| `subroutines` | string[] | [] | Ordered dispatcher targets for partial execution |
 
 ### Failure Modes
 

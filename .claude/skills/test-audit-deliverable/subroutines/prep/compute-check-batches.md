@@ -64,15 +64,12 @@ batches:
   - batch_id: 1
     check_category: universal
     unit_ids: [universal]
-    subroutines: [checks/universal]
   - batch_id: 2
     check_category: quality-criteria
     unit_ids: [quality-criteria]
-    subroutines: [checks/quality-criteria]
   - batch_id: 3
     check_category: category-rules
     unit_ids: [category-rules]
-    subroutines: [checks/category-rules]
 ```
 
 `unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is the check category name.

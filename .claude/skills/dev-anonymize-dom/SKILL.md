@@ -25,9 +25,6 @@ inputs:
       type: path
       description: "Network anonymization configuration."
   optional:
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -61,11 +58,11 @@ Post-process a built site dist into a deterministic anonymized artifact for sate
 
 Post-anonymization verification supports inline-only, local-link, and mixed CSS delivery; see `subroutines/validation/post-anonymization.md` for the per-check contracts.
 
-When `handoff.subroutines` is omitted or empty, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Dispatch
 
-Run Step 0 and startup validation before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use a singular target field. Omitted or empty targets delegate local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+Run Step 0 and startup validation before dispatch. A resolved route with entries executes exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use a singular target field. A resolved route with no entries delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
 ## Input
 
@@ -75,9 +72,6 @@ Required handoff inputs:
 - `dist_path`: Built dist directory to anonymize.
 - `site_seed`: Deterministic per-site seed.
 - `network_config_path`: Network anonymization configuration.
-
-Optional handoff inputs:
-- `subroutines`: Ordered dispatcher targets.
 
 ## Process
 
@@ -102,9 +96,9 @@ If any required input is missing, halt with `HALT: MISSING_INPUT: [list]`.
 
 ### Step 2: Dispatch or Plan
 
-If `handoff.subroutines` is non-empty, load each listed `subroutines/[partition]/[name].md` file in array order and execute inline.
+If the resolved route carries entries, load each listed `subroutines/[partition]/[name].md` file in array order and execute inline.
 
-If `handoff.subroutines` is omitted or empty, select the advertised route that matches the objective and resolved inputs.
+If the resolved route carries no entries, select the advertised route that matches the objective and resolved inputs.
 
 ### Step 3: Run Selected Work
 
@@ -123,7 +117,7 @@ Runtime outputs are owned by the selected subroutine and the handoff contract. T
 ### Execution
 - [ ] Handoff loaded before dispatch.
 - [ ] Required inputs verified before mutation.
-- [ ] Non-empty `handoff.subroutines` executed exactly in array order.
+- [ ] Resolved route entries executed exactly in array order.
 - [ ] Execution log written to `handoff.outputs.log_path`.
 
 ### Anonymization

@@ -57,7 +57,7 @@ Build a strict `persona.json` artifact for one satellite-network site. The deter
 
 ## Dispatch
 
-This skill has no subroutines. When `handoff.subroutines` is omitted or empty, execute the whole-skill path below. If `handoff.subroutines` is non-empty, halt with `NEEDS_CLARIFICATION` because this skill intentionally has no partitioned targets.
+This skill has no subroutines. When the resolved route carries no entries, execute the whole-skill path below. If the resolved route carries entries, halt with `NEEDS_CLARIFICATION` because this skill intentionally has no partitioned targets.
 
 ## Process
 

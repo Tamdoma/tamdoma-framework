@@ -660,6 +660,21 @@ describe('handoff-schema-ownership', () => {
     expect(result.errors.some((error: string) => error.startsWith('handoff-ownership-removed:')), `Expected handoff-ownership-removed error. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
   });
 
+  test('inputs.subroutines is rejected with inputs-subroutines-removed', () => {
+    const handoff = {
+      ...makeHandoff(),
+      id: 'inputs-subroutines-removed',
+      route: 'css-output',
+      inputs: {
+        phase_handoff_path: PHASE_HANDOFF_REL,
+        subroutines: ['verify/css-output-coverage']
+      }
+    };
+    const result = validateHandoffSchema(handoff, 'test-verify');
+    expect(result.valid, 'Removed field must fail validation').toBe(false);
+    expect(result.errors.some((error: string) => error.startsWith('inputs-subroutines-removed:')), `Expected inputs-subroutines-removed error. Errors: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
   afterAll(() => fs.rmSync(TEST_DIR, { recursive: true, force: true }));
 });
 

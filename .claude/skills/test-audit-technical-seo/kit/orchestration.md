@@ -2,7 +2,7 @@
 
 ## Mode Routing
 
-`scope` chooses the Direct Mode route when `handoff.subroutines` is omitted or empty:
+`scope` chooses the Direct Mode route when the resolved route carries no entries:
 
 | scope | selected phase |
 |---|---|
@@ -11,7 +11,7 @@
 | `planning` | `phases/whole-skill-planning` |
 | `validation`, `full`, `crawl-only`, `architecture-only`, `security-only` | `phases/whole-skill-validation` |
 
-A non-empty `handoff.subroutines` array is mandatory and ordered. Execute those targets inline after startup.
+A resolved route with entries is mandatory and ordered. Execute those targets inline after startup.
 
 ## Planning Flow
 

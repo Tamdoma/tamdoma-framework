@@ -1232,6 +1232,9 @@ function validateHandoffEnvelope(handoff: unknown): HandoffValidationResult {
   if (h.libraries !== undefined) {
     errors.push('handoff-libraries-removed: handoff.libraries is no longer carried; library selection comes from the skill contract');
   }
+  if (isRecord(h.inputs) && (h.inputs as Record<string, unknown>).subroutines !== undefined) {
+    errors.push('inputs-subroutines-removed: inputs.subroutines is not a dispatch field; subroutine selection comes from the blueprint phase route or handoff.route');
+  }
   if (isRecord(h.outputs) && (h.outputs as Record<string, unknown>).deliverable_path !== undefined) {
     errors.push('handoff-deliverable-path-removed: outputs.deliverable_path is removed; use outputs.deliverable_dir');
   }

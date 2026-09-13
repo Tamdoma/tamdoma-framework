@@ -62,9 +62,6 @@ inputs:
     - key: reference_url
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly. Omit or pass [] for Direct Mode local planning."
   one_of:
     - mode: exactly_one
       keys: [reference_site_path, reference_url]
@@ -200,7 +197,7 @@ routes:
 
 ## Purpose
 
-Create distinctive homepage variant mockups and definitive page mockups from the approved component library. The skill keeps Direct Mode usable by planning from the advertised catalog when `handoff.subroutines` is omitted or empty.
+Create distinctive homepage variant mockups and definitive page mockups from the approved component library. The skill keeps Direct Mode usable by planning from the advertised catalog when the resolved route carries no entries.
 
 ## Startup Contract
 
@@ -230,9 +227,9 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 
-When `handoff.subroutines` is non-empty, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
+When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When `handoff.subroutines` is omitted or empty, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-mockup-refine` when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Choose `phases/whole-skill-homepage-variants` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-mockup-refine` when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Choose `phases/whole-skill-homepage-variants` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
 
 Record local planning with this shape:
 

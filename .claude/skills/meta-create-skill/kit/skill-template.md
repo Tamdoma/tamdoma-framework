@@ -51,7 +51,7 @@ libraries:
 #  #     description: "Provide a design system path OR set use_smart_defaults=true"
 #   variants:
 #     - when:
-#         subroutines: ["units/service-page"]
+#         route: ["units"]
 #       required:
 #         - key: unit_spec_path
 #           type: path

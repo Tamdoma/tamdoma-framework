@@ -131,9 +131,6 @@ inputs:
     - key: analytics_config_path
       type: path
       description: "Analytics config carrying `security.headers`; prep copies the header set into `public/_headers`."
-    - key: subroutines
-      type: array
-      description: "Optional ordered subroutine targets to execute exactly."
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -183,11 +180,11 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 | `validation/custom-domain-liveness` | Collect authoritative DNS, resolver convergence, TLS SNI/SAN, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
 | `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
 
-When `handoff.subroutines` is omitted or empty, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, `phases/review-deploy`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
+When the resolved route carries no entries, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, `phases/review-deploy`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
 
 ## Dispatch
 
-Run startup before dispatch. Non-empty `handoff.subroutines` arrays execute exact targets in order; never reorder, skip, substitute, or use a singular target field. Omitted targets delegate local planning to this skill body.
+Run startup before dispatch. A resolved route with entries executes exact targets in order; never reorder, skip, substitute, or use a singular target field. A resolved route with no entries delegates local planning to this skill body.
 
 ## Startup
 
