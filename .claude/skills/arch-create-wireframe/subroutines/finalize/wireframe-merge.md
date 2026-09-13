@@ -59,7 +59,7 @@ Aggregates per-template wireframe outputs from batch agents into the final wiref
 
 ### Step 3: Write `_wireframe-notes.md`
 
-Read each completed template's validated `_section-source-map/<wireframe_stem>.yaml` and collect its `omission_waivers` before writing the notes file. Use manifest `template_type` values for waiver scope labels and `wireframe_stem` values for file paths.
+Read each completed manifest row's validated `_section-source-map/<wireframe_stem>.yaml` and collect its `omission_waivers` before writing the notes file. Use manifest `template_type` values for waiver scope labels and `wireframe_stem` values for file paths.
 
 Write to `output_path/_wireframe-notes.md` with:
 
@@ -67,7 +67,7 @@ Write to `output_path/_wireframe-notes.md` with:
 2. **Pattern Decisions** — Which patterns from the library were used and why
 3. **Deviations** — Sections that deviate from standard patterns, with rationale
 4. **Custom Patterns** — Sections created without a library match
-5. **Omission Waivers** — Validated `omission_waivers` read from each template's `_section-source-map/<wireframe_stem>.yaml`
+5. **Omission Waivers** — Validated `omission_waivers` read from each manifest row's `_section-source-map/<wireframe_stem>.yaml`
 
 This file is written once by the finalize agent — not by batch agents.
 

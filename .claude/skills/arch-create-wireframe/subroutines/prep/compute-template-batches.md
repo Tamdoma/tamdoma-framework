@@ -75,14 +75,14 @@ batches:
     type_count: 3
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is a template type name.
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is a manifest `unit_id` — the plain template type name for single-stem rows, `<template_type>/<wireframe_stem>` for split rows.
 
 Since template types are typically 4-6, this often results in a single batch.
 
 ### Step 3: Write Files
 
 1. Write `_batch-assignments.yaml` under `.spec/architecture/`
-2. Write initial manifest to `[output_path]/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, and `wireframe_stem` for public markdown plus sidecar paths.
+2. Write initial manifest to `[output_path]/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, and `wireframe_stem` for public markdown plus sidecar paths. A template type the IA splits into several stems produces one `units[]` row per stem; split rows share `template_type` and use `unit_id` `<template_type>/<wireframe_stem>`, while single-stem rows keep the plain template type as `unit_id`.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
@@ -113,6 +113,6 @@ Research status: complete
 
 - [ ] `_section-research.yaml` exists (phase gate passed)
 - [ ] All template types accounted for
-- [ ] Manifest has top-level `blueprint:` and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, and mapped `wireframe_stem`
+- [ ] Manifest has top-level `blueprint:` and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, and mapped `wireframe_stem` — one row per emitted stem, with split stems using `unit_id` `<template_type>/<wireframe_stem>`
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
 - [ ] Output paths under `.spec/`

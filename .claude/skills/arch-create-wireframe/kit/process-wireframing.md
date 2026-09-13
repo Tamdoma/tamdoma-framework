@@ -78,14 +78,14 @@ If external sources fail:
 
 ## Step 3: Identify Wireframes Needed
 
-Create **one wireframe per template type**. Reference `kit/contracts.md` for the authoritative template-to-wireframe mapping for the detected scope.
+Create **one wireframe per manifest row (one per emitted stem)**. Reference `kit/contracts.md` for the authoritative template-to-wireframe mapping for the detected scope; `manifest.yaml` is the authoritative stem list once written.
 
 ### Process
 
 1. List every template type found in the IA deliverable
 2. Look up the corresponding wireframe filename from `kit/contracts.md`
 3. If a template type has no mapping, create a reasonable filename and document it in `_wireframe-notes.md`
-4. Record each manifest row with `template_type` for IA/research lookup and `wireframe_stem` for public markdown and sidecar paths
+4. Record each manifest row with `template_type` for IA/research lookup and `wireframe_stem` for public markdown and sidecar paths. A template type the IA splits into several stems produces one manifest row per stem (`unit_id` `<template_type>/<wireframe_stem>` on split rows).
 
 ---
 
@@ -130,7 +130,7 @@ Load the appropriate section patterns library based on the project scope.
 
 ## Step 6: Write Wireframe Files
 
-Write one wireframe file per template type using `kit/wireframe-template.md`. For each manifest row, use `template_type` for the markdown frontmatter and upstream lookups, and use `wireframe_stem` for `output_path/wireframes/<wireframe_stem>.md` plus `output_path/_section-source-map/<wireframe_stem>.yaml`.
+Write one wireframe file per manifest row (one per emitted stem) using `kit/wireframe-template.md`. For each manifest row, use `template_type` for the markdown frontmatter and upstream lookups, and use `wireframe_stem` for `output_path/wireframes/<wireframe_stem>.md` plus `output_path/_section-source-map/<wireframe_stem>.yaml`.
 
 ### Format
 

@@ -45,78 +45,24 @@ Verifies every public wireframe section ID against template-local source sidecar
 
 ## Process
 
-### Step 1: Resolve Completed Templates
+### Step 1: Run The Traceability Gate
 
-Read `manifest_path` and enumerate template entries with `status: complete`. Each completed entry carries:
+Invoke the gate script:
 
-```yaml
-template_type: SERVICE-LOCATION
-wireframe_stem: service-location
-status: complete
+```text
+bun .claude/skills/arch-create-wireframe/scripts/verify-section-traceability.ts --manifest <manifest_path> --output <output_path> --research <section_research_path> --ia <ia_sections_path>
 ```
 
-Use `template_type` for `_section-research.yaml` and IA extraction lookups. Use `wireframe_stem` for public markdown and sidecar paths. For each completed template, confirm `output_path/_section-source-map/<wireframe_stem>.yaml` exists.
+The script checks every completed `units[]` manifest row: sidecar existence, public markdown ↔ sidecar section ID parity in both directions, the closed `source_tier` enum, `source_name` resolution against the tier-appropriate upstream `section_key`, and consensus omission waivers.
 
-If a completed template is missing its sidecar: `HALT: SOURCE_MAP_MISSING`.
+### Step 2: Handle The Verdict
 
-### Step 2: Validate Public Markdown And Sidecar IDs Match
-
-For each completed template, parse public section IDs from `output_path/wireframes/<wireframe_stem>.md` `## Sections`.
-
-For every public section ID, confirm the sidecar has a matching `sections[].id` record.
-
-For every sidecar `sections[].id`, confirm the public markdown has a matching section ID. This reverse check is a finalize backstop for batch-side source-map drift.
-
-If a public section ID has no matching sidecar record, or a sidecar record has no matching public section ID: `HALT: UNBACKED_SECTION`.
-
-### Step 3: Validate Source Tier Enum
-
-For every sidecar record, validate `source_tier` is one of:
-
-- `consensus`
-- `ia_gap`
-- `opportunity`
-- `ia_extraction`
-
-If a sidecar record uses any other value: `HALT: INVALID_SOURCE_TIER`.
-
-### Step 4: Validate Source Name Resolution
-
-For every sidecar record, resolve `source_name` against the tier-appropriate upstream collection:
-
-| `source_tier` | Upstream collection |
-|---------------|---------------------|
-| `consensus` | `_section-research.yaml` `templates.<template_type>.consensus_sections[].section_key` |
-| `ia_gap` | `_section-research.yaml` `templates.<template_type>.ia_gaps[].section_key` |
-| `opportunity` | `_section-research.yaml` `templates.<template_type>.opportunity_sections[].section_key` |
-| `ia_extraction` | `ia_sections_path` `templates.<template_type>.sections[].section_key` |
-
-If `source_name` does not resolve: `HALT: UNBACKED_SECTION`.
-
-### Step 5: Validate Consensus Omissions
-
-For each consensus section in `_section-research.yaml` that is not represented by a public section's sidecar record with `source_tier: consensus` and matching `source_name`, scan the same template sidecar's embedded `omission_waivers` collection for:
-
-```yaml
-section_id: [omitted public section id]
-source_tier: consensus
-source_name: [consensus section_key]
-reason: [specific rationale]
-template: [template_type]
-```
-
-The waiver match uses `{ template, source_tier: consensus, source_name }` plus a non-empty `section_id` and `reason`. `section_id` records the omitted public section ID and does not need to equal `source_name`.
-
-If a missing consensus section lacks a matching omission waiver: `HALT: UNADDRESSED_CONSENSUS_SECTION`.
+- Exit 0 (`[PASS]`): record `traceability_status: PASS` and continue.
+- Non-zero exit: `HALT` with the codes the script printed (`SOURCE_MAP_MISSING`, `UNBACKED_SECTION`, `INVALID_SOURCE_TIER`, `UNADDRESSED_CONSENSUS_SECTION`, or a usage/IO error on exit 2). Record the printed codes in the log.
 
 ## Validation Checklist
 
-- [ ] Every completed manifest row carries `template_type` and `wireframe_stem`
-- [ ] Every completed manifest template has a template-local sidecar
-- [ ] Every public section ID has a matching sidecar record
-- [ ] Every sidecar section ID has a matching public section ID
-- [ ] Every sidecar record uses a closed `source_tier` value
-- [ ] Every `source_name` resolves to the tier-appropriate upstream `section_key`
-- [ ] Every consensus section is represented by a public section's consensus source record or has a same-template omission waiver
-- [ ] Cross-reference logic reads on-disk artifacts only; no live re-extraction
+- [ ] Gate script invoked with `--manifest`, `--output`, `--research`, and `--ia`
+- [ ] Script exited 0 (`[PASS]`)
+- [ ] On non-zero exit, the script's printed codes were recorded in the log and surfaced in the HALT
 - [ ] No sibling subroutine is dispatched from this subroutine

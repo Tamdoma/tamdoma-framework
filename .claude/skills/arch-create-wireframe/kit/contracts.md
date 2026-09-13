@@ -57,13 +57,24 @@ Tier markers are internal annotations for the research/definition process — th
 Each manifest row carries both the canonical research key and the public file stem:
 
 ```yaml
-templates:
-  - template_type: SERVICE-LOCATION
-    wireframe_stem: service-location
+units:
+  - unit_id: SERVICE-AREA/service-area-county
+    unit_type: template-type
+    path: wireframes/service-area-county.md
+    template_type: SERVICE-AREA
+    wireframe_stem: service-area-county
+    status: complete
+  - unit_id: SERVICE-AREA/service-area-city
+    unit_type: template-type
+    path: wireframes/service-area-city.md
+    template_type: SERVICE-AREA
+    wireframe_stem: service-area-city
     status: complete
 ```
 
 `template_type` is the canonical IA, research, and waiver scope key. `wireframe_stem` is the mapped lowercase file stem from the template-to-wireframe table below, without `.md`.
+
+A template type may expand to multiple stems as multiple `units[]` rows — one row per emitted stem. Split rows share `template_type` and use a unique `unit_id` of `<template_type>/<wireframe_stem>`; single-stem rows keep the plain template type as `unit_id`. `manifest.yaml` is the authoritative stem list for downstream skills.
 
 Each template wireframe has a template-local sidecar at:
 
@@ -124,9 +135,11 @@ Typical site: 5-10 wireframes = ~2K-4K tokens (well under limit).
 | LOCATION | `location.md` |
 | SERVICE | `service.md` |
 | SERVICE-LOCATION | `service-location.md` |
-| SERVICE-AREA | `service-area.md` |
-| SERVICE-AREA-COMBO | `service-area-combo.md` |
+| SERVICE-AREA * | `service-area.md` |
+| SERVICE-AREA-COMBO * | `service-area-combo.md` |
 | SECONDARY | `secondary.md` |
+
+\* Expandable: maps to one or more stems per the IA (e.g., a county/city split). All other rows map to exactly one stem.
 
 ### National Scope
 

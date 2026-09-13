@@ -1,0 +1,17 @@
+{
+  "scenarios": [
+    {
+      "name": "multi-stem-pass",
+      "path": ".",
+      "expect": "PASS",
+      "codes": [],
+      "assert_hook_parse": true
+    },
+    {
+      "name": "unbacked-section",
+      "path": "unbacked-section",
+      "expect": "FAIL",
+      "codes": ["UNBACKED_SECTION"]
+    }
+  ]
+}

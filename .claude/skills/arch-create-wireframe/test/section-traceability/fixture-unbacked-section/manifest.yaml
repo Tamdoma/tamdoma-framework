@@ -1,4 +1,10 @@
-templates:
-  - template_type: SERVICE
+blueprint: fixture
+skill: arch-create-wireframe
+status: in_progress
+units:
+  - unit_id: SERVICE
+    unit_type: template-type
+    path: wireframes/service.md
+    template_type: SERVICE
     wireframe_stem: service
     status: complete
