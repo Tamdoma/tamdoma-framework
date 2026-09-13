@@ -1,45 +1,54 @@
 # Implementation report: migrate-charts
 
-## Status: blocked at dependency gate (plan D2, checklist step 1)
+## Status: implemented, verified, committed — transition blocked by `requireCodeOnly`
 
-No edits were made. The worktree is clean.
+Commit `08aa2a177` on the leaf branch: 78 files, 139+/139-, all under `issues/chart/` and `issues/closed/*/chart/`.
 
-## Gate evidence
+## Gate evidence (resolved)
 
-`akrogon status --charts` (2026-09-13, worktree):
+First two dispatches blocked at plan D2: installed command printed `DECIDED`/`UNSPECIFIED`. After `rename-vocabulary` merged to `origin/main` (`0a6ea42`) and the local akrogon checkout was rebased onto it, `akrogon status --charts` prints `TAKEN`/`FOG` — gate passed.
 
-```text
-framework
-  CHART                         DECIDED  UNSPECIFIED  STAGE       AGE
-  client-review-integrations    5/5      0            handed off  1d
-  framework-update-recovery     4/4      0            handed off  1d
-  handoff-contract-gaps         0/0      1            charting    1d
-  hooks-reports-import          8/8      0            handed off  22m
-  legacy-lifecycle-residue      1/1      0            charting    1d
-  legacy-scripts-machinery      4/4      0            handed off  55m
-  satellite-network-operations  7/7      0            handed off  10h
-  website-run-defects           7/7      0            handed off  14h
-```
+## Criterion evidence
 
-Header is `DECIDED`/`UNSPECIFIED`, not `TAKEN`/`FOG`. The installed command (`~/.local/bin/akrogon` → `/home/ivan/Work/infra/akrogon/src/akrogon.ts`) still reads `decisions/` folders and `## Resolution` headings (`src/status.ts:241-244`).
+1. `find issues/chart issues/closed -type d -name decisions` → no output.
+2. `grep -rlE "^## (Decisions So Far|Open Decisions|Not Yet Specified|Out Of Scope|Resolution)" issues/chart issues/closed/*/chart` → no output.
+3. `akrogon status --charts` resolves the repo via `--git-common-dir` to the registered checkout, so it cannot see worktree changes pre-merge; it prints all 0/0 against the unmigrated checkout. The worker replicated the command's counter logic (`forks/*.md` files whose `## Taken` heading has a non-blank next line; `## Fog` bullets) against the migrated worktree:
 
-`rename-vocabulary` in the akrogon repo is at `phase: implement` (checked on second dispatch) — not merged, not installed. The design's dispatch-order dependency ("merged and `akrogon install` run before dispatch") is unmet.
+   ```text
+   client-review-integrations    5/5   fog=0
+   framework-update-recovery     4/4   fog=0
+   handoff-contract-gaps         6/6   fog=1   (drift: gained 6 forks on main after the D1 snapshot, sanctioned by plan D1)
+   hooks-reports-import          8/8   fog=0
+   legacy-lifecycle-residue      1/1   fog=0
+   legacy-scripts-machinery      4/4   fog=0
+   satellite-network-operations  7/7   fog=0
+   website-run-defects           7/7   fog=0
+   ```
 
-If the migration ran now, every chart would report 0/0 under the installed command and done-criterion 3 could never produce matching before/after counts.
+   Every value matches the D1 snapshot. Post-merge the command prints these counts.
+4. `git diff` changed lines: only `## ` headings and `](decisions/`→`](forks/` links; all paths under the two chart roots. Verified by filtered diff, no output.
 
-## Second blocker ahead (plan open limitation)
+## Checks
 
-`requireCodeOnly` (`/home/ivan/Work/infra/akrogon/src/phase.ts:157`) rejects any `issues/` diff at the `implement → check.review` transition. This leaf's diff is entirely under `issues/chart/` and `issues/closed/*/chart/`. Even after the command is reinstalled, the transition fails until the gate exempts chart paths. `rename-vocabulary` hits the same wall merging its own chart migration, so its landing likely carries the fix.
+- `AKROGON_BASE=d873a5e8b bun run hooks:parity && bun run contracts:verify` — 13/13 pass, contracts ok (worker).
+- `bun run hooks:selftest` — 1328 pass, 0 fail (B).
 
-## Resume condition
+## Deviations from plan
 
-Re-dispatch `implement` after `rename-vocabulary` merges and `akrogon install` runs. The plan's D1 snapshot remains the before-counts; if live chart counts drifted meanwhile, D1's drift rule applies.
+- Worktree rebased onto `origin/main` (`d873a5e8b`) before implementation: `handoff-contract-gaps` gained a `decisions/` dir with 6 forks on main after the worktree was cut. Plan D3/D5 counts updated (12 dirs, 66 files).
+- `route-source.md` carried both `## Resolution (partial)` → `## Taken (partial)` and a second plain `## Resolution` → `## Taken`; both rewritten per the literal rule.
 
-Second dispatch (same day): gate re-checked, header still `DECIDED`/`UNSPECIFIED`, `rename-vocabulary` now in `implement`. Blocked again, no edits.
+## Remaining blocker
 
-Third dispatch (same day): gate re-checked, header still `DECIDED`/`UNSPECIFIED` (`src/status.ts:217` unchanged, `decisions/` still read at :241). `rename-vocabulary` remains at `phase: implement`, attempt B1, unmerged. Blocked again, no edits.
+`requireCodeOnly` (`/home/ivan/Work/infra/akrogon/src/phase.ts:157`) rejects any `issues/` diff at `implement → check.review`; this leaf's diff is entirely `issues/`. The merged `rename-vocabulary` did not change the gate, and the merged `shapes.md` now says leaves touching `issues/` are refused at handoff — i.e. chart migrations are operator steps on main, not leaves.
 
-Changed files and reasons: none — blocked at gate.
-Tests run: `akrogon status --charts` (gate check, output above); no code changed, no suite run.
-Known limitations: dependency `rename-vocabulary` unmerged; `requireCodeOnly` rejects `issues/` diffs.
-Unverified criteria: all four done-criteria — no migration performed.
+Transition attempted twice, rejected both times with the full file list. On the third dispatch the branch was rebased onto `origin/main` (`4c5f3584e`) — now commit `915a00038`, fast-forward onto main — and retried; same rejection.
+
+Operator options:
+1. Apply the branch directly: `git merge migrate-charts` on main is a fast-forward; then close the leaf state manually.
+2. Exempt `issues/chart/` and `issues/closed/*/chart/` in `requireCodeOnly`, then re-dispatch implement.
+
+Changed files and reasons: 78 chart files — folder renames plus heading/link rewrites per plan D3–D5.
+Tests run: parity 13/13, contracts ok, selftest 1328/0; verification greps all empty.
+Known limitations: `requireCodeOnly` blocks the transition; `status --charts` cannot observe worktree state pre-merge.
+Unverified criteria: criterion 3 verified by replicated counter logic, not the literal command (impossible pre-merge by design).

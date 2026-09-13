@@ -1,0 +1,17 @@
+# Brief: unit-specs-lane
+
+## What
+Change `arch-create-wireframe/SKILL.md:135-136` so `manifest_path_pattern` and `batch_assignments_pattern` sit under `context/architecture/[project]/unit-specs/`, and move any `ia-sections.yaml` write in the skill or its subroutines to the same folder (the lane regex at `validate-spec-path.ts:191` already admits that filename; the hook is not edited, B). Rewrite `subroutines/prep/compute-template-batches.md:23` and every other prose path for these files. The same defect exists in `test-audit-technical-seo/SKILL.md:266` and `test-audit-deliverable/SKILL.md:86`, whose testing manifests sit at project level and are blocked by the same lane (B, pure call confirmed); move those declarations and their prose under `unit-specs/` in this leaf. Reader inventory (B): the inspected reader is `.claude/skills/_shared/scripts/make-batch-handoffs.sh:48-71`, which parses the manifest and batch assignments, checks their structure, joins unit ids, and derives the output root from the manifest directory (`:55`); `arch-template-build-batch/SKILL.md:44` forbids reading either file and is not a reader. Before moving, complete the inventory from that script's callers and the merge and finalize subroutines, update their paths, and prove the chain by running `make-batch-handoffs.sh` on a representative manifest and assignments pair at the new location, asserting the generated handoff and deliverable paths are unchanged from the pre-move run. Add a hook test that loads every SKILL.md with `unit_execution`, substitutes representative contract-valid values for every placeholder (`[workspace]`, `[project]`, `[output_path]` resolved to a declared deliverable directory), exercises directory patterns through a valid child file (a bare directory path is rejected by `decideSpecPath`, B), normalizes framework path forms, and asserts each write is allowed. Outcome: a worker following any of these skills literally never hits a path block, and a future skill with a bad pattern fails the test.
+
+## Why
+The path hook admits only `unit-specs/[unit].yaml` and `unit-specs/_batch-assignments.yaml` in the workspace context lane (`validate-spec-path.ts:191-196`). The wireframe skill declares its manifest and batch file one level up, and two testing skills do the same, so every such run needed a handoff override or a hook bypass.
+
+## Operator inputs
+None.
+
+## Done-criteria
+1. `decideSpecPath` allows `.spec/workspaces/website/context/architecture/<project>/unit-specs/manifest.yaml`, `unit-specs/_batch-assignments.yaml` and `unit-specs/ia-sections.yaml`, and `.spec/workspaces/website/context/testing/<project>/unit-specs/manifest.yaml`; the old project-level paths remain blocked. `validate-spec-path.ts` has no diff (B).
+2. `grep -rn 'context/\(architecture\|testing\)/\[project\]/\(manifest\|_batch-assignments\|ia-sections\)' .claude/skills` prints nothing, and `grep -rn '\.spec/architecture/_batch-assignments' .claude/skills` prints nothing.
+3. The leaf report contains the reader inventory per moved file and the `make-batch-handoffs.sh` output for a representative pair at the new location, with generated deliverable paths identical to the pre-move run (B).
+4. A new hook test iterates every skill with `unit_execution` patterns, substitutes the placeholder map, submits a child file for directory patterns, and asserts allow for each; it passes on the shipped set with no exclusion list (B).
+5. `bun run skills:scan`, `bun run hooks:selftest`, `bun run validators:verify-fixtures` exit 0.

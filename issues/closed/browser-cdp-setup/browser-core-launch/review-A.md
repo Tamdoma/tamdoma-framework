@@ -31,3 +31,10 @@ None.
 ## Verdict
 
 `nits` — all six acceptance criteria verified with live evidence; no Fix-level defects.
+
+## Merge evidence (slot A)
+
+- Rebase onto `origin/main` (`d873a5e8b`): one conflict in `connectors/browser-automation.md` — sibling leaf `live-port-discovery` rewrote the `chrome_not_found` row (`dead_candidates`); resolved by keeping upstream's row plus this leaf's `browser_not_installed`/`browser_launch_failed` rows.
+- Post-rebase checks on `c7deede9e`: `hooks:parity` 13/13, `contracts:verify` ok (pre-existing warnings), `hooks:selftest` 1329/1329, `npm test` in `.claude/browser-core` 157 pass / 0 fail / 2 skipped (pre-existing).
+- Second rebase onto `acb38660f` (upstream `root-linter` landed mid-merge): clean, no conflicts. Checks re-run: `hooks:parity` 13/13, `contracts:verify` ok, `hooks:selftest` 1329/1329, `npm test` 157 pass / 0 fail / 2 skipped.
+- Push: `acb38660f..4c5f3584e HEAD -> main` fast-forward.

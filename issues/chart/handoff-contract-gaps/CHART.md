@@ -16,11 +16,14 @@ Handoff, path-lane and evidence-input contracts stop blocking correct dispatches
 None. Resolved 2026-09-13: stale-subroutines-field, wireframe-context-lane, objective-route-coverage, evidence-inputs, run-cost-record, grouping.
 
 ## Not Yet Specified
-- Leaf contracts, written after the decision batch.
+None. Leaf contracts written 2026-09-13 after a two-slot review (slots/leaf-review-B.md, slots/leaf-consensus-B.md).
 
 ## Out Of Scope
 - Restoring any handoff-level subroutine field, reopening output-directory ownership, or the Route trace (epic decisions).
 - issues/token-ledger.yaml (old issue ledger, not a run record).
+- Follow-up, not charted here: executable consumers still reading the dead `handoff.subroutines` field (`_shared/libraries/mockup-paragraph-coverage/scripts/lib/pairing.ts:6-7`, `design-bootstrap-image-slots/scripts/run-bootstrap.mjs:34,41`); found by B during leaf review after the tree was approved.
 
 ## Territory map
 slots/map-A.md, slots/map-B.md, slots/map-merged.md, slots/map-rebuttal-B.md.
+
+Handed off 2026-09-13
