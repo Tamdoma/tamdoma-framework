@@ -9,6 +9,8 @@ Shared runtime scanner for Astro-emitting skills that need to prove writer markd
 - Strip blocks before matching through `shouldStripBlock(tagName, attributes)`. The default exported predicate strips `<script>`, `<style>`, `<pre>`, and `<code>`.
 - Decode named and numeric HTML entities before matching visible text or allowlisted writer-content attributes.
 - Match leaked markdown syntax for bold markers, single-asterisk emphasis markers, markdown links, line-start headings, inline code spans, image syntax, and table separator rows.
+- Match leaked HTML comment markers with `html-comment-leak`: escaped or typographic comment openers and closers (`<!--`, `-->`, and em/en-dash variants like `<!—` and `—>`) that survive into visible text or writer-content attributes. Raw `<!-- -->` comments in dist source are skipped by the tag splitter, so only visible or entity-escaped comment text is flagged.
+- Match authoring lexemes with `authoring-lexeme-leak`: whole-word matches against the fixed deny list in `_shared/constants/authoring-lexeme-denylist.json` (e.g. `citation nugget`, `placeholder`, `note to editor`, `component:`, and case-sensitive `TODO`, `FIXME`, `TBD`, `DRAFT`).
 - Scan only writer-content attributes declared in `_shared/constants/writer-content-attributes.json`.
 - Report diagnostics as `file:line:column reason: <pattern-name>: <snippet>`.
 

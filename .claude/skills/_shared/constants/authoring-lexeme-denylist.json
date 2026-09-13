@@ -1,0 +1,19 @@
+{
+  "$schema": "authoring-lexeme-denylist-v1",
+  "entries": [
+    { "term": "citation nugget", "caseSensitive": false },
+    { "term": "schema guidance", "caseSensitive": false },
+    { "term": "schema markup notes", "caseSensitive": false },
+    { "term": "developer handoff", "caseSensitive": false },
+    { "term": "placeholder", "caseSensitive": false },
+    { "term": "lorem", "caseSensitive": false },
+    { "term": "draft note", "caseSensitive": false },
+    { "term": "draft-only", "caseSensitive": false },
+    { "term": "note to editor", "caseSensitive": false },
+    { "term": "component:", "caseSensitive": false },
+    { "term": "TODO", "caseSensitive": true },
+    { "term": "FIXME", "caseSensitive": true },
+    { "term": "TBD", "caseSensitive": true },
+    { "term": "DRAFT", "caseSensitive": true }
+  ]
+}

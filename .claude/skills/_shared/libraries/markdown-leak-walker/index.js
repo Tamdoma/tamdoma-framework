@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 
 const DEFAULT_STRIP_BLOCK_TAGS = new Set(['script', 'style', 'pre', 'code']);
+const AUTHORING_LEXEME_DENYLIST_PATH = path.join(__dirname, '..', '..', 'constants', 'authoring-lexeme-denylist.json');
 const LEAK_PATTERNS = [
   { name: 'bold-leak', pattern: /\*\*[^\s*]|[^\s*]\*\*/g },
   { name: 'italic-leak', pattern: /(?<!\*)\*[^\s*](?:[^*]*?[^\s*])?\*(?!\*)/g },
@@ -9,8 +10,16 @@ const LEAK_PATTERNS = [
   { name: 'heading-leak', pattern: /^\s*#{1,4}\s+\S/gm },
   { name: 'inline-code-leak', pattern: /`[^`]+`/g },
   { name: 'image-leak', pattern: /!\[[^\]]*\]\([^)]+\)/g },
-  { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm }
+  { name: 'table-leak', pattern: /^\s*\|?(?:\s*:?-+:?\s*\|)+\s*:?-*:?\s*$/gm },
+  { name: 'html-comment-leak', pattern: /<!(?:-{2,}|[—–]+)|(?:-{2,}|[—–]+)>/g }
 ];
+
+const AUTHORING_LEXEME_DENYLIST = JSON.parse(fs.readFileSync(AUTHORING_LEXEME_DENYLIST_PATH, 'utf8'));
+const LEXEME_RULES = AUTHORING_LEXEME_DENYLIST.entries.map(entry => ({
+  name: 'authoring-lexeme-leak',
+  pattern: new RegExp('(?<!\\w)' + escapeRegExp(entry.term) + '(?!\\w)', entry.caseSensitive ? 'g' : 'gi')
+}));
+const LEAK_RULES = LEAK_PATTERNS.concat(LEXEME_RULES);
 
 class MarkdownLeakDistError extends Error {
   constructor(code, distPath) {
@@ -103,7 +112,7 @@ function snippet(value, index) {
 
 function collectPatternFindings(filePath, original, decoded, offset, attributeName) {
   const findings = [];
-  for (const rule of LEAK_PATTERNS) {
+  for (const rule of LEAK_RULES) {
     rule.pattern.lastIndex = 0;
     let match;
     while ((match = rule.pattern.exec(decoded))) {
