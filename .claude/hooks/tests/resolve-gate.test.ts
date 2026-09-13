@@ -2,6 +2,7 @@ import { mkdirSync, rmSync, writeFileSync, readFileSync, cpSync, symlinkSync } f
 import { dirname, join, resolve } from 'node:path';
 import { afterAll, beforeEach, expect, test } from 'bun:test';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 
 const sourceRoot = resolve(__dirname, '../../..');
 const nodeModulesRoot = dirname(dirname(require.resolve('js-yaml/package.json')));
@@ -43,13 +44,10 @@ function writeJson(path: string, value: object): void {
 }
 
 function writeFixture(): void {
-  writeJson(networkConfigPath(networkId), {
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
-    network_concurrency_cap: 3,
-    strategy: {
-      audit_evidence_ttl_days: 30
-    }
-  });
+    audit_evidence_ttl_days: 30
+  }));
   writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'awaiting_approval',

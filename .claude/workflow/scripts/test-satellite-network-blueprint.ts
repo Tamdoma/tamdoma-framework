@@ -19,6 +19,7 @@ import { FixtureClock } from '../../workspaces/seo/satellite-network/test/fixtur
 import { recordDeploy } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-deployer';
 import { recordPurchase } from '../../workspaces/seo/satellite-network/test/fixtures/blueprint-integration-fixture/stubs/fixture-domain-purchaser';
 import { createTempProjectRoot } from '../../hooks/tests/harness/temp-project-root';
+import { satelliteConfigFixture } from '../../hooks/tests/harness/satellite-config-fixture';
 import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkDeployReadinessPath, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 
 interface Result {
@@ -332,10 +333,10 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   const artifactRoot = networkArtifactRoot(networkId);
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
-  writeJson(networkConfigPath(networkId), {
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
-    strategy: { audit_evidence_ttl_days: 30 }
-  });
+    audit_evidence_ttl_days: 30
+  }));
   writeJson(networkLedgerPath(networkId), {
     network_id: networkId,
     current_state: 'awaiting_approval',
@@ -436,7 +437,7 @@ interface FixtureRun {
 }
 
 function setUpFixtureRun(): FixtureRun {
-  const networkId = 'blueprint-integration-fixture-test';
+  const networkId = 'blueprint-integration-2026-q2';
   const root = join('.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixtures', 'blueprint-integration-fixture');
   const controlRoot = networkControlRoot(networkId);
   const artifactRoot = networkArtifactRoot(networkId);
@@ -446,13 +447,11 @@ function setUpFixtureRun(): FixtureRun {
 
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
-  writeJson(networkConfigPath(networkId), {
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
     network_concurrency_cap: networkConfig.network_concurrency_cap,
-    strategy: {
-      audit_evidence_ttl_days: networkConfig.strategy.audit_evidence_ttl_days
-    }
-  });
+    audit_evidence_ttl_days: networkConfig.strategy.audit_evidence_ttl_days
+  }));
   writeJson(join(artifactRoot, '00-network', 'persona-seeds.json'), readJson(join(root, 'seeds', 'persona-seeds.json')));
   writeJson(networkLedgerPath(networkId), {
     network_id: networkId,

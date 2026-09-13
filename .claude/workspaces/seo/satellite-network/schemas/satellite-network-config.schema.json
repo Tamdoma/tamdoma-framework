@@ -35,7 +35,7 @@
   ],
   "properties": {
     "_schema_version": {
-      "description": "Config schema version. A value other than this schema's const means the config needs migration.",
+      "description": "Config schema version. A value other than this schema's const halts config loading; no upgrade step exists.",
       "const": "0.5.0"
     },
     "network_id": {

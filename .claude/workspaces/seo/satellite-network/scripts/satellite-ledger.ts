@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
 import { readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
 import { stableJsonForHash } from '../../../../hooks/infrastructure/hash-canonical';
 import { networkConfigPath, networkDeployReadinessPath, networkLedgerPath } from '../lib/network-paths';
 
@@ -40,6 +44,7 @@ export interface DeployReadiness {
 }
 
 export interface SatelliteNetworkConfig {
+  _schema_version: string;
   network_id: string;
   strategy: {
     audit_evidence_ttl_days: number;
@@ -69,8 +74,35 @@ export async function readDeployReadiness(networkId: string): Promise<DeployRead
   return readJson<DeployReadiness>(networkDeployReadinessPath(networkId));
 }
 
+type SatelliteConfigValidator = ((data: unknown) => boolean) & { errors?: { instancePath: string; message?: string }[] | null };
+
+let satelliteConfigValidate: SatelliteConfigValidator | null = null;
+
+function satelliteConfigValidator(): SatelliteConfigValidator {
+  if (!satelliteConfigValidate) {
+    const schemaPath = fileURLToPath(new URL('../schemas/satellite-network-config.schema.json', import.meta.url));
+    const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
+    const ajv = new Ajv2020({ strict: false, allErrors: true });
+    addFormats(ajv);
+    satelliteConfigValidate = ajv.compile(schema) as SatelliteConfigValidator;
+  }
+  return satelliteConfigValidate;
+}
+
 export async function readSatelliteConfig(networkId: string): Promise<SatelliteNetworkConfig> {
-  return readJson<SatelliteNetworkConfig>(networkConfigPath(networkId));
+  const configPath = networkConfigPath(networkId);
+  const parsed = await readJson<SatelliteNetworkConfig>(configPath);
+  const validate = satelliteConfigValidator();
+  if (!validate(parsed)) {
+    const firstError = validate.errors?.[0];
+    const stamped = typeof parsed._schema_version === 'string' ? parsed._schema_version : '<missing>';
+    const failingPath = firstError?.instancePath || '(root)';
+    const message = firstError?.message ?? 'unknown schema violation';
+    throw new Error(
+      'HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH: ' + configPath + ': _schema_version=' + stamped + ': first failing path ' + failingPath + ': ' + message
+    );
+  }
+  return parsed;
 }
 
 export async function writeGateOpenedAt(networkId: string, ts: string): Promise<void> {

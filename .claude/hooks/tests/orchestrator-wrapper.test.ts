@@ -6,12 +6,13 @@ import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { rootSpecDir } from '../infrastructure/paths';
 import { createTempProjectRoot } from './harness/temp-project-root';
+import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 import { appendPhaseLog, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('orchestrator-wrapper-');
-const networkId = 'orchestrator-wrapper-fixture';
+const networkId = 'orchestrator-wrapper-2026-q2';
 const controlRoot = networkControlRoot(networkId);
 const artifactRoot = networkArtifactRoot(networkId);
 
@@ -23,14 +24,19 @@ function writeJson(path: string, value: object): void {
 function writeFixture(): void {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
-  writeJson(networkConfigPath(networkId), {
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
     network_id: networkId,
     network_concurrency_cap: 3,
-    strategy: {
-      audit_evidence_ttl_days: 30
-    },
-    sites: [{ site_id: 'site-1', target_city: 'Phoenix, AZ' }]
-  });
+    sites: [{
+      site_id: 'site-1',
+      site_type: 'info_or_blog',
+      working_title: 'Phoenix Fixture Guide',
+      persona_angle: 'Fixture publisher',
+      target_city: 'Phoenix, AZ',
+      target_keywords: ['phoenix fixture'],
+      domain: { mode: 'new', preferred_name: 'phoenix-fixture.example' }
+    }]
+  }));
   writeJson(join(artifactRoot, '00-network', 'persona-seeds.json'), {
     sites: ['site-1']
   });
