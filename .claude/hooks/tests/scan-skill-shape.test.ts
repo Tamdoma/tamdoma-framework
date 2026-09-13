@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { scanRepo, toExitCode } from '../scripts/scan-skill-shape';
+import { scanRepo, toExitCode, renderHumanReport } from '../scripts/scan-skill-shape';
 import { afterAll, test, expect } from 'bun:test';
 
 interface FixtureTree {
@@ -566,11 +566,83 @@ test('T40 a following block annotates only its own directive', () => {
   expect(toExitCode(report) === 1, `Expected the bare directive in the first block to stay blocking, got ${toExitCode(report)}`).toBe(true);
 });
 
+test('T44 plural handoff field in prose is blocking', () => {
+  const pluralHandoffField = 'handoff.' + 'subroutines';
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': skillMd('dev-fixture-skill', `${pluralHandoffField} is legacy.`)
+  });
+  const findings = report.violations.filter((item) => item.kind === 'plural_residue');
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(findings.length === 1, `Expected one plural_residue violation, got ${findings.length}`).toBe(true);
+});
+
+test('T45 frontmatter inputs.optional key subroutines is blocking', () => {
+  const report = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': [
+      '---',
+      'name: dev-fixture-skill',
+      'description: Test skill.',
+      'inputs:',
+      '  optional:',
+      '    - key: subroutines',
+      '      description: Legacy field.',
+      '---',
+      '',
+      '# Skill'
+    ].join('\n')
+  });
+  const findings = report.violations.filter((item) => item.kind === 'plural_residue');
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(findings.length === 1 && findings[0]?.line === null, `Expected one plural_residue violation at line null, got ${JSON.stringify(findings)}`).toBe(true);
+});
+
+test('T46 _template residue is blocking and context_loading targets stay clean', () => {
+  const pluralHandoffField = 'handoff.' + 'subroutines';
+  const flagged = run({
+    ...compliantTree(),
+    '.claude/skills/_template/SKILL.md': skillMd('_template', `${pluralHandoffField} is legacy.`)
+  });
+  const flaggedFindings = flagged.violations.filter((item) => item.kind === 'plural_residue');
+  expect(toExitCode(flagged) === 1, `Expected exit 1, got ${toExitCode(flagged)}`).toBe(true);
+  expect(flaggedFindings.length === 1 && flaggedFindings[0]?.skill === '_template', `Expected one _template plural_residue violation, got ${JSON.stringify(flaggedFindings)}`).toBe(true);
+
+  const clean = run({
+    '.claude/skills/dev-fixture-skill/SKILL.md': [
+      '---',
+      'name: dev-fixture-skill',
+      'description: Test skill.',
+      'routes:',
+      '  default:',
+      '    - prep/start',
+      'context_loading:',
+      '  targets:',
+      '    subroutines:',
+      '      prep/start:',
+      '        libraries: []',
+      '---',
+      '',
+      '# Skill'
+    ].join('\n')
+  });
+  expect(!firstViolationKind(clean, 'plural_residue'), 'Expected context_loading.targets.subroutines with a routes map to stay clean').toBe(true);
+});
+
+test('T47 non-skill residue finding prints FAIL plural_residue in human report', () => {
+  const pluralHandoffField = 'handoff.' + 'subroutines';
+  const { root } = setupFixture({
+    ...compliantTree(),
+    '.claude/skills/_template/SKILL.md': skillMd('_template', `${pluralHandoffField} is legacy.`)
+  });
+  const human = renderHumanReport(scanRepo({ root }));
+  expect(human.includes('FAIL plural_residue'), `Expected FAIL plural_residue line, got:\n${human}`).toBe(true);
+});
+
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
   const report = scanRepo();
   expect(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations and ${report.shape_findings.length} shape findings`).toBe(true);
   expect(report.skills.every((skill) => skill.exempt_via === null), 'Expected no live migration exemptions after issue 08 cleanup').toBe(true);
   expect(report.shape_findings.length === 0, `Expected no live shape findings, got ${report.shape_findings.length}`).toBe(true);
+  expect(report.violations.every((finding) => finding.kind !== 'plural_residue'), 'Expected zero live plural_residue violations').toBe(true);
   const devBuild = report.skills.find((skill) => skill.skill === 'dev-build-astro');
   expect(devBuild?.size === 'ok', `Unexpected size: ${devBuild?.size}`).toBe(true);
   expect(devBuild?.exempt_via === null, `Unexpected exempt_via: ${devBuild?.exempt_via}`).toBe(true);

@@ -32,6 +32,7 @@ type FindingKind =
   | 'surjection'
   | 'routes_field'
   | 'singular_residue'
+  | 'plural_residue'
   | 'leaf_static'
   | 'cross_skill_lane';
 type ScannerErrorKind =
@@ -49,7 +50,6 @@ interface Skill {
   content: string;
   lines: number;
   subroutines: Subroutine[];
-  markdownFiles: MarkdownFile[];
   partitioned: boolean;
 }
 
@@ -145,6 +145,7 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
   surjection: 'report-only',
   routes_field: 'report-only',
   singular_residue: 'report-only',
+  plural_residue: 'blocking',
   leaf_static: 'report-only',
   cross_skill_lane: 'blocking'
 };
@@ -250,7 +251,6 @@ function discoverSkills(root: string): Skill[] {
       content,
       lines: lineCount(content),
       subroutines,
-      markdownFiles: findMarkdownFiles(dir),
       partitioned: subroutines.some((subroutine) => subroutine.catalogued)
     };
   });
@@ -402,28 +402,28 @@ function parseCatalogTable(skill: Skill, root: string): { rows: CatalogRow[]; fi
   return { rows, findings, found: true };
 }
 
-function makeFinding(skill: Skill, root: string, kind: FindingKind, message: string, filePath: string, line: number | null): Finding {
-  return { skill: skill.skill, kind, message, path: normalizePathForReport(root, filePath), line };
+function makeFinding(skillName: string, root: string, kind: FindingKind, message: string, filePath: string, line: number | null): Finding {
+  return { skill: skillName, kind, message, path: normalizePathForReport(root, filePath), line };
 }
 
 function checkSize(skill: Skill, row: TrackerRow | undefined, root: string): Finding[] {
   if (skill.lines <= HARD_THRESHOLD) return [];
   if (row && ALLOWLIST_STATUSES.includes(row.status) && row.lineBudget !== null) {
     if (skill.lines > row.lineBudget) {
-      return [makeFinding(skill, root, 'size', `Skill grew past line-budget ${row.lineBudget}: ${skill.lines}`, skill.skillPath, null)];
+      return [makeFinding(skill.skill, root, 'size', `Skill grew past line-budget ${row.lineBudget}: ${skill.lines}`, skill.skillPath, null)];
     }
     return [];
   }
-  return [makeFinding(skill, root, 'size', `Skill has ${skill.lines} lines, above threshold ${HARD_THRESHOLD}`, skill.skillPath, null)];
+  return [makeFinding(skill.skill, root, 'size', `Skill has ${skill.lines} lines, above threshold ${HARD_THRESHOLD}`, skill.skillPath, null)];
 }
 
 function checkCatalogPresence(skill: Skill, catalog: { rows: CatalogRow[]; findings: Finding[]; found: boolean }, root: string): Finding[] {
   if (!skill.partitioned) return [];
   const findings = [...catalog.findings];
   if (!catalog.found) {
-    findings.push(makeFinding(skill, root, 'catalog_presence', 'Partitioned skill is missing ## Subroutines catalog', skill.skillPath, null));
+    findings.push(makeFinding(skill.skill, root, 'catalog_presence', 'Partitioned skill is missing ## Subroutines catalog', skill.skillPath, null));
   } else if (catalog.rows.length === 0) {
-    findings.push(makeFinding(skill, root, 'catalog_presence', 'Partitioned skill has an empty ## Subroutines catalog', skill.skillPath, null));
+    findings.push(makeFinding(skill.skill, root, 'catalog_presence', 'Partitioned skill has an empty ## Subroutines catalog', skill.skillPath, null));
   }
   return findings;
 }
@@ -437,12 +437,12 @@ function checkIdSurjection(skill: Skill, catalogRows: CatalogRow[], root: string
 
   for (const subroutine of cataloguedSubroutines) {
     if (!catalogIds.has(subroutine.id)) {
-      findings.push(makeFinding(skill, root, 'surjection', `Subroutine missing from catalog: ${subroutine.id}`, subroutine.path, 1));
+      findings.push(makeFinding(skill.skill, root, 'surjection', `Subroutine missing from catalog: ${subroutine.id}`, subroutine.path, 1));
     }
   }
   for (const row of catalogRows) {
     if (!diskIds.has(row.id)) {
-      findings.push(makeFinding(skill, root, 'surjection', `Catalog id missing on disk: ${row.id}`, skill.skillPath, row.line));
+      findings.push(makeFinding(skill.skill, root, 'surjection', `Catalog id missing on disk: ${row.id}`, skill.skillPath, row.line));
     }
   }
 
@@ -453,39 +453,64 @@ function checkRoutesFieldVisibility(skill: Skill, root: string): Finding[] {
   if (!skill.partitioned) return [];
   const frontmatter = extractFrontmatter(skill.content);
   if (frontmatter && !isFrontmatterError(frontmatter) && frontmatter.routes !== undefined) return [];
-  return [makeFinding(skill, root, 'routes_field', 'Partitioned skill does not declare a routes: frontmatter map', skill.skillPath, null)];
+  return [makeFinding(skill.skill, root, 'routes_field', 'Partitioned skill does not declare a routes: frontmatter map', skill.skillPath, null)];
 }
 
-function checkSingularResidue(skill: Skill, root: string): Finding[] {
+function checkSingularResidue(file: MarkdownFile, skillName: string, root: string): Finding[] {
   const findings: Finding[] = [];
   const singularHandoffField = 'handoff.' + 'subroutine';
   const singularHandoffPattern = new RegExp(`\\b${singularHandoffField}\\b(?!s)`);
+  const lines = file.content.split('\n');
+  let fenceTicks = '';
+  let fenceLang = '';
 
-  for (const markdownFile of skill.markdownFiles) {
-    const lines = markdownFile.content.split('\n');
-    let fenceTicks = '';
-    let fenceLang = '';
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
+    const fenceMatch = line.match(/^(\s*)(`{3,})([A-Za-z0-9_-]*)\s*$/);
+    if (fenceMatch) {
+      if (fenceTicks === '') {
+        fenceTicks = fenceMatch[2];
+        fenceLang = fenceMatch[3].toLowerCase();
+      } else if (line.trim().startsWith(fenceTicks)) {
+        fenceTicks = '';
+        fenceLang = '';
+      }
+      continue;
+    }
 
-    for (let index = 0; index < lines.length; index++) {
-      const line = lines[index];
-      const fenceMatch = line.match(/^(\s*)(`{3,})([A-Za-z0-9_-]*)\s*$/);
-      if (fenceMatch) {
-        if (fenceTicks === '') {
-          fenceTicks = fenceMatch[2];
-          fenceLang = fenceMatch[3].toLowerCase();
-        } else if (line.trim().startsWith(fenceTicks)) {
-          fenceTicks = '';
-          fenceLang = '';
-        }
-        continue;
-      }
+    if (singularHandoffPattern.test(line)) {
+      findings.push(makeFinding(skillName, root, 'singular_residue', `Found singular ${singularHandoffField} field syntax`, file.path, index + 1));
+    }
+    if (fenceTicks !== '' && /^(yaml|yml|json)$/.test(fenceLang) && /^\s*["']?subroutine["']?\s*:/.test(line)) {
+      findings.push(makeFinding(skillName, root, 'singular_residue', 'Found singular subroutine key in YAML/JSON fence', file.path, index + 1));
+    }
+  }
 
-      if (singularHandoffPattern.test(line)) {
-        findings.push(makeFinding(skill, root, 'singular_residue', `Found singular ${singularHandoffField} field syntax`, markdownFile.path, index + 1));
-      }
-      if (fenceTicks !== '' && /^(yaml|yml|json)$/.test(fenceLang) && /^\s*["']?subroutine["']?\s*:/.test(line)) {
-        findings.push(makeFinding(skill, root, 'singular_residue', 'Found singular subroutine key in YAML/JSON fence', markdownFile.path, index + 1));
-      }
+  return findings;
+}
+
+function checkPluralResidue(file: MarkdownFile, skillName: string, root: string): Finding[] {
+  const findings: Finding[] = [];
+  const pluralHandoffField = 'handoff.' + 'subroutines';
+  const pluralHandoffPattern = new RegExp(`\\b${pluralHandoffField}\\b`);
+  const lines = file.content.split('\n');
+
+  for (let index = 0; index < lines.length; index++) {
+    if (pluralHandoffPattern.test(lines[index])) {
+      findings.push(makeFinding(skillName, root, 'plural_residue', `Found plural ${pluralHandoffField} field syntax`, file.path, index + 1));
+    }
+  }
+
+  const frontmatter = extractFrontmatter(file.content);
+  if (frontmatter !== null && !isFrontmatterError(frontmatter)) {
+    const inputs = frontmatter.inputs;
+    const entries: unknown[] = Array.isArray(inputs)
+      ? inputs
+      : typeof inputs === 'object' && inputs !== null
+        ? Object.values(inputs as Record<string, unknown>).filter(Array.isArray).flat()
+        : [];
+    if (entries.some((entry) => typeof entry === 'object' && entry !== null && (entry as Record<string, unknown>).key === 'subroutines')) {
+      findings.push(makeFinding(skillName, root, 'plural_residue', 'Found plural subroutines key in frontmatter inputs', file.path, null));
     }
   }
 
@@ -500,13 +525,13 @@ function checkLeafStatic(skill: Skill, root: string): Finding[] {
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
       if (line.includes('Agent(')) {
-        findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));
+        findings.push(makeFinding(skill.skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));
       }
       if (line.includes('Agent(')) {
-        findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));
+        findings.push(makeFinding(skill.skill, root, 'leaf_static', `Leaf subroutine contains Agent(: ${subroutine.id}`, subroutine.path, index + 1));
       }
       if (/^\s*subroutines\s*:\s*$/.test(previousLine) && /^\s*-\s+/.test(line)) {
-        findings.push(makeFinding(skill, root, 'leaf_static', `Leaf subroutine declares its own subroutines array: ${subroutine.id}`, subroutine.path, index));
+        findings.push(makeFinding(skill.skill, root, 'leaf_static', `Leaf subroutine declares its own subroutines array: ${subroutine.id}`, subroutine.path, index));
       }
       previousLine = line;
     }
@@ -578,7 +603,7 @@ function checkCrossSkillLane(skill: Skill, skillNames: ReadonlySet<string>, root
       const cellOffset = isTableRow ? adjacentText.slice(start).search(/(?<!\\)\|/) : -1;
       const end = cellOffset === -1 ? nextDirective : Math.min(nextDirective, start + cellOffset);
       if (!adjacentText.slice(start, end).includes(CROSS_SKILL_LANE_SENTENCE)) {
-        findings.push(makeFinding(skill, root, 'cross_skill_lane', `Cross-skill directive must include exactly: ${CROSS_SKILL_LANE_SENTENCE}`, skill.skillPath, index + 1));
+        findings.push(makeFinding(skill.skill, root, 'cross_skill_lane', `Cross-skill directive must include exactly: ${CROSS_SKILL_LANE_SENTENCE}`, skill.skillPath, index + 1));
       }
     }
   }
@@ -641,6 +666,21 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
   const regressions: Finding[] = [];
   const skillReports: SkillReport[] = [];
 
+  const skillsRoot = path.join(root, '.claude', 'skills');
+  const residueFindingsByOwner = new Map<string, Finding[]>();
+  if (fs.existsSync(skillsRoot)) {
+    for (const file of findMarkdownFiles(skillsRoot)) {
+      const owner = path.relative(skillsRoot, file.path).split(path.sep)[0];
+      const findings = [
+        ...checkSingularResidue(file, owner, root),
+        ...checkPluralResidue(file, owner, root)
+      ];
+      if (findings.length > 0) {
+        residueFindingsByOwner.set(owner, [...(residueFindingsByOwner.get(owner) ?? []), ...findings]);
+      }
+    }
+  }
+
   for (const skill of skills) {
     const trackerRow = trackerBySkill.get(skill.skill);
     const catalog = parseCatalogTable(skill, root);
@@ -649,7 +689,7 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       ...checkCatalogPresence(skill, catalog, root),
       ...checkIdSurjection(skill, catalog.rows, root),
       ...checkRoutesFieldVisibility(skill, root),
-      ...checkSingularResidue(skill, root),
+      ...(residueFindingsByOwner.get(skill.skill) ?? []),
       ...checkLeafStatic(skill, root),
       ...checkCrossSkillLane(skill, skillNames, root)
     ];
@@ -664,6 +704,13 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       shape_checks: shapeChecksFromFindings(skill, findings),
       exempt_via: formatExemptVia(trackerRow)
     });
+  }
+
+  for (const [owner, findings] of residueFindingsByOwner) {
+    if (skillNames.has(owner)) continue;
+    const classified = classifyFindings(findings, undefined);
+    violations.push(...classified.violations);
+    shape_findings.push(...classified.shapeFindings);
   }
 
   const tracker_orphans = trackerPath === undefined
@@ -747,6 +794,18 @@ export function renderHumanReport(report: ScanReport): string {
           ? 'FAIL'
           : 'INFO';
       lines.push(`${skill.skill}: ${marker} ${findings.map((finding) => `${finding.kind}: ${finding.message}`).join('; ')}`);
+    }
+  }
+
+  const reportedSkills = new Set(report.skills.map((skill) => skill.skill));
+  for (const finding of report.violations) {
+    if (!reportedSkills.has(finding.skill)) {
+      lines.push(`${finding.skill}: FAIL ${finding.kind}: ${finding.message}`);
+    }
+  }
+  for (const finding of report.shape_findings) {
+    if (!reportedSkills.has(finding.skill)) {
+      lines.push(`${finding.skill}: INFO ${finding.kind}: ${finding.message}`);
     }
   }
 
