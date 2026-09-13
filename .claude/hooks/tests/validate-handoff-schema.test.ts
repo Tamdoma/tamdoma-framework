@@ -1523,6 +1523,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/image-prop-wiring:component_map',
     'dev-build-astro/phases/page-assembly:component_map',
     'dev-build-astro/phases/plugin-dependency-setup:component_map',
+    'dev-lens-connector:gallery_presentation',
     'dev-lens-connector/connectors/publish:gallery_presentation',
     'meta-create-skill/phases/whole-skill-default:handoff',
     'meta-update-skill-subroutines:context_targets',
@@ -1962,7 +1963,7 @@ describe('input-manifest-vocabulary', () => {
   }
 
   interface ManifestInputEntry {
-    section: 'required' | 'optional' | 'variants.required';
+    section: 'required' | 'optional' | 'variants.required' | 'variants.optional';
     key: string;
     type: string;
   }
@@ -1978,6 +1979,9 @@ describe('input-manifest-vocabulary', () => {
     for (const variant of manifest?.variants ?? []) {
       for (const entry of variant.required ?? []) {
         entries.push({ section: 'variants.required', key: entry.key, type: entry.type });
+      }
+      for (const entry of variant.optional ?? []) {
+        entries.push({ section: 'variants.optional', key: entry.key, type: entry.type });
       }
     }
     return entries;
@@ -1996,16 +2000,16 @@ describe('input-manifest-vocabulary', () => {
   ): string[] {
     const skillRequiredKeys = new Set(
       collectInputEntries(skillManifest)
-        .filter((entry) => entry.section !== 'optional')
+        .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional')
         .map((entry) => entry.key)
     );
     const skillOptionalOnlyKeys = new Set(
-      (skillManifest?.optional ?? [])
+      collectInputEntries(skillManifest)
+        .filter((entry) => (entry.section === 'optional' || entry.section === 'variants.optional') && !skillRequiredKeys.has(entry.key))
         .map((entry) => entry.key)
-        .filter((key) => !skillRequiredKeys.has(key))
     );
     return collectInputEntries(subroutineManifest)
-      .filter((entry) => entry.section !== 'optional' && skillOptionalOnlyKeys.has(entry.key))
+      .filter((entry) => entry.section !== 'optional' && entry.section !== 'variants.optional' && skillOptionalOnlyKeys.has(entry.key))
       .map((entry) => `${identity}:${entry.key}`);
   }
 
@@ -2264,14 +2268,19 @@ describe('input-manifest-vocabulary', () => {
       required: [{ key: 'handoff', type: 'object' }],
       optional: [{ key: 'context', type: 'object' }],
       variants: [
-        { when: { mode: 'apply' }, required: [{ key: 'payload', type: 'object' }] }
+        {
+          when: { mode: 'apply' },
+          required: [{ key: 'payload', type: 'object' }],
+          optional: [{ key: 'hints', type: 'object' }]
+        }
       ]
     };
     const defects = objectInputDefects(fixture, 'fixture-skill');
     expect(defects, 'Object inputs must be rejected in every manifest section').toEqual([
       'fixture-skill:handoff',
       'fixture-skill:context',
-      'fixture-skill:payload'
+      'fixture-skill:payload',
+      'fixture-skill:hints'
     ]);
 
     const clean: InputManifest = {

@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-13T05:19:28.480Z",
+  "_generated": "2026-09-13T05:35:45.011Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "1a3a421d50e447def527d2516e33dc29fafa7f3570112bde5e06b8001b43e549",
@@ -120,7 +120,6 @@
     "tests/harness/spec-sandbox-preload.ts": "bf9ad3ca3b98bf5a9696fdd1bbae79220a39c84e99bfe1d4e21b080f1e649c9a",
     "tests/harness/state-fixtures.ts": "d4aeffb0bef6e75784e27aab6b062bed4c296efdbeeca827d675aad5b9d64359",
     "tests/harness/temp-project-root.ts": "69b130843a1df74a796fb9c0eeb171c94b6eb4901616a78b5159ab52b1473405",
-    "tests/harness/_scratch-manifest-lint.ts": "34b0d91f32bcae0931f4d7c13424dc7a6db7e75996029c03a0f311918c5b7915",
     "tests/hash-canonical.test.ts": "7fe10dab6114d0438f9ea5ef67e885fba09fbb73ea463488906a839585eea743",
     "tests/hook-runtime-overhead.test.ts": "9d005ae3083d4f8c066894bf1d5da79ed41b6715bc45cb2628b28295f6c3dfc7",
     "tests/hook-state.test.ts": "1f9fe11c455f0acfa27df4650153d578d1550c55c715984471893f65ccd1a6b1",
@@ -171,7 +170,6 @@
     "tests/user-phase-gate.test.ts": "75f534540867799c6794d417d013969d77d3db547f019447d1367c8db32c765e",
     "tests/userprompt-controls.test.ts": "6da4c8c9445911e653f9bb1c58c46ecdeb2919c0d9c9c755db84e762ed50bbd6",
     "tests/validate-handoff-fixtures.test.ts": "f8a2620527a84ceb75e208fe173c7329aba3e9096d098e6a9684ab78d3e43059",
-    "tests/validate-handoff-schema.test.ts": "24f253e21218469fb45d47c6704c4fa3cf21df5d4d74a7a589b31d6a99a5940c",
     "tests/validate-log-route.test.ts": "4ca0ca819958c88181e1f08bef28686780bf2ef0f16ebeada562ff810a64e0b1",
     "tests/validate-mode-source.test.ts": "6b09f6882ff8eb5d6d8a72771e2232d1144b3e3d4f94614ee20eccee741cc3cb",
     "tests/validate-orchestrator-work.test.ts": "2fb1ab83973909a7c1a1a5beef4e9b3e11a9ee72c518c76fa776132beb3741e7",
@@ -183,6 +181,7 @@
     "tests/verification-gates.test.ts": "5960d3921cfd4ffc5f27732b163e63513f80bcd81b7fc6061f43c8b09be2b995",
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
     "tests/write-lane-reachability.test.ts": "2b54b8e7fbe0840864f8d1a4654fd678504b79b1a4326cb303d5d521d465ed4e",
+    "tests/validate-handoff-schema.test.ts": "79ac3546010594fa1610028b9c10ccf5bbc8b188701531958222c67c400afd8a",
     "types/contracts.ts": "a21df76240953ef69e35895bc21cbaeb3284aeeb4f9c2245bd8e21d96c8be235",
     "types/index.ts": "ebeb14f182e410c2dd9e58b79cf7ba2d3fa6740d3c23f25ed2c982a2941e7926",
     "userprompt/userprompt-controls.ts": "95e8d0f42d13ca199817e2d24905083b5c62d17286aebdeb5301638fa44b496b",
