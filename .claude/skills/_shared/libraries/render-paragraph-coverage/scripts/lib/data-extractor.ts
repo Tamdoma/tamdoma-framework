@@ -1,7 +1,7 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, join, relative } from 'node:path';
 import { extractParagraphsFromLines, type BodyLine } from './paragraph-splitter';
-import type { DataFile, SkippedFile, WriterParagraph } from './types';
+import { RenderCoverageHalt, type DataFile, type SkippedFile, type WriterParagraph } from './types';
 
 export interface DataExtraction {
   dataFiles: DataFile[];
@@ -10,6 +10,9 @@ export interface DataExtraction {
 
 export function extractDataFiles(projectPath: string): DataExtraction {
   const dataRoot = join(projectPath, 'src', 'data');
+  if (!existsSync(dataRoot)) {
+    throw new RenderCoverageHalt('MISSING_INPUT', `${dataRoot} does not exist; render coverage requires src/data`);
+  }
   const dataFiles: DataFile[] = [];
   const skippedFiles: SkippedFile[] = [];
   for (const file of walkFiles(dataRoot)) {
@@ -59,7 +62,7 @@ function extractDataParagraphs(file: string): WriterParagraph[] {
   const paragraphs: WriterParagraph[] = [];
   let lineOffset = 0;
   for (const content of contentStrings) {
-    const lines: BodyLine[] = stripInlineMarkdown(content)
+    const lines: BodyLine[] = stripInlineMarkdown(stripHtmlComments(content))
       .replace(/\r\n/g, '\n')
       .split('\n')
       .map((text, index) => ({ text, line: lineOffset + index + 1 }));
@@ -69,24 +72,21 @@ function extractDataParagraphs(file: string): WriterParagraph[] {
   return paragraphs;
 }
 
-function collectContentStrings(value: unknown): string[] {
+function collectContentStrings(value: unknown, collectContent = true): string[] {
   if (typeof value !== 'object' || value === null) return [];
-  if (Array.isArray(value)) return value.flatMap(collectContentStrings);
+  if (Array.isArray(value)) return value.flatMap((item) => collectContentStrings(item, collectContent));
   const record = value as Record<string, unknown>;
   const collected: string[] = [];
-  if (typeof record.content === 'string') collected.push(record.content);
-  if (Array.isArray(record.blocks)) {
-    for (const block of record.blocks) {
-      if (typeof block === 'object' && block !== null && typeof (block as Record<string, unknown>).content === 'string') {
-        collected.push((block as Record<string, unknown>).content as string);
-      }
-    }
-  }
+  if (collectContent && typeof record.content === 'string') collected.push(record.content);
   for (const [key, child] of Object.entries(record)) {
-    if (key === 'content' || key === 'blocks') continue;
-    collected.push(...collectContentStrings(child));
+    if (key === 'content') continue;
+    collected.push(...collectContentStrings(child, key === 'blocks' && Array.isArray(child)));
   }
   return collected;
+}
+
+function stripHtmlComments(text: string): string {
+  return text.replace(/<!--[\s\S]*?-->/g, ' ');
 }
 
 function stripInlineMarkdown(text: string): string {
@@ -94,5 +94,7 @@ function stripInlineMarkdown(text: string): string {
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
     .replace(/(\*\*|__|~~)/g, '')
+    .replace(/\*(\S(?:[^*]*\S)?)\*/g, '$1')
+    .replace(/(?<![A-Za-z0-9])_(\S(?:.*?\S)?)_(?![A-Za-z0-9])/g, '$1')
     .replace(/`+/g, '');
 }

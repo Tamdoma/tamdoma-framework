@@ -15,7 +15,7 @@ Meta mapping discovery:
 - Glob `<workspace_root>/deliverables/testing/seo-planning/*/meta-mapping.md`.
 - Workspace root not found: emit `INFO: meta_mapping_path unresolved (workspace root not found)` and skip plan-correspondence assertions.
 - Zero matches: emit `INFO: meta_mapping_path unresolved (no seo-planning meta-mapping.md in workspace deliverables)` and skip plan-correspondence assertions.
-- One match: run `meta-plan-summary.js --mapping <resolved> --dist <dist_path>` and read its JSON.
+- One match: record it as `meta_mapping_path`; the summary script runs in Cross-reference step 2 after `dist_path` is resolved.
 - Two or more matches: FAIL with `META_PLAN_AMBIGUOUS:<count>`.
 
 Meta plan summary script:
@@ -25,6 +25,7 @@ Meta plan summary script:
 - Route keys are normalized by lowercasing, stripping fragments, retaining the leading slash, and trimming trailing slashes except `/`.
 - `plan_violations` is data, not a verdict; this subroutine's FAIL verdicts come only from the codes below.
 - A script exit of 2 with `META_PLAN_UNREADABLE:<path>` on stderr maps to FAIL `META_PLAN_UNREADABLE:<path>`.
+- A script exit of 2 carrying the `extract-meta-slice.js` stderr verbatim (for example `MISSING_DIST`) maps to FAIL with that extractor code and path.
 
 Indexable route filter:
 - Routes whose rendered `<meta name="robots">` `content` attribute contains the case-insensitive substring `noindex` are excluded from per-route title, description, uniqueness, plan-correspondence, and H1 assertions.
@@ -32,7 +33,7 @@ Indexable route filter:
 
 Cross-reference:
 1. Resolve `dist_path` from the phase handoff or the build artifact named by the phase contract.
-2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, it is the `rendered` array from the `meta-plan-summary.js` invocation above. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_path>` and collect one JSONL record per built HTML route.
+2. Collect the rendered slice, one record per built HTML route. When `meta_mapping_path` is set, run `node .claude/skills/test-verify/scripts/meta-plan-summary.js --mapping <meta_mapping_path> --dist <dist_path>` and use its `rendered` array. When `meta_mapping_path` is unset, invoke `.claude/skills/test-verify/scripts/extract-meta-slice.js <dist_path>` and collect one JSONL record per built HTML route.
 3. For each indexable route, assert a non-empty `<title>`.
 4. For each indexable route, assert title length is at or below 60 characters unless a stricter or looser cap is documented inline in `meta-mapping.md`.
 5. For each indexable route, assert a non-empty `<meta name="description" content="...">`.
@@ -61,5 +62,6 @@ FAIL threshold:
 - FAIL with `META_ERROR_PAGE_INDEXABLE:<route>` when a 404 route lacks a `noindex` robots meta signal.
 - FAIL with `META_PLAN_AMBIGUOUS:<count>` when more than one candidate `meta-mapping.md` exists.
 - FAIL with `META_PLAN_UNREADABLE:<path>` when the selected `meta-mapping.md` cannot be read.
+- FAIL with the extractor code carried on `meta-plan-summary.js` stderr (for example `MISSING_DIST`) when the rendered slice cannot be produced.
 
 coverage_basis: scope=census; surface=every built HTML route (indexable subset for per-route assertions); renditions=rendered meta slice plus meta-mapping.md

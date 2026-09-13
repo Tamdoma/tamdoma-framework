@@ -46,7 +46,7 @@ function renderedSlice(distPath) {
   const result = spawnSync('node', [extractorPath, distPath], { encoding: 'utf8' });
   if (result.status !== 0) {
     process.stderr.write(result.stderr || `extract-meta-slice exited ${result.status}`);
-    process.exit(result.status === null ? 2 : result.status);
+    process.exit(2);
   }
   return result.stdout.trim().split(/\r?\n/).filter(Boolean).map(line => JSON.parse(line));
 }

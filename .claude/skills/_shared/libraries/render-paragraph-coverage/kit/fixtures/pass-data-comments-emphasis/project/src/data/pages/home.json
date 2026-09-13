@@ -1,0 +1,15 @@
+{
+  "meta": { "title": "Home" },
+  "cta": { "content": "This nested content string is never rendered on the page." },
+  "sections": {
+    "intro": {
+      "sectionId": "intro",
+      "parseStatus": "structured",
+      "component": "comp-section-body",
+      "blocks": [
+        { "heading": "Welcome", "content": "<!-- mockup-skip: not in mockup -->\n\nWe offer *same-day* service and _weekend_ visits.", "shape": "body-prose" },
+        { "heading": "Ops", "content": "Our snake_case pipeline keeps every job on schedule.", "shape": "body-prose" }
+      ]
+    }
+  }
+}

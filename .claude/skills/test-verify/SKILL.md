@@ -191,7 +191,7 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 | `verify/report-coverage` | Checks Journey Strategy report analysis coverage for render-demanded WHO/Personal Trust gates. | Use when a report renders WHO/Personal Trust in sections 11/15 and must prove sections 3/4 carry the social audience-analysis layer. | yes | phase_handoff_path, previous_phase_handoff_path | verdict |
 | `verify/redirect-continuity` | Independently checks map coverage, emitted rules, rebuilt byte parity, terminal targets, and Worker routing shape. | A redirect-continuity extension has rebuilt the site. | yes | inventory, approved map, public redirects, dist root | coverage report, verdict |
 | `verify/remediation-coverage` |  |  | yes | phase_handoff_path, execution_plan_path, affected_files |  |
-| `verify/render-coverage` |  |  | yes | phase_handoff_path, previous_phase_handoff_path |  |
+| `verify/render-coverage` |  |  | yes | phase_handoff_path |  |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 

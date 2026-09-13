@@ -18,7 +18,7 @@ The handoff path is the `test-verify` handoff, not the producer handoff. The run
 2. Enumerate every `.html` file under `dist_path` and derive its route.
 3. Walk `src/data/**/*.json`, skipping `shared/`, `_*` files, and `.ts` data modules into `skipped_files`.
 4. Collect `blocks[].content` strings recursively (under `sections`, top-level section entries, and nested entries) plus top-level `content` for SECONDARY prose pages.
-5. Strip inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`/backticks), split on blank-line paragraph boundaries, and normalize.
+5. Strip HTML comments and inline markdown (`[t](u)` to `t`, `![alt](u)` to `alt`, `**`/`__`/`~~`, paired `*`/`_` emphasis, backticks), split on blank-line paragraph boundaries, and normalize.
 6. Pair each data file to one built route (see Pairing).
 7. PASS only when every extracted paragraph at or above the prose floor appears in its paired route's normalized HTML text.
 

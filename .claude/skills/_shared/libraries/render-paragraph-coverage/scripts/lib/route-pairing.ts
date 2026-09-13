@@ -80,7 +80,7 @@ function routeFinalSegment(route: string): string {
 }
 
 function normalizeRoute(route: string): string {
-  const trimmed = route.trim();
+  const trimmed = route.trim().toLowerCase();
   const withLeading = trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
   return withLeading.length > 1 && withLeading.endsWith('/') ? withLeading.slice(0, -1) : withLeading;
 }

@@ -12,6 +12,7 @@ interface ExpectedFixture {
   missing_counts?: Record<string, number>;
   checked_routes?: string[];
   skipped_files?: number;
+  skipped_paragraphs?: number;
 }
 
 interface FixtureResult {
@@ -101,6 +102,9 @@ function expectedMismatch(report: RenderCoverageReport, expected: ExpectedFixtur
   }
   if (expected.skipped_files !== undefined && report.skipped_files.length !== expected.skipped_files) {
     problems.push(`expected ${expected.skipped_files} skipped_files, got ${report.skipped_files.length}`);
+  }
+  if (expected.skipped_paragraphs !== undefined && report.skipped.length !== expected.skipped_paragraphs) {
+    problems.push(`expected ${expected.skipped_paragraphs} skipped paragraphs, got ${report.skipped.length}`);
   }
   return problems;
 }

@@ -161,12 +161,16 @@ exists, create or update
 This finalize pass is the single writer of `forms.yaml`; page batches only
 hand entries here. When no batch returned entries, do not create the file.
 
-### Step 8: Return
+### Step 8: Install Section Content Reader
+
+Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
+
+### Step 9: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; forms.yaml when form entries were merged]
+Page files: [src/pages/404.astro or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; forms.yaml when form entries were merged; src/utils/section-content.ts]
 ```
 
 ## Output
@@ -188,3 +192,4 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` unl
 - [ ] Project-authored indexability overrides are left unchanged.
 - [ ] `.indexability-intent.json` lists only the routes stamped through the archetype mechanism.
 - [ ] `forms.yaml` is written only by this finalize pass, merges without dropping entries from other batches, and is not created when no form entries were returned.
+- [ ] `kit/section-content.ts` was copied to `src/utils/section-content.ts`.

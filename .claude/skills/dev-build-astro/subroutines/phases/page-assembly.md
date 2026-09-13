@@ -107,7 +107,7 @@ Run this gate only when handoff-level `fidelity_sources` contains a `canonical` 
 
 Read `libraries/content-separation-patterns.md#overflow-rendering-pattern` before applying overflow to page sections. Page assembly resolves the strategy and preserves source markdown boundaries before rendering.
 
-Before generating page files, copy `kit/section-content.ts` to `src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components.
+`src/utils/section-content.ts` is the mandated API for all section block access in generated pages and components: use `sectionParts`/`sectionBody`/`sectionProse`/`itemText`/`firstLink` and never hand-roll `block.items`, `block.intro`, or `entry.body` reads. `finalize/page-assembly-finalize` installs it from `kit/section-content.ts`; batch workers do not read kit files.
 
 #### CUSTOM Pages
 
