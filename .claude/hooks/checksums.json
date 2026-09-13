@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-13T22:31:57.700Z",
+  "_generated": "2026-09-13T22:40:11.853Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "b9b8f1d6382a7e1011e52b1e19b4c18b202100c9500497d99c2a96e96dac62ec",
@@ -139,7 +139,7 @@
     "tests/phase-decomposition-rules.test.ts": "d07bf503c7b6f80f4018bb6ec43595b5f82bd258469033a15a399d8aac88554d",
     "tests/phase-precondition.test.ts": "fbb109d430425e11b340bcce4de6dc846a81d1a75768f52dcaee86ce5950def9",
     "tests/posttool-read.test.ts": "d5af478416fe88a89b541d6e4214d46f9a4415a647dc302d34e1fbadf6ad68b3",
-    "tests/posttool-skill.test.ts": "481887b5a3e35d239b350eee71d41bc3b6c654d2c77b20bdc979dd8fee2de37e",
+    "tests/posttool-skill.test.ts": "bdc4cd1b6b1fc5120a34135e9bc3a4fe626cf9acf9e08bee7d6147e6e219415d",
     "tests/pretool-skill.test.ts": "1f7676573cdf16459d4a0f3cd272e61f29b0ee647810e7a506fb1b642b70fcc4",
     "tests/pretool-web-surface.test.ts": "1c55f173d7e2973a41e742bdc208e9e704d03380a6003870fbbb31c39551f2d5",
     "tests/producer-consumer-bindings.test.ts": "ad6c373588704d94f3a6d05623cb162374346a74fc82e5b37f1858799492ad85",
