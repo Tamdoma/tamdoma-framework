@@ -155,7 +155,7 @@ Always inspect the `code`, not the human message. Known codes:
 
 | Code                         | Meaning                                                                 | Retryable |
 |------------------------------|-------------------------------------------------------------------------|-----------|
-| `chrome_not_found`           | No `DevToolsActivePort` anywhere. Start Chrome with remote debugging.   | false     |
+| `chrome_not_found`           | No live `DevToolsActivePort`: every existing file's port failed the `/json/version` probe. Inspect `context.dead_candidates`; start Chrome with remote debugging. | false     |
 | `connection_refused`         | Port file pointed at an endpoint that wouldn't accept the WebSocket.    | true      |
 | `websocket_dropped`          | The CDP socket was dropped mid-command. Reconnect and retry.            | true      |
 | `cdp_protocol_error`         | Chrome returned a protocol-level error. Inspect `context.chrome_error`. | false     |
@@ -168,7 +168,7 @@ Always inspect the `code`, not the human message. Known codes:
 | `navigation_failed`          | URL navigation or HTML document injection failed.                       | false     |
 | `screenshot_failed`          | Screenshot capture failed after page setup.                             | false     |
 | `invalid_options`            | Render options failed validation (nonpositive viewport, missing source, …). | false     |
-| `invalid_port_file`          | `DevToolsActivePort` content was malformed.                             | false     |
+| `invalid_port_file`          | `DevToolsActivePort` content was malformed. Surfaces only as a `dead_candidates` reason on `chrome_not_found`, never thrown top-level. | false     |
 | `engine_spawn_failed`        | Adapter couldn't spawn the sub-engine process.                          | false     |
 
 ## Environment
