@@ -26,3 +26,19 @@ Known limitations:
 - `ponytail.md` referenced in briefs does not exist in the skill folder.
 
 Unverified criteria: none.
+
+## Repair round 1 — merge-conflict resolution onto agent-lane-removal
+
+Reviewed head before repair: `20e5137b0` (plus lesson commit `db241382`). Rebase target: `bc1542c9c` — upstream deleted the Agent lane, `pretool-agent.ts`, the spawn ledger, and `reentry_reference`; `pretool-skill.ts` is the only dispatch path.
+
+Repair:
+- Resolved markers in `concepts.md`, `framework-overview.md`, `llm-context.md`, `compact-boundary-resume.md` (upstream text + archive clause only) and `learnings/LESSONS.md` (all four entries kept).
+- Deleted `.claude/hooks/tests/pretool-agent.test.ts` (upstream-deleted); ported `simulatePark`, helpers, extended `writeResumeState`, and all six archive tests into `pretool-skill.test.ts` on the `runSkill`/`expectResumeBlock` harness. `reentry_reference` cases dropped with the role.
+- Regenerated `checksums.json` (195 entries).
+
+Tests run after repair:
+- `bun test --isolate ./.claude/hooks/tests/pretool-skill.test.ts` — 15 pass / 0 fail.
+- `bun run hooks:selftest` — 1322 pass / 0 fail across 88 files.
+- `bun run hooks:parity` — 13 pass / 0 fail.
+- `bun run contracts:verify` — `contracts: ok` (pre-existing warnings only).
+- `bun run hooks:typecheck` — clean.

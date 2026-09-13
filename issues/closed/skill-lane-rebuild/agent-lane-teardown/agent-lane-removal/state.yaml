@@ -1,0 +1,30 @@
+slug: agent-lane-removal
+phase: merged
+created: 2026-09-12
+repo: framework
+debate: "no"
+blocked-by: 
+  - blueprint-phase-split
+  - orchestrator-docs-skill-lane
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-13T06:10:14.404Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t1S
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/agent-lane-removal
+pane: 
+  A: wA:p3C
+  B: wA:p3D
+prompted: 
+  {}

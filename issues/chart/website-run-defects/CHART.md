@@ -18,7 +18,7 @@ None.
 Maps: slots/map-A.md, slots/map-B.md, slots/map-merged.md, slots/map-rebuttal-B.md.
 
 ## Not Yet Specified
-- Leaf contracts, written after the decision batch.
+None. Leaf contracts written 2026-09-12.
 
 ## Out Of Scope
 - Lane and dispatch work: issues/chart/skill-lane-rebuild.

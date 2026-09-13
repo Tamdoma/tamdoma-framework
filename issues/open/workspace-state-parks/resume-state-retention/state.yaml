@@ -1,5 +1,5 @@
 slug: resume-state-retention
-phase: check.review
+phase: check.fix
 created: 2026-09-12
 repo: framework
 debate: "no"
@@ -10,22 +10,21 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  A: 2026-09-13T04:18:52.382Z
+  B: 2026-09-13T06:42:52.187Z
 busy_notified: 
   {}
 attempts: 
-  A: 1
+  A: 0
   B: 1
 done: 
-  - B
-fix_rounds: 0
+  []
+fix_rounds: 1
 verdict: 
-  B: nits
+  {}
 tab: wA:t1E
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/resume-state-retention
 pane: 
   A: wA:p2P
   B: wA:p2Q
 prompted: 
-  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-resume-state-retention--/2026-09-12T23-08-19-059Z_01a097e0-faf3-7722-8586-dc178d6ad9f4.jsonl
   B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-resume-state-retention--/2026-09-12T22-35-29-933Z_01a097c2-ef0d-7427-bc08-aaa792a01d5a.jsonl

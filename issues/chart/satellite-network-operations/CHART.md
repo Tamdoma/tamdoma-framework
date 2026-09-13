@@ -7,10 +7,20 @@ A satellite network that passes its audit reaches deploy and go-live through the
 None.
 
 ## Open Decisions
-None yet. Drain pending.
+- decisions/republish-route.md
+- decisions/provenance-gate.md
+- decisions/liveness-required-flag.md
+- decisions/config-migration.md
+- decisions/contract-coverage.md
+- decisions/agreed-mechanisms.md
+- decisions/grouping.md
+
+Maps: slots/map-A.md, slots/map-B.md, slots/map-merged.md, slots/map-rebuttal-B.md.
 
 ## Not Yet Specified
-- Grouping into issues and leaves. Territory only. Twelve reports from satellite-network and national-brand runs at the deploy and go-live boundary.
+- Leaf contracts, written after the decision batch.
 
 ## Out Of Scope
-- Nothing ruled out yet.
+- ledger-deliverable-location: fixed by 65d43c03b (network-paths.ts single declaration); residual joins and doc lines ride in consumer-path-and-docs.
+- operator-ds-bootstrap: fixed, `admin-bootstrap-operator-ds` is the owner; one doc line rides in consumer-path-and-docs.
+- `audit-render-transport` sibling: no intake exists.
