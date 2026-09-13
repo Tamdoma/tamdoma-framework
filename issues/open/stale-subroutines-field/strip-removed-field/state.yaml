@@ -1,7 +1,31 @@
 slug: strip-removed-field
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T22:08:25.406Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2J
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/strip-removed-field
+pane: 
+  A: wA:p4Y
+  B: wA:p4Z
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-strip-removed-field--/2026-09-13T22-00-38-441Z_01a09cc9-6129-737f-89b4-b65b90fa4728.jsonl
+prompted_at: 
+  B: 2026-09-13T22:08:25.407Z

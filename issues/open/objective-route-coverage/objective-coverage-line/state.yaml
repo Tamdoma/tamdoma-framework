@@ -1,7 +1,31 @@
 slug: objective-coverage-line
 phase: plan.synthesis
-created: '2026-09-13'
+created: 2026-09-13
 repo: framework
-debate: 'yes'
-blocked-by: []
-sources: []
+debate: "yes"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T22:00:34.280Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2G
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/objective-coverage-line
+pane: 
+  A: wA:p4T
+  B: wA:p4V
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-objective-coverage-line--/2026-09-13T22-00-31-086Z_01a09cc9-446e-7421-832a-d9ce780efe5d.jsonl
+prompted_at: 
+  B: 2026-09-13T22:00:34.280Z

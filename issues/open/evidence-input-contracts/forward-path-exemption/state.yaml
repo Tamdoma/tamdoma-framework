@@ -1,7 +1,31 @@
 slug: forward-path-exemption
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T22:15:19.369Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2E
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/forward-path-exemption
+pane: 
+  A: wA:p4P
+  B: wA:p4Q
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-forward-path-exemption--/2026-09-13T22-00-23-664Z_01a09cc9-276f-710b-a8a9-ebca80a28a32.jsonl
+prompted_at: 
+  B: 2026-09-13T22:15:19.369Z

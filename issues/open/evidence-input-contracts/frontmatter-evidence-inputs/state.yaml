@@ -1,7 +1,31 @@
 slug: frontmatter-evidence-inputs
-phase: plan.synthesis
-created: '2026-09-13'
+phase: implement
+created: 2026-09-13
 repo: framework
-debate: 'no'
-blocked-by: []
-sources: []
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-13T22:18:19.942Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2F
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/frontmatter-evidence-inputs
+pane: 
+  A: wA:p4R
+  B: wA:p4S
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-frontmatter-evidence-inputs--/2026-09-13T22-00-27-362Z_01a09cc9-35e1-7411-a3b3-49f0f2eb36a8.jsonl
+prompted_at: 
+  B: 2026-09-13T22:18:19.942Z
