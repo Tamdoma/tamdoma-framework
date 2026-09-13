@@ -7,7 +7,7 @@ The leaf-static `phases/whole-skill-page-mockups` subroutine executes the page-m
 ```
 Phase 1: PREP (1 agent)                     Phase 2: BUILD (up to 5 parallel)      Phase 3: FINALIZE (1 agent)
 -------------------                          ------------------------                ----------------------
-route: prep/page-planner target            route: build/page-builder target        route: finalize/page-assembler target
+resolved route: prep/page-planner        resolved route: build/page-builder      resolved route: finalize/page-assembler
                                              (one agent per page type)
 1. Read handoff + validate                   1. Read own page entry only             1. Read assignments YAML
 2. Read IA page inventory                    2. Read IA section order                2. Verify all page files exist
@@ -29,7 +29,7 @@ route: prep/page-planner target            route: build/page-builder target     
 4. Create per-page handoffs -- each must include:
    - ALL manifest-required inputs: `pages`, `content_path`, `output_path`, `design_system_path` (from master handoff)
    - Subroutine-specific inputs: `page_type`, `assignments_path`, `master_handoff_path`
-   - `route: "build/page-builder"` selection via the phase `route:` key or `handoff.route`
+   - a resolved route carrying `build/page-builder` (via the phase `route:` key or `handoff.route`)
    - `user_confirmation.proceed: true`
    - `outputs.deliverable_path` pointing to `[page-type].html`
    - `outputs.log_path` pointing to per-page log
