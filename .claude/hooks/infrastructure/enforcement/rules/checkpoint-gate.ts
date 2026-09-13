@@ -45,7 +45,7 @@ function resolveCheckpointPhases(result: RuleResult): ParsedPhase[] | null {
 const rule: Rule = {
   id: 'checkpoint-gate',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre'
   },
 
@@ -102,11 +102,6 @@ const rule: Rule = {
       if (handoff) {
         requestedPhase = readHandoffString(handoff, 'phase');
         requestedScope = readHandoffString(handoff, 'scope')?.toLowerCase() ?? null;
-      } else if (invocation.tool === 'Agent' && invocation.taskPrompt) {
-        const phaseMatch = invocation.taskPrompt.match(/Phase:\s*(\S+)/i);
-        const scopeMatch = invocation.taskPrompt.match(/Scope:\s*(\S+)/i);
-        if (phaseMatch) requestedPhase = phaseMatch[1];
-        if (scopeMatch) requestedScope = scopeMatch[1]?.toLowerCase();
       }
 
       let requestedPhaseIndex = -1;

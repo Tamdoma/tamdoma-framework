@@ -19,10 +19,10 @@ inputs:
       description: "Active workspace name"
     - key: parked_handoff_role
       type: string
-      description: "Park shape: armed_gate, reentry_reference, or empty"
+      description: "Park shape: armed_gate or empty"
   variants:
     - when:
-        parked_handoff_role: [armed_gate, reentry_reference]
+        parked_handoff_role: [armed_gate]
       required:
         - key: next_phase_handoff_path
           type: path
@@ -76,13 +76,12 @@ The skill does not dispatch the next phase. It records enough evidence for the n
 ### Step 2: Validate Parked Handoff
 
 1. Resolve `handoff.inputs.next_phase_handoff_path`.
-2. If it is missing or empty and `parked_handoff_role` is `armed_gate` or `reentry_reference`: `HALT: MISSING_NEXT_HANDOFF_CANDIDATE`.
+2. If it is missing or empty and `parked_handoff_role` is `armed_gate`: `HALT: MISSING_NEXT_HANDOFF_CANDIDATE`.
 3. For `empty`, require `next_phase_handoff_path` to be absent; a supplied path is contradictory and must `HALT: INVALID_HANDOFF`.
-4. For `armed_gate` or `reentry_reference`, read the parked handoff JSON.
-5. For `armed_gate` or `reentry_reference`, validate that the parked handoff parses as a JSON object and declares `$schema: "handoff-v1"`. Apply `handoff.inputs.parked_handoff_role` without inferring it.
+4. For `armed_gate`, read the parked handoff JSON.
+5. For `armed_gate`, validate that the parked handoff parses as a JSON object and declares `$schema: "handoff-v1"`. Apply `handoff.inputs.parked_handoff_role` without inferring it.
 6. For `armed_gate`, require `user_confirmation.proceed: false`.
-7. For `reentry_reference`, require the parked handoff ID to have a finalized `authorized_handoffs` record. Omitted `user_confirmation` is valid, but an explicit `user_confirmation.proceed: false` is contradictory and must `HALT: INVALID_HANDOFF`.
-8. If the role is not `armed_gate`, `reentry_reference`, or `empty`, or its role-specific condition fails: `HALT: INVALID_HANDOFF`.
+7. If the role is not `armed_gate` or `empty`, or its role-specific condition fails: `HALT: INVALID_HANDOFF`.
 
 This step records a pointer to the parked handoff and does not dispatch it. It must not assert, infer, or rewrite routing mode, target lists, or phase identity.
 
@@ -98,7 +97,7 @@ Required frontmatter fields:
 - `session_id_at_prep` when available, otherwise `null`
 - `source_state_evidence`
 - `last_green_verdicts`
-- `next_phase_handoff_path` and `next_phase_handoff_digest` for `armed_gate` and `reentry_reference`; omit both for `empty`
+- `next_phase_handoff_path` and `next_phase_handoff_digest` for `armed_gate`; omit both for `empty`
 - `next_phase_dispatch_cue`
 - `open_items_register`
 - `operator_authorizations_carried_forward`

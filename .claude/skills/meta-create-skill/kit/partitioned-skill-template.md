@@ -92,8 +92,8 @@ parallel_notes: |
 
 <!-- Cross-skill invocation: when body prose directs execution of another registered skill,
      append this sentence verbatim: Cross to that skill through the canonical lane: draft the
-     handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`.
-     Native `Skill` invocation is rejected by design. -->
+     handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the
+     `Skill` tool with the handoff path as the argument. -->
 
 ## Subroutines
 

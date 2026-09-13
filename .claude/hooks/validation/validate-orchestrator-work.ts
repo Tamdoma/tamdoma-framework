@@ -39,7 +39,7 @@ import {
 } from '../infrastructure/phase-actor';
 import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-registry';
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
-import { asParkedResumeState, evaluateResumeReadiness, loadFrontmatterFile, resolveRepoRelativePath, sha256Digest, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
+import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
 import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 
@@ -251,8 +251,8 @@ function formatBlockMessage(filePath: string, outputType: string): string {
     type: outputType,
     declared_output_window: 'none-matched'
   };
-  emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Agent tool', meta);
-  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Agent tool path=${filePath} type=${outputType}`;
+  emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Skill tool', meta);
+  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=${filePath} type=${outputType}`;
 }
 
 type WorkspaceStateLoadResult =
@@ -326,20 +326,6 @@ function validateOrchestratorWork(toolName: string, toolInput: ToolInput): Orche
   return filePath ? validateWritePath(filePath) : { allowed: true };
 }
 
-function matchesParkedReentryHandoff(handoffPath: string, parkedHandoffPath: string, parkedHandoffDigest: string): boolean {
-  const candidatePath = resolveRepoRelativePath(handoffPath).replace(/\\/g, '/');
-  const parkedPath = resolveRepoRelativePath(parkedHandoffPath).replace(/\\/g, '/');
-  if (candidatePath === parkedPath) {
-    return true;
-  }
-
-  try {
-    return sha256Digest(fs.readFileSync(candidatePath, 'utf8')) === parkedHandoffDigest;
-  } catch {
-    return false;
-  }
-}
-
 function validateResumeDispatch(handoffPath: string | null, skillName: string | null = null): OrchestratorWorkResult {
   const workspace = activeWorkspace();
   if (!workspace) {
@@ -366,22 +352,6 @@ function validateResumeDispatch(handoffPath: string | null, skillName: string | 
 
   const readiness = evaluateResumeReadiness(workspaceState);
   if (readiness.ok) {
-    const parkedResumeState = readiness.resumeState ? asParkedResumeState(readiness.resumeState) : null;
-    if (parkedResumeState?.parked_handoff_role === 'reentry_reference' && handoffPath) {
-      // Secondary assertion only: classifyExistingAdmission owns the authoritative duplicate-handoff-id refusal.
-      // Path-before-digest reflects pre-validation ownership rewrites; it is a known limitation, not an ordering guarantee.
-      if (matchesParkedReentryHandoff(
-        handoffPath,
-        parkedResumeState.next_phase_handoff_path,
-        parkedResumeState.next_phase_handoff_digest
-      )) {
-        return {
-          allowed: false,
-          type: 'resume-dispatch',
-          message: formatResumeDispatchBlock('reentry_redispatch', 'reentry_reference parked handoff must not be re-dispatched')
-        };
-      }
-    }
     return { allowed: true };
   }
 

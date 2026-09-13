@@ -28,7 +28,7 @@ provenance and re-derivation, not loaded at runtime.
   red flags, and the agency-campaign proof ledger.
 - It **is not** a runtime-injected library. It is **not** `force_load`ed onto any
   skill. (`browser-core` — the only browser lane — lives outside the skill
-  registry, so `library-injection` cannot reach it; and the methodology belongs
+  registry, so `inject-context` cannot reach it; and the methodology belongs
   in the prompt ChatGPT receives, not in a worker fork.)
 - It **is not** a PR-domain authoring skill. The merged `03p-pr-skill-contracts`
   zero-writers contract stands: the framework authors no campaign copy.

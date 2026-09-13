@@ -10,7 +10,7 @@ interface FixtureTree {
 }
 
 const cleanupPaths: string[] = [];
-const laneSentence = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.';
+const laneSentence = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.';
 
 function setupFixture(tree: FixtureTree): { root: string } {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'skill-shape-fixtures-'));

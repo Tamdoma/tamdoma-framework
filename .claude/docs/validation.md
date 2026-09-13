@@ -34,7 +34,6 @@ Parallel-execution handoffs are also checked before spawn. A `parallelizable: tr
 
 | Gate | Behavior | Purpose |
 |------|----------|---------|
-| `spawn_gate` | Consumed | Input validation hold |
 | `checkpoint_gate` | Manual | Post-phase user approval |
 | `pending_halt` | Manual | Missing input resolution |
 | `parallel_override` | Consumed | Sequential execution override |
@@ -65,7 +64,7 @@ The nav-closure build gate emits `NAV_CLOSURE_ORPHAN_PAGE:<route>` for indexable
 
 Write/Edit keeps the orchestrator-output guard ahead of the `.spec/` path decision. Exact catalog lanes remain structurally checked, and framework-owned namespaces accept only their cataloged shapes. A canonical log path is authorized for every valid registered skill when its path names the exact skill and its category equals the registry category. This is contract authority, not caller identity; aliases, malformed registry entries, the legacy workspace category-first layout, and the non-canonical `admin` category remain blocked.
 
-After a validated Agent dispatch, a declared-output window may override only a `blocked: true` skill-output classification for that handoff's exact `log_path` and descendants of `deliverable_dir`. The user-phase shared-business denial and existing structural carve-outs evaluate first. Windows are keyed by normalized handoff path, close at PostToolUse completion, and expire after an absolute 60 minutes; they authorize paths, not a caller identity. Strict window mutations own the window map, and legacy best-effort state writers preserve its current lock-covered value so a stale legacy snapshot cannot erase an open or resurrect a close.
+After a validated Skill dispatch, a declared-output window may override only a `blocked: true` skill-output classification for that handoff's exact `log_path` and descendants of `deliverable_dir`. The user-phase shared-business denial and existing structural carve-outs evaluate first. Windows are keyed by normalized handoff path, close at PostToolUse completion, and expire after an absolute 60 minutes; they authorize paths, not a caller identity. Strict window mutations own the window map, and legacy best-effort state writers preserve its current lock-covered value so a stale legacy snapshot cannot erase an open or resurrect a close.
 
 The protected core blocks path traversal, every workspace-runtime path when no workspace is active, writes into a workspace other than the active one, the reserved workspace-runtime namespace root and workspace-name file boundaries, malformed paths in framework-owned namespaces, and high-confidence structured near-misses such as known bucket layouts and typo-map hits. The predecessor-owned root-scoped `/.spec/patches/[a-z0-9][a-z0-9._-]*\.patch` lane archives lowercase-named framework patches; there is no workspace-scoped equivalent. Every other `.spec/` path is allowed. An unmatched Write/Edit receives a structured PreToolUse advisory derived from the same live pattern catalog, including the applicable `user/` lane for freeform material. This is steering, not containment: consumer-space drift is accepted so legitimate new paths do not require allowlist ceremony.
 
@@ -73,7 +72,7 @@ The Bash PreToolUse adapter applies the same path decisions to literal redirecti
 
 This boundary is static: a command or framework-owned connector that assembles its destination without a literal `.spec/` string cannot receive Write-equivalent classification from PreToolUse. The reachability scan covers declared Write/log contracts; it does not claim caller identity or observe filesystem writes performed inside a connector process.
 
-Enforcement-bearing Write/Edit, Agent, Skill, and Bash adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-agent.ts` and `posttool-skill.ts` log processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors; `posttool-git-executor.ts` reports queue-execution warnings and allows because Git follow-up is observational after the triggering tool completed.
+Enforcement-bearing Write/Edit, Skill, and Bash adapters use the required stdin reader and block malformed protocol JSON or their own resolution/classification failures with the original error. Observational PostToolUse remains intentionally fail-open: `posttool-skill.ts` logs processing errors without retroactively failing completed work; `posttool-read.ts` leaves pending-log observation unchanged on parse/runtime errors; `posttool-git-executor.ts` reports queue-execution warnings and allows because Git follow-up is observational after the triggering tool completed.
 
 ## Post-Skill Verification
 

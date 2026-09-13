@@ -21,7 +21,7 @@ import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from 
 const rule: Rule = {
   id: 'user-phase-gate',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre'
   },
 

@@ -4,7 +4,7 @@
 
 Batching applies when a **single atomic deliverable** exceeds Claude Code's output limits — for example, writing a 500-page site architecture as one document.
 
-When batching re-spawns a worker, it still uses the canonical `Agent` spawn lane normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`.
+When batching re-spawns a worker, it still uses the canonical Skill lane normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`.
 
 ---
 

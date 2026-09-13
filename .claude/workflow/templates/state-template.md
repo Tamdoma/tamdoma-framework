@@ -79,7 +79,7 @@ pending_checkpoint:
 
 **Checkpoint Gate:** For phases with `checkpoint: true`, a hard checkpoint gate is stored in the active execution `.spec/orchestrator/.hook-state.json` under `checkpoint_gate` (workspace-local when `workspace:` is set, root otherwise). This gate:
 - Is set automatically when the skill completes
-- Blocks Agent spawns targeting later phases
+- Blocks Skill spawns targeting later phases
 - Persists across sessions until user approves
 - Status values: `awaiting_user`, `reviewing`, `changes_requested`, `approved`, `stopped`
 

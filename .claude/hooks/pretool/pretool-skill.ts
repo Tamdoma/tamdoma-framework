@@ -112,7 +112,7 @@ async function main(): Promise<void> {
         exitBlock(formatResult(result));
       }
 
-      // Forked skill workers write declared outputs directly; grant the same window the Agent lane gets.
+      // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
       if (invocation.handoffPath && invocation.handoff) {
         const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
         openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff);

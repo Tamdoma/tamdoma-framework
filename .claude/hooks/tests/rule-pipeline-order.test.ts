@@ -20,7 +20,6 @@ for (const subtree of [
 }
 
 const { getApplicableRules, listRules, runEnforcement } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
-const { setSpawnOverride, clearSpawnOverride } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
 function assertOrderedSubset(haystack: string[], expected: string[], msg: string): void {
@@ -147,7 +146,6 @@ function repoRelative(filePath: string): string {
 }
 
 afterAll(() => {
-  clearSpawnOverride();
   invalidateCache();
   project.cleanup();
 });
@@ -167,24 +165,19 @@ test('engine keeps the existing rule order and inserts browser policy before han
       'browser-path-policy',
       'handoff-schema',
       'phase-sequence',
-      'library-injection',
       'manifest-enforcement',
       'context-embed',
-      'mode-drift',
       'parallel-execution',
-      'haiku-model-guard',
-      'spawn-gate',
     ].join(',')
   );
 });
 
 test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => {
-  const ruleIds = getApplicableRules('Agent', 'pre').map((rule: { id: string }) => rule.id);
-  assertOrderedSubset(ruleIds, ['library-injection', 'manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
+  const ruleIds = getApplicableRules('Skill', 'pre').map((rule: { id: string }) => rule.id);
+  assertOrderedSubset(ruleIds, ['manifest-enforcement', 'context-embed'], 'Expected schema/contract ordering');
 
   const files = setupFiles();
   setupSkill();
-  setSpawnOverride('NO PROCEED');
 
   const handoff = {
     $schema: 'handoff-v1',
@@ -213,10 +206,10 @@ test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => 
   fs.writeFileSync(files.handoffPath, JSON.stringify(handoff, null, 2), 'utf8');
 
   const result = await runEnforcement({
-    tool: 'Agent',
+    tool: 'Skill',
     skillName: TEST_SKILL_NAME,
     skillNameFromText: null,
-    subagentType: 'general-purpose',
+    subagentType: 'skill',
     taskPrompt: `${TEST_SKILL_NAME} units/service-page handoff`,
     handoffPath: repoRelative(files.handoffPath),
     handoff,
@@ -228,10 +221,10 @@ test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => 
     raw: {}
   }, { phase: 'pre', sessionId: null });
 
-  expect(result.blocks.length, 'Expected no blocks when spawn override is active').toBe(0);
+  expect(result.blocks.length, 'Expected no blocks').toBe(0);
   assertOrderedSubset(
     result.notices.map((notice: { code: string }) => notice.code),
-    ['library-injected', 'manifest-validated', 'context-embed-validated'],
+    ['manifest-validated', 'context-embed-validated'],
     'Expected ordered notices from the schema/contract rule band'
   );
 });
@@ -239,10 +232,10 @@ test('engine exposes schema/contract rule order as 22 -> 23 -> 24', async () => 
 test('engine omits advisory output from the fail-fast blocking rule', async () => {
   setupSkill();
   const invocation = {
-    tool: 'Agent',
+    tool: 'Skill',
     skillName: TEST_SKILL_NAME,
     skillNameFromText: null,
-    subagentType: 'general-purpose',
+    subagentType: 'skill',
     taskPrompt: `${TEST_SKILL_NAME} invalid handoff`,
     handoffPath: '.spec/_test-rule-pipeline/invalid-handoff.json',
     handoff: {

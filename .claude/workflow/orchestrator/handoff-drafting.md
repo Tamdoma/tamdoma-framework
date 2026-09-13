@@ -3,7 +3,7 @@
 ## Scope
 
 **Read this when:** Running invoke-contract Step 2 for a skill handoff.
-**Skip this when:** Verifying files, handling spawn-authority classification, or processing post-skill results.
+**Skip this when:** Verifying files, handling dispatch gating, or processing post-skill results.
 
 ## Resolver Command
 

@@ -34,17 +34,11 @@ const RULE_PRIORITIES: Readonly<Record<string, number>> = {
   // Schema/contract rules (20-29)
   'handoff-schema': 20,
   'phase-sequence': 21,
-  'library-injection': 22,
   'manifest-enforcement': 23,
   'context-embed': 24,
-  'mode-drift': 25,
 
   // Execution rules (30-39)
-  'parallel-execution': 30,
-  'haiku-model-guard': 32,
-
-  // Advisory rules (40-49)
-  'spawn-gate': 40
+  'parallel-execution': 30
 };
 
 // Allowlist: only rule IDs present in RULE_PRIORITIES are accepted

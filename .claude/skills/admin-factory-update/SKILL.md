@@ -60,7 +60,7 @@ the protected-root connector transaction all remain inside that skill. Do not
 extract or re-implement its merge logic here. If it halts with an uncommitted
 merge, stop before capturing a post-merge ref or running any gate.
 
-Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
+Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
 
 After it returns, record the post-merge ref:
 

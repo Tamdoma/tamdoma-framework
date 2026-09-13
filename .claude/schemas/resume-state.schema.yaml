@@ -20,7 +20,7 @@ fields:
 
   parked_handoff_role:
     type: enum
-    values: ["armed_gate", "reentry_reference", "empty"]
+    values: ["armed_gate", "empty"]
     nullable: true
 
   prepared_at:

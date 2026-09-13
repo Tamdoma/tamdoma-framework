@@ -43,29 +43,6 @@ class HookStateWriteError extends Error {
   }
 }
 
-export interface SpawnGateState {
-  skill: string;
-  awaitingProceed: boolean;
-  createdAt: number;
-  proceedConfirmedAt: number | null;
-  reason: string;
-}
-
-export interface IntentGateState {
-  id: string;
-  type: string;
-  kind: string;
-  alias: string | null;
-  scope: { skill?: string; batchId?: string | null; handoffId?: string; scopeKey: string };
-  createdAt: number;
-  confirmedAt: number | null;
-  consumedAt: number | null;
-  consumeCount: number;
-  consumeLimit: number;
-  lastConsumedFor?: string;
-  lastConsumedAt?: number;
-}
-
 export interface CheckpointGateState {
   blueprint: string;
   phase: string;
@@ -91,52 +68,12 @@ export interface ParallelOverrideState {
   createdAt: number;
 }
 
-export interface SpawnOverrideState {
-  type: string;
-  createdAt: number;
-}
-
-export type SpawnAuthorizationSource =
-  | 'confirmed-gate'
-  | 'blueprint-continuation'
-  | 'authorized-delta'
-  | 'session-grant'
-  | 'utility-allowlist'
-  | 'active-blueprint-context'
-  | 'spawn-override';
-
-export interface SpawnAuthorizationRecord {
-  source: SpawnAuthorizationSource;
-  parentHandoffId?: string;
-  authorizedAt: number;
-  sessionId?: string;
-}
-
-export interface ProvisionalSpawnAdmissionRecord {
-  source: SpawnAuthorizationSource;
-  parentHandoffId?: string;
-  admittedAt: number;
-  sessionId?: string;
-}
-
-export interface SpawnGrantState {
-  sessionId: string;
-  grantedAt: number;
-}
-
 export interface PendingVerificationGateState {
   skill: string;
   gateId: string;
   script: string;
   phase: string;
   output: string;     // stderr/stdout from failed script
-  set_at: number;
-}
-
-export interface ParallelPhaseTracker {
-  phase: string;
-  expected: number;   // total workers spawned
-  completed: number;  // workers that have finished
   set_at: number;
 }
 
@@ -160,27 +97,10 @@ export interface HookStateData {
   pending_log_reads?: Record<string, PendingLogReadState>;
   /** @deprecated Use pending_log_reads instead. Migrated on read. */
   pending_log_read?: PendingLogReadState;
-  last_task_artifact?: string;
-  last_task_time?: number;
   notices?: Record<string, NoticeEntry>;
-  spawn_gate?: SpawnGateState;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  intent_gates?: Record<string, IntentGateState>;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  pending_spawn_gate_id?: string;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  batch_alias_counter?: number;
   checkpoint_gate?: CheckpointGateState;
   pending_halt?: PendingHaltState;
   parallel_override?: ParallelOverrideState;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  spawn_override?: SpawnOverrideState;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  authorized_handoffs?: Record<string, SpawnAuthorizationRecord>;
-  /** Strict-owned spawn authority state; mutate only through hook-state-gates helpers. */
-  provisional_spawn_admissions?: Record<string, ProvisionalSpawnAdmissionRecord>;
-  spawn_grant?: SpawnGrantState;
-  parallel_phase_tracker?: ParallelPhaseTracker;
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   pending_verification_gate?: PendingVerificationGateState;
@@ -246,53 +166,9 @@ function normalizeHookState(state: HookStateData): HookStateData {
     state.pending_log_reads = { [key]: state.pending_log_read };
     delete state.pending_log_read;
   }
-  normalizeIntentGates(state);
-  normalizeAuthorizedHandoffs(state);
-  normalizeProvisionalSpawnAdmissions(state);
   delete state.last_routing_decision;
   delete state.routing_decision_events;
   return state;
-}
-
-function normalizeIntentGates(state: HookStateData): void {
-  for (const [gateId, gate] of Object.entries(state.intent_gates || {})) {
-    delete (gate as IntentGateState & { expiresAt?: number }).expiresAt;
-    if (!gate.scope.scopeKey) {
-      if (!gate.scope.batchId && !gate.scope.handoffId) {
-        delete state.intent_gates![gateId];
-        if (state.pending_spawn_gate_id === gateId) {
-          delete state.pending_spawn_gate_id;
-        }
-        continue;
-      }
-      gate.scope.scopeKey = JSON.stringify([
-        (gate.scope.skill || '').toLowerCase(),
-        gate.scope.batchId ? `batch:${gate.scope.batchId}` : `handoff:${gate.scope.handoffId}`
-      ]);
-    }
-  }
-}
-
-function normalizeAuthorizedHandoffs(state: HookStateData): void {
-  if (!state.authorized_handoffs) {
-    return;
-  }
-  const records: Record<string, SpawnAuthorizationRecord> = Object.create(null);
-  for (const [handoffId, record] of Object.entries(state.authorized_handoffs)) {
-    records[handoffId] = record;
-  }
-  state.authorized_handoffs = records;
-}
-
-function normalizeProvisionalSpawnAdmissions(state: HookStateData): void {
-  if (!state.provisional_spawn_admissions) {
-    return;
-  }
-  const records: Record<string, ProvisionalSpawnAdmissionRecord> = Object.create(null);
-  for (const [handoffId, record] of Object.entries(state.provisional_spawn_admissions)) {
-    records[handoffId] = record;
-  }
-  state.provisional_spawn_admissions = records;
 }
 
 /**
@@ -476,36 +352,6 @@ function preserveStrictOwnedState(
     mergedState.active_declared_output_windows = currentState.active_declared_output_windows;
   } else {
     delete mergedState.active_declared_output_windows;
-  }
-  if (currentState.provisional_spawn_admissions !== undefined) {
-    mergedState.provisional_spawn_admissions = currentState.provisional_spawn_admissions;
-  } else {
-    delete mergedState.provisional_spawn_admissions;
-  }
-  if (currentState.authorized_handoffs !== undefined) {
-    mergedState.authorized_handoffs = currentState.authorized_handoffs;
-  } else {
-    delete mergedState.authorized_handoffs;
-  }
-  if (currentState.intent_gates !== undefined) {
-    mergedState.intent_gates = currentState.intent_gates;
-  } else {
-    delete mergedState.intent_gates;
-  }
-  if (currentState.pending_spawn_gate_id !== undefined) {
-    mergedState.pending_spawn_gate_id = currentState.pending_spawn_gate_id;
-  } else {
-    delete mergedState.pending_spawn_gate_id;
-  }
-  if (currentState.batch_alias_counter !== undefined) {
-    mergedState.batch_alias_counter = currentState.batch_alias_counter;
-  } else {
-    delete mergedState.batch_alias_counter;
-  }
-  if (currentState.spawn_override !== undefined) {
-    mergedState.spawn_override = currentState.spawn_override;
-  } else {
-    delete mergedState.spawn_override;
   }
   return mergedState;
 }

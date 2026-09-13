@@ -13,7 +13,7 @@ import { getPendingVerificationGate } from '../../hook-state';
 const rule: Rule = {
   id: 'verification-gate-failure',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre'
   },
 

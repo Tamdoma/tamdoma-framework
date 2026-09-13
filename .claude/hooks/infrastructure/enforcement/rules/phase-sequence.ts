@@ -18,7 +18,7 @@ import {
 
 function phaseRequest(invocation: NormalizedInvocation): PhaseSequenceRequest | null {
   const handoff = invocation.handoff;
-  if (!handoff || (invocation.tool !== 'Agent' && invocation.tool !== 'Skill') || handoff.mode === 'direct') {
+  if (!handoff || invocation.tool !== 'Skill' || handoff.mode === 'direct') {
     return null;
   }
   const work = handoff.work as { items?: string[] } | undefined;
@@ -53,7 +53,7 @@ function skillPhaseDeclarationError(invocation: NormalizedInvocation): string | 
 const rule = {
   id: 'phase-sequence',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre' as const
   },
 

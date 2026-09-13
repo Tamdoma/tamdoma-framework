@@ -1,9 +1,8 @@
 /**
  * HOOK STATE TRACKING
  *
- * Pending log reads, parallel phase and cohort trackers, verification gates,
- * and last Agent artifact tracking. Private module behind the './hook-state'
- * facade.
+ * Pending log reads, cohort trackers, and verification gates.
+ * Private module behind the './hook-state' facade.
  */
 
 import * as fs from 'fs';
@@ -13,7 +12,6 @@ import { mutateHookStateStrict, readHookState, writeHookState } from './hook-sta
 import type {
   DeclaredOutputWindow,
   PendingLogReadState,
-  ParallelPhaseTracker,
   CohortTracker,
   PendingVerificationGateState
 } from './hook-state-core';
@@ -206,52 +204,6 @@ export function hasPendingLogReads(): boolean {
   return !!(state.pending_log_reads && Object.keys(state.pending_log_reads).length > 0);
 }
 
-/**
- * Initialize parallel phase tracker when orchestrator spawns workers for a parallelizable phase.
- * Called by the orchestrator (or detected from handoff metadata) before spawning parallel tasks.
- */
-export function initParallelPhaseTracker(phase: string, expectedWorkers: number): void {
-  const state = readHookState();
-  state.parallel_phase_tracker = {
-    phase,
-    expected: expectedWorkers,
-    completed: 0,
-    set_at: Date.now()
-  };
-  writeHookState(state);
-}
-
-/**
- * Record one parallel worker completion. Returns true if all workers are now done.
- * FAIL-CLOSED: If no tracker exists for a parallel phase, does NOT auto-advance.
- * The orchestrator must call initParallelPhaseTracker() before workers can advance.
- */
-export function recordParallelWorkerCompletion(phase: string): boolean {
-  const state = readHookState();
-  if (!state.parallel_phase_tracker || state.parallel_phase_tracker.phase !== phase) {
-    // FAIL-CLOSED: Do not auto-advance parallel phases without tracker.
-    // Emit warning so orchestrator knows to initialize tracker.
-    emit('WARN', 'parallel-no-tracker',
-      `No parallel phase tracker for "${phase}" — refusing to auto-advance. Call initParallelPhaseTracker() first.`);
-    return false;
-  }
-  state.parallel_phase_tracker.completed++;
-  const allDone = state.parallel_phase_tracker.completed >= state.parallel_phase_tracker.expected;
-  if (allDone) {
-    delete state.parallel_phase_tracker;
-  }
-  writeHookState(state);
-  return allDone;
-}
-
-/**
- * Check if a parallel phase tracker is active for the given phase.
- */
-export function getParallelPhaseTracker(): ParallelPhaseTracker | null {
-  const state = readHookState();
-  return state.parallel_phase_tracker || null;
-}
-
 // ============================================================================
 // COHORT TRACKER (parallel-with phase groups)
 // ============================================================================
@@ -342,30 +294,6 @@ export function resolveVerificationGate(): void {
   const state = readHookState();
   delete state.pending_verification_gate;
   writeHookState(state);
-}
-
-/**
- * Record last Agent artifact for read warnings
- */
-export function setLastTaskArtifact(artifactPath: string): void {
-  const state = readHookState();
-  state.last_task_artifact = artifactPath;
-  state.last_task_time = Date.now();
-  writeHookState(state);
-}
-
-/**
- * Get last Agent artifact info
- */
-export function getLastTaskArtifact(): { path: string; time: number } | null {
-  const state = readHookState();
-  if (state.last_task_artifact && state.last_task_time) {
-    return {
-      path: state.last_task_artifact,
-      time: state.last_task_time
-    };
-  }
-  return null;
 }
 
 /**

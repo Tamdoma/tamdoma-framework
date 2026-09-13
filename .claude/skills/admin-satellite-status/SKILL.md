@@ -38,7 +38,7 @@ Inspects the active satellite network without mutating the ledger.
 
 1. Resolve the active `network_id`.
 2. Read the network ledger and current STATUS.html path.
-3. Invoke `cast-satellite-status-report` for the active network when the status surface is stale. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.
+3. Invoke `cast-satellite-status-report` for the active network when the status surface is stale. Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
 4. Return the STATUS.html path and network state summary.
 
 ## Must Not

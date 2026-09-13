@@ -167,9 +167,10 @@ test('closure detector catches legacy fence declarations without flagging unrela
 });
 
 test('posttool progression derives state context from the effective snapshot', () => {
-  const source = fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'posttool', 'posttool-agent.ts'), 'utf8');
+  const source = fs.readFileSync(path.join(process.cwd(), '.claude', 'hooks', 'posttool', 'posttool-skill.ts'), 'utf8');
   expect(!source.includes('parseStateContext'), 'redundant state parser must be removed').toBe(true);
   expect(!source.includes('stateContextFromSnapshot'), 'single-use snapshot mapping helper must stay inlined').toBe(true);
-  expect(source.includes('normalizeProgressionMode(phaseRead.snapshot.mode)'), 'snapshot mode must be reused').toBe(true);
+  expect(source.includes('phaseSnapshot: phaseRead.snapshot'), 'snapshot must be reused for progression').toBe(true);
+  expect(source.includes('phaseStateContent: phaseRead.content'), 'snapshot content must be reused for progression').toBe(true);
 });
 

@@ -2,7 +2,7 @@
  * HOOK STATE MANAGEMENT
  *
  * Persistent state tracking across hook invocations for the orchestrator.
- * Tracks pending log reads and recent Agent outputs to enforce skill workflow.
+ * Tracks pending log reads to enforce skill workflow.
  *
  * State file: /.spec/orchestrator/.hook-state.json
  *
@@ -15,8 +15,6 @@
  *       tool_calls_since: number // Counter for enforcement
  *     }
  *   },
- *   last_task_artifact: string,  // Path to last artifact (for read warnings)
- *   last_task_time: number,      // When last Agent completed
  *   notices: {                   // Rate limiting for hook notices (R2)
  *     [code: string]: {
  *       last: number,            // Timestamp of last emission
@@ -41,49 +39,19 @@
 export { STATE_PATH, CACHE_TTL_MS, readHookState, writeHookState, withState, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
-  HookStateData,
-  ProvisionalSpawnAdmissionRecord,
-  SpawnAuthorizationRecord,
-  SpawnAuthorizationSource,
-  SpawnGrantState
+  HookStateData
 } from './hook-state-core';
 
 export {
-  SPAWN_GATE_TTL_MS,
   PENDING_HALT_TTL_MS,
-  setSpawnGate,
-  confirmSpawnProceed,
-  getSpawnGate,
-  clearSpawnGate,
-  issueIntentGate,
-  confirmIntentGate,
-  consumeIntentGateAndAuthorize,
-  getPendingIntentGate,
-  getDefaultPendingIntentGate,
-  cleanupPendingIntentGates,
-  getAuthorizedHandoff,
-  getAuthorizedHandoffCount,
-  getProvisionalSpawnAdmission,
-  recordProvisionalSpawnAdmission,
-  reclaimProvisionalSpawnAdmission,
-  finalizeProvisionalSpawnAdmission,
-  rearmPendingSpawnGate,
-  setSpawnGrant,
-  clearSpawnGrant,
-  getSpawnGrantForSession,
   setPendingHalt,
   getPendingHalt,
   clearPendingHalt,
   PARALLEL_OVERRIDE_TTL_MS,
   setParallelOverride,
   getParallelOverride,
-  clearParallelOverride,
-  setSpawnOverride,
-  getSpawnOverride,
-  clearSpawnOverride,
-  consumeSpawnOverrideAndAuthorize
+  clearParallelOverride
 } from './hook-state-gates';
-export type { SpawnAdmissionResult } from './hook-state-gates';
 
 export {
   setPendingLogRead,
@@ -94,17 +62,12 @@ export {
   hasPendingLogReads,
   findMatchingPendingLogPath,
   isMatchingPendingLog,
-  initParallelPhaseTracker,
-  recordParallelWorkerCompletion,
-  getParallelPhaseTracker,
   initCohortTracker,
   recordCohortPhaseCompletion,
   getCohortTracker,
   setPendingVerificationGate,
   getPendingVerificationGate,
   resolveVerificationGate,
-  setLastTaskArtifact,
-  getLastTaskArtifact,
   DECLARED_OUTPUT_WINDOW_TTL_MS,
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,

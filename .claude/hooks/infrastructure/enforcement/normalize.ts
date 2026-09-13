@@ -2,7 +2,7 @@
  * INVOCATION NORMALIZER
  *
  * Converts tool-specific inputs into a canonical shape for unified enforcement.
- * Supports Agent, Skill, Bash, Write, and Edit tools.
+ * Supports Skill, Bash, Write, and Edit tools.
  *
  * Usage:
  *   const { normalizeInvocation } = require('./normalize');
@@ -11,17 +11,10 @@
 
 import * as fs from 'fs';
 import { resolveInRepo } from '../paths';
-import { parseHandoffFile, extractHandoffPathFromText } from '../handoff';
+import { parseHandoffFile } from '../handoff';
 import { prepareHandoffOwnershipForExecution } from '../shared-promotion';
 import type { NormalizedInvocation } from '../../types';
-import { getSkillByName, getSkillRegistry } from '../skill-registry';
-
-interface DetectionCandidate {
-  text: string;
-  canonical: string;
-  kind: 'name' | 'alias' | 'path';
-  registryIndex: number;
-}
+import { getSkillByName } from '../skill-registry';
 
 export function escapeRegex(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -49,68 +42,6 @@ function resolveSkillPath(skillName: string): string | null {
   return null;
 }
 
-function detectSkillNameFromText(text: string | null): string | null {
-  if (!text) {
-    return null;
-  }
-
-  const registry = getSkillRegistry();
-  const normalizedText = text.replace(/\\/g, '/');
-  const normalizedLower = normalizedText.toLowerCase();
-  const candidates: DetectionCandidate[] = [];
-
-  for (let i = 0; i < registry.skills.length; i++) {
-    const skill = registry.skills[i];
-
-    candidates.push({
-      text: skill.name,
-      canonical: skill.name,
-      kind: 'name',
-      registryIndex: i
-    });
-
-    for (const alias of skill.aliases) {
-      candidates.push({
-        text: alias,
-        canonical: skill.name,
-        kind: 'alias',
-        registryIndex: i
-      });
-    }
-
-    candidates.push({
-      text: `.claude/skills/${skill.name}/`,
-      canonical: skill.name,
-      kind: 'path',
-      registryIndex: i
-    });
-  }
-
-  candidates.sort((a, b) => b.text.length - a.text.length || a.registryIndex - b.registryIndex);
-
-  for (const candidate of candidates) {
-    if (candidate.kind === 'path') {
-      if (normalizedLower.includes(candidate.text.toLowerCase())) {
-        return candidate.canonical;
-      }
-      continue;
-    }
-
-    const escaped = escapeRegex(candidate.text);
-    const re = new RegExp(`(?<![a-z0-9_-])${escaped}(?![a-z0-9_-])`, 'i');
-    if (re.test(normalizedText)) {
-      return candidate.canonical;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Canonical-tool normalization for the spawn lane:
- * - Claude Code exposes the canonical spawn surface as `Agent`.
- * - The canonicalization is locked by .claude/hooks/tests/normalize-agent-canonicalization.test.ts.
- */
 function normalizeInvocation(toolName: string, toolInput: Record<string, unknown>): NormalizedInvocation {
   const canonicalToolName = toolName;
   const invocation: NormalizedInvocation = {
@@ -130,34 +61,6 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
   };
 
   switch (canonicalToolName) {
-    case 'Agent': {
-      invocation.taskPrompt = (toolInput.prompt || toolInput.description || '') as string;
-      invocation.subagentType = (toolInput.subagent_type || '') as string;
-      invocation.model = (toolInput.model || null) as string | null;
-
-      // Extract handoff path from prompt
-      invocation.handoffPath = extractHandoffPathFromText(invocation.taskPrompt);
-      if (invocation.handoffPath) {
-        const parsed = prepareHandoffOwnershipForExecution(invocation.handoffPath, undefined)
-          || parseHandoffFile(invocation.handoffPath);
-        invocation.handoff = parsed?.handoff || null;
-        invocation.skillName = typeof parsed?.handoff?.skill === 'string'
-          ? parsed.handoff.skill.toLowerCase()
-          : null;
-      } else {
-        const prompt = typeof toolInput.prompt === 'string' ? toolInput.prompt : '';
-        const description = typeof toolInput.description === 'string' ? toolInput.description : '';
-        const corpus = [prompt, description].join(' ');
-        invocation.skillNameFromText = detectSkillNameFromText(corpus);
-      }
-
-      // Resolve skill path
-      if (invocation.skillName) {
-        invocation.skillPath = resolveSkillPath(invocation.skillName);
-      }
-      break;
-    }
-
     case 'Skill': {
       invocation.skillName = (toolInput.skill || null) as string | null;
       invocation.handoffPath = (toolInput.args || null) as string | null;
@@ -211,19 +114,9 @@ function isFrameworkSkill(invocation: NormalizedInvocation): boolean {
 // Legacy alias for backwards compatibility
 const isTamdomaSkill = isFrameworkSkill;
 
-/**
- * Check if subagent_type allows skill spawns
- */
-function isAllowedSkillSubagentType(subagentType: string): boolean {
-  const v = (subagentType || '').toLowerCase();
-  return v === '' || v === 'general-purpose';
-}
-
 export {
   normalizeInvocation,
   resolveSkillPath,
-  detectSkillNameFromText,
   isFrameworkSkill,
-  isTamdomaSkill,  // Legacy alias
-  isAllowedSkillSubagentType
+  isTamdomaSkill  // Legacy alias
 };

@@ -6,7 +6,7 @@
  * This completes the log read enforcement cycle.
  *
  * Flow:
- * 1. Agent returns -> posttool-agent.ts sets pending_log_read
+ * 1. Skill returns -> posttool-skill.ts sets pending_log_read
  * 2. Orchestrator reads log -> posttool-read.js clears pending_log_read
  * 3. Orchestrator can now spawn more Tasks
  */

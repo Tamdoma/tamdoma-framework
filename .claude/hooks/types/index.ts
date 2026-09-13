@@ -10,7 +10,7 @@
 // ============================================================================
 
 export type LogLevel = 'NOTICE' | 'WARN' | 'BLOCK' | 'INFO' | 'ERROR';
-export type HookEventName = 'PreToolUse' | 'PostToolUse' | 'SubagentStart' | 'UserPromptSubmit';
+export type HookEventName = 'PreToolUse' | 'PostToolUse' | 'UserPromptSubmit';
 
 export interface HookStdinData {
   toolName: string;
@@ -100,7 +100,6 @@ export interface NormalizedInvocation {
 // ============================================================================
 
 export type GateType =
-  | 'spawn_gate'
   | 'checkpoint_gate'
   | 'pending_halt'
   | 'parallel_override'
@@ -168,12 +167,9 @@ export interface SkillRegistry {
 export interface HookState {
   toolCallCount: number;
   pendingLogRead: PendingLogRead | null;
-  lastTaskArtifact: string | null;
-  spawnGate: Gate | null;
   checkpointGate: Gate | null;
   pendingHalt: Gate | null;
   parallelOverride: Gate | null;
-  intentGates: Record<string, IntentGate>;
   noticeStats: Record<string, NoticeStats>;
   [key: string]: unknown;
 }
@@ -182,13 +178,6 @@ export interface PendingLogRead {
   logPath: string;
   setAt: number;
   toolCallsAtSet: number;
-}
-
-export interface IntentGate {
-  gateId: string;
-  skill: string;
-  issuedAt: number;
-  confirmedAt?: number;
 }
 
 export interface NoticeStats {

@@ -13,7 +13,7 @@ import { getPendingHalt } from '../../hook-state';
 const rule: Rule = {
   id: 'pending-halt',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre'
   },
 

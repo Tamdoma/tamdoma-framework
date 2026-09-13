@@ -36,7 +36,6 @@ hooks/
 │   ├── validate-orchestrator-work.ts
 │   └── ...
 ├── pretool/                 # PreToolUse hooks
-│   ├── pretool-agent.ts     # Agent validation
 │   ├── pretool-read.ts      # Read validation
 │   ├── pretool-bash-astro-init.ts  # Scaffolding command guard
 │   └── ...

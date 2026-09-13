@@ -246,11 +246,9 @@ and so on. Each station is a specialist.
 Each phase calls a **skill** — a specialist AI worker that knows
 exactly how to do one type of job.
 
-When a phase calls a skill, the orchestrator uses the canonical `Agent` spawn lane, normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`. This lets PreToolUse validate the handoff, preserve user authority, and publish required libraries to the handoff's `.libraries.md` sibling before the worker runs.
+When a phase calls a skill, the orchestrator uses the canonical Skill lane, normalized at PreToolUse by `.claude/hooks/infrastructure/enforcement/normalize.ts`: a `Skill` tool call whose argument is the handoff path. This lets PreToolUse validate the handoff and open the declared-output window before the worker runs; the skill's SKILL.md `!` lines inject the resolved route's principles, libraries, and subroutine documents into context.
 
-This lane is load-bearing rather than a naming preference. Native `Skill` invocation currently ignores skill-frontmatter `context: fork` ([upstream #17283](https://github.com/anthropics/claude-code/issues/17283)) and does not provide the framework's handoff, sidecar, spawn-authority, or declared-output-window contract.
-
-The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforcement/normalize.ts`. The canonicalization map there, the prose canonical here and in `orchestrator.md`/`llm-context.md`, and the regression test at `.claude/hooks/tests/normalize-agent-canonicalization.test.ts` form a coordinated triple. Any future upstream rename of the canonical spawn tool requires updating all three in one PR.
+The framework's canonicalization anchor is `.claude/hooks/infrastructure/enforcement/normalize.ts`. The canonicalization map there and the prose canonical here and in `orchestrator.md`/`llm-context.md` form a coordinated pair. Any future upstream rename of the canonical spawn tool requires updating both in one PR.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
@@ -432,7 +430,7 @@ Operator invariants are workspace-run obligations declared as `INV-N.md` files u
 
 ### Session-Boundary Continuity
 
-Workspace Resume State extends handoff intent across a session boundary without making resume automatic. Before operator-initiated compaction, `admin-create-resume-state` parks one handoff path, digest, and explicit role in `/.spec/workspaces/<workspace>/orchestrator/resume-state.md`, classifies carried decisions by operator, framework, or judgment authority in the schema `1.3.0` decision register, then sets workspace `workflow_state: awaiting_operator_resume`. An `armed_gate` is an unrun handoff and must still have `user_confirmation.proceed: false`; a `reentry_reference` names an already-run handoff and must still have a finalized ledger record; an `empty` parks a workspace with nothing queued and carries no path or digest. On the next startup, the orchestrator reads that artifact before relying on summary-only context, verifies the role-specific evidence, then re-grounds boundary-touching judgment entries against current framework docs and reports each as confirmed or rejected before asking the operator for explicit dispatch authorization. Operator-authorized decisions remain final and are excluded from re-grounding.
+Workspace Resume State extends handoff intent across a session boundary without making resume automatic. Before operator-initiated compaction, `admin-create-resume-state` parks one handoff path, digest, and explicit role in `/.spec/workspaces/<workspace>/orchestrator/resume-state.md`, classifies carried decisions by operator, framework, or judgment authority in the schema `1.3.0` decision register, then sets workspace `workflow_state: awaiting_operator_resume`. An `armed_gate` is an unrun handoff and must still have `user_confirmation.proceed: false`; an `empty` parks a workspace with nothing queued and carries no path or digest. On the next startup, the orchestrator reads that artifact before relying on summary-only context, verifies the role-specific evidence, then re-grounds boundary-touching judgment entries against current framework docs and reports each as confirmed or rejected before asking the operator for explicit dispatch authorization. Operator-authorized decisions remain final and are excluded from re-grounding.
 
 ---
 
@@ -444,7 +442,7 @@ Skills are found through **direct invocation** (you name the command or skill) a
 
 ## The Full Picture — Everything Together
 
-In the full flow, phase-to-skill execution moves through the canonical `Agent` spawn lane before a skill writes deliverables and logs.
+In the full flow, phase-to-skill execution moves through the canonical Skill lane before a skill writes deliverables and logs.
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐

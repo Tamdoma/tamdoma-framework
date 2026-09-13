@@ -7,7 +7,7 @@
 
 ## Input Resolution Before Invoke
 
-**CRITICAL:** Before spawning any skill through the canonical `Agent` spawn lane, the orchestrator MUST resolve all skill inputs and write them to handoff JSON.
+**CRITICAL:** Before spawning any skill through the canonical Skill lane, the orchestrator MUST resolve all skill inputs and write them to handoff JSON.
 
 ### Step 1: Check Operating Mode
 
@@ -182,7 +182,7 @@ Use the resolver's `verification_actions` plus `skill-dependencies.yaml` `output
 - Resolves paths and verifies existence
 - Gathers user preferences in Direct mode
 - Passes normalized inputs to skills
-- Reads execution logs after a worker spawned through the canonical `Agent` spawn lane completes
+- Reads execution logs after a worker spawned through the canonical Skill lane completes
 
 ### Handoff JSON for Skills
 

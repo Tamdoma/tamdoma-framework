@@ -246,10 +246,6 @@ function buildRuntimePatterns(prefix: string, display: string, scope: 'root' | '
       displayPattern: `${display}orchestrator/handoffs/[name].json`, scope, family: 'orchestrator', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
-      pattern: /orchestrator\/handoffs\/.+\.libraries\.md/, description: 'handoff library sidecar',
-      displayPattern: `${display}orchestrator/handoffs/[name].libraries.md`, scope, family: 'orchestrator', extractAgent: () => null
-    }),
-    prefixedPattern(prefix, {
       pattern: /checksums\.json/, description: 'checksums registry',
       displayPattern: `${display}checksums.json`, scope, family: 'control-plane', extractAgent: () => null
     }),

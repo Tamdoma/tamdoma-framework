@@ -34,7 +34,7 @@ function runParallelCheck(
   result: RuleResult
 ): void {
   const parallelCheck = validateParallelExecution({
-    taskContent: invocation.tool === 'Agent' ? String(invocation.taskPrompt || '') : '',
+    taskContent: '',
     fullSkillPath: invocation.skillPath,
     skillName: invocation.skillName,
     workItems: workItemsFromHandoff(handoff),
@@ -71,7 +71,7 @@ function runParallelCheck(
 const rule = {
   id: 'parallel-execution',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre' as const
   },
 

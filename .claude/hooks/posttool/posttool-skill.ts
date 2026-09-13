@@ -6,7 +6,7 @@
  * `.claude/workflow/orchestrator/invoke-contract.md`.
  *
  * Tracks Skill outputs and enforces universal log discipline.
- * This is the Skill-tool equivalent of posttool-agent.ts with cleaner enforcement:
+ * This is the Skill-tool post-hook with cleaner enforcement than prompt parsing:
  * - Uses tool_input.args (handoff path) to get explicit log_path
  * - No output text parsing for log path (deterministic from handoff)
  * - Sets pending log read and checkpoint gate
@@ -33,7 +33,6 @@ import {
   setPendingHalt,
   setPendingLogRead,
   setPendingVerificationGate,
-  setSpawnGate,
   shouldEmitNotice
 } from '../infrastructure/hook-state';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
@@ -129,7 +128,6 @@ function recordSkillHalt(toolOutput: string | undefined, skillName: string): voi
     missingInputs: analysis.halt.missingInputs,
     reason: analysis.halt.reason
   });
-  setSpawnGate(analysis.halt.skill, 'halt');
 }
 
 function resolveTemplateValue(template: string, handoff: ParsedHandoff | null): string {

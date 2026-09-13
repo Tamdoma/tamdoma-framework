@@ -11,7 +11,7 @@ description: |
 
 ## Purpose
 
-Default context loader for kit-based skills. Loads `kit/quickref.md` automatically. Required libraries are injected by the library-injection hook from the skill's `context_loading` contract.
+Default context loader for kit-based skills. Loads `kit/quickref.md` automatically. Required libraries are injected by the skill's SKILL.md `!` line running `inject-context.ts` against the skill's `context_loading` contract.
 
 ## When to Use
 

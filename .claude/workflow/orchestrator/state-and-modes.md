@@ -33,7 +33,6 @@ Deeper verification is represented in the blueprint itself through `test-verify`
 ## Gate Summary
 
 The orchestrator uses:
-- `spawn_gate`
 - `checkpoint_gate`
 - `pending_halt`
 - `parallel_override`

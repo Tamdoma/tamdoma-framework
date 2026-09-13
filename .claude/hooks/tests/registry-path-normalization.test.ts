@@ -152,10 +152,9 @@ const normalize = await import(${JSON.stringify(normalizeModuleUrl)});
 const skill = skillRegistry.buildSkillRegistry().skills.find(entry => entry.name === 'test-registry-path-normalization') || null;
 const pack = packRegistry.buildPackRegistry().packs.find(entry => entry.id === 'test-registry-pack') || null;
 const resolvedPath = normalize.resolveSkillPath('test-registry-path-normalization');
-const invocation = normalize.normalizeInvocation('Agent', {
-  prompt: 'Handoff: /.spec/orchestrator/handoffs/registry-path-normalization.json',
-  description: 'Run registry path normalization fixture',
-  subagent_type: 'general-purpose'
+const invocation = normalize.normalizeInvocation('Skill', {
+  skill: 'test-registry-path-normalization',
+  args: '/.spec/orchestrator/handoffs/registry-path-normalization.json'
 });
 console.log('FIXTURE_REPORT:' + JSON.stringify({
   skillPath: skill?.path || null,
@@ -187,8 +186,8 @@ function assertFixtureReport(report: FixtureProbeReport, projectDir: string): vo
   expect(report.resolvedPath, 'resolved skill path').toBe(expectedResolvedPath);
   expect(report.resolvedIsFile, 'resolved skill path should be a file').toBeTruthy();
   expect(report.directoryResolvedPath, 'directory-shaped SKILL.md should not resolve').toBeNull();
-  expect(report.invocationTool, 'Agent should canonicalize to Agent').toBe('Agent');
-  expect(report.invocationSkillPath, 'Agent normalization skill path').toBe(expectedResolvedPath);
+  expect(report.invocationTool, 'Skill should canonicalize to Skill').toBe('Skill');
+  expect(report.invocationSkillPath, 'Skill normalization skill path').toBe(expectedResolvedPath);
 }
 
 function mixedSeparators(inputPath: string): string {
@@ -228,10 +227,10 @@ console.log('WARN_REPORT:' + JSON.stringify({
 
 function diagnosticInvocation(skillPath: string): NormalizedInvocation {
   return {
-    tool: 'Agent',
+    tool: 'Skill',
     skillName: 'test-verify',
     skillNameFromText: null,
-    subagentType: 'general-purpose',
+    subagentType: 'skill',
     taskPrompt: '',
     handoffPath: null,
     handoff: null,

@@ -4,7 +4,7 @@
  *
  * Usage:
  *   import { runCliHook } from './run-hook';
- *   const result = runCliHook('pretool/pretool-agent.js', { tool_name: 'Agent', tool_input: {...} });
+ *   const result = runCliHook('pretool/pretool-skill.ts', { tool_name: 'Skill', tool_input: {...} });
  *   console.log(result.exitCode, result.stdout, result.stderr);
  *
  * What this does:
@@ -334,5 +334,5 @@ if (require.main === module) {
   console.log('');
   console.log('Usage:');
   console.log('  import { runCliHook } from "./run-hook";');
-  console.log('  runCliHook("pretool/pretool-agent.js", { tool_name: "Agent", tool_input: {...} });');
+  console.log('  runCliHook("pretool/pretool-skill.ts", { tool_name: "Skill", tool_input: {...} });');
 }

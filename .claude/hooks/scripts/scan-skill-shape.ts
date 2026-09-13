@@ -149,7 +149,7 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
   cross_skill_lane: 'blocking'
 };
 const CROSS_SKILL_DIRECTIVE_VERBS = ['Run', 'Invoke', 'Delegate', 'Dispatch', 'Spawn'] as const;
-const CROSS_SKILL_LANE_SENTENCE = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and spawn through `Agent`. Native `Skill` invocation is rejected by design.';
+const CROSS_SKILL_LANE_SENTENCE = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.';
 const CROSS_SKILL_LIST_MARKER = /^\s*(?:[-*+]|\d+[.)])[ \t]/;
 
 function defaultRoot(): string {

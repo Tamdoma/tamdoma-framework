@@ -89,7 +89,7 @@ function parseManifest(content: string): ParsedManifest | null {
 const rule = {
   id: 'manifest-enforcement',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre' as const
   },
 

@@ -14,9 +14,8 @@ Is there a next-phase handoff candidate?
   |-- no  -> parked_handoff_role: empty
   |
   v
-Is parked_handoff_role armed_gate, reentry_reference, or empty?
+Is parked_handoff_role armed_gate or empty?
   |-- armed_gate       -> require user_confirmation.proceed: false
-  |-- reentry_reference -> require a finalized ledger record and no explicit proceed: false
   |-- empty            -> require next_phase_handoff_path absent
   |-- none of these    -> HALT: INVALID_HANDOFF
   |
@@ -32,8 +31,8 @@ Replace resume-state.md and set workflow_state: awaiting_operator_resume
 
 - workspace state timestamp or hash
 - last green verification verdicts
-- parked next-phase handoff path and digest (`armed_gate` and `reentry_reference` only)
-- explicit `parked_handoff_role`: `armed_gate`, `reentry_reference`, or `empty`
+- parked next-phase handoff path and digest (`armed_gate` only)
+- explicit `parked_handoff_role`: `armed_gate` or `empty`
 - dispatch cue for the next session
 - carried-forward operator authorizations
 - open items register

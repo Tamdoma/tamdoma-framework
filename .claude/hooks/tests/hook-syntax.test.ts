@@ -33,7 +33,6 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-placeholders.ts',
   'validation/validate-batch.ts',
   'validation/validate-yaml-frontmatter.ts',
-  'validation/validate-mode-source.ts',
   'validation/validate-spec-path.ts',
   'validation/validate-state-transition.ts',
   'validation/validate-phase-sequence.ts',
@@ -41,12 +40,10 @@ const CRITICAL_HOOKS: string[] = [
   'validation/validate-body-blocks.ts',
   'validation/validate-paragraph-rhythm.ts',
   'validation/validate-section-contract.ts',
-  'pretool/pretool-agent.ts',
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-astro-init.ts',
   'pretool/pretool-skill.ts',     // CC2.x Skill tool enforcement
   'pretool/pretool-web-surface.ts',
-  'posttool/posttool-agent.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',    // CC2.x Skill tool post-processing
   'posttool/posttool-git-executor.ts', // Git automation trigger
@@ -170,12 +167,10 @@ function testExports(filePath: string): TestResult {
 // hook against the test process's stdin and exits the runner. They are loaded
 // by spawning with a benign payload instead.
 const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
-  'pretool/pretool-agent.ts',
   'pretool/pretool-read.ts',
   'pretool/pretool-bash-astro-init.ts',
   'pretool/pretool-skill.ts',
   'pretool/pretool-web-surface.ts',
-  'posttool/posttool-agent.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',
   'posttool/posttool-git-executor.ts',

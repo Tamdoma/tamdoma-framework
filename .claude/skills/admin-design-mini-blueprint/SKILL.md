@@ -33,7 +33,7 @@ kit:
 
 Create a one-execution phase plan for complex Direct Mode work that is too large for one skill call but not durable enough to become a permanent blueprint.
 
-The planner emits a log containing `## Phase Plan`. It does not write handoff JSON. The orchestrator parses the log, presents the plan, gates on `PROCEED`, writes per-phase `handoff-v1` files, spawns each Agent, verifies each phase, and records Recent-Actions rows.
+The planner emits a log containing `## Phase Plan`. It does not write handoff JSON. The orchestrator parses the log, presents the plan, gates on explicit operator authorization, writes per-phase `handoff-v1` files, dispatches each phase through the Skill lane, verifies each phase, and records Recent-Actions rows.
 
 ## Process
 
@@ -133,7 +133,7 @@ Allowed phase keys:
 
 ## Malformed Plan Handling
 
-If the plan cannot be expressed as one parseable `## Phase Plan` YAML block, return `HALT: PLAN_PARSE_FAILED` with the exact reason. Recovery is either a re-spawn of this planner or an operator-edited inline YAML paste followed by `PROCEED`.
+If the plan cannot be expressed as one parseable `## Phase Plan` YAML block, return `HALT: PLAN_PARSE_FAILED` with the exact reason. Recovery is either a re-dispatch of this planner or an operator-edited inline YAML paste followed by explicit operator authorization.
 
 ## Output Convention
 

@@ -15,14 +15,13 @@
  *   }
  */
 
-import { normalizeInvocation, isTamdomaSkill, isAllowedSkillSubagentType } from './normalize';
+import { normalizeInvocation, isTamdomaSkill } from './normalize';
 import { runEnforcement, formatResult, listRules, RULE_PRIORITIES } from './engine';
 
 export {
   // Normalization
   normalizeInvocation,
   isTamdomaSkill,
-  isAllowedSkillSubagentType,
 
   // Engine
   runEnforcement,

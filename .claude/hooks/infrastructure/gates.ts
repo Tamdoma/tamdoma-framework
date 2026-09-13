@@ -5,7 +5,6 @@
  * Gates are like traffic lights that can block or allow operations.
  *
  * Gate Types:
- * - spawn_gate: Input validation hold (consumed on PROCEED)
  * - checkpoint_gate: Post-phase approval (manual clear only)
  * - pending_halt: Missing input resolution (manual clear)
  * - parallel_override: Sequential execution allow (consumed)
@@ -15,7 +14,6 @@
 import type { Gate, GateType, GateStatusValue, GateTypeDef, GateClearOn } from '../types';
 
 export const TIMING_DEFAULTS: Record<string, number> = {
-  spawn_gate_ttl_ms: 300000,
   pending_halt_ttl_ms: 1800000,
   parallel_override_ttl_ms: 300000
 };
@@ -25,11 +23,6 @@ function getTiming(key: string): number {
 }
 
 export const GATE_TYPES: Record<GateType, GateTypeDef> = {
-  spawn_gate: {
-    clearOn: 'consumed',
-    ttlKey: 'spawn_gate_ttl_ms',
-    description: 'Input validation hold'
-  },
   checkpoint_gate: {
     clearOn: 'manual',
     ttlKey: null,
@@ -234,11 +227,6 @@ export function toLegacyFormat(gate: Gate | null): Record<string, unknown> | nul
 
   legacy.createdAt = gate.createdAt;
   legacy.status = gate.status;
-
-  if (gate.type === 'spawn_gate' && gate.status === GATE_STATUS.CONSUMED) {
-    legacy.proceedConfirmedAt = gate.consumedAt || Date.now();
-    legacy.awaitingProceed = false;
-  }
 
   return legacy;
 }

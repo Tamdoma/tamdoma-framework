@@ -768,11 +768,9 @@ test('closure detector catches the prior indirect raw-frontmatter phase read', (
 test('posttool mutation reuses one resolved workspace-state snapshot', () => {
   const posttoolRoot = path.join(process.cwd(), '.claude', 'hooks', 'posttool');
   const core = fs.readFileSync(path.join(posttoolRoot, 'posttool-core.ts'), 'utf8');
-  const task = fs.readFileSync(path.join(posttoolRoot, 'posttool-agent.ts'), 'utf8');
   const skill = fs.readFileSync(path.join(posttoolRoot, 'posttool-skill.ts'), 'utf8');
   expect(core.includes('advancePhaseFromSnapshot(ctx.phaseSnapshot, progression.phases, ctx.phaseStateContent)'), 'progression must advance from its supplied snapshot and array').toBe(true);
   expect(!core.includes('advancePhase()'), 'progression must not re-read state through public advancePhase').toBe(true);
-  expect((task.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Agent completion must resolve one state snapshot').toBe(true);
   expect((skill.match(/readEffectivePhaseSnapshot\(\)/g) ?? []).length === 1, 'Skill completion must resolve one state snapshot').toBe(true);
 });
 

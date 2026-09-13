@@ -878,72 +878,6 @@ test('Resume does nothing if not stopped', () => {
 });
 });
 
-describe('parallel-tracker', () => {
-const hookState = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
-
-function resetState(): void {
-  hookState.invalidateCache();
-  hookState.writeHookState({});
-}
-
-afterAll(() => {
-  // Leave the shared root clean for the sibling describes below: our suites
-  // write root/workspace state and .hook-state files under tempRoot/.spec.
-  fs.rmSync(path.join(tempRoot, '.spec'), { recursive: true, force: true });
-  pathsModule.resetWorkspaceCache();
-  resetHookState();
-});
-
-test('initParallelPhaseTracker creates state', () => {
-  resetState();
-  hookState.initParallelPhaseTracker('test-phase', 3);
-  const tracker = hookState.getParallelPhaseTracker();
-  expect(tracker !== null, 'Tracker is not null after init').toBe(true);
-  expect(tracker?.phase, 'Phase name matches').toBe('test-phase');
-  expect(tracker?.expected, 'Expected workers = 3').toBe(3);
-  expect(tracker?.completed, 'Completed starts at 0').toBe(0);
-});
-
-test('fail-closed: no tracker returns false', () => {
-  resetState();
-  const noTrackerResult = hookState.recordParallelWorkerCompletion('orphan-phase');
-  expect(noTrackerResult, 'Returns false when no tracker exists').toBe(false);
-});
-
-test('phase mismatch returns false', () => {
-  resetState();
-  hookState.initParallelPhaseTracker('phase-a', 2);
-  const mismatchResult = hookState.recordParallelWorkerCompletion('phase-b');
-  expect(mismatchResult, 'Returns false on phase mismatch').toBe(false);
-});
-
-test('2-worker completion lifecycle', () => {
-  resetState();
-  hookState.initParallelPhaseTracker('build-pages', 2);
-
-  const worker1 = hookState.recordParallelWorkerCompletion('build-pages');
-  expect(worker1, 'Worker 1 of 2 returns false (not all done)').toBe(false);
-
-  const midTracker = hookState.getParallelPhaseTracker();
-  expect(midTracker?.completed, 'Completed = 1 after first worker').toBe(1);
-
-  const worker2 = hookState.recordParallelWorkerCompletion('build-pages');
-  expect(worker2, 'Worker 2 of 2 returns true (all done)').toBe(true);
-
-  const doneTracker = hookState.getParallelPhaseTracker();
-  expect(doneTracker, 'Tracker is cleared after all workers complete').toBeNull();
-});
-
-test('3-worker completion lifecycle', () => {
-  resetState();
-  hookState.initParallelPhaseTracker('build-variants', 3);
-  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 1/3 → false').toBe(false);
-  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 2/3 → false').toBe(false);
-  expect(hookState.recordParallelWorkerCompletion('build-variants'), 'Worker 3/3 → true').toBe(true);
-  expect(hookState.getParallelPhaseTracker(), 'Tracker cleared after 3/3').toBeNull();
-});
-});
-
 describe('effective-phases', () => {
   const ROOT_STATE_PATH = (): string => path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
   const WORKSPACE_STATE_PATH = (): string => path.join(tempRoot, '.spec', 'workspaces', 'global', 'orchestrator', 'state.md');
@@ -1131,7 +1065,7 @@ last_updated: null
 });
 
 describe('workspace-state-scoping', () => {
-  const posttoolAgentScript = path.join(__dirname, '..', 'posttool', 'posttool-agent.ts');
+  const posttoolSkillScript = path.join(__dirname, '..', 'posttool', 'posttool-skill.ts');
 
   function invalidateCaches(): void {
     pathsModule.resetWorkspaceCache();
@@ -1245,8 +1179,8 @@ name: write-content
     return fs.readFileSync(filePath, 'utf8');
   }
 
-  function runPosttoolAgent(input: Record<string, unknown>): SpawnSyncReturns<string> {
-    return spawnSync('bun', [posttoolAgentScript], {
+  function runPosttoolSkill(input: Record<string, unknown>): SpawnSyncReturns<string> {
+    return spawnSync('bun', [posttoolSkillScript], {
       cwd: tempRoot,
       env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot },
       input: JSON.stringify(input),
@@ -1301,7 +1235,7 @@ blocked: false`);
     expect(readFile(rootStatePath()), 'root sentinel should remain unchanged').toBe(beforeRoot);
   });
 
-  test('posttool-agent writes pending log state and phase advancement under workspace scope', () => {
+  test('posttool-skill writes pending log state and phase advancement under workspace scope', () => {
     ensureSpecExists();
     writeRootState(`last_updated: null
 workspace: website`);
@@ -1314,17 +1248,28 @@ blocked: false`);
     const logPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-project.md');
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
     fs.writeFileSync(logPath, '# Execution Log\n', 'utf8');
+    const handoffPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs', 'skill-run.json');
+    fs.mkdirSync(path.dirname(handoffPath), { recursive: true });
+    fs.writeFileSync(handoffPath, `${JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'skill-run',
+      mode: 'blueprint',
+      blueprint: 'mini-workspace',
+      phase: 'content-writing-prep',
+      skill: 'write-content',
+      inputs: {},
+      outputs: { log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md' },
+      user_confirmation: { proceed: true }
+    }, null, 2)}\n`, 'utf8');
 
     const beforeRoot = readFile(rootStatePath());
-    const result = runPosttoolAgent({
-      tool_name: 'Agent',
-      tool_input: {},
-      tool_output: `skill: write-content
-status: success
-Log: .spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md`
+    const result = runPosttoolSkill({
+      tool_name: 'Skill',
+      tool_input: { skill: 'write-content', args: '.spec/workspaces/website/orchestrator/handoffs/skill-run.json' },
+      tool_output: 'DONE'
     });
 
-    expect(result.status, `posttool-agent should succeed: ${result.stderr || result.stdout}`).toBe(0);
+    expect(result.status, `posttool-skill should succeed: ${result.stderr || result.stdout}`).toBe(0);
     expect(fs.existsSync(workspaceHookStatePath()), 'workspace hook-state should be created by posttool').toBe(true);
     expect(readFile(workspaceStatePath()), 'workspace state should auto-advance').toContain('phase: approval');
     expect(readFile(rootStatePath()), 'root sentinel should stay untouched after posttool completion').toBe(beforeRoot);

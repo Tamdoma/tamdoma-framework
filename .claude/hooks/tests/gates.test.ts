@@ -17,14 +17,14 @@ import {
   GATE_STATUS
 } from '../infrastructure/gates';
 
-test('createGate: spawn_gate has correct structure', () => {
-  const gate = createGate('spawn_gate', { skill: 'test-skill' });
-  expect(gate.type, 'type').toBe('spawn_gate');
+test('createGate: parallel_override is consumed type with TTL', () => {
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
+  expect(gate.type, 'type').toBe('parallel_override');
   expect(gate.status, 'status').toBe(GATE_STATUS.ACTIVE);
   expect(gate.clearOn, 'clearOn').toBe('consumed');
   expect(gate.createdAt > 0, 'createdAt').toBe(true);
   expect(gate.expiresAt! > gate.createdAt, 'expiresAt > createdAt').toBe(true);
-  expect(gate.metadata.skill, 'metadata.skill').toBe('test-skill');
+  expect(gate.metadata.mode, 'metadata.mode').toBe('allow_sequential');
 });
 
 test('createGate: checkpoint_gate has no TTL (manual clear)', () => {
@@ -34,18 +34,12 @@ test('createGate: checkpoint_gate has no TTL (manual clear)', () => {
   expect(gate.expiresAt, 'expiresAt should be null').toBeNull();
 });
 
-test('createGate: spawn_gate is consumed type with TTL', () => {
-  const gate = createGate('spawn_gate', { skill: 'test-skill' });
-  expect(gate.clearOn, 'clearOn').toBe('consumed');
-  expect(gate.expiresAt !== null, 'expiresAt should be set').toBe(true);
-});
-
 test('createGate: unknown gate type throws', () => {
   expect(() => createGate('invalid_gate' as any, {})).toThrow('Unknown gate type');
 });
 
-test('consumeGate: spawn_gate clears after first use', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' });
+test('consumeGate: parallel_override clears after first use', () => {
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
   expect(isGateActive(gate), 'gate should be active').toBe(true);
 
   const consumed = consumeGate(gate);
@@ -59,19 +53,19 @@ test('consumeGate: manual gate cannot be consumed', () => {
 });
 
 test('isGateExpired: fresh consumed gate is not expired', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' });
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
   expect(isGateExpired(gate), 'fresh gate should not be expired').toBe(false);
 });
 
 test('isGateExpired: gate with past expiresAt is expired', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' });
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
   // Manually set expiresAt to past
   (gate as any).expiresAt = Date.now() - 1000;
   expect(isGateExpired(gate), 'gate with past expiresAt should be expired').toBe(true);
 });
 
 test('isGateActive: expired gate returns false', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' });
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
   // Manually set expiresAt to past
   (gate as any).expiresAt = Date.now() - 1000;
   expect(isGateActive(gate), 'expired gate should not be active').toBe(false);
@@ -102,44 +96,18 @@ test('clearGate: pending_halt requires manual clear', () => {
   expect(cleared.status, 'status after clear').toBe(GATE_STATUS.CLEARED);
 });
 
-test('fromLegacyFormat: spawn_gate migration (awaiting proceed)', () => {
-  const legacy = {
-    skill: 'test-skill',
-    awaitingProceed: true,
-    createdAt: Date.now() - 5000,
-    proceedConfirmedAt: null
-  };
-
-  const gate = fromLegacyFormat('spawn_gate', legacy);
-  expect(gate!.type, 'type').toBe('spawn_gate');
-  expect(gate!.status, 'status').toBe(GATE_STATUS.ACTIVE);
-  expect(gate!.metadata.skill, 'metadata.skill').toBe('test-skill');
-});
-
-test('fromLegacyFormat: spawn_gate migration (proceed confirmed)', () => {
-  const legacy = {
-    skill: 'test-skill',
-    awaitingProceed: false,
-    createdAt: Date.now() - 5000,
-    proceedConfirmedAt: Date.now() - 1000
-  };
-
-  const gate = fromLegacyFormat('spawn_gate', legacy);
-  expect(gate!.status, 'status should be consumed').toBe(GATE_STATUS.CONSUMED);
-});
-
 test('fromLegacyFormat: null legacy returns null', () => {
-  const gate = fromLegacyFormat('spawn_gate', null);
+  const gate = fromLegacyFormat('parallel_override', null);
   expect(gate, 'null legacy should return null').toBeNull();
 });
 
-test('toLegacyFormat: consumed spawn_gate conversion', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' });
+test('toLegacyFormat: consumed parallel_override conversion', () => {
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' });
   const consumed = consumeGate(gate);
   const legacy = toLegacyFormat(consumed);
 
-  expect(legacy.awaitingProceed, 'awaitingProceed false').toBe(false);
-  expect((legacy.proceedConfirmedAt as number) > 0, 'proceedConfirmedAt set').toBe(true);
+  expect(legacy.status, 'status should be consumed').toBe(GATE_STATUS.CONSUMED);
+  expect(legacy.mode, 'metadata rides through').toBe('allow_sequential');
 });
 
 test('isGateActive: null gate returns false', () => {
@@ -159,6 +127,6 @@ test('clearGate: null gate returns null', () => {
 });
 
 test('gate with PENDING status is active', () => {
-  const gate = createGate('spawn_gate', { skill: 'test' }, GATE_STATUS.PENDING);
+  const gate = createGate('parallel_override', { mode: 'allow_sequential' }, GATE_STATUS.PENDING);
   expect(isGateActive(gate), 'PENDING status should be considered active').toBe(true);
 });

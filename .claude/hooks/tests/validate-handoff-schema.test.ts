@@ -2861,8 +2861,6 @@ const {
   sha256Digest
 } = require('../validation/freshness-predicates') as typeof import('../validation/freshness-predicates');
 const {
-  finalizeProvisionalSpawnAdmission,
-  recordProvisionalSpawnAdmission,
   resetState
 } = require('../infrastructure/hook-state') as typeof import('../infrastructure/hook-state');
 const { isActiveNamedWorkspaceArtifactPath } = require('../infrastructure/path-security') as typeof import('../infrastructure/path-security');
@@ -2871,10 +2869,8 @@ const {
   resolveRouteEntries
 } = require('../infrastructure/subroutine-registry') as typeof import('../infrastructure/subroutine-registry');
 const {
-  getSkillContextLoadingContract,
   invalidateCache: invalidateSkillRegistryCache
 } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
-const libraryInjectionRule = require('../infrastructure/enforcement/rules/library-injection').default;
 const { extractFrontmatter, isFrontmatterError } = require('../infrastructure/frontmatter-utils');
 const { repoRoot, rootSpecPath } = require('../infrastructure/paths');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
@@ -2941,7 +2937,7 @@ interface ParsedOutputWritten {
   ownership: string | null;
 }
 
-type ParkDispatchRole = 'armed_gate' | 'reentry_reference';
+type ParkDispatchRole = 'armed_gate';
 type ParkDispatchTargetState = 'omitted' | 'non-empty';
 type ParkDispatchDeclarationState = 'none' | 'declared';
 
@@ -2966,7 +2962,7 @@ const PARK_DISPATCH_PHASE_BASE = {
   parallelizable: false,
   parallel_with: null
 } satisfies ParsedPhase;
-const PARK_DISPATCH_ROLES: ParkDispatchRole[] = ['armed_gate', 'reentry_reference'];
+const PARK_DISPATCH_ROLES: ParkDispatchRole[] = ['armed_gate'];
 const PARK_DISPATCH_ENCODINGS: ParkDispatchEncodingCase[] = [
   { mode: 'blueprint', targets: 'omitted', declaration: 'none', expectedDispatchValid: true, expectedDiagnostic: null },
   { mode: 'blueprint', targets: 'non-empty', declaration: 'none', expectedDispatchValid: false, expectedDiagnostic: 'handoff-subroutines-removed' },
@@ -3087,10 +3083,6 @@ function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispa
   const absoluteCandidatePath = path.join(repoRoot(), candidatePath);
   fs.mkdirSync(path.dirname(absoluteCandidatePath), { recursive: true });
   fs.writeFileSync(absoluteCandidatePath, candidateContent, 'utf8');
-  if (role === 'reentry_reference') {
-    recordProvisionalSpawnAdmission({ handoffId: id, source: 'confirmed-gate' });
-    finalizeProvisionalSpawnAdmission(id);
-  }
   const context = createHandoffValidationContext(() => resolvedEffectivePhases(PARK_DISPATCH_BLUEPRINT, [phase]));
   const dispatch = validateHandoffSchema(handoff, PARK_DISPATCH_SKILL, context);
   expect(dispatch.valid, `${label}: unexpected dispatch verdict: ${JSON.stringify(dispatch.errors)}`).toBe(encoding.expectedDispatchValid);
@@ -4116,78 +4108,6 @@ test('carried subroutines are rejected regardless of their values', () => {
     const result = validateHandoffSchema(handoff, SKILL_NAME);
     assertContains(result.errors, 'handoff-subroutines-removed', `Should reject carried subroutines ${JSON.stringify(value)}`);
   }
-});
-
-test('schema-valid national brand IA handoff composes with conditional library injection', () => {
-  const handoff = {
-    $schema: 'handoff-v1',
-    id: 'national-brand-ia',
-    skill: 'arch-create-ia',
-    mode: 'blueprint',
-    blueprint: 'website/national-brand-website',
-    phase: 'information-architecture',
-    objective: 'Design the national brand website information architecture',
-    inputs: {
-      business_info_path: createPlaceholder('national-brand-business-info.md'),
-      output_path: createPlaceholderDir('national-brand-ia-output')
-    },
-    outputs: {
-      deliverable_dir: '.spec/workspaces/website/deliverables/architecture/ia/',
-      log_path: '.spec/workspaces/website/logs/arch-create-ia/information-architecture.md'
-    },
-    verified_inputs: ['business_info_path', 'output_path'],
-    user_confirmation: { proceed: true }
-  } satisfies ParsedHandoff;
-
-  const iaPhase = {
-    name: 'information-architecture',
-    skill: 'arch-create-ia',
-    checkpoint: false,
-    actor: 'skill',
-    scope: null,
-    parallelizable: false,
-    parallel_with: null,
-    route: 'national-brand'
-  } satisfies ParsedPhase;
-  const iaContext = createHandoffValidationContext(() =>
-    resolvedEffectivePhases('website/national-brand-website', [iaPhase])
-  );
-  const validationResult = validateHandoffSchema(handoff, 'arch-create-ia', iaContext);
-  expect(validationResult.valid, `Expected the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md to validate. Errors: ${JSON.stringify(validationResult.errors)}`).toBe(true);
-
-  const handoffPath = '/.spec/orchestrator/handoffs/national-brand-ia.json';
-  const absoluteHandoffPath = rootSpecPath('orchestrator', 'handoffs', 'national-brand-ia.json');
-  fs.mkdirSync(path.dirname(absoluteHandoffPath), { recursive: true });
-  fs.writeFileSync(absoluteHandoffPath, JSON.stringify(handoff), 'utf8');
-
-  const invocation = {
-    tool: 'Agent',
-    skillName: 'arch-create-ia',
-    skillNameFromText: null,
-    subagentType: 'general-purpose',
-    taskPrompt: 'Execute the national brand information architecture phase',
-    handoffPath,
-    handoff,
-    skillPath: '.claude/skills/arch-create-ia/SKILL.md',
-    filePath: null,
-    content: null,
-    model: null,
-    command: null,
-    raw: {}
-  } satisfies NormalizedInvocation;
-  const injectionResult = libraryInjectionRule.run(invocation, { phase: 'pre' });
-  expect(injectionResult.blocks.length, `Expected zero injection blocks for the handoff coupled to .claude/workspaces/website/blueprints/national-brand-website.md and .claude/skills/arch-create-ia/SKILL.md. Blocks: ${JSON.stringify(injectionResult.blocks)}`).toBe(0);
-  expect(injectionResult.notices.some((notice: { code: string }) => notice.code === 'library-injected'), 'Expected library-injected notice for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
-
-  const prompt = String(injectionResult.updatedInput?.prompt || '');
-  expect(prompt.includes('<!-- BEGIN INJECTED LIBRARIES -->'), 'Expected injection start marker for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
-  expect(prompt.includes('<!-- END INJECTED LIBRARIES -->'), 'Expected injection end marker for the national-brand blueprint and arch-create-ia skill coupling').toBe(true);
-  const contract = getSkillContextLoadingContract('arch-create-ia')!;
-  // The injection rule resolves the route from live effective-phase state; without a
-  // matching live blueprint it falls back to the skill's default route.
-  const routeEntries = resolveRouteEntries('arch-create-ia', null).entries;
-  const expectedLibraries = new Set([...contract.always, ...routeEntries.flatMap((target) => contract.subroutines[target] ?? [])]);
-  expect(prompt.split('### Library:').length - 1, 'Expected one injected library section per always+selected-subroutine library from .claude/skills/arch-create-ia/SKILL.md for .claude/workspaces/website/blueprints/national-brand-website.md').toBe(expectedLibraries.size);
 });
 
 test('blueprint handoff carrying subroutines is rejected', () => {

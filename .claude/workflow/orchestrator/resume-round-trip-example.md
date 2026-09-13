@@ -31,7 +31,7 @@ phases:
 ## Walk
 
 1. The long run reaches a mid-stream state with all prior required verification green.
-2. The orchestrator selects `armed_gate` and writes the next-phase handoff with `user_confirmation.proceed: false`. An already-run handoff would instead use `reentry_reference` with finalized ledger evidence.
+2. The orchestrator selects `armed_gate` and writes the next-phase handoff with `user_confirmation.proceed: false`.
 3. `admin-create-resume-state` records the handoff path and digest in `resume-state.md`.
 4. The conversation compacts.
 5. The fresh orchestrator session reads workspace state, then `resume-state.md`, before inferring intent from summary-only context.

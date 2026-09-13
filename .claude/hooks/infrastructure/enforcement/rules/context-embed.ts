@@ -77,7 +77,7 @@ function readUnitSpec(specPath: string): Record<string, unknown> | null {
 const rule = {
   id: 'context-embed',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre' as const
   },
 

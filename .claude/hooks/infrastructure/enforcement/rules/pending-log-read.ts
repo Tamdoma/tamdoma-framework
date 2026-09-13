@@ -25,7 +25,7 @@ function dispatchesIntoParallelPhase(invocation: NormalizedInvocation): boolean 
 const rule: Rule = {
   id: 'pending-log-read',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre'
   },
 

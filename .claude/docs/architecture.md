@@ -119,10 +119,9 @@ Hook enforcement state is persisted in `.hook-state.json` files. The framework r
 Key fields:
 - `pending_log_reads` — Map of log paths the orchestrator must read before spawning more work
 - `checkpoint_gate` — Post-phase user approval gate (blueprint, phase, status, timestamps)
-- `last_task_artifact` — Path to last artifact produced
 - `notices` — Rate limiting for hook notices
 
-Gate types include `spawn_gate`, `checkpoint_gate`, `pending_halt`, `parallel_override`, and `pending_log_read`.
+Gate types include `checkpoint_gate`, `pending_halt`, `parallel_override`, and `pending_log_read`.
 
 ## Integration Auto-Discovery
 

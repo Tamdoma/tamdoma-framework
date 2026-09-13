@@ -2,13 +2,12 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { getAuthorizedHandoff, getProvisionalSpawnAdmission } from '../infrastructure/hook-state-gates';
 import { repoRoot, repoRelativePath } from '../infrastructure/paths';
 import { validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface ResumeStateFrontmatter {
   prepared_at: string | Date;
-  parked_handoff_role?: 'armed_gate' | 'reentry_reference' | 'empty';
+  parked_handoff_role?: 'armed_gate' | 'empty';
   last_green_verdicts: ResumeGreenVerdict[];
   next_phase_handoff_path?: string;
   next_phase_handoff_digest?: string;
@@ -277,22 +276,8 @@ export function predicateParkedHandoffRole(resumeState: ParkedResumeStateFrontma
     return fail('parked_handoff_role', 'parked handoff JSON is malformed');
   }
 
-  if (resumeState.parked_handoff_role !== 'reentry_reference') {
-    if (handoff.user_confirmation?.proceed !== false) {
-      return fail('parked_handoff_role', 'parked handoff user_confirmation.proceed must be false');
-    }
-    return ok('parked_handoff_role');
-  }
-
-  if (!handoff.id) {
-    return fail('parked_handoff_role', 'reentry_reference parked handoff must have an id');
-  }
-  const authorization = getAuthorizedHandoff(handoff.id);
-  if (getProvisionalSpawnAdmission(handoff.id) && !authorization) {
-    return fail('parked_handoff_role', 'reentry_reference parked handoff has only a provisional admission');
-  }
-  if (!authorization) {
-    return fail('parked_handoff_role', 'reentry_reference parked handoff has no finalized authorization record');
+  if (handoff.user_confirmation?.proceed !== false) {
+    return fail('parked_handoff_role', 'parked handoff user_confirmation.proceed must be false');
   }
   return ok('parked_handoff_role');
 }

@@ -516,9 +516,9 @@ test('protected spec core blocks every high-confidence class', () => {
   expect(decideSpecPath('.spec/workspaces/website/development/deliverables/x.md', 'website').message.includes('deliverables-first layout'), 'Expected workspace-layout correction on protected-core block').toBe(true);
 });
 
-test('handoff library sidecars are admitted without opening unrelated markdown writes', () => {
-  expect(decideSpecPath('.spec/orchestrator/handoffs/root.libraries.md', null).allowed, 'Expected root sidecar lane').toBe(true);
-  expect(decideSpecPath('.spec/workspaces/website/orchestrator/handoffs/workspace.libraries.md', 'website').allowed, 'Expected workspace sidecar lane').toBe(true);
+test('handoff library sidecars are blocked without opening unrelated markdown writes', () => {
+  expect(!decideSpecPath('.spec/orchestrator/handoffs/root.libraries.md', null).allowed, 'Expected root sidecar lane to block').toBe(true);
+  expect(!decideSpecPath('.spec/workspaces/website/orchestrator/handoffs/workspace.libraries.md', 'website').allowed, 'Expected workspace sidecar lane to block').toBe(true);
   expect(!decideSpecPath('.spec/orchestrator/handoffs/unrelated.md', null).allowed, 'Expected unrelated root markdown block').toBe(true);
   expect(!decideSpecPath('.spec/workspaces/website/orchestrator/handoffs/unrelated.md', 'website').allowed, 'Expected unrelated workspace markdown block').toBe(true);
 });
@@ -934,7 +934,6 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
 test('enforcement PreToolUse entrypoints block malformed JSON and protocol shapes', () => {
   const scripts = [
     { path: '.claude/hooks/index.ts', toolName: 'Write' },
-    { path: '.claude/hooks/pretool/pretool-agent.ts', toolName: 'Agent' },
     { path: '.claude/hooks/pretool/pretool-skill.ts', toolName: 'Skill' },
     { path: '.claude/hooks/pretool/pretool-bash-astro-init.ts', toolName: 'Bash' }
   ];
@@ -990,12 +989,12 @@ test('hook stdin aliases preserve precedence and observational readers stay fail
 
   const userPrompt = spawnSync('bun', ['.claude/hooks/userprompt/userprompt-controls.ts'], {
     cwd: sourceRoot,
-    input: JSON.stringify({ prompt: 'PROCEED' }),
+    input: JSON.stringify({ prompt: 'PARALLEL OVERRIDE: ALLOW_SEQUENTIAL' }),
     encoding: 'utf8',
     env: environment
   });
   expect(userPrompt.status === 0, 'Expected tool-less UserPromptSubmit input to remain valid').toBe(true);
-  expect(userPrompt.stdout.includes('PROCEED acknowledged'), 'Expected valid UserPromptSubmit input to reach prompt controls').toBe(true);
+  expect(userPrompt.stdout.includes('PARALLEL OVERRIDE accepted'), 'Expected valid UserPromptSubmit input to reach prompt controls').toBe(true);
 });
 
 test('enforcement entrypoints block framework resolution failures', () => {
@@ -1007,11 +1006,6 @@ test('enforcement entrypoints block framework resolution failures', () => {
       script: '.claude/hooks/index.ts',
       input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: '.spec/orchestrator/state.md', content: 'x' } }),
       code: 'pretool-write-error'
-    },
-    {
-      script: '.claude/hooks/pretool/pretool-agent.ts',
-      input: JSON.stringify({ tool_name: 'Agent', tool_input: { prompt: 'fixture' } }),
-      code: 'pretool-agent-error'
     }
   ];
   for (const fixture of cases) {

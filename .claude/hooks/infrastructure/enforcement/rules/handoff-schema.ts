@@ -2,9 +2,8 @@
  * HANDOFF SCHEMA RULE
  * Priority: 20 (Schema/contract)
  *
- * Validates handoff JSON structure for Agent/Skill invocations.
+ * Validates handoff JSON structure for Skill invocations.
  * For Skill tool: handoff is required
- * For Agent tool: handoff required for framework skills, optional for utility work; validated if present
  */
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
@@ -18,7 +17,7 @@ const { createHandoffValidationContext, validateHandoffSchema } = require('../..
 const rule = {
   id: 'handoff-schema',
   appliesTo: {
-    tools: ['Agent', 'Skill'],
+    tools: ['Skill'],
     phase: 'pre' as const
   },
 
@@ -26,23 +25,8 @@ const rule = {
     const result = makeRuleResult();
     const validationContext = createHandoffValidationContext();
 
-    if (invocation.tool === 'Agent' && invocation.handoffPath && !invocation.handoff) {
-      pushBlock(result, 'handoff-missing',
-        `Could not read handoff JSON at ${invocation.handoffPath}`,
-        { skill: invocation.skillName || '', path: invocation.handoffPath });
-      return result;
-    }
-
     // Only validate tamdoma skills
     if (!isTamdomaSkill(invocation)) {
-      return result;
-    }
-
-    // Agent tool: require handoff for detected framework skills
-    if (invocation.tool === 'Agent' && !invocation.handoffPath) {
-      pushBlock(result, 'handoff-required',
-        'Framework skill execution requires a handoff JSON. See invoke-contract.md Steps 1-5.',
-        { skill: invocation.skillNameFromText || invocation.skillName || '', source: 'text-detection' });
       return result;
     }
 
@@ -76,21 +60,6 @@ const rule = {
         }
       }
 
-    } else if (invocation.tool === 'Agent') {
-      // Validate if handoff is present
-      if (invocation.handoff) {
-        const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName, validationContext);
-        if (!schemaResult.valid) {
-          pushBlock(result, 'handoff-invalid',
-            `Invalid handoff JSON:\n- ${schemaResult.errors.join('\n- ')}`,
-            { skill: invocation.skillName || '', errors: schemaResult.errors });
-        }
-        if (schemaResult.warnings?.length) {
-          for (const w of schemaResult.warnings) {
-            pushWarn(result, 'handoff-warning', w, { skill: invocation.skillName || '' });
-          }
-        }
-      }
     }
 
     return result;

@@ -21,7 +21,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
-import { getLastTaskArtifact, updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
+import { updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
 import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 
 // R4: File size thresholds for artifact reads
@@ -103,25 +103,9 @@ async function main(): Promise<void> {
       }
     }
 
-    // Check if this was a recent Agent artifact (within 60 seconds)
-    const lastArtifact = getLastTaskArtifact();
-    const recentArtifactTime: number | null =
-      lastArtifact !== null &&
-      lastArtifact.path === filePath &&
-      (Date.now() - lastArtifact.time) < 60000
-        ? lastArtifact.time
-        : null;
-
     // R2: Rate-limit artifact read warnings (30s interval)
     if (shouldEmitNotice('artifact-read', 30000)) {
-      if (recentArtifactTime !== null) {
-        // Reading artifact immediately after Agent returned it
-        const secondsAgo: number = Math.round((Date.now() - recentArtifactTime) / 1000);
-        emit('WARN', 'artifact-read', `Reading artifact ${secondsAgo}s after Agent; prefer reading the log`, { path: filePath });
-      } else {
-        // Reading any deliverable path
-        emit('WARN', 'artifact-read', 'Reading deliverable directly; prefer logs or QA skill', { path: filePath });
-      }
+      emit('WARN', 'artifact-read', 'Reading deliverable directly; prefer logs or QA skill', { path: filePath });
     }
 
     // Advisory only - allow (unless BLOCK_LARGE_READS triggered above)

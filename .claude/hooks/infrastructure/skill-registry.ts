@@ -74,7 +74,7 @@ export const PREFIX_TO_CATEGORY: Record<string, string> = {
 
 let cachedRegistry: SkillRegistryData | null = null;
 let lastScanTime = 0;
-// One engine run can hit getSkillByName() from normalize, library-injection, and context-embed.
+// One engine run can hit getSkillByName() from normalize and context-embed.
 // This short TTL avoids three directory scans within the same invocation without creating long-lived staleness.
 const CACHE_TTL_MS = 5000;
 
