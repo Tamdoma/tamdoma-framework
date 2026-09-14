@@ -22,6 +22,9 @@ interface SkillRegistryProbeReport {
   firstDupAfterPath: string | null;
   cachedNameMapLatePath: string | null;
   cachedNameMapDupAfterPath: string | null;
+  protoToString: unknown;
+  protoConstructor: unknown;
+  protoHasOwn: unknown;
 }
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const skillRegistryModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts')).href;
@@ -85,7 +88,10 @@ function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
     "const cachedRegistry = skillRegistry.getSkillRegistry();",
     "const cachedNameMapLatePath = cachedRegistry.nameMap['test-late-skill'].path;",
     "const cachedNameMapDupAfterPath = cachedRegistry.nameMap['test-dup-skill'].path;",
-    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath }));"
+    "const protoToString = skillRegistry.getSkillByName('toString');",
+    "const protoConstructor = skillRegistry.getSkillByName('constructor');",
+    "const protoHasOwn = skillRegistry.getSkillByName('hasOwnProperty');",
+    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn }));"
   ];
   const probeSource = probeLines.join(newline);
   const result = runProbe(probeSource, projectDir);
@@ -123,4 +129,7 @@ test('duplicate names return first registered, aliases return copies, and invali
   expect(report.dupAfterPath, 'duplicate after matches find after').toBe(report.firstDupAfterPath);
   expect(report.cachedNameMapDupAfterPath, 'cached nameMap matches find after').toBe(report.firstDupAfterPath);
   expect(report.cachedNameMapLatePath ? report.cachedNameMapLatePath.endsWith(lateSuffix) : false, 'cached nameMap rebuilds late skill, got ' + report.cachedNameMapLatePath).toBe(true);
+  expect(report.protoToString, 'Object.prototype member toString must not resolve').toBeNull();
+  expect(report.protoConstructor, 'Object.prototype member constructor must not resolve').toBeNull();
+  expect(report.protoHasOwn, 'Object.prototype member hasOwnProperty must not resolve').toBeNull();
 });

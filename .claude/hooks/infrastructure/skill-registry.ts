@@ -240,7 +240,7 @@ export function buildSkillRegistry(): SkillRegistryData {
   const skills: SkillInfo[] = [];
   const agentSkillMap: Record<string, string[]> = {};
   const aliasMap: Record<string, string> = {};
-  const nameMap: Record<string, SkillInfo> = {};
+  const nameMap: Record<string, SkillInfo> = Object.create(null);
 
   for (const filePath of skillFiles) {
     const skill = parseSkillFile(filePath);
