@@ -14,8 +14,12 @@ function ensureExists(repoRoot: string, relativePath: string): void {
   }
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
 function assertImportBoundary(source: string, sourceLabel: string, integration: string): void {
-  const importPattern = new RegExp(`${integration}/([^'\"\\n]+)`, 'g');
+  const importPattern = new RegExp(`${escapeRegExp(integration)}/([^'\"\\n]+)`, 'g');
   let match = importPattern.exec(source);
   while (match !== null) {
     const suffix = match[1] ?? '';
