@@ -8,7 +8,7 @@ import { expect, test } from 'bun:test';
 
 const {
   resolveBranchType, buildBranchName,
-  buildPhaseCommitMessage, buildMergeCommitMessage,
+  buildPhaseCommitMessage, buildTaskCommitMessage, buildMergeCommitMessage,
   extractLogSummary
 } = require('../infrastructure/git-messages') as typeof import('../infrastructure/git-messages');
 
@@ -50,6 +50,26 @@ test('resolveBranchType: cast-* => chore/', () => {
 
 test('resolveBranchType: unknown => feature/', () => {
   expect(resolveBranchType('unknown-skill'), 'unknown => feature').toBe('feature/');
+});
+
+test('prefix classifier parity: every prefix maps to same branch and commit type', () => {
+  const rows: Array<{ skill: string; branch: string; commit: string }> = [
+    { skill: 'dev-fix-login-bug', branch: 'bugfix/', commit: 'fix' },
+    { skill: 'dev-create-pages', branch: 'feature/', commit: 'feat' },
+    { skill: 'arch-design-api', branch: 'feature/', commit: 'feat' },
+    { skill: 'design-landing-page', branch: 'feature/', commit: 'feat' },
+    { skill: 'write-blog-post', branch: 'feature/', commit: 'docs' },
+    { skill: 'test-audit-seo', branch: 'test/', commit: 'test' },
+    { skill: 'admin-cleanup', branch: 'chore/', commit: 'chore' },
+    { skill: 'meta-update-framework', branch: 'chore/', commit: 'chore' },
+    { skill: 'cast-broadcast-update', branch: 'chore/', commit: 'chore' },
+    { skill: 'unknown-skill', branch: 'feature/', commit: 'feat' },
+  ];
+  for (const row of rows) {
+    expect(resolveBranchType(row.skill), `${row.skill} => ${row.branch}`).toBe(row.branch);
+    const msg = buildTaskCommitMessage({ skill: row.skill });
+    expect(msg.startsWith(`${row.commit}:`), `${row.skill} commit should start with ${row.commit}:, got: ${msg}`).toBe(true);
+  }
 });
 
 test('buildBranchName: Blueprint mode with blueprint', () => {

@@ -11,20 +11,53 @@ import { sanitizeBranchName } from './git-ops';
 // Branch Type Resolution
 // ============================================================================
 
+type SkillPrefixKind = 'fix' | 'dev' | 'arch-design' | 'write' | 'test' | 'admin-meta' | 'cast' | 'unknown';
+
+const PREFIX_RULES: ReadonlyArray<readonly [string, SkillPrefixKind]> = [
+  ['dev-fix-', 'fix'],
+  ['dev-', 'dev'],
+  ['arch-', 'arch-design'],
+  ['design-', 'arch-design'],
+  ['write-', 'write'],
+  ['test-', 'test'],
+  ['admin-', 'admin-meta'],
+  ['meta-', 'admin-meta'],
+  ['cast-', 'cast'],
+];
+
+const BRANCH_TYPE_BY_KIND: Record<SkillPrefixKind, 'bugfix/' | 'feature/' | 'test/' | 'chore/'> = {
+  fix: 'bugfix/',
+  dev: 'feature/',
+  'arch-design': 'feature/',
+  write: 'feature/',
+  test: 'test/',
+  'admin-meta': 'chore/',
+  cast: 'chore/',
+  unknown: 'feature/',
+};
+
+const COMMIT_TYPE_BY_KIND: Record<SkillPrefixKind, 'fix' | 'feat' | 'docs' | 'test' | 'chore'> = {
+  fix: 'fix',
+  dev: 'feat',
+  'arch-design': 'feat',
+  write: 'docs',
+  test: 'test',
+  'admin-meta': 'chore',
+  cast: 'chore',
+  unknown: 'feat',
+};
+
+function classifySkillPrefix(skillName: string): SkillPrefixKind {
+  const lower = skillName.toLowerCase();
+  const match = PREFIX_RULES.find(([prefix]) => lower.startsWith(prefix));
+  return match ? match[1] : 'unknown';
+}
+
 /**
  * Map skill prefix to git branch type prefix.
  */
 export function resolveBranchType(skillName: string): 'bugfix/' | 'feature/' | 'test/' | 'chore/' {
-  const lower = skillName.toLowerCase();
-
-  if (lower.startsWith('dev-fix-')) return 'bugfix/';
-  if (lower.startsWith('dev-')) return 'feature/';
-  if (lower.startsWith('arch-') || lower.startsWith('design-') || lower.startsWith('write-')) return 'feature/';
-  if (lower.startsWith('test-')) return 'test/';
-  if (lower.startsWith('admin-') || lower.startsWith('meta-')) return 'chore/';
-  if (lower.startsWith('cast-')) return 'chore/';
-
-  return 'feature/';
+  return BRANCH_TYPE_BY_KIND[classifySkillPrefix(skillName)];
 }
 
 // ============================================================================
@@ -181,15 +214,5 @@ export function extractLogSummary(logContent: string): string {
  * Map skill prefix to conventional commit type.
  */
 function resolveCommitType(skillName: string): 'fix' | 'feat' | 'docs' | 'test' | 'chore' {
-  const lower = skillName.toLowerCase();
-
-  if (lower.startsWith('dev-fix-')) return 'fix';
-  if (lower.startsWith('dev-')) return 'feat';
-  if (lower.startsWith('arch-') || lower.startsWith('design-')) return 'feat';
-  if (lower.startsWith('write-')) return 'docs';
-  if (lower.startsWith('test-')) return 'test';
-  if (lower.startsWith('admin-') || lower.startsWith('meta-')) return 'chore';
-  if (lower.startsWith('cast-')) return 'chore';
-
-  return 'feat';
+  return COMMIT_TYPE_BY_KIND[classifySkillPrefix(skillName)];
 }
