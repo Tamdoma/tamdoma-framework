@@ -5,7 +5,7 @@ import * as path from 'path';
 import { randomUUID } from 'crypto';
 import * as yaml from 'js-yaml';
 import { getSkillInputs } from './skill-registry';
-import { activeWorkspace, repoRoot, resolveInRepo, resolveRepoPathField } from './paths';
+import { activeWorkspace, repoRoot, resolveRepoPathField } from './paths';
 import { validateOutputPathPolicy, validatePathSecurity } from './path-security';
 import { formatInvalidSelection, readEffectivePhaseSnapshot, type ParsedPhase } from './phase-actor';
 import { activeApplicableRefs, loadActiveInvariants, releasedBySupersession } from './operator-invariants';
@@ -658,12 +658,12 @@ function createDraftContext(
   };
 }
 
-function resolveOverlayEntry(entry: ManifestEntry, value: unknown, context: DraftResolutionContext): void {
+function checkOverlayEntryPath(entry: ManifestEntry, value: unknown, context: DraftResolutionContext): boolean {
   const verificationRequired = requiresVerification(entry);
   const pathError = overlayPathError(entry, value);
   if (pathError) {
     addOverlayPathSecurityAmbiguity(context.ambiguousFields, context.nextSteps, entry, value, verificationRequired, pathError);
-    return;
+    return false;
   }
   if (entry.type === 'path' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
     addOverlayMissingAmbiguity(
@@ -674,13 +674,21 @@ function resolveOverlayEntry(entry: ManifestEntry, value: unknown, context: Draf
       value,
       verificationRequired
     );
+    return false;
+  }
+  if (verificationRequired && typeof value === 'string') {
+    addVerification(context.verificationActions, entry.key, value, 'user overlay path-backed input must be verified before spawn');
+  }
+  return true;
+}
+
+function resolveOverlayEntry(entry: ManifestEntry, value: unknown, context: DraftResolutionContext): void {
+  const verificationRequired = requiresVerification(entry);
+  if (!checkOverlayEntryPath(entry, value, context)) {
     return;
   }
   context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: value };
   context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'user_overlay', verificationRequired, { value }));
-  if (verificationRequired && typeof value === 'string') {
-    addVerification(context.verificationActions, entry.key, value, 'user overlay path-backed input must be verified before spawn');
-  }
 }
 
 function resolveExcludedOrSkipped(entry: ManifestEntry, context: DraftResolutionContext): boolean {
@@ -797,41 +805,13 @@ function resolveRequiredEntries(entries: ManifestEntry[], context: DraftResoluti
   }
 }
 
-function validateRemainingOverlayEntry(
-  entry: ManifestEntry,
-  value: unknown,
-  context: DraftResolutionContext
-): boolean {
-  const verificationRequired = requiresVerification(entry);
-  const pathError = overlayPathError(entry, value);
-  if (pathError) {
-    addOverlayPathSecurityAmbiguity(context.ambiguousFields, context.nextSteps, entry, value, verificationRequired, pathError);
-    return false;
-  }
-  if (entry.type === 'path' && typeof value === 'string' && !context.fileExists(repoRelative(value))) {
-    addOverlayMissingAmbiguity(
-      context.ambiguousFields,
-      context.verificationActions,
-      context.nextSteps,
-      entry,
-      value,
-      verificationRequired
-    );
-    return false;
-  }
-  if (verificationRequired && typeof value === 'string') {
-    addVerification(context.verificationActions, entry.key, value, 'user overlay path-backed input must be verified before spawn');
-  }
-  return true;
-}
-
 function applyRemainingOverlayInputs(context: DraftResolutionContext): void {
   for (const [key, value] of Object.entries(context.overlay?.inputs || {})) {
     if (context.handledInputKeys.has(key)) {
       continue;
     }
     const entry = context.manifestEntriesByKey.get(key);
-    if (entry && !validateRemainingOverlayEntry(entry, value, context)) {
+    if (entry && !checkOverlayEntryPath(entry, value, context)) {
       continue;
     }
     context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [key]: value };
@@ -916,7 +896,7 @@ function parseCliArgs(args: string[]): ResolverInput {
   }
 
   const skillName = args[1];
-  const values: Record<string, string | string[]> = {};
+  const values: Record<string, string> = {};
   for (let i = 2; i < args.length; i++) {
     const arg = args[i];
     if (!arg.startsWith('--')) {
@@ -930,12 +910,7 @@ function parseCliArgs(args: string[]): ResolverInput {
     if (key === 'subroutines' || key === 'subroutine') {
       throw new Error('--subroutines is removed; the blueprint phase route selects subroutines');
     }
-    if (key === 'prior-log') {
-      const current = values[key];
-      values[key] = Array.isArray(current) ? [...current, next] : current ? [current, next] : [next];
-    } else {
-      values[key] = next;
-    }
+    values[key] = next;
     i++;
   }
 

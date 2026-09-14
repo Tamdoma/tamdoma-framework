@@ -1226,6 +1226,26 @@ test('CLI rejects removed singular selected-target flag', () => {
   assertContains(result.stderr, '--subroutines is removed', 'CLI should explain the removal');
 }, { timeout: 120000 });
 
+test('CLI accepts repeated --prior-log flags', () => {
+  const result = spawnSync('bun', [
+    '.claude/hooks/infrastructure/handoff-resolver.ts',
+    'draft',
+    'write-content',
+    '--mode',
+    'direct',
+    '--prior-log',
+    'a',
+    '--prior-log',
+    'b'
+  ], {
+    cwd: sourceRoot,
+    encoding: 'utf8',
+    env: childEnvironment
+  });
+
+  expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
+}, { timeout: 120000 });
+
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
   setBlueprintState('seo/satellite-network', 'per-site-deploy');
   const result = spawnSync('bun', [
