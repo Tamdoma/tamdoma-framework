@@ -197,13 +197,9 @@ function validatePlacement(
 function buildResolvedBlueprint(
   packageName: string,
   name: string,
-  resolvedPath: string
+  resolvedPath: string,
+  manifest: WorkspaceManifest
 ): ResolvedBlueprint | null {
-  const manifest = readWorkspaceManifest(packageName);
-  if (!manifest) {
-    return null;
-  }
-
   const placement = validatePlacement(manifest, resolvedPath);
   if (!placement) {
     return null;
@@ -222,12 +218,13 @@ function buildResolvedBlueprint(
   };
 }
 
-function resolveBlueprintInPackage(name: string, packageName: string): ResolvedBlueprint | null {
+function resolveBlueprintInPackage(name: string, packageName: string, snapshot: Map<string, WorkspaceManifest>): ResolvedBlueprint | null {
   if (!packageName) {
     return null;
   }
 
-  if (!listWorkspacePackages().includes(packageName)) {
+  const manifest = snapshot.get(packageName);
+  if (!manifest) {
     return null;
   }
 
@@ -240,30 +237,38 @@ function resolveBlueprintInPackage(name: string, packageName: string): ResolvedB
     return null;
   }
 
-  return buildResolvedBlueprint(packageName, name, resolvedPath);
+  return buildResolvedBlueprint(packageName, name, resolvedPath, manifest);
 }
 
-function listWorkspacePackages(): string[] {
+function snapshotWorkspacePackages(): Map<string, WorkspaceManifest> {
   const active = activeWorkspace();
   const rootDir = packageRootDir();
   if (!fs.existsSync(rootDir)) {
-    return [];
+    return new Map();
   }
 
-  return fs.readdirSync(rootDir, { withFileTypes: true })
+  const entries = fs.readdirSync(rootDir, { withFileTypes: true })
     .filter((entry) => entry.isDirectory())
     .map((entry) => normalizePackageName(entry.name))
-    .filter((packageName) => Boolean(packageName) && Boolean(readWorkspaceManifest(packageName)))
+    .filter((packageName) => Boolean(packageName))
+    .map((packageName) => ({ packageName, manifest: readWorkspaceManifest(packageName) }))
+    .filter((entry): entry is { packageName: string; manifest: WorkspaceManifest } => Boolean(entry.manifest))
     .sort((left, right) => {
-      if (active && left === active) return -1;
-      if (active && right === active) return 1;
-      if (left === GLOBAL_PACKAGE && right !== GLOBAL_PACKAGE) return 1;
-      if (right === GLOBAL_PACKAGE && left !== GLOBAL_PACKAGE) return -1;
-      return left.localeCompare(right);
+      if (active && left.packageName === active) return -1;
+      if (active && right.packageName === active) return 1;
+      if (left.packageName === GLOBAL_PACKAGE && right.packageName !== GLOBAL_PACKAGE) return 1;
+      if (right.packageName === GLOBAL_PACKAGE && left.packageName !== GLOBAL_PACKAGE) return -1;
+      return left.packageName.localeCompare(right.packageName);
     });
+
+  return new Map<string, WorkspaceManifest>(entries.map((entry): [string, WorkspaceManifest] => [entry.packageName, entry.manifest]));
 }
 
-function listBlueprintFiles(packageName: string): ResolvedBlueprint[] {
+function listWorkspacePackages(): string[] {
+  return Array.from(snapshotWorkspacePackages().keys());
+}
+
+function listBlueprintFiles(packageName: string, manifest: WorkspaceManifest): ResolvedBlueprint[] {
   const dirPath = packageBlueprintDir(packageName);
   if (!dirPath || !fs.existsSync(dirPath)) {
     return [];
@@ -271,7 +276,7 @@ function listBlueprintFiles(packageName: string): ResolvedBlueprint[] {
 
   return fs.readdirSync(dirPath, { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.md') && !entry.name.startsWith('_'))
-    .map((entry) => buildResolvedBlueprint(packageName, entry.name.slice(0, -3), path.join(dirPath, entry.name)))
+    .map((entry) => buildResolvedBlueprint(packageName, entry.name.slice(0, -3), path.join(dirPath, entry.name), manifest))
     .filter((entry): entry is ResolvedBlueprint => Boolean(entry))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
@@ -282,23 +287,25 @@ export function resolveBlueprint(name: string): ResolvedBlueprint | null {
     return null;
   }
 
+  const snapshot = snapshotWorkspacePackages();
+
   if (reference.packageName) {
-    return resolveBlueprintInPackage(reference.blueprintName, reference.packageName);
+    return resolveBlueprintInPackage(reference.blueprintName, reference.packageName, snapshot);
   }
 
   if (isReservedGlobalBlueprint(reference.blueprintName)) {
-    return resolveBlueprintInPackage(reference.blueprintName, GLOBAL_PACKAGE);
+    return resolveBlueprintInPackage(reference.blueprintName, GLOBAL_PACKAGE, snapshot);
   }
 
   const workspace = activeWorkspace();
   if (workspace) {
-    const workspaceResolved = resolveBlueprintInPackage(reference.blueprintName, workspace);
+    const workspaceResolved = resolveBlueprintInPackage(reference.blueprintName, workspace, snapshot);
     if (workspaceResolved) {
       return workspaceResolved;
     }
   }
 
-  const globalResolved = resolveBlueprintInPackage(reference.blueprintName, GLOBAL_PACKAGE);
+  const globalResolved = resolveBlueprintInPackage(reference.blueprintName, GLOBAL_PACKAGE, snapshot);
   if (globalResolved) {
     return globalResolved;
   }
@@ -307,9 +314,9 @@ export function resolveBlueprint(name: string): ResolvedBlueprint | null {
     return null;
   }
 
-  const crossPackageMatches = listWorkspacePackages()
+  const crossPackageMatches = Array.from(snapshot.keys())
     .filter((packageName) => packageName !== workspace && packageName !== GLOBAL_PACKAGE)
-    .map((packageName) => resolveBlueprintInPackage(reference.blueprintName, packageName))
+    .map((packageName) => resolveBlueprintInPackage(reference.blueprintName, packageName, snapshot))
     .filter((resolved): resolved is ResolvedBlueprint => Boolean(resolved));
 
   // Bare blueprint names remain deterministic: only resolve cross-package
@@ -338,7 +345,8 @@ export function readBlueprint(name: string): ReadableBlueprint | null {
 }
 
 export function listAvailableBlueprints(): ListedBlueprint[] {
-  const entries = listWorkspacePackages().flatMap((packageName) => listBlueprintFiles(packageName));
+  const snapshot = snapshotWorkspacePackages();
+  const entries = Array.from(snapshot.entries()).flatMap(([packageName, manifest]) => listBlueprintFiles(packageName, manifest));
   const pathsBySlug = new Map<string, string[]>();
 
   for (const entry of entries) {

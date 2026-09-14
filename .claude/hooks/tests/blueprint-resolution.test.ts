@@ -10,7 +10,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test';
 import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
 import { writeActiveWorkspaceState } from './harness/state-fixtures';
 import type { ResolvedBlueprint } from '../infrastructure/blueprint-resolution';
@@ -363,6 +363,53 @@ last_updated: null
     const listed = listAvailableBlueprints();
     expect(listed.some((entry) => entry.scope === 'workspace'), 'Listing should include named workspace packages even without an active workspace').toBe(true);
     expect(listed.some((entry) => entry.scope === 'global'), 'Listing should include global package entries').toBe(true);
+  });
+
+  test('bare-name resolution scans the packages directory once and reads each manifest once', () => {
+    writeWorkspaceManifest('snap-a', 'named', 'snap-a/', '.spec/workspaces/snap-a/');
+    writeWorkspaceManifest('snap-b', 'named', 'snap-b/', '.spec/workspaces/snap-b/');
+    writeWorkspaceManifest('snap-c', 'named', 'snap-c/', '.spec/workspaces/snap-c/');
+    writeWorkspaceBlueprint('snap-only', undefined, 'snap-b');
+    writeRootState(`---\nworkspace: website\nphase: null\nlast_updated: null\n---`);
+    resetWorkspaceCache();
+    const workspacesRoot: string = path.join(tempRoot, '.claude', 'workspaces');
+    const readdirSpy = spyOn(fs, 'readdirSync');
+    const readFileSpy = spyOn(fs, 'readFileSync');
+    try {
+      const resolved = resolveBlueprint('snap-only');
+      expect(resolved?.workspace_package, 'Cross-package bare name should resolve to snap-b').toBe('snap-b');
+      const rootScans = readdirSpy.mock.calls.filter((call) => String(call[0]) === workspacesRoot);
+      expect(rootScans.length, 'One resolveBlueprint call should scan the packages directory once').toBe(1);
+      const manifestReads = new Map<string, number>();
+      for (const call of readFileSpy.mock.calls) {
+        const first = String(call[0]);
+        if (first.endsWith('manifest.yaml')) {
+          manifestReads.set(first, (manifestReads.get(first) ?? 0) + 1);
+        }
+      }
+      for (const [manifestPath, count] of manifestReads) {
+        expect(count, `${manifestPath} should be read at most once`).toBeLessThanOrEqual(1);
+      }
+    } finally {
+      readdirSpy.mockRestore();
+      readFileSpy.mockRestore();
+    }
+  });
+
+  test('invalid blueprint reference performs no directory scan', () => {
+    writeRootState(`---\nworkspace: website\nphase: null\nlast_updated: null\n---`);
+    resetWorkspaceCache();
+    const workspacesRoot: string = path.join(tempRoot, '.claude', 'workspaces');
+    const readdirSpy = spyOn(fs, 'readdirSync');
+    const readFileSpy = spyOn(fs, 'readFileSync');
+    try {
+      expect(resolveBlueprint('a/b/c'), 'Invalid reference should return null').toBe(null);
+      const rootScans = readdirSpy.mock.calls.filter((call) => String(call[0]) === workspacesRoot);
+      expect(rootScans.length, 'Invalid reference should perform no directory scan').toBe(0);
+    } finally {
+      readdirSpy.mockRestore();
+      readFileSpy.mockRestore();
+    }
   });
 });
 
