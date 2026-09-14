@@ -638,14 +638,14 @@ function checkSubroutineInputShape(skill: Skill, root: string): Finding[] {
       section.entries.forEach((entry, entryIndex) => {
         const location = `inputs.${section.label}[${entryIndex}]`;
         if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
-          findings.push(makeFinding(skill, root, 'subroutine_input_shape', `Malformed subroutine input entry at ${location}`, subroutine.path, null));
+          findings.push(makeFinding(skill.skill, root, 'subroutine_input_shape', `Malformed subroutine input entry at ${location}`, subroutine.path, null));
           return;
         }
         const record = entry as Record<string, unknown>;
         for (const field of ['key', 'type', 'description'] as const) {
           const value = record[field];
           if (typeof value !== 'string' || value.trim() === '') {
-            findings.push(makeFinding(skill, root, 'subroutine_input_shape', `Subroutine input entry at ${location} is missing ${field}`, subroutine.path, null));
+            findings.push(makeFinding(skill.skill, root, 'subroutine_input_shape', `Subroutine input entry at ${location} is missing ${field}`, subroutine.path, null));
           }
         }
       });

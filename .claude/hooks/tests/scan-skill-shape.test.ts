@@ -703,6 +703,22 @@ test('T50 well-formed subroutine inputs across all sections are clean', () => {
   expect(toExitCode(report) === 0 && !firstViolationKind(report, 'subroutine_input_shape'), `Expected clean scan, got exit ${toExitCode(report)}`).toBe(true);
 });
 
+test('T51 subroutine input shape findings carry skill name string', () => {
+  const report = run({
+    ...partitionedTree(),
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': subroutineWithInputs([
+      '  required:',
+      '    - just_a_string',
+      '    - key: some_path',
+      '      description: "A path."'
+    ].join('\n'))
+  });
+  const findings = report.violations.filter((finding) => finding.kind === 'subroutine_input_shape');
+  expect(toExitCode(report) === 1, `Expected exit 1, got ${toExitCode(report)}`).toBe(true);
+  expect(findings.length === 2, `Expected 2 subroutine_input_shape findings, got ${JSON.stringify(findings)}`).toBe(true);
+  expect(findings.every((finding) => finding.skill === 'dev-fixture-skill'), `Expected skill === 'dev-fixture-skill', got ${JSON.stringify(findings)}`).toBe(true);
+});
+
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
   const report = scanRepo();
   expect(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations and ${report.shape_findings.length} shape findings`).toBe(true);
