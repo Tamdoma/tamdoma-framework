@@ -18,7 +18,7 @@ inputs:
       description: "Path to _section-research.yaml"
     - key: ia_sections_path
       type: path
-      description: "Path to normalized IA extraction sections with section_key values"
+      description: "Path to normalized IA extraction sections at context/architecture/[project]/unit-specs/ia-sections.yaml with section_key values"
 outputs:
   - key: traceability_status
     type: string
@@ -41,7 +41,7 @@ Verifies every public wireframe section ID against template-local source sidecar
 | `manifest_path` | path | Yes | Status tracking manifest |
 | `output_path` | path | Yes | Wireframe deliverables directory |
 | `section_research_path` | path | Yes | Path to `_section-research.yaml` |
-| `ia_sections_path` | path | Yes | Path to normalized IA extraction sections with `section_key` values |
+| `ia_sections_path` | path | Yes | Path to normalized IA extraction sections at `context/architecture/[project]/unit-specs/ia-sections.yaml` with `section_key` values |
 
 ## Process
 

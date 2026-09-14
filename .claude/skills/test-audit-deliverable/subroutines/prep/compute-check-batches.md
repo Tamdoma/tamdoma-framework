@@ -23,7 +23,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at .spec/testing/_batch-assignments.yaml"
+    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml"
   - key: manifest
     type: path
     description: "Initial manifest with 3 categories at pending"
@@ -83,12 +83,13 @@ Pre-read and cache for distribution to batch agents:
 
 ### Step 4: Write Files
 
-1. Write `_batch-assignments.yaml` under `.spec/testing/`
-2. Write initial manifest under `.spec/testing/` with 3 categories at `pending`:
+1. Write `_batch-assignments.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.yaml`
+2. Write initial manifest to `context/testing/[project]/unit-specs/manifest.yaml` with 3 categories at `pending`:
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
 skill: test-audit-deliverable
+output_dir: /.spec/workspaces/[workspace]/deliverables/testing/qa-reports/
 status: in_progress
 units:
   - unit_id: universal
@@ -105,7 +106,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to the manifest directory.
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to `output_dir`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Check reports land beside the QA report dir; unit `path` values like `checks/universal.md` stay unchanged.
 
 ### Step 5: Return Summary
 
@@ -121,7 +122,7 @@ Target skill: [target_skill]
 
 - [ ] All three check categories included
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
-- [ ] Manifest has top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
+- [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Target skill SKILL.md readable
 - [ ] Deliverable paths verified
 - [ ] Output paths under `.spec/`

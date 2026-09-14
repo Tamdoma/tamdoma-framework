@@ -127,6 +127,8 @@ Identify if PLB or SAB for template variations:
 
 ## Output
 
+Persist normalized sections to `context/architecture/[project]/unit-specs/ia-sections.yaml` in the shape `templates.<TYPE>.sections[].{name,section_key}`.
+
 Returns:
 - Template type list with counts
 - Sections per template type, including `{ name, section_key }` for every section

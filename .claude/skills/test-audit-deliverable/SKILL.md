@@ -80,8 +80,8 @@ parallel_notes: |
   run concurrently. Finalize (check-merge) aggregates into unified QA report.
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/"
-  manifest_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/manifest.yaml"
-  batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/_batch-assignments.yaml"
+  manifest_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/manifest.yaml"
+  batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/_batch-assignments.yaml"
   subroutine_path: "test-check-batch"
   batching:
     units_per_agent_per_round: 3

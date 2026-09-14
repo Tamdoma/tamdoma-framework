@@ -129,8 +129,8 @@ parallel_notes: |
   Finalize (wireframe-merge) runs sequentially after all batches complete.
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/"
-  manifest_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/manifest.yaml"
-  batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/_batch-assignments.yaml"
+  manifest_path_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/manifest.yaml"
+  batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/architecture/[project]/unit-specs/_batch-assignments.yaml"
   subroutine_path: "arch-template-build-batch"
   batching:
     units_per_agent_per_round: 8

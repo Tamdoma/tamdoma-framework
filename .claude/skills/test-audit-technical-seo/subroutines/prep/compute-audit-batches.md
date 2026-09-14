@@ -20,7 +20,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at .spec/testing/_batch-assignments.yaml"
+    description: "Batch assignments at context/testing/[project]/unit-specs/_batch-assignments.yaml"
   - key: manifest
     type: path
     description: "Initial manifest with all units at pending"
@@ -79,12 +79,13 @@ batches:
 
 ### Step 3: Write Files
 
-1. Write `_batch-assignments.yaml` under `.spec/testing/`
-2. Write initial manifest to `[output_path]/manifest.yaml` with all units at `pending`:
+1. Write `_batch-assignments.yaml` to `context/testing/[project]/unit-specs/_batch-assignments.yaml`
+2. Write initial manifest to `context/testing/[project]/unit-specs/manifest.yaml` with all units at `pending`:
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
 skill: test-audit-technical-seo
+output_dir: [output_path]
 status: in_progress
 units:
   - unit_id: homepage
@@ -98,7 +99,7 @@ units:
   # ... one meta-tags unit per page, one schema unit per template type
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`.
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
 ### Step 4: Return Summary
 
@@ -115,6 +116,6 @@ Schema batches: [M2]
 
 - [ ] All pages from IA accounted for
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
-- [ ] Manifest has top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
+- [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
 - [ ] Output paths under `.spec/`
 - [ ] Batch sizes within limits

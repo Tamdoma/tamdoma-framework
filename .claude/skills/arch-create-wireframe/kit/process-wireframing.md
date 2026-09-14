@@ -28,7 +28,7 @@ Extract from the IA deliverable (`architecture.md`):
 
 ### Output
 
-A structured summary of template types, their sections, normalized `section_key` values, and associated keywords.
+A structured summary of template types, their sections, normalized `section_key` values, and associated keywords. Persist normalized sections to `context/architecture/[project]/unit-specs/ia-sections.yaml` in the shape `templates.<TYPE>.sections[].{name,section_key}`.
 
 ---
 
@@ -183,7 +183,7 @@ Run the cross-reference traceability gate (`finalize/section-traceability`). On 
 - `output_path/wireframes/<wireframe_stem>.md`
 - `output_path/_section-source-map/<wireframe_stem>.yaml`
 - `_section-research.yaml`
-- Normalized IA extraction sections with `section_key` values
+- `ia_sections_path` (`context/architecture/[project]/unit-specs/ia-sections.yaml`): normalized IA extraction sections with `section_key` values
 
 ### Gate Outcome
 

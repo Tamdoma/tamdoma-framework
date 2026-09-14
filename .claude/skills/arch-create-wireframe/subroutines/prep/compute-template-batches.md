@@ -20,7 +20,7 @@ inputs:
 outputs:
   - key: batch_assignments
     type: path
-    description: "Batch assignments at .spec/architecture/_batch-assignments.yaml"
+    description: "Batch assignments at context/architecture/[project]/unit-specs/_batch-assignments.yaml"
   - key: manifest
     type: path
     description: "Initial manifest with all template types at pending"
@@ -81,12 +81,13 @@ Since template types are typically 4-6, this often results in a single batch.
 
 ### Step 3: Write Files
 
-1. Write `_batch-assignments.yaml` under `.spec/architecture/`
-2. Write initial manifest to `[output_path]/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, and `wireframe_stem` for public markdown plus sidecar paths. A template type the IA splits into several stems produces one `units[]` row per stem; split rows share `template_type` and use `unit_id` `<template_type>/<wireframe_stem>`, while single-stem rows keep the plain template type as `unit_id`.
+1. Write `_batch-assignments.yaml` to `context/architecture/[project]/unit-specs/_batch-assignments.yaml`
+2. Write initial manifest to `context/architecture/[project]/unit-specs/manifest.yaml` with all template types at `pending`. Each manifest row carries `unit_id` (the template type name), `unit_type: template-type`, `path` (`wireframes/<wireframe_stem>.md` relative to `output_path`), `template_type` for IA/research lookup, and `wireframe_stem` for public markdown plus sidecar paths. A template type the IA splits into several stems produces one `units[]` row per stem; split rows share `template_type` and use `unit_id` `<template_type>/<wireframe_stem>`, while single-stem rows keep the plain template type as `unit_id`.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
 skill: arch-create-wireframe
+output_dir: [output_path]
 status: in_progress
 units:
   - unit_id: SERVICE-LOCATION
@@ -97,7 +98,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `arch-template-build-batch`'s `batch.units` key: `template-type`.
+`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `arch-template-build-batch`'s `batch.units` key: `template-type`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
 ### Step 4: Return Summary
 
@@ -113,6 +114,6 @@ Research status: complete
 
 - [ ] `_section-research.yaml` exists (phase gate passed)
 - [ ] All template types accounted for
-- [ ] Manifest has top-level `blueprint:` and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, and mapped `wireframe_stem` — one row per emitted stem, with split stems using `unit_id` `<template_type>/<wireframe_stem>`
+- [ ] Manifest has top-level `blueprint:`, `output_dir:`, and `units:` rows carrying `unit_id`, `unit_type: template-type`, `path`, `template_type`, and mapped `wireframe_stem` — one row per emitted stem, with split stems using `unit_id` `<template_type>/<wireframe_stem>`
 - [ ] Every batch lists `unit_ids` matching manifest `unit_id` values
 - [ ] Output paths under `.spec/`

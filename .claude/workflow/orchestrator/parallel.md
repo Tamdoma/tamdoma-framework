@@ -304,9 +304,9 @@ When invoking multiple skills:
    parallel_dimension: [pages|components|tasks]
    parallel_max: 2
    unit_execution:
-     spec_path_pattern: "/.spec/[workspace]/context/[project]/unit-specs/"
-     manifest_path_pattern: "/.spec/[workspace]/context/[project]/manifest.yaml"
-     batch_assignments_pattern: "/.spec/[workspace]/context/[project]/_batch-assignments.yaml"
+     spec_path_pattern: "/.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/"
+     manifest_path_pattern: "/.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/manifest.yaml"
+     batch_assignments_pattern: "/.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/_batch-assignments.yaml"
      batching:
        units_per_agent_per_round: 8
      allowed_prep:
