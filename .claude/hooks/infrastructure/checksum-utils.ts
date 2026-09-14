@@ -105,43 +105,36 @@ export function extractSectionMetadata(content: string): SectionMetadata {
   };
 }
 
-/**
- * Update checksum for a file.
- */
-export function updateChecksum(filePath: string, content: string): string {
+function storeEntry(filePath: string, content: string, extra?: Partial<ChecksumEntry>): ChecksumEntry {
   const registry = loadRegistry();
   const relativePath = filePath.replace(/\\/g, '/');
 
   registry.files[relativePath] = {
     hash: hash(content),
     updated: new Date().toISOString(),
-    size: content.length
+    size: content.length,
+    ...extra
   };
 
   saveRegistry(registry);
-  return registry.files[relativePath].hash;
+  return registry.files[relativePath];
+}
+
+/**
+ * Update checksum for a file.
+ */
+export function updateChecksum(filePath: string, content: string): string {
+  return storeEntry(filePath, content).hash;
 }
 
 /**
  * Update checksum with section metadata (for content files).
  */
 export function updateContentChecksum(filePath: string, content: string): { hash: string; sections: SectionMetadata } {
-  const registry = loadRegistry();
-  const relativePath = filePath.replace(/\\/g, '/');
-  const sections = extractSectionMetadata(content);
-
-  registry.files[relativePath] = {
-    hash: hash(content),
-    updated: new Date().toISOString(),
-    size: content.length,
-    type: 'content',
-    sections
-  };
-
-  saveRegistry(registry);
+  const entry = storeEntry(filePath, content, { type: 'content', sections: extractSectionMetadata(content) });
   return {
-    hash: registry.files[relativePath].hash,
-    sections
+    hash: entry.hash,
+    sections: entry.sections!
   };
 }
 
@@ -195,18 +188,7 @@ export function verifyContentChecksum(filePath: string): VerifyResult {
   }
 }
 
-/**
- * Verify file hasn't changed unexpectedly.
- */
-export function verifyChecksum(filePath: string): VerifyResult {
-  const registry = loadRegistry();
-  const relativePath = filePath.replace(/\\/g, '/');
-  const stored = registry.files[relativePath];
-
-  if (!stored) {
-    return { verified: false, reason: 'not_tracked' };
-  }
-
+function verifyAgainstEntry(filePath: string, stored: ChecksumEntry): VerifyResult {
   try {
     const content = fs.readFileSync(filePath, 'utf8');
     const currentHash = hash(content);
@@ -227,6 +209,21 @@ export function verifyChecksum(filePath: string): VerifyResult {
 }
 
 /**
+ * Verify file hasn't changed unexpectedly.
+ */
+export function verifyChecksum(filePath: string): VerifyResult {
+  const registry = loadRegistry();
+  const relativePath = filePath.replace(/\\/g, '/');
+  const stored = registry.files[relativePath];
+
+  if (!stored) {
+    return { verified: false, reason: 'not_tracked' };
+  }
+
+  return verifyAgainstEntry(filePath, stored);
+}
+
+/**
  * Verify all tracked files.
  */
 export function verifyAll(): VerifyAllResult {
@@ -234,7 +231,8 @@ export function verifyAll(): VerifyAllResult {
   const results: VerifyAllResult = { matched: 0, modified: 0, missing: 0, details: [] };
 
   for (const filePath of Object.keys(registry.files)) {
-    const result = verifyChecksum(filePath);
+    const stored = registry.files[filePath.replace(/\\/g, '/')];
+    const result: VerifyResult = stored ? verifyAgainstEntry(filePath, stored) : { verified: false, reason: 'not_tracked' };
 
     if (result.verified) {
       results.matched++;
