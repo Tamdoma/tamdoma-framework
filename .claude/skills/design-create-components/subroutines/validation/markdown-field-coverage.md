@@ -1,3 +1,50 @@
+---
+name: markdown-field-coverage
+parent_skill: design-create-components
+inputs:
+  required:
+  - key: output_path
+    type: path
+    description: Where to write component library deliverables
+  - key: chosen_variant_path
+    type: path
+    description: Path to the selected variant HTML file
+  - key: design_system_path
+    type: path
+    description: Path to design system with tokens.yaml
+  - key: content_path
+    type: path
+    description: Path to content deliverable directory (manifest.yaml + page files)
+  - key: pages
+    type: array
+    description: All page types to build components for
+  - key: component_map_path
+    type: path
+    description: Path to _component-map.json.
+  - key: component_library_path
+    type: path
+    description: Path to component library HTML.
+  optional:
+  - key: business_scope
+    type: string
+    description: Project business scope. PLB and SAB trigger the Local-Business Coverage Contract when paired with supported industry and pageType inputs.
+  - key: industry
+    type: string
+    description: Project industry. plumbing, hvac, electrical, and roofing trigger the Local-Business Coverage Contract when paired with supported scope and pageType inputs.
+  - key: brand_assets_path
+    type: path
+    description: Path to logo/images
+  - key: media_path
+    type: path
+    description: Path to user-provided photos directory (hero images, team portraits, location shots).
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable. When present, navigation hierarchy must be represented.
+  - key: composition_maps_path
+    type: path
+    description: Path to composition maps directory.
+---
+
 # Subroutine: validation/markdown-field-coverage
 
 ## Purpose

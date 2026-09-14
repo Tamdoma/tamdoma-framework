@@ -3,6 +3,16 @@ name: phases/network-comparison
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Run the network comparison phase.
+inputs:
+  required:
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  variants: []
 ---
 
 # Subroutine: phases/network-comparison

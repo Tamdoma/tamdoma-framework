@@ -1,5 +1,29 @@
 ---
 parent_skill: dev-cf-domain-purchase
+inputs:
+  required:
+  - key: network_config_path
+    type: path
+    description: Satellite-network config with infra.cf_hosting_pool and domain settings.
+  - key: ledger_path
+    type: path
+    description: Network ledger path.
+  optional:
+  - key: mode
+    type: enum
+    values:
+    - per-network
+    - per-site
+    - rollback
+    - dry-run-availability
+    - account-status-report
+    description: Top-level mode when local planning is delegated.
+  - key: site_id
+    type: string
+    description: Single site id for per-site repair or resume.
+  - key: operator_candidates_path
+    type: path
+    description: Optional operator-supplied candidate file.
 ---
 
 # Generate Slug Candidates

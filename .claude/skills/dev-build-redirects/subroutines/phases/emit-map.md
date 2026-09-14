@@ -7,8 +7,10 @@ inputs:
   required:
     - key: approved_redirect_map_path
       type: path
+      description: Destination or input path for the frozen map.
     - key: public_redirects_path
       type: path
+      description: Destination public/_redirects path.
 outputs:
   - key: public-redirects
     type: path

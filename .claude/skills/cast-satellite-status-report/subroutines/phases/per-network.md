@@ -3,6 +3,13 @@ name: phases/per-network
 parent_skill: cast-satellite-status-report
 version: "1.0.0"
 description: Render and write the canonical network STATUS.html report.
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: phases/per-network

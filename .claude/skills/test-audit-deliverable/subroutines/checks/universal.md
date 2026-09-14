@@ -1,3 +1,31 @@
+---
+name: universal
+parent_skill: test-audit-deliverable
+inputs:
+  required:
+  - key: target_skill
+    type: string
+    description: Name of the skill whose deliverables are being audited
+  - key: deliverable_paths
+    type: array
+    items_type: path
+    description: One or more deliverable file/directory paths
+  optional:
+  - key: category
+    type: string
+    description: Category name (optional; inferred if missing)
+  - key: scope
+    type: enum
+    values:
+    - structure-only
+    - full
+    - principles-only
+    description: 'Validation depth (default: full)'
+  - key: execution_log_path
+    type: path
+    description: Path to the target skill's execution log (optional)
+---
+
 # Subroutine: checks/universal
 
 ## Purpose

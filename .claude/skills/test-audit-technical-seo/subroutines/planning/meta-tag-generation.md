@@ -1,3 +1,101 @@
+---
+name: meta-tag-generation
+parent_skill: test-audit-technical-seo
+inputs:
+  required:
+  - key: scope
+    type: string
+    description: Mode selector (setup|crawl|planning|validation|full|crawl-only|architecture-only|security-only)
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable.
+  optional:
+  - key: target_url
+    type: string
+    description: Website URL or local project path (validation modes)
+  - key: business_name
+    type: string
+    description: Business name for title formatting (optional)
+  - key: business_type
+    type: string
+    description: Business type (PLB, SAB, B2B, B2C, D2C, marketplace)
+  - key: business_scope
+    type: string
+    description: Planning scope override (LOCAL, NATIONAL, ECOMMERCE). Auto-detected from business_type if omitted.
+  - key: has_ecommerce
+    type: boolean
+    description: True if business has ecommerce addon. Loads ecommerce schema/meta subroutines additionally.
+  - key: business_schema_type
+    type: string
+    description: Specific Schema.org type for local planning mode (e.g., Electrician, Dentist, Attorney). Required when scope=planning and business_scope=LOCAL.
+  - key: pages
+    type: array
+    items_type: string
+    description: Specific URLs to audit (optional)
+  - key: prior_meta_mapping
+    type: path
+    description: Planning output path for implementation verification (optional)
+  - key: prior_audit_path
+    type: path
+    description: Prior audit path for comparison (optional)
+  - key: analytics_config_path
+    type: path
+    description: Analytics config path used by validation/security-audit to read security.csp_hints when analytics is in scope
+  variants:
+  - when:
+      scope: setup
+    optional:
+    - key: target_url
+      type: string
+      description: Target website URL if already known during preflight
+  - when:
+      scope: crawl
+    required:
+    - key: target_url
+      type: string
+      description: Website URL to crawl through the SEO Spider integration
+  - when:
+      scope: planning
+    required:
+    - key: ia_path
+      type: path
+      description: Path to IA deliverable (architecture.md)
+    optional:
+    - key: business_schema_type
+      type: string
+      description: Specific Schema.org type (e.g., Electrician, Dentist). Required for LOCAL scope only.
+  - when:
+      scope: validation
+    required:
+    - key: target_url
+      type: string
+      description: Website URL or local project path
+  - when:
+      scope: full
+    required:
+    - key: target_url
+      type: string
+      description: Website URL or local project path
+  - when:
+      scope: crawl-only
+    required:
+    - key: target_url
+      type: string
+      description: Website URL or local project path
+  - when:
+      scope: architecture-only
+    required:
+    - key: target_url
+      type: string
+      description: Website URL or local project path
+  - when:
+      scope: security-only
+    required:
+    - key: target_url
+      type: string
+      description: Website URL or local project path
+---
+
 # Subroutine: planning/meta-tag-generation
 
 ## Purpose

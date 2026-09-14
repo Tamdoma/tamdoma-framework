@@ -1,3 +1,49 @@
+---
+name: page-section-intelligence
+parent_skill: write-content
+inputs:
+  required:
+  - key: output_path
+    type: path
+    description: Where to write deliverables
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable (provides structure and page taxonomy)
+  - key: wireframes_path
+    type: path
+    description: Path to wireframe deliverables directory (provides canonical section names and order per template type)
+  optional:
+  - key: business_name
+    type: string
+    description: Business name (can be derived from IA)
+  - key: business_type
+    type: enum
+    values:
+    - PLB
+    - SAB
+    - B2B
+    - B2C
+    - ECOMMERCE
+    description: Business type (PLB/SAB for local, B2B/B2C for national, ECOMMERCE for e-commerce)
+  - key: business_scope
+    type: enum
+    values:
+    - LOCAL
+    - NATIONAL
+    - ECOMMERCE
+    description: Business scope (auto-detected from business_type if absent)
+  - key: has_ecommerce
+    type: boolean
+    description: True if business has ecommerce addon pages (product, category, etc.)
+  - key: brand_voice_path
+    type: path
+    description: Path to brand voice guidelines file
+    embed_as: inputs.voice
+  - key: business_data_path
+    type: path
+    description: Path to /.spec/shared/business/ for domain knowledge discovery.
+---
+
 # Subroutine: research/page-section-intelligence
 
 ## Purpose

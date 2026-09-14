@@ -637,6 +637,72 @@ test('T47 non-skill residue finding prints FAIL plural_residue in human report',
   expect(human.includes('FAIL plural_residue'), `Expected FAIL plural_residue line, got:\n${human}`).toBe(true);
 });
 
+function subroutineWithInputs(inputsYaml: string): string {
+  return [
+    '---',
+    'name: prep/start',
+    'parent_skill: dev-fixture-skill',
+    'inputs:',
+    inputsYaml,
+    '---',
+    '',
+    '# Start',
+    ''
+  ].join('\n');
+}
+
+test('T48 subroutine input entry missing type is blocking', () => {
+  const report = run({
+    ...partitionedTree(),
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': subroutineWithInputs([
+      '  required:',
+      '    - key: some_path',
+      '      description: "A path."'
+    ].join('\n'))
+  });
+  expect(toExitCode(report) === 1 && firstViolationKind(report, 'subroutine_input_shape'), 'Expected blocking subroutine_input_shape finding').toBe(true);
+});
+
+test('T49 subroutine input entry missing description is blocking', () => {
+  const report = run({
+    ...partitionedTree(),
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': subroutineWithInputs([
+      '  required:',
+      '    - key: some_path',
+      '      type: path'
+    ].join('\n'))
+  });
+  expect(toExitCode(report) === 1 && firstViolationKind(report, 'subroutine_input_shape'), 'Expected blocking subroutine_input_shape finding').toBe(true);
+});
+
+test('T50 well-formed subroutine inputs across all sections are clean', () => {
+  const report = run({
+    ...partitionedTree(),
+    '.claude/skills/dev-fixture-skill/subroutines/prep/start.md': subroutineWithInputs([
+      '  required:',
+      '    - key: req_path',
+      '      type: path',
+      '      description: "Required path."',
+      '  optional:',
+      '    - key: opt_path',
+      '      type: path',
+      '      description: "Optional path."',
+      '  variants:',
+      '    - when:',
+      '        mode: full',
+      '      required:',
+      '        - key: variant_req',
+      '          type: path',
+      '          description: "Variant required path."',
+      '      optional:',
+      '        - key: variant_opt',
+      '          type: path',
+      '          description: "Variant optional path."'
+    ].join('\n'))
+  });
+  expect(toExitCode(report) === 0 && !firstViolationKind(report, 'subroutine_input_shape'), `Expected clean scan, got exit ${toExitCode(report)}`).toBe(true);
+});
+
 test('T-LIVE function-level integration is clean and records migrated skill shape', () => {
   const report = scanRepo();
   expect(toExitCode(report) === 0, `Expected live exit 0, got ${toExitCode(report)} with ${report.violations.length} violations and ${report.shape_findings.length} shape findings`).toBe(true);

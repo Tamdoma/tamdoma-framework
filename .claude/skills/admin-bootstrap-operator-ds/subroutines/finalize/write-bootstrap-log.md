@@ -1,3 +1,17 @@
+---
+name: write-bootstrap-log
+parent_skill: admin-bootstrap-operator-ds
+inputs:
+  required:
+  - key: log_path
+    type: path
+    description: Bootstrap log file path.
+  optional:
+  - key: force
+    type: boolean
+    description: Rebuild the shared operator design system after archiving the existing output.
+---
+
 # Subroutine: finalize/write-bootstrap-log
 
 ## Purpose

@@ -6,6 +6,19 @@ description: |
   Parses provider CSV (Master List) into structured team-data-v1 JSON.
   Maps providers to locations, classifies leadership vs staff, matches photos.
   Includes blocking PII denylist and safe-path security checks.
+inputs:
+  required:
+  - key: csv_path
+    type: path
+    description: Path to team CSV file.
+  optional:
+  - key: team_members_path
+    type: path
+    description: Path to team members JSON output.
+  - key: photos_dir
+    type: path
+    description: Directory of team photos.
+  variants: []
 ---
 
 # Parse Team CSV

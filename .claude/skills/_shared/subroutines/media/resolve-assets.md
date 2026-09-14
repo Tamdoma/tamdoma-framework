@@ -6,6 +6,19 @@ description: |
   Resolves user-provided photos to page assignments and produces a media manifest.
   Delegates file copy to prep/media-asset-preparation (single authority for copy + security).
   Always non-interactive - orchestrator handles user confirmation separately if needed.
+inputs:
+  required:
+  - key: media_path
+    type: path
+    description: Path to user-provided photos directory.
+  - key: target_base_path
+    type: path
+    description: Base path for resolved media assets.
+  optional:
+  - key: content_data_path
+    type: path
+    description: Path to content data JSON.
+  variants: []
 ---
 
 # Resolve Assets

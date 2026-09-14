@@ -3,6 +3,16 @@ name: validation/check-schema-validity
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Validate JSON-LD parse and persona consistency.
+inputs:
+  required:
+  - key: site_root
+    type: path
+    description: Site artifact root.
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: validation/check-schema-validity

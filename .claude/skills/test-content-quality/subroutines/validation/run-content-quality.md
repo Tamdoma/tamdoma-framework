@@ -1,3 +1,18 @@
+---
+name: run-content-quality
+parent_skill: test-content-quality
+inputs:
+  required:
+  - key: unit_specs_path
+    type: path
+    description: Path to unit specs directory.
+  - key: proper_noun_evidence_path
+    type: path
+    description: Active workspace evidence path carrying proper-noun source records.
+  optional: []
+  variants: []
+---
+
 # Subroutine: validation/run-content-quality
 
 ## Purpose

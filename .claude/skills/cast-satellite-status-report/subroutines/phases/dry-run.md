@@ -3,6 +3,13 @@ name: phases/dry-run
 parent_skill: cast-satellite-status-report
 version: "1.0.0"
 description: Render the status report without writing STATUS.html.
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: phases/dry-run

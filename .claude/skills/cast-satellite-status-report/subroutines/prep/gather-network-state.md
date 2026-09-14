@@ -3,6 +3,19 @@ name: prep/gather-network-state
 parent_skill: cast-satellite-status-report
 version: "1.0.0"
 description: Normalize ledger, config, per-site artifacts, and risk defaults into report state.
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional:
+  - key: ledger_path
+    type: path
+    description: Network ledger JSON path.
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  variants: []
 ---
 
 # Subroutine: prep/gather-network-state

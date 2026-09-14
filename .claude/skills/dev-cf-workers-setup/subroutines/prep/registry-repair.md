@@ -1,3 +1,15 @@
+---
+name: registry-repair
+parent_skill: dev-cf-workers-setup
+inputs:
+  required:
+  - key: registry_path
+    type: path
+    description: Shared deploy accounts registry.
+  optional: []
+  variants: []
+---
+
 # Registry Repair
 
 Write only non-secret account identity fields to `.spec/shared/infrastructure/deploy-accounts.yaml`.

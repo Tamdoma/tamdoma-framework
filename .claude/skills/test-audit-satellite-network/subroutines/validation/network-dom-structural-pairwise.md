@@ -3,6 +3,13 @@ name: validation/network-dom-structural-pairwise
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Compare structural digests across sites.
+inputs:
+  required:
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: validation/network-dom-structural-pairwise

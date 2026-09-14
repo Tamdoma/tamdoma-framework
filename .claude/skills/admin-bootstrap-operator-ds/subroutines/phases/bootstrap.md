@@ -1,3 +1,16 @@
+---
+name: bootstrap
+parent_skill: admin-bootstrap-operator-ds
+inputs:
+  optional:
+  - key: force
+    type: boolean
+    description: Rebuild the shared operator design system after archiving the existing output.
+  - key: _persona_path
+    type: path
+    description: Operator persona file path.
+---
+
 # Subroutine: phases/bootstrap
 
 ## Purpose

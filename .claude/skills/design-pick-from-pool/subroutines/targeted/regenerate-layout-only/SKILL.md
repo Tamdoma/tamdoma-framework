@@ -12,6 +12,30 @@ workspace: seo
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+inputs:
+  required:
+  - key: output_path
+    type: path
+    path_class: workspace-artifact-root
+    description: Per-site 05-design-system output directory.
+  - key: industry
+    type: string
+    description: Industry slug under .claude/shared/design-systems/.
+  - key: persona
+    type: object
+    description: Persona object with stable id.
+  - key: anatomy
+    type: object
+    description: Leaf 4 anatomy object with site_id and pages[].
+  - key: ledger
+    type: object
+    description: Satellite-network ledger, read-only.
+  - key: network_config
+    type: object
+    description: Network config with picker fields normalized at boundary.
+  - key: picked_at
+    type: string
+    description: Deterministic timestamp for chosen-ds.json.
 ---
 
 # Regenerate Layout Only

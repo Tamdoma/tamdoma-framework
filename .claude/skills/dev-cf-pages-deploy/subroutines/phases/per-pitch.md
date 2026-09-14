@@ -1,3 +1,59 @@
+---
+name: per-pitch
+parent_skill: dev-cf-pages-deploy
+inputs:
+  required:
+  - key: deploy_mode
+    type: enum
+    values:
+    - satellite
+    - pitch
+    description: Deployment lane to execute. Required; no default.
+  optional:
+  - key: target_path
+    type: path
+    description: Required when pitch_deploy_mode is subfolder; absolute URL path such
+      as /audit/.
+  - key: pitch_ledger_path
+    type: path
+    description: Optional pitch deployment ledger path.
+  - key: cf_workers_compatibility_date
+    type: string
+    description: Optional Workers compatibility date override for pitch mode.
+  variants:
+  - when:
+      deploy_mode: pitch
+    required:
+    - key: pitch_id
+      type: string
+      description: Stable pitch id.
+    - key: pitch_root
+      type: path
+      path_class: workspace-artifact-root
+      description: Root folder containing the assembled pitch artifact.
+    - key: pitch_deploy_mode
+      type: enum
+      values:
+      - subfolder
+      - subdomain
+      description: Pitch hosting shape selected during setup.
+    - key: target_project_name
+      type: string
+      description: Cloudflare Worker name for the pitch deploy.
+    - key: hosting_account_label
+      type: string
+      description: Operator-facing hosting account label selected for the pitch deploy.
+    - key: cf_account_id_env
+      type: string
+      description: Environment variable containing the Cloudflare account id.
+    - key: cf_api_token_env
+      type: string
+      description: Environment variable containing the Cloudflare API token.
+    - key: target_host
+      type: string
+      description: Domain or subdomain host that will serve the pitch.
+---
+
 # phases/per-pitch
 
 Deploy an assembled pitch presentation through the pitch lane.

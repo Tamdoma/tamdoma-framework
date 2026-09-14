@@ -3,6 +3,19 @@ name: validation/check-rendered-contrast
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Verify semantic contrast carriers and sampled rendered text against WCAG AA.
+inputs:
+  required:
+  - key: site_root
+    type: path
+    description: Site artifact root.
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional:
+  - key: contrast_recorded_output
+    type: path
+    description: Recorded contrast output path.
+  variants: []
 ---
 
 # Subroutine: validation/check-rendered-contrast

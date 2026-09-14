@@ -1,3 +1,15 @@
+---
+name: doctor
+parent_skill: dev-cf-workers-setup
+inputs:
+  required:
+  - key: registry_path
+    type: path
+    description: Shared deploy accounts registry.
+  optional: []
+  variants: []
+---
+
 # Doctor
 
 Emit `setup-readiness.json` without mutating provider or project state.

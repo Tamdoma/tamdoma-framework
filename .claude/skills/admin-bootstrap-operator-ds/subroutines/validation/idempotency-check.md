@@ -1,3 +1,17 @@
+---
+name: idempotency-check
+parent_skill: admin-bootstrap-operator-ds
+inputs:
+  required:
+  - key: output_path
+    type: path
+    description: Output directory path.
+  optional:
+  - key: force
+    type: boolean
+    description: Rebuild the shared operator design system after archiving the existing output.
+---
+
 # Subroutine: validation/idempotency-check
 
 ## Purpose

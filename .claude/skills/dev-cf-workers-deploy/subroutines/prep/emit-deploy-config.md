@@ -1,3 +1,92 @@
+---
+name: emit-deploy-config
+parent_skill: dev-cf-workers-deploy
+inputs:
+  required:
+  - key: deploy_action
+    type: enum
+    values:
+    - prep
+    - bring_up
+    - review_deploy
+    - go_live
+    description: Deployment action to execute. Required; no default.
+  optional:
+  - key: dry_run
+    type: boolean
+    description: Write shaped evidence without external mutation.
+  - key: build_poll_budget_seconds
+    type: integer
+    description: Prep-only first-build poll budget; defaults to 1200 seconds.
+  - key: repo_subdirectory
+    type: string
+    description: Prep-only; repo-relative path of the workspace artifact root, default
+      `/`.
+  - key: liveness_routes
+    type: array
+    description: Prep-only routes that must return HTML 200 for bring-up and go-live;
+      defaults to `/`.
+  - key: analytics_config_path
+    type: path
+    description: Analytics config carrying `security.headers`; prep copies the header
+      set into `public/_headers`.
+  variants:
+  - when:
+      deploy_action: prep
+    required:
+    - key: project_root
+      type: path
+      path_class: workspace-artifact-root
+      description: Repository root where wrangler.jsonc is written.
+    - key: project_config_path
+      type: path
+      description: .spec/workspaces/<workspace>/infrastructure/deploy.yaml.
+    - key: workspace
+      type: string
+      description: Workspace package name.
+    - key: account_label
+      type: string
+      description: Label from .spec/shared/infrastructure/deploy-accounts.yaml.
+    - key: repo_owner
+      type: string
+      description: GitHub owner already pushed by the operator.
+    - key: repo_name
+      type: string
+      description: GitHub repository name already pushed by the operator.
+    - key: repo_id
+      type: string
+      description: GitHub numeric repository id as a string for Workers Builds.
+    - key: worker_name
+      type: string
+      description: Cloudflare Worker name.
+    - key: production_branch
+      type: string
+      description: Branch that triggers production builds.
+    - key: compatibility_date
+      type: string
+      description: Wrangler compatibility date.
+    - key: build_command
+      type: string
+      description: Workers Builds command; prep resolves it to a package script that
+        invokes astro build.
+    - key: output_dir
+      type: string
+      description: Cloudflare Workers Builds static-assets directory inside the connected
+        repo clone; prep emits wrangler assets.directory relative to repo_subdirectory.
+    - key: workers_dev_url
+      type: string
+      description: Expected workers.dev base URL.
+    - key: zone_id
+      type: string
+      description: Cloudflare zone id for go-live DNS and redirect calls.
+    - key: custom_domains
+      type: array
+      description: Hostnames to attach during go-live.
+    - key: canonical_host
+      type: string
+      description: Canonical production hostname.
+---
+
 # Emit Deploy Config
 
 Run `scripts/run-prep.ts` for production behavior.

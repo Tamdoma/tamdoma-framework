@@ -1,3 +1,15 @@
+---
+name: preflight
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: archive_root
+    type: path
+    description: Network archive root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: validation/preflight
 
 ## Purpose

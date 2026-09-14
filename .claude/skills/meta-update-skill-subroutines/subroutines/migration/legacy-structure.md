@@ -1,3 +1,29 @@
+---
+name: legacy-structure
+parent_skill: meta-update-skill-subroutines
+inputs:
+  required:
+  - key: target_skill_path
+    type: path
+    description: Path to the target skill directory.
+  optional:
+  - key: subroutine_spec_path
+    type: path
+    description: Path to YAML spec file (mutually exclusive with subroutine_spec)
+  - key: subroutine_spec
+    type: string
+    description: Inline YAML spec content (mutually exclusive with subroutine_spec_path)
+  - key: context_targets
+    type: object
+    description: 'Required when the target skill uses context_loading.mode: conditional; maps new subroutine targets to complete library load sets'
+  one_of:
+  - mode: exactly_one
+    keys:
+    - subroutine_spec_path
+    - subroutine_spec
+    description: 'Provide exactly one: subroutine_spec_path OR subroutine_spec'
+---
+
 # Subroutine: migration/legacy-structure
 
 ## Purpose

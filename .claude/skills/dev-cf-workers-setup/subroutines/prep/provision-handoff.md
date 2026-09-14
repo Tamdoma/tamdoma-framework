@@ -1,3 +1,15 @@
+---
+name: provision-handoff
+parent_skill: dev-cf-workers-setup
+inputs:
+  required:
+  - key: registry_path
+    type: path
+    description: Shared deploy accounts registry.
+  optional: []
+  variants: []
+---
+
 # Provision Handoff
 
 Resolve or provision the GitHub repository and generate a production deploy `prep` handoff.

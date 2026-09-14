@@ -8,35 +8,62 @@ description: |
   inline without sibling dispatch.
 inputs:
   required:
-    - key: pages
-      type: array
-      description: "Array of page types to create variants for"
-    - key: content_path
-      type: path
-      description: "Path to content deliverable directory"
-    - key: output_path
-      type: path
-      description: "Where to write variant mockups"
-    - key: design_system_path
-      type: path
-      description: "Path to design system with tokens.yaml"
+  - key: pages
+    type: array
+    description: 'Array of page types to create variants for (initially: [''homepage''])'
+  - key: content_path
+    type: path
+    description: Path to content deliverable directory (manifest.yaml + page files)
+  - key: output_path
+    type: path
+    description: Where to write variant mockups
+  - key: design_system_path
+    type: path
+    description: Path to design system with tokens.yaml
   optional:
-    - key: ia_path
-      type: path
-      description: "Path to IA deliverable"
-    - key: media_path
-      type: path
-      description: "Path to user-provided photos directory"
-    - key: reference_site_path
-      type: path
-      description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
-    - key: reference_url
-      type: string
-      description: "Live URL of the reference site; alternative to reference_site_path"
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable (for navigation structure)
+  - key: brand_assets_path
+    type: path
+    description: Path to logo/images
+  - key: asset_map
+    type: object
+    description: 'Per-section asset metadata: dimensions, aspect ratios, prominence, design notes. When present, enforces content-first layout decisions.'
+  - key: media_path
+    type: path
+    description: Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml.
+  - key: variant_styles
+    type: array
+    items_type: string
+    description: Specific DNA named styles to explore
+  - key: component_library_path
+    type: path
+    description: Path to component library directory (page-mockups mode)
+  - key: chosen_variant_path
+    type: path
+    description: Path to client-chosen variant HTML (page-mockups mode -- locked aesthetic source)
+  - key: composition_maps_path
+    type: path
+    description: Path to composition maps directory (page-mockups mode -- required for section mapping)
+  - key: annotations_path
+    type: path
+    description: Path to the pulled Lens annotation snapshot JSON (mockup-refine mode). On round N re-entry, chosen_variant_path names the prior final.html.
+  - key: reference_site_path
+    type: path
+    description: Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists
+  - key: reference_url
+    type: string
+    description: Live URL of the reference site; alternative to reference_site_path
+  - key: business_data_path
+    type: path
+    description: Path to /.spec/shared/business/ for domain knowledge discovery.
   one_of:
-    - mode: exactly_one
-      keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+  - mode: exactly_one
+    keys:
+    - reference_site_path
+    - reference_url
+    description: 'Provide exactly one reference site source: reference_site_path OR reference_url'
 outputs:
   - key: variant_files
     type: path

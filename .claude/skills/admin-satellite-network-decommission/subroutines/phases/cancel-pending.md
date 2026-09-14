@@ -1,3 +1,18 @@
+---
+name: cancel-pending
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  - key: archive_root
+    type: path
+    description: Network archive root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: phases/cancel-pending
 
 ## Purpose

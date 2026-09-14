@@ -1,3 +1,38 @@
+---
+name: subroutine-scanning
+parent_skill: meta-create-blueprint
+inputs:
+  required:
+  - key: name
+    type: string
+    description: Blueprint name (lowercase-hyphenated)
+  - key: description
+    type: string
+    description: Summary of what projects this blueprint serves
+  - key: phases
+    type: array
+    description: Phases array (min 2)
+  - key: handoffs
+    type: array
+    description: Handoffs between phases
+  - key: checkpoints
+    type: array
+    description: User checkpoints array (min 1)
+  - key: prerequisites
+    type: array
+    description: Prerequisites (skills, folders, user inputs, external services)
+  - key: skill_path
+    type: path
+    description: Path to the skill directory under review.
+  optional:
+  - key: version
+    type: string
+    description: Blueprint version (optional; defaults to 1.0.0)
+  - key: subroutine
+    type: string
+    description: Optional dispatcher target (partition/name)
+---
+
 # Subroutine: detection/subroutine-scanning
 
 ## Purpose

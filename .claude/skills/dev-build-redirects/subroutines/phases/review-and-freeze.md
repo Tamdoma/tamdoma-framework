@@ -7,16 +7,22 @@ inputs:
   required:
     - key: existing_url_inventory_path
       type: path
+      description: Canonical inventory produced by test-audit-technical-seo.
     - key: mapping_decisions_path
       type: path
+      description: Canonical normalized mapping-decisions.json.
     - key: mapping_decisions_authoring_path
       type: path
+      description: Operator-authored mapping-decisions.yaml.
     - key: pages_root
       type: path
+      description: Assembled Astro src/pages directory.
     - key: proposed_redirect_map_path
       type: path
+      description: Destination or input path for the proposal.
     - key: approved_redirect_map_path
       type: path
+      description: Destination or input path for the frozen map.
 outputs:
   - key: mapping-decisions
     type: path

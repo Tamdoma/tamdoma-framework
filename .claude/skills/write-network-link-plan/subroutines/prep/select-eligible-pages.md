@@ -1,3 +1,54 @@
+---
+name: select-eligible-pages
+parent_skill: write-network-link-plan
+inputs:
+  required:
+  - key: sitemap_path
+    type: path
+    description: Path to the per-site sitemap.json; the sitemap's site_type drives local_qa CTA planning.
+  - key: persona_path
+    type: path
+    description: Path to the per-site persona.json.
+  - key: geography
+    type: object
+    description: Network geography with city, region, and country.
+  - key: niche
+    type: string
+    description: Client niche used for non-competing authority filtering.
+  - key: client_url
+    type: string
+    description: Canonical client URL to assign once per page.
+  - key: link_payload_config
+    type: object
+    description: Body-link rate, body-link excluded page kinds, and qa_client_cta_density when site_type is local_qa.
+  - key: anchor_distribution
+    type: object
+    description: Network target shares for branded, partial_match, naked, and exact_match anchors.
+  - key: exact_match_anchor_pool
+    type: array
+    description: Exact-match phrase pool used when exact_match anchors are allocated.
+  - key: dilutor_count_range
+    type: object
+    description: Per-page dilutor count range with min and max integers.
+  - key: seed
+    type: string
+    description: Deterministic seed shared by page position, count, and anchor allocation.
+  optional:
+  - key: excluded_slugs
+    type: array
+    description: Body-position slugs refused by write-satellite-content during re-invocation.
+  - key: site_type
+    type: string
+    description: Optional handoff mirror of sitemap.site_type; when provided, it must match the sitemap value.
+  required_in_production_mode:
+  - key: network_anchor_used_so_far
+    type: object
+    description: Running network anchor counts supplied by the orchestrator.
+  - key: planned_network_client_link_total
+    type: number
+    description: Exact total client links planned across the network.
+---
+
 # Select Eligible Pages
 
 ## Purpose

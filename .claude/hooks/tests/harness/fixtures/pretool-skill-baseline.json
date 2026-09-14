@@ -51,10 +51,12 @@
             "skill": "test-verify",
             "mode": "direct",
             "inputs": {
-              "phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json"
+              "phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json",
+              "previous_phase_handoff_path": "/.spec/orchestrator/handoffs/test-verify.json"
             },
             "verified_inputs": [
-              "phase_handoff_path"
+              "phase_handoff_path",
+              "previous_phase_handoff_path"
             ],
             "outputs": {
               "log_path": "/.spec/orchestrator/logs/test-verify.md"

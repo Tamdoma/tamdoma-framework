@@ -3,6 +3,13 @@ name: finalize/assemble-html
 parent_skill: cast-satellite-status-report
 version: "1.0.0"
 description: Assemble validated fragments, DS tokens, icons, and metadata into one HTML document.
+inputs:
+  required: []
+  optional:
+  - key: operator_ds_root
+    type: path
+    description: Operator design-system root directory.
+  variants: []
 ---
 
 # Subroutine: finalize/assemble-html

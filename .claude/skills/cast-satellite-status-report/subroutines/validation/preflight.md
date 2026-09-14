@@ -3,6 +3,22 @@ name: validation/preflight
 parent_skill: cast-satellite-status-report
 version: "1.0.0"
 description: Validate report inputs, DS compatibility, and output writability before rendering.
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional:
+  - key: ledger_path
+    type: path
+    description: Network ledger JSON path.
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  - key: operator_ds_root
+    type: path
+    description: Operator design-system root directory.
+  variants: []
 ---
 
 # Subroutine: validation/preflight

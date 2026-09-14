@@ -6,6 +6,50 @@ description: |
   Writes pricing page content for national brands. Accepts unit spec,
   produces single page file. Focuses on clarity, conversion, and tier
   comparison with lighter SEO depth.
+inputs:
+  required:
+  - key: output_path
+    type: path
+    description: Where to write deliverables
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable (provides structure and page taxonomy)
+  - key: wireframes_path
+    type: path
+    description: Path to wireframe deliverables directory (provides canonical section names and order per template type)
+  - key: unit_spec_path
+    type: path
+    description: Unit spec YAML for the specific page.
+  - key: manifest_path
+    type: path
+    description: Path to manifest.yaml for status tracking.
+  optional:
+  - key: business_name
+    type: string
+    description: Business name (can be derived from IA)
+  - key: business_type
+    type: enum
+    values:
+    - PLB
+    - SAB
+    - B2B
+    - B2C
+    - ECOMMERCE
+    description: Business type (PLB/SAB for local, B2B/B2C for national, ECOMMERCE for e-commerce)
+  - key: business_scope
+    type: enum
+    values:
+    - LOCAL
+    - NATIONAL
+    - ECOMMERCE
+    description: Business scope (auto-detected from business_type if absent)
+  - key: has_ecommerce
+    type: boolean
+    description: True if business has ecommerce addon pages (product, category, etc.)
+  - key: brand_voice_path
+    type: path
+    description: Path to brand voice guidelines file
+    embed_as: inputs.voice
 ---
 
 # Pricing Page Writer

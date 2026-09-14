@@ -3,6 +3,16 @@ name: validation/check-llm-tic
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Validate banned word frequency and sentence variance.
+inputs:
+  required:
+  - key: site_root
+    type: path
+    description: Site artifact root.
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: validation/check-llm-tic

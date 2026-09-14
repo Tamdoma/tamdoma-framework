@@ -1,3 +1,15 @@
+---
+name: preflight
+parent_skill: cast-draft-changelog
+inputs:
+  required:
+  - key: workspace_root
+    type: path
+    description: Workspace root containing the change evidence.
+  optional: []
+  variants: []
+---
+
 # Preflight
 
 Validate the handoff before proof or rendering.

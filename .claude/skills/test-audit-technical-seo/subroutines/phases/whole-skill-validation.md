@@ -8,6 +8,13 @@ inputs:
     - key: handoff
       type: object
       description: "Validated handoff-v1 object with validation/full/crawl-only/architecture-only/security-only scope."
+  optional:
+    - key: prior_meta_mapping
+      type: path
+      description: "Prior meta mapping path; read only when supplied (V9)."
+    - key: analytics_config_path
+      type: path
+      description: "Analytics config path; passed through only when supplied (V6)."
 outputs:
   - key: audit_report
     type: path

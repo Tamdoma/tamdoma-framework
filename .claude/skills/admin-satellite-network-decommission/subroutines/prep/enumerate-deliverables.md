@@ -1,3 +1,15 @@
+---
+name: enumerate-deliverables
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: prep/enumerate-deliverables
 
 ## Purpose

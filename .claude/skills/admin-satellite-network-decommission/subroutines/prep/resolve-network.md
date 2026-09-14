@@ -1,3 +1,15 @@
+---
+name: resolve-network
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: prep/resolve-network
 
 ## Purpose

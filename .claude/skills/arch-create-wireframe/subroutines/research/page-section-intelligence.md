@@ -1,3 +1,57 @@
+---
+name: page-section-intelligence
+parent_skill: arch-create-wireframe
+inputs:
+  required:
+  - key: ia_path
+    type: path
+    description: Path to IA deliverable (architecture.md)
+  - key: navigation_path
+    type: path
+    description: Path to navigation structure file
+  - key: business_type
+    type: string
+    description: Business type (PLB, SAB, B2B, B2C, ECOMMERCE)
+  - key: output_path
+    type: path
+    description: Where to write wireframe deliverables
+  optional:
+  - key: business_scope
+    type: enum
+    values:
+    - LOCAL
+    - NATIONAL
+    - ECOMMERCE
+    description: Business scope (determines which section pattern library to reference)
+  - key: has_ecommerce
+    type: boolean
+    description: True if business has ecommerce addon. Loads ecommerce section patterns additionally.
+  - key: user_goals_path
+    type: path
+    description: Path to user goals/objectives file
+  - key: user_audience_path
+    type: path
+    description: Path to user audience file
+  - key: industry
+    type: string
+    description: Industry vertical - used by research subroutine for competitor discovery
+  - key: niche
+    type: string
+    description: Niche within industry - refines competitor search queries
+  - key: max_competitors_per_template
+    type: number
+    description: 'Max competitor URLs to analyze per template type (default: 3)'
+  - key: max_total_research_pages
+    type: number
+    description: 'Max total browser pages across all templates (default: 15)'
+  - key: media_path
+    type: path
+    description: Path to user-provided photos directory (informational only - wireframes no longer annotate photo slots)
+  - key: business_data_path
+    type: path
+    description: Path to /.spec/shared/business/ for domain knowledge discovery.
+---
+
 # Subroutine: research/page-section-intelligence
 
 ## Purpose

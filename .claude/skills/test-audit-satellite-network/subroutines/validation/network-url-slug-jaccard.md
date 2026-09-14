@@ -3,6 +3,13 @@ name: validation/network-url-slug-jaccard
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Compare URL slug set overlap across sites.
+inputs:
+  required:
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional: []
+  variants: []
 ---
 
 # Subroutine: validation/network-url-slug-jaccard

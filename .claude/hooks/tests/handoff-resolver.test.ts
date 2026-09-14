@@ -1114,7 +1114,7 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
       deliverable_dir: '.spec/development/deliverables/resolver-test/',
       log_path: '.spec/development/logs/dev-build-astro/resolver-test.md'
     },
-    verified_inputs: ['output_path'],
+    verified_inputs: ['output_path', 'business_data_path'],
     user_confirmation: { proceed: true }
   };
 
@@ -1127,11 +1127,11 @@ test('complete synthetic handoff isolates verified_inputs hook parity', () => {
   const invalid = validateHandoffSchema(omitted, 'dev-build-astro');
   expect(invalid.errors.some(error => error.includes('verified_inputs is required')), 'Expected omitted verified_inputs to block').toBe(true);
 
-  const withoutSiteUrl: HandoffObject = { ...handoff, inputs: { ...handoff.inputs } };
-  delete withoutSiteUrl.inputs!.site_url;
-  const missingSiteUrl = validateHandoffSchema(withoutSiteUrl, 'dev-build-astro');
-  expect(missingSiteUrl.valid, 'Expected handoff without site_url to fail the whole-skill-default route').toBe(false);
-  expect(missingSiteUrl.errors.some(error => error.includes('Missing required input: site_url')), 'Expected missing site_url to block').toBe(true);
+  const withoutProjectName: HandoffObject = { ...handoff, inputs: { ...handoff.inputs } };
+  delete withoutProjectName.inputs!.project_name;
+  const missingProjectName = validateHandoffSchema(withoutProjectName, 'dev-build-astro');
+  expect(missingProjectName.valid, 'Expected handoff without project_name to fail the whole-skill-default route').toBe(false);
+  expect(missingProjectName.errors.some(error => error.includes('Missing required input: project_name')), 'Expected missing project_name to block').toBe(true);
 });
 
 test('unknown overlay top-level key makes CLI exit non-zero without stdout JSON', () => {

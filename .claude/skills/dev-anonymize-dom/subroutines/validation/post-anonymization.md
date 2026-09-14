@@ -3,6 +3,18 @@ name: validation/post-anonymization
 parent_skill: dev-anonymize-dom
 version: "1.0.0"
 description: Validate post-mutation anonymizer outputs before success is reported.
+inputs:
+  required:
+  - key: dist_path
+    type: path
+    path_class: workspace-artifact-root
+    description: Built dist directory to anonymize.
+  - key: site_seed
+    type: string
+    description: Deterministic per-site seed.
+  - key: network_config_path
+    type: path
+    description: Network anonymization configuration.
 ---
 
 # Subroutine: validation/post-anonymization

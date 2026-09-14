@@ -34,7 +34,8 @@ type FindingKind =
   | 'singular_residue'
   | 'plural_residue'
   | 'leaf_static'
-  | 'cross_skill_lane';
+  | 'cross_skill_lane'
+  | 'subroutine_input_shape';
 type ScannerErrorKind =
   | 'tracker_missing'
   | 'header_drift'
@@ -147,7 +148,8 @@ const FINDING_CLASSIFICATION: Record<FindingKind, 'blocking' | 'report-only'> = 
   singular_residue: 'report-only',
   plural_residue: 'blocking',
   leaf_static: 'report-only',
-  cross_skill_lane: 'blocking'
+  cross_skill_lane: 'blocking',
+  subroutine_input_shape: 'blocking'
 };
 const CROSS_SKILL_DIRECTIVE_VERBS = ['Run', 'Invoke', 'Delegate', 'Dispatch', 'Spawn'] as const;
 const CROSS_SKILL_LANE_SENTENCE = 'Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.';
@@ -611,6 +613,47 @@ function checkCrossSkillLane(skill: Skill, skillNames: ReadonlySet<string>, root
   return findings;
 }
 
+function checkSubroutineInputShape(skill: Skill, root: string): Finding[] {
+  const findings: Finding[] = [];
+  for (const subroutine of skill.subroutines) {
+    const frontmatter = extractFrontmatter(subroutine.content);
+    if (!frontmatter || isFrontmatterError(frontmatter)) continue;
+    const inputs = frontmatter.inputs;
+    if (inputs === null || typeof inputs !== 'object' || Array.isArray(inputs)) continue;
+    const manifest = inputs as Record<string, unknown>;
+    const sections: { label: string; entries: unknown }[] = [
+      { label: 'required', entries: manifest.required },
+      { label: 'optional', entries: manifest.optional }
+    ];
+    if (Array.isArray(manifest.variants)) {
+      manifest.variants.forEach((variant, variantIndex) => {
+        if (variant === null || typeof variant !== 'object' || Array.isArray(variant)) return;
+        const record = variant as Record<string, unknown>;
+        sections.push({ label: `variants[${variantIndex}].required`, entries: record.required });
+        sections.push({ label: `variants[${variantIndex}].optional`, entries: record.optional });
+      });
+    }
+    for (const section of sections) {
+      if (!Array.isArray(section.entries)) continue;
+      section.entries.forEach((entry, entryIndex) => {
+        const location = `inputs.${section.label}[${entryIndex}]`;
+        if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) {
+          findings.push(makeFinding(skill, root, 'subroutine_input_shape', `Malformed subroutine input entry at ${location}`, subroutine.path, null));
+          return;
+        }
+        const record = entry as Record<string, unknown>;
+        for (const field of ['key', 'type', 'description'] as const) {
+          const value = record[field];
+          if (typeof value !== 'string' || value.trim() === '') {
+            findings.push(makeFinding(skill, root, 'subroutine_input_shape', `Subroutine input entry at ${location} is missing ${field}`, subroutine.path, null));
+          }
+        }
+      });
+    }
+  }
+  return findings;
+}
+
 function shapeChecksFromFindings(skill: Skill, findings: Finding[]): ShapeChecks {
   const has = (kind: FindingKind): boolean => findings.some((finding) => finding.kind === kind);
   const status = (failed: boolean): ShapeStatus => failed ? 'fail' : 'ok';
@@ -691,7 +734,8 @@ export function scanRepo(options: ScanOptions = {}): ScanReport {
       ...checkRoutesFieldVisibility(skill, root),
       ...(residueFindingsByOwner.get(skill.skill) ?? []),
       ...checkLeafStatic(skill, root),
-      ...checkCrossSkillLane(skill, skillNames, root)
+      ...checkCrossSkillLane(skill, skillNames, root),
+      ...checkSubroutineInputShape(skill, root)
     ];
     const classified = classifyFindings(findings, trackerRow);
     violations.push(...classified.violations);

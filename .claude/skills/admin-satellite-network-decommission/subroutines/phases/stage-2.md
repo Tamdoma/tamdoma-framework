@@ -1,3 +1,15 @@
+---
+name: stage-2
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: phases/stage-2
 
 ## Purpose

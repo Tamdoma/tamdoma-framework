@@ -618,9 +618,10 @@ describe('handoff-schema-ownership', () => {
       skill: 'test-verify',
       mode: 'direct',
       inputs: {
-        phase_handoff_path: PHASE_HANDOFF_REL
+        phase_handoff_path: PHASE_HANDOFF_REL,
+        previous_phase_handoff_path: PHASE_HANDOFF_REL
       },
-      verified_inputs: ['phase_handoff_path'],
+      verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path'],
       outputs: {
         log_path: '.spec/testing/logs/test-ownership.md',
         ...(ownership === undefined ? {} : { ownership })
@@ -1527,22 +1528,41 @@ describe('input-manifest-vocabulary', () => {
     'arch-discover-page-schema:geography',
     'design-create-design-system:brand_colors',
     'design-create-design-system:discovery_answers',
+    'design-create-mockup/build/page-builder:asset_map',
+    'design-create-mockup/build/variant-builder:asset_map',
+    'design-create-mockup/phases/whole-skill-homepage-variants:asset_map',
     'design-create-mockup:asset_map',
+    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:anatomy',
+    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:ledger',
+    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:network_config',
+    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:persona',
     'design-pick-from-pool:anatomy',
     'design-pick-from-pool:ledger',
     'design-pick-from-pool:network_config',
     'design-pick-from-pool:persona',
-    'dev-build-astro:component_map',
+    'dev-build-astro/analytics/apply-config:component_map',
+    'dev-build-astro/analytics/consent-lifecycle:component_map',
+    'dev-build-astro/analytics/ga4-direct:component_map',
+    'dev-build-astro/analytics/gtm:component_map',
+    'dev-build-astro/phases/build-verify:component_map',
     'dev-build-astro/phases/component-build:collection_types',
     'dev-build-astro/phases/content-extraction:component_map',
     'dev-build-astro/phases/image-prop-wiring:component_map',
     'dev-build-astro/phases/page-assembly:component_map',
     'dev-build-astro/phases/plugin-dependency-setup:component_map',
-    'dev-lens-connector:gallery_presentation',
+    'dev-build-astro/phases/team-data-integration:component_map',
+    'dev-build-astro/phases/verification-gates:component_map',
+    'dev-build-astro/phases/whole-skill-default:component_map',
+    'dev-build-astro/targeted/failing-checks:component_map',
+    'dev-build-astro/targeted/missing-fields:component_map',
+    'dev-build-astro:component_map',
     'dev-lens-connector/connectors/publish:gallery_presentation',
+    'dev-lens-connector:gallery_presentation',
     'meta-create-skill/phases/whole-skill-default:handoff',
+    'meta-update-skill-subroutines/migration/legacy-structure:context_targets',
+    'meta-update-skill-subroutines/updater/skill-table:context_targets',
+    'meta-update-skill-subroutines/writer/subroutine-file:context_targets',
     'meta-update-skill-subroutines:context_targets',
-    'test-audit-backlink-portfolio:backlink_pull_result',
     'test-audit-backlink-portfolio/analysis/anchor-classification:backlink_pull',
     'test-audit-backlink-portfolio/analysis/anchor-cluster-keywords:backlink_pull',
     'test-audit-backlink-portfolio/phases/whole-skill-analysis:backlink_pull_result',
@@ -1551,14 +1571,19 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-backlink-portfolio/phases/whole-skill-review:handoff',
     'test-audit-backlink-portfolio/phases/whole-skill-setup:discovery.declared_competitors',
     'test-audit-backlink-portfolio/phases/whole-skill-setup:handoff',
+    'test-audit-backlink-portfolio:backlink_pull_result',
     'test-audit-technical-seo/phases/whole-skill-crawl:handoff',
     'test-audit-technical-seo/phases/whole-skill-planning:handoff',
     'test-audit-technical-seo/phases/whole-skill-setup:handoff',
     'test-audit-technical-seo/phases/whole-skill-validation:handoff',
+    'write-network-link-plan/prep/select-eligible-pages:anchor_distribution',
+    'write-network-link-plan/prep/select-eligible-pages:dilutor_count_range',
+    'write-network-link-plan/prep/select-eligible-pages:geography',
+    'write-network-link-plan/prep/select-eligible-pages:link_payload_config',
     'write-network-link-plan:anchor_distribution',
     'write-network-link-plan:dilutor_count_range',
     'write-network-link-plan:geography',
-    'write-network-link-plan:link_payload_config'
+    'write-network-link-plan:link_payload_config',
   ]);
 
   // Pre-existing subroutine-required keys the owning skill declares only in
@@ -1634,11 +1659,17 @@ describe('input-manifest-vocabulary', () => {
     'test-audit-journey-strategy/r0/sweep-signals:run_path',
     'test-audit-journey-strategy/r0/synthesize-substrate:run_path',
     'test-audit-journey-strategy/report/build-report:run_path',
+    'test-verify/verify/content-writing-coverage:previous_phase_handoff_path',
+    'test-verify/verify/css-output-coverage:previous_phase_handoff_path',
+    'test-verify/verify/meta-content-coverage:previous_phase_handoff_path',
+    'test-verify/verify/nav-render-coverage:previous_phase_handoff_path',
+    'test-verify/verify/proper-noun-consistency:previous_phase_handoff_path',
     'test-verify/verify/redirect-continuity:approved_redirect_map_path',
     'test-verify/verify/redirect-continuity:dist_root',
     'test-verify/verify/redirect-continuity:existing_url_inventory_path',
     'test-verify/verify/redirect-continuity:public_redirects_path',
-    'test-verify/verify/redirect-continuity:redirect_coverage_report_path'
+    'test-verify/verify/redirect-continuity:redirect_coverage_report_path',
+    'test-verify/verify/report-coverage:previous_phase_handoff_path',
   ]);
 
   // Pre-existing runner-script input reads undeclared by the owning skill
@@ -1762,29 +1793,80 @@ describe('input-manifest-vocabulary', () => {
     'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-svg-only.inputs.required.output_path',
     'design-pick-from-pool.inputs.required.output_path',
+    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL.inputs.required.output_path',
     'dev-anonymize-dom.inputs.required.dist_path',
+    'dev-anonymize-dom/phases/full-pipeline.inputs.required.dist_path',
+    'dev-anonymize-dom/targeted/css-classes-only-diagnostic.inputs.required.dist_path',
+    'dev-anonymize-dom/validation/post-anonymization.inputs.required.dist_path',
     'dev-build-astro.inputs.required.output_path',
+    'dev-build-astro/analytics/apply-config.inputs.required.output_path',
+    'dev-build-astro/analytics/consent-lifecycle.inputs.required.output_path',
+    'dev-build-astro/analytics/ga4-direct.inputs.required.output_path',
+    'dev-build-astro/analytics/gtm.inputs.required.output_path',
     'dev-build-astro/finalize/content-extraction-finalize.inputs.required.output_path',
     'dev-build-astro/finalize/page-assembly-finalize.inputs.required.output_path',
+    'dev-build-astro/phases/build-verify.inputs.required.output_path',
     'dev-build-astro/phases/environment-check.inputs.required.output_path',
     'dev-build-astro/phases/font-setup.inputs.required.project_path',
     'dev-build-astro/phases/plugin-dependency-setup.inputs.required.output_path',
+    'dev-build-astro/phases/team-data-integration.inputs.required.output_path',
+    'dev-build-astro/phases/verification-gates.inputs.required.output_path',
     'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
     'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/shared-data-prepass.inputs.required.output_path',
     'dev-build-astro/targeted/apply-change.inputs.required.output_path',
     'dev-build-astro/targeted/apply-site-annotations.inputs.required.output_path',
+    'dev-build-astro/targeted/failing-checks.inputs.required.output_path',
+    'dev-build-astro/targeted/missing-fields.inputs.required.output_path',
     'dev-cf-pages-deploy.inputs.optional.network_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/phases/per-pitch.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/phases/per-site.inputs.optional.network_root',
+    'dev-cf-pages-deploy/phases/per-site.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/prep/pick-hosting-account.inputs.optional.network_root',
+    'dev-cf-pages-deploy/prep/pick-hosting-account.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/prep/pick-hosting-account.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/prep/pick-pitch-hosting-account.inputs.optional.network_root',
+    'dev-cf-pages-deploy/prep/pick-pitch-hosting-account.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/prep/pick-pitch-hosting-account.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/validation/liveness.inputs.optional.network_root',
+    'dev-cf-pages-deploy/validation/liveness.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/validation/liveness.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/validation/pitch-preflight.inputs.optional.network_root',
+    'dev-cf-pages-deploy/validation/pitch-preflight.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/validation/pitch-preflight.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/validation/post-deploy.inputs.optional.network_root',
+    'dev-cf-pages-deploy/validation/post-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/validation/post-deploy.inputs.variants[deploy_mode=satellite].site_root',
+    'dev-cf-pages-deploy/validation/preflight.inputs.optional.network_root',
+    'dev-cf-pages-deploy/validation/preflight.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy/validation/preflight.inputs.variants[deploy_mode=satellite].site_root',
     'dev-cf-workers-deploy.inputs.variants[deploy_action=bring_up].project_root',
     'dev-cf-workers-deploy.inputs.variants[deploy_action=go_live].project_root',
     'dev-cf-workers-deploy.inputs.variants[deploy_action=prep].project_root',
     'dev-cf-workers-deploy.inputs.variants[deploy_action=review_deploy].project_root',
+    'dev-cf-workers-deploy/phases/bring-up.inputs.variants[deploy_action=bring_up].project_root',
+    'dev-cf-workers-deploy/phases/go-live.inputs.variants[deploy_action=go_live].project_root',
     'dev-cf-workers-deploy/phases/review-deploy.inputs.required.project_root',
+    'dev-cf-workers-deploy/prep/emit-deploy-config.inputs.variants[deploy_action=prep].project_root',
+    'dev-cf-workers-deploy/prep/resolve-deploy-target.inputs.variants[deploy_action=bring_up].project_root',
+    'dev-cf-workers-deploy/prep/resolve-deploy-target.inputs.variants[deploy_action=go_live].project_root',
+    'dev-cf-workers-deploy/prep/resolve-deploy-target.inputs.variants[deploy_action=prep].project_root',
+    'dev-cf-workers-deploy/prep/resolve-deploy-target.inputs.variants[deploy_action=review_deploy].project_root',
+    'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=bring_up].project_root',
+    'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=go_live].project_root',
+    'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=prep].project_root',
+    'dev-cf-workers-deploy/validation/preflight.inputs.variants[deploy_action=review_deploy].project_root',
     'dev-create-pitch.inputs.required.output_root',
-    'write-satellite-content.inputs.required.output_dir'
+    'write-satellite-content.inputs.required.output_dir',
+    'write-satellite-content/finalize/dilutor-injection.inputs.required.output_dir',
+    'write-satellite-content/phases/dry-run-feasibility.inputs.required.output_dir',
+    'write-satellite-content/phases/per-site.inputs.required.output_dir',
+    'write-satellite-content/prep/banned-word-system-prompt.inputs.required.output_dir',
+    'write-satellite-content/validation/post-weave.inputs.required.output_dir',
+    'write-satellite-content/validation/preflight.inputs.required.output_dir',
   ] as const;
 
   const FIXTURE_ROOT_RELATIVE = '.spec/_test-input-manifest-vocabulary';
@@ -2548,7 +2630,8 @@ const FIXTURES: Record<string, FixtureDefinition> = {
     handoff: canonicalHandoff('cast-draft-changelog', {
       workspace_root: '.',
       proof_source: { type: 'git-workspace' }
-    }),
+    },
+    { verified_inputs: ['workspace_root'] }),
     invalidInputs: (inputs) => ({
       ...inputs,
       proof_source: { type: 'provided-file-list', files: [] }
@@ -3695,8 +3778,11 @@ test('output posture comes from the skill output-type, never the subroutine cata
   }
 
   const verifyHandoff = makeLogSkillPostureHandoff('test-verify');
-  verifyHandoff.inputs = { phase_handoff_path: createPlaceholder('phase-handoff.json') };
-  verifyHandoff.verified_inputs = ['phase_handoff_path'];
+  verifyHandoff.inputs = {
+    phase_handoff_path: createPlaceholder('phase-handoff.json'),
+    previous_phase_handoff_path: createPlaceholder('phase-handoff.json')
+  };
+  verifyHandoff.verified_inputs = ['phase_handoff_path', 'previous_phase_handoff_path'];
   const verifyResult = validateHandoffSchema(verifyHandoff, 'test-verify');
   assertNotContains(verifyResult.errors, 'Missing outputs.deliverable_dir', 'test-verify log posture should need only log_path');
   expect(verifyResult.valid, `test-verify log-only handoff should validate: ${JSON.stringify(verifyResult.errors)}`).toBe(true);
@@ -4181,6 +4267,341 @@ test('route output parity rejects unparseable outputs_written frontmatter', () =
 });
 
 console.log('');
+console.log('test-verify writing route evidence inputs:');
+
+test('writing route blocks dispatch when proper_noun_evidence_path is missing', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'proper-noun-evidence-missing',
+    skill: 'test-verify',
+    mode: 'direct',
+    route: 'writing',
+    inputs: {
+      phase_handoff_path: createPlaceholder('proper-noun-phase-handoff.json'),
+      previous_phase_handoff_path: createPlaceholder('proper-noun-previous-handoff.json'),
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      log_path: '.spec/_test-subroutine-contracts/proper-noun.log'
+    },
+    verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path', 'business_data_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'test-verify');
+  expect(result.valid, 'Missing evidence path should fail validation').toBe(false);
+  assertContains(result.errors, 'Missing required input: proper_noun_evidence_path', 'Should name the missing evidence input');
+  const missingRequired = result.errors.filter((error: string) => error.startsWith('Missing required input:'));
+  expect(missingRequired.length, 'Only the evidence path should be missing-required: ' + JSON.stringify(result.errors)).toBe(1);
+});
+
+test('verify/proper-noun-consistency manifest retains all three required keys', () => {
+  const manifest = resolveEffectiveInputManifest(
+    { skill: 'test-verify', inputs: {} },
+    ['verify/proper-noun-consistency']
+  );
+  const requiredKeys = (manifest?.required ?? []).map((entry) => entry.key);
+  for (const key of ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path']) {
+    expect(requiredKeys.includes(key), 'required should list ' + key + ': ' + JSON.stringify(requiredKeys)).toBe(true);
+  }
+});
+console.log('');
+console.log('frontmatter leaf input manifests:');
+
+// Source of truth for declared keys: implementation/review-tests.md and
+// implementation/review-rest.md. One row per subroutine that gained or extended an
+// inputs: block in this leaf (168 rows); files recorded as none carry no row.
+// Subroutine manifests replace the skill manifest for the entry, so merged contracts
+// legitimately re-home keys: a required read may sit in variants[].required
+// (dev-cf-* deploy_action/deploy_mode whens), and an optional read may stay required
+// when the skill contract requires it (design_system_path).
+interface LeafDeclaredInputs {
+  skill: string;
+  entry: string;
+  required?: string[];
+  optional?: string[];
+  variants?: Array<{ when: Record<string, string>; required: string[] }>;
+  oneOf?: string[][];
+}
+
+const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
+  { skill: '_shared', entry: 'media/resolve-assets', required: ['media_path', 'target_base_path'], optional: ['content_data_path'] },
+  { skill: '_shared', entry: 'prep/parse-team-csv', required: ['csv_path'], optional: ['team_members_path', 'photos_dir'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'connectors/spawn-design-skill', required: ['handoff_path', 'output_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'finalize/write-bootstrap-log', required: ['log_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'phases/bootstrap', optional: ['_persona_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'prep/load-operator-persona', optional: ['_persona_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/idempotency-check', required: ['output_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/post-bootstrap', required: ['output_path'] },
+  { skill: 'admin-bootstrap-operator-ds', entry: 'validation/preflight', required: ['output_path', 'lock_path'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'connectors/snapshot-to-archive', required: ['network_root', 'archive_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'phases/abort', required: ['network_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'phases/cancel-pending', required: ['network_root', 'archive_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'phases/full-teardown', required: ['network_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'phases/stage-1', required: ['network_root', 'archive_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'phases/stage-2', required: ['network_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'prep/enumerate-deliverables', required: ['network_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'prep/resolve-network', required: ['network_root'] },
+  { skill: 'admin-satellite-network-decommission', entry: 'validation/preflight', required: ['archive_root'] },
+  { skill: 'arch-create-wireframe', entry: 'extraction/ia-deliverable', required: ['ia_path', 'navigation_path'] },
+  { skill: 'arch-create-wireframe', entry: 'research/page-section-intelligence', optional: ['business_data_path'] },
+  { skill: 'cast-draft-changelog', entry: 'phases/draft-changelog', required: ['workspace_root'] },
+  { skill: 'cast-draft-changelog', entry: 'phases/dry-run', required: ['workspace_root'] },
+  { skill: 'cast-draft-changelog', entry: 'prep/gather-change-proof', required: ['workspace_root'] },
+  { skill: 'cast-draft-changelog', entry: 'validation/preflight', required: ['workspace_root'] },
+  { skill: 'cast-satellite-status-report', entry: 'finalize/assemble-html', optional: ['operator_ds_root'] },
+  { skill: 'cast-satellite-status-report', entry: 'phases/dry-run', required: ['network_root'] },
+  { skill: 'cast-satellite-status-report', entry: 'phases/per-network', required: ['network_root'] },
+  { skill: 'cast-satellite-status-report', entry: 'prep/gather-network-state', required: ['network_root'], optional: ['ledger_path', 'network_config_path'] },
+  { skill: 'cast-satellite-status-report', entry: 'validation/preflight', required: ['network_root'], optional: ['ledger_path', 'network_config_path', 'operator_ds_root'] },
+  { skill: 'design-create-components', entry: 'analysis/gap-analysis', optional: ['design_system_path', 'composition_maps_path'] },
+  { skill: 'design-create-components', entry: 'analysis/section-extraction', required: ['chosen_variant_path'], optional: ['ia_path'] },
+  { skill: 'design-create-components', entry: 'build/component-construction', required: ['chosen_variant_path', 'design_system_path', 'content_path'] },
+  { skill: 'design-create-components', entry: 'phases/whole-skill-default', optional: ['media_path', 'business_data_path'] },
+  { skill: 'design-create-components', entry: 'validation/markdown-field-coverage', required: ['component_map_path', 'component_library_path'] },
+  { skill: 'design-create-components', entry: 'validation/visual-validation', required: ['component_library_path'], optional: ['design_system_path', 'media_path'] },
+  { skill: 'design-create-compositions', entry: 'build/page-composition', required: ['content_path'], optional: ['media_path', 'mockup_path', 'wireframes_path'] },
+  { skill: 'design-create-compositions', entry: 'build/template-composition', required: ['content_path'] },
+  { skill: 'design-create-compositions', entry: 'targeted/missing-slots', required: ['path', 'spec_path'] },
+  { skill: 'design-create-mockup', entry: 'build/page-builder', required: ['assignments_path', 'master_handoff_path', 'content_path', 'design_system_path'], optional: ['reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
+  { skill: 'design-create-mockup', entry: 'build/variant-builder', required: ['assignments_path', 'master_handoff_path', 'content_path', 'design_system_path'], optional: ['ia_path', 'media_path', 'reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
+  { skill: 'design-create-mockup', entry: 'phases/whole-skill-homepage-variants', optional: ['business_data_path'] },
+  { skill: 'design-pick-from-pool', entry: 'targeted/regenerate-layout-only/SKILL', required: ['output_path'] },
+  { skill: 'dev-anonymize-dom', entry: 'phases/full-pipeline', required: ['dist_path', 'network_config_path'] },
+  { skill: 'dev-anonymize-dom', entry: 'targeted/css-classes-only-diagnostic', required: ['dist_path', 'network_config_path'] },
+  { skill: 'dev-anonymize-dom', entry: 'validation/post-anonymization', required: ['dist_path', 'network_config_path'] },
+  { skill: 'dev-build-astro', entry: 'analytics/apply-config', required: ['project_path', 'analytics_config_path'] },
+  { skill: 'dev-build-astro', entry: 'analytics/consent-lifecycle', required: ['project_path'] },
+  { skill: 'dev-build-astro', entry: 'analytics/ga4-direct', required: ['project_path'] },
+  { skill: 'dev-build-astro', entry: 'analytics/gtm', required: ['project_path'] },
+  { skill: 'dev-build-astro', entry: 'phases/build-verify', optional: ['composition_maps_path'] },
+  { skill: 'dev-build-astro', entry: 'phases/team-data-integration', optional: ['team_data_path'] },
+  { skill: 'dev-build-astro', entry: 'phases/verification-gates', required: ['project_path'], optional: ['mockup_path', 'component_library_path', 'composition_maps_path'] },
+  { skill: 'dev-build-astro', entry: 'phases/whole-skill-default', optional: ['business_data_path', 'team_data_path', 'schema_recommendations_path'] },
+  { skill: 'dev-build-astro', entry: 'targeted/failing-checks', required: ['path', 'spec_path'] },
+  { skill: 'dev-build-astro', entry: 'targeted/missing-fields', required: ['path', 'spec_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'phases/dry-run-availability', required: ['network_config_path', 'ledger_path'], optional: ['operator_candidates_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'phases/per-network', required: ['network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'phases/per-site', required: ['network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'prep/adopt-existing-zone', required: ['ledger_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'prep/generate-slug-candidates', optional: ['operator_candidates_path'] },
+  { skill: 'dev-cf-domain-purchase', entry: 'validation/preflight', required: ['network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'phases/per-pitch', required: ['pitch_root'], optional: ['pitch_ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'phases/per-site', required: ['site_root', 'network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'prep/pick-hosting-account', required: ['network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'prep/pick-pitch-hosting-account', required: ['pitch_root'], optional: ['pitch_ledger_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'validation/liveness', required: ['network_config_path'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'validation/pitch-preflight', required: ['pitch_root'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'validation/post-deploy', required: ['site_root', 'ledger_path'], optional: ['network_root'] },
+  { skill: 'dev-cf-pages-deploy', entry: 'validation/preflight', required: ['site_root', 'network_config_path', 'ledger_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'phases/bring-up', required: ['project_root', 'project_config_path', 'registry_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'phases/go-live', required: ['project_root', 'project_config_path', 'registry_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'prep/emit-deploy-config', required: ['project_root', 'project_config_path'], optional: ['analytics_config_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'prep/resolve-deploy-target', required: ['project_config_path'] },
+  { skill: 'dev-cf-workers-deploy', entry: 'validation/preflight', required: ['project_root', 'registry_path', 'project_config_path'] },
+  { skill: 'dev-cf-workers-setup', entry: 'phases/doctor', required: ['registry_path'] },
+  { skill: 'dev-cf-workers-setup', entry: 'prep/provision-handoff', required: ['registry_path'] },
+  { skill: 'dev-cf-workers-setup', entry: 'prep/registry-repair', required: ['registry_path'] },
+  { skill: 'dev-cf-workers-setup', entry: 'validation/guarded-smoke', required: ['deploy_handoff_path'] },
+  { skill: 'meta-create-blueprint', entry: 'analysis/semantic-matching', required: ['skill_path'] },
+  { skill: 'meta-create-blueprint', entry: 'detection/subroutine-scanning', required: ['skill_path'] },
+  { skill: 'meta-update-skill-subroutines', entry: 'migration/legacy-structure', required: ['target_skill_path'] },
+  { skill: 'meta-update-skill-subroutines', entry: 'updater/skill-table', required: ['target_skill_path'] },
+  { skill: 'meta-update-skill-subroutines', entry: 'writer/subroutine-file', required: ['target_skill_path'] },
+  { skill: 'test-audit-deliverable', entry: 'checks/universal', optional: ['execution_log_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'phases/network-comparison', required: ['network_config_path'], optional: ['network_root'] },
+  { skill: 'test-audit-satellite-network', entry: 'phases/per-site', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-cross-site-content-overlap-deferred', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-dilutor-liveness', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-dom-uniqueness-deferred', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-generator-metadata', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-image-slots-and-exif', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-lighthouse', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-link-payload', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-llm-tic', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-rendered-contrast', required: ['site_root', 'network_config_path'], optional: ['contrast_recorded_output'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-schema-validity', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/check-sitemap-and-robots', required: ['site_root', 'network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/network-content-overlap-pairwise', required: ['network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/network-design-system-uniqueness', required: ['network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/network-dom-structural-pairwise', required: ['network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/network-url-slug-jaccard', required: ['network_config_path'] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/post-audit', optional: ['network_root', 'ledger_path'], variants: [{ when: { mode: 'per-site' }, required: ['site_root'] }] },
+  { skill: 'test-audit-satellite-network', entry: 'validation/preflight', required: ['network_config_path'], variants: [{ when: { mode: 'per-site' }, required: ['site_root'] }] },
+  { skill: 'test-audit-technical-seo', entry: 'phases/whole-skill-planning', required: ['handoff', 'ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'phases/whole-skill-validation', required: ['handoff'], optional: ['prior_meta_mapping', 'analytics_config_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/content-cluster-mapping', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/ecommerce-meta-tag-generation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/ecommerce-schema-recommendation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/meta-tag-generation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/national-meta-tag-generation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/national-schema-recommendation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'planning/schema-recommendation', required: ['ia_path'] },
+  { skill: 'test-audit-technical-seo', entry: 'validation/content-cluster-validation', variants: [{ when: { mode: 'codebase' }, required: ['codebase_path'] }] },
+  { skill: 'test-audit-technical-seo', entry: 'validation/ecommerce-seo-validation', variants: [{ when: { mode: 'codebase' }, required: ['codebase_path'] }] },
+  { skill: 'test-audit-technical-seo', entry: 'validation/security-audit', optional: ['analytics_config_path'] },
+  { skill: 'test-content-quality', entry: 'validation/proper-noun-source', required: ['unit_specs_path', 'proper_noun_evidence_path'] },
+  { skill: 'test-content-quality', entry: 'validation/run-content-quality', required: ['unit_specs_path', 'proper_noun_evidence_path'] },
+  { skill: 'test-verify', entry: 'verify/component-coverage', required: ['phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/content-extraction-coverage', required: ['phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/content-writing-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/css-output-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/image-coverage', required: ['phase_handoff_path'], optional: ['previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/invariant-adherence', required: ['phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/meta-content-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/mockup-content-coverage', required: ['phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/nav-render-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/proper-noun-consistency', required: ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path'] },
+  { skill: 'test-verify', entry: 'verify/redirect-continuity', required: ['existing_url_inventory_path', 'approved_redirect_map_path', 'public_redirects_path', 'dist_root', 'redirect_coverage_report_path'], optional: ['wrangler_config_path'] },
+  { skill: 'test-verify', entry: 'verify/remediation-coverage', required: ['phase_handoff_path', 'execution_plan_path'] },
+  { skill: 'test-verify', entry: 'verify/render-coverage', required: ['phase_handoff_path'] },
+  { skill: 'test-verify', entry: 'verify/report-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
+  { skill: 'write-content', entry: 'research/entity-extraction', optional: ['user_files_path'] },
+  { skill: 'write-content', entry: 'research/page-section-intelligence', optional: ['business_data_path'] },
+  { skill: 'write-content', entry: 'targeted/missing-sections', required: ['path', 'spec_path'] },
+  { skill: 'write-content', entry: 'targeted/violations', required: ['path', 'spec_path'] },
+  { skill: 'write-content', entry: 'units/buying-guide', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/case-study-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/category-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/commerce-functional', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/comparison-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/core-about', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/core-contact', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/core-homepage', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/core-pricing', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/industry-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/legal-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/location-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/product-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/resource-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/service-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-content', entry: 'units/solution-page', required: ['unit_spec_path', 'manifest_path'] },
+  { skill: 'write-network-link-plan', entry: 'prep/select-eligible-pages', required: ['sitemap_path'] },
+  { skill: 'write-satellite-content', entry: 'finalize/dilutor-injection', required: ['network_config_path'] },
+  { skill: 'write-satellite-content', entry: 'phases/dry-run-feasibility', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'layout_plan_path', 'network_config_path'] },
+  { skill: 'write-satellite-content', entry: 'phases/per-site', required: ['persona_path', 'sitemap_path'] },
+  { skill: 'write-satellite-content', entry: 'prep/banned-word-system-prompt', required: ['banned_token_path', 'universal_voice_bans_path'] },
+  { skill: 'write-satellite-content', entry: 'validation/post-weave', required: ['output_dir', 'sitemap_path', 'network_config_path', 'banned_token_path'] },
+  { skill: 'write-satellite-content', entry: 'validation/preflight', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'layout_plan_path', 'network_config_path', 'banned_token_path', 'universal_voice_bans_path'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'phases/dry-run', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'phases/per-network', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'phases/per-site', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-approved-pools', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-drip-history', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-ledger', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-network-config', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-page-inventory', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'prep/load-persona-state', required: ['network_root'] },
+  { skill: 'write-satellite-publish-cadence', entry: 'validation/preflight', required: ['network_root'] },
+];
+
+test('leaf single-entry manifests resolve every touched subroutine declared keys', () => {
+  for (const row of LEAF_DECLARED_INPUTS) {
+    const label = row.skill + '/' + row.entry;
+    const manifest = resolveEffectiveInputManifest({ skill: row.skill, inputs: {} }, [row.entry]);
+    expect(manifest !== null, label + ': manifest should resolve').toBe(true);
+    if (!manifest) continue;
+    const requiredKeys = (manifest.required ?? []).map((entry) => entry.key);
+    const variantRequiredKeys = (manifest.variants ?? []).flatMap((variant) => (variant.required ?? []).map((entry) => entry.key));
+    for (const key of row.required ?? []) {
+      const found = requiredKeys.includes(key) || variantRequiredKeys.includes(key);
+      expect(found, label + ': required should list ' + key + ': ' + JSON.stringify(requiredKeys)).toBe(true);
+    }
+    const optionalKeys = (manifest.optional ?? []).map((entry) => entry.key);
+    for (const key of row.optional ?? []) {
+      const found = optionalKeys.includes(key) || requiredKeys.includes(key) || variantRequiredKeys.includes(key);
+      expect(found, label + ': manifest should list optional ' + key + ': ' + JSON.stringify(optionalKeys)).toBe(true);
+    }
+    for (const variant of row.variants ?? []) {
+      const match = (manifest.variants ?? []).find((candidate) =>
+        Object.entries(variant.when).every(([whenKey, whenValue]) => candidate.when[whenKey] === whenValue)
+      );
+      expect(match !== undefined, label + ': variants should include when ' + JSON.stringify(variant.when)).toBe(true);
+      const matchKeys = (match?.required ?? []).map((entry) => entry.key);
+      for (const key of variant.required) {
+        expect(matchKeys.includes(key), label + ': variant ' + JSON.stringify(variant.when) + ' required should list ' + key).toBe(true);
+      }
+    }
+    for (const group of row.oneOf ?? []) {
+      const match = (manifest.one_of ?? []).find((candidate) => group.every((key) => candidate.keys.includes(key)));
+      expect(match !== undefined, label + ': one_of should include [' + group.join(', ') + ']').toBe(true);
+    }
+  }
+});
+
+test('writing route union contains both entries required keys', () => {
+  // writing route per test-verify SKILL.md: verify/content-writing-coverage + verify/proper-noun-consistency.
+  const manifest = resolveEffectiveInputManifest(
+    { skill: 'test-verify', inputs: {} },
+    ['verify/content-writing-coverage', 'verify/proper-noun-consistency']
+  );
+  const requiredKeys = (manifest?.required ?? []).map((entry) => entry.key);
+  for (const key of ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path']) {
+    expect(requiredKeys.includes(key), 'union required should list ' + key + ': ' + JSON.stringify(requiredKeys)).toBe(true);
+  }
+});
+
+
+test('variant-declared project_root is required when deploy_action prep holds', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'variant-prep-required',
+    skill: 'dev-cf-workers-deploy',
+    mode: 'direct',
+    route: 'prep',
+    inputs: {
+      deploy_action: 'prep',
+      project_config_path: createPlaceholder('variant-prep-config.yaml'),
+      workspace: 'website',
+      account_label: 'primary',
+      repo_owner: 'o',
+      repo_name: 'r',
+      repo_id: '1',
+      worker_name: 'w',
+      production_branch: 'main',
+      compatibility_date: '2025-01-01',
+      build_command: 'bun run build',
+      output_dir: 'dist',
+      workers_dev_url: 'https://w.workers.dev',
+      zone_id: 'z',
+      custom_domains: ['example.com'],
+      canonical_host: 'example.com',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      log_path: '.spec/_test-variant/prep.log',
+      deliverable_dir: '.spec/_test-variant/'
+    },
+    verified_inputs: ['project_config_path', 'business_data_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
+  expect(result.valid, 'Missing prep project_root should fail: ' + JSON.stringify(result.errors)).toBe(false);
+  assertContains(result.errors, 'Missing required input: project_root', 'Should name missing prep project_root');
+});
+
+test('variant-declared project_root is absent-tolerant when deploy_action prep does not hold', () => {
+  const handoff = {
+    $schema: 'handoff-v1',
+    id: 'variant-prep-tolerant',
+    skill: 'dev-cf-workers-deploy',
+    mode: 'direct',
+    route: 'prep',
+    inputs: {
+      deploy_action: 'bring_up',
+      business_data_path: '.spec/shared/business/'
+    },
+    outputs: {
+      log_path: '.spec/_test-variant/prep-tolerant.log',
+      deliverable_dir: '.spec/_test-variant/'
+    },
+    verified_inputs: ['business_data_path'],
+    user_confirmation: { proceed: true }
+  };
+  const result = validateHandoffSchema(handoff, 'dev-cf-workers-deploy');
+  expect(result.valid, 'bring_up without prep project_root should pass: ' + JSON.stringify(result.errors)).toBe(true);
+});
+
+console.log('');
 console.log('Edge cases:');
 
 test('carried subroutines are rejected regardless of their values', () => {
@@ -4553,7 +4974,7 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
       deliverable_dir: '.spec/development/deliverables/test-subroutine-contracts/',
       log_path: '.spec/development/logs/dev-build-astro/test.md'
     },
-    verified_inputs: ['output_path'],
+    verified_inputs: ['output_path', 'business_data_path'],
     user_confirmation: { proceed: true }
   };
 

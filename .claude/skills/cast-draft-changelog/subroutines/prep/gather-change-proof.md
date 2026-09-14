@@ -1,3 +1,15 @@
+---
+name: gather-change-proof
+parent_skill: cast-draft-changelog
+inputs:
+  required:
+  - key: workspace_root
+    type: path
+    description: Workspace root containing the change evidence.
+  optional: []
+  variants: []
+---
+
 # Gather Change Proof
 
 Build the only proof set the changelog may use. Every `proof_source` mode produces the same normalized `ProofResult` (repo-relative changed files plus an evidence tier); downstream stages never see which mode ran.

@@ -1,3 +1,15 @@
+---
+name: guarded-smoke
+parent_skill: dev-cf-workers-setup
+inputs:
+  required:
+  - key: deploy_handoff_path
+    type: path
+    description: Deploy handoff JSON for guarded smoke.
+  optional: []
+  variants: []
+---
+
 # Guarded Smoke
 
 Dispatch only `prep` or `bring_up` deploy handoffs. Refuse `go_live`.

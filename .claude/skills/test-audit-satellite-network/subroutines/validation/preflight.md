@@ -3,6 +3,19 @@ name: validation/preflight
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Validate audit inputs and peer tool state before audit work.
+inputs:
+  required:
+  - key: network_config_path
+    type: path
+    description: Satellite network configuration JSON path.
+  optional: []
+  variants:
+  - when:
+      mode: per-site
+    required:
+    - key: site_root
+      type: path
+      description: Site artifact root; required only when mode is per-site.
 ---
 
 # Subroutine: validation/preflight

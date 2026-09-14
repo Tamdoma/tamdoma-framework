@@ -3,6 +3,22 @@ name: validation/post-audit
 parent_skill: test-audit-satellite-network
 version: "1.0.0"
 description: Verify audit outputs after checks run.
+inputs:
+  required: []
+  optional:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  - key: ledger_path
+    type: path
+    description: Network ledger JSON path.
+  variants:
+  - when:
+      mode: per-site
+    required:
+    - key: site_root
+      type: path
+      description: Site root required when mode is per-site
 ---
 
 # Subroutine: validation/post-audit

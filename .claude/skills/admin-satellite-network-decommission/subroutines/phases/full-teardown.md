@@ -1,3 +1,15 @@
+---
+name: full-teardown
+parent_skill: admin-satellite-network-decommission
+inputs:
+  required:
+  - key: network_root
+    type: path
+    description: Satellite network root directory.
+  optional: []
+  variants: []
+---
+
 # Subroutine: phases/full-teardown
 
 ## Purpose

@@ -1,3 +1,20 @@
+---
+name: preflight
+parent_skill: admin-bootstrap-operator-ds
+inputs:
+  required:
+  - key: output_path
+    type: path
+    description: Output directory path.
+  - key: lock_path
+    type: path
+    description: Bootstrap lock file path.
+  optional:
+  - key: force
+    type: boolean
+    description: Rebuild the shared operator design system after archiving the existing output.
+---
+
 # Subroutine: validation/preflight
 
 ## Purpose

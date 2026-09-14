@@ -1,3 +1,15 @@
+---
+name: draft-changelog
+parent_skill: cast-draft-changelog
+inputs:
+  required:
+  - key: workspace_root
+    type: path
+    description: Workspace root containing the change evidence.
+  optional: []
+  variants: []
+---
+
 # Draft Changelog
 
 Run the complete changelog pipeline and write the verified artifact.

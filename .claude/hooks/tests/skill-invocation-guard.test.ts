@@ -60,8 +60,8 @@ function writeValidHandoff(handoffPath: string): Record<string, unknown> {
     id: 'skill-invocation-guard',
     skill: 'test-verify',
     mode: 'direct',
-    inputs: { phase_handoff_path: handoffPath },
-    verified_inputs: ['phase_handoff_path'],
+    inputs: { phase_handoff_path: handoffPath, previous_phase_handoff_path: handoffPath },
+    verified_inputs: ['phase_handoff_path', 'previous_phase_handoff_path'],
     outputs: { log_path: '.spec/orchestrator/logs/test-verify.md' },
     user_confirmation: { proceed: true }
   };
