@@ -4452,7 +4452,7 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'test-verify', entry: 'verify/nav-render-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/proper-noun-consistency', required: ['phase_handoff_path', 'previous_phase_handoff_path', 'proper_noun_evidence_path'] },
   { skill: 'test-verify', entry: 'verify/redirect-continuity', required: ['existing_url_inventory_path', 'approved_redirect_map_path', 'public_redirects_path', 'dist_root', 'redirect_coverage_report_path'], optional: ['wrangler_config_path'] },
-  { skill: 'test-verify', entry: 'verify/remediation-coverage', required: ['phase_handoff_path', 'execution_plan_path'] },
+  { skill: 'test-verify', entry: 'verify/remediation-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/render-coverage', required: ['phase_handoff_path'] },
   { skill: 'test-verify', entry: 'verify/report-coverage', required: ['phase_handoff_path', 'previous_phase_handoff_path'] },
   { skill: 'write-content', entry: 'research/entity-extraction', optional: ['user_files_path'] },

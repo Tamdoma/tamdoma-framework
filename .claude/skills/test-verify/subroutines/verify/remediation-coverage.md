@@ -6,9 +6,6 @@ inputs:
   - key: phase_handoff_path
     type: path
     description: Handoff JSON for the phase being verified
-  - key: execution_plan_path
-    type: path
-    description: Execution plan path read from phase_handoff.inputs.
   optional:
   - key: previous_phase_handoff_path
     type: path
