@@ -75,6 +75,18 @@ test('hooks core includes the focused strict fixture-helper check', () => {
   expect(script('hooks:verify:core'), 'hooks core strict helper check').toContain('bun run hooks:typecheck:state-fixtures');
 });
 
+test('framework core parallelizes read-only checks with --no-exit-on-error exactly once', () => {
+  const value = script('framework:verify:core');
+  expect(occurrences(value, 'bun run --parallel --no-exit-on-error skills:typecheck fingerprint:typecheck lint'), 'framework core parallel read-only checks').toBe(1);
+  for (const needle of ['bun run skills:typecheck', 'bun run fingerprint:typecheck', 'bun run lint', 'bun run hooks:typecheck']) {
+    expect(occurrences(value, needle), `framework core should not contain sequential ${needle}`).toBe(0);
+  }
+});
+
+test('hooks core keeps standalone hooks typecheck', () => {
+  expect(script('hooks:verify:core'), 'hooks core standalone typecheck').toContain('bun run hooks:typecheck &&');
+});
+
 });
 
 describe('root-state-guard', () => {
@@ -91,9 +103,9 @@ function withProjectRoot(run: (root: string, sentinelPath: string) => void): voi
   }
 }
 
-function runGuard(root: string, command: string, args: string[]): SpawnSyncReturns<string> {
+function runGuard(root: string, command: string, args: string[], cwd: string = sourceRoot): SpawnSyncReturns<string> {
   return spawnSync('bun', [guardScript, '--', '--', command, ...args], {
-    cwd: sourceRoot,
+    cwd,
     env: { ...process.env, CLAUDE_PROJECT_DIR: root },
     encoding: 'utf8'
   });
@@ -342,5 +354,27 @@ test('destructive child fails both guarded public package entry points', () => {
     }
   });
 });
+
+test('parallel --no-exit-on-error waits for slow child and preserves failing exit code', () => {
+  withProjectRoot((root) => {
+    fs.writeFileSync(
+      path.join(root, 'package.json'),
+      JSON.stringify({
+        scripts: {
+          'verify:core': 'bun run --parallel --no-exit-on-error fail-fast slow-ok',
+          'fail-fast': 'bun -e "process.exit(7)"',
+          'slow-ok': 'bun -e "setTimeout(()=>require(\'fs\').writeFileSync(\'slow-done.txt\',\'done\'),1500)"'
+        }
+      }),
+      'utf8'
+    );
+
+    const result = runGuard(root, 'bun', ['run', 'verify:core'], root);
+
+    expect(result.status, '--no-exit-on-error should preserve failing exit code 7').toBe(7);
+    expect(fs.existsSync(path.join(root, 'slow-done.txt')), '--no-exit-on-error should wait for slow child side effect').toBe(true);
+    expect(result.stderr.includes('preservation violation'), '--no-exit-on-error run should not report state drift').toBe(false);
+  });
+}, 20000);
 
 });
