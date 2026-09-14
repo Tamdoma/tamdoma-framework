@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-14T00:52:36.469Z",
+  "_generated": "2026-09-14T00:54:13.919Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "b9b8f1d6382a7e1011e52b1e19b4c18b202100c9500497d99c2a96e96dac62ec",
@@ -26,7 +26,6 @@
     "infrastructure/enforcement/rules/user-phase-gate.ts": "23bffd0480fcd1298c76ca33f48e23528e9cac8213b5876db448853055471e47",
     "infrastructure/enforcement/rules/verification-gate-failure.ts": "252c3ff6d0527a39c4312109913beacb7024519f100b83ba9fc7d6ebf7dd577d",
     "infrastructure/ensure-spec-exists.ts": "9175be4f243c29ac201c86ebab7e73c9e27d90f04d3d0011f51ec4fe1c6760d4",
-    "infrastructure/extension-registry.ts": "563a0c212a61530b5db0fa94f777b220867b9a8fb102435b546e7032c13f4451",
     "infrastructure/frontmatter-utils.ts": "5fdc091cf33812d3500cb29f21137e9b42fc9316dda8a11114595962357c3591",
     "infrastructure/git-config.ts": "3c3a3dfc493d3c19387140ee1546f1bd358811e9213a36ec9149bd472c76ce1b",
     "infrastructure/git-messages.ts": "e2f43188c0124b2cf9eb53834cc43a442bce3e5f34c1c4f83fcac1e6b635b8e5",
@@ -63,6 +62,7 @@
     "infrastructure/hook-state.ts": "a10807120953ed4460204a2efe3f965a129adea19ed82c8de21ec07c6b6f4f2a",
     "infrastructure/gates.ts": "a785dde5c1924fc60e8df4adac0ae2bfb809800f0623b183610130eb09ff5fb7",
     "infrastructure/hook-state-gates.ts": "dddc7a4be64df3a70952e07457cc601bd0f2dfb881ded716a78c1b78375bb31b",
+    "infrastructure/extension-registry.ts": "92a7edafd065ee63d49fefb9857a7e1b4260bcc8501c5ba420f347c1eb8b4c0c",
     "posttool/dispatch-costs.ts": "e2b31df03d779bae7c8a1881c088173bba991136b9e645e39e62682093621aae",
     "posttool/posttool-core.ts": "c8e2de6a54579dec90b69abddfb37ca4ef231a6529170316c8d59c4cbae904cf",
     "posttool/posttool-git-executor.ts": "de7221409b5eec651f44dae0eac132a25a958c4e4c5d01523033e8ffe9089485",
@@ -97,7 +97,6 @@
     "tests/engine.test.ts": "852f4cf08ddef334bd45d091bb448201951fcf422716b80195d4badbe6544d0d",
     "tests/ensure-spec-exists.test.ts": "004eca9e1d981dda60e76937e3eb205f5f352a3008b48cbd943dece58d6349c4",
     "tests/extension-selection-flow.test.ts": "6f2d2c5cd038d92fa86e2bea3f5d6eca00cc8763a25baee6867294336df8af7b",
-    "tests/extension-verify-gates.test.ts": "c5e4318ef59455340d83510f03d4d9555694de1c191375cbb033dcd8c512adb2",
     "tests/fixtures/browser-policy/scanner-negative/.claude/browser-core/internal.ts": "2f7fce6dfd3f73f4a08bbcd9f2fc6e4f9f22d49b6efd91a0613453c7bfe0c623",
     "tests/fixtures/browser-policy/scanner-negative/.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts": "455dcbeda5644a53d9ecca361c9178d6e954c200dba24112cfa8b1f27683b54d",
     "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
@@ -179,6 +178,7 @@
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
     "tests/write-lane-reachability.test.ts": "3fb4eb464a6a843b7d341c7296f57dcfad69e33264500ade02d7c59141b8d0c6",
     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
+    "tests/extension-verify-gates.test.ts": "2a747cdcac0a7ac7fc428a48e172cdffa141d81a40a229d60d83ea243ff365cf",
     "types/contracts.ts": "a954c7c212076f8d85d9b932591db26318476a178e9ea36a2dea0aeec46a827b",
     "types/index.ts": "ddb27c4077936979a4b96e805ed72ed9e780d13f6eba6beaa2b01e40f1af2f71",
     "userprompt/userprompt-controls.ts": "a72eb078a0b36b8ee53a6029824ca34ffac1484c194c74c1e2f36a90864efc54",

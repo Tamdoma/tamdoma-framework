@@ -253,12 +253,18 @@ function loadExtensionSchema(root: string): ExtensionSchema {
   return parsed.data as ExtensionSchema;
 }
 
-export function validateExtensionManifest(raw: unknown, root: string, manifestPath: string, extensionId: string): ExtensionRegistryFinding[] {
+export function validateExtensionManifest(
+  raw: unknown,
+  root: string,
+  manifestPath: string,
+  extensionId: string,
+  schema?: ExtensionSchema
+): ExtensionRegistryFinding[] {
   if (!isRecord(raw)) {
     return [finding(root, extensionId, manifestPath, '<root>', 'manifest must be a YAML mapping')];
   }
 
-  const schema = loadExtensionSchema(root);
+  schema ??= loadExtensionSchema(root);
   const findings: ExtensionRegistryFinding[] = [];
   for (const fieldName of schema.required_fields ?? []) {
     if (raw[fieldName] === undefined) {
@@ -342,6 +348,7 @@ export function readExtensionRegistry(rootDir: string = repoRoot()): ExtensionRe
   const root = path.resolve(rootDir);
   const extensions: ExtensionDefinition[] = [];
   const findings: ExtensionRegistryFinding[] = [];
+  let schema: ExtensionSchema | undefined;
 
   for (const entry of listExtensionDirectories(root)) {
     const extensionId = entry.id;
@@ -365,7 +372,11 @@ export function readExtensionRegistry(rootDir: string = repoRoot()): ExtensionRe
       continue;
     }
 
-    const manifestFindings = validateExtensionManifest(parsed.data, root, manifestPath, extensionId);
+    if (isRecord(parsed.data)) {
+      schema ??= loadExtensionSchema(root);
+    }
+
+    const manifestFindings = validateExtensionManifest(parsed.data, root, manifestPath, extensionId, schema);
     findings.push(...manifestFindings);
     if (isRecord(parsed.data) && typeof parsed.data.id === 'string' && parsed.data.id !== extensionId) {
       findings.push(finding(root, extensionId, manifestPath, 'id', `manifest id "${parsed.data.id}" does not match directory name "${extensionId}"`));

@@ -3,11 +3,11 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { readExtensionRegistry, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
+import { readExtensionRegistry, validateExtensionManifest, type ExtensionDefinition, type ExtensionPhase } from '../infrastructure/extension-registry';
 import { parseCoverageOnlyPhaseContracts, runPhaseContractsCoverageChecks, type CoverageFinding } from '../infrastructure/phase-contracts-coverage';
 import { resolveSubroutinePath, subroutineFileExists } from '../infrastructure/subroutine-registry';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, expect, spyOn, test } from 'bun:test';
 
 interface BlueprintPhase {
   name: string;
@@ -547,6 +547,84 @@ test('identical-value inputs collision dedupes cleanly with zero findings', () =
 test('production extension registry and blueprint attach points verify cleanly', () => {
   const findings = collectExtensionVerifyFindings(process.cwd());
   expect(findings.length === 0, `production extension verify findings:${findings.map((finding) => `\n  - ${renderFinding(finding)}`).join('')}`).toBe(true);
+});
+
+function validManifestYaml(id: string): string {
+  return [
+    `id: ${id}`,
+    `version: "1.0.0"`,
+    `description: Test extension ${id}.`,
+    `activation_mode: insert-or-skip`,
+    `nesting: forbidden`,
+    `phases:`,
+    `  - name: prep`,
+    `    skill: test-verify`,
+    `    checkpoint: false`,
+    `contributions: []`,
+    ``
+  ].join('\n');
+}
+
+test('extension schema loads once per registry read', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-schema-reuse-spy-'));
+  cleanupPaths.push(root);
+  const schemaSource = path.join(process.cwd(), '.claude', 'schemas', 'extension.schema.yaml');
+  const schemaTarget = path.join(root, '.claude', 'schemas', 'extension.schema.yaml');
+  fs.mkdirSync(path.dirname(schemaTarget), { recursive: true });
+  fs.copyFileSync(schemaSource, schemaTarget);
+  for (const id of ['ext-one', 'ext-two']) {
+    const dir = path.join(root, '.claude', 'extensions', id);
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'extension.yaml'), validManifestYaml(id), 'utf8');
+    fs.writeFileSync(path.join(dir, 'extension.md'), '# Test\n', 'utf8');
+  }
+  const spy = spyOn(fs, 'readFileSync');
+  try {
+    const result = readExtensionRegistry(root);
+    expect(result.extensions.length).toBe(2);
+    const schemaReads = spy.mock.calls.filter((call) => typeof call[0] === 'string' && call[0].endsWith('extension.schema.yaml'));
+    expect(schemaReads.length).toBe(1);
+  } finally {
+    spy.mockRestore();
+  }
+});
+
+test('no extensions with missing schema does not throw', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-schema-reuse-empty-'));
+  cleanupPaths.push(root);
+  const result = readExtensionRegistry(root);
+  expect(result.extensions.length).toBe(0);
+  expect(result.findings.length).toBe(0);
+});
+
+test('non-object manifest with missing schema reports mapping finding', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-schema-reuse-nonobject-'));
+  cleanupPaths.push(root);
+  const dir = path.join(root, '.claude', 'extensions', 'bad-ext');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'extension.yaml'), '- just\n- a\n- list\n', 'utf8');
+  fs.writeFileSync(path.join(dir, 'extension.md'), '# Bad\n', 'utf8');
+  const result = readExtensionRegistry(root);
+  expect(result.findings.some((finding) => finding.reason.includes('manifest must be a YAML mapping')), `expected mapping finding, got ${JSON.stringify(result.findings, null, 2)}`).toBe(true);
+});
+
+test('valid manifest with missing schema throws', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-schema-reuse-missing-'));
+  cleanupPaths.push(root);
+  const dir = path.join(root, '.claude', 'extensions', 'ext-one');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'extension.yaml'), validManifestYaml('ext-one'), 'utf8');
+  fs.writeFileSync(path.join(dir, 'extension.md'), '# Test\n', 'utf8');
+  expect(() => readExtensionRegistry(root)).toThrow('Could not load extension schema');
+});
+
+test('validateExtensionManifest direct four-arg call handles non-record', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'extension-schema-reuse-direct-'));
+  cleanupPaths.push(root);
+  const findings = validateExtensionManifest(['not', 'object'], root, path.join(root, 'extension.yaml'), 'bad-ext');
+  expect(findings.length).toBe(1);
+  expect(findings[0].field).toBe('<root>');
+  expect(findings[0].reason.includes('manifest must be a YAML mapping')).toBe(true);
 });
 
 afterAll(() => {
