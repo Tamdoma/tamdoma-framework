@@ -1,0 +1,31 @@
+slug: gate-surface-prune
+phase: merged
+created: 2026-09-14
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T00:50:54.966Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2V
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/gate-surface-prune
+pane: 
+  A: wA:p5D
+  B: wA:p5E
+prompted: 
+  {}
+prompted_at: 
+  {}

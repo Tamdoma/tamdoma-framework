@@ -1,5 +1,5 @@
 slug: frontmatter-evidence-inputs
-phase: implement
+phase: merged
 created: 2026-09-13
 repo: framework
 debate: "no"
@@ -9,16 +9,15 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  A: 2026-09-13T23:26:13.369Z
-  B: 2026-09-13T23:15:38.089Z
+  A: 2026-09-14T01:26:07.186Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 3
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 2
 verdict: 
   {}
 tab: wA:t2F
@@ -27,6 +26,6 @@ pane:
   A: wA:p4R
   B: wA:p4S
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-frontmatter-evidence-inputs--/2026-09-13T23-26-10-100Z_01a09d17-aeb4-779f-8125-0ca9137b00f8.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-13T23:26:13.370Z
+  {}

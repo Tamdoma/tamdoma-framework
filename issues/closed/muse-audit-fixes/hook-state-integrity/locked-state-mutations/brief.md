@@ -1,0 +1,18 @@
+# Brief: locked-state-mutations
+
+## What
+Every production read-modify-write of hook state goes through `mutateHookStateStrict` in `.claude/hooks/infrastructure/hook-state-core.ts`: the callers in hook-state-tracking.ts (setPendingLogRead, clearPendingLogRead, cohort and verification-gate writers), hook-state-core.ts `updateToolCallCount` and `shouldEmitNotice`, git-signals.ts queue writers, hook-state-gates.ts (4 writes), hook-state-checkpoint.ts (6 writes) and `.claude/workflow/scripts/git-executor.ts` (1 write). The recovery write inside `readHookState` (current hook-state-core.ts:245) is the one permitted direct write and must run under the lock or be documented as recovery-only. `withState` and its re-export in hook-state.ts are deleted. `reconcilePendingLogReads` performs bounded I/O (at most one windows read per call rather than one per missing-log entry), keeps expiry pruning, and makes its delete decision under the lock so a key renewed between observation and deletion is never removed; the pending-log rule sees the same tool-call count it sees today at the warn and block thresholds. `matchDeclaredOutputWindow` stays exported.
+
+## Why
+Audit B1, P9, S11. Unlocked writers overwrite each other's `pending_log_reads` entries because `preserveStrictOwnedState` keeps only declared-output windows, so the pending-log block silently disappears under two concurrent hooks. P9 reads disk once per missing-log entry. Today the rule reads the count from the cached object that `updateToolCallCount` mutates in place; a strict mutator that rereads from disk detaches that object, so the count contract must be tested explicitly.
+
+## Done-criteria
+1. No production call to `writeHookState` remains outside `hook-state-core.ts`, and inside it only the readHookState recovery path and the persist helper write directly (grep over `.claude/hooks/infrastructure` and `.claude/workflow/scripts`, tests excluded); `withState` is gone from hook-state-core.ts and hook-state.ts. Tests that deliberately exercise legacy direct writes (pending-log-read.test.ts, declared-output-window.test.ts, _concurrent-writer-helper.ts) stay as they are.
+2. A new test in `.claude/hooks/tests/hook-state.test.ts` runs two competing mutation families (a pending-log set and a gate or checkpoint write) concurrently and asserts both fields survive; it fails on the pre-change code.
+3. Baseline-versus-change tests in pending-log-read.test.ts record the rule's decision at count threshold-1, threshold and threshold+1 for reported-only, in-flight and dead-worker entries, captured on the base commit first; the changed code reproduces every decision. Caller or test edits needed to keep those outputs are in scope and named in the report.
+4. A deterministic regression case renews a pending-log entry between reconciliation's observation and its deletion and asserts the renewed entry survives; the implementation may use a lock-covered decision or another identity mechanism it justifies in the report (path, millisecond set_at and reset counter alone cannot distinguish two renewals in one millisecond).
+5. Existing cases in hook-state.test.ts, declared-output-window.test.ts and pending-log-read.test.ts pass; where a case must change to keep the recorded outputs, the report names it.
+6. `bun run hooks:parity` and `bun run contracts:verify` pass.
+7. `bun .claude/hooks/scripts/generate-checksums.ts` is the last write before the final commit and is rerun after rebase; `.claude/hooks/checksums.json` matches the committed bytes of every touched file.
+
+Credentials: none. This leaf reads no env value, key or login.

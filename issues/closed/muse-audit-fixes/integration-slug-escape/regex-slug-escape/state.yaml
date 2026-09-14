@@ -1,0 +1,31 @@
+slug: regex-slug-escape
+phase: merged
+created: 2026-09-14
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T01:26:36.886Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t3C
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/regex-slug-escape
+pane: 
+  A: wA:p6F
+  B: wA:p6G
+prompted: 
+  {}
+prompted_at: 
+  {}

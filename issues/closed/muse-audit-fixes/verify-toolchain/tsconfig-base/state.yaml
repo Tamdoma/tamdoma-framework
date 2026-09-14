@@ -1,0 +1,31 @@
+slug: tsconfig-base
+phase: merged
+created: 2026-09-14
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T01:25:22.983Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t3A
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/tsconfig-base
+pane: 
+  A: wA:p6B
+  B: wA:p6C
+prompted: 
+  {}
+prompted_at: 
+  {}

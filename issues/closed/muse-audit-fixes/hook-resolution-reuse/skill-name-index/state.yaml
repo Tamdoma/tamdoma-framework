@@ -1,0 +1,31 @@
+slug: skill-name-index
+phase: merged
+created: 2026-09-14
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T01:00:14.232Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t2Y
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/skill-name-index
+pane: 
+  A: wA:p5K
+  B: wA:p5M
+prompted: 
+  {}
+prompted_at: 
+  {}

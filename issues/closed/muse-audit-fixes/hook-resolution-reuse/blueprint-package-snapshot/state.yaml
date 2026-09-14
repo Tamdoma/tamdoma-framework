@@ -1,0 +1,31 @@
+slug: blueprint-package-snapshot
+phase: merged
+created: 2026-09-14
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T00:54:38.975Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t2W
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/blueprint-package-snapshot
+pane: 
+  A: wA:p5F
+  B: wA:p5G
+prompted: 
+  {}
+prompted_at: 
+  {}
