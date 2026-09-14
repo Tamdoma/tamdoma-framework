@@ -23,7 +23,6 @@ const PROJECT_ROOT = path.join(HOOKS_ROOT, '..', '..');
 // Hook files to test (critical hooks that should always load)
 const CRITICAL_HOOKS: string[] = [
   'index.ts',
-  'infrastructure/safe-require.ts',
   'infrastructure/hook-state.ts',
   'infrastructure/checksum-utils.ts',
   'infrastructure/skill-registry.ts',
@@ -125,7 +124,6 @@ function testRequire(filePath: string): TestResult {
  */
 const EXPECTED_EXPORTS: Record<string, string[]> = {
   'index.ts': ['preWriteValidation', 'verifyDeliverables', 'generateExpectedPaths'],
-  'infrastructure/safe-require.ts': ['safeRequire', 'safeRequireAll', 'validateModuleSyntax', 'ErrorTypes'],
   'infrastructure/hook-state.ts': ['updateToolCallCount', 'readHookState', 'writeHookState', 'setPendingLogRead', 'getPendingLogRead', 'invalidateCache', 'CACHE_TTL_MS'],
   'infrastructure/skill-registry.ts': ['getSkillRegistry', 'getSkillByName', 'findSkillFiles'],
   'validation/validate-placeholders.ts': ['validatePlaceholders', 'findPlaceholders'],

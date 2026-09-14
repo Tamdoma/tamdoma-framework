@@ -25,7 +25,6 @@ live under `/.spec/workspaces/<workspace>/browser-automation/`.
 hooks/
 ├── index.ts                 # Main orchestrator hook (Write validation)
 ├── infrastructure/          # Core utilities
-│   ├── safe-require.ts      # Error-classified module loading
 │   ├── hook-state.ts        # Persistent state management
 │   ├── skill-registry.ts    # Skill discovery and contract loading
 │   ├── checksum-utils.ts    # File integrity tracking
