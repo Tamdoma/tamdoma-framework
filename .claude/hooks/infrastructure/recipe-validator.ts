@@ -4,6 +4,7 @@ import {
   PACK_ID_PATTERN,
   SEMVER_PATTERN,
   isPlainRecord,
+  pushValidationError,
   validatePackInputs,
   validatePackOps,
   validatePackOutputs,
@@ -25,10 +26,6 @@ export interface RecipeManifest {
   ops: PackOp[];
   outputs: PackOutput[];
   forked_from?: string | null;
-}
-
-function push(errors: ValidationError[], source: string, field: string, message: string): void {
-  errors.push({ field: `${source}:${field}`, message });
 }
 
 function coerceRecipeManifest(raw: Record<string, unknown>): RecipeManifest | null {
@@ -62,7 +59,7 @@ export function validateRecipeManifest(raw: unknown, source: string): Validation
   const errors: ValidationError[] = [];
 
   if (!isPlainRecord(raw)) {
-    push(errors, source, '<root>', 'manifest must be a YAML mapping');
+    pushValidationError(errors, source, '<root>', 'manifest must be a YAML mapping');
     return { valid: false, errors, warnings: [] };
   }
 
@@ -73,20 +70,20 @@ export function validateRecipeManifest(raw: unknown, source: string): Validation
       const message = key === 'id' || key === 'version'
         ? `field "${key}" is not allowed in project recipes`
         : `unknown field "${key}"`;
-      push(errors, source, key, message);
+      pushValidationError(errors, source, key, message);
     }
   }
 
   if (typeof record.description !== 'string') {
-    push(errors, source, 'description', 'required string is missing');
+    pushValidationError(errors, source, 'description', 'required string is missing');
   } else if (record.description.length > DESCRIPTION_MAX_LENGTH) {
-    push(errors, source, 'description', `exceeds max length ${DESCRIPTION_MAX_LENGTH} (got ${record.description.length})`);
+    pushValidationError(errors, source, 'description', `exceeds max length ${DESCRIPTION_MAX_LENGTH} (got ${record.description.length})`);
   }
 
   if (record.forked_from !== undefined && record.forked_from !== null && typeof record.forked_from !== 'string') {
-    push(errors, source, 'forked_from', 'must be a string or null when present');
+    pushValidationError(errors, source, 'forked_from', 'must be a string or null when present');
   } else if (typeof record.forked_from === 'string' && !FORKED_FROM_PATTERN.test(record.forked_from)) {
-    push(errors, source, 'forked_from', `must match pattern ${FORKED_FROM_PATTERN.source}`);
+    pushValidationError(errors, source, 'forked_from', `must match pattern ${FORKED_FROM_PATTERN.source}`);
   }
 
   const declaredInputNames =
@@ -115,14 +112,14 @@ export function validateForkedFromRule(manifest: RecipeManifest, registeredPacks
 
   if (typeof manifest.forked_from === 'string') {
     if (!FORKED_FROM_PATTERN.test(manifest.forked_from)) {
-      push(errors, source, 'forked_from', `must match pattern ${FORKED_FROM_PATTERN.source}`);
+      pushValidationError(errors, source, 'forked_from', `must match pattern ${FORKED_FROM_PATTERN.source}`);
       return { valid: false, errors, warnings };
     }
 
     const [packId, version] = manifest.forked_from.split('@');
     const targetPack = findPackById(registeredPacks, packId);
     if (!targetPack) {
-      push(errors, source, 'forked_from', `[recipe-forked-from-target-missing] referenced pack "${packId}" is not registered`);
+      pushValidationError(errors, source, 'forked_from', `[recipe-forked-from-target-missing] referenced pack "${packId}" is not registered`);
       return { valid: false, errors, warnings };
     }
     if (targetPack.version !== version) {

@@ -118,6 +118,10 @@ export function isPlainRecord(value: unknown): value is Record<string, unknown> 
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+export function pushValidationError(errors: ValidationError[], source: string, field: string, message: string): void {
+  errors.push({ field: `${source}:${field}`, message });
+}
+
 export function isPackInputReference(value: unknown): value is PackInputReference {
   if (!isPlainRecord(value)) return false;
   const keys = Object.keys(value);
