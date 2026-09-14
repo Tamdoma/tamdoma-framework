@@ -1,0 +1,31 @@
+slug: unit-specs-lane
+phase: merged
+created: 2026-09-13
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-14T06:21:24.483Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t3D
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/unit-specs-lane
+pane: 
+  A: wA:p6J
+  B: wA:p6K
+prompted: 
+  {}
+prompted_at: 
+  {}
