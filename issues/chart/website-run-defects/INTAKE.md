@@ -966,5 +966,26 @@ A105. Kit `BaseLayout`: `noIndex` suppresses the canonical and `og:url`; robots 
 A106. `analytics/apply-config` decides the CSP posture once (hash via `experimental.csp` or `'unsafe-inline'`) and writes the full header set to `analytics-config.yaml`, so `prep/emit-deploy-config` copies rather than re-derives it.
 A107. Add a `deployment-intake` step (or fold into project-init) that writes `deploy-accounts.yaml` and `infrastructure/deploy.yaml` from operator answers before the build phases start, so phase 33 never opens with zero inputs.
 
+## Source: dr-maintenance factory-update run (2026-09-14)
+
+### F41. `/admin-factory-update` and the sibling script-lane admin commands cannot be invoked argument-less
+
+Evidence: `admin-factory-update` is `user-invocable` with `argument-hint: "(no arguments)"`, yet its SKILL.md carried the `_template` shell lines `!` `cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"` and `!` `bun .../inject-context.ts admin-factory-update "$ARGUMENTS"`. With `$ARGUMENTS` empty the first cats the repo root ("Is a directory") and the second exits 2 on a usage error, so the slash command aborts before its body loads. Guarded both lines with `[ -z "$ARGUMENTS" ] ||` in this repo and the client repo (framework `4ee6287a9`). The same fragility exists on every argument-less script-lane admin command, and also breaks when a script-lane skill is crossed into via the `Skill` tool rather than a slash command: `$ARGUMENTS` is not populated for tool-based invocation, so `admin-fetchmerge` invoked through the canonical Skill lane (as `admin-factory-update` step 3 instructs) hits the identical empty-args cat failure.
+
+A108. Make the `_template` shell lines no-ops on empty `$ARGUMENTS`, and apply the guard to every `user-invocable` skill whose `argument-hint` declares no arguments. `scan-skill-shape` should reject an unguarded `${ARGUMENTS...}` shell line paired with a no-argument hint. Separately, define how `$ARGUMENTS` reaches a script-lane skill invoked through the `Skill` tool (not a slash command); until then `admin-factory-update` cannot cross into `admin-fetchmerge` through the canonical lane it documents.
+
+### F42. `local-business-website` phase renumber has no consumer-state migration
+
+Evidence: the merged blueprint inserted `deployment-intake` (checkpoint, index 24) and split `development-data-extraction` and `development-page-assembly` into prep/finalize, shifting every phase from `development-foundation-verify` onward by +2. The live dr-maintenance workspace sat at `current_phase_index: 32, phase: seo-validation`; under the new blueprint index 32 is `development-page-assembly-finalize` and `seo-validation` is index 34. `admin-apply-framework-update`'s reconcile core returned the workspace "clean" (0 hard-block, 0 repair) because it reconciles only skill-name staleness (renames/removals), and there were none. Phase-table rebuilding is the owner's model-wrapper step, which the deterministic core does not run, so a pure index shift is silently missed. The orchestrator remapped state by hand to `current_phase_index: 35, phase: deployment-prep`.
+
+A109. The reconcile core must detect phase-index drift: for each live/dormant workspace, resolve the recorded `phase` name against the merged blueprint's ordered phase list and, when its index moved, flag the workspace (repair for dormant, hard-block for live) with the old→new index. A rename-only reconciliation that leaves `current_phase_index` pointing at a different phase is a silent contract break, exactly the failure factory-update exists to prevent.
+A110. When a blueprint inserts a checkpoint phase (here `deployment-intake`) upstream of a live workspace's current position, reconciliation must surface it as MANUAL ATTENTION: the operator decides whether to run the newly-inserted checkpoint or record its responsibility as discharged, never silently skip it.
+
+### F43. `-X theirs` unrelated-histories merge leaves `.claude` a hybrid
+
+Evidence: `admin-fetchmerge` merges with `--allow-unrelated-histories -X theirs`. `-X theirs` only decides *conflicting* hunks; non-conflicting local hunks to a file upstream also changed are kept, so 29 `.claude` skill/blueprint files retained local content (e.g. `dev-build-astro/SKILL.md` kept `agent:`/`background:` frontmatter and a `## Handoff` block upstream had deleted). The result passed the merge but left `.claude` a mix of upstream and stale local, which is what the ownership rule (".claude upstream-preferred") is meant to prevent, and it produced hook typecheck noise. Corrected by taking upstream `.claude` wholesale (`git checkout <upstream> -- .claude`) while preserving the 8 genuinely local-only files the preflight had listed.
+
+A111. For `.claude/**` (except the six protected root artifacts) the merge must take upstream wholesale, not `-X theirs` union: after the merge, `git checkout <upstream_sha> -- .claude` then re-add the preflight's `local_only_paths`. `-X theirs` on unrelated histories does not achieve "upstream-preferred" for files present in both trees.
+
 ## Agent findings
 - None yet. Charted later.
