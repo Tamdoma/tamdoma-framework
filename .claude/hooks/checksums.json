@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-13T23:16:19.517Z",
+  "_generated": "2026-09-14T00:41:32.161Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "b9b8f1d6382a7e1011e52b1e19b4c18b202100c9500497d99c2a96e96dac62ec",
@@ -38,11 +38,11 @@
     "infrastructure/handoff.ts": "9ffe415ea54a099d509d9d7b78049ffdb38c890d0976d403c66a6a6aeb4e1b0b",
     "infrastructure/hash-canonical.ts": "129ab297c4bd4771f01aca4be3cc5f2bc97b953464703ca380162e43b204be91",
     "infrastructure/hook-logger.ts": "8b67a3e3f79f6573407e20d992f5825cc591aa47ed90cbf0d40c7cb4117fcf34",
-    "infrastructure/hook-state-checkpoint.ts": "af6c4c33e3d857fe3704de51939b24d7ac32c4b0818bf3d53c15cb108d2a8143",
-    "infrastructure/hook-state-core.ts": "38845d3525957af40c7551390cbb1200d0d5539e011d528ee89680cfacca9da9",
+    "infrastructure/hook-state-checkpoint.ts": "e0b1db5d27180904cb7104f74a25277900da920e6d09d65e5cef45c3e8b7e74f",
+    "infrastructure/hook-state-core.ts": "f8088947890f54bbb3dbc01802ab4acc220e4dc3f61411a1171947d9b7a61334",
     "infrastructure/hook-state-gates.ts": "2c49a97bf19a36670493a8a6aa9d5c4692c79493bd346e3b025f934d2d727b1a",
     "infrastructure/hook-state-tracking.ts": "23b9ad886934ed855c8058f736f9910e19d6736a07a8e4e955b3e930e9d2c9be",
-    "infrastructure/hook-state.ts": "66f17fab7f3d9f897f40dc40e5b3413304e4135f9e1fb6143afda4629f868639",
+    "infrastructure/hook-state.ts": "a10807120953ed4460204a2efe3f965a129adea19ed82c8de21ec07c6b6f4f2a",
     "infrastructure/interception-capability-registry.ts": "b1f5dce280d5d883aecd5b939840afd3dbbff5bf70098e0b43d69aa6b47135c6",
     "infrastructure/log-coverage.ts": "7bdabb97705af2a41292923cfb4564dc515680d3ea835484d3ee728cbb8b64c5",
     "infrastructure/operator-invariants.ts": "31ae85416f51ef9e5e3605c169e9bba440e9986347ab78206abc962c6f931508",

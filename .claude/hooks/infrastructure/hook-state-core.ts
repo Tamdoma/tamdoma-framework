@@ -111,17 +111,6 @@ export interface HookStateData {
   [key: string]: unknown;
 }
 
-const ENFORCEMENT_DEFAULTS: Record<string, number> = {
-  lock_stale_threshold_ms: 10000
-};
-
-function getEnforcement(key: string): number {
-  return ENFORCEMENT_DEFAULTS[key] || 0;
-}
-
-// Logical state file location for compatibility; actual resolution is workspace-aware.
-export const STATE_PATH = path.join('.spec', 'orchestrator', '.hook-state.json');
-
 function getStatePath(): string {
   return specPath('orchestrator', '.hook-state.json');
 }
@@ -144,7 +133,7 @@ function getTempPath(): string {
 }
 const LOCK_TIMEOUT = 5000; // 5 seconds max wait for lock
 const LOCK_RETRY_INTERVAL = 50; // 50ms between retries
-const LOCK_STALE_THRESHOLD = getEnforcement('lock_stale_threshold_ms') || 10000;
+const LOCK_STALE_THRESHOLD_MS = 10000;
 
 // PE3: State file read caching (hook-parallel-execution-review.md)
 // Reduces 5 parallel reads to 1 actual read (400ms → 80ms)
@@ -178,6 +167,7 @@ function normalizeHookState(state: HookStateData): HookStateData {
 function acquireLock(): boolean {
   const start = Date.now();
   const lockPath = getLockPath();
+  const waitBuf = new Int32Array(new SharedArrayBuffer(4));
   while (Date.now() - start < LOCK_TIMEOUT) {
     try {
       // O_EXCL flag fails if file exists - atomic check-and-create
@@ -191,7 +181,7 @@ function acquireLock(): boolean {
       // Check if lock is stale (process died without releasing)
       try {
         const stat = fs.statSync(lockPath);
-        if (Date.now() - stat.mtimeMs > LOCK_STALE_THRESHOLD) {
+        if (Date.now() - stat.mtimeMs > LOCK_STALE_THRESHOLD_MS) {
           // Lock is stale, remove it and retry
           console.log('[hook-state] Removing stale lock file');
           fs.unlinkSync(lockPath);
@@ -203,7 +193,6 @@ function acquireLock(): boolean {
       }
       // Yield CPU while waiting for lock using Atomics.wait on a SharedArrayBuffer.
       // This blocks the thread for LOCK_RETRY_INTERVAL ms without spinning the CPU.
-      const waitBuf = new Int32Array(new SharedArrayBuffer(4));
       Atomics.wait(waitBuf, 0, 0, LOCK_RETRY_INTERVAL);
     }
   }

@@ -42,6 +42,8 @@ type CheckpointApprovalPreparation =
 // CHECKPOINT GATE STATE (Post-Phase Checkpoint Enforcement)
 // ============================================================================
 
+const PENDING_CHECKPOINT_PATTERN = /\n## Pending Checkpoint[\s\S]*?(?=\n## |$)/;
+
 /**
  * Sync pending_checkpoint in state.md with checkpoint_gate
  * This provides resume UI coherence - state.md reflects hook-state gate
@@ -59,9 +61,8 @@ function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status
 
     if (gate === null) {
       // Clear pending_checkpoint - remove the YAML block if present
-      const pendingCheckpointPattern = /\n## Pending Checkpoint[\s\S]*?(?=\n## |$)/;
-      if (pendingCheckpointPattern.test(afterFrontmatter)) {
-        const newAfter = afterFrontmatter.replace(pendingCheckpointPattern,
+      if (PENDING_CHECKPOINT_PATTERN.test(afterFrontmatter)) {
+        const newAfter = afterFrontmatter.replace(PENDING_CHECKPOINT_PATTERN,
           '\n## Pending Checkpoint\n\nNone - checkpoint resolved.');
         content = `---\n${split.frontmatter}\n---${newAfter}`;
         fs.writeFileSync(stateMdPath, content);
@@ -84,10 +85,9 @@ pending_checkpoint:
 
       // Replace existing pending checkpoint section or append
       const pendingSection = `\n## Pending Checkpoint\n\n${pendingYaml}`;
-      const pendingPattern = /\n## Pending Checkpoint[\s\S]*?(?=\n## |$)/;
 
-      if (pendingPattern.test(afterFrontmatter)) {
-        const newAfter = afterFrontmatter.replace(pendingPattern, pendingSection);
+      if (PENDING_CHECKPOINT_PATTERN.test(afterFrontmatter)) {
+        const newAfter = afterFrontmatter.replace(PENDING_CHECKPOINT_PATTERN, pendingSection);
         content = `---\n${split.frontmatter}\n---${newAfter}`;
       } else {
         // Append before Next Action or at end
