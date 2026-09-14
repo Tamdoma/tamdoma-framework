@@ -14,7 +14,7 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { resolveInRepo } from './paths';
+import { resolveInRepo, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
 
 export interface DeliverableVerificationResult {
@@ -25,7 +25,11 @@ export interface DeliverableVerificationResult {
 const MAX_DELIVERABLE_SCAN_FILES = 20;
 const MAX_PLACEHOLDER_SCAN_LINES = 200;
 
-function resolveRepoRelativePath(inputPath: string): string {
+export function resolveRepoRelativePath(inputPath: string): string {
+  const normalized = inputPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (normalized.split('/')[0] === '.spec') {
+    return resolveRepoPathField(normalized);
+  }
   return resolveInRepo(inputPath.replace(/^[/\\]+/, ''));
 }
 

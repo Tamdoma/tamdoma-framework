@@ -4,8 +4,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
-import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
+import { runDeliverableVerification, resolveRepoRelativePath } from '../infrastructure/deliverable-verification';
 import { evaluateVerificationDisposition } from '../posttool/posttool-core';
+import { resolveInRepo, setTestSpecRoot, resetTestSpecRoot } from '../infrastructure/paths';
 
 import { afterAll, expect, test } from 'bun:test';
 
@@ -18,6 +19,7 @@ function assertTrue(actual: boolean, msg: string): void {
 const TEST_ROOT = path.join(process.cwd(), '.tmp');
 fs.mkdirSync(TEST_ROOT, { recursive: true });
 const TEMP_ROOT = fs.mkdtempSync(path.join(TEST_ROOT, 'deliverable-verification-'));
+const origSpecRoot = process.env.TAMDOMA_TEST_SPEC_ROOT;
 
 function writeTempFile(relativePath: string, content: string): string {
   const fullPath = path.join(TEMP_ROOT, relativePath);
@@ -90,5 +92,39 @@ test('evaluateVerificationDisposition blocks shared outputs when handoff path is
   expect(result.disposition, 'shared outputs should block without handoff path').toBe('blocked');
 });
 
-afterAll(() => fs.rmSync(TEMP_ROOT, { recursive: true, force: true }));
+test('runDeliverableVerification resolves .spec deliverable via test spec root', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  setTestSpecRoot(specRoot);
+  writeTempFile('spec-root/deliverables/spec-root-probe.md', '# Probe\n');
+  const logPath = writeTempFile(
+    'logs/spec-root.md',
+    ['# Log', '## Deliverables Created', '- .spec/deliverables/spec-root-probe.md'].join('\n')
+  );
+
+  const result = runDeliverableVerification(repoStylePath(logPath), {});
+
+  expect(result.passed).toBe(true);
+});
+
+test('resolveRepoRelativePath routes .spec through test spec root', () => {
+  const specRoot = path.join(TEMP_ROOT, 'spec-root');
+  setTestSpecRoot(specRoot);
+  const specInputs = ['.spec/x', '/.spec/x', '\\.spec\\x'];
+  for (const input of specInputs) {
+    expect(resolveRepoRelativePath(input)).toBe(path.join(specRoot, 'x'));
+  }
+  const baseInputs = ['.specification/x', '/home/x', '"quoted"', ' padded ', '//x'];
+  for (const input of baseInputs) {
+    expect(resolveRepoRelativePath(input)).toBe(resolveInRepo(input.replace(/^[/\\]+/, '')));
+  }
+});
+
+afterAll(() => {
+  if (origSpecRoot !== undefined) {
+    setTestSpecRoot(origSpecRoot);
+  } else {
+    resetTestSpecRoot();
+  }
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+});
 
