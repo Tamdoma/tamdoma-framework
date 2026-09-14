@@ -9,10 +9,10 @@ user-invocable: true
 argument-hint: "(no arguments)"
 ---
 
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
+!`[ -z "$ARGUMENTS" ] || cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
 
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-factory-update "$ARGUMENTS"`
+!`[ -z "$ARGUMENTS" ] || bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-factory-update "$ARGUMENTS"`
 
 
 # admin-factory-update
