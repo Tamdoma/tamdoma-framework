@@ -8,9 +8,16 @@ inputs:
     - key: handoff
       type: object
       description: "Validated handoff-v1 object with scope=planning and ia_path."
-    - key: ia_path
-      type: path
-      description: "Path to IA deliverable read unconditionally at step P1."
+    - key: scope
+      type: string
+      description: "Mode selector; planning path requires scope=planning."
+  variants:
+    - when:
+        scope: planning
+      required:
+        - key: ia_path
+          type: path
+          description: "Path to IA deliverable read unconditionally at step P1."
 outputs:
   - key: planning_deliverables
     type: path
