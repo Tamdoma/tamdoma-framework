@@ -25,62 +25,36 @@ interface CachedProfile extends ProfileDef {
   name: string;
 }
 
+const SAFETY_BASE: Record<string, Severity> = {
+  'spec-path': 'BLOCK',
+  'state-transition': 'BLOCK',
+  'handoff-schema': 'BLOCK',
+  'skill-invocation': 'BLOCK',
+  'phase-sequence': 'BLOCK',
+  'parallel-execution': 'BLOCK',
+  'placeholders': 'BLOCK',
+  'body-blocks': 'BLOCK',
+  'paragraph-rhythm': 'BLOCK',
+  'section-contract': 'BLOCK',
+  'yaml-frontmatter': 'BLOCK',
+  'log-size': 'BLOCK',
+  'log-route': 'BLOCK'
+};
+
 const PROFILES: Record<string, ProfileDef> = {
   strict: {
     description: 'All quality checks block',
-    validators: {
-      'spec-path': 'BLOCK',
-      'state-transition': 'BLOCK',
-      'handoff-schema': 'BLOCK',
-      'skill-invocation': 'BLOCK',
-      'phase-sequence': 'BLOCK',
-      'parallel-execution': 'BLOCK',
-      'placeholders': 'BLOCK',
-      'body-blocks': 'BLOCK',
-      'paragraph-rhythm': 'BLOCK',
-      'section-contract': 'BLOCK',
-      'yaml-frontmatter': 'BLOCK',
-      'log-size': 'BLOCK',
-      'log-route': 'BLOCK'
-    }
+    validators: { ...SAFETY_BASE }
   },
 
   balanced: {
     description: 'Safety blocks, quality warns (default)',
-    validators: {
-      'spec-path': 'BLOCK',
-      'state-transition': 'BLOCK',
-      'handoff-schema': 'BLOCK',
-      'skill-invocation': 'BLOCK',
-      'phase-sequence': 'BLOCK',
-      'parallel-execution': 'BLOCK',
-      'placeholders': 'BLOCK',
-      'body-blocks': 'WARN',
-      'paragraph-rhythm': 'WARN',
-      'section-contract': 'WARN',
-      'yaml-frontmatter': 'WARN',
-      'log-size': 'WARN',
-      'log-route': 'BLOCK'
-    }
+    validators: { ...SAFETY_BASE, 'body-blocks': 'WARN', 'paragraph-rhythm': 'WARN', 'section-contract': 'WARN', 'yaml-frontmatter': 'WARN', 'log-size': 'WARN' }
   },
 
   fast: {
     description: 'Only safety blocks, quality disabled',
-    validators: {
-      'spec-path': 'BLOCK',
-      'state-transition': 'BLOCK',
-      'handoff-schema': 'BLOCK',
-      'skill-invocation': 'BLOCK',
-      'phase-sequence': 'BLOCK',
-      'parallel-execution': 'BLOCK',
-      'placeholders': 'WARN',
-      'body-blocks': 'OFF',
-      'paragraph-rhythm': 'OFF',
-      'section-contract': 'OFF',
-      'yaml-frontmatter': 'NOTICE',
-      'log-size': 'NOTICE',
-      'log-route': 'BLOCK'
-    }
+    validators: { ...SAFETY_BASE, 'placeholders': 'WARN', 'body-blocks': 'OFF', 'paragraph-rhythm': 'OFF', 'section-contract': 'OFF', 'yaml-frontmatter': 'NOTICE', 'log-size': 'NOTICE' }
   }
 };
 

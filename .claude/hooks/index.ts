@@ -51,24 +51,22 @@ interface ValidationRun {
   results: any[];
 }
 
+function runProfiledCheck(hookId: string, run: (filePath: string, content: string) => { allowed: boolean }, filePath: string, content: string, results: any[]): boolean {
+  if (!isEnabled(hookId)) return true;
+  const result = run(filePath, content) as { allowed: boolean; message?: string; fatal?: true; warnings?: string[] };
+  results.push({ hook: hookId, ...result });
+  if (result.warnings) result.warnings.forEach((w: string) => console.warn(w));
+  if (!result.allowed) {
+    if (result.fatal || shouldBlock(hookId)) return false;
+    console.warn('[tamdoma][WARN][' + hookId + '] ' + result.message + ' (profile: ' + getProfile().name + ')');
+  }
+  return true;
+}
+
 function validateProfiledFrontmatter(filePath: string, content: string): ValidationRun {
   const results: any[] = [];
-  if (isEnabled('placeholders')) {
-    const result = validatePlaceholders(filePath, content);
-    results.push({ hook: 'placeholders', ...result });
-    if (!result.allowed) {
-      if (shouldBlock('placeholders')) return { allowed: false, results };
-      console.warn(`[tamdoma][WARN][placeholders] ${result.message} (profile: ${getProfile().name})`);
-    }
-  }
-  if (isEnabled('yaml-frontmatter')) {
-    const result = validateYamlFrontmatter(filePath, content);
-    results.push({ hook: 'yaml-frontmatter', ...result });
-    if (!result.allowed) {
-      if (result.fatal || shouldBlock('yaml-frontmatter')) return { allowed: false, results };
-      console.warn(`[tamdoma][WARN][yaml-frontmatter] ${result.message} (profile: ${getProfile().name})`);
-    }
-  }
+  if (!runProfiledCheck('placeholders', validatePlaceholders, filePath, content, results)) return { allowed: false, results };
+  if (!runProfiledCheck('yaml-frontmatter', validateYamlFrontmatter, filePath, content, results)) return { allowed: false, results };
   return { allowed: true, results };
 }
 
@@ -95,24 +93,8 @@ function validatePathStateAndBatch(
 
 function validateWarnings(filePath: string, content: string): ValidationRun {
   const results: any[] = [];
-  if (isEnabled('log-size')) {
-    const result = validateLogSize(filePath, content);
-    results.push({ hook: 'log-size', ...result });
-    result.warnings?.forEach((warning: string) => { console.warn(warning); });
-    if (!result.allowed) {
-      if (shouldBlock('log-size')) return { allowed: false, results };
-      console.warn(`[tamdoma][WARN][log-size] ${result.message} (profile: ${getProfile().name})`);
-    }
-  }
-  if (isEnabled('log-route')) {
-    const result = validateLogRoute(filePath, content);
-    results.push({ hook: 'log-route', ...result });
-    result.warnings?.forEach((warning: string) => { console.warn(warning); });
-    if (!result.allowed) {
-      if (shouldBlock('log-route')) return { allowed: false, results };
-      console.warn(`[tamdoma][WARN][log-route] ${result.message} (profile: ${getProfile().name})`);
-    }
-  }
+  if (!runProfiledCheck('log-size', validateLogSize, filePath, content, results)) return { allowed: false, results };
+  if (!runProfiledCheck('log-route', validateLogRoute, filePath, content, results)) return { allowed: false, results };
 
   const sizeCheck = checkSingleFileSize(filePath, content);
   if (sizeCheck.shouldWarn) {
@@ -140,13 +122,7 @@ function validateContentStructure(filePath: string, content: string): Validation
     { profile: 'section-contract', run: validateSectionContract }
   ];
   for (const check of checks) {
-    if (!isEnabled(check.profile)) continue;
-    const result = check.run(filePath, content);
-    results.push({ hook: check.profile, ...result });
-    if (!result.allowed) {
-      if (shouldBlock(check.profile)) return { allowed: false, results };
-      console.warn(`[tamdoma][WARN][${check.profile}] ${result.message} (profile: ${getProfile().name})`);
-    }
+    if (!runProfiledCheck(check.profile, check.run, filePath, content, results)) return { allowed: false, results };
   }
   return { allowed: true, results };
 }
