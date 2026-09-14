@@ -5,6 +5,7 @@ import { normalizePath, resolveInClaude } from './paths';
 import { getSkillByName } from './skill-registry';
 import type { ParsedPhase } from './phase-actor';
 import type { InputManifest } from '../types/contracts';
+import type { Frontmatter } from '../types';
 
 export type DeclaredOutputShape = 'file' | 'directory';
 
@@ -96,31 +97,54 @@ export function outputPathSatisfiesDeclaredPath(
     : normalizedTarget === normalizedDeclared || normalizedTarget.startsWith(`${normalizedDeclared}/`);
 }
 
-export function loadSubroutineOutputsWrittenResult(skillName: string, subroutineId: string): SubroutineOutputsWrittenResult {
+export type SubroutineFrontmatterRead =
+  | { status: 'file-missing'; path: string }
+  | { status: 'no-frontmatter'; path: string }
+  | { status: 'frontmatter-unparseable'; path: string; error: string }
+  | { status: 'read-failed'; path: string; error: string }
+  | { status: 'ok'; path: string; frontmatter: Frontmatter };
+
+export function readSubroutineFrontmatter(skillName: string, subroutineId: string): SubroutineFrontmatterRead {
   const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
   if (!fs.existsSync(subroutinePath)) {
     return { status: 'file-missing', path: subroutinePath };
   }
-
   try {
     const content = fs.readFileSync(subroutinePath, 'utf8');
     const fm = extractFrontmatter(content);
     if (!fm) {
-      return { status: 'absent', path: subroutinePath };
+      return { status: 'no-frontmatter', path: subroutinePath };
     }
     if (isFrontmatterError(fm)) {
       return { status: 'frontmatter-unparseable', path: subroutinePath, error: fm._error };
     }
-    if (!Object.prototype.hasOwnProperty.call(fm, 'outputs_written')) {
-      return { status: 'absent', path: subroutinePath };
-    }
-    if (!Array.isArray(fm.outputs_written)) {
-      return { status: 'frontmatter-unparseable', path: subroutinePath, error: 'outputs_written must be an array' };
-    }
-    return { status: 'present', path: subroutinePath, entries: fm.outputs_written as OutputsWrittenEntry[] };
+    return { status: 'ok', path: subroutinePath, frontmatter: fm };
   } catch (e) {
-    return { status: 'frontmatter-unparseable', path: subroutinePath, error: (e as Error).message };
+    return { status: 'read-failed', path: subroutinePath, error: (e as Error).message };
   }
+}
+
+export function loadSubroutineOutputsWrittenResult(skillName: string, subroutineId: string): SubroutineOutputsWrittenResult {
+  const read = readSubroutineFrontmatter(skillName, subroutineId);
+  if (read.status === 'file-missing') {
+    return { status: 'file-missing', path: read.path };
+  }
+  if (read.status === 'no-frontmatter') {
+    return { status: 'absent', path: read.path };
+  }
+  if (read.status === 'frontmatter-unparseable') {
+    return { status: 'frontmatter-unparseable', path: read.path, error: read.error };
+  }
+  if (read.status === 'read-failed') {
+    return { status: 'frontmatter-unparseable', path: read.path, error: read.error };
+  }
+  if (!Object.prototype.hasOwnProperty.call(read.frontmatter, 'outputs_written')) {
+    return { status: 'absent', path: read.path };
+  }
+  if (!Array.isArray(read.frontmatter.outputs_written)) {
+    return { status: 'frontmatter-unparseable', path: read.path, error: 'outputs_written must be an array' };
+  }
+  return { status: 'present', path: read.path, entries: read.frontmatter.outputs_written as OutputsWrittenEntry[] };
 }
 
 export function loadSubroutineOutputsWritten(skillName: string, subroutineId: string): OutputsWrittenEntry[] {
@@ -139,28 +163,22 @@ export function resolveRouteEntries(
 }
 
 export function loadSubroutineInputs(skillName: string, subroutineId: string): InputManifest | null {
-  const subroutinePath = resolveSubroutinePath(skillName, subroutineId);
-
-  if (!fs.existsSync(subroutinePath)) {
+  const read = readSubroutineFrontmatter(skillName, subroutineId);
+  if (read.status === 'file-missing') {
     return null;
   }
-
-  try {
-    const content = fs.readFileSync(subroutinePath, 'utf8');
-    const fm = extractFrontmatter(content);
-    if (!fm) return null;
-
-    if (isFrontmatterError(fm)) {
-      console.warn(`[validate-handoff-schema] Could not parse subroutine frontmatter for ${skillName}/${subroutineId}: ${fm._error}`);
-      return null;
-    }
-
-    const inputs = fm.inputs;
-    if (!inputs || typeof inputs !== 'object') return null;
-
-    return inputs as InputManifest;
-  } catch (e) {
-    console.warn(`[validate-handoff-schema] Could not load subroutine inputs for ${skillName}/${subroutineId}: ${(e as Error).message}`);
+  if (read.status === 'no-frontmatter') {
     return null;
   }
+  if (read.status === 'frontmatter-unparseable') {
+    console.warn(`[validate-handoff-schema] Could not parse subroutine frontmatter for ${skillName}/${subroutineId}: ${read.error}`);
+    return null;
+  }
+  if (read.status === 'read-failed') {
+    console.warn(`[validate-handoff-schema] Could not load subroutine inputs for ${skillName}/${subroutineId}: ${read.error}`);
+    return null;
+  }
+  const inputs = read.frontmatter.inputs;
+  if (!inputs || typeof inputs !== 'object') return null;
+  return inputs as InputManifest;
 }
