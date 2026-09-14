@@ -6,17 +6,13 @@
  */
 
 import * as gates from './gates';
-import { TIMING_DEFAULTS } from './gates';
 import { readHookState, writeHookState } from './hook-state-core';
 import type {
   PendingHaltState,
   ParallelOverrideState
 } from './hook-state-core';
 
-const getTiming = (key: string): number => TIMING_DEFAULTS[key] || 0;
-
-
-export const PENDING_HALT_TTL_MS = getTiming('pending_halt_ttl_ms');
+export const PENDING_HALT_TTL_MS = gates.getTiming('pending_halt_ttl_ms');
 
 // ============================================================================
 // PENDING HALT STATE (HALT-aware locking)
@@ -72,7 +68,7 @@ export function clearPendingHalt(): void {
 // PARALLEL OVERRIDE STATE (Parallel Execution Enforcement)
 // ============================================================================
 
-export const PARALLEL_OVERRIDE_TTL_MS = getTiming('parallel_override_ttl_ms');
+export const PARALLEL_OVERRIDE_TTL_MS = gates.getTiming('parallel_override_ttl_ms');
 
 /**
  * Set parallel override from explicit user command
