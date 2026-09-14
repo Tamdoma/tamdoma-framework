@@ -18,7 +18,7 @@ import {
   type ParsedPhase,
   type WorkspaceStateSnapshot
 } from './phase-actor';
-import { readHookState, writeHookState, getStateMdPath } from './hook-state-core';
+import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
 import type { CheckpointGateState } from './hook-state-core';
 
 export type PhaseAdvanceResult =
@@ -118,8 +118,7 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }
   skill: string;
   scope?: string;
 }): void {
-  const state = readHookState();
-  state.checkpoint_gate = {
+  const gate: CheckpointGateState = {
     blueprint,
     phase,
     phaseIndex,
@@ -130,10 +129,12 @@ export function setCheckpointGate({ blueprint, phase, phaseIndex, skill, scope }
     resolvedAt: null,
     override: null  // Set by UserPromptSubmit when user explicitly overrides
   };
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    state.checkpoint_gate = gate;
+  });
 
   // Sync to state.md for resume UI coherence
-  syncPendingCheckpointToStateMd(state.checkpoint_gate);
+  syncPendingCheckpointToStateMd(gate);
 }
 
 /**
@@ -178,19 +179,7 @@ function prepareCheckpointApproval(gate: CheckpointGateState): CheckpointApprova
     : { status: 'invalid-gate', message: 'Checkpoint phase could not advance from the current effective sequence' };
 }
 
-function clearResolvedCheckpoint(
-  state: ReturnType<typeof readHookState>,
-  gate: CheckpointGateState
-): void {
-  gate.status = 'approved';
-  gate.resolvedAt = Date.now();
-  delete state.checkpoint_gate;
-  writeHookState(state);
-  syncPendingCheckpointToStateMd(null);
-}
-
 function approveCheckpoint(
-  state: ReturnType<typeof readHookState>,
   gate: CheckpointGateState
 ): CheckpointResolutionResult {
   const preparation = prepareCheckpointApproval(gate);
@@ -198,18 +187,29 @@ function approveCheckpoint(
     return preparation;
   }
 
-  clearResolvedCheckpoint(state, gate);
+  gate.status = 'approved';
+  gate.resolvedAt = Date.now();
+  const cleared = mutateHookStateStrict((state) => {
+    if (!state.checkpoint_gate) {
+      return false;
+    }
+    delete state.checkpoint_gate;
+    return true;
+  });
+  syncPendingCheckpointToStateMd(null);
   if (preparation.status === 'unavailable') {
     return { status: 'resolved', gate, advancement: null };
   }
 
-  try {
-    emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: preparation.blueprint });
-    if (preparation.advancement.to === 'completed') {
-      enqueueGitSignal({ action: 'merge', blueprint: preparation.blueprint });
+  if (cleared) {
+    try {
+      emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: preparation.blueprint });
+      if (preparation.advancement.to === 'completed') {
+        enqueueGitSignal({ action: 'merge', blueprint: preparation.blueprint });
+      }
+    } catch (gitE) {
+      console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
     }
-  } catch (gitE) {
-    console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
   }
   return { status: 'resolved', gate, advancement: preparation.advancement };
 }
@@ -220,8 +220,7 @@ function approveCheckpoint(
 export function resolveCheckpointGate({ action }: {
   action: string;
 }): CheckpointResolutionResult {
-  const state = readHookState();
-  const gate = state.checkpoint_gate;
+  const gate = readHookState().checkpoint_gate;
 
   if (!gate) return { status: 'resolved', gate: null, advancement: null };
 
@@ -233,26 +232,32 @@ export function resolveCheckpointGate({ action }: {
   };
 
   if (action === 'approve') {
-    return approveCheckpoint(state, gate);
+    return approveCheckpoint(gate);
   }
 
-  gate.status = actionMap[action] || gate.status;
-  gate.resolvedAt = Date.now();
-
-  state.checkpoint_gate = gate;
-  syncPendingCheckpointToStateMd(gate, actionMap[action]);
-
-  writeHookState(state);
-  return { status: 'resolved', gate, advancement: null };
+  const updatedGate = mutateHookStateStrict((state) => {
+    const current = state.checkpoint_gate;
+    if (!current) {
+      return null;
+    }
+    current.status = actionMap[action] || current.status;
+    current.resolvedAt = Date.now();
+    state.checkpoint_gate = current;
+    return current;
+  });
+  if (updatedGate) {
+    syncPendingCheckpointToStateMd(updatedGate, actionMap[action]);
+  }
+  return { status: 'resolved', gate: updatedGate, advancement: null };
 }
 
 /**
  * Clear checkpoint gate (force clear, e.g., for override flows)
  */
 export function clearCheckpointGate(): void {
-  const state = readHookState();
-  delete state.checkpoint_gate;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.checkpoint_gate;
+  });
 
   // Sync to state.md - clear pending_checkpoint
   syncPendingCheckpointToStateMd(null);
@@ -263,13 +268,13 @@ export function clearCheckpointGate(): void {
  * ONLY accept overrides from UserPromptSubmit, not from Agent prompts
  */
 export function setCheckpointOverride(overrideType: string): CheckpointGateState | null {
-  const state = readHookState();
-  if (!state.checkpoint_gate) return null;
+  return mutateHookStateStrict((state) => {
+    if (!state.checkpoint_gate) return null;
 
-  state.checkpoint_gate.override = overrideType;
-  state.checkpoint_gate.overrideAt = Date.now();
-  writeHookState(state);
-  return state.checkpoint_gate;
+    state.checkpoint_gate.override = overrideType;
+    state.checkpoint_gate.overrideAt = Date.now();
+    return state.checkpoint_gate;
+  });
 }
 
 /**
@@ -277,20 +282,21 @@ export function setCheckpointOverride(overrideType: string): CheckpointGateState
  * Clears the stopped status and allows workflow to continue
  */
 export function resumeCheckpoint(): { resumed: boolean } | null {
-  const state = readHookState();
-  if (!state.checkpoint_gate) return null;
+  const result = mutateHookStateStrict((state) => {
+    if (!state.checkpoint_gate) return null;
 
-  if (state.checkpoint_gate.status === 'stopped') {
-    // Clear the gate entirely on resume
-    delete state.checkpoint_gate;
-    writeHookState(state);
-
+    if (state.checkpoint_gate.status === 'stopped') {
+      // Clear the gate entirely on resume
+      delete state.checkpoint_gate;
+      return { resumed: true };
+    }
+    return null;
+  });
+  if (result) {
     // Sync to state.md - clear pending_checkpoint
     syncPendingCheckpointToStateMd(null);
-
-    return { resumed: true };
   }
-  return null;
+  return result;
 }
 
 // ============================================================================

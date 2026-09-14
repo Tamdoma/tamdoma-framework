@@ -164,6 +164,102 @@ test('dispatch into a parallelizable phase returns before counting', () => {
   expect(entry.tool_calls_since, 'parallel-phase early return must not increment the counter').toBe(5);
 });
 
+test('baseline reported seed 3 warns with calls_since 4 and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-reported-3.md';
+  writeLog(logPath);
+  seedPending(logPath, 3);
+  const result = runRule();
+  expect(result.blocks.length, `reported seed 3 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `reported seed 3 must warn: ${JSON.stringify(result.warnings)}`).toBe(1);
+  expect(result.warnings[0].code, 'warn code').toBe('pending-log');
+  expect(result.warnings[0].meta?.calls_since, 'calls_since seed+1').toBe(4);
+  expect(getAllPendingLogReads().length, 'reported entry kept').toBe(1);
+});
+
+test('baseline reported seed 4 blocks with calls_since 5 and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-reported-4.md';
+  writeLog(logPath);
+  seedPending(logPath, 4);
+  const result = runRule();
+  expect(result.blocks.length, `reported seed 4 must block: ${JSON.stringify(result.blocks)}`).toBe(1);
+  expect(result.blocks[0].code, 'block code').toBe('pending-log');
+  expect(result.blocks[0].meta?.calls_since, 'calls_since seed+1').toBe(5);
+  expect(result.warnings.length, `reported seed 4 must not warn when blocking: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'reported entry kept').toBe(1);
+});
+
+test('baseline reported seed 5 blocks with calls_since 6 and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-reported-5.md';
+  writeLog(logPath);
+  seedPending(logPath, 5);
+  const result = runRule();
+  expect(result.blocks.length, `reported seed 5 must block: ${JSON.stringify(result.blocks)}`).toBe(1);
+  expect(result.blocks[0].code, 'block code').toBe('pending-log');
+  expect(result.blocks[0].meta?.calls_since, 'calls_since seed+1').toBe(6);
+  expect(result.warnings.length, `reported seed 5 must not warn when blocking: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'reported entry kept').toBe(1);
+});
+
+test('baseline in-flight seed 3 stays silent and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-inflight-3.md';
+  seedPending(logPath, 3);
+  seedWindow('.spec/testing/handoffs/baseline-inflight-3.json', [logPath]);
+  const result = runRule();
+  expect(result.blocks.length, `in-flight seed 3 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `in-flight seed 3 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `in-flight seed 3 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'in-flight entry kept').toBe(1);
+});
+
+test('baseline in-flight seed 4 stays silent and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-inflight-4.md';
+  seedPending(logPath, 4);
+  seedWindow('.spec/testing/handoffs/baseline-inflight-4.json', [logPath]);
+  const result = runRule();
+  expect(result.blocks.length, `in-flight seed 4 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `in-flight seed 4 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `in-flight seed 4 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'in-flight entry kept').toBe(1);
+});
+
+test('baseline in-flight seed 5 stays silent and keeps entry', () => {
+  const logPath = '.spec/testing/logs/test-verify/baseline-inflight-5.md';
+  seedPending(logPath, 5);
+  seedWindow('.spec/testing/handoffs/baseline-inflight-5.json', [logPath]);
+  const result = runRule();
+  expect(result.blocks.length, `in-flight seed 5 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `in-flight seed 5 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `in-flight seed 5 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'in-flight entry kept').toBe(1);
+});
+
+test('baseline dead seed 3 stays silent and deletes entry', () => {
+  seedPending('.spec/testing/logs/test-verify/baseline-dead-3.md', 3);
+  const result = runRule();
+  expect(result.blocks.length, `dead seed 3 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `dead seed 3 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `dead seed 3 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
+});
+
+test('baseline dead seed 4 stays silent and deletes entry', () => {
+  seedPending('.spec/testing/logs/test-verify/baseline-dead-4.md', 4);
+  const result = runRule();
+  expect(result.blocks.length, `dead seed 4 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `dead seed 4 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `dead seed 4 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
+});
+
+test('baseline dead seed 5 stays silent and deletes entry', () => {
+  seedPending('.spec/testing/logs/test-verify/baseline-dead-5.md', 5);
+  const result = runRule();
+  expect(result.blocks.length, `dead seed 5 must not block: ${JSON.stringify(result.blocks)}`).toBe(0);
+  expect(result.warnings.length, `dead seed 5 must not warn: ${JSON.stringify(result.warnings)}`).toBe(0);
+  expect(result.notices.length, `dead seed 5 must not notice: ${JSON.stringify(result.notices)}`).toBe(0);
+  expect(getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
+});
+
 afterAll(() => {
   project.cleanup();
 });

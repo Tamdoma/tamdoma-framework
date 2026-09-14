@@ -5,10 +5,11 @@
  * Private module behind the './hook-state' facade.
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { normalizePath, normalizeRepoRelative, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
-import { mutateHookStateStrict, readHookState, writeHookState } from './hook-state-core';
+import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
   PendingLogReadState,
@@ -60,6 +61,13 @@ export function pruneExpiredDeclaredOutputWindows(observedKeys: string[], now: n
   });
 }
 
+export function windowCoversPath(window: DeclaredOutputWindow, normalizedPath: string): boolean {
+  return window.exact_paths.includes(normalizedPath)
+    || window.directory_roots.some(
+      (root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`)
+    );
+}
+
 export function matchDeclaredOutputWindow(normalizedPath: string, now: number = Date.now()): boolean {
   const windows = readHookState(true).active_declared_output_windows || {};
   const expiredKeys: string[] = [];
@@ -70,12 +78,7 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
       expiredKeys.push(key);
       continue;
     }
-    if (
-      window.exact_paths.includes(normalizedPath)
-      || window.directory_roots.some(
-        (root) => normalizedPath === root || normalizedPath.startsWith(`${root}/`)
-      )
-    ) {
+    if (windowCoversPath(window, normalizedPath)) {
       matched = true;
     }
   }
@@ -91,53 +94,52 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
  * Stores into map keyed by normalized path — concurrent workers each get their own entry.
  */
 export function setPendingLogRead(logPath: string): void {
-  const state = readHookState();
-  const key = normalizePath(logPath);
+  mutateHookStateStrict((state) => {
+    const key = normalizePath(logPath);
 
-  if (!state.pending_log_reads) {
-    state.pending_log_reads = {};
-  }
+    if (!state.pending_log_reads) {
+      state.pending_log_reads = {};
+    }
 
-  state.pending_log_reads[key] = {
-    path: logPath,
-    set_at: Date.now(),
-    tool_calls_since: 0
-  };
-
-  writeHookState(state);
+    state.pending_log_reads[key] = {
+      path: logPath,
+      set_at: Date.now(),
+      tool_calls_since: 0,
+      read_id: crypto.randomUUID()
+    };
+  });
 }
 
 /**
  * Clear pending log read by specific path, or clear the oldest entry if no path given.
  */
 export function clearPendingLogRead(logPath?: string): void {
-  const state = readHookState();
-  if (!state.pending_log_reads) return;
+  mutateHookStateStrict((state) => {
+    if (!state.pending_log_reads) return;
 
-  if (logPath) {
-    const key = normalizePath(logPath);
-    delete state.pending_log_reads[key];
-  } else {
-    // Clear oldest entry by set_at
-    let oldestKey: string | null = null;
-    let oldestTime = Infinity;
-    for (const [key, entry] of Object.entries(state.pending_log_reads)) {
-      if (entry.set_at < oldestTime) {
-        oldestTime = entry.set_at;
-        oldestKey = key;
+    if (logPath) {
+      const key = normalizePath(logPath);
+      delete state.pending_log_reads[key];
+    } else {
+      // Clear oldest entry by set_at
+      let oldestKey: string | null = null;
+      let oldestTime = Infinity;
+      for (const [key, entry] of Object.entries(state.pending_log_reads)) {
+        if (entry.set_at < oldestTime) {
+          oldestTime = entry.set_at;
+          oldestKey = key;
+        }
+      }
+      if (oldestKey) {
+        delete state.pending_log_reads[oldestKey];
       }
     }
-    if (oldestKey) {
-      delete state.pending_log_reads[oldestKey];
+
+    // Clean up empty map
+    if (Object.keys(state.pending_log_reads).length === 0) {
+      delete state.pending_log_reads;
     }
-  }
-
-  // Clean up empty map
-  if (Object.keys(state.pending_log_reads).length === 0) {
-    delete state.pending_log_reads;
-  }
-
-  writeHookState(state);
+  });
 }
 
 /**
@@ -168,29 +170,63 @@ export function getAllPendingLogReads(): PendingLogReadState[] {
  * - Log missing + no live window -> dead (deleted)
  * Returns the reported entries.
  */
+export function commitPendingLogReadDeletions(observed: Array<{ key: string; read_id?: string; set_at: number }>): void {
+  if (observed.length === 0) return;
+  mutateHookStateStrict((state) => {
+    if (!state.pending_log_reads) return;
+    for (const item of observed) {
+      const current = state.pending_log_reads[item.key];
+      if (current && current.read_id === item.read_id && current.set_at === item.set_at) {
+        delete state.pending_log_reads[item.key];
+      }
+    }
+    if (Object.keys(state.pending_log_reads).length === 0) {
+      delete state.pending_log_reads;
+    }
+  });
+}
+
 export function reconcilePendingLogReads(now: number = Date.now()): PendingLogReadState[] {
-  const pending = readHookState(true).pending_log_reads || {};
+  const state = readHookState(true);
+  const pending = state.pending_log_reads || {};
   const reported: PendingLogReadState[] = [];
-  const deadKeys: string[] = [];
+  const missing: Array<{ key: string; entry: PendingLogReadState }> = [];
 
   for (const [key, entry] of Object.entries(pending)) {
     if (fs.existsSync(resolveRepoPathField(entry.path))) {
       reported.push(entry);
-    } else if (!matchDeclaredOutputWindow(normalizeRepoRelative(entry.path), now)) {
-      deadKeys.push(key);
+    } else {
+      missing.push({ key, entry });
     }
   }
 
-  if (deadKeys.length > 0) {
-    mutateHookStateStrict((state) => {
-      if (!state.pending_log_reads) return;
-      for (const key of deadKeys) {
-        delete state.pending_log_reads[key];
-      }
-      if (Object.keys(state.pending_log_reads).length === 0) {
-        delete state.pending_log_reads;
-      }
-    });
+  if (missing.length === 0) {
+    return reported;
+  }
+
+  const windows = state.active_declared_output_windows || {};
+  const expiredKeys: string[] = [];
+  const liveWindows: DeclaredOutputWindow[] = [];
+  for (const [windowKey, window] of Object.entries(windows)) {
+    if (window.expires_at <= now) {
+      expiredKeys.push(windowKey);
+    } else {
+      liveWindows.push(window);
+    }
+  }
+
+  const deadObservations: Array<{ key: string; read_id?: string; set_at: number }> = [];
+  for (const { key, entry } of missing) {
+    const normalized = normalizeRepoRelative(entry.path);
+    const covered = liveWindows.some((window) => windowCoversPath(window, normalized));
+    if (!covered) {
+      deadObservations.push({ key, read_id: entry.read_id, set_at: entry.set_at });
+    }
+  }
+
+  commitPendingLogReadDeletions(deadObservations);
+  if (expiredKeys.length > 0) {
+    pruneExpiredDeclaredOutputWindows(expiredKeys, now);
   }
 
   return reported;
@@ -213,15 +249,15 @@ export function hasPendingLogReads(): boolean {
  * Called when the first phase in a cohort completes.
  */
 export function initCohortTracker(slotIndex: number, phaseNames: string[], blueprint: string): void {
-  const state = readHookState();
-  state.cohort_tracker = {
-    slotIndex,
-    phases: phaseNames,
-    completed: [],
-    blueprint,
-    set_at: Date.now()
-  };
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    state.cohort_tracker = {
+      slotIndex,
+      phases: phaseNames,
+      completed: [],
+      blueprint,
+      set_at: Date.now()
+    };
+  });
 }
 
 /**
@@ -229,23 +265,27 @@ export function initCohortTracker(slotIndex: number, phaseNames: string[], bluep
  * FAIL-CLOSED: If no cohort tracker exists for this phase, returns false.
  */
 export function recordCohortPhaseCompletion(phaseName: string): boolean {
-  const state = readHookState();
-  if (!state.cohort_tracker || !state.cohort_tracker.phases.includes(phaseName)) {
+  const result = mutateHookStateStrict((state) => {
+    if (!state.cohort_tracker || !state.cohort_tracker.phases.includes(phaseName)) {
+      return { status: 'missing' } as const;
+    }
+
+    if (!state.cohort_tracker.completed.includes(phaseName)) {
+      state.cohort_tracker.completed.push(phaseName);
+    }
+
+    const allDone = state.cohort_tracker.completed.length >= state.cohort_tracker.phases.length;
+    if (allDone) {
+      delete state.cohort_tracker;
+    }
+    return { status: 'recorded', allDone } as const;
+  });
+  if (result.status === 'missing') {
     emit('WARN', 'cohort-no-tracker',
       `No cohort tracker for "${phaseName}" — refusing to auto-advance.`);
     return false;
   }
-
-  if (!state.cohort_tracker.completed.includes(phaseName)) {
-    state.cohort_tracker.completed.push(phaseName);
-  }
-
-  const allDone = state.cohort_tracker.completed.length >= state.cohort_tracker.phases.length;
-  if (allDone) {
-    delete state.cohort_tracker;
-  }
-  writeHookState(state);
-  return allDone;
+  return result.allDone;
 }
 
 /**
@@ -271,12 +311,12 @@ export function setPendingVerificationGate(gate: {
   phase: string;
   output: string;
 }): void {
-  const state = readHookState();
-  state.pending_verification_gate = {
-    ...gate,
-    set_at: Date.now()
-  };
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    state.pending_verification_gate = {
+      ...gate,
+      set_at: Date.now()
+    };
+  });
 }
 
 /**
@@ -291,9 +331,9 @@ export function getPendingVerificationGate(): PendingVerificationGateState | nul
  * Resolve (clear) the pending verification gate.
  */
 export function resolveVerificationGate(): void {
-  const state = readHookState();
-  delete state.pending_verification_gate;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.pending_verification_gate;
+  });
 }
 
 /**

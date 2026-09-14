@@ -36,7 +36,7 @@
  * }
  */
 
-export { CACHE_TTL_MS, readHookState, writeHookState, withState, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
+export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
   HookStateData

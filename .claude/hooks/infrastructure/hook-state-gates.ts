@@ -6,7 +6,7 @@
  */
 
 import * as gates from './gates';
-import { readHookState, writeHookState } from './hook-state-core';
+import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   PendingHaltState,
   ParallelOverrideState
@@ -26,14 +26,14 @@ export function setPendingHalt({ skill, missingInputs, reason }: {
   missingInputs: string[];
   reason: string;
 }): void {
-  const state = readHookState();
-  state.pending_halt = {
-    skill,
-    missingInputs,
-    reason,
-    timestamp: Date.now()
-  };
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    state.pending_halt = {
+      skill,
+      missingInputs,
+      reason,
+      timestamp: Date.now()
+    };
+  });
 }
 
 /**
@@ -59,9 +59,9 @@ export function getPendingHalt(): PendingHaltState | null {
  * Clear pending halt after inputs resolved
  */
 export function clearPendingHalt(): void {
-  const state = readHookState();
-  delete state.pending_halt;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.pending_halt;
+  });
 }
 
 // ============================================================================
@@ -75,13 +75,13 @@ export const PARALLEL_OVERRIDE_TTL_MS = gates.getTiming('parallel_override_ttl_m
  * ONLY accept overrides from UserPromptSubmit, not from Agent prompts
  */
 export function setParallelOverride(type: string): ParallelOverrideState {
-  const state = readHookState();
-  state.parallel_override = {
-    type,
-    createdAt: Date.now()
-  };
-  writeHookState(state);
-  return state.parallel_override;
+  return mutateHookStateStrict((state) => {
+    state.parallel_override = {
+      type,
+      createdAt: Date.now()
+    };
+    return state.parallel_override;
+  });
 }
 
 /**
@@ -107,7 +107,7 @@ export function getParallelOverride(): ParallelOverrideState | null {
  * Clear parallel override
  */
 export function clearParallelOverride(): void {
-  const state = readHookState();
-  delete state.parallel_override;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.parallel_override;
+  });
 }

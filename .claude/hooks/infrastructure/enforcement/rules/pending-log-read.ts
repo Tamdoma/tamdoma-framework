@@ -8,7 +8,8 @@
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import type { NormalizedInvocation, EnforcementContext, Rule, RuleResult } from '../../../types';
-import { reconcilePendingLogReads, updateToolCallCount } from '../../hook-state';
+import { getAllPendingLogReads, reconcilePendingLogReads, updateToolCallCount } from '../../hook-state';
+import { normalizePath } from '../../paths';
 import { parseAllSelectablePhases } from '../../phase-actor';
 
 const PENDING_LOG_READ_MAX_TOOL_CALLS = 5;
@@ -40,10 +41,14 @@ const rule: Rule = {
     // Increment counter on ALL entries — count this attempt before checking threshold
     const callsSince = updateToolCallCount();
 
+    const freshPending = getAllPendingLogReads();
+    const reportedKeys = new Set(allPending.map((entry) => normalizePath(entry.path)));
+    const pending = freshPending.filter((entry) => reportedKeys.has(normalizePath(entry.path)));
+
     const maxToolCalls = PENDING_LOG_READ_MAX_TOOL_CALLS;
     // Block if ANY entry exceeds max threshold
-    const blockingEntries = allPending.filter(e => e.tool_calls_since >= maxToolCalls);
-    const warnEntries = allPending.filter(e => e.tool_calls_since >= 3 && e.tool_calls_since < maxToolCalls);
+    const blockingEntries = pending.filter(e => e.tool_calls_since >= maxToolCalls);
+    const warnEntries = pending.filter(e => e.tool_calls_since >= 3 && e.tool_calls_since < maxToolCalls);
 
     if (blockingEntries.length > 0) {
       const paths = blockingEntries.map(e => e.path).join(', ');

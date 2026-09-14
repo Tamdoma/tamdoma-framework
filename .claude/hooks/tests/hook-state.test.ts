@@ -569,6 +569,68 @@ test('stale lock is cleaned up', () => {
 
   cleanLock();
 });
+
+test('concurrent locked mutations preserve both fields', async () => {
+  cleanLock();
+  fs.mkdirSync(path.dirname(STATE_PATH), { recursive: true });
+  fs.writeFileSync(STATE_PATH, JSON.stringify({}, null, 2));
+  fs.writeFileSync(LOCK_PATH, '999999', { flag: 'wx' });
+
+  const helperScript = path.join(__dirname, '_locked-mutation-helper.ts');
+  const repoRootDir = path.resolve(__dirname, '..', '..', '..');
+
+  const runLockedWriter = (mode: string): { ready: Promise<void>; done: Promise<{ stdout: string; exitCode: number }> } => {
+    let readyResolve: () => void = () => {};
+    const ready = new Promise<void>((resolve) => { readyResolve = resolve; });
+    const done = new Promise<{ stdout: string; exitCode: number }>((resolve) => {
+      const child = spawn('bun', [helperScript, mode], {
+        cwd: repoRootDir,
+        env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec') },
+        stdio: ['ignore', 'pipe', 'pipe']
+      });
+      const timer = setTimeout(() => { child.kill('SIGKILL'); }, 25000);
+      let stdout = '';
+      let readyFired = false;
+      const onData = (data: Buffer): void => {
+        stdout += data.toString();
+        if (!readyFired && stdout.includes('ready')) {
+          readyFired = true;
+          readyResolve();
+        }
+      };
+      child.stdout.on('data', onData);
+      child.stderr.on('data', onData);
+      child.on('close', (code: number | null) => {
+        clearTimeout(timer);
+        if (!readyFired) { readyFired = true; readyResolve(); }
+        resolve({ stdout, exitCode: code || 0 });
+      });
+      child.on('error', () => {
+        clearTimeout(timer);
+        if (!readyFired) { readyFired = true; readyResolve(); }
+        resolve({ stdout, exitCode: 1 });
+      });
+    });
+    return { ready, done };
+  };
+
+  const pending = runLockedWriter('pending');
+  const halt = runLockedWriter('halt');
+
+  try {
+    await Promise.all([pending.ready, halt.ready]);
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try { fs.unlinkSync(LOCK_PATH); } catch (e) { /* already released */ }
+    const [pendingResult, haltResult] = await Promise.all([pending.done, halt.done]);
+    expect(pendingResult.exitCode, `pending child should exit 0: ${pendingResult.stdout}`).toBe(0);
+    expect(haltResult.exitCode, `halt child should exit 0: ${haltResult.stdout}`).toBe(0);
+    const finalState = JSON.parse(fs.readFileSync(STATE_PATH, 'utf8')) as { pending_log_reads?: Record<string, unknown>; pending_halt?: unknown };
+    expect(finalState.pending_log_reads?.['.spec/testing/logs/concurrent/pending.md'], `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
+    expect(finalState.pending_halt, `both fields should survive: ${JSON.stringify(finalState)}`).not.toBe(undefined);
+  } finally {
+    cleanLock();
+  }
+}, 30000);
 });
 
 
@@ -1346,6 +1408,33 @@ describe('pending-log-reconcile', () => {
     expect(reported.map((entry) => entry.path), 'only the on-disk log is reported').toEqual([reportedPath]);
     const remaining = hookState.getAllPendingLogReads().map((entry) => entry.path).sort();
     expect(remaining, 'dead entry deleted, in-flight and reported kept').toEqual([inFlightPath, reportedPath].sort());
+  });
+
+  test('renewed pending-log entry survives a stale reconciliation deletion', () => {
+    const { commitPendingLogReadDeletions } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+    const { normalizePath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+    const logPath = '.spec/testing/logs/test-verify/renewed.md';
+    hookState.setPendingLogRead(logPath);
+    const key = normalizePath(logPath);
+    const before = hookState.readHookState(true).pending_log_reads![key];
+    const obs = { key, read_id: before.read_id, set_at: before.set_at };
+    hookState.setPendingLogRead(logPath);
+    commitPendingLogReadDeletions([obs]);
+    const remaining = hookState.getAllPendingLogReads();
+    expect(remaining.length, 'renewed entry survives stale deletion').toBe(1);
+    expect(remaining[0].read_id, 'read_id rotated on renewal').not.toBe(obs.read_id);
+  });
+
+  test('stale observation still deletes a genuinely dead entry', () => {
+    const { commitPendingLogReadDeletions } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
+    const { normalizePath } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+    const logPath = '.spec/testing/logs/test-verify/dead-control.md';
+    hookState.setPendingLogRead(logPath);
+    const key = normalizePath(logPath);
+    const before = hookState.readHookState(true).pending_log_reads![key];
+    const obs = { key, read_id: before.read_id, set_at: before.set_at };
+    commitPendingLogReadDeletions([obs]);
+    expect(hookState.getAllPendingLogReads().length, 'dead entry deleted').toBe(0);
   });
 });
 

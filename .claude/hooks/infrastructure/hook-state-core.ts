@@ -22,6 +22,7 @@ export interface PendingLogReadState {
   path: string;
   set_at: number;
   tool_calls_since: number;
+  read_id?: string;
 }
 
 interface NoticeEntry {
@@ -406,33 +407,26 @@ export function mutateHookStateStrict<Result>(fn: (state: HookStateData) => Resu
   }
 }
 
-export function withState(fn: (state: HookStateData) => void): void {
-  const state = readHookState(true);
-  fn(state);
-  writeHookState(state);
-}
-
 /**
  * Increment tool call counter for ALL pending log reads.
  * Returns the highest tool_calls_since across all entries.
  */
 export function updateToolCallCount(): number {
-  const state = readHookState();
-
-  if (!state.pending_log_reads || Object.keys(state.pending_log_reads).length === 0) {
-    return 0;
-  }
-
-  let maxCount = 0;
-  for (const key of Object.keys(state.pending_log_reads)) {
-    state.pending_log_reads[key].tool_calls_since++;
-    if (state.pending_log_reads[key].tool_calls_since > maxCount) {
-      maxCount = state.pending_log_reads[key].tool_calls_since;
+  return mutateHookStateStrict((state) => {
+    if (!state.pending_log_reads || Object.keys(state.pending_log_reads).length === 0) {
+      return 0;
     }
-  }
 
-  writeHookState(state);
-  return maxCount;
+    let maxCount = 0;
+    for (const key of Object.keys(state.pending_log_reads)) {
+      state.pending_log_reads[key].tool_calls_since++;
+      if (state.pending_log_reads[key].tool_calls_since > maxCount) {
+        maxCount = state.pending_log_reads[key].tool_calls_since;
+      }
+    }
+
+    return maxCount;
+  });
 }
 
 /**
@@ -465,25 +459,25 @@ export function invalidateCache(): void {
  * BLOCK messages should always emit (pass code starting with 'BLOCK-' to bypass)
  */
 export function shouldEmitNotice(code: string, minIntervalMs = 30000): boolean {
-  const state = readHookState();
-  state.notices = state.notices || {};
+  return mutateHookStateStrict((state) => {
+    state.notices = state.notices || {};
 
-  const notice = state.notices[code] || { last: 0, count: 0 };
-  const now = Date.now();
-  const elapsed = now - notice.last;
+    const notice = state.notices[code] || { last: 0, count: 0 };
+    const now = Date.now();
+    const elapsed = now - notice.last;
 
-  if (elapsed >= minIntervalMs) {
-    // Enough time has passed - allow emission and update state
-    state.notices[code] = {
-      last: now,
-      count: notice.count + 1
-    };
-    writeHookState(state);
-    return true;
-  }
+    if (elapsed >= minIntervalMs) {
+      // Enough time has passed - allow emission and update state
+      state.notices[code] = {
+        last: now,
+        count: notice.count + 1
+      };
+      return true;
+    }
 
-  // Rate limited - don't emit
-  return false;
+    // Rate limited - don't emit
+    return false;
+  });
 }
 
 /**

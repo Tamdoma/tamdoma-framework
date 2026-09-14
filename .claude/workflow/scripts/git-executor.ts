@@ -25,7 +25,7 @@ import {
   buildMergeCommitMessage, extractLogSummary
 } from '../../hooks/infrastructure/git-messages';
 import { resolveInRepo } from '../../hooks/infrastructure/paths';
-import { readHookState, writeHookState } from '../../hooks/infrastructure/hook-state';
+import { mutateHookStateStrict } from '../../hooks/infrastructure/hook-state';
 
 // ============================================================================
 // File Filters
@@ -317,13 +317,13 @@ function executeMerge(signal: GitSignal): boolean {
     setGitState(gitState);
 
     // Add notice to hook-state
-    const hookState = readHookState(true);
-    hookState.notices = hookState.notices || {};
-    hookState.notices['git-merge-conflict'] = {
-      last: Date.now(),
-      count: (hookState.notices['git-merge-conflict']?.count || 0) + 1
-    };
-    writeHookState(hookState);
+    mutateHookStateStrict((hookState) => {
+      hookState.notices = hookState.notices || {};
+      hookState.notices['git-merge-conflict'] = {
+        last: Date.now(),
+        count: (hookState.notices['git-merge-conflict']?.count || 0) + 1
+      };
+    });
 
     appendGitLog(`merge: CONFLICT ${sourceBranch} -> ${targetBranch} (aborted)`);
     return false;

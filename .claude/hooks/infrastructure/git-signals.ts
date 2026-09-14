@@ -8,7 +8,7 @@
  */
 
 import * as crypto from 'crypto';
-import { readHookState, writeHookState } from './hook-state-core';
+import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import { loadGitConfig } from './git-config';
 
 // ============================================================================
@@ -54,19 +54,19 @@ export interface GitState {
  * Enqueue a git signal into the FIFO queue.
  */
 export function enqueueGitSignal(signal: Omit<GitSignal, 'id' | 'createdAt'>): void {
-  const state = readHookState(true);
-  if (!state.git_queue) {
-    state.git_queue = [];
-  }
+  mutateHookStateStrict((state) => {
+    if (!state.git_queue) {
+      state.git_queue = [];
+    }
 
-  const fullSignal: GitSignal = {
-    ...signal,
-    id: crypto.randomUUID(),
-    createdAt: new Date().toISOString()
-  };
+    const fullSignal: GitSignal = {
+      ...signal,
+      id: crypto.randomUUID(),
+      createdAt: new Date().toISOString()
+    };
 
-  state.git_queue.push(fullSignal);
-  writeHookState(state);
+    state.git_queue.push(fullSignal);
+  });
 }
 
 /**
@@ -74,17 +74,17 @@ export function enqueueGitSignal(signal: Omit<GitSignal, 'id' | 'createdAt'>): v
  * Returns undefined if queue is empty.
  */
 export function dequeueGitSignal(): GitSignal | undefined {
-  const state = readHookState(true);
-  const queue = state.git_queue;
+  return mutateHookStateStrict((state) => {
+    const queue = state.git_queue;
 
-  if (!queue || queue.length === 0) {
-    return undefined;
-  }
+    if (!queue || queue.length === 0) {
+      return undefined;
+    }
 
-  const signal = queue.shift();
-  state.git_queue = queue;
-  writeHookState(state);
-  return signal;
+    const signal = queue.shift();
+    state.git_queue = queue;
+    return signal;
+  });
 }
 
 /**
@@ -109,22 +109,22 @@ export function peekGitQueue(): GitSignal[] {
  * Used by the peek-then-remove pattern so signals survive executor crashes.
  */
 export function removeGitSignal(signalId: string): boolean {
-  const state = readHookState(true);
-  const queue = state.git_queue;
+  return mutateHookStateStrict((state) => {
+    const queue = state.git_queue;
 
-  if (!queue || queue.length === 0) {
-    return false;
-  }
+    if (!queue || queue.length === 0) {
+      return false;
+    }
 
-  const idx = queue.findIndex(s => s.id === signalId);
-  if (idx === -1) {
-    return false;
-  }
+    const idx = queue.findIndex(s => s.id === signalId);
+    if (idx === -1) {
+      return false;
+    }
 
-  queue.splice(idx, 1);
-  state.git_queue = queue;
-  writeHookState(state);
-  return true;
+    queue.splice(idx, 1);
+    state.git_queue = queue;
+    return true;
+  });
 }
 
 // ============================================================================
@@ -171,16 +171,16 @@ export function getGitState(): GitState | undefined {
  * Write git_state to hook state.
  */
 export function setGitState(gitState: GitState): void {
-  const state = readHookState(true);
-  state.git_state = gitState;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    state.git_state = gitState;
+  });
 }
 
 /**
  * Clear git_state from hook state.
  */
 export function clearGitState(): void {
-  const state = readHookState(true);
-  delete state.git_state;
-  writeHookState(state);
+  mutateHookStateStrict((state) => {
+    delete state.git_state;
+  });
 }
