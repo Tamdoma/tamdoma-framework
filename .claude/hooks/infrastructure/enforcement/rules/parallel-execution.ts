@@ -11,20 +11,31 @@
 
 import { makeRuleResult, pushBlock, pushNotice, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
-import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
+import type { NormalizedInvocation, EnforcementContext, RuleResult, HandoffOptions } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 import { clearParallelOverride } from '../../hook-state';
 import { resolveHandoffRouteEntries } from '../../handoff-route';
 
-// Untyped require: this rule passes nullable skillName/skillPath and unknown-typed
-// handoff options that validateParallelExecution's declared signature rejects.
-const { validateParallelExecution } = require('../../../validation/validate-parallel-execution');
+import { validateParallelExecution } from '../../../validation/validate-parallel-execution';
 
 function workItemsFromHandoff(handoff: HandoffObject | null): string[] | undefined {
   const work = handoff?.work;
   if (!work || typeof work !== 'object') return undefined;
   const items = work.items;
   return Array.isArray(items) ? items.filter((item): item is string => typeof item === 'string' && item.trim() !== '') : undefined;
+}
+
+function parseHandoffOptions(options: unknown): HandoffOptions | null {
+  if (typeof options !== 'object' || options === null) return null;
+  const override = 'parallel_override' in options ? options.parallel_override : undefined;
+  if (typeof override !== 'object' || override === null) return { parallel_override: undefined };
+  const parallel_override =
+    'reason' in override && typeof override.reason === 'string'
+    && 'authorized_by' in override && typeof override.authorized_by === 'string'
+    && 'applies_to_round' in override && typeof override.applies_to_round === 'string'
+      ? { reason: override.reason, authorized_by: override.authorized_by, applies_to_round: override.applies_to_round }
+      : undefined;
+  return { parallel_override };
 }
 
 function runParallelCheck(
@@ -40,7 +51,7 @@ function runParallelCheck(
     workItems: workItemsFromHandoff(handoff),
     handoffSubroutines: subroutineEntries,
     handoffInputs: handoff?.inputs || null,
-    handoffOptions: handoff?.options || null,
+    handoffOptions: parseHandoffOptions(handoff?.options),
     blueprint: typeof handoff?.blueprint === 'string' ? handoff.blueprint : null,
     phase: typeof handoff?.phase === 'string' ? handoff.phase : null
   });

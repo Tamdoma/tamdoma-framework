@@ -53,19 +53,21 @@ interface SkillFrontmatter extends Frontmatter {
   parallel_mandatory_min_items?: number;
 }
 
-interface ParallelValidationResult {
-  allowed: boolean;
-  message?: string;
+interface ParallelValidationResultBase {
   warning?: string;
   code?: string;
   notices?: DiagnosticEntry[];
   overrideUsed?: boolean;
 }
 
-interface ValidateParallelParams {
+type ParallelValidationResult =
+  | (ParallelValidationResultBase & { allowed: false; message: string })
+  | (ParallelValidationResultBase & { allowed: true; message?: string });
+
+export interface ValidateParallelParams {
   taskContent: string;
-  fullSkillPath: string;
-  skillName: string;
+  fullSkillPath: string | null;
+  skillName: string | null;
   workItems?: string[];
   handoffSubroutines?: string[] | null;
   handoffInputs?: Record<string, unknown> | null;
@@ -93,7 +95,8 @@ type FrontmatterReadResult =
   | { kind: 'parse-error'; frontmatter: Frontmatter & { _error: string } }
   | { kind: 'ok'; frontmatter: Frontmatter };
 
-function readSkillFrontmatterResult(fullSkillPath: string): FrontmatterReadResult {
+function readSkillFrontmatterResult(fullSkillPath: string | null): FrontmatterReadResult {
+  if (fullSkillPath === null) return { kind: 'not-found' };
   let content: string;
   try {
     content = fs.readFileSync(fullSkillPath, 'utf8');
@@ -128,8 +131,15 @@ export function readSkillFrontmatter(fullSkillPath: string): Frontmatter | null 
 
 function frontmatterFailureResult(
   result: Exclude<FrontmatterReadResult, { kind: 'ok' }>,
-  fullSkillPath: string
+  fullSkillPath: string | null
 ): ParallelValidationResult {
+  if (fullSkillPath === null) {
+    return {
+      allowed: false,
+      code: 'skill-not-found',
+      message: `SKILL.md not found at ${fullSkillPath}`
+    };
+  }
   switch (result.kind) {
     case 'not-found':
       return {
@@ -465,7 +475,7 @@ function validateNonParallelizableSkill(
 }
 
 function validateInternalParallelSkill(context: ParallelSkillContext): ParallelValidationResult {
-  const entries = resolveParallelEntries(context.selectedSubroutines, context.params.skillName, context.readStateOnce);
+  const entries = resolveParallelEntries(context.selectedSubroutines, context.params.skillName || String(context.fm.name || ''), context.readStateOnce);
   if (!Array.isArray(entries)) return entries;
   if (!entries.includes('phases/whole-skill-default')) {
     return { allowed: true };
