@@ -48,7 +48,7 @@ const rule: Rule = {
     if (blockingEntries.length > 0) {
       const paths = blockingEntries.map(e => e.path).join(', ');
       pushBlock(result, 'pending-log',
-        `Read pending logs before invoking more ${invocation.tool === 'Skill' ? 'skills' : 'Tasks'}: ${paths}`,
+        `Read pending logs before invoking more skills: ${paths}`,
         { paths: blockingEntries.map(e => e.path), calls_since: callsSince });
     } else if (warnEntries.length > 0) {
       const paths = warnEntries.map(e => e.path).join(', ');

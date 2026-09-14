@@ -14,7 +14,8 @@ import * as path from 'path';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { parseYamlObject } from '../../frontmatter-utils';
-import { repoRoot, resolveRepoPathField, rootSpecDir, workspaceSpecDir } from '../../paths';
+import { rootSpecDir, workspaceSpecDir } from '../../paths';
+import { resolveRulePath } from '../rule-path';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
 
@@ -26,23 +27,6 @@ interface ManifestUnit {
 
 interface ParsedManifest {
   units: ManifestUnit[];
-}
-
-// Not interchangeable with a paths.ts resolveInRepo composition: drive-absolute
-// and backslash-prefixed inputs pass through unchanged here, and unifying that
-// away would flip the enforcement decision for absolute manifest paths.
-function resolveRepoRelativePath(inputPath: string): string {
-  const normalized = inputPath.replace(/\\/g, '/').replace(/^\/+/, '');
-  if (normalized === '.spec' || normalized.startsWith('.spec/')) {
-    return resolveRepoPathField(inputPath);
-  }
-  if (inputPath.startsWith('/')) {
-    return path.join(repoRoot(), inputPath.slice(1));
-  }
-  if (!path.isAbsolute(inputPath)) {
-    return path.join(repoRoot(), inputPath);
-  }
-  return inputPath;
 }
 
 function canonicalizeSpecBoundary(resolvedPath: string): { canonicalPath: string; canonicalSpecRoots: string[] } {
@@ -125,7 +109,7 @@ const rule = {
     }
 
     // Framework convention: paths starting with / are repo-root relative
-    const resolvedPath = resolveRepoRelativePath(manifestPath);
+    const resolvedPath = resolveRulePath(manifestPath);
 
     // Path containment: manifest must resolve under .spec/
     const { canonicalPath, canonicalSpecRoots } = canonicalizeSpecBoundary(resolvedPath);

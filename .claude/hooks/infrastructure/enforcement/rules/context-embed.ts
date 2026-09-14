@@ -16,10 +16,9 @@
  */
 
 import * as fs from 'fs';
-import * as path from 'path';
 import { makeRuleResult, pushBlock, pushNotice } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
-import { repoRoot, resolveRepoPathField } from '../../paths';
+import { resolveRulePath } from '../rule-path';
 import { extractFrontmatter, isFrontmatterError } from '../../frontmatter-utils';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import type { HandoffObject } from '../../../types/contracts';
@@ -49,15 +48,7 @@ function getNestedValue(obj: Record<string, unknown>, dotPath: string): unknown 
  */
 function readUnitSpec(specPath: string): Record<string, unknown> | null {
   try {
-    const normalized = specPath.replace(/\\/g, '/');
-    const repoRelative = normalized.replace(/^\/+/, '');
-    const resolvedPath = repoRelative === '.spec' || repoRelative.startsWith('.spec/')
-      ? resolveRepoPathField(specPath)
-      : specPath.startsWith('/')
-        ? path.join(repoRoot(), specPath.slice(1))
-        : path.isAbsolute(specPath)
-          ? specPath
-          : path.join(repoRoot(), specPath);
+    const resolvedPath = resolveRulePath(specPath);
 
     if (!fs.existsSync(resolvedPath)) {
       return null;
