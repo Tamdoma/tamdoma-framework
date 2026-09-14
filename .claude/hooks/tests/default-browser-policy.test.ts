@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { scanDefaultBrowserPolicy } from '../infrastructure/default-browser-policy';
-import { test, expect } from 'bun:test';
+import { test, expect, spyOn } from 'bun:test';
 
 console.log('\nDefault Browser Policy Tests');
 console.log('='.repeat(50));
@@ -93,3 +93,64 @@ test('MCP boundary failures name the source registry path', () => {
   });
 });
 
+
+test('each scan root is walked exactly once on the live repo and at most once on fixtures', () => {
+  const roots = ['skills', 'hooks', 'workflow', 'browser-packs', 'workspaces', 'scripts', 'docs'];
+  const liveRoot = process.cwd();
+  const liveSpy = spyOn(fs, 'readdirSync');
+  let liveCalls: string[] = [];
+  try {
+    scanDefaultBrowserPolicy(liveRoot);
+    liveCalls = (liveSpy.mock.calls as unknown as [string][]).map(call => call[0]);
+  } finally {
+    liveSpy.mockRestore();
+  }
+  for (const name of roots) {
+    const expected = path.join(liveRoot, '.claude', name);
+    const count = liveCalls.filter(dir => dir === expected).length;
+    expect(count === 1, 'expected ' + name + ' walked once on live repo; got ' + count).toBe(true);
+  }
+  withScannerFixture('scanner-positive', rootDir => {
+    const fixtureSpy = spyOn(fs, 'readdirSync');
+    let fixtureCalls: string[] = [];
+    try {
+      scanDefaultBrowserPolicy(rootDir);
+      fixtureCalls = (fixtureSpy.mock.calls as unknown as [string][]).map(call => call[0]);
+    } finally {
+      fixtureSpy.mockRestore();
+    }
+    for (const name of roots) {
+      const expected = path.join(rootDir, '.claude', name);
+      const count = fixtureCalls.filter(dir => dir === expected).length;
+      expect(count <= 1, 'expected ' + name + ' walked at most once on fixture; got ' + count).toBe(true);
+    }
+  });
+});
+
+test('fixture scans deep-equal the captured snapshot', () => {
+  const snapshotPath = path.join(__dirname, 'fixtures', 'browser-policy', 'scan-snapshot.json');
+  const snapshot = JSON.parse(fs.readFileSync(snapshotPath, 'utf8')) as Record<string, { scannedFiles: string[]; violations: unknown[]; filesScanned: number }>;
+  for (const fixtureName of ['scanner-positive', 'scanner-negative']) {
+    withScannerFixture(fixtureName, rootDir => {
+      const spy = spyOn(fs, 'readFileSync');
+      let scannedFiles: string[] = [];
+      let scanResult: ReturnType<typeof scanDefaultBrowserPolicy> | undefined = undefined;
+      try {
+        scanResult = scanDefaultBrowserPolicy(rootDir);
+        scannedFiles = (spy.mock.calls as unknown as [string][]).map(call => {
+          const p = call[0];
+          if (typeof p === 'string' && p.startsWith(rootDir + path.sep)) {
+            return path.relative(rootDir, p).split(path.sep).join('/');
+          }
+          return String(p);
+        });
+      } finally {
+        spy.mockRestore();
+      }
+      const expected = snapshot[fixtureName];
+      expect(scannedFiles).toEqual(expected.scannedFiles);
+      expect(scanResult!.violations).toEqual(expected.violations);
+      expect(scanResult!.filesScanned).toBe(expected.filesScanned);
+    });
+  }
+});

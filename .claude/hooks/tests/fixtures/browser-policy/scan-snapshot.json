@@ -1,0 +1,82 @@
+{
+  "scanner-positive": {
+    "scannedFiles": [
+      ".claude/browser-packs/red-team/pack.md",
+      ".claude/docs/red-team.md",
+      ".claude/docs/webfetch-prescription.md",
+      ".claude/scripts/red-team.ts",
+      ".claude/workspaces/site/blueprints/red-team.md",
+      ".claude/workspaces/site/scripts/red-team.ts",
+      ".claude/mcp-tools.json",
+      ".mcp.json"
+    ],
+    "violations": [
+      {
+        "filePath": ".claude/browser-packs/red-team/pack.md",
+        "lineNumber": 3,
+        "lineContent": "import { webkit } from 'playwright';",
+        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+      },
+      {
+        "filePath": ".claude/docs/red-team.md",
+        "lineNumber": 3,
+        "lineContent": "import { chromium } from 'playwright';",
+        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+      },
+      {
+        "filePath": ".claude/docs/webfetch-prescription.md",
+        "lineNumber": 2,
+        "lineContent": "tools: Read, WebFetch",
+        "expectedReplacement": "Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources."
+      },
+      {
+        "filePath": ".claude/docs/webfetch-prescription.md",
+        "lineNumber": 5,
+        "lineContent": "Use WebFetch to inspect the page.",
+        "expectedReplacement": "Use connectors/browser-automation for rendered pages or an honest plain HTTP client for APIs and raw resources."
+      },
+      {
+        "filePath": ".claude/scripts/red-team.ts",
+        "lineNumber": 2,
+        "lineContent": "import { firefox } from 'playwright';",
+        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+      },
+      {
+        "filePath": ".claude/workspaces/site/blueprints/red-team.md",
+        "lineNumber": 3,
+        "lineContent": "import { chromium } from 'playwright';",
+        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+      },
+      {
+        "filePath": ".claude/workspaces/site/scripts/red-team.ts",
+        "lineNumber": 2,
+        "lineContent": "const browser = require('puppeteer');",
+        "expectedReplacement": "Move browser-engine code into .claude/browser-core/ or route browser work through connectors/browser-automation."
+      },
+      {
+        "filePath": ".claude/mcp-tools.json",
+        "lineNumber": 4,
+        "lineContent": "\"browser\": {",
+        "expectedReplacement": "Remove browser-shaped MCP registration and use connectors/browser-automation or browser_packs: instead."
+      },
+      {
+        "filePath": ".mcp.json",
+        "lineNumber": 3,
+        "lineContent": "\"devtools\": {",
+        "expectedReplacement": "Remove browser-shaped MCP registration and use connectors/browser-automation or browser_packs: instead."
+      }
+    ],
+    "filesScanned": 8
+  },
+  "scanner-negative": {
+    "scannedFiles": [
+      ".claude/docs/browser-policy.md",
+      ".claude/docs/hyperframes.md",
+      ".claude/docs/webfetch-guidance.md",
+      ".claude/mcp-tools.json",
+      ".mcp.json"
+    ],
+    "violations": [],
+    "filesScanned": 5
+  }
+}

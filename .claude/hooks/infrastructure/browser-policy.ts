@@ -78,8 +78,7 @@ const USER_AGENT_VALUE_PATTERNS = [
   /(?:^|\s)(?:-A|--user-agent|-UserAgent)(?:\s+|=)(?:"([^"]*)"|'([^']*)'|([^\s;&|]+))/ig,
   /(?:^|\s)-H(?:\s+|=)(?:"User-Agent:\s*([^"]*)"|'User-Agent:\s*([^']*)'|User-Agent:\s*([^\s;&|]+))/ig,
 ];
-const BROWSER_SKILL_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
-const BROWSER_MCP_NAME_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
+const BROWSER_TOKEN_PATTERN = /(?:^|[-:])(browser|chrome|playwright|puppeteer|cdp)(?:$|[-:])/i;
 const USER_BROWSER_SKILLS = new Set(['chrome-cdp', 'claude-in-chrome']);
 const PERSONAL_BROWSER_MCP_TOOL_PATTERN = /^mcp__claude-in-chrome__.+$/;
 const BROWSER_CORE_SKILLS = new Set(['browser-core']);
@@ -220,7 +219,7 @@ export function classifyBrowserCommand(command: string): BrowserPolicyDecision {
 
 export function classifyBrowserSkillName(skillName: string): BrowserPolicyDecision {
   const normalized = skillName.trim().toLowerCase();
-  if (!BROWSER_SKILL_PATTERN.test(normalized)) {
+  if (!BROWSER_TOKEN_PATTERN.test(normalized)) {
     return UNRELATED_DECISION;
   }
   if (BROWSER_CORE_SKILLS.has(normalized)) {
@@ -242,7 +241,7 @@ export function classifyBrowserMcpRecord(record: BrowserMcpRecord): BrowserPolic
   const name = record.name.toLowerCase();
   const description = record.description.toLowerCase();
   const executionShape = [record.command, ...record.args, record.url].join(' ').toLowerCase();
-  const browserShapedName = BROWSER_MCP_NAME_PATTERN.test(name);
+  const browserShapedName = BROWSER_TOKEN_PATTERN.test(name);
   const browserShapedDescription = /(?:browser|chrome|playwright|puppeteer|cdp) automation/.test(description);
   const browserShapedExecution = /(?:playwright|puppeteer|browser-automation|browser-mcp|chrome-devtools-mcp|chrome-remote-interface)/.test(executionShape);
 

@@ -90,83 +90,93 @@ function listRepoRelativeFiles(rootDir: string, ...segments: string[]): string[]
   return walkFiles(path.join(rootDir, ...segments)).map(fullPath => toRepoRelative(rootDir, fullPath));
 }
 
-function gatherSkillMarkdown(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
+interface RootListings {
+  skills: string[];
+  hooks: string[];
+  workflow: string[];
+  browserPacks: string[];
+  workspaces: string[];
+  scripts: string[];
+  docs: string[];
+}
+
+function gatherSkillMarkdown(skills: string[]): string[] {
+  return skills
     .filter(repoRelativePath => {
       if (!repoRelativePath.endsWith('.md')) return false;
       return path.basename(repoRelativePath) === 'SKILL.md' || repoRelativePath.includes('/subroutines/');
     });
 }
 
-function gatherSkillInstructionMarkdown(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
+function gatherSkillInstructionMarkdown(skills: string[]): string[] {
+  return skills
     .filter(repoRelativePath => repoRelativePath.endsWith('.md'));
 }
 
-function gatherHookTypescript(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'hooks')
+function gatherHookTypescript(hooks: string[]): string[] {
+  return hooks
     .filter(repoRelativePath => repoRelativePath.endsWith('.ts'));
 }
 
-function gatherWorkflowFiles(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'workflow')
+function gatherWorkflowFiles(workflow: string[]): string[] {
+  return workflow
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
-function gatherSkillScripts(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'skills')
+function gatherSkillScripts(skills: string[]): string[] {
+  return skills
     .filter(repoRelativePath => repoRelativePath.includes('/scripts/'));
 }
 
-function gatherPackManifests(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'browser-packs')
+function gatherPackManifests(browserPacks: string[]): string[] {
+  return browserPacks
     .filter(repoRelativePath => repoRelativePath.endsWith('/pack.yaml') || repoRelativePath.endsWith('/pack.md'));
 }
 
-function gatherWorkspaceBlueprints(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'workspaces')
+function gatherWorkspaceBlueprints(workspaces: string[]): string[] {
+  return workspaces
     .filter(repoRelativePath => repoRelativePath.includes('/blueprints/'))
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
-function gatherWorkspaceScripts(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'workspaces')
+function gatherWorkspaceScripts(workspaces: string[]): string[] {
+  return workspaces
     .filter(repoRelativePath => repoRelativePath.includes('/scripts/'))
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
-function gatherFrameworkScripts(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'scripts')
+function gatherFrameworkScripts(scripts: string[]): string[] {
+  return scripts
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
-function gatherFrameworkDocs(rootDir: string): string[] {
-  return listRepoRelativeFiles(rootDir, '.claude', 'docs')
+function gatherFrameworkDocs(docs: string[]): string[] {
+  return docs
     .filter(repoRelativePath => WORKFLOW_TEXT_EXTENSIONS.has(path.extname(repoRelativePath)));
 }
 
-function collectCandidateFiles(rootDir: string): string[] {
+function collectCandidateFiles(listings: RootListings): string[] {
   const files = [
-    ...gatherSkillMarkdown(rootDir),
-    ...gatherHookTypescript(rootDir),
-    ...gatherWorkflowFiles(rootDir),
-    ...gatherSkillScripts(rootDir),
-    ...gatherPackManifests(rootDir),
-    ...gatherWorkspaceBlueprints(rootDir),
-    ...gatherWorkspaceScripts(rootDir),
-    ...gatherFrameworkScripts(rootDir),
-    ...gatherFrameworkDocs(rootDir),
+    ...gatherSkillMarkdown(listings.skills),
+    ...gatherHookTypescript(listings.hooks),
+    ...gatherWorkflowFiles(listings.workflow),
+    ...gatherSkillScripts(listings.skills),
+    ...gatherPackManifests(listings.browserPacks),
+    ...gatherWorkspaceBlueprints(listings.workspaces),
+    ...gatherWorkspaceScripts(listings.workspaces),
+    ...gatherFrameworkScripts(listings.scripts),
+    ...gatherFrameworkDocs(listings.docs),
   ];
   return [...new Set(files)].sort();
 }
 
-function collectInstructionSurfaceFiles(rootDir: string): string[] {
+function collectInstructionSurfaceFiles(listings: RootListings): string[] {
   return [...new Set([
-    ...gatherSkillInstructionMarkdown(rootDir),
-    ...gatherWorkflowFiles(rootDir),
-    ...gatherPackManifests(rootDir),
-    ...gatherWorkspaceBlueprints(rootDir),
-    ...gatherFrameworkDocs(rootDir),
+    ...gatherSkillInstructionMarkdown(listings.skills),
+    ...gatherWorkflowFiles(listings.workflow),
+    ...gatherPackManifests(listings.browserPacks),
+    ...gatherWorkspaceBlueprints(listings.workspaces),
+    ...gatherFrameworkDocs(listings.docs),
   ])].sort();
 }
 
@@ -371,8 +381,17 @@ export function scanDefaultBrowserPolicy(
   options: DefaultBrowserPolicyScanOptions = {}
 ): DefaultBrowserPolicyScanResult {
   const forceScanPaths = new Set((options.forceScanPaths || []).map(normalizePath));
-  const mechanismFiles = new Set([...collectCandidateFiles(rootDir), ...forceScanPaths]);
-  const instructionSurfaceFiles = new Set(collectInstructionSurfaceFiles(rootDir));
+  const listings: RootListings = {
+    skills: listRepoRelativeFiles(rootDir, '.claude', 'skills'),
+    hooks: listRepoRelativeFiles(rootDir, '.claude', 'hooks'),
+    workflow: listRepoRelativeFiles(rootDir, '.claude', 'workflow'),
+    browserPacks: listRepoRelativeFiles(rootDir, '.claude', 'browser-packs'),
+    workspaces: listRepoRelativeFiles(rootDir, '.claude', 'workspaces'),
+    scripts: listRepoRelativeFiles(rootDir, '.claude', 'scripts'),
+    docs: listRepoRelativeFiles(rootDir, '.claude', 'docs'),
+  };
+  const mechanismFiles = new Set([...collectCandidateFiles(listings), ...forceScanPaths]);
+  const instructionSurfaceFiles = new Set(collectInstructionSurfaceFiles(listings));
   const files = [...new Set([...mechanismFiles, ...instructionSurfaceFiles])].sort();
   const scannedFiles = files.filter(filePath => !shouldAllowlist(filePath, forceScanPaths));
   const violations = scannedFiles.flatMap(filePath => {
