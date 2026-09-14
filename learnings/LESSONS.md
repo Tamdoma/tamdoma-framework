@@ -1,5 +1,6 @@
 # Lessons
 
+- 2026-09-14: moving a path convention without grepping authoring surfaces leaves templates teaching the blocked form — mechanism: `partitioned-skill-template.md`/`_template/SKILL.md` still show project-level `manifest_path_pattern`/`batch_assignments_pattern` that `decideSpecPath` rejects, invisible to a verification grep keyed to the new paths' exact prefix; see learnings/history/2026-09-14-template-path-convention-drift.md.
 - 2026-09-13: adding a satellite admin skill leaves hardcoded command enumerations stale — mechanism: `test-satellite-network-blueprint.ts` `satelliteSkillNames`/`satelliteAliases` omit `admin-satellite-republish`, so registry/discoverability checks stay green while excluding it; see learnings/history/2026-09-13-satellite-skill-enumeration-drift.md.
 - 2026-09-13: a test helper that writes an executable shim must chmod it 0755 — mechanism: `Bun.spawn` throws raw EACCES on a 0644 script (no shell fallback), so `site-fixture.ts`'s wrangler shim needed an explicit exec bit; see learnings/history/2026-09-13-fixture-shim-exec-bit.md.
 - 2026-09-13: `bun test <path>` without a `./` prefix is a name filter that runs zero tests green — mechanism: `bun test .claude/hooks/tests/validate-handoff-schema.test.ts` matched nothing; `./` prefix ran the file; see learnings/history/2026-09-13-bun-test-path-needs-dot-slash.md.
