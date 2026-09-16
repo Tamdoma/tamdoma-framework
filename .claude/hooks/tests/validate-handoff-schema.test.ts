@@ -4801,12 +4801,16 @@ test('destructive sites leave live-root decoys byte-identical', () => {
       createdDirs.push(dir);
     }
   }
-  fs.mkdirSync(liveHandoffsDir, { recursive: true });
-  fs.mkdirSync(liveWebsiteDir, { recursive: true });
-  fs.writeFileSync(decoyParkPath, decoyParkContent, 'utf8');
-  fs.writeFileSync(decoySiblingPath, decoySiblingContent, 'utf8');
-  fs.writeFileSync(decoyWebsitePath, decoyWebsiteContent, 'utf8');
+  const plantedFiles: string[] = [];
   try {
+    fs.mkdirSync(liveHandoffsDir, { recursive: true });
+    fs.mkdirSync(liveWebsiteDir, { recursive: true });
+    fs.writeFileSync(decoyParkPath, decoyParkContent, { encoding: 'utf8', flag: 'wx' });
+    plantedFiles.push(decoyParkPath);
+    fs.writeFileSync(decoySiblingPath, decoySiblingContent, { encoding: 'utf8', flag: 'wx' });
+    plantedFiles.push(decoySiblingPath);
+    fs.writeFileSync(decoyWebsitePath, decoyWebsiteContent, { encoding: 'utf8', flag: 'wx' });
+    plantedFiles.push(decoyWebsitePath);
     runParkDispatchCell(PARK_DISPATCH_ENCODINGS[0], 'armed_gate');
     withExistingProjectDir(() => {});
     try {
@@ -4819,8 +4823,8 @@ test('destructive sites leave live-root decoys byte-identical', () => {
     expect(fs.readFileSync(decoySiblingPath, 'utf8')).toBe(decoySiblingContent);
     expect(fs.readFileSync(decoyWebsitePath, 'utf8')).toBe(decoyWebsiteContent);
   } finally {
-    for (const decoyFile of [decoyParkPath, decoySiblingPath, decoyWebsitePath]) {
-      fs.rmSync(decoyFile, { force: true });
+    for (const f of plantedFiles) {
+      fs.rmSync(f, { force: true });
     }
     for (const dir of [...createdDirs].reverse()) {
       try {
