@@ -4269,4 +4269,13 @@ test("prep rejects native absolute project_root as INVALID_HANDOFF", async () =>
   await writeJson(fixture.prepHandoffPath, handoff);
 
   await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
+
+  const quotedFixture = await createFixture("prep-native-absolute-quoted");
+  const quotedHandoff = JSON.parse(await readFile(quotedFixture.prepHandoffPath, "utf8")) as {
+    inputs: { project_root: string };
+  };
+  quotedHandoff.inputs.project_root = '"/etc/deploy-path-repro"';
+  await writeJson(quotedFixture.prepHandoffPath, quotedHandoff);
+
+  await expect(runPrep(quotedFixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
 });

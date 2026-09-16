@@ -124,7 +124,7 @@ const reviewContractName = "review-csp-contract.ts";
 const resolveDeployPathField = (value: string): string => {
   const normalized: string = normalizePath(value);
   const resolved: string = resolveRepoPathField(value);
-  if (path.isAbsolute(normalized) && resolved === path.resolve(normalized)) {
+  if (path.isAbsolute(normalized) && resolved === path.resolve(value)) {
     halt("INVALID_HANDOFF", `native absolute paths unsupported: ${value}`, "validation/preflight", { path: value });
   }
   return resolved;
