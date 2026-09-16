@@ -855,7 +855,7 @@ test("prep rejects malformed existing deploy YAML", async () => {
   await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
-    context: { config_path: fixture.projectConfigPath },
+    context: { config_path: path.resolve(fixture.projectConfigPath) },
   });
   expect(await readFile(wrapperPath)).toEqual(wrapperBefore);
   expect(await readFile(wranglerPath)).toEqual(wranglerBefore);
@@ -879,7 +879,7 @@ test("prep rejects malformed existing downstream-owned region", async () => {
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
-      config_path: fixture.projectConfigPath,
+      config_path: path.resolve(fixture.projectConfigPath),
       region: "builds",
     },
   });
@@ -946,7 +946,7 @@ test("prep rejects an existing artifact missing required builds", async () => {
   await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
     code: "INVALID_CONFIG",
     context: {
-      config_path: fixture.projectConfigPath,
+      config_path: path.resolve(fixture.projectConfigPath),
       region: "builds",
     },
   });
@@ -1000,7 +1000,7 @@ test("prep rejects each malformed optional owned region", async () => {
     expect(error).toMatchObject({
       code: "INVALID_CONFIG",
       context: {
-        config_path: fixture.projectConfigPath,
+        config_path: path.resolve(fixture.projectConfigPath),
         region: entry.region,
       },
     });
@@ -1608,8 +1608,8 @@ test("review_deploy config-only first enable commits the wrapper config and pers
   expect(evidence.affected_files).toEqual(["lens-review-worker.mjs", "review-csp-contract.ts"]);
   expect(evidence.remote_commit_verified).toBe(true);
   expect(config.review?.mode).toBe("on");
-  expect(config.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
-  expect(config.review?.probe_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-deploy.json"));
+  expect(config.review?.build_evidence_path).toBe(path.resolve(fixture.logsDir, "workers-review-deploy.json"));
+  expect(config.review?.probe_evidence_path).toBe(path.resolve(fixture.logsDir, "workers-review-deploy.json"));
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
   const persisted = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-review-deploy.json"), "utf8"));
   expect(persisted.widget_probe.csp_proof.policies).toHaveLength(1);
@@ -1969,7 +1969,7 @@ test("prep halts INVALID_CONFIG on malformed analytics security headers", async 
   await writeJson(fixture.prepHandoffPath, handoff);
   await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({
     code: "INVALID_CONFIG",
-    context: { config_path: analyticsConfigPath },
+    context: { config_path: path.resolve(analyticsConfigPath) },
   });
 });
 
@@ -2083,8 +2083,8 @@ test("prep maps missing and malformed package manifests to typed preflight failu
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
-      build_root: missingFixture.projectRoot,
-      package_path: missingPackagePath,
+      build_root: path.resolve(missingFixture.projectRoot),
+      package_path: path.resolve(missingPackagePath),
     },
   });
   expect(existsSync(missingFixture.projectConfigPath)).toBe(false);
@@ -2097,8 +2097,8 @@ test("prep maps missing and malformed package manifests to typed preflight failu
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
     context: {
-      build_root: malformedFixture.projectRoot,
-      package_path: malformedPackagePath,
+      build_root: path.resolve(malformedFixture.projectRoot),
+      package_path: path.resolve(malformedPackagePath),
     },
   });
   expect(existsSync(malformedFixture.projectConfigPath)).toBe(false);
@@ -2254,7 +2254,7 @@ test("bring_up dry run writes build evidence with redacted wrangler invocation s
   });
   expect(validateWithSchema(projectDeploySchema, config)).toBe(true);
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
-  expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.join(fixture.projectRoot, "wrangler.jsonc")]);
+  expect(evidence.wrangler_invocations[0].args).toEqual(["deploy", "--config", path.resolve(fixture.projectRoot, "wrangler.jsonc")]);
   expect(JSON.stringify(evidence)).not.toContain("super-secret-workers-token");
 });
 
@@ -2320,7 +2320,7 @@ test("project config schema rejects provisioned builds missing every identifier"
   expect(error).toMatchObject({
     code: "INVALID_CONFIG",
     phase: "validation/preflight",
-    context: { config_path: fixture.projectConfigPath },
+    context: { config_path: path.resolve(fixture.projectConfigPath) },
   });
   for (const key of ["repo_connection_uuid", "production_trigger_uuid", "preview_trigger_uuid", "build_token_uuid"]) {
     expect(error.context.validation_errors).toContain(key);
@@ -2670,7 +2670,7 @@ test("go_live persists dedicated review-off proof before the first DNS mutation"
   expect(validateWithSchema(deployLogSchema, proof)).toBe(true);
   expect(wranglerConfig.assets.run_worker_first).toBeUndefined();
   expect(persisted.review?.mode).toBe("off");
-  expect(persisted.review?.build_evidence_path).toBe(path.join(fixture.logsDir, "workers-review-off.json"));
+  expect(persisted.review?.build_evidence_path).toBe(path.resolve(fixture.logsDir, "workers-review-off.json"));
 });
 
 test("go_live config-declared failure after DNS deletion restores exact occupied records", async () => {
@@ -2709,7 +2709,7 @@ test("go_live config-declared failure after DNS deletion restores exact occupied
   expect(deletedRecordIds).toEqual(["old-a"]);
   expect(restoredRecords).toEqual([occupiedRecord]);
   expect(Object.keys(wranglerConfig)).not.toContain("custom_domains");
-  expect(path.dirname(tempWranglerConfigPath)).toBe(fixture.projectRoot);
+  expect(path.dirname(tempWranglerConfigPath)).toBe(path.resolve(fixture.projectRoot));
   expect(path.extname(tempWranglerConfigPath)).toBe(".jsonc");
   expect(existsSync(tempWranglerConfigPath)).toBe(false);
   expect(deployError.wrangler_invocations).toHaveLength(1);
@@ -2739,7 +2739,7 @@ test("go_live config-declared success persists durable go-live wrangler config a
   };
   const tempWranglerConfigPath = evidence.wrangler_invocations?.[0].args[2] ?? "";
   expect(evidence.wrangler_invocations).toHaveLength(1);
-  expect(path.dirname(tempWranglerConfigPath)).toBe(fixture.projectRoot);
+  expect(path.dirname(tempWranglerConfigPath)).toBe(path.resolve(fixture.projectRoot));
   expect(path.extname(tempWranglerConfigPath)).toBe(".jsonc");
   expect(tempWranglerConfigPath).not.toBe(wranglerConfigPath);
   expect(existsSync(tempWranglerConfigPath)).toBe(false);
@@ -4231,4 +4231,42 @@ test("deploy error schema remains closed to unknown top-level properties", () =>
     iso_timestamp: "2026-06-11T00:00:00.000Z",
     unknown_property: true,
   })).toBe(false);
+});
+
+test("prep resolves marker-rooted handoff paths to repo-rooted absolute paths", async () => {
+  const base = fixturePaths("prep-marker-rooted");
+  const fixture = { ...base, projectRoot: path.join(base.root, "project", "website") };
+  await rm(fixture.root, { recursive: true, force: true });
+  await materializeArtifactAuthorityProject(fixture.projectRoot);
+  await writeFixtureRegistry(fixture.registryPath);
+  await writePrepFixtureHandoff(fixture);
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
+    inputs: { repo_subdirectory?: string; output_dir: string; project_root: string; project_config_path: string };
+    outputs: { log_path: string };
+  };
+  handoff.inputs.repo_subdirectory = "website";
+  handoff.inputs.output_dir = "website/dist";
+  handoff.inputs.project_root = "/" + fixture.projectRoot;
+  handoff.inputs.project_config_path = "/" + fixture.projectConfigPath;
+  handoff.outputs.log_path = "/" + path.join(fixture.logsDir, "prep.log");
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await runPrep("/" + fixture.prepHandoffPath);
+
+  const wranglerConfig = JSON.parse(await readFile(path.join(fixture.projectRoot, "wrangler.jsonc"), "utf8")) as {
+    assets: { directory: string };
+  };
+  expect(wranglerConfig.assets.directory).toBe("dist");
+  expect(existsSync(fixture.projectConfigPath)).toBe(true);
+});
+
+test("prep rejects native absolute project_root as INVALID_HANDOFF", async () => {
+  const fixture = await createFixture("prep-native-absolute");
+  const handoff = JSON.parse(await readFile(fixture.prepHandoffPath, "utf8")) as {
+    inputs: { project_root: string };
+  };
+  handoff.inputs.project_root = "/etc/deploy-path-repro";
+  await writeJson(fixture.prepHandoffPath, handoff);
+
+  await expect(runPrep(fixture.prepHandoffPath)).rejects.toMatchObject({ code: "INVALID_HANDOFF" });
 });

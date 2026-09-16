@@ -17,6 +17,7 @@ import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import { readJsonFile, writeJsonAtomic, writeYamlAtomic } from "../../_shared/libraries/atomic-write";
+import { normalizePath, resolveRepoPathField } from "../../_shared/libraries/repo-paths";
 import { assertValidSchema, validateForHalt } from "./libraries/json-schema";
 import { BRING_UP_EVIDENCE_NAME, DEPLOY_ERROR_NAME, GO_LIVE_EVIDENCE_NAME, PREP_EVIDENCE_NAME, REVIEW_DEPLOY_EVIDENCE_NAME, REVIEW_OFF_EVIDENCE_NAME, WORKERS_GO_LIVE_PRECUTOVER_SNAPSHOT_NAME, WRANGLER_CONFIG_NAME } from "./libraries/paths";
 import {
@@ -120,11 +121,37 @@ const buildPollIntervalSeconds = 15;
 const reviewWrapperName = "lens-review-worker.mjs";
 const reviewContractName = "review-csp-contract.ts";
 
+const resolveDeployPathField = (value: string): string => {
+  const normalized: string = normalizePath(value);
+  const resolved: string = resolveRepoPathField(value);
+  if (path.isAbsolute(normalized) && resolved === path.resolve(normalized)) {
+    halt("INVALID_HANDOFF", `native absolute paths unsupported: ${value}`, "validation/preflight", { path: value });
+  }
+  return resolved;
+};
+
 const parseHandoff = async (handoffPath: string): Promise<Handoff> => {
-  const handoff = await readJsonFile<Handoff>(handoffPath);
+  const resolvedHandoffPath: string = resolveDeployPathField(handoffPath);
+  const handoff: Handoff = await readJsonFile<Handoff>(resolvedHandoffPath);
   const validation = validateForHalt(deployHandoffSchema, handoff);
   if (!validation.ok) halt("INVALID_HANDOFF", `handoff schema validation failed: ${validation.errors}`, "validation/preflight");
-  return handoff;
+  const inputs: Record<string, unknown> = handoff.inputs as Record<string, unknown>;
+  return {
+    ...handoff,
+    inputs: {
+      ...inputs,
+      project_root: resolveDeployPathField(handoff.inputs.project_root),
+      project_config_path: resolveDeployPathField(handoff.inputs.project_config_path),
+      ...(typeof inputs.registry_path === "string" ? { registry_path: resolveDeployPathField(inputs.registry_path) } : {}),
+      ...(typeof inputs.analytics_config_path === "string"
+        ? { analytics_config_path: resolveDeployPathField(inputs.analytics_config_path) }
+        : {}),
+    },
+    outputs: {
+      ...handoff.outputs,
+      log_path: resolveDeployPathField(handoff.outputs.log_path),
+    },
+  } as Handoff;
 };
 
 const isPrepHandoff = (handoff: Handoff): handoff is PrepHandoff => handoff.inputs.deploy_action === "prep";
