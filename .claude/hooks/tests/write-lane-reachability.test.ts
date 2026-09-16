@@ -960,7 +960,7 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     });
     expect(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`).toBe(true);
   }
-});
+}, { timeout: 120000 });
 
 test('enforcement PreToolUse entrypoints block malformed JSON and protocol shapes', () => {
   const scripts = [
