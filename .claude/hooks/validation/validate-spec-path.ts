@@ -342,6 +342,10 @@ function buildRootControlPatterns(prefix: string): SpecPatternDef[] {
       displayPattern: '.spec/shared/infrastructure/partner.yaml', scope: 'root', family: 'control-plane', extractAgent: () => null
     }),
     prefixedPattern(prefix, {
+      pattern: /shared\/infrastructure\/deploy-accounts\.yaml/, description: 'deploy account registry file',
+      displayPattern: '.spec/shared/infrastructure/deploy-accounts.yaml', scope: 'root', family: 'control-plane', extractAgent: () => null
+    }),
+    prefixedPattern(prefix, {
       pattern: /shared\/business\/.+/, description: 'shared business fact file',
       displayPattern: '.spec/shared/business/[path]', scope: 'root', family: 'control-plane', extractAgent: () => null
     })
