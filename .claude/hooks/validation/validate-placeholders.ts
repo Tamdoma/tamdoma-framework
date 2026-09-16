@@ -10,6 +10,7 @@
  */
 
 import * as path from 'path';
+import { normalizeRepoRelative } from '../infrastructure/paths';
 
 interface FindPlaceholderOptions {
   includeSemanticPatterns?: boolean;
@@ -132,6 +133,8 @@ export function isTemplatePath(filePath: string): boolean {
  */
 export function shouldEnforcePlaceholders(filePath: string): boolean {
   const normalized = filePath.replace(/\\/g, '/');
+  // The derived blueprint schema is copied verbatim; its placeholders are intentional.
+  if (normalizeRepoRelative(normalized) === '.spec/schema.md') return false;
   // Only enforce on .spec/ paths (deliverables); .claude/**, .temp/**,
   // and other framework paths are permissive
   return normalized.includes('/.spec/') || normalized.startsWith('.spec/');
