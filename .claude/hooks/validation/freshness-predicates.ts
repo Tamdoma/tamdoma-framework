@@ -2,7 +2,7 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
-import { repoRoot, repoRelativePath } from '../infrastructure/paths';
+import { repoRoot, repoRelativePath, resolveRepoPathField } from '../infrastructure/paths';
 import { validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface ResumeStateFrontmatter {
@@ -97,6 +97,9 @@ function workspaceResumeStatePath(workspaceState: WorkspaceStateFrontmatter): st
 
 export function resolveRepoRelativePath(inputPath: string): string {
   const normalized = inputPath.replace(/\\/g, '/').replace(/^\/+/, '');
+  if (normalized.split('/')[0] === '.spec') {
+    return resolveRepoPathField(normalized);
+  }
   return path.join(repoRoot(), normalized);
 }
 

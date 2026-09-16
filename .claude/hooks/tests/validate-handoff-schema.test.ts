@@ -3177,7 +3177,7 @@ function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispa
   } satisfies ParsedHandoff;
   const candidatePath = `.spec/workspaces/website/orchestrator/handoffs/${id}.json`;
   const candidateContent = `${JSON.stringify(handoff, null, 2)}\n`;
-  const absoluteCandidatePath = path.join(repoRoot(), candidatePath);
+  const absoluteCandidatePath = resolveRepoPathField(candidatePath);
   fs.mkdirSync(path.dirname(absoluteCandidatePath), { recursive: true });
   fs.writeFileSync(absoluteCandidatePath, candidateContent, 'utf8');
   const context = createHandoffValidationContext(() => resolvedEffectivePhases(PARK_DISPATCH_BLUEPRINT, [phase]));
@@ -3199,7 +3199,7 @@ function runParkDispatchCell(encoding: ParkDispatchEncodingCase, role: ParkDispa
 }
 
 function cleanupParkedHandoffArtifacts(): void {
-  const specRoot = path.join(repoRoot(), '.spec');
+  const specRoot = rootSpecDir();
   fs.rmSync(path.join(specRoot, 'workspaces', 'website', 'orchestrator', 'handoffs'), { recursive: true, force: true });
   for (const dir of [
     path.join(specRoot, 'workspaces', 'website', 'orchestrator'),
@@ -3210,6 +3210,15 @@ function cleanupParkedHandoffArtifacts(): void {
     if (fs.existsSync(dir) && fs.readdirSync(dir).length === 0) {
       fs.rmdirSync(dir);
     }
+  }
+}
+
+function withExistingProjectDir(action: () => void): void {
+  fs.mkdirSync(path.join(tempRoot, 'website', 'existing-project'), { recursive: true });
+  try {
+    action();
+  } finally {
+    fs.rmSync(path.join(tempRoot, 'website'), { recursive: true, force: true });
   }
 }
 
@@ -4773,6 +4782,59 @@ test('every dispatch-valid encoding is parkable under both legal roles', () => {
 });
 resetState();
 
+test('destructive sites leave live-root decoys byte-identical', () => {
+  const liveHandoffsDir = path.join(repoRoot(), '.spec', 'workspaces', 'website', 'orchestrator', 'handoffs');
+  const liveWebsiteDir = path.join(repoRoot(), 'website');
+  const decoyParkPath = path.join(liveHandoffsDir, 'park-blueprint-omitted-none-armed_gate.json');
+  const decoySiblingPath = path.join(liveHandoffsDir, 'unrelated-sibling-decoy.txt');
+  const decoyWebsitePath = path.join(liveWebsiteDir, 'decoy.txt');
+  const decoyParkContent = 'live-root park decoy\n';
+  const decoySiblingContent = 'live-root sibling decoy\n';
+  const decoyWebsiteContent = 'live-root website decoy\n';
+  const handoffOrchestratorDir = path.dirname(liveHandoffsDir);
+  const handoffWebsiteDir = path.dirname(handoffOrchestratorDir);
+  const handoffWorkspacesDir = path.dirname(handoffWebsiteDir);
+  const liveSpecDir = path.dirname(handoffWorkspacesDir);
+  const createdDirs: string[] = [];
+  for (const dir of [liveSpecDir, handoffWorkspacesDir, handoffWebsiteDir, handoffOrchestratorDir, liveHandoffsDir, liveWebsiteDir]) {
+    if (!fs.existsSync(dir)) {
+      createdDirs.push(dir);
+    }
+  }
+  fs.mkdirSync(liveHandoffsDir, { recursive: true });
+  fs.mkdirSync(liveWebsiteDir, { recursive: true });
+  fs.writeFileSync(decoyParkPath, decoyParkContent, 'utf8');
+  fs.writeFileSync(decoySiblingPath, decoySiblingContent, 'utf8');
+  fs.writeFileSync(decoyWebsitePath, decoyWebsiteContent, 'utf8');
+  try {
+    runParkDispatchCell(PARK_DISPATCH_ENCODINGS[0], 'armed_gate');
+    withExistingProjectDir(() => {});
+    try {
+      expect(true).toBe(false);
+    } catch {
+      // Deliberately failing assertion still leaves live-root decoys untouched.
+    }
+    cleanupParkedHandoffArtifacts();
+    expect(fs.readFileSync(decoyParkPath, 'utf8')).toBe(decoyParkContent);
+    expect(fs.readFileSync(decoySiblingPath, 'utf8')).toBe(decoySiblingContent);
+    expect(fs.readFileSync(decoyWebsitePath, 'utf8')).toBe(decoyWebsiteContent);
+  } finally {
+    for (const decoyFile of [decoyParkPath, decoySiblingPath, decoyWebsitePath]) {
+      fs.rmSync(decoyFile, { force: true });
+    }
+    for (const dir of [...createdDirs].reverse()) {
+      try {
+        fs.rmdirSync(dir);
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException).code;
+        if (code !== 'ENOENT' && code !== 'ENOTEMPTY') {
+          throw error;
+        }
+      }
+    }
+  }
+});
+
 test('placeholder values are rejected before type-specific validation', () => {
   const firstInput = routeRequiredInputs[0];
   const handoff = makeSubroutineHandoff(routeRequiredInputs, {
@@ -4985,13 +5047,13 @@ test('dev-build-astro handoff without subroutine remains valid', () => {
 
 test('workspace artifact root accepts the exact root and existing or future descendants', () => {
   writeWorkspaceState('website');
-  fs.mkdirSync(path.join(repoRoot(), 'website', 'existing-project'), { recursive: true });
-  for (const outputPath of ['website', 'website/', '/website', '/website/', 'website/existing-project', '/website/future-project']) {
-    expect(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), `Shared predicate should accept ${outputPath}`).toBe(true);
-    const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
-    expect(result.valid, `Expected ${outputPath} to pass without an existence requirement: ${JSON.stringify(result.errors)}`).toBe(true);
-  }
-  fs.rmSync(path.join(repoRoot(), 'website'), { recursive: true, force: true });
+  withExistingProjectDir(() => {
+    for (const outputPath of ['website', 'website/', '/website', '/website/', 'website/existing-project', '/website/future-project']) {
+      expect(isActiveNamedWorkspaceArtifactPath(outputPath, tempRoot), `Shared predicate should accept ${outputPath}`).toBe(true);
+      const result = validateHandoffSchema(makeAstroArtifactRootHandoff(outputPath), 'dev-build-astro');
+      expect(result.valid, `Expected ${outputPath} to pass without an existence requirement: ${JSON.stringify(result.errors)}`).toBe(true);
+    }
+  });
 });
 
 for (const outputPath of ['site/', 'websites/x', 'seo/', '.']) {
