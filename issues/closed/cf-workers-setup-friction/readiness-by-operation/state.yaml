@@ -1,0 +1,31 @@
+slug: readiness-by-operation
+phase: merged
+created: 2026-09-16
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#4"
+failed_notified: false
+busy_since: 
+  A: 2026-09-16T08:32:24.703Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t3P
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/readiness-by-operation
+pane: 
+  A: wA:p60
+  B: wA:p71
+prompted: 
+  {}
+prompted_at: 
+  {}

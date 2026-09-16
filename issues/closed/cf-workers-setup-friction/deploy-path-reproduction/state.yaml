@@ -1,0 +1,31 @@
+slug: deploy-path-reproduction
+phase: merged
+created: 2026-09-16
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#4"
+failed_notified: false
+busy_since: 
+  A: 2026-09-16T08:50:31.278Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t3Q
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/deploy-path-reproduction
+pane: 
+  A: wA:p72
+  B: wA:p73
+prompted: 
+  {}
+prompted_at: 
+  {}

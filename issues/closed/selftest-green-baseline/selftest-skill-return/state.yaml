@@ -1,0 +1,31 @@
+slug: selftest-skill-return
+phase: merged
+created: 2026-09-16
+repo: framework
+debate: "no"
+blocked-by: 
+  - fixture-isolation
+sources: 
+  - "Tamdoma/tamdoma-framework#8"
+failed_notified: false
+busy_since: 
+  A: 2026-09-16T09:23:34.477Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t3Y
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/selftest-skill-return
+pane: 
+  A: wA:p7G
+  B: wA:p7H
+prompted: 
+  {}
+prompted_at: 
+  {}
