@@ -78,6 +78,43 @@ No `absent` literal may be a substring of any `present` literal of the same entr
 
 Write via temp file plus rename. Report that path as `applied_annotations_path` and the exact sorted project-relative `affected_files` for `review_deploy`. Never stage, commit, push, or resolve Lens here; those operations belong to the deploy and connector skills.
 
+### Scripted rounds
+
+A script may produce the round when the producer appends it atomically via temp file plus rename. The script captures every `absent` literal before mutation, the build gate passes before append, and any build or regression failure halts without appending proof. `touched_files` stays bounded to the Astro root: every member of `edit_evidence.paths` is a project-relative source owner under `output_path`. Files outside the Astro root — served output, durable review artifacts, connector state — are outside the round and are never listed in `paths`.
+
+Verifier semantics: each `present` literal must occur in at least one listed path, each `absent` literal in none. The consequence is that `paths` enumerates every source file the script rewrote for that literal, not a sample: omitting a rewritten owner lets a surviving `absent` literal pass uncaught or strands a `present` literal with no witness, and listing an untouched file breaks the `touched_files` membership rule above.
+
+A scripted global content correction across three owners:
+
+```json
+{
+  "id": "[annotation id]",
+  "fingerprint": "[sha256 hex per the shared recipe]",
+  "disposition": "applied_content",
+  "applied_text": "Founded in 2009",
+  "edit_evidence": {
+    "paths": ["src/components/Footer.astro", "src/pages/about.astro", "src/data/site.ts"],
+    "present": ["Founded in 2009"],
+    "absent": ["Founded in 2012"]
+  }
+}
+```
+
+A scripted image replacement on its owning file:
+
+```json
+{
+  "id": "[annotation id]",
+  "fingerprint": "[sha256 hex per the shared recipe]",
+  "disposition": "applied_design",
+  "edit_evidence": {
+    "paths": ["src/components/Hero.astro"],
+    "present": ["src=\"/images/hero-v2.jpg\""],
+    "absent": ["src=\"/images/hero-v1.jpg\""]
+  }
+}
+```
+
 ## Return
 
 ```text

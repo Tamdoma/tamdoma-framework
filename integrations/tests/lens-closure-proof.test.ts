@@ -893,3 +893,109 @@ describe('Lens resolve closure boundary', () => {
     expect(requests[0]!.url.endsWith('/v1/auth/token')).toBe(true);
   });
 });
+
+describe('Lens closure scripted round', () => {
+  const scriptedPaths = ['src/pages/index.astro', 'src/pages/about.astro', 'src/content/site.md'];
+  const correctedHeadline = 'Plan your visit between 9am and 5pm';
+  const originalHeadline = 'Plan your visit between 10am and 6pm';
+
+  test('authorizes a scripted round with a three-file content correction plus an image swap', () => {
+    const contentDigest = annotationFingerprint({ comment: 'scripted-content', targetType: 'element', target: { selector: '#scripted-content' } });
+    const imageDigest = annotationFingerprint({ comment: 'scripted-image', targetType: 'element', target: { selector: '#scripted-image' } });
+    const value = {
+      $schema: 'applied-annotations-v1',
+      rounds: [{
+        round: 1,
+        base_file: 'src/pages/index.astro',
+        snapshot_pulled_at: '2026-09-16T10:00:00.000Z',
+        page_scope: 'home',
+        entries: [
+          {
+            id: 'ann_scripted_content',
+            fingerprint: contentDigest,
+            disposition: 'applied_content',
+            applied_text: correctedHeadline,
+            edit_evidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] }
+          },
+          {
+            id: 'ann_scripted_image',
+            fingerprint: imageDigest,
+            disposition: 'applied_design',
+            edit_evidence: { paths: ['src/pages/index.astro'], present: ['/assets/hero-v2.png'], absent: ['/assets/hero-v1.png'] }
+          }
+        ],
+        touched_files: scriptedPaths
+      }]
+    };
+    const manifest = parseAppliedAnnotationsManifest(manifestText(value), '/proof.json');
+    const observed = observedMap({
+      'src/pages/index.astro': `<h1>${correctedHeadline}</h1>\n<img src="/assets/hero-v2.png" />\n`,
+      'src/pages/about.astro': `<h1>${correctedHeadline}</h1>\n`,
+      'src/content/site.md': `# ${correctedHeadline}\n`
+    });
+    expect(authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed })).toEqual({
+      appliedAnnotationsPath: '/proof.json',
+      schemaId: 'applied-annotations-v1',
+      round: 1,
+      disposition: 'applied_content',
+      fingerprint: contentDigest,
+      editEvidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] },
+      verifiedPaths: scriptedPaths
+    });
+    expect(authorizeClosure(manifest, 'ann_scripted_image', { appliedAnnotationsPath: '/proof.json', observedContent: observed })).toEqual({
+      appliedAnnotationsPath: '/proof.json',
+      schemaId: 'applied-annotations-v1',
+      round: 1,
+      disposition: 'applied_design',
+      fingerprint: imageDigest,
+      editEvidence: { paths: ['src/pages/index.astro'], present: ['/assets/hero-v2.png'], absent: ['/assets/hero-v1.png'] },
+      verifiedPaths: ['src/pages/index.astro']
+    });
+  });
+
+  test('refuses a scripted content correction whose present literal occurs in none of its paths', () => {
+    const entry = {
+      id: 'ann_scripted_content',
+      fingerprint: annotationFingerprint({ comment: 'scripted-content', targetType: 'element', target: { selector: '#scripted-content' } }),
+      disposition: 'applied_content',
+      applied_text: correctedHeadline,
+      edit_evidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] }
+    };
+    const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(entry, scriptedPaths)), '/proof.json');
+    const observed = observedMap({
+      'src/pages/index.astro': `<h1>${originalHeadline}</h1>\n`,
+      'src/pages/about.astro': `<h1>${originalHeadline}</h1>\n`,
+      'src/content/site.md': `# ${originalHeadline}\n`
+    });
+    try {
+      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed });
+      throw new Error('Expected evidence refusal');
+    } catch (error) {
+      expect(error).toBeInstanceOf(LensClosureProofError);
+      expect((error as LensClosureProofError).code).toBe('LENS_CLOSURE_EVIDENCE_PRESENT_ABSENT');
+    }
+  });
+
+  test('refuses a scripted content correction whose absent literal survives in one path', () => {
+    const entry = {
+      id: 'ann_scripted_content',
+      fingerprint: annotationFingerprint({ comment: 'scripted-content', targetType: 'element', target: { selector: '#scripted-content' } }),
+      disposition: 'applied_content',
+      applied_text: correctedHeadline,
+      edit_evidence: { paths: scriptedPaths, present: [correctedHeadline], absent: [originalHeadline] }
+    };
+    const manifest = parseAppliedAnnotationsManifest(manifestText(singleEntryManifest(entry, scriptedPaths)), '/proof.json');
+    const observed = observedMap({
+      'src/pages/index.astro': `<h1>${correctedHeadline}</h1>\n`,
+      'src/pages/about.astro': `<h1>${originalHeadline}</h1>\n`,
+      'src/content/site.md': `# ${correctedHeadline}\n`
+    });
+    try {
+      authorizeClosure(manifest, 'ann_scripted_content', { appliedAnnotationsPath: '/proof.json', observedContent: observed });
+      throw new Error('Expected evidence refusal');
+    } catch (error) {
+      expect(error).toBeInstanceOf(LensClosureProofError);
+      expect((error as LensClosureProofError).code).toBe('LENS_CLOSURE_EVIDENCE_ABSENT_PRESENT');
+    }
+  });
+});
