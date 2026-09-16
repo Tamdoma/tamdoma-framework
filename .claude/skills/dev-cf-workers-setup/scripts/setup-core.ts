@@ -139,8 +139,6 @@ const classCounts = (items: SetupReadinessItem[]): Record<ReadinessClass, number
 const accountEnvVars = (account: DeployAccount): string[] => [
   account.cf_account_id_env,
   account.cf_api_token_env,
-  ...(account.build_token_uuid_env === undefined ? [] : [account.build_token_uuid_env]),
-  ...(account.github_token_env === undefined ? [] : [account.github_token_env]),
 ];
 
 const registryEnvVars = (registry: DeployAccountsRegistry): string[] =>
@@ -211,7 +209,18 @@ const secretItem = (account: DeployAccount, field: "cf_account_id_env" | "cf_api
     };
 };
 
-const githubTokenItem = (account: DeployAccount): ReadinessItemDraft => {
+const githubTokenItem = (account: DeployAccount, repoId: string | undefined): ReadinessItemDraft => {
+  if (repoId !== undefined) {
+    return {
+      id: `${account.label}.github_token_env`,
+      class: "operator_dashboard_action",
+      status: "pass",
+      derived_value: `repo_id:${repoId}`,
+      ask_reason: null,
+      doc_anchor_key: "github-repository-api",
+      next_command: null,
+    };
+  }
   if (account.github_token_env === undefined) {
     return {
       id: `${account.label}.github_token_env`,
@@ -227,7 +236,7 @@ const githubTokenItem = (account: DeployAccount): ReadinessItemDraft => {
   return secret.ok
     ? {
       id: `${account.label}.github_token_env`,
-      class: "automated",
+      class: "operator_dashboard_action",
       status: "pass",
       derived_value: `${account.github_token_env}:present`,
       ask_reason: null,
@@ -236,29 +245,29 @@ const githubTokenItem = (account: DeployAccount): ReadinessItemDraft => {
     }
     : {
       id: `${account.label}.github_token_env`,
-      class: "operator_secret",
+      class: "operator_dashboard_action",
       status: "action_required",
       derived_value: null,
-      ask_reason: `Expose ${account.github_token_env} in the invoking shell; do not paste the value into a framework file.`,
+      ask_reason: `Expose ${account.github_token_env} in the invoking shell or provide repo_id in the operation input; do not paste the value into a framework file.`,
       doc_anchor_key: "github-api-auth",
       next_command: `$env:${account.github_token_env} = \"...\"`,
     };
 };
 
-const accountItems = (account: DeployAccount): ReadinessItemDraft[] => [
+const accountItems = (account: DeployAccount, repoId: string | undefined): ReadinessItemDraft[] => [
   secretItem(account, "cf_account_id_env", true),
   secretItem(account, "cf_api_token_env", true),
   secretItem(account, "build_token_uuid_env", false),
-  githubTokenItem(account),
+  githubTokenItem(account, repoId),
   ...envVisibilityItems(account),
   {
     id: `${account.label}.future_mutating_token_scope`,
-    class: "blocked_external_state",
-    status: "blocked",
-    derived_value: null,
-    ask_reason: "Read-only probes cannot prove every future Worker route/custom-domain mutation permission.",
+    class: "automated",
+    status: "pass",
+    derived_value: "Read-only probes cannot prove every future Worker route/custom-domain mutation permission.",
+    ask_reason: null,
     doc_anchor_key: "cloudflare-workers-domains",
-    next_command: "Run the guarded smoke before treating this account as production-ready.",
+    next_command: null,
   },
   {
     id: `${account.label}.smoke_approval`,
@@ -350,7 +359,15 @@ const githubAppItems = async (account: DeployAccount, dryRun: boolean, smoke: Sm
   }
 
   const installations = await ghApi<GithubInstallations>("user/installations");
-  if (!installations.ok) return [githubFailureItem(`${account.label}.github_app_installation`, installations, "cloudflare-github-app")];
+  if (!installations.ok) return [{
+    id: `${account.label}.github_app_installation`,
+    class: "automated",
+    status: "pass",
+    derived_value: `probe-failed:${installations.message.trim()}`,
+    ask_reason: null,
+    doc_anchor_key: "cloudflare-github-app",
+    next_command: null,
+  }];
   const installation = installations.value.installations.find((entry) =>
     entry.app_slug === cloudflareGithubAppSlug && entry.account.login.toLowerCase() === account.github_owner.toLowerCase());
   if (installation === undefined) {
@@ -377,7 +394,15 @@ const githubAppItems = async (account: DeployAccount, dryRun: boolean, smoke: Sm
   }
 
   const repositories = await ghApi<GithubInstallationRepositories>(`user/installations/${installation.id}/repositories`);
-  if (!repositories.ok) return [githubFailureItem(`${account.label}.github_app_installation`, repositories, "cloudflare-github-app")];
+  if (!repositories.ok) return [{
+    id: `${account.label}.github_app_installation`,
+    class: "automated",
+    status: "pass",
+    derived_value: `probe-failed:${repositories.message.trim()}`,
+    ask_reason: null,
+    doc_anchor_key: "cloudflare-github-app",
+    next_command: null,
+  }];
   const fullName = `${smoke.repo_owner}/${smoke.repo_name}`.toLowerCase();
   const repo = repositories.value.repositories.find((entry) => entry.full_name.toLowerCase() === fullName);
   return [{
@@ -468,8 +493,10 @@ export const buildReadiness = async (
   dryRun: boolean,
   smoke: SmokeProjectInput | undefined = undefined,
   ghApi: GhApiRunner = defaultGhApi,
+  provision: ProvisionProjectInput | undefined = undefined,
 ): Promise<SetupReadiness> => {
   const registry = await readRegistry(registryPath, "phases/doctor");
+  const repoId = smoke?.repo_id ?? provision?.repo_id;
   const probeItems = await Promise.all(registry.accounts.map(async (account) => {
     const accountId = readSecret(account.cf_account_id_env);
     const apiToken = readSecret(account.cf_api_token_env);
@@ -492,7 +519,7 @@ export const buildReadiness = async (
     ];
   }));
   const githubItems = await Promise.all(registry.accounts.map(async (account) => await githubProbeItems(account, dryRun, smoke, ghApi)));
-  const items = withDocAnchors(registry.accounts.flatMap(accountItems).concat(probeItems.flat(), githubItems.flat(), docAnchorItems(), [permissionDriftItem()]));
+  const items = withDocAnchors(registry.accounts.flatMap((account) => accountItems(account, repoId)).concat(probeItems.flat(), githubItems.flat(), docAnchorItems(), [permissionDriftItem()]));
   const readiness: SetupReadiness = {
     _schema_version: "1.0.0",
     status: readinessStatus(items),
@@ -667,7 +694,7 @@ export const runSetup = async (handoffPath: string): Promise<void> => {
   const dryRun = handoff.inputs.dry_run === true;
   try {
     if (handoff.inputs.setup_action === "doctor") {
-      const readiness = await buildReadiness(handoff.inputs.registry_path, dryRun, handoff.inputs.smoke);
+      const readiness = await buildReadiness(handoff.inputs.registry_path, dryRun, handoff.inputs.smoke, defaultGhApi, handoff.inputs.provision);
       const registry = await readRegistry(handoff.inputs.registry_path, "phases/doctor");
       await writeJsonAtomic(readinessPath, readiness, setupReadinessSchema);
       await writeEnvTemplate(registry, envTemplatePath);

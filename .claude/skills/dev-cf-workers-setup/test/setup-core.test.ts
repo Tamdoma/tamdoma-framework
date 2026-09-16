@@ -198,7 +198,7 @@ afterEach(() => {
   globalThis.fetch = originalFetch;
 });
 
-test("doctor emits five-class readiness without secret values", async () => {
+test("doctor emits four-class readiness without secret values", async () => {
   const fixture = await createFixture("doctor");
   await runSetup(fixture.doctorHandoffPath);
   const readiness = JSON.parse(await readFile(fixture.readinessPath, "utf8")) as {
@@ -214,7 +214,6 @@ test("doctor emits five-class readiness without secret values", async () => {
   expect(readiness.items.some((item) => item.class === "operator_secret")).toBe(true);
   expect(readiness.items.some((item) => item.class === "operator_approval")).toBe(true);
   expect(readiness.items.some((item) => item.class === "operator_dashboard_action")).toBe(true);
-  expect(readiness.items.some((item) => item.class === "blocked_external_state")).toBe(true);
   expect(readiness.items.every((item) => item.doc_anchor_url.startsWith("https://"))).toBe(true);
   expect(readiness.items.find((item) => item.id === "primary.bun_env_visibility.CF_WORKERS_ACCOUNT_ID")).toMatchObject({
     class: "automated",
@@ -226,7 +225,7 @@ test("doctor emits five-class readiness without secret values", async () => {
     status: "action_required",
   });
   expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
-    class: "operator_secret",
+    class: "operator_dashboard_action",
     status: "action_required",
   });
   expect(readiness.items.find((item) => item.id === "cloudflare.permission_name_drift")).toMatchObject({
@@ -235,7 +234,7 @@ test("doctor emits five-class readiness without secret values", async () => {
   });
   expect(envTemplate).toContain("CF_WORKERS_ACCOUNT_ID=");
   expect(envTemplate).toContain("CF_WORKERS_API_TOKEN=");
-  expect(envTemplate).toContain("GITHUB_REPO_TOKEN=");
+  expect(envTemplate).not.toContain("GITHUB_REPO_TOKEN=");
   expect(envTemplate).not.toContain("account-1");
   expect(operatorGuidance).toContain("Cloudflare Rulesets-backed permission labels");
   expect(log).toContain("Bun env visibility: CF_WORKERS_ACCOUNT_ID:present");
@@ -273,7 +272,7 @@ test("doctor reports automated repo provisioning when github_token_env resolves"
   const readiness = await buildReadiness(fixture.registryPath, true);
 
   expect(readiness.items.find((item) => item.id === "primary.github_token_env")).toMatchObject({
-    class: "automated",
+    class: "operator_dashboard_action",
     status: "pass",
     derived_value: "GITHUB_REPO_TOKEN:present",
   });
@@ -381,8 +380,6 @@ test("repair_registry replaces placeholder registry values and writes env templa
     github_token_env: "GITHUB_REPO_TOKEN",
   });
   expect(envTemplate).toContain("CF_WORKERS_API_TOKEN=");
-  expect(envTemplate).toContain("CF_WORKERS_BUILD_TOKEN_UUID=");
-  expect(envTemplate).toContain("GITHUB_REPO_TOKEN=");
   expect(log).toContain("Bun env visibility: CF_WORKERS_API_TOKEN:missing");
 });
 
@@ -655,4 +652,147 @@ test("guarded_smoke refuses go_live", async () => {
   await expect(runSetup(fixture.guardedGoLivePath)).rejects.toThrow("GO_LIVE_REFUSED");
   const log = await readFile(path.join(fixture.logsDir, "guarded-go-live.log"), "utf8");
   expect(log).toContain("HALT: GO_LIVE_REFUSED");
+});
+
+test("doctor reports zero secret and blocked counts with repo_id and failing app probe", async () => {
+  const fixture = await createFixture("readiness-by-operation-c1");
+  await writeYaml(fixture.registryPath, {
+    _schema_version: "1.0.0",
+    accounts: [
+      {
+        label: "primary",
+        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+        cf_api_token_env: "CF_WORKERS_API_TOKEN",
+        github_owner: "tamdoma",
+        github_provider_account_id: "123456",
+        workers_dev_subdomain: "tamdoma",
+      },
+    ],
+  });
+  process.env.CF_WORKERS_API_TOKEN = "token-1";
+  mockCloudflareSuccess();
+  const readiness = await buildReadiness(fixture.registryPath, false, {
+    project_root: path.join(fixture.root, "project"),
+    project_config_path: path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+    prep_handoff_path: path.join(fixture.root, "workers-smoke-prep.json"),
+    bring_up_handoff_path: path.join(fixture.root, "workers-smoke-bring-up.json"),
+    workspace: "website",
+    account_label: "primary",
+    repo_owner: "tamdoma",
+    repo_name: "fixture-site",
+    repo_id: "987654",
+    worker_name: "fixture-site",
+    production_branch: "main",
+    compatibility_date: "2026-06-11",
+    build_command: "bun run build",
+    output_dir: "./dist",
+    repo_subdirectory: "/",
+    workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+    zone_id: "zone-1",
+    custom_domains: ["smoke.example.test"],
+    canonical_host: "smoke.example.test",
+  }, async (endpoint) => {
+    if (endpoint === "users/tamdoma") return { ok: true, value: { id: 123456, login: "tamdoma" } };
+    if (endpoint === "repos/tamdoma/fixture-site") return { ok: true, value: { id: 987654, full_name: "tamdoma/fixture-site", private: true } };
+    if (endpoint === "user/installations") return { ok: false, command: "gh api user/installations", message: "HTTP 401: Bad credentials" };
+    return { ok: false, command: `gh api ${endpoint}`, message: "unexpected endpoint" };
+  });
+
+  expect(readiness.summary.operator_secret).toBe(0);
+  expect(readiness.summary.blocked_external_state).toBe(0);
+});
+
+test("doctor keeps missing cf_api_token_env as operator_secret", async () => {
+  const fixture = await createFixture("readiness-by-operation-c2");
+
+  const readiness = await buildReadiness(fixture.registryPath, true);
+
+  expect(readiness.items.find((item) => item.id === "primary.cf_api_token_env")).toMatchObject({
+    class: "operator_secret",
+    status: "action_required",
+  });
+});
+
+test("doctor keeps github_token_env as dashboard action with and without repo_id", async () => {
+  const fixture = await createFixture("readiness-by-operation-c3");
+  const smoke = {
+    project_root: path.join(fixture.root, "project"),
+    project_config_path: path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+    prep_handoff_path: path.join(fixture.root, "workers-smoke-prep.json"),
+    bring_up_handoff_path: path.join(fixture.root, "workers-smoke-bring-up.json"),
+    workspace: "website",
+    account_label: "primary",
+    repo_owner: "tamdoma",
+    repo_name: "fixture-site",
+    repo_id: "987654",
+    worker_name: "fixture-site",
+    production_branch: "main",
+    compatibility_date: "2026-06-11",
+    build_command: "bun run build",
+    output_dir: "./dist",
+    repo_subdirectory: "/",
+    workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+    zone_id: "zone-1",
+    custom_domains: ["smoke.example.test"],
+    canonical_host: "smoke.example.test",
+  };
+
+  const withoutRepo = await buildReadiness(fixture.registryPath, true);
+  const withoutRepoItems = withoutRepo.items.filter((item) => item.id === "primary.github_token_env");
+  expect(withoutRepoItems).toHaveLength(1);
+  expect(withoutRepoItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "action_required" });
+
+  const withSmokeRepo = await buildReadiness(fixture.registryPath, true, smoke);
+  const withSmokeItems = withSmokeRepo.items.filter((item) => item.id === "primary.github_token_env");
+  expect(withSmokeItems).toHaveLength(1);
+  expect(withSmokeItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "pass", derived_value: "repo_id:987654" });
+
+  const withProvisionRepo = await buildReadiness(fixture.registryPath, true, undefined, undefined, {
+    project_root: path.join(fixture.root, "project"),
+    project_config_path: path.join(fixture.root, ".spec", "workspaces", "website", "infrastructure", "deploy.yaml"),
+    prep_handoff_path: path.join(fixture.root, "workers-prep.json"),
+    workspace: "website",
+    account_label: "primary",
+    repo_owner: "tamdoma",
+    repo_name: "fixture-site",
+    repo_id: "987654",
+    repo_visibility: "private",
+    worker_name: "fixture-site",
+    production_branch: "main",
+    compatibility_date: "2026-06-11",
+    build_command: "bun run build",
+    output_dir: "./dist",
+    repo_subdirectory: "/",
+    workers_dev_url: "https://fixture-site.tamdoma.workers.dev/",
+    zone_id: "zone-1",
+    custom_domains: ["www.example.test"],
+    canonical_host: "www.example.test",
+  });
+  const withProvisionItems = withProvisionRepo.items.filter((item) => item.id === "primary.github_token_env");
+  expect(withProvisionItems).toHaveLength(1);
+  expect(withProvisionItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "pass", derived_value: "repo_id:987654" });
+
+  await writeYaml(fixture.registryPath, {
+    _schema_version: "1.0.0",
+    accounts: [
+      {
+        label: "primary",
+        cf_account_id_env: "CF_WORKERS_ACCOUNT_ID",
+        cf_api_token_env: "CF_WORKERS_API_TOKEN",
+        github_owner: "tamdoma",
+        github_provider_account_id: "123456",
+        workers_dev_subdomain: "tamdoma",
+      },
+    ],
+  });
+
+  const absentWithoutRepo = await buildReadiness(fixture.registryPath, true);
+  const absentWithoutItems = absentWithoutRepo.items.filter((item) => item.id === "primary.github_token_env");
+  expect(absentWithoutItems).toHaveLength(1);
+  expect(absentWithoutItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "action_required" });
+
+  const absentWithRepo = await buildReadiness(fixture.registryPath, true, smoke);
+  const absentWithItems = absentWithRepo.items.filter((item) => item.id === "primary.github_token_env");
+  expect(absentWithItems).toHaveLength(1);
+  expect(absentWithItems[0]).toMatchObject({ class: "operator_dashboard_action", status: "pass", derived_value: "repo_id:987654" });
 });

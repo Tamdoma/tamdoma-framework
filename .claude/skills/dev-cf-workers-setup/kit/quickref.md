@@ -22,7 +22,7 @@ Registry files store env var names only. Never write Cloudflare API tokens, buil
 
 `doctor` and `repair_registry` write a local-only env template with blank values and log which required names are visible to the Bun process.
 
-`github_token_env` is optional. If absent, setup emits a manual repository-provision action and the operator supplies `repo_id` before `prep`. If present and resolved, `provision_handoff` uses resolve-only by default; it may create an absent repo only when `repo_create_policy: create-then-read-id` is explicit. All outputs are redacted.
+`github_token_env` is optional: its readiness item is always `operator_dashboard_action`, passing once the operation input carries `repo_id` or the token is visible, and otherwise asking for a manual repo or the exposed variable. If present and resolved, `provision_handoff` uses resolve-only by default; it may create an absent repo only when `repo_create_policy: create-then-read-id` is explicit. All outputs are redacted.
 
 ## Smoke Rule
 
