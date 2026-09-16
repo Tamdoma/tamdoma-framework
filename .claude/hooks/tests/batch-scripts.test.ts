@@ -30,7 +30,7 @@ const PHASE = 'test-phase';
 interface RunResult { code: number; stdout: string; stderr: string }
 
 function run(cmd: string[]): RunResult {
-  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe' });
+  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
@@ -276,5 +276,24 @@ test('sync-manifest marks units from disk truth and never emits in_progress', ()
   expect(statusByUnit.get('u4') === 'pending', `u4 should be pending: ${statusByUnit.get('u4')}`).toBe(true);
   expect(/updated: '?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'?/.test(synced), `updated not rewritten: ${synced.split('\n').find((l) => l.startsWith('updated:'))}`).toBe(true);
   expect(/complete/.test(r.stdout) && /pending/.test(r.stdout), `summary missing counts: ${r.stdout}`).toBe(true);
+});
+
+test('spawned validator honors TAMDOMA_TEST_SPEC_ROOT sandbox', () => {
+  writeFixture('foreign-spec/orchestrator/state.md', '---\nworkspace: website\n---\n');
+  writeFixture('foreign-spec/workspaces/website/orchestrator/state.md', '---\nmode: blueprint\nblueprint: local-business-website\nphase: information-architecture\n---\n');
+  const saved = process.env.TAMDOMA_TEST_SPEC_ROOT;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = path.join(fixtureRoot, 'foreign-spec');
+  try {
+    const v = validateHandoff(path.join(handoffDir, 'testpfx-r1-b1.json'));
+    expect(v.code === 1, `expected exit 1, got ${v.code}: ${v.stdout} ${v.stderr}`).toBe(true);
+    const output = v.stdout + v.stderr;
+    expect(output.includes('handoff-blueprint-mismatch'), `expected handoff-blueprint-mismatch: ${output}`).toBe(true);
+  } finally {
+    if (saved === undefined) {
+      delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+    } else {
+      process.env.TAMDOMA_TEST_SPEC_ROOT = saved;
+    }
+  }
 });
 
