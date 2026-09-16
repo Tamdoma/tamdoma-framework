@@ -5265,6 +5265,133 @@ test('a skip record without declared phase inputs keeps existence checks', () =>
 });
 });
 
+describe('wireframe-default-route-parity', () => {
+  const WIREFRAME_SKILL = 'arch-create-wireframe';
+  const WIREFRAME_BLUEPRINT = 'website/local-business-website';
+  const WIREFRAME_PHASE = 'wireframing';
+  const WIREFRAME_PROJECT = 'acme';
+
+  function wireframePhase(): ParsedPhase {
+    return {
+      name: WIREFRAME_PHASE,
+      skill: WIREFRAME_SKILL,
+      checkpoint: false,
+      actor: 'skill',
+      scope: null,
+      parallelizable: false,
+      parallel_with: null,
+      route: 'default'
+    };
+  }
+
+  function wireframeContext(): ReturnType<typeof createHandoffValidationContext> {
+    return createHandoffValidationContext(() => resolvedEffectivePhases(WIREFRAME_BLUEPRINT, [wireframePhase()]));
+  }
+
+  function wireframeDeliverableDir(): string {
+    return `.spec/workspaces/website/deliverables/architecture/wireframes/${WIREFRAME_PROJECT}/`;
+  }
+
+  function wireframeUnitSpecsPath(filename: string): string {
+    return `.spec/workspaces/website/context/architecture/${WIREFRAME_PROJECT}/unit-specs/${filename}`;
+  }
+
+  function makeWireframeHandoff(inputOverrides: Record<string, unknown> = {}): Record<string, unknown> {
+    const deliverableDir = wireframeDeliverableDir();
+    const baseInputs: Record<string, unknown> = {
+      ia_path: createPlaceholder('wireframe-ia.md'),
+      navigation_path: createPlaceholder('wireframe-navigation.md'),
+      business_type: 'PLB',
+      output_path: deliverableDir,
+      business_data_path: '.spec/shared/business/',
+      template_types: ['SERVICE', 'LOCATION'],
+      section_research_path: `${deliverableDir}_section-research.yaml`,
+      manifest_path: wireframeUnitSpecsPath('manifest.yaml'),
+      ia_sections_path: wireframeUnitSpecsPath('ia-sections.yaml')
+    };
+    for (const [key, value] of Object.entries(inputOverrides)) {
+      if (value === undefined) {
+        delete baseInputs[key];
+      } else {
+        baseInputs[key] = value;
+      }
+    }
+    const pathKeys = ['ia_path', 'navigation_path', 'output_path', 'business_data_path', 'section_research_path', 'manifest_path', 'ia_sections_path'];
+    const verifiedInputs = pathKeys.filter((key) => key in baseInputs);
+    return {
+      $schema: 'handoff-v1',
+      id: 'wireframe-default-route',
+      skill: WIREFRAME_SKILL,
+      mode: 'blueprint',
+      blueprint: WIREFRAME_BLUEPRINT,
+      phase: WIREFRAME_PHASE,
+      objective: 'Verify default wireframing route self-sufficiency.',
+      inputs: baseInputs,
+      outputs: {
+        deliverable_dir: deliverableDir,
+        log_path: '.spec/workspaces/website/logs/architecture/arch-create-wireframe/wireframe-default-route.md'
+      },
+      verified_inputs: verifiedInputs,
+      user_confirmation: { proceed: true }
+    };
+  }
+
+  function seedWebsiteWorkspace(): void {
+    writeActiveWorkspaceState(ROOT_STATE_PATH, 'website');
+    pathsModule.resetWorkspaceCache();
+  }
+
+  test('default wireframing handoff validates with no pre-existing in-phase artifacts', () => {
+    seedWebsiteWorkspace();
+    const handoff = makeWireframeHandoff();
+    const inputs = handoff.inputs as Record<string, string>;
+    for (const key of ['manifest_path', 'ia_sections_path', 'section_research_path']) {
+      expect(fs.existsSync(path.join(repoRoot(), inputs[key])), `${key} must not be pre-existing`).toBe(false);
+    }
+    const result = validateHandoffSchema(handoff, WIREFRAME_SKILL, wireframeContext());
+    assertNotContains(result.errors, 'output-parity-mismatch', 'Default route should satisfy output parity');
+    assertNotContains(result.errors, 'references non-existent file', 'In-phase inputs should be provenanced');
+    expect(result.valid, `Default wireframing handoff should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  });
+
+  test('outputs_written outside deliverable_dir and context family still mismatches', () => {
+    seedWebsiteWorkspace();
+    writeParitySubroutine('report/parity-directory-test', '[run_path]/outside.md');
+    const handoff = makeRouteFixtureParityHandoff('parity-directory', {
+      deliverable_dir: '.spec/workspaces/strategy/deliverables/audit/journey-strategy/acme/'
+    });
+    const result = validateHandoffSchema(handoff, ROUTE_FIXTURE_SKILL, routeFixtureContext('parity-directory'));
+    assertContains(result.errors, 'output-parity-mismatch', 'Outside path must still mismatch');
+  });
+
+  test('missing ia_path still fails', () => {
+    seedWebsiteWorkspace();
+    const handoff = makeWireframeHandoff({ ia_path: undefined });
+    const result = validateHandoffSchema(handoff, WIREFRAME_SKILL, wireframeContext());
+    expect(result.valid, 'Missing ia_path must fail').toBe(false);
+    assertContains(result.errors, 'Missing required input: ia_path', 'Should name the missing ia_path');
+  });
+
+  test('finalizer before producer grants no provenance for manifest_path', () => {
+    seedWebsiteWorkspace();
+    const handoff = makeWireframeHandoff();
+    const entries = resolveRouteEntries(WIREFRAME_SKILL, wireframePhase()).entries;
+    const reversed = [...entries].reverse();
+    expect(resolveInPhaseInputKeys(handoff as any, reversed).has('manifest_path'), 'Reversed order must not grant manifest_path provenance').toBe(false);
+    expect(resolveInPhaseInputKeys(handoff as any, entries).has('manifest_path'), 'Declared order must grant manifest_path provenance').toBe(true);
+  });
+
+  test('preWriteValidation allows both unit-specs declared outputs', () => {
+    seedWebsiteWorkspace();
+    const { preWriteValidation } = require('../index') as typeof import('../index');
+    for (const filename of ['manifest.yaml', 'ia-sections.yaml']) {
+      const filePath = wireframeUnitSpecsPath(filename);
+      const result = preWriteValidation(filePath, 'units: []\n');
+      expect(result.allowed, `Write to ${filePath} should be allowed: ${JSON.stringify(result.results)}`).toBe(true);
+    }
+  });
+});
+
 afterAll(() => {
   cleanupTestDir();
   cleanupRouteFixtureSkill();

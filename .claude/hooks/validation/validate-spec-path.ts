@@ -34,7 +34,7 @@ interface SpecPathResult {
   advisory?: string;
 }
 
-type SpecPatternFamily =
+export type SpecPatternFamily =
   | 'deliverables'
   | 'qa'
   | 'logs'
@@ -376,6 +376,15 @@ function buildValidSpecPatterns(workspace: string | null): SpecPatternDef[] {
   return workspacePrefix
     ? [...buildWorkspaceSpecPatterns(workspacePrefix), ...rootPatterns]
     : rootPatterns;
+}
+
+export function specPathFamily(normalized: string, workspace: string | null): SpecPatternFamily | null {
+  for (const pattern of buildValidSpecPatterns(workspace)) {
+    if (pattern.pattern.test(normalized)) {
+      return pattern.family;
+    }
+  }
+  return null;
 }
 
 /**

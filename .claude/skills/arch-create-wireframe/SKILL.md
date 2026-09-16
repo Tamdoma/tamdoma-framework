@@ -142,8 +142,9 @@ routes:
     - research/page-section-intelligence
     - definition/section-skeleton
     - patterns/section-referencing
-    - finalize/wireframe-merge
+    - prep/compute-template-batches
     - finalize/section-traceability
+    - finalize/wireframe-merge
   prep:
     - prep/compute-template-batches
   targeted:

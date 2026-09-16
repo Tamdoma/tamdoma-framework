@@ -17,6 +17,9 @@ inputs:
     - key: section_research_path
       type: path
       description: "Path to _section-research.yaml"
+outputs_written:
+  - path: "[manifest_path]"
+    description: "Initial manifest at context/architecture/[project]/unit-specs/manifest.yaml"
 outputs:
   - key: batch_assignments
     type: path

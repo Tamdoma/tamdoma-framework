@@ -47,6 +47,9 @@ inputs:
   - key: media_path
     type: path
     description: Path to user-provided photos directory (informational only - wireframes no longer annotate photo slots)
+outputs_written:
+  - path: "[ia_sections_path]"
+    description: "Normalized IA sections at context/architecture/[project]/unit-specs/ia-sections.yaml"
 ---
 
 # Subroutine: extraction/ia-deliverable

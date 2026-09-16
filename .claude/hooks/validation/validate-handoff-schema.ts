@@ -49,7 +49,7 @@ import {
   releasedBySupersession,
   resolveInvariantRef
 } from '../infrastructure/operator-invariants';
-import { escapeRegex } from './validate-spec-path';
+import { escapeRegex, normalizePath as normalizeSpecPath, specPathFamily } from './validate-spec-path';
 import { MANIFEST_INPUT_TYPES, MANIFEST_PATH_CLASSES } from '../types/contracts';
 import type { HandoffObject, InputManifest, ManifestEntry, ManifestInputType, ManifestPathClass, ManifestVariant, OneOfGroup, OperatorInvariantDeclaration } from '../types/contracts';
 
@@ -294,7 +294,15 @@ function validateSubroutineOutputParity(h: HandoffObject, entries: string[], err
     return;
   }
 
-  const uncovered = candidates.filter(
+  const parityCandidates = candidates.filter((candidate) => {
+    const specPath = normalizeSpecPath(candidate.normalizedPath);
+    return specPath === null || specPathFamily(specPath, activeWorkspace()) !== 'context';
+  });
+  if (parityCandidates.length === 0) {
+    return;
+  }
+
+  const uncovered = parityCandidates.filter(
     (candidate) => !outputPathSatisfiesDeclaredPath(deliverableDir, 'directory', candidate.substitutedPath)
   );
   if (uncovered.length === 0) {

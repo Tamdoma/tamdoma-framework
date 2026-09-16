@@ -50,6 +50,9 @@ inputs:
   - key: business_data_path
     type: path
     description: Path to /.spec/shared/business/ for domain knowledge discovery.
+outputs_written:
+  - path: "[section_research_path]"
+    description: "_section-research.yaml in the wireframe output directory"
 ---
 
 # Subroutine: research/page-section-intelligence
