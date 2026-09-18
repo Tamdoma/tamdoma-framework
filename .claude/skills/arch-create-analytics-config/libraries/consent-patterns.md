@@ -9,11 +9,12 @@
 | LGPD | Brazil | Opt-in required | Denied |
 | UK GDPR | UK | Opt-in required | Denied |
 
-**Rule of thumb:** When in doubt, default to `denied`.
+**Rule of thumb:** When in doubt, default to `denied` when an opt-in region
+applies, Clarity is enabled, or ad tags are configured. A confirmed US-only
+GA4-only config (`regions: [us]`) resolves `default: granted` without a warning.
 
 `regions: []` means the consent rule applies to all regions and must be treated
-as consent-required. Use an explicit region such as `us_ca` for confirmed
-opt-out-only analytics.
+as consent-required (fail-closed). Use `[us]` for a confirmed US-only audience.
 
 ## Consent Mode Options
 
@@ -234,7 +235,7 @@ privacy:
   consent:
     mode: none
     default: granted
-    regions: [us_ca]
+    regions: [us]
 ```
 
 ### Global Site with CMP

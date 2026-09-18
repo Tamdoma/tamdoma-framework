@@ -185,7 +185,7 @@ Before completing config:
 - [ ] Container type is `gtm`
 - [ ] Public ID sink path/key is present and matches the container type
 - [ ] Consent default is `denied` for opt-in or unknown regions
-- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics
+- [ ] Consent default is `granted` only for confirmed opt-out-only/no-consent-required analytics (`[us]` is the default no-opt-in value; absent `regions` resolves via the Step 2 jurisdiction check, explicit `regions: []` is fail-closed consent-required)
 - [ ] SPA mode matches project requirements
 - [ ] CSP hints cover all required directives for each analytics provider
 - [ ] Custom events use data-attribute selectors

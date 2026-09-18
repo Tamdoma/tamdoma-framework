@@ -380,9 +380,11 @@ When GA4 is enabled, add `https://www.google-analytics.com` and `https://region1
 | `external_cmp` | External consent platform (OneTrust, Cookiebot) |
 | `simple_banner` | Built-in cookie consent banner |
 
-`regions: []` means apply to all and is treated as consent-required. A
-confirmed no-consent-required/opt-out-only answer must not use an empty region
-array as its only signal; use an explicit region such as `us_ca` and
+An absent `regions` key is resolved by the analyze-requirements Step 2
+jurisdiction check; `[us]` is the default no-opt-in value for a US-only
+audience. Explicit `regions: []` means apply to all and is treated as
+consent-required (fail-closed). A confirmed no-consent-required/opt-out-only
+answer must not use an empty region array as its only signal; use `[us]` with
 `default: granted`.
 
 ### Consent Gating Requirement

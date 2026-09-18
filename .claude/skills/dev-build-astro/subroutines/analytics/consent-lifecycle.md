@@ -109,7 +109,7 @@ defaults and reachable grant paths.
 - `analytics_config`: Parsed analytics configuration object
 - `privacy.consent.mode`: `none`, `external_cmp`, or `simple_banner`
 - `privacy.consent.default`: `granted` or `denied`
-- `privacy.consent.regions`: zero or more of `eu`, `uk`, `br`, `us_ca`
+- `privacy.consent.regions`: zero or more of `eu`, `uk`, `br`, `us_ca`, `us`
 - Provider context from `analytics/gtm` or `analytics/ga4-direct`
 
 ## Process
@@ -126,7 +126,7 @@ consent_required =
 
 `regions: []` means "apply to all" and is treated as consent-required. A
 `granted` default is only valid when regions are non-empty and contain no opt-in
-region, such as `regions: [us_ca]`.
+region; `[us]` is the default no-opt-in value.
 
 If `consent_required` is true, emit a deny-first lifecycle with a reachable
 opener. Do not emit `mode: none, default: granted`.

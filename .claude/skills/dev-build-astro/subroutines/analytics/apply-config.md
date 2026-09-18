@@ -186,7 +186,7 @@ Based on `privacy.consent.mode`:
 
 | Consent Mode | Lifecycle closure |
 |--------------|-------------------|
-| `none` | Emits the configured default and no UI. Valid with `default: granted` only when `privacy.consent.regions` is non-empty and contains no opt-in region. |
+| `none` | Emits the configured default and no UI. Valid with `default: granted` only when `privacy.consent.regions` is non-empty and contains no opt-in region (`[us]` is the default no-opt-in value). |
 | `simple_banner` | Emits deny-first default, accept/reject UI, persistence, and `gtag('consent', 'update', ...)` wiring. |
 | `external_cmp` | Emits deny-first default and a dataLayer/CMP `consent_update` listener bridge. |
 
@@ -280,7 +280,7 @@ privacy:
   consent:
     mode: none  # none | external_cmp | simple_banner
     default: granted
-    regions: [us_ca]
+    regions: [us]
 
 tracking:
   page_views:

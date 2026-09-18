@@ -118,9 +118,9 @@ privacy:
       type: array
       items:
         type: string
-        enum: [eu, us_ca, uk, br]  # Supported regulatory regions
-      default: []
-      description: "Regions where the consent rule applies (empty = apply to all; treated as consent-required)"
+        enum: [eu, us_ca, uk, br, us]  # Supported regulatory regions
+      default: [us]
+      description: "Regions where the consent rule applies (empty = apply to all; treated as consent-required); us is the default for a US-only audience"
 
 # Tracking configuration
 tracking:
@@ -228,7 +228,7 @@ example:
     consent:
       mode: none
       default: granted
-      regions: [us_ca]
+      regions: [us]
 
   tracking:
     page_views:

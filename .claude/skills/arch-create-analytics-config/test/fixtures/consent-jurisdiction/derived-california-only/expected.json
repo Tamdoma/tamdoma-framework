@@ -1,0 +1,10 @@
+{
+  "consent": {
+    "mode": "none",
+    "default": "granted",
+    "regions": [
+      "us_ca"
+    ],
+    "required": false
+  }
+}

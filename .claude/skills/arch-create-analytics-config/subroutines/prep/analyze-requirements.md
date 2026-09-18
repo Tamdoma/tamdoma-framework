@@ -1,7 +1,7 @@
 ---
 name: prep/analyze-requirements
 parent_skill: arch-create-analytics-config
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Analyzes analytics_requirements to determine container type,
   consent mode, SPA tracking needs, and custom events.
@@ -136,7 +136,8 @@ READ available business signals first:
 
 Use those signals only to pre-fill a suggested jurisdiction set. They describe
 marketing audience and business context, not legal data jurisdiction, so they
-must not auto-decide consent.
+must not auto-decide consent. Explicit `[]` stays fail-closed; `[us]` is the
+documented default for a US-only audience.
 
 Use AskUserQuestion:
   Question: "Where will the client operate or receive visitors for analytics consent purposes?"
@@ -156,7 +157,8 @@ MAP response:
 
 Require explicit operator confirmation. If skipped or unknown, use
 { required: true, regions: [] } so the downstream build treats it as
-consent-required.
+consent-required (fail-closed). `[us]` is the documented default for a
+confirmed US-only audience.
 ```
 
 ### Step 0d: Build Derived Requirements
@@ -207,13 +209,32 @@ ELSE:
 ### Step 2: Determine Consent Configuration
 
 ```yaml
-# Extract consent settings
-consent_required = analytics_requirements.consent?.required OR false
-consent_regions = analytics_requirements.consent?.regions OR []
+# Resolve regions: absent key triggers the jurisdiction check (both entry paths)
+IF analytics_requirements.consent?.regions is absent:
+  READ business signals (same set as Step 0c):
+    - /.spec/shared/business/business/info.md
+    - /.spec/shared/business/goals/audience.md
+    - /.spec/shared/business/customers/segments.md
+    - service-area or address files via _shared/business-data-discovery.md
+  IF signals show a US-only audience:
+    consent_regions = [us]
+    consent_required_from_jurisdiction = false
+  ELSE:
+    Ask the Step 0c jurisdiction question verbatim; unattended ->
+      HALT: MISSING_INPUT per _shared/subroutines/validation/blocking-input.md
+    consent = <mapped answer, same map as Step 0c>
+ELSE:
+  consent_regions = analytics_requirements.consent.regions  # explicit [] stays fail-closed
+
 opt_in_regions = ["eu", "uk", "br"]
 has_opt_in_region = consent_regions contains any opt_in_regions
 regions_apply_to_all = consent_regions.length == 0
+clarity_risk = analytics_requirements.providers?.clarity == true
+ad_tag_risk = analytics_requirements.ad_tags is truthy
+            OR any providers key outside {ga4, gtm, clarity} is truthy
+consent_required = analytics_requirements.consent?.required OR false
 consent_required = consent_required OR regions_apply_to_all OR has_opt_in_region
+                 OR clarity_risk OR ad_tag_risk
 
 # Determine consent mode
 explicit_consent_mode = analytics_requirements.consent?.mode
@@ -234,7 +255,7 @@ IF consent_mode == "simple_banner" OR consent_mode == "external_cmp":
 ELSE:
   consent_default = "granted"
 
-Log: "Consent: mode={consent_mode}, default={consent_default}, regions={consent_regions}"
+Log: "Consent: mode={consent_mode}, default={consent_default}, regions={consent_regions}, jurisdiction_source={jurisdiction_source}"  # jurisdiction_source is signals|prompt when the check ran, explicit otherwise
 ```
 
 **Valid consent modes:**
@@ -377,8 +398,8 @@ Returns normalized configuration object:
 
 - [ ] Container type is valid (gtm or ga4-direct)
 - [ ] Consent mode is valid enum
-- [ ] Consent default is derived from confirmed regions
-- [ ] Unknown or empty regions are treated as consent-required and deny-first
+- [ ] Consent default is derived from confirmed regions; absent `regions` resolves via the Step 2 jurisdiction check
+- [ ] Explicit `regions: []` stays consent-required and deny-first
 - [ ] Opt-out-only no-banner analytics uses `default: granted`
 - [ ] Clarity + GTM compatibility checked
 - [ ] E-commerce detection complete

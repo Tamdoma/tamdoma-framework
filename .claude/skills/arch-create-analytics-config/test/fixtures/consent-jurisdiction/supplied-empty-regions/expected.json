@@ -1,0 +1,8 @@
+{
+  "consent": {
+    "mode": "simple_banner",
+    "default": "denied",
+    "regions": [],
+    "required": true
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: arch-create-analytics-config
-version: "3.1.0"
+version: "3.2.0"
 _schema_version: "3.0.1"
 description: |
   Creates analytics configuration for websites with goal-based tracking.
@@ -227,7 +227,7 @@ See `kit/contracts.md` for full schema. Required: `project_slug`.
 
 **Clarity behavior:** If `providers.clarity` is `undefined`/missing, `decisions/clarity-decision.md` prompts the user after container type is known.
 
-Explicit `analytics_requirements` in handoff skips derivation (override mode).
+Explicit `analytics_requirements` in handoff skips derivation (override mode). The Step 2 jurisdiction check runs on both entry paths (supplied and derived requirements).
 
 ## Output
 
