@@ -15,21 +15,21 @@ const { label = "Fixture menu" } = Astro.props;
 </nav>
 <script>
   function initNavMenu() {
-    const btn = document.querySelector("#nav-toggle");
-    const menu = document.querySelector("#nav-menu");
+    const btn = document.querySelector<HTMLElement>("#nav-toggle");
+    const menu = document.querySelector<HTMLElement>("#nav-menu");
     if (!btn || !menu) return;
     if (btn.dataset.navReady === "true") return;
     btn.dataset.navReady = "true";
-    window.__nav_clicks = window.__nav_clicks || 0;
+    (window as any).__nav_clicks = (window as any).__nav_clicks || 0;
     btn.addEventListener("click", () => {
-      window.__nav_clicks += 1;
+      (window as any).__nav_clicks += 1;
       const open = menu.classList.toggle("open");
       btn.setAttribute("aria-expanded", open ? "true" : "false");
     });
   }
   document.addEventListener("DOMContentLoaded", initNavMenu);
   document.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
+    if ((event as PageTransitionEvent).persisted) {
       initNavMenu();
     }
   });

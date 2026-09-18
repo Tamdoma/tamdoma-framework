@@ -74,11 +74,20 @@ async function main() {
     if (inst.code !== 0) { console.error('mpa-navigation: bun install failed'); process.exit(1); }
   }
 
+  // Stale generated types from a previous astro version poison config load under astro check.
+  fs.rmSync(path.join(here, '.astro'), { recursive: true, force: true });
+
   console.log('mpa-navigation: astro build...');
   const build = await run('bunx', ['astro', 'build'], { cwd: here, env: { ...process.env, SITE: 'http://localhost' } });
   process.stdout.write(build.stdout);
   process.stderr.write(build.stderr);
   if (build.code !== 0) { console.error('mpa-navigation: astro build failed'); process.exit(1); }
+
+  console.log('mpa-navigation: astro check...');
+  const check = await run('bunx', ['astro', 'check'], { cwd: here, env: { ...process.env, SITE: 'http://localhost' } });
+  process.stdout.write(check.stdout);
+  process.stderr.write(check.stderr);
+  if (check.code !== 0) { console.error('mpa-navigation: astro check failed'); failed = true; }
 
   const server = createServer();
   await new Promise((resolve, reject) => {

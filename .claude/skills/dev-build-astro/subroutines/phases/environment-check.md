@@ -62,6 +62,8 @@ Invoke at the start of dev-build-astro execution, before any file creation or mo
 
 ### Step 2B: Scripts Block Enforcement
 
+> Existing-project branch (`package.json` with an `astro` dep plus `astro.config.mjs` present): do NOT run this step in place. Enter `phases/version-migration` first; script enforcement runs inside the transaction on a temp copy. The rules below apply to fresh projects, which include these scripts at creation.
+
 Ensure the three standard Astro runtime scripts are present in `<output_path>/package.json`.
 
 1. Read `<output_path>/package.json`
@@ -85,6 +87,8 @@ Ensure the three standard Astro runtime scripts are present in `<output_path>/pa
 
 Run this migration before Step 4 can skip an existing config:
 
+> Existing-project branch: this step moved inside the `phases/version-migration` transaction and no longer runs in place here. Enter version-migration before this step. The numbered rules below are the recognition logic the transaction applies on the temp copy.
+
 1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
 2. If the config imports `./sitemap-finalizer.cjs`, calls `finalizeSitemapOutput(fileURLToPath(dir))` from `astro:build:done`, and the sibling helper is byte-equal to `kit/pattern-sitemap-finalizer.cjs`, the migration is complete.
 3. If the config carries the recognized legacy `single-sitemap-output` integration with its `readdirSync` / `renameSync` / `rmSync` collapse hook, replace only that integration and its Node imports with the import and hook from `kit/pattern-astro-config-template.mjs`, then copy `kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `<output_path>/sitemap-finalizer.cjs`.
@@ -94,12 +98,16 @@ Run this migration before Step 4 can skip an existing config:
 
 Run this migration beside Step 3B before Step 4 can skip an existing config:
 
+> Existing-project branch: this step moved inside the `phases/version-migration` transaction and no longer runs in place here. Enter version-migration before this step. The numbered rules below are the recognition logic the transaction applies on the temp copy.
+
 1. If `astro.config.mjs` does not exist, continue to Step 4; Phase 2 owns new-project materialization.
 2. If the config's `site:` calls `resolveSiteUrl(` and the sibling `site-url.cjs` is byte-equal to `kit/pattern-site-url.cjs`, the migration is complete.
 3. If the config's `site:` carries the placeholder literal `'https://[your-domain].com'`, replace the `site:` expression with the `resolveSiteUrl(process.env, loadEnv(...))` call from `kit/pattern-astro-config-template.mjs` (including its import), then copy `kit/pattern-site-url.cjs` byte-unchanged to `<output_path>/site-url.cjs`.
 4. For every other `site:` expression, **HALT** with `SITE_URL_MIGRATION_REQUIRED` and name the config/helper mismatch. Never regenerate or overwrite an unrecognized project-authored config.
 
 ### Step 4: Decision Logic
+
+On the existing-project branch, `phases/version-migration` runs before Step 2B/3B/3C. A halted migration surfaces its halt code and the real project is untouched; the table below is unchanged.
 
 | State | Action |
 |-------|--------|

@@ -4,27 +4,29 @@
 
 Configure Content Security Policy (CSP) headers to protect against XSS, clickjacking, and other injection attacks.
 
-## Astro Native CSP (Astro 5.9+)
+## Astro Native CSP (stable since Astro 6, baseline 7.3.3)
 
-### Enable Experimental CSP
+### Enable CSP
+
+`security.csp` is the stable config key (verified against astro@7.3.3 types). `script-src` and `style-src` defaults come from Astro; list only additional directives plus any resource overrides.
 
 **astro.config.mjs:**
 ```javascript
 import { defineConfig } from 'astro/config';
 
 export default defineConfig({
-  experimental: {
-    csp: true,
-  },
-  csp: {
-    directives: {
-      'default-src': ["'self'"],
-      'script-src': ["'self'"],
-      'style-src': ["'self'", "'unsafe-inline'"],
-      'img-src': ["'self'", 'data:', 'https:'],
-      'font-src': ["'self'"],
-      'connect-src': ["'self'"],
-      'frame-ancestors': ["'none'"],
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' data: https:",
+        "font-src 'self'",
+        "connect-src 'self'",
+        "frame-ancestors 'none'",
+      ],
+      styleDirective: {
+        resources: ["'self'", "'unsafe-inline'"],
+      },
     },
   },
 });
@@ -40,9 +42,9 @@ import node from '@astrojs/node';
 export default defineConfig({
   adapter: node({
     mode: 'standalone',
-    experimentalStaticHeaders: true,
+    staticHeaders: true,
   }),
-  experimental: {
+  security: {
     csp: true,
   },
 });

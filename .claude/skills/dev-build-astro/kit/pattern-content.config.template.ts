@@ -5,14 +5,15 @@
  * Supports blog posts, documentation, and custom collections.
  *
  * Usage:
- * 1. Copy to src/content.config.ts (Astro 5.x) or src/content/config.ts (Astro 4.x)
+ * 1. Copy to src/content.config.ts (Astro 7.3.3 baseline)
  * 2. Define collections matching your content structure
  * 3. Create content files in src/content/[collection-name]/
  *
  * Reference: libraries/content-collections-guide.md
  */
 
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 import { glob } from 'astro/loaders';
 
 /**
@@ -21,7 +22,7 @@ import { glob } from 'astro/loaders';
  * For markdown/MDX blog posts with frontmatter validation.
  */
 const blog = defineCollection({
-  // Astro 5.x: Use loaders for content sources
+  // Use loaders for content sources
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/blog' }),
   schema: z.object({
     // Required fields

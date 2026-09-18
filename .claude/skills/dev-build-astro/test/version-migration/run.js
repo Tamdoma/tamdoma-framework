@@ -1,0 +1,217 @@
+import { spawn } from 'node:child_process';
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const skillDir = path.resolve(here, '..', '..');
+const engine = path.join(skillDir, 'scripts', 'migrate-to-baseline.js');
+const IGNORE = new Set(['node_modules', 'dist', '.git', '.astro']);
+const EXPECTED_ROUTES = ['/', '/about', '/contact'];
+const EXPECTED_FORMS = {
+  '/contact': [{ action: '/contact', method: 'post', fields: ['email', 'message'] }],
+};
+
+const POSITIVES = [
+  {
+    name: 'origin-astro5',
+    scriptsApplied: true,
+    cspApplied: true,
+    changed: ['astro.config.mjs', 'package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
+  },
+  {
+    name: 'origin-astro6',
+    // 6.4.7 rejects experimental.csp (strict config object without the key),
+    // so this fixture carries no CSP block and the step is a no-op.
+    scriptsApplied: false,
+    cspApplied: false,
+    changed: ['package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
+  },
+];
+
+const NEGATIVES = [
+  { name: 'origin-missing-scripts', code: 'PREFLIGHT_NO_BUILD_SCRIPT', file: 'package.json' },
+  { name: 'origin-half-upgraded', code: 'MIGRATION_ORIGIN_UNBUILDABLE', file: null },
+  { name: 'origin-unrecognized-config', code: 'PREFLIGHT_UNRECOGNIZED_SHAPE', file: 'astro.config.mjs' },
+];
+
+function run(cmd, args, opts = {}) {
+  return new Promise((resolve) => {
+    const child = spawn(cmd, args, { stdio: ['ignore', 'pipe', 'pipe'], ...opts });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d.toString(); });
+    child.stderr.on('data', (d) => { stderr += d.toString(); });
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
+    child.on('error', (e) => resolve({ code: 1, stdout, stderr: stderr + String(e) }));
+  });
+}
+
+function snapshot(root) {
+  const out = new Map();
+  function walk(dir) {
+    for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, ent.name);
+      const rel = path.relative(root, full).split(path.sep).join('/');
+      if (IGNORE.has(rel.split('/')[0])) continue;
+      if (ent.isDirectory()) walk(full);
+      else if (ent.isFile()) out.set(rel, crypto.createHash('sha256').update(fs.readFileSync(full)).digest('hex'));
+    }
+  }
+  walk(root);
+  return out;
+}
+
+function diffSnapshots(before, after) {
+  const diffs = [];
+  for (const [rel, hash] of before) {
+    if (!after.has(rel)) diffs.push('removed: ' + rel);
+    else if (after.get(rel) !== hash) diffs.push('modified: ' + rel);
+  }
+  for (const rel of after.keys()) {
+    if (!before.has(rel)) diffs.push('added: ' + rel);
+  }
+  return diffs;
+}
+
+function eq(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function checkPositive(fixture, report, failures) {
+  if (report.result !== 'applied') {
+    failures.push('result is ' + report.result + ', want applied (halt: ' + JSON.stringify(report.halt) + ')');
+    return;
+  }
+  if (report.routingNote !== 'routing changed to multi-page') {
+    failures.push('routingNote is ' + JSON.stringify(report.routingNote));
+  }
+  if (!report.comparison || report.comparison.pass !== true) {
+    failures.push('comparison.pass is not true: ' + JSON.stringify(report.comparison && report.comparison.diffs));
+  }
+  if (!eq(report.baseline.routes, EXPECTED_ROUTES)) {
+    failures.push('routes: ' + JSON.stringify(report.baseline.routes));
+  }
+  const paths = report.baseline.sitemapUrls.map((u) => new URL(u).pathname).sort();
+  if (!eq(paths, EXPECTED_ROUTES)) failures.push('sitemap paths: ' + JSON.stringify(paths));
+  if (!eq(report.baseline.forms, EXPECTED_FORMS)) {
+    failures.push('forms: ' + JSON.stringify(report.baseline.forms));
+  }
+  const baseAnalytics = report.baseline.analytics;
+  const candAnalytics = report.comparison.candidate.analytics;
+  if (baseAnalytics.skipped) failures.push('baseline analytics skipped');
+  if (candAnalytics.skipped) failures.push('candidate analytics skipped');
+  if (!eq(candAnalytics.perNavigation, baseAnalytics.perNavigation)) {
+    failures.push('analytics per-navigation mismatch: ' + JSON.stringify({ baseAnalytics, candAnalytics }));
+  }
+  for (const obs of baseAnalytics.perNavigation || []) {
+    if (!(obs.hits >= 1)) failures.push('no loader emit on ' + obs.route + ': ' + JSON.stringify(obs));
+  }
+  const steps = report.steps;
+  for (const name of ['router', 'zImport', 'dependencies']) {
+    if (!steps[name].applied) failures.push('step ' + name + ' not applied');
+  }
+  for (const name of ['sitemapFinalizer', 'siteUrl']) {
+    if (steps[name].applied) failures.push('step ' + name + ' unexpectedly applied');
+  }
+  if (steps.scripts.applied !== fixture.scriptsApplied) {
+    failures.push('step scripts applied=' + steps.scripts.applied + ', want ' + fixture.scriptsApplied);
+  }
+  if (steps.csp.applied !== fixture.cspApplied) {
+    failures.push('step csp applied=' + steps.csp.applied + ', want ' + fixture.cspApplied);
+  }
+  const changed = report.changedFiles.map((c) => c.file).sort();
+  if (!eq(changed, [...fixture.changed].sort())) {
+    failures.push('changedFiles: ' + JSON.stringify(changed));
+  }
+  if (report.lockfile !== 'bun.lock') failures.push('lockfile: ' + JSON.stringify(report.lockfile));
+}
+
+async function runPositive(fixture) {
+  const failures = [];
+  const projectPath = path.join(here, fixture.name);
+  const before = snapshot(projectPath);
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-' + fixture.name + '-'));
+  console.log('version-migration: ' + fixture.name + ' (expect applied)...');
+  const res = await run('node', [engine, projectPath, '--report-dir', reportDir], { cwd: projectPath });
+  process.stdout.write(res.stdout);
+  process.stderr.write(res.stderr);
+  if (res.code !== 0) failures.push('engine exit ' + res.code + ', want 0');
+  const reportPath = path.join(reportDir, 'migration_report.json');
+  if (!fs.existsSync(reportPath)) {
+    failures.push('missing migration_report.json');
+  } else {
+    checkPositive(fixture, JSON.parse(fs.readFileSync(reportPath, 'utf8')), failures);
+    for (const artifact of ['migration.patch', 'bun.lock']) {
+      if (!fs.existsSync(path.join(reportDir, artifact))) failures.push('missing ' + artifact);
+    }
+  }
+  for (const d of diffSnapshots(before, snapshot(projectPath))) {
+    failures.push('fixture tree not byte-identical (dry-run): ' + d);
+  }
+  console.log('version-migration: ' + fixture.name + ' report: ' + reportPath);
+  return failures;
+}
+
+async function runNegative(fixture) {
+  const failures = [];
+  const projectPath = path.join(here, fixture.name);
+  const before = snapshot(projectPath);
+  const reportDir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-' + fixture.name + '-'));
+  console.log('version-migration: ' + fixture.name + ' (expect ' + fixture.code + ')...');
+  const res = await run('node', [engine, projectPath, '--report-dir', reportDir], { cwd: projectPath });
+  process.stdout.write(res.stdout);
+  process.stderr.write(res.stderr);
+  if (res.code === 0) failures.push('engine exit 0, want non-zero halt');
+  const reportPath = path.join(reportDir, 'migration_report.json');
+  if (!fs.existsSync(reportPath)) {
+    failures.push('missing migration_report.json');
+  } else {
+    const report = JSON.parse(fs.readFileSync(reportPath, 'utf8'));
+    if (report.result !== 'halted') failures.push('result is ' + report.result + ', want halted');
+    if (!report.halt || report.halt.code !== fixture.code) {
+      failures.push('halt: ' + JSON.stringify(report.halt) + ', want code ' + fixture.code);
+    } else if ((report.halt.file || null) !== fixture.file) {
+      failures.push('halt file is ' + JSON.stringify(report.halt.file) + ', want ' + JSON.stringify(fixture.file));
+    }
+  }
+  for (const d of diffSnapshots(before, snapshot(projectPath))) {
+    failures.push('fixture tree not byte-identical after halt: ' + d);
+  }
+  console.log('version-migration: ' + fixture.name + ' report: ' + reportPath);
+  return failures;
+}
+
+async function main() {
+  console.log('version-migration: fixtures ' + here);
+  let failed = false;
+  for (const fixture of POSITIVES) {
+    const failures = await runPositive(fixture);
+    if (failures.length > 0) {
+      failed = true;
+      console.error('version-migration: FAIL ' + fixture.name);
+      for (const f of failures) console.error('  - ' + f);
+    } else {
+      console.log('version-migration: PASS ' + fixture.name);
+    }
+  }
+  for (const fixture of NEGATIVES) {
+    const failures = await runNegative(fixture);
+    if (failures.length > 0) {
+      failed = true;
+      console.error('version-migration: FAIL ' + fixture.name);
+      for (const f of failures) console.error('  - ' + f);
+    } else {
+      console.log('version-migration: PASS ' + fixture.name);
+    }
+  }
+  if (failed) {
+    console.error('version-migration: FAILED');
+    process.exit(1);
+  }
+  console.log('version-migration: ok');
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

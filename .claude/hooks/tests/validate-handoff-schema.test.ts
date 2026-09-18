@@ -1811,6 +1811,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/phases/plugin-dependency-setup.inputs.required.output_path',
     'dev-build-astro/phases/team-data-integration.inputs.required.output_path',
     'dev-build-astro/phases/verification-gates.inputs.required.output_path',
+    'dev-build-astro/phases/version-migration.inputs.required.output_path',
     'dev-build-astro/phases/whole-skill-default.inputs.required.output_path',
     'dev-build-astro/prep/compute-batch-assignments.inputs.required.output_path',
     'dev-build-astro/prep/compute-content-batch-assignments.inputs.required.output_path',

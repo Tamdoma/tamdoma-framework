@@ -265,6 +265,8 @@ context_loading:
           - libraries/schema-graph-rendering.md
           - libraries/tailwind-integration.md
           - libraries/view-transitions-guide.md
+      phases/version-migration:
+        libraries: [libraries/csp-security-guide.md, libraries/content-collections-guide.md]
       phases/whole-skill-default:
         libraries:
           - libraries/content-collections-guide.md
@@ -401,6 +403,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `phases/plugin-dependency-setup` | Install and register catalogued Tailwind plugins required by component-map class prefixes before page assembly. | The local plan needs plugin-dependent utility classes resolved before page assembly. | yes | output_path, project_name, component_map, matched_template_classes | affected_files |
 | `phases/team-data-integration` | Consume structured team data JSON and map providers to location page data files. This is Phase 4E of dev-build-astro, executed after media asset integration (Phase 4D). | The local plan needs the phases/team-data-integration phase. | yes | - | see subroutine outputs |
 | `phases/verification-gates` | Enforce architecture compliance through mandatory checkpoint gates. Includes mockup fidelity checks, pre-page assembly verification, and post-execution validation. | The local plan needs the phases/verification-gates phase. | yes | - | see subroutine outputs |
+| `phases/version-migration` | Migrate an existing Astro project to the skill baseline as a byte-safe transaction: preflight, baseline capture, migrate steps on a temp copy, candidate build plus comparison, then a reviewed-patch apply. | The local plan needs the phases/version-migration phase. | yes | output_path | migration_report |
 | `phases/whole-skill-default` | Execute the full dev-build-astro phase sequence when omitted-target local planning selects the whole-skill/default path. Bundles orphan phases inline and preserves the original monolithic process without sibling dispatch. | Full Astro build or omitted-target whole-skill/default path. | yes | output_path, project_name, site_url, mockup_path, design_system_path | see subroutine outputs |
 | `prep/compute-batch-assignments` | Generates _batch-assignments.yaml for the page assembly phase. | Preparation is needed before bounded batch work. | yes | output_path, composition_maps_path, batch_assignments_path | see subroutine outputs |
 | `prep/compute-content-batch-assignments` | Partitions page routes into batches for parallel content extraction. | Preparation is needed before bounded batch work. | yes | output_path, component_map, composition_maps_path, writer_content_path | see subroutine outputs |

@@ -8,9 +8,10 @@ Content Collections provide type-safe content management for blogs, documentatio
 
 ### 1. Create Config File
 
-**src/content/config.ts:**
+**src/content.config.ts:**
 ```typescript
-import { defineCollection, z } from 'astro:content';
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
 
 // Blog collection
 const blog = defineCollection({
