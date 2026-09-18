@@ -187,6 +187,21 @@ export function resolveDispatchByToolUse(toolUseId: string): SkillDispatch | nul
   return null;
 }
 
+export function resolveDispatchByTaskId(taskId: string, sessionId?: string | null): SkillDispatch | null {
+  const dispatches: Record<string, SkillDispatch> = readHookState(true).skill_dispatches || {};
+  for (const dispatch of Object.values(dispatches)) {
+    if (dispatch.task_id !== taskId && dispatch.agent_id !== taskId) {
+      continue;
+    }
+    // Never complete another session's dispatch; records without a session
+    // (self-healed binding) match any session.
+    if (!sessionId || dispatch.session_id === sessionId || dispatch.session_id === '') {
+      return dispatch;
+    }
+  }
+  return null;
+}
+
 export function pendingSkillStopKey(sessionId: string, agentId: string): string {
   return `${sessionId}:${agentId}`;
 }

@@ -24,7 +24,7 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { bindDispatchAgent, drainPendingStop, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
-import { captureSkillResponse } from './dispatch-costs';
+import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
 import { drainQueue } from '../../workflow/scripts/git-executor';
@@ -36,7 +36,7 @@ function parseHandoff(argsPath: string): ParsedHandoff | null {
 
 interface ForkedReceipt {
   status: 'forked';
-  background: true;
+  background?: boolean;
   agentId: string;
   taskId?: unknown;
   task_id?: unknown;
@@ -47,7 +47,7 @@ function asForkedReceipt(value: unknown): ForkedReceipt | null {
     return null;
   }
   const receipt = value as Record<string, unknown>;
-  if (receipt.status !== 'forked' || receipt.background !== true) {
+  if (receipt.status !== 'forked') {
     return null;
   }
   if (typeof receipt.agentId !== 'string' || receipt.agentId === '') {
@@ -85,6 +85,7 @@ async function main(): Promise<void> {
 
   try {
     const { toolName, toolInput, toolOutput } = hookData;
+    captureHookStdin('posttool', hookData.raw);
 
     if (toolName !== 'Skill') {
       drainAndExitAllow();
@@ -110,7 +111,7 @@ async function main(): Promise<void> {
         task_id: receiptTaskId(forkedReceipt),
         session_id: hookData.sessionId ?? undefined
       });
-      const sessionId = hookData.sessionId;
+      const sessionId = hookData.sessionId ?? resolveDispatchByWindowKey(windowKey)?.session_id ?? null;
       const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
       if (held) {
         completeDispatch(resolveDispatchByWindowKey(windowKey), {

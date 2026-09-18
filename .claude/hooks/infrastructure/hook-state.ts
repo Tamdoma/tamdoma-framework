@@ -82,6 +82,7 @@ export {
   resolveDispatchByWindowKey,
   resolveDispatchByAgent,
   resolveDispatchByToolUse,
+  resolveDispatchByTaskId,
   pendingSkillStopKey,
   holdPendingStop,
   drainPendingStop

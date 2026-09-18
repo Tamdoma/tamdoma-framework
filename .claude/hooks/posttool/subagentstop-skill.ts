@@ -11,6 +11,7 @@
  */
 
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
+import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { holdPendingStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
@@ -29,6 +30,7 @@ async function main(): Promise<void> {
   if (!hookData) exitAllow();
 
   const raw = hookData.raw;
+  captureHookStdin('subagentstop', raw);
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
   const agentId = firstNonEmptyString([raw.agent_id, raw.agentId]);
   if (!sessionId || !agentId) exitAllow();

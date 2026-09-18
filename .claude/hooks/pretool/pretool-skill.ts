@@ -16,6 +16,7 @@ import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
 import { getSkillByName } from '../infrastructure/skill-registry';
 import { repoRoot, resolveRepoPathField } from '../infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
+import { captureHookStdin } from '../posttool/dispatch-costs';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
@@ -33,6 +34,7 @@ async function main(): Promise<void> {
 
   try {
     const { toolName, toolInput, sessionId } = stdinResult.data;
+    captureHookStdin('pretool', stdinResult.data.raw);
 
     // Only validate Skill tool
     if (toolName !== 'Skill') {

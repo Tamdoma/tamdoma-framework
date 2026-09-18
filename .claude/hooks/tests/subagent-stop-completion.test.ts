@@ -201,6 +201,16 @@ function runPosttoolFailure(payload: Record<string, unknown>): ReturnType<typeof
   });
 }
 
+function runTaskstop(payload: Record<string, unknown>): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'posttool-taskstop-skill.ts')], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
+  });
+}
+
 function runUserprompt(prompt: string, sessionId?: string): ReturnType<typeof spawnSync> {
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'userprompt', 'userprompt-controls.ts')], {
     cwd: TEMP_ROOT,
@@ -209,6 +219,52 @@ function runUserprompt(prompt: string, sessionId?: string): ReturnType<typeof sp
     timeout: 10000,
     env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
   });
+}
+
+const LIVE_FIXTURE_DIR = path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'subagent-stop-completion');
+
+function readLiveFixture(name: string): { json: string; data: Record<string, any> } {
+  const json = fs.readFileSync(path.join(LIVE_FIXTURE_DIR, name), 'utf8');
+  return { json, data: JSON.parse(json) };
+}
+
+function runHookStdin(hookRel: string, stdinJson: string): ReturnType<typeof spawnSync> {
+  return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', hookRel)], {
+    cwd: TEMP_ROOT,
+    input: stdinJson,
+    encoding: 'utf8',
+    timeout: 10000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_MODE: 'true' }
+  });
+}
+
+function ensureLiveSkill(skillName: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, '.claude', 'skills', skillName, 'SKILL.md'),
+    '---\nname: ' + skillName + '\nversion: "1.0.0"\ndescription: "Live replay"\noutput-type: log\n---\n\n# ' + skillName + '\n'
+  );
+}
+
+function writeLiveHandoff(handoffPath: string, logPath: string, id: string, skill: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, handoffPath.replace(/^\/+/, '')),
+    JSON.stringify({
+      $schema: 'handoff-v1',
+      id,
+      mode: 'direct',
+      skill,
+      inputs: {},
+      outputs: { log_path: logPath },
+      user_confirmation: { proceed: true }
+    }, null, 2) + '\n'
+  );
+}
+
+function writeLiveSuccessLog(logPath: string, skill: string): void {
+  writeFile(
+    path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')),
+    '---\nskill: ' + skill + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n'
+  );
 }
 
 console.log('Subagent Stop Completion Tests');
@@ -518,6 +574,211 @@ test('3b: task notification dedups against queued notice', () => {
   const unknown = runUserprompt('<task-notification>\ntask_id: batch-007\ncompleted with no log output\n</task-notification>', 'sess-unknown-notif');
   expect(unknown.status, 'unknown notification exit: ' + unknown.stderr).toBe(0);
   expect(String(unknown.stdout).includes('Batch batch-007 complete'), 'notification without dispatch still emits').toBe(true);
+}, { timeout: 120000 });
+
+test('live-a: recorded reversed receipt without background drains held stop', () => {
+  clearStateArtifacts();
+  const skill = 'test-live-batch';
+  const handoff = '/.spec/orchestrator/handoffs/live-001.json';
+  const log = '/.spec/testing/logs/test-live-batch/live-001.md';
+  ensureLiveSkill(skill);
+  writeLiveHandoff(handoff, log, 'live-001', skill);
+  removeLog(log);
+
+  const pre = readLiveFixture('run-a-pretool.json');
+  const stopF = readLiveFixture('run-a-subagentstop.json');
+  const post = readLiveFixture('run-a-posttool.json');
+  const sessionId = pre.data.session_id as string;
+  const agentId = (post.data.tool_response as Record<string, any>).agentId as string;
+
+  expect(runHookStdin('pretool/pretool-skill.ts', pre.json).status, 'live pretool').toBe(0);
+  expect(windowOpen(handoff), 'window open after live pretool').toBe(true);
+  writeLiveSuccessLog(log, skill);
+
+  expect(runHookStdin('posttool/subagentstop-skill.ts', stopF.json).status, 'live early stop').toBe(0);
+  expect(windowOpen(handoff), 'window stays open while live stop held').toBe(true);
+  expect(getPendingStops()[sessionId + ':' + agentId] !== undefined, 'live early stop held').toBe(true);
+
+  expect(runHookStdin('posttool/posttool-skill.ts', post.json).status, 'live receipt').toBe(0);
+  expect(windowOpen(handoff), 'live receipt drains and closes').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.agent_id, 'live dispatch bound').toBe(agentId);
+  expect(dispatch?.claimed_at !== undefined, 'live drained claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'live drained completed').toBe(true);
+  expect(getPendingStops()[sessionId + ':' + agentId], 'live held stop drained').toBe(undefined);
+  expect(gitQueueLength(), 'live drained progresses').toBeGreaterThan(0);
+}, { timeout: 120000 });
+
+test('live-a2: recorded normal receipt with background completes via stop', () => {
+  clearStateArtifacts();
+  const skill = 'test-live-batch';
+  const handoff = '/.spec/orchestrator/handoffs/live-001.json';
+  const log = '/.spec/testing/logs/test-live-batch/live-001.md';
+  ensureLiveSkill(skill);
+  writeLiveHandoff(handoff, log, 'live-001', skill);
+  removeLog(log);
+
+  const pre = readLiveFixture('run-a2-pretool.json');
+  const post = readLiveFixture('run-a2-posttool.json');
+  const stopF = readLiveFixture('run-a2-subagentstop.json');
+  const agentId = (post.data.tool_response as Record<string, any>).agentId as string;
+
+  expect(runHookStdin('pretool/pretool-skill.ts', pre.json).status, 'live pretool').toBe(0);
+  expect(runHookStdin('posttool/posttool-skill.ts', post.json).status, 'live receipt').toBe(0);
+  expect(windowOpen(handoff), 'live forked keeps window open').toBe(true);
+  expect(getDispatches()[normalizeRepoRelative(handoff)]?.agent_id, 'live bound').toBe(agentId);
+  expect(pendingLogPaths(), 'live receipt sets no pending reads').toEqual([]);
+  expect(gitQueueLength(), 'live receipt enqueues nothing').toBe(0);
+
+  writeLiveSuccessLog(log, skill);
+  expect(runHookStdin('posttool/subagentstop-skill.ts', stopF.json).status, 'live stop').toBe(0);
+  expect(windowOpen(handoff), 'live stop closes').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'live stop claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'live stop completed').toBe(true);
+  expect(pendingLogPaths().some((p) => p.includes('live-001')), 'live stop records log read').toBe(true);
+  expect(gitQueueLength(), 'live stop progresses').toBeGreaterThan(0);
+}, { timeout: 120000 });
+
+test('live-b: recorded launch failure closes without progression', () => {
+  clearStateArtifacts();
+  const skill = 'test-live-fail2';
+  const handoff = '/.spec/orchestrator/handoffs/live-fail2.json';
+  const log = '/.spec/testing/logs/test-live-fail2/live-fail2.md';
+  ensureLiveSkill(skill);
+  writeLiveHandoff(handoff, log, 'live-fail2', skill);
+  removeLog(log);
+
+  const pre = readLiveFixture('run-b-pretool.json');
+  const fail = readLiveFixture('run-b-posttool-failure.json');
+
+  expect(runHookStdin('pretool/pretool-skill.ts', pre.json).status, 'live pretool').toBe(0);
+  expect(windowOpen(handoff), 'window open before live failure').toBe(true);
+
+  expect(runHookStdin('posttool/posttool-failure-skill.ts', fail.json).status, 'live failure').toBe(0);
+  expect(windowOpen(handoff), 'live failure closes window').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'live failure claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'live failure completed').toBe(true);
+  expect(dispatch?.agent_id, 'live failure has no agent').toBe(undefined);
+  expect(gitQueueLength(), 'live failure does not progress').toBe(0);
+}, { timeout: 120000 });
+
+test('taskstop-synth: TaskStop response id completes its dispatch without progression', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('taskstop');
+  const sessionId = 'sess-taskstop';
+  const toolUseId = 'tu-taskstop';
+  writeHandoff(handoff, log, 'stop-taskstop');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9taskstop1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  expect(windowOpen(handoff), 'window open before TaskStop').toBe(true);
+  const queueBefore = gitQueueLength();
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: 'a9taskstop1' },
+    tool_response: 'Successfully stopped task:a9taskstop1',
+    session_id: sessionId,
+    tool_use_id: 'tu-taskstop-stop'
+  });
+  expect(stopped.status, 'taskstop exit: ' + stopped.stderr).toBe(0);
+
+  expect(windowOpen(handoff), 'TaskStop closes window').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'TaskStop claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'TaskStop completed').toBe(true);
+  expect(pendingLogPaths(), 'killed run sets no pending reads').toEqual([]);
+  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
+}, { timeout: 120000 });
+
+test('taskstop-unknown: TaskStop for unknown task is a no-op', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('taskstop-ghost');
+  const sessionId = 'sess-taskstop-ghost';
+  const toolUseId = 'tu-taskstop-ghost';
+  writeHandoff(handoff, log, 'stop-taskstop-ghost');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9live1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: 'ghost-task-zzz' },
+    tool_response: 'Successfully stopped task:ghost-task-zzz',
+    session_id: sessionId,
+    tool_use_id: 'tu-taskstop-ghost-stop'
+  });
+  expect(stopped.status, 'unknown TaskStop exit: ' + stopped.stderr).toBe(0);
+
+  expect(windowOpen(handoff), 'live window stays open').toBe(true);
+  expect(getDispatches()[normalizeRepoRelative(handoff)]?.claimed_at, 'live dispatch unclaimed').toBe(undefined);
+  expect(gitQueueLength(), 'unknown TaskStop progresses nothing').toBe(0);
+}, { timeout: 120000 });
+
+test('taskstop-space: spaced stop message with fuzzy input still completes', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('taskstop-space');
+  const sessionId = 'sess-taskstop-space';
+  const toolUseId = 'tu-taskstop-space';
+  writeHandoff(handoff, log, 'stop-taskstop-space');
+  removeLog(log);
+
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  expect(runPosttoolReceipt(SKILL, handoff, { status: 'forked', agentId: 'a9spaced1', background: true }, { session_id: sessionId, tool_use_id: toolUseId }).status, 'receipt').toBe(0);
+  const queueBefore = gitQueueLength();
+
+  const stopped = runTaskstop({
+    hook_event_name: 'PostToolUse',
+    tool_name: 'TaskStop',
+    tool_input: { task_id: SKILL },
+    tool_response: 'Successfully stopped task: a9spaced1 (/' + SKILL + ' /.spec/...)',
+    session_id: sessionId,
+    tool_use_id: 'tu-taskstop-space-stop'
+  });
+  expect(stopped.status, 'spaced TaskStop exit: ' + stopped.stderr).toBe(0);
+
+  expect(windowOpen(handoff), 'spaced message closes window').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'spaced message claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'spaced message completed').toBe(true);
+  expect(gitQueueLength(), 'spaced message does not progress').toBe(queueBefore);
+}, { timeout: 120000 });
+
+test('live-d: recorded TaskStop completes the stopped dispatch', () => {
+  clearStateArtifacts();
+  const skill = 'test-live-slow';
+  const handoff = '/.spec/orchestrator/handoffs/live-slow.json';
+  const log = '/.spec/testing/logs/test-live-slow/live-slow.md';
+  ensureLiveSkill(skill);
+  writeLiveHandoff(handoff, log, 'live-slow', skill);
+  removeLog(log);
+
+  const pre = readLiveFixture('run-d-pretool.json');
+  const post = readLiveFixture('run-d-posttool.json');
+  const taskstop = readLiveFixture('run-d-taskstop.json');
+  const agentId = (post.data.tool_response as Record<string, any>).agentId as string;
+  expect((taskstop.data.tool_response as Record<string, any>).task_id, 'fixture response carries worker id').toBe(agentId);
+
+  expect(runHookStdin('pretool/pretool-skill.ts', pre.json).status, 'live pretool').toBe(0);
+  expect(runHookStdin('posttool/posttool-skill.ts', post.json).status, 'live receipt').toBe(0);
+  expect(windowOpen(handoff), 'live forked keeps window open').toBe(true);
+  expect(getDispatches()[normalizeRepoRelative(handoff)]?.agent_id, 'live bound').toBe(agentId);
+  const queueBefore = gitQueueLength();
+
+  expect(runHookStdin('posttool/posttool-taskstop-skill.ts', taskstop.json).status, 'live taskstop').toBe(0);
+  expect(windowOpen(handoff), 'live TaskStop closes window').toBe(false);
+  const dispatch = getDispatches()[normalizeRepoRelative(handoff)];
+  expect(dispatch?.claimed_at !== undefined, 'live TaskStop claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'live TaskStop completed').toBe(true);
+  expect(dispatch?.notice_pending, 'live TaskStop queues notice').toBe(true);
+  expect(pendingLogPaths(), 'live TaskStop sets no pending reads').toEqual([]);
+  expect(gitQueueLength(), 'live TaskStop does not progress').toBe(queueBefore);
 }, { timeout: 120000 });
 
 afterAll(() => {

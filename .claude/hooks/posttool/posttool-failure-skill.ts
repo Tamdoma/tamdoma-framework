@@ -12,6 +12,7 @@
  */
 
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
+import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { recordDispatchFailure, resolveDispatchByToolUse, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
@@ -41,6 +42,7 @@ async function main(): Promise<void> {
   if (!hookData) exitAllow();
 
   const raw = hookData.raw;
+  captureHookStdin('posttool-failure', raw);
   const toolUseId = typeof raw.tool_use_id === 'string' && raw.tool_use_id !== ''
     ? raw.tool_use_id
     : (typeof raw.toolUseId === 'string' && raw.toolUseId !== '' ? raw.toolUseId : null);

@@ -109,6 +109,7 @@ export interface SkillDispatch {
   failure_evidence?: string;
   notice_pending?: boolean;
   notice_line?: string;
+  notice_emitted?: boolean;
 }
 
 export interface PendingSkillStop {

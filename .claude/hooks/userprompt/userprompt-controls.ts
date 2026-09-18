@@ -228,6 +228,7 @@ export function drainCompletionNotices(sessionId: string | null, controls: HookS
       }
       const line = record.notice_line ?? null;
       delete record.notice_pending;
+      record.notice_emitted = true;
       return line;
     });
     if (cleared) {
@@ -265,7 +266,7 @@ function clearPendingNoticeForLog(logPath: string, controls: HookStateControls):
     }
     return 'cleared';
   }
-  return matches.some(([, dispatch]) => typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '') ? 'drained' : 'none';
+  return matches.some(([, dispatch]) => dispatch.notice_emitted === true) ? 'drained' : 'none';
 }
 
 function handleTaskNotification(prompt: string, controls: HookStateControls): boolean {
