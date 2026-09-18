@@ -741,6 +741,46 @@ test('Skill async launch receipt is processed as a terminal return', () => {
   expect(pending === undefined || Object.keys(pending).length === 0, 'async launch creates no pending log reads').toBe(true);
 }, { timeout: 120000 });
 
+test('impeccable run-directory pair stays inside the declared deliverable_dir window', () => {
+  clearStateArtifacts();
+  const { resetWorkspaceCache } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+  const runDir = 'mockups-impeccable-audit-2026-09-18-1';
+  const parent = '.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable';
+  const jsonPath = '/.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/' + runDir + '/impeccable-audit.json';
+  const mdPath = '/.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/' + runDir + '/impeccable-audit.md';
+  try {
+    fs.rmSync(path.join(TEMP_ROOT, '.spec', 'workspaces'), { recursive: true, force: true });
+    writeFile(path.join(TEMP_ROOT, '.spec', 'orchestrator', 'state.md'), '---\nmode: direct\nworkspace: website\n---\n');
+    resetWorkspaceCache();
+    invalidateCache();
+    openDeclaredOutputWindow('impeccable-run', {
+      handoff_path: HANDOFF_PATH,
+      exact_paths: [],
+      directory_roots: [parent]
+    });
+    expect(validateOrchestratorWork('Write', { file_path: jsonPath }).allowed, 'run-dir json allowed').toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: mdPath }).allowed, 'run-dir md allowed').toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: '/.spec/workspaces/website/deliverables/testing/other-skill/' + runDir + '/impeccable-audit.json' }).allowed, 'sibling skill blocked').toBe(false);
+    closeDeclaredOutputWindow('impeccable-run');
+    expect(validateOrchestratorWork('Write', { file_path: jsonPath }).allowed, 'no-window blocked').toBe(false);
+    writeFile(path.join(TEMP_ROOT, '.spec', 'orchestrator', 'state.md'), '---\nmode: direct\nworkspace: other\n---\n');
+    resetWorkspaceCache();
+    invalidateCache();
+    openDeclaredOutputWindow('impeccable-run', {
+      handoff_path: HANDOFF_PATH,
+      exact_paths: [],
+      directory_roots: [parent]
+    });
+    expect(validateOrchestratorWork('Write', { file_path: '/.spec/workspaces/other/deliverables/testing/test-audit-design-impeccable/' + runDir + '/impeccable-audit.json' }).allowed, 'cross-workspace blocked').toBe(false);
+  } finally {
+    fs.rmSync(path.join(TEMP_ROOT, '.spec', 'orchestrator', 'state.md'), { force: true });
+    fs.rmSync(path.join(TEMP_ROOT, '.spec', 'workspaces'), { recursive: true, force: true });
+    resetWorkspaceCache();
+    invalidateCache();
+    clearStateArtifacts();
+  }
+});
+
 afterAll(() => {
   clearStateArtifacts();
   fs.rmSync(TEMP_ROOT, { recursive: true, force: true });

@@ -26,9 +26,6 @@ inputs:
     - key: phase_handoff_path
       type: path
       description: "Current phase handoff JSON whose declared outputs identify design artifacts."
-    - key: run_root
-      type: path
-      description: "Directory where impeccable-audit.json and impeccable-audit.md are written."
   optional:
     - key: previous_phase_handoff_path
       type: path
@@ -54,10 +51,10 @@ Validate design outputs against the shared Impeccable-derived contract before th
 
 1. Read the handoff JSON from `$ARGUMENTS`.
 2. Validate `$schema: handoff-v1`.
-3. Resolve `handoff.inputs.phase_handoff_path`, `handoff.inputs.run_root`, and optional `handoff.inputs.previous_phase_handoff_path`.
-4. Resolve `handoff.outputs.log_path`.
-5. HALT `MISSING_INPUT: <key>` when a required input is absent.
-6. Create the run root before writing audit artifacts.
+3. Resolve `handoff.inputs.phase_handoff_path` and optional `handoff.inputs.previous_phase_handoff_path`.
+4. Resolve `handoff.outputs.deliverable_dir`, `handoff.outputs.log_path`, and top-level `handoff.phase`.
+5. HALT `MISSING_INPUT: <key>` when a required input is absent (a null/absent top-level `phase` halts `MISSING_INPUT: phase`).
+6. Run `bun .claude/skills/test-audit-design-impeccable/scripts/allocate-run-dir.ts <deliverable_dir> <phase>` to mint the run directory before writing audit artifacts.
 
 ## Execution
 
@@ -68,7 +65,6 @@ This skill runs whole-skill: it has no `subroutines/` directory and no `routes:`
 | Input | Type | Description |
 |---|---|---|
 | `phase_handoff_path` | path | Current phase handoff whose declared outputs identify design artifacts. |
-| `run_root` | path | Current run root where audit artifacts are written. |
 | `previous_phase_handoff_path` | path | Optional previous handoff, only when a rule needs upstream comparison. |
 
 ## Rule Contract
@@ -103,31 +99,34 @@ interface AntiAiDesignSmellFailure {
 
 ## Process
 
-1. Run startup and handoff validation.
+1. Run startup and handoff validation, minting the run directory before any artifact work.
 2. Load `.claude/skills/_shared/libraries/impeccable-design-contract/INDEX.md`.
 3. Load all pass-1 rule files and validate their shape.
 4. Load the phase handoff and resolve artifact paths from declared outputs.
 5. Run pass 1 over each artifact.
-6. Capture 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one.
-7. Write `impeccable-audit.json` and `impeccable-audit.md`.
+6. Capture 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory.
+7. Write `<run_dir>/impeccable-audit.json` and `<run_dir>/impeccable-audit.md`. A blocked artifact write ends `VALIDATION_BLOCKED: anti-ai-design-smell: <reason>` and is never `VALIDATION_OK` with JSON embedded in the log.
 8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
 9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
 10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
-11. Write the execution log at `handoff.outputs.log_path` with `Route: whole-skill`.
+11. Write the execution log at `handoff.outputs.log_path` with `Route: whole-skill` and a `Run directory: <path>` line.
 12. Return only:
 
 ```text
 DONE
 Log: [handoff.outputs.log_path]
+Run directory: [run_dir]
 ```
 
 ## Output
 
 | File | Description |
 |---|---|
-| `<run_root>/impeccable-audit.json` | Structured findings, waivers, and verdict; no per-rule applicability or non-applicable-reason fields are emitted. |
-| `<run_root>/impeccable-audit.md` | Human-readable audit summary for checkpoint and review. |
-| `handoff.outputs.log_path` | Execution log with deliverable paths and halt/ok result. |
+| `<run_dir>/impeccable-audit.json` | Structured findings, waivers, and verdict; no per-rule applicability or non-applicable-reason fields are emitted. |
+| `<run_dir>/impeccable-audit.md` | Human-readable audit summary for checkpoint and review. |
+| `handoff.outputs.log_path` | Execution log with deliverable paths, a `Run directory: <path>` line, and halt/ok result. |
+
+Run directory convention: `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/`.
 
 ## Validation Checklist
 
@@ -153,5 +152,6 @@ Bad audit output silently drops waived findings, treats `requires-calibration` a
 
 - `HALT: MISSING_INPUT: <key>`
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
 - `HALT: VALIDATION_FAIL: anti-ai-design-smell`
 - `VALIDATION_OK: anti-ai-design-smell`

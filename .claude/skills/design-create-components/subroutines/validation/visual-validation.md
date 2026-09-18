@@ -132,9 +132,11 @@ Confirm the blocking Tailwind Utility Gate owned by `subroutines/build/component
 
 ### Step 6: Record Impeccable Design Gate Routing
 
-Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs the design audit after the component phase and preserves the audit artifacts next to the visual-validation report:
+Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs the design audit after the component phase and writes the audit artifacts into a run directory `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/` under `/.spec/workspaces/<ws>/deliverables/testing/test-audit-design-impeccable/`:
 - `impeccable-audit.json`
 - `impeccable-audit.md`
+
+The gate log records the run directory. A consumer resolves the run directory the gate recorded and requires both artifacts there, halting `MISSING_INPUT` otherwise — never scanning for the newest matching directory.
 
 Record the expected adjacent audit phase name in the validation report so reviewers can trace the handoff. The gate loads `.claude/skills/_shared/libraries/impeccable-design-contract/`, applies pass-1 rules to the component library, and surfaces waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced.
 
@@ -161,7 +163,7 @@ plugin wiring:
 - [ ] Typography matches design system tokens
 - [ ] Color palette matches tokens
 - [ ] Tailwind utility gate passed (non-zero utility class count across components)
-- [ ] Adjacent blueprint Impeccable design gate phase recorded for `impeccable-audit.json` / `impeccable-audit.md`
+- [ ] Adjacent blueprint Impeccable design gate phase recorded; run directory resolved from the gate record for `impeccable-audit.json` / `impeccable-audit.md`, halting `MISSING_INPUT` when either is absent
 - [ ] Typography plugin gate passed (prose classes require the pinned `https://cdn.tailwindcss.com/3.4.17?plugins=typography` preview CDN)
 
 ## Reference

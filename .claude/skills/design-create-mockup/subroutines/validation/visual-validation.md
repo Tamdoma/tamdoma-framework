@@ -101,9 +101,11 @@ Compare rendered output against design system rules:
 
 ### Step 8: Record Impeccable Design Gate Routing
 
-Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs the design audit after the mockup phase and preserves the audit artifacts next to the visual-validation report:
+Do not invoke another skill from this subroutine. The blueprint-owned adjacent `test-audit-design-impeccable` phase runs the design audit after the mockup phase and writes the audit artifacts into a run directory `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/` under `/.spec/workspaces/<ws>/deliverables/testing/test-audit-design-impeccable/`:
 - `impeccable-audit.json`
 - `impeccable-audit.md`
+
+The gate log records the run directory. A consumer resolves the run directory the gate recorded and requires both artifacts there, halting `MISSING_INPUT` otherwise — never scanning for the newest matching directory.
 
 Record the expected adjacent audit phase name in the validation report so reviewers can trace the handoff. The gate loads `.claude/skills/_shared/libraries/impeccable-design-contract/`, applies pass-1 rules to the generated mockup artifacts, and surfaces waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced.
 
@@ -134,7 +136,7 @@ Produce a report summarizing:
 - [ ] All sections have `data-section` attributes
 - [ ] No placeholder text detected
 - [ ] Responsive layouts verified at all breakpoints
-- [ ] Adjacent blueprint Impeccable design gate phase recorded for `impeccable-audit.json` / `impeccable-audit.md`
+- [ ] Adjacent blueprint Impeccable design gate phase recorded; run directory resolved from the gate record for `impeccable-audit.json` / `impeccable-audit.md`, halting `MISSING_INPUT` when either is absent
 - [ ] CDN resilience (Tier 2/3 only, supplemental): fallback reveals all animated elements when CDN is unreachable
 - [ ] Deterministic motion driver coverage result from variant assembly is referenced in the validation report
 

@@ -7,7 +7,7 @@
 ## Runtime Contract
 
 - Input source is `phase_handoff_path`; resolve artifact paths from that handoff.
-- Output root is `run_root`.
+- Output root is `outputs.deliverable_dir`; mint the run directory as `<deliverable_dir>/<phase>-<YYYY-MM-DD>-<attempt>/` before writing audit artifacts.
 - Pass 1 is deterministic.
 - Halt codes use `anti-ai-design-smell`, not the shared library name.
 
