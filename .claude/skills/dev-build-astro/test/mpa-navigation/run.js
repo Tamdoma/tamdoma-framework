@@ -103,6 +103,7 @@ async function main() {
     ['data-granularity', 'node', [path.join(scriptsDir, 'verify-astro-data-granularity.js'), here, '--max-json-kb', '200']],
     ['markdown-leak', 'node', [path.join(scriptsDir, 'verify-markdown-leak.js'), here]],
     ['h1-meta-content', 'node', [path.join(scriptsDir, 'verify-h1-meta-content.js'), here]],
+    ['motion-coverage', 'node', [path.join(scriptsDir, 'verify-motion-coverage.js'), here]],
     ['sitemap', 'node', [path.join(scriptsDir, 'verify-sitemap.js'), here]],
     ['nonindexable-archetypes', 'node', [path.join(scriptsDir, 'verify-nonindexable-archetypes.js'), '--self-test']],
     ['nav-closure', 'node', [path.join(scriptsDir, 'verify-nav-closure.js'), here, '--composition-maps-path', path.join(here, 'composition-maps'), '--navigation-closure-intent-path', '.navigation-closure-intent.json']],

@@ -90,7 +90,7 @@ export default defineConfig({
     assets: '_assets',
 
     // Inline stylesheets to break the CSS dependency chain.
-    // This prevents: document → ClientRouter.js → styles.css chain
+    // This prevents: document → styles.css render-blocking chain
     // which hurts LCP on slow connections.
     //
     // Options:
