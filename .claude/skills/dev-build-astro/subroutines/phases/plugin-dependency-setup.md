@@ -90,6 +90,8 @@ If a plugin is absent, run the package-manager install command with the catalogu
 
 If install exits non-zero: `HALT: PLUGIN_DEPENDENCY_INSTALL_FAILED:<package>`.
 
+Installing a catalogue plugin is the `dependency-selection` boundary: before installing, when preloaded evidence does not cover the plugin's install/registration contract for the detected Tailwind major, invoke `connectors/context7` once at the `dependency-selection` boundary with `library: <plugin package>`, `query: <install/register question>`, `version: <catalogue or installed version>`, `boundary: dependency-selection`. The execution log records `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never the excerpt.
+
 ### Step 6: Register Plugins
 
 Registration is idempotent.

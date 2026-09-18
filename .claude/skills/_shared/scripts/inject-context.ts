@@ -22,6 +22,7 @@ const fail = (message: string): never => {
 type Frontmatter = {
   kit?: { quickref?: string; contracts?: string };
   libraries?: { required?: { path: string }[] };
+  docs?: { library: string; query: string; version_source: string; source_url?: string }[];
   routes?: Record<string, string[]>;
   batch?: {
     parent: string;
@@ -184,6 +185,17 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
       ]
     : (emitFm.libraries?.required ?? []).map((l) => l.path);
   for (const lib of [...new Set(libraryList)]) section(`Library: ${lib}`, join(emitDir, lib));
+
+  if (batch && Array.isArray(emitFm.docs) && emitFm.docs.length > 0) {
+    const yamlList = emitFm.docs
+      .map((d) => {
+        const lines = [`- library: ${d.library}`, `  query: ${d.query}`, `  version_source: ${d.version_source}`];
+        if (d.source_url) lines.push(`  source_url: ${d.source_url}`);
+        return lines.join('\n');
+      })
+      .join('\n');
+    sections.push(`## Docs declarations\n\n${yamlList}\n`);
+  }
 
   const subroutineFile = (entry: string): string => {
     const flat = join(emitDir, 'subroutines', `${entry}.md`);

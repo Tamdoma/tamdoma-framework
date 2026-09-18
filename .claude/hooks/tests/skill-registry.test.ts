@@ -29,6 +29,8 @@ interface SkillRegistryProbeReport {
   positionalKind: string | null;
   missingKind: string | null;
   invalidKind: string | null;
+  validDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
+  malformedDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
 }
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const skillRegistryModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts')).href;
@@ -67,6 +69,8 @@ function createFixtureRoot(): string {
   writeSkill(fixtureRoot, 'test-kind-positional', ['name: test-kind-positional', 'description: Fixture positional kind.'], 'positional');
   writeSkill(fixtureRoot, 'test-kind-missing', ['name: test-kind-missing', 'description: Fixture missing kind.'], null);
   writeSkill(fixtureRoot, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
+  writeSkill(fixtureRoot, 'test-docs-valid', ['name: test-docs-valid', 'description: Fixture valid docs.', 'docs:', '  - library: astro', '    query: upgrade', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: file:data/wrangler-version.txt', '    source_url: https://developers.cloudflare.com/workers/']);
+  writeSkill(fixtureRoot, 'test-docs-malformed', ['name: test-docs-malformed', 'description: Fixture malformed docs.', 'docs:', '  - library: astro', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: bogus']);
   return fixtureRoot;
 }
 function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
@@ -103,7 +107,9 @@ function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
     "const positionalSkill = skillRegistry.getSkillByName('test-kind-positional');",
     "const missingSkill = skillRegistry.getSkillByName('test-kind-missing');",
     "const invalidSkill = skillRegistry.getSkillByName('test-kind-invalid');",
-    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn, handoffKind: handoffSkill ? handoffSkill.argumentKind : null, positionalKind: positionalSkill ? positionalSkill.argumentKind : null, missingKind: missingSkill ? missingSkill.argumentKind : null, invalidKind: invalidSkill ? invalidSkill.argumentKind : null }));"
+    "const validSkill = skillRegistry.getSkillByName('test-docs-valid');",
+    "const malformedSkill = skillRegistry.getSkillByName('test-docs-malformed');",
+    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn, handoffKind: handoffSkill ? handoffSkill.argumentKind : null, positionalKind: positionalSkill ? positionalSkill.argumentKind : null, missingKind: missingSkill ? missingSkill.argumentKind : null, invalidKind: invalidSkill ? invalidSkill.argumentKind : null, validDocs: validSkill ? validSkill.docs : null, malformedDocs: malformedSkill ? malformedSkill.docs : null }));"
   ];
   const probeSource = probeLines.join(newline);
   const result = runProbe(probeSource, projectDir);
@@ -151,4 +157,11 @@ test('argument-kind parses valid values and nulls missing or invalid values', fu
   expect(report.positionalKind, 'positional kind').toBe('positional');
   expect(report.missingKind, 'missing kind null').toBeNull();
   expect(report.invalidKind, 'invalid kind null').toBeNull();
+});
+test('docs parses valid entries and nulls malformed entries', function () {
+  const report = skillRegistryProbe(fixtureRoot);
+  expect(report.validDocs?.length, 'valid docs length').toBe(2);
+  expect(report.validDocs?.[0], 'valid docs first entry').toEqual({ library: 'astro', query: 'upgrade', version_source: 'installed:astro' });
+  expect(report.validDocs?.[1], 'valid docs second entry').toEqual({ library: 'wrangler', query: 'deploy', version_source: 'file:data/wrangler-version.txt', source_url: 'https://developers.cloudflare.com/workers/' });
+  expect(report.malformedDocs, 'malformed docs null').toBeNull();
 });

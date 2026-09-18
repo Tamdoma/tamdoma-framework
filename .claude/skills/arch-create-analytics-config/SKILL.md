@@ -140,15 +140,24 @@ produces:
     description: "Derived analytics requirements JSON (generated when not provided in handoff)"
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/architecture/analytics-config/[project]/inputs-derived.json"
     conditional: "Only when analytics_requirements derived (not provided in handoff)"
+docs:
+  - library: gtm
+    query: container and tag API representation
+    version_source: "literal:GTM API v2"
+  - library: ga4
+    query: property and data stream admin API
+    version_source: "literal:GA4 Admin API v1"
 routes:
   default:
     - prep/analyze-requirements
     - decisions/container-type
+    - api/fetch-docs
     - planning/generate-desired-state
     - output/write-deliverables
   plan:
     - prep/analyze-requirements
     - decisions/container-type
+    - api/fetch-docs
     - planning/generate-desired-state
     - output/write-deliverables
   preflight:
@@ -169,7 +178,7 @@ routes:
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `api/check-credentials` | Validates that API credentials are configured and determines if API calls can be made. | After analyzing requirements - Before any API calls | yes | mode, api_mode, oauth, integrations, gsc | -- |
-| `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the implementation guide. | After configuration is determined - Before writing implementation-guide.md | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
+| `api/fetch-docs` | Retrieves relevant implementation documentation from external sources (via context7) to include in the implementation guide. | After decisions are made - Before desired-state generation | yes | container_type, tracking_spa_mode, consent_mode, fetched_docs, fetch_errors | -- |
 | `api/gsc-site-check` | Verifies that a site is verified in Google Search Console and retrieves existing sitemap information. | After credentials check confirms GSC is configured - In apply mode only (plan mode skips API calls) | yes | gsc_site_url, site_verified, verification_status, permission_level, sitemaps_count | -- |
 | `api/resolve-target` | Resolves the GTM container and GA4 property/stream to operate on: greenfield creates new resources, configure-existing resolves operator public IDs to canonical paths. | At the head of Phase 5 (apply) - Before workspace-resolver | yes | mode, api_mode, target_mode, container_path, property_name, measurement_id | -- |
 | `api/workspace-resolver` | Dynamically resolves the GTM workspace to use for creating triggers, tags, and variables. | After container is created/identified - Before creating triggers, tags, or variables | yes | container_path, mode, api_mode, workspace_id, workspace_path | -- |
@@ -306,6 +315,9 @@ ELSE:
 Invoke: _shared/mapping/goal-to-gtm
   → triggers[], tags[], conversions[], variables[]
 
+Execute: subroutines/api/fetch-docs.md
+  → fetched documentation
+
 Execute: subroutines/planning/generate-desired-state.md
   # On the declined GTM branch, pass integrations.ga4_measurement_id and the
   # normalized clarity.project_id as the import fidelity inputs.
@@ -342,9 +354,6 @@ Execute: subroutines/output/security-hints.md
 IF clarity_enabled:
   Execute: subroutines/output/clarity-config.md
     → clarity config, GTM tag, guide section
-
-Execute: subroutines/api/fetch-docs.md
-  → fetched documentation
 
 Execute: subroutines/output/write-deliverables.md
   inputs include: decision, container.type

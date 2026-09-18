@@ -4,18 +4,7 @@ parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
   Fetches implementation documentation using context7 connector.
-  Retrieves GTM dataLayer docs, consent mode docs, and SPA tracking docs.
-inputs:
-  required:
-    - key: container_type
-      type: string
-      description: "Container type from decisions (e.g., 'gtm')"
-    - key: tracking_spa_mode
-      type: boolean
-      description: "Whether SPA tracking is enabled (from analyze-requirements)"
-    - key: consent_mode
-      type: string
-      description: "Consent configuration mode (from analyze-requirements)"
+  Preloads the skill's declared docs: list before desired-state generation.
 outputs:
   - key: fetched_docs
     type: array
@@ -36,49 +25,37 @@ Retrieves relevant implementation documentation from external sources (via conte
 
 ## When to Use
 
-- After configuration is determined
-- Before writing implementation-guide.md
-- Documentation improves build skill output quality
+- After decisions are made
+- Before desired-state generation
+- Documentation improves desired-state choices and build skill output quality
 
 ## Input
 
 | Input | Source | Description |
 |-------|--------|-------------|
-| `container.type` | From decisions | Container type |
-| `tracking.spa_mode` | From analyze-requirements | SPA tracking enabled |
-| `consent.mode` | From analyze-requirements | Consent configuration |
+| `skill.docs` | Skill frontmatter `docs:` list | Declared docs entries (library, query, version_source, source_url) to preload |
 
 ## Process
 
 ### Step 1: Determine Required Documentation
 
+This subroutine is the skill's declared-list preload, run once per run before desired-state generation.
+
 ```
 docs_to_fetch = []
 
-# Always fetch GTM dataLayer docs for GTM containers
-IF container.type == "gtm":
+# docs_to_fetch is the skill's declared `docs:` frontmatter list.
+# Each entry resolves `version` from its `version_source`
+# (`literal:<value>` → the value verbatim) and carries
+# {library, query, version, source_url?, reason}.
+FOR each entry in skill.docs:
+  version = entry.version_source after the "literal:" prefix
   docs_to_fetch.push({
-    library: "gtm",
-    query: "dataLayer",
-    version: "latest",
-    reason: "GTM container requires dataLayer documentation"
-  })
-
-  docs_to_fetch.push({
-    library: "gtm",
-    query: "consent-mode",
-    version: "latest",
-    reason: "Consent mode implementation patterns"
-  })
-
-# Fetch SPA tracking docs if enabled
-IF tracking.spa_mode == true:
-  docs_to_fetch.push({
-    library: "astro",
-    query: "view-transitions",
-    version: "latest",
-    source_url: "https://docs.astro.build/en/guides/view-transitions/",
-    reason: "SPA page tracking with Astro view transitions"
+    library: entry.library,
+    query: entry.query,
+    version: version,
+    source_url: entry.source_url,
+    reason: "Declared docs entry {entry.library}/{entry.query}"
   })
 
 Log: "Documentation to fetch: {docs_to_fetch.length} queries"
@@ -135,6 +112,8 @@ IF fetch_errors.length > 0:
 
 ### Step 4: Return Fetched Documentation
 
+`implementation-guide.md` and the execution log cite `source_id`/`source_url`/`evidence_version`/`fetched_at` per entry — the excerpt stays in context and is never written into a deliverable or `log_path`. The consuming `output/write-deliverables` step uses the in-context evidence, not a persisted copy.
+
 ```
 DOCS_FETCHED
 ============
@@ -145,10 +124,9 @@ Errors: {fetch_errors.length}
 {FOR each doc in fetched_docs:}
 ## {doc.library}/{doc.query}
 source_id: {doc.evidence.source_id}
+source_url: {doc.evidence.source_url}
 evidence_version: {doc.evidence.evidence_version}
-
-{doc.evidence.excerpt}
-
+fetched_at: {doc.evidence.fetched_at}
 ---
 {END FOR}
 --- END FETCHED_DOCS ---
@@ -170,18 +148,12 @@ evidence_version: {doc.evidence.evidence_version}
 
 ## Documentation Topics
 
-### GTM Documentation
+The declared `docs:` list provides the API evidence for desired-state generation:
 
-| Topic | Content |
-|-------|---------|
-| `dataLayer` | dataLayer structure, push patterns, variable access |
-| `consent-mode` | Consent Mode v2, default states, update patterns |
-
-### Astro Documentation
-
-| Topic | Content |
-|-------|---------|
-| `view-transitions` | astro:page-load event, SPA navigation tracking |
+| Library | Query |
+|-------|-------|
+| `gtm` | container and tag API representation |
+| `ga4` | property and data stream admin API |
 
 ## Failure Handling
 
@@ -204,7 +176,7 @@ Documentation fetching is **non-blocking**:
 
 ## Validation
 
-- [ ] Required docs list determined from config
+- [ ] Required docs list determined from declared `docs:`
 - [ ] Each doc fetch attempted
 - [ ] Successes and failures logged
 - [ ] fetch_errors array populated for failures
