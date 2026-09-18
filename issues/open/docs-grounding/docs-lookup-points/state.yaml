@@ -1,7 +1,0 @@
-slug: docs-lookup-points
-phase: plan.synthesis
-created: 2026-09-18
-repo: framework
-debate: "no"
-blocked-by: ["docs-connector-contract", "astro-baseline-migration"]
-sources: []

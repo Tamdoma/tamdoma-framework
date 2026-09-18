@@ -1,7 +1,0 @@
-{
-  "success": true,
-  "commandName": "admin-create-resume-state",
-  "status": "forked",
-  "agentId": "a1b41fbd9272af857",
-  "result": "HALT: MISSING_WORKSPACE\n\nFollowing the skill process, execution stops at Step 1. No resume-state artifact was written.\n\nFindings:\n- F1: Handoff at `.spec/orchestrator/handoffs/halt.json` is valid (`$schema: handoff-v1`, `workspace: ghost`, `parked_handoff_role: empty`).\n- F2: Root state `.spec/orchestrator/state.md` has `workspace:` empty (null), so no active workspace matches the requested `ghost`.\n- F3: Workspace runtime state `.spec/workspaces/ghost/orchestrator/state.md` does not exist. The `.spec/workspaces/` directory is absent entirely.\n\nStep 1.3 requires HALT when the workspace runtime state cannot be read. No workspace is active, so there is nothing to park. Nothing was written or modified.\n\nTo proceed, an active `ghost` workspace must exist first (via admin-activate-workspace), with root state pointing at it."
-}

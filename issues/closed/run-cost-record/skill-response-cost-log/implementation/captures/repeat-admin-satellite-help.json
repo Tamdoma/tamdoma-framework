@@ -1,7 +1,0 @@
-{
-  "success": true,
-  "commandName": "admin-satellite-help",
-  "status": "forked",
-  "agentId": "a35c2297420866ae1",
-  "result": "The write to the handoff's declared path is blocked by a validation hook, and the log already exists at the valid path.\n\n## Findings\n\n**F1 — Skill executed.** `admin-satellite-help` is read-only. Its output (the operator command reference) is already present and complete at the valid path:\n`/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/skill-response-cost-log/.temp/cost-measure/.spec/administration/logs/admin-satellite-help/2026-09-14-measure.md`\n\n**F2 — Handoff output_path is invalid.** The handoff declares `.spec/admin/logs/admin-satellite-help/2026-09-14-measure.md`, but the PreToolUse hook rejects it:\n`BLOCKED: Unknown agent \"admin\"`. Known workspace folder is `administration`, not `admin`. The skill frontmatter uses `workspace: admin`, so the handoff copied that short name, but the log directory layout requires the full `administration` name.\n\n**Net:** The measurement objective (run the skill, produce its log) is satisfied at the administration path. The `admin` path in the handoff cannot be written and should be corrected to `administration` if that exact path is required."
-}
