@@ -44,11 +44,16 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `template_types` | array | Yes | Template types to compose (type, page_count, sample_page) |
-| `content_path` | string | Yes | Root content deliverable directory |
-| `component_map` | object | Yes | Parsed `_component-map.json` |
-| `design_tokens` | object | Yes | Design system tokens |
+| `template_types` | array | Yes | Template types to compose (type, page_count, sample_page) (direct; batch uses `work.items`) |
+| `content_path` | string | Yes | Root content deliverable directory (direct; batch reads `work.items[].content_files` sample pages instead) |
+| `component_map` | object | Yes | Parsed `_component-map.json` (direct; batch reads `work.items[].component_map_path` file instead) |
+| `design_tokens` | object | Yes | Design system tokens (direct; batch reads `work.items[].tokens_path` file instead) |
 | `output_path` | string | Yes | Where to write template composition JSON files |
+| `content_files` | list | Yes (batch) | `work.items[].content_files` list; sample page content files |
+| `component_map_path` | string | Yes (batch) | `work.items[].component_map_path` file (`_component-map.json`) |
+| `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
+| `wireframe_path` | string | Yes (batch) | `work.items[].wireframe_path` file; canonical section list and order |
+| `mockup_path` | string | No (batch, nullable) | `work.items[].mockup_path`; unused for templates (CUSTOM only, always null) |
 
 ## Process
 
@@ -56,7 +61,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel alongside 
 
 #### Step 1: Read Wireframe + Sample Pages
 
-**Wireframe is the section authority.** Read the wireframe for this template type to get the canonical section list and order. Then read 2-3 sample pages to understand content depth and shape within those sections:
+**Wireframe is the section authority.** Read the `work.items[].wireframe_path` file (batch) or the wireframe for this template type (direct) to get the canonical section list and order. Then read 2-3 sample pages from `work.items[].content_files` (batch) or `content_path` (direct) to understand content depth and shape within those sections:
 - What content shapes are consistent within each wireframe-defined section?
 - Which wireframe sections have variable content across pages?
 - What content unit patterns recur?
@@ -83,7 +88,7 @@ Determine the page chrome (elements outside the content area):
 
 #### Step 3: Define Content Area Structure
 
-Map the common content sections to components:
+Map the common content sections to components (batch: from `work.items[].component_map_path` file; direct: from `component_map` object):
 
 ```json
 "contentArea": {
@@ -107,16 +112,18 @@ Map the common content sections to components:
 
 For each section:
 - `content_mapping` describes how written content maps to the component (generic, not page-specific)
-- `variant` defaults based on whether the template type typically has images
+- `variant` defaults based on whether the template type typically has images (in batch, media checks are skipped; image sections keep `suggestion` text only)
 - `rationale` explains why this component serves this template type
+
+Use `work.items[].tokens_path` (batch) or `design_tokens` (direct) for background/color decisions.
 
 #### Step 3.5: Decompose Content Sections into Atoms
 
 For each content section currently mapped to a generic prose container (for example `comp-section-content-body`):
 
-1. Read 2-3 sample pages' content for this section
+1. Read 2-3 sample pages' content for this section from `work.items[].content_files` (batch) or `content_path` (direct)
 2. Identify recurring content shapes using the canonical role vocabulary: `section-intro`, `body-prose`, `callout`, `list-items`, `faq`, `cta`, `related-links`, `child-listing`, `stats`, `process-steps`
-3. Match each shape to the best component from `_component-map.json`
+3. Match each shape to the best component from `work.items[].component_map_path` (batch) or `_component-map.json` (direct)
 4. Add a `content_atoms` array to the section object, one entry per component:
 
 ```json

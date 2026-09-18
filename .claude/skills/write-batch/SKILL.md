@@ -35,6 +35,10 @@ batch:
   repairs:
     missing_sections: targeted/missing-sections
     violations: targeted/violations
+  reads:
+    create: [spec_path]
+    review: [spec_path, path]
+    repair: [spec_path, path]
 ---
 
 # Write Batch (forked)
@@ -54,11 +58,11 @@ Handoff path: $ARGUMENTS
 
 Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`. Every request re-sends your whole context, so use exactly two turns:
 
-**Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
+**Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. `path` is read only for review and repair units; for create units it is the future output, not an input.
 
 **Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
 
-Never read or write the manifest, batch assignments, business folder, IA, directives or library files. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
 Log format:
 

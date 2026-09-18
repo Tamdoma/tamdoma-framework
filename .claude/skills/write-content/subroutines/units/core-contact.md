@@ -66,8 +66,8 @@ Writes the contact page with contact methods, business hours, and service area i
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML | All page data (including voice) |
-| Run manifest | Status tracking |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
 
@@ -79,7 +79,7 @@ Writes the contact page with contact methods, business hours, and service area i
 
 ### Failure Mode
 
-If required data is missing: update manifest `status: failed`, `reason: "Missing [field]"`, exit immediately.
+If required data is missing: update manifest `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only; batch workers never read or write the manifest).
 
 ---
 
@@ -104,8 +104,8 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 ### Step 1: Load and Validate
 
 Verify `unit_type` is `core-contact`. Check all required `inputs.*` fields present.
-**If missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately.
-Update manifest to `in_progress`.
+**If missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
+Update manifest to `in_progress` (direct dispatch only; batch workers skip manifest updates).
 
 ### Step 1.5: Apply Brand Voice (If Present)
 
@@ -166,14 +166,14 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 All 12 principles with quoted evidence.
 
-### Step 7: Write and Update Manifest
+### Step 7: Write and Update Manifest (manifest update is direct dispatch only)
 
-Write to `[output_path]/core-pages/contact.md`. Set status to `complete`.
+Write to `[output_path]/core-pages/contact.md`. Set status to `complete` (direct dispatch only for manifest; batch workers skip manifest updates).
 
 ## Output
 
 - `[output_path]/core-pages/contact.md`
-- Updated manifest
+- Updated manifest (direct dispatch only)
 
 ## Notes
 

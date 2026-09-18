@@ -145,15 +145,30 @@ units:
   - unit_id: home
     unit_type: custom
     path: custom/home.json
+    content_files:
+      - "[repo-rooted content file for this page]"
+    component_map_path: "[repo-rooted path to _component-map.json]"
+    tokens_path: "[repo-rooted path to design-system tokens.yaml]"
+    wireframe_path: null  # or repo-rooted wireframe file when available
+    mockup_path: null  # or repo-rooted approved mockup file
     status: pending
   - unit_id: service
     unit_type: template
     path: templates/service.json
+    content_files:
+      - "[repo-rooted sample page 1]"
+      - "[repo-rooted sample page 2]"
+    component_map_path: "[repo-rooted path to _component-map.json]"
+    tokens_path: "[repo-rooted path to design-system tokens.yaml]"
+    wireframe_path: "[repo-rooted wireframe file for this template type]"
+    mockup_path: null
     status: pending
   # ... one unit per CUSTOM page and per template type
 ```
 
 `unit_type` values must equal `design-compose-batch`'s `batch.units` keys: `custom` for CUSTOM pages, `template` for template-type units. `path` is the unit's composition output relative to `output_path` (`custom/[slug].json`, `templates/[type].json`).
+
+`content_files` is a list: the page's content file for `custom` units, the 2-3 sample pages for `template` units. Consumed by `build/page-composition` Step 1 for custom and `build/template-composition` Steps 1 and 3.5 for template. `component_map_path` is the repo-rooted `_component-map.json`. Consumed by `build/page-composition` Step 2 and `build/template-composition` Steps 3 and 3.5. `tokens_path` is the repo-rooted design-system `tokens.yaml`. Consumed by `build/page-composition` Step 4 and `build/template-composition` Step 3. `wireframe_path` is the template type's wireframe file, required for `template` units; `null` allowed for `custom` when wireframes are absent. Consumed by `build/page-composition` Step 3 and `build/template-composition` Step 1. `mockup_path` is `null` or the approved mockup file (`custom` only; `null` for `template`). Consumed by `build/page-composition` Step 6b.
 
 ## Validation
 
@@ -163,5 +178,5 @@ units:
 - [ ] Component inventory loaded from `_component-map.json`
 - [ ] Batch assignments cover all CUSTOM pages
 - [ ] `_batch-assignments.yaml` exists at `output_path` with `unit_ids` on every batch
-- [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status`
+- [ ] `manifest.yaml` exists at `output_path` with top-level `blueprint:` and `units:` carrying `unit_id`/`unit_type`/`path`/`status` plus `content_files`/`component_map_path`/`tokens_path`/`wireframe_path`/`mockup_path`
 - [ ] Every page appears in exactly one batch

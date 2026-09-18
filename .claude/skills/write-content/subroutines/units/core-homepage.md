@@ -66,8 +66,8 @@ Writes the homepage with brand-first messaging, service overview, and primary co
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML | All page data (including voice) |
-| Run manifest | Status tracking |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Run manifest (direct dispatch only) | Status tracking |
 
 ### Forbidden Reads
 
@@ -81,7 +81,7 @@ Writes the homepage with brand-first messaging, service overview, and primary co
 
 ### Failure Mode
 
-If required data is missing: update manifest `status: failed`, `reason: "Missing [field]"`, exit immediately.
+If required data is missing: update manifest `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only; batch workers never read or write the manifest).
 
 ---
 
@@ -107,8 +107,8 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 
 Verify `unit_type` is `core-homepage`. Check all required `inputs.*` fields present.
 **Exception:** `inputs.sections` is null for homepage — this is expected, not an error.
-**If other fields missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately.
-Update manifest to `in_progress`.
+**If other fields missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
+Update manifest to `in_progress` (direct dispatch only; batch workers skip manifest updates).
 
 ### Step 1.5: Apply Brand Voice (If Present)
 
@@ -173,14 +173,14 @@ Output the `<!-- METADATA -->` delimiter on its own line. This marks the hard bo
 
 All 12 principles with quoted evidence.
 
-### Step 7: Write and Update Manifest
+### Step 7: Write and Update Manifest (manifest update is direct dispatch only)
 
-Write to `[output_path]/core-pages/homepage.md`. Set status to `complete`.
+Write to `[output_path]/core-pages/homepage.md`. Set status to `complete` (direct dispatch only for manifest; batch workers skip manifest updates).
 
 ## Output
 
 - `[output_path]/core-pages/homepage.md`
-- Updated manifest
+- Updated manifest (direct dispatch only)
 
 ## Notes
 

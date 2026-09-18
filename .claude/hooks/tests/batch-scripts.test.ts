@@ -27,6 +27,7 @@ const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
 const SKILL = 'test-batch-skill';
+const WRITE_SKILL = 'write-batch';
 const PHASE = 'test-phase';
 
 interface RunResult { code: number; stdout: string; stderr: string }
@@ -138,6 +139,10 @@ function validateHandoff(file: string): RunResult {
   return run(['bun', validator, SKILL, file]);
 }
 
+function validateHandoffAs(skill: string, file: string): RunResult {
+  return run(['bun', validator, skill, file]);
+}
+
 test('bash -n parses all three scripts', () => {
   for (const script of [batchScript, repairScript, syncScript]) {
     const r = run(['bash', '-n', script]);
@@ -214,7 +219,7 @@ test('batch handoff units carry pass-through keys, output_path, and exclude disk
   const items = b1.work.items;
   expect(Array.isArray(items) && items.length === 1, `batch 1 should hold only u2 (u1 output exists): ${JSON.stringify(items)}`).toBe(true);
   const u2 = items[0];
-  expect(u2.unit_id === 'u2' && u2.unit_type === 'service-page' && u2.path === 'services.md', `u2 core keys: ${JSON.stringify(u2)}`).toBe(true);
+  expect(u2.unit_id === 'u2' && u2.unit_type === 'service-page' && u2.path === '/.temp/batch-scripts-test/out/services.md', `u2 core keys: ${JSON.stringify(u2)}`).toBe(true);
   expect(u2.route === '/services/' && u2.title === 'Services', `u2 pass-through keys missing: ${JSON.stringify(u2)}`).toBe(true);
   expect(u2.status === undefined, `status must be stripped: ${JSON.stringify(u2)}`).toBe(true);
   expect(u2.output_path === '/.temp/batch-scripts-test/out/services.md', `u2 output_path: ${JSON.stringify(u2.output_path)}`).toBe(true);
@@ -550,4 +555,268 @@ test('spawned validator honors TAMDOMA_TEST_SPEC_ROOT sandbox', () => {
     }
   }
 });
+
+test('batch spec_path pass-through and repo-rooted path (create)', () => {
+  writeFixture('specs/s1.md', '# spec s1\n');
+  writeFixture('specs/s2.md', '# spec s2\n');
+  writeFixture('manifest-spec-pass.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: s1
+  unit_type: service-page
+  path: s1-out.md
+  spec_path: /.temp/batch-scripts-test/specs/s1.md
+  status: pending
+- unit_id: s2
+  unit_type: legal-page
+  path: s2-out.md
+  spec_path: /.temp/batch-scripts-test/specs/s2.md
+  status: pending
+`);
+  writeFixture('assignments-spec-pass.yaml', `batches:
+- batch_id: 1
+  unit_ids: [s1, s2]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-spec-pass');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest-spec-pass.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-spec-pass.yaml')),
+    rel(dir),
+    'specpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 0, 'spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
+  const items = h.work.items as Record<string, unknown>[];
+  expect(items.length === 2, 'expected 2 items: ' + JSON.stringify(items)).toBe(true);
+  for (const u of items) {
+    const id = u.unit_id as string;
+    expect(u.spec_path === '/.temp/batch-scripts-test/specs/' + id + '.md', 'spec_path pass-through for ' + id + ': ' + JSON.stringify(u)).toBe(true);
+    expect(typeof u.path === 'string' && (u.path as string).startsWith('/'), 'path repo-rooted for ' + id + ': ' + JSON.stringify(u)).toBe(true);
+    expect(u.path === u.output_path, 'path equals output_path for ' + id + ': ' + JSON.stringify(u)).toBe(true);
+  }
+  const v = validateHandoffAs(WRITE_SKILL, path.join(dir, files[0]));
+  expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
+});
+
+test('create unit missing spec_path fails in preflight naming unit/mode/key', () => {
+  writeFixture('manifest-spec-missing.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: m1
+  unit_type: service-page
+  path: m1-out.md
+  status: pending
+`);
+  writeFixture('assignments-spec-missing.yaml', `batches:
+- batch_id: 1
+  unit_ids: [m1]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-spec-missing');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest-spec-missing.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-spec-missing.yaml')),
+    rel(dir),
+    'misspecpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('m1') && r.stderr.includes('create') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('declared spec_path absent on disk fails in preflight', () => {
+  writeFixture('manifest-spec-absent.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: a1
+  unit_type: service-page
+  path: a1-out.md
+  spec_path: /.temp/batch-scripts-test/specs/no-such-file.md
+  status: pending
+`);
+  writeFixture('assignments-spec-absent.yaml', `batches:
+- batch_id: 1
+  unit_ids: [a1]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-spec-absent');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest-spec-absent.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-spec-absent.yaml')),
+    rel(dir),
+    'absspecpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('a1') && r.stderr.includes('create') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('no-such-file.md'), 'stderr must name offending path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('review_only unit with missing artifact fails in preflight', () => {
+  writeFixture('specs/rfail.md', '# spec rfail\n');
+  writeFixture('manifest-review-fail.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: rfail
+  unit_type: service-page
+  path: does-not-exist.md
+  review_only: true
+  spec_path: /.temp/batch-scripts-test/specs/rfail.md
+`);
+  writeFixture('assignments-review-fail.yaml', `batches:
+- batch_id: 1
+  unit_ids: [rfail]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-review-fail');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest-review-fail.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-review-fail.yaml')),
+    rel(dir),
+    'revfailpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('rfail') && r.stderr.includes('review') && r.stderr.includes('path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('does-not-exist.md'), 'stderr must name offending path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('review_only unit with existing artifact passes with repo-rooted path', () => {
+  writeFixture('specs/rpass.md', '# spec rpass\n');
+  writeFixture('manifest-review-pass.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: rpass
+  unit_type: service-page
+  path: index.md
+  review_only: true
+  spec_path: /.temp/batch-scripts-test/specs/rpass.md
+`);
+  writeFixture('assignments-review-pass.yaml', `batches:
+- batch_id: 1
+  unit_ids: [rpass]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-review-pass');
+  const r = run(['bash', batchScript,
+    rel(path.join(fixtureRoot, 'manifest-review-pass.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-review-pass.yaml')),
+    rel(dir),
+    'revpasspfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 0, 'review-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
+  const items = h.work.items as Record<string, unknown>[];
+  expect(items.length === 1, 'expected 1 item: ' + JSON.stringify(items)).toBe(true);
+  const item = items[0];
+  expect(item.spec_path === '/.temp/batch-scripts-test/specs/rpass.md', 'spec_path: ' + JSON.stringify(item)).toBe(true);
+  expect(item.path === '/.temp/batch-scripts-test/out/index.md', 'path repo-rooted: ' + JSON.stringify(item)).toBe(true);
+  expect(item.path === item.output_path, 'path equals output_path: ' + JSON.stringify(item)).toBe(true);
+  const v = validateHandoffAs(WRITE_SKILL, path.join(dir, files[0]));
+  expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
+});
+
+test('repair unit missing spec_path fails in preflight', () => {
+  writeFixture('repairs-missing-spec.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: repfail1
+  path: index.md
+  unit_type: service-page
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+  const sidecar = path.join(fixtureRoot, 'repairs-missing-spec.yaml.batches.yaml');
+  fs.rmSync(sidecar, { force: true });
+  const dir = path.join(fixtureRoot, 'handoffs-repair-missing-spec');
+  const r = run(['bash', repairScript,
+    rel(path.join(fixtureRoot, 'repairs-missing-spec.yaml')),
+    rel(dir),
+    'repmisspec', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('repfail1') && r.stderr.includes('repair') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  expect(fs.existsSync(sidecar) === false, 'batches.yaml must not be written on failure').toBe(true);
+});
+
+test('repair unit missing path fails in preflight', () => {
+  writeFixture('specs/repfail2.md', '# spec repfail2\n');
+  writeFixture('repairs-missing-path.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: repfail2
+  unit_type: service-page
+  spec_path: /.temp/batch-scripts-test/specs/repfail2.md
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+  const sidecar = path.join(fixtureRoot, 'repairs-missing-path.yaml.batches.yaml');
+  fs.rmSync(sidecar, { force: true });
+  const dir = path.join(fixtureRoot, 'handoffs-repair-missing-path');
+  const r = run(['bash', repairScript,
+    rel(path.join(fixtureRoot, 'repairs-missing-path.yaml')),
+    rel(dir),
+    'repmispath', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('repfail2') && r.stderr.includes('repair') && r.stderr.includes('path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  expect(fs.existsSync(sidecar) === false, 'batches.yaml must not be written on failure').toBe(true);
+});
+
+test('repair entry preserves spec_path and extra fields with repo-rooted path', () => {
+  writeFixture('specs/rep1.md', '# spec rep1\n');
+  writeFixture('repairs-spec-pass.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: rep1
+  path: index.md
+  unit_type: service-page
+  spec_path: /.temp/batch-scripts-test/specs/rep1.md
+  route: /services/
+  title: Services Repair
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-repair-spec-pass');
+  const r = run(['bash', repairScript,
+    rel(path.join(fixtureRoot, 'repairs-spec-pass.yaml')),
+    rel(dir),
+    'repspecpass', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, WRITE_SKILL]);
+  expect(r.code === 0, 'repair spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
+  const items = h.work.items as Record<string, unknown>[];
+  expect(items.length === 1, 'expected 1 item: ' + JSON.stringify(items)).toBe(true);
+  const item = items[0];
+  expect(item.spec_path === '/.temp/batch-scripts-test/specs/rep1.md', 'spec_path preserved: ' + JSON.stringify(item)).toBe(true);
+  expect(item.route === '/services/' && item.title === 'Services Repair', 'extra fields preserved: ' + JSON.stringify(item)).toBe(true);
+  expect(item.path === '/.temp/batch-scripts-test/out/index.md', 'path repo-rooted: ' + JSON.stringify(item)).toBe(true);
+  expect(item.path === item.output_path, 'path equals output_path: ' + JSON.stringify(item)).toBe(true);
+  const repair = item.repair as Record<string, unknown>;
+  expect(repair && repair.kind === 'violations' && Array.isArray(repair.items), 'repair shape: ' + JSON.stringify(item)).toBe(true);
+  const v = validateHandoffAs(WRITE_SKILL, path.join(dir, files[0]));
+  expect(v.code === 0 && v.stdout.trim() === 'VALID', 'not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
+});
+
 

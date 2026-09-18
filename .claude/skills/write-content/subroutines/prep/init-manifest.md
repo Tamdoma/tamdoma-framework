@@ -80,6 +80,7 @@ units:
   - unit_id: homepage
     unit_type: core-homepage
     path: core-pages/homepage.md
+    spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     route: /
     title: "[Business] - [Service] in [Location]"
     status: pending
@@ -88,6 +89,7 @@ units:
   - unit_id: about
     unit_type: core-about
     path: core-pages/about.md
+    spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     route: /about/
     title: "About [Business]"
     status: pending
@@ -96,6 +98,7 @@ units:
   - unit_id: "[service-slug]"
     unit_type: service-page
     path: service-pages/[slug].md
+    spec_path: "[repo-rooted path to this unit's spec YAML under the spec_path input directory]"
     route: /services/[slug]/
     title: "[Service] in [Location]"
     status: pending
@@ -103,6 +106,8 @@ units:
     batch_sequence: 0
   # ... all units with batch_id and batch_sequence from _batch-assignments.yaml
 ```
+
+`spec_path` is the repo-rooted path to the unit's spec YAML under the `spec_path` input directory. Consumed by the `write-batch` turn-1 read and the `units/*.md` `unit_spec_path` input.
 
 ### Step 3: Create Output Directories
 

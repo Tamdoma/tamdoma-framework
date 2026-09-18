@@ -1,0 +1,89 @@
+// Validates declared batch.reads keys for handoff items in preflight.
+// Usage: bun check-batch-reads.ts <skill> <items-json-file>
+// Exit 0 on pass or passthrough (missing SKILL.md/batch/reads); exit 1 on failure.
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
+
+const root: string = join(import.meta.dir, '..', '..', '..', '..');
+
+const [skill, itemsFile]: string[] = process.argv.slice(2);
+if (!skill || !itemsFile) {
+  console.error('usage: check-batch-reads.ts <skill> <items-json-file>');
+  process.exit(2);
+}
+
+const skillMd: string = join(root, '.claude', 'skills', skill, 'SKILL.md');
+if (!existsSync(skillMd)) process.exit(0);
+
+const fm = extractFrontmatter(readFileSync(skillMd, 'utf8'));
+if (!fm || isFrontmatterError(fm)) process.exit(0);
+
+const batch: unknown = fm.batch;
+if (!batch || typeof batch !== 'object' || Array.isArray(batch)) process.exit(0);
+
+const reads: unknown = (batch as Record<string, unknown>).reads;
+if (!reads || typeof reads !== 'object' || Array.isArray(reads)) process.exit(0);
+const readsByMode: Record<string, unknown> = reads as Record<string, unknown>;
+
+let items: unknown;
+try {
+  items = JSON.parse(readFileSync(itemsFile, 'utf8'));
+} catch {
+  console.error('check-batch-reads: cannot parse items file: ' + itemsFile);
+  process.exit(1);
+}
+if (!Array.isArray(items)) {
+  console.error('check-batch-reads: items file is not an array: ' + itemsFile);
+  process.exit(1);
+}
+
+type Mode = 'create' | 'review' | 'repair';
+
+const modeOf = (item: Record<string, unknown>): Mode => {
+  if (item.repair !== undefined && item.repair !== null) return 'repair';
+  if (item.review_only === true) return 'review';
+  return 'create';
+};
+
+const resolveUnderRepo = (p: string): string => {
+  if (p === root || p.startsWith(root + '/')) return p;
+  if (p.startsWith('/')) return join(root, p.slice(1));
+  return join(root, p);
+};
+
+const fail = (unit: unknown, mode: Mode, key: string, offending?: string): never => {
+  const id: string = typeof unit === 'string' && unit !== '' ? unit : '<unknown>';
+  if (offending !== undefined) {
+    console.error('check-batch-reads: unit ' + id + ' mode ' + mode + ' key ' + key + ' path not found: ' + offending);
+  } else {
+    console.error('check-batch-reads: unit ' + id + ' mode ' + mode + ' missing required key ' + key);
+  }
+  process.exit(1);
+};
+
+for (const raw of items as unknown[]) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+  const item: Record<string, unknown> = raw as Record<string, unknown>;
+  const mode: Mode = modeOf(item);
+  const keys: unknown = readsByMode[mode];
+  if (keys === undefined) continue;
+  if (!Array.isArray(keys)) continue;
+  for (const k of keys) {
+    if (typeof k !== 'string') continue;
+    if (!(k in item) || item[k] === undefined) fail(item.unit_id, mode, k);
+    const v: unknown = item[k];
+    if (v === null) continue;
+    if (typeof v === 'string') {
+      if (v.trim() === '' || !existsSync(resolveUnderRepo(v))) fail(item.unit_id, mode, k, v);
+    } else if (Array.isArray(v)) {
+      for (const e of v) {
+        if (e === null || e === undefined) continue;
+        if (typeof e !== 'string') continue;
+        if (e.trim() === '' || !existsSync(resolveUnderRepo(e))) fail(item.unit_id, mode, k, e);
+      }
+    } else {
+      fail(item.unit_id, mode, k);
+    }
+  }
+}
