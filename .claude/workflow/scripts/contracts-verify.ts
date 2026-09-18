@@ -258,8 +258,7 @@ function collectSubroutineConformanceWarnings(root: string): string[] {
 
 const SCRIPT_LANE_SKILLS = new Set([
   'admin-factory-update',
-  'admin-fetchmerge',
-  'admin-pre-update-check',
+  'admin-apply-framework-update',
   'admin-project-init',
   'admin-project-status',
   'admin-schema-sync',

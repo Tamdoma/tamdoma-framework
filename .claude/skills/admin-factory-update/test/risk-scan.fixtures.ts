@@ -10,7 +10,7 @@ import {
   runRiskScan,
   type DeterminateRiskInput,
   type RiskScanResult,
-} from "../scripts/run-risk-scan";
+} from "../scripts/risk-scan";
 
 const FIXTURE_BUDGET_MS = 20_000;
 const fixtureStartedAt = performance.now();
@@ -142,7 +142,7 @@ try {
   malformedNulRejected = true;
 }
 assert(malformedNulRejected, "NUL parser rejects unterminated output");
-const connector = join(import.meta.dir, "..", "scripts", "run-risk-scan.ts");
+const connector = join(import.meta.dir, "..", "scripts", "risk-scan.ts");
 const runCli = (
   cwd: string,
   localRef: string,

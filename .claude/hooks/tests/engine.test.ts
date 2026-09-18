@@ -121,7 +121,7 @@ test('pretool-skill exits 2 and names the broken rule file on stderr', () => {
   const specRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'engine-e2e-spec-'));
   const result = runCliHook('pretool/pretool-skill.ts', {
     tool_name: 'Skill',
-    tool_input: { skill: 'admin-pre-update-check' },
+    tool_input: { skill: 'admin-factory-update' },
     session_id: 'test'
   }, {
     env: { TAMDOMA_RULES_DIR: rulesDir, TAMDOMA_TEST_SPEC_ROOT: specRoot }

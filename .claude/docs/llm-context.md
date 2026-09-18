@@ -8,7 +8,7 @@ Tamdoma is an AI-powered project factory. You describe what you want built (webs
 - `.spec/` — **The memory.** Project state, logs, brand info, and shared or intermediate workspace deliverables live here.
 - Root folders (such as `website/` or `docs/`) — **The output.** Final shipped artifacts for the active named workspace live here.
 
-The six protected root artifacts cross these broad zones: `admin-fetchmerge`
+The six protected root artifacts cross these broad zones: the merge stage inside `admin-factory-update`
 resolves their co-ownership and provenance rules before committing. The
 canonical contract is in [Architecture](architecture.md#protected-root-artifacts).
 
@@ -44,11 +44,10 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-select-blueprint` — Select a blueprint to start a guided workflow
 - `admin-select-extensions` — Add or remove an allowed extension before its attach point in the active blueprint walk
 - `admin-project-status` — Display current project status
-- `admin-schema-sync` — Check for and apply schema updates
-- `admin-fetchmerge` — Fetch and merge latest framework updates
-- `admin-apply-framework-update` — Reconcile project state with upstream framework changes
-- `admin-pre-update-check` — Analyze committed and mutable local `.claude/` divergence against the exact upstream commit before updating
+- `admin-factory-update` — Single framework update with typed halts and `--check` verdict
 - `admin-satellite-network-decommission` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
+
+Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
 
 **arch/** — information architecture
 - `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)

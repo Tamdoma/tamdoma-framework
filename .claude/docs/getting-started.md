@@ -94,10 +94,10 @@ Update the framework with:
 
 It fetch/merges the latest framework from the pull-only `tamdomasource` remote, repairs remotes when needed, scans the exact merge delta, and reconciles workspace runtime state when contracts changed.
 
-Before updating, you can check whether you have local framework edits:
+Before updating, you can check the pre-update risk verdict without writes:
 
 ```text
-/admin-pre-update-check
+/admin-factory-update --check
 ```
 
 After updating, reinstall dependencies:
