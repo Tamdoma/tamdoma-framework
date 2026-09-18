@@ -10,11 +10,14 @@ const {
   CLARITY_TAG_NAME,
   CLARITY_VARIABLE_NAME,
   INTERNAL_KEYS,
+  INTRINSIC_VARIABLE_NAMES,
+  CONTAINER_PUBLIC_ID,
   hasRequiredClarityConsent,
   hasSupportedImportConsentType,
   isNonEmptyRequiredValue,
   importRequirementsOf,
-  referencedVariableNames
+  referencedVariableNames,
+  nonCanonicalEnums
 } = require('./gtm-import-rules.js');
 
 const BRANCH_FILE = 'analytics-apply-branch.json';
@@ -109,6 +112,9 @@ function validateDesiredState(desiredState, desiredPath) {
   if (requirements.clarity_enabled && !isNonEmptyRequiredValue(requirements.clarity_project_id)) {
     missing.push('clarity_project_id');
   }
+  if (!isNonEmptyRequiredValue(requirements.public_id) || !CONTAINER_PUBLIC_ID.test(requirements.public_id)) {
+    missing.push('public_id');
+  }
   if (missing.length > 0) {
     findings.push(diagnostic(
       'MISSING_IMPORT_INPUT',
@@ -127,7 +133,26 @@ function validateDesiredState(desiredState, desiredPath) {
   return findings;
 }
 
-function validateEnvelope(importData, importPath) {
+function containerDescriptorFindings(containerVersion, importPath, desiredState) {
+  const container = containerVersion ? containerVersion.container : null;
+  if (!container || typeof container !== 'object' || Array.isArray(container)) {
+    return [diagnostic('GTM_IMPORT_CONTAINER_MISSING', importPath, 'containerVersion.container descriptor must be an object')];
+  }
+  if (desiredState) {
+    const requirements = importRequirementsOf(desiredState);
+    const expected = requirements ? requirements.public_id : null;
+    if (!isNonEmptyRequiredValue(container.publicId) || container.publicId !== expected) {
+      return [diagnostic('GTM_IMPORT_CONTAINER_MISSING', importPath, 'containerVersion.container.publicId must equal desired-state public_id')];
+    }
+    return [];
+  }
+  if (!isNonEmptyRequiredValue(container.publicId) || !CONTAINER_PUBLIC_ID.test(container.publicId)) {
+    return [diagnostic('GTM_IMPORT_CONTAINER_MISSING', importPath, 'containerVersion.container.publicId must match ^GTM-[A-Z0-9]+$')];
+  }
+  return [];
+}
+
+function validateEnvelope(importData, importPath, desiredState) {
   const findings = [];
   if (!importData || typeof importData !== 'object' || Array.isArray(importData)) {
     findings.push(diagnostic('GTM_IMPORT_ENVELOPE_INVALID', importPath, 'root must be an object'));
@@ -148,6 +173,10 @@ function validateEnvelope(importData, importPath) {
     if (!Array.isArray(importData.containerVersion[kind])) {
       findings.push(diagnostic('GTM_IMPORT_ENVELOPE_INVALID', importPath, `containerVersion.${kind} must be an array`));
     }
+  }
+  findings.push(...containerDescriptorFindings(importData.containerVersion, importPath, desiredState));
+  if (importData.containerVersion.builtInVariable !== undefined && !Array.isArray(importData.containerVersion.builtInVariable)) {
+    findings.push(diagnostic('GTM_IMPORT_ENVELOPE_INVALID', importPath, 'containerVersion.builtInVariable must be an array when present'));
   }
   return findings;
 }
@@ -238,7 +267,8 @@ function internalFieldFindings(value, filePath, location = '$') {
 function validateReferences(containerVersion, importPath) {
   const findings = [];
   const triggerIds = new Set(containerVersion.trigger.map((trigger) => trigger.triggerId));
-  const variableNames = new Set(containerVersion.variable.map((variable) => variable.name));
+  const variableNames = new Set([...containerVersion.variable.map((variable) => variable.name), ...(containerVersion.builtInVariable || []).map((variable) => variable.name), ...INTRINSIC_VARIABLE_NAMES]);
+  const tagNames = new Set(containerVersion.tag.map((tag) => tag.name));
   for (const tag of containerVersion.tag) {
     for (const triggerId of tag.firingTriggerId) {
       if (triggerId.includes('__TRIGGER_REF__') || !triggerIds.has(triggerId)) {
@@ -253,6 +283,16 @@ function validateReferences(containerVersion, importPath) {
       }
     }
   }
+  for (const tag of containerVersion.tag) {
+    if (!Array.isArray(tag.parameter)) continue;
+    for (const parameter of tag.parameter) {
+      if (!parameter || typeof parameter !== 'object') continue;
+      if (parameter.type !== 'TAG_REFERENCE' && parameter.type !== 'tagReference') continue;
+      if (!tagNames.has(parameter.value)) {
+        findings.push(diagnostic('GTM_IMPORT_TAG_UNRESOLVED', importPath, 'tag ' + JSON.stringify(tag.name) + ' references missing tag ' + JSON.stringify(parameter.value)));
+      }
+    }
+  }
   return findings;
 }
 
@@ -261,10 +301,10 @@ function namedParameter(resource, key) {
 }
 
 function validateMeasurement(containerVersion, desiredState, importPath) {
-  const ga4Tag = containerVersion.tag.find((tag) => tag.name === 'GA4 Configuration');
+  const ga4Tag = containerVersion.tag.find((tag) => tag.type === 'gaawc');
   const measurement = ga4Tag && namedParameter(ga4Tag, 'measurementId');
   return !measurement || measurement.value !== desiredState.measurement_id
-    ? [diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, 'GA4 Configuration measurementId must match desired-state measurement_id')]
+    ? [diagnostic('GTM_IMPORT_MEASUREMENT_MISMATCH', importPath, 'GA4 config tag measurementId must match desired-state measurement_id')]
     : [];
 }
 
@@ -314,6 +354,95 @@ function validateFidelity(containerVersion, desiredState, importPath) {
     }
   }
   return findings;
+}
+
+const CONDITION_LISTS = ['filter', 'customEventFilter', 'autoEventFilter'];
+const VARIABLE_REFERENCE = /^\{\{[^{}]+\}\}$/;
+const NAME_SHAPE = /^[^\s-][^-]* - \S.*$/;
+
+function malformedConditions(resource, location) {
+  return CONDITION_LISTS.flatMap((list) => {
+    const conditions = Array.isArray(resource[list]) ? resource[list] : [];
+    return conditions.flatMap((condition, index) => {
+      const base = location + '.' + list + '[' + index + ']';
+      const params = condition && Array.isArray(condition.parameter) ? condition.parameter : [];
+      const argOf = (key) => params.find((entry) => entry && entry.key === key);
+      const arg0 = argOf('arg0');
+      const findings = [];
+      if (!arg0 || typeof arg0.value !== 'string' || !VARIABLE_REFERENCE.test(arg0.value)) {
+        findings.push({ path: base + '.arg0', reason: 'is ' + JSON.stringify(arg0 ? arg0.value : null) + ', expected a {{variable}} reference' });
+      }
+      if (!argOf('arg1')) {
+        findings.push({ path: base + '.arg1', reason: 'is missing, every condition is a binary operator' });
+      }
+      return findings;
+    });
+  });
+}
+
+function validateConditions(containerVersion, importPath) {
+  return containerVersion.trigger.flatMap((trigger, index) => (
+    malformedConditions(trigger, '$.containerVersion.trigger[' + index + ']').map((finding) => (
+      diagnostic('GTM_IMPORT_CONDITION_INVALID', importPath, finding.path + ' ' + finding.reason)
+    ))
+  ));
+}
+
+function validateEnumFields(containerVersion, importPath) {
+  return RESOURCE_TYPES.flatMap((resourceType) => {
+    const kind = resourceType.kind;
+    return containerVersion[kind].flatMap((resource, index) => (
+      nonCanonicalEnums(kind, resource, '$.containerVersion.' + kind + '[' + index + ']').map((finding) => (
+        diagnostic('GTM_IMPORT_NONCANONICAL_TYPE', importPath, finding.path + ' is ' + JSON.stringify(finding.value) + ', expected an UPPER_SNAKE enum')
+      ))
+    ));
+  });
+}
+
+function triggerNamePrefixes(type) {
+  const titled = String(type).split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
+  return type === 'CUSTOM_EVENT' ? ['CE', titled] : [titled];
+}
+
+function warnOnNames(containerVersion, importPath) {
+  const warnings = [];
+  for (const resourceType of RESOURCE_TYPES) {
+    const kind = resourceType.kind;
+    const resources = containerVersion[kind] || [];
+    resources.forEach((resource, index) => {
+      const name = resource.name;
+      if (typeof name !== 'string' || !NAME_SHAPE.test(name)) {
+        warnings.push('GTM_IMPORT_NAME_WARNING: ' + importPath + ': ' + kind + '[' + index + '] ' + JSON.stringify(name) + ' should be "<Type> - <Subject>"');
+        return;
+      }
+      if (kind !== 'trigger') return;
+      const prefixes = triggerNamePrefixes(resource.type);
+      const matches = prefixes.some((prefix) => name.startsWith(prefix + ' - '));
+      if (!matches) {
+        warnings.push('GTM_IMPORT_NAME_WARNING: ' + importPath + ': ' + kind + '[' + index + '] ' + JSON.stringify(name) + ' should start with ' + prefixes.map((prefix) => JSON.stringify(prefix)).join(' or ') + ' for type ' + resource.type);
+      }
+    });
+  }
+  return warnings;
+}
+
+function verifyExportFile(importPath) {
+  const importData = readJson(importPath);
+  const envelopeFindings = validateEnvelope(importData, importPath, null);
+  if (envelopeFindings.length > 0) return emitFindings(envelopeFindings);
+  const resourceFindings = validateResources(importData.containerVersion, importPath);
+  if (resourceFindings.length > 0) return emitFindings(resourceFindings);
+  const findings = [
+    ...internalFieldFindings(importData, importPath),
+    ...validateEnumFields(importData.containerVersion, importPath),
+    ...validateConditions(importData.containerVersion, importPath),
+    ...validateReferences(importData.containerVersion, importPath)
+  ];
+  const result = emitFindings(findings);
+  const warnings = warnOnNames(importData.containerVersion, importPath);
+  for (const warning of warnings) console.error(warning);
+  if (result === 0) console.log('gtm-container-import: ok (export file ' + importPath + ')');
+  return result;
 }
 
 function inapplicableOutcome(importPath, passMessage, reason) {
@@ -367,17 +496,21 @@ function verifyGtmImport(deliverableDir) {
   const importPath = path.join(deliverableDir, IMPORT_FILE);
   if (!fs.existsSync(importPath)) return emitFindings([diagnostic('GTM_IMPORT_FILE_MISSING', importPath, 'declined GTM branch requires the generated import')]);
   const importData = readJson(importPath);
-  const envelopeFindings = validateEnvelope(importData, importPath);
+  const envelopeFindings = validateEnvelope(importData, importPath, desiredState);
   if (envelopeFindings.length > 0) return emitFindings(envelopeFindings);
   const resourceFindings = validateResources(importData.containerVersion, importPath);
   if (resourceFindings.length > 0) return emitFindings(resourceFindings);
   const findings = [
     ...internalFieldFindings(importData, importPath),
+    ...validateEnumFields(importData.containerVersion, importPath),
+    ...validateConditions(importData.containerVersion, importPath),
     ...validateReferences(importData.containerVersion, importPath),
     ...validateRequiredValues(importData.containerVersion, desiredState, importPath),
     ...validateFidelity(importData.containerVersion, desiredState, importPath)
   ];
   const result = emitFindings(findings);
+  const warnings = warnOnNames(importData.containerVersion, importPath);
+  for (const warning of warnings) console.error(warning);
   if (result === 0) console.log(`gtm-container-import: ok (structural contract version ${SUPPORTED_EXPORT_FORMAT_VERSION})`);
   return result;
 }
@@ -482,6 +615,9 @@ function verifySerializerMutationFailures(fixtureRoot, tempRoot) {
     }],
     ['invalid-import-intent', (desired) => {
       desired._metadata.import_requirements = [];
+    }],
+    ['missing-public-id', (desired) => {
+      delete desired._metadata.import_requirements.public_id;
     }]
   ];
   for (const [name, mutate] of mutations) {
@@ -514,7 +650,7 @@ function verifyGateFidelityMutations(fixtureRoot) {
       data.containerVersion.tag.push({ ...data.containerVersion.tag[0], name: 'Unexpected Tag', tagId: '99' });
     }],
     ['measurement-mismatch', 'GTM_IMPORT_MEASUREMENT_MISMATCH', (data) => {
-      data.containerVersion.tag.find((tag) => tag.name === 'GA4 Configuration').parameter
+      data.containerVersion.tag.find((tag) => tag.type === 'gaawc').parameter
         .find((parameter) => parameter.key === 'measurementId').value = 'G-WRONG';
     }],
     ['clarity-value-mismatch', 'GTM_IMPORT_CLARITY_VALUE_INVALID', (data) => {
@@ -602,12 +738,20 @@ function selfTest() {
     ['unsupported-version-fail', 1],
     ['dropped-resource-fail', 1],
     ['duplicate-resource-name-fail', 1],
+    ['noncanonical-type-fail', 1],
+    ['literal-filter-arg-fail', 1],
+    ['missing-container-fail', 1],
     ['clarity-disabled-pass', 0],
     ['declined-ga4-direct-pass', 0],
     ['apply-elected-gtm-pass', 0]
   ];
   for (const [name, expected] of cases) {
     if (runFixture(name, expected) !== 0) return 1;
+  }
+  const realExportPath = path.join(__dirname, 'fixtures', 'gtm-import', 'real-export', IMPORT_FILE);
+  if (verifyExportFile(realExportPath) !== 0) {
+    console.error('real-export fixture must validate against schema gates');
+    return 1;
   }
   if (verifySerializerFixtures() !== 0 || assertRulesSourceParity() !== 0) return 1;
   console.log('[PASS] GTM import structural and fidelity fixtures verified');

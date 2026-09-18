@@ -66,6 +66,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 ---
 
+## Loading gtm-container-import.json
+
+File: `{deliverable_dir}/gtm-container-import.json`
+Target container: `{container_id}`
+
+1. In GTM, go to Admin → Import Container.
+2. Choose `{deliverable_dir}/gtm-container-import.json`.
+3. Select the existing workspace.
+4. Select **Merge**.
+5. On the conflict prompt, choose "Overwrite conflicting tags, triggers and variables".
+6. Review the preview before confirming.
+
+A **Deleted** row in the preview means the wrong import option was selected. Never use **Overwrite** (the workspace-level option): it replaces the container's built-in variable set and removes resources the file does not declare.
+
+---
+
 ## Consent Mode Setup
 
 {consent_mode_setup_section}
@@ -118,7 +134,7 @@ Add these domains to your Content Security Policy:
 ## Verification Checklist
 
 - [ ] GTM container loading in head
-- [ ] GA4 Configuration tag firing on all pages
+- [ ] GA4 - Config tag firing on all pages
 - [ ] Goal triggers activating correctly
 - [ ] Event tags sending data to GA4
 - [ ] Consent mode working (if configured)

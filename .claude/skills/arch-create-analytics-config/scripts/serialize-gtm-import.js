@@ -9,9 +9,14 @@ const {
   CLARITY_VARIABLE_NAME,
   INTERNAL_KEYS,
   IMPORT_CONSENT_TYPE_PARAMETER,
+  INTRINSIC_VARIABLE_NAMES,
+  BUILTIN_VARIABLE_TYPES,
+  CONTAINER_PUBLIC_ID,
   isNonEmptyRequiredValue,
   importRequirementsOf,
-  referencedVariableNames
+  referencedVariableNames,
+  normalizeResourceEnums,
+  builtinVariableEntries
 } = require('./gtm-import-rules.js');
 
 const RESOURCE_ID_KEYS = {
@@ -73,10 +78,17 @@ function sortedResources(kind, resources) {
   const idKey = RESOURCE_ID_KEYS[kind];
   return [...resources]
     .sort(compareResourceNames)
-    .map((resource, index) => ({
-      ...stripInternalFields(resource),
-      [idKey]: String(index + 1)
-    }));
+    .map((resource, index) => {
+      const stripped = stripInternalFields(resource);
+      let normalized;
+      try {
+        normalized = normalizeResourceEnums(kind, stripped);
+      } catch (error) {
+        if (error instanceof GtmImportSerializationError) throw error;
+        throw new GtmImportSerializationError('UNSUPPORTED_ENUM_VALUE', error.message);
+      }
+      return Object.assign({}, normalized, { [idKey]: String(index + 1) });
+    });
 }
 
 function requiredImportValues(desiredState, desiredStatePath) {
@@ -91,6 +103,9 @@ function requiredImportValues(desiredState, desiredStatePath) {
   if (!isNonEmptyRequiredValue(desiredState.measurement_id)) missing.push('measurement_id');
   if (requirements.clarity_enabled && !isNonEmptyRequiredValue(requirements.clarity_project_id)) {
     missing.push('clarity_project_id');
+  }
+  if (!isNonEmptyRequiredValue(requirements.public_id) || !CONTAINER_PUBLIC_ID.test(requirements.public_id)) {
+    missing.push('public_id');
   }
   if (missing.length > 0) {
     throw new GtmImportSerializationError(
@@ -127,7 +142,7 @@ function transformTag(tag, triggerIds, measurementId) {
   const firingTriggerId = transformed.firingTriggerId.map((reference) => (
     resolveTriggerReference(reference, triggerIds, tag.name)
   ));
-  const parameter = tag.name === 'GA4 Configuration'
+  const parameter = tag.type === 'gaawc'
     ? transformed.parameter.map((entry) => (
       entry.key === 'measurementId' ? { ...entry, value: measurementId } : entry
     ))
@@ -149,8 +164,8 @@ function clarityVariable(projectId) {
   };
 }
 
-function assertVariableReferences(resources, variables) {
-  const variableNames = new Set(variables.map((variable) => variable.name));
+function assertVariableReferences(resources, variables, builtinNames) {
+  const variableNames = new Set([...variables.map((variable) => variable.name), ...INTRINSIC_VARIABLE_NAMES, ...(builtinNames || [])]);
   for (const resource of resources) {
     for (const variableName of referencedVariableNames(resource)) {
       if (!variableNames.has(variableName)) {
@@ -161,6 +176,39 @@ function assertVariableReferences(resources, variables) {
       }
     }
   }
+}
+
+const PLACEHOLDER_CONTAINER_ID = '0';
+const CONTAINER_VERSION_PATH = 'accounts/0/containers/0/versions/0';
+
+function containerDescriptor(publicId) {
+  return {
+    accountId: PLACEHOLDER_CONTAINER_ID,
+    containerId: PLACEHOLDER_CONTAINER_ID,
+    name: publicId,
+    publicId: publicId,
+    usageContext: ['WEB'],
+    fingerprint: PLACEHOLDER_CONTAINER_ID
+  };
+}
+
+function builtinNamesFromReferences(resources, variables) {
+  const userNames = new Set(variables.map((variable) => variable.name));
+  const candidates = new Set();
+  for (const resource of resources) {
+    for (const name of referencedVariableNames(resource)) {
+      if (userNames.has(name)) continue;
+      if (INTRINSIC_VARIABLE_NAMES.has(name)) continue;
+      if (!Object.prototype.hasOwnProperty.call(BUILTIN_VARIABLE_TYPES, name)) {
+        throw new GtmImportSerializationError(
+          'UNRESOLVED_VARIABLE_REFERENCE',
+          'resource ' + JSON.stringify(resource.name) + ' references missing variable ' + JSON.stringify(name)
+        );
+      }
+      candidates.add(name);
+    }
+  }
+  return [...candidates].sort();
 }
 
 function buildGtmImport(desiredState, desiredStatePath) {
@@ -178,14 +226,25 @@ function buildGtmImport(desiredState, desiredStatePath) {
     ? [...desiredState.variables, clarityVariable(requirements.clarity_project_id)]
     : desiredState.variables.filter((variable) => variable.name !== CLARITY_VARIABLE_NAME);
   const importVariables = sortedResources('variable', desiredVariables);
-  assertVariableReferences([...importTriggers, ...importTags, ...importVariables], importVariables);
+  const emittedResources = [...importTriggers, ...importTags, ...importVariables];
+  const builtinNames = builtinNamesFromReferences(emittedResources, importVariables);
+  assertVariableReferences(emittedResources, importVariables, builtinNames);
+  const builtInVariable = builtinVariableEntries(builtinNames);
+  const containerVersion = {
+    path: CONTAINER_VERSION_PATH,
+    accountId: PLACEHOLDER_CONTAINER_ID,
+    containerId: PLACEHOLDER_CONTAINER_ID,
+    containerVersionId: PLACEHOLDER_CONTAINER_ID,
+    container: containerDescriptor(requirements.public_id),
+    tag: importTags,
+    trigger: importTriggers,
+    variable: importVariables
+  };
+  if (builtInVariable.length > 0) containerVersion.builtInVariable = builtInVariable;
   return {
     exportFormatVersion: SUPPORTED_EXPORT_FORMAT_VERSION,
-    containerVersion: {
-      tag: importTags,
-      trigger: importTriggers,
-      variable: importVariables
-    }
+    exportTime: desiredState.generated,
+    containerVersion: containerVersion
   };
 }
 

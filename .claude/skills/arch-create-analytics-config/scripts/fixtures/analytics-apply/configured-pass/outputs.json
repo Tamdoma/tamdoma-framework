@@ -25,13 +25,13 @@
     "previous_version": "2"
   },
   "triggers_created": [
-    { "id": "11", "name": "All Pages - Tamdoma" }
+    { "id": "11", "name": "Pageview - All Pages" }
   ],
   "tags_created": [
-    { "id": "21", "name": "GA4 Configuration" }
+    { "id": "21", "name": "GA4 - Config" }
   ],
   "variables_created": [
-    { "id": "31", "name": "Clarity Project ID" }
+    { "id": "31", "name": "const - Clarity Project ID" }
   ],
   "conversions_marked": ["form_submission"]
 }

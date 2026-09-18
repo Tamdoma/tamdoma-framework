@@ -6,12 +6,12 @@
   "measurement_id": "G-TEST123456",
   "triggers": [
     {
-      "name": "Contact Form - Form Submit",
+      "name": "Form Submission - Contact Form",
       "type": "formSubmission",
       "_trigger_ref": "goal_0"
     },
     {
-      "name": "All Pages - Tamdoma",
+      "name": "Pageview - All Pages",
       "type": "pageview",
       "_trigger_ref": "all_pages"
     }
@@ -24,7 +24,7 @@
         {
           "type": "tagReference",
           "key": "measurementId",
-          "value": "GA4 Configuration"
+          "value": "GA4 - Config"
         },
         {
           "type": "template",
@@ -37,7 +37,7 @@
       ]
     },
     {
-      "name": "GA4 Configuration",
+      "name": "GA4 - Config",
       "type": "gaawc",
       "parameter": [
         {
@@ -63,7 +63,8 @@
     "import_requirements": {
       "applicable": true,
       "clarity_enabled": false,
-      "clarity_project_id": null
+      "clarity_project_id": null,
+      "public_id": "GTM-TEST123"
     }
   }
 }

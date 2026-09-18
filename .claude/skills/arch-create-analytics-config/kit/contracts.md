@@ -200,7 +200,7 @@ For reliable apply mode execution:
 Every execution must create:
 
 1. **All Pages trigger** (via Tamdoma, not GTM built-in)
-2. **GA4 Configuration tag** (fires on All Pages, before event tags)
+2. **GA4 - Config tag** (fires on All Pages, before event tags)
 3. **One trigger per goal**
 4. **One GA4 event tag per goal**
 
@@ -312,7 +312,7 @@ missing-env-var NAMES. OAuth secret values are env-only and never written here.
 | `mode=apply`, `decision=declined`, container type `gtm`, any required public value missing | `HALT: MISSING_IMPORT_INPUT` naming every missing field; no import is written |
 | Container type `ga4-direct` | Not written; no GTM import applies |
 
-The declined GTM branch requires a non-empty `measurement_id` and, when
+The declined GTM branch requires a non-empty `measurement_id`, a non-empty `public_id` (from `integrations.gtm_container_public_id`), and, when
 Clarity is enabled, a non-empty `clarity_project_id`. Missing values are an
 `INVALID_CONFIG`-class failure reported as `MISSING_IMPORT_INPUT`; the
 serializer validates all required values before writing the import file.
@@ -336,13 +336,13 @@ When `clarity_enabled == true`:
 
 1. **Tag type:** Custom HTML
 2. **Firing trigger:** All Pages (`__TRIGGER_REF__all_pages__`)
-3. **Consent settings:** `consentStatus: "required"` for `analytics_storage`
-4. **Tag firing option:** `oncePerPage`
+3. **Consent settings:** `consentStatus: "needed"` for `analytics_storage`
+4. **Tag firing option:** `oncePerLoad`
 
 ### Variable Requirement
 
 Clarity project ID is stored as GTM Constant variable:
-- Variable Name: `Clarity Project ID`
+- Variable Name: `const - Clarity Project ID`
 - Variable Type: Constant
 - Value: User's Clarity project ID
 
@@ -395,7 +395,7 @@ See `libraries/consent-patterns.md` for implementation patterns.
 
 ### Clarity Consent Note
 
-Clarity does not automatically respect Consent Mode. The GTM tag must be explicitly configured with `consentSettings.consentStatus: "required"` for `analytics_storage`.
+Clarity does not automatically respect Consent Mode. The GTM tag must be explicitly configured with `consentSettings.consentStatus: "needed"` for `analytics_storage`.
 
 ## Execution Log Contract
 
@@ -434,7 +434,7 @@ Do NOT include content samples, explanations, or next steps.
 ### Goal Processing
 - [ ] All goals mapped using goal-event-mapping.md
 - [ ] Custom goals have required custom config
-- [ ] GA4 Configuration tag exists and fires on All Pages
+- [ ] GA4 - Config tag exists and fires on All Pages
 - [ ] Tags reference triggers via `__TRIGGER_REF__` in plan output
 - [ ] Apply mode resolves all `__TRIGGER_REF__*__` placeholders
 - [ ] E-commerce goals have dataLayer variable setup

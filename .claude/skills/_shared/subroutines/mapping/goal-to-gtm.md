@@ -44,7 +44,7 @@ To avoid relying on hard-coded GTM trigger IDs, always create an explicit baseli
 
 ```json
 {
-  "name": "All Pages - Tamdoma",
+  "name": "Pageview - All Pages",
   "type": "pageview"
 }
 ```
@@ -63,7 +63,7 @@ Before creating event tags, the GA4 Configuration tag MUST exist. Event tags ref
 
 ```json
 {
-  "name": "GA4 Configuration",
+  "name": "GA4 - Config",
   "type": "gaawc",
   "parameter": [
     {
@@ -110,16 +110,19 @@ ELSE:
 
 Based on `trigger_type`, generate the appropriate trigger JSON:
 
+For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission) and `arg1` is the selector literal.
+
 **Form Submission:**
 ```json
 {
-  "name": "{goal.name} - Form Submit",
+  "name": "Form Submission - {goal.name}",
   "type": "formSubmission",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Form Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ]
@@ -129,13 +132,14 @@ Based on `trigger_type`, generate the appropriate trigger JSON:
 **Click - All Elements:**
 ```json
 {
-  "name": "{goal.name} - Click",
+  "name": "Click - {goal.name}",
   "type": "click",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Click Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ]
@@ -145,13 +149,14 @@ Based on `trigger_type`, generate the appropriate trigger JSON:
 **Click - Just Links:**
 ```json
 {
-  "name": "{goal.name} - Link Click",
+  "name": "Link Click - {goal.name}",
   "type": "linkClick",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Click Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ],
@@ -163,7 +168,7 @@ Based on `trigger_type`, generate the appropriate trigger JSON:
 **Scroll Depth:**
 ```json
 {
-  "name": "{goal.name} - Scroll Depth",
+  "name": "Scroll Depth - {goal.name}",
   "type": "scrollDepth",
   "parameter": [
     {"type": "template", "key": "verticalThresholdUnits", "value": "PERCENT"},
@@ -180,7 +185,7 @@ Based on `trigger_type`, generate the appropriate trigger JSON:
 **YouTube Video:**
 ```json
 {
-  "name": "{goal.name} - Video",
+  "name": "YouTube Video - {goal.name}",
   "type": "youTubeVideo",
   "parameter": [
     {"type": "template", "key": "triggerStartOption", "value": "DOM_READY"},
@@ -200,7 +205,7 @@ Based on `trigger_type`, generate the appropriate trigger JSON:
 **Custom Event (dataLayer):**
 ```json
 {
-  "name": "{goal.name} - DataLayer Event",
+  "name": "CE - {dataLayer_event}",
   "type": "customEvent",
   "customEventFilter": [
     {
@@ -224,7 +229,7 @@ Add trigger to `triggers[]` with a temporary ID reference.
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 Configuration"},
+    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
     {"type": "template", "key": "eventName", "value": "{event_name}"}
   ],
   "firingTriggerId": ["__TRIGGER_REF__{trigger_ref}__"]
@@ -237,35 +242,35 @@ Add trigger to `triggers[]` with a temporary ID reference.
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 Configuration"},
+    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
     {"type": "template", "key": "eventName", "value": "{event_name}"},
     {"type": "list", "key": "eventParameters", "list": [
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "transaction_id"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.transaction_id}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.transaction_id}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "items"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.items}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.items}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "value"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.value}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.value}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "currency"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.currency}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.currency}}"}
         ]
       }
     ]}
@@ -289,7 +294,7 @@ If any goal has e-commerce goal_type, generate required GTM variables:
 
 ```json
 {
-  "name": "ecommerce.items",
+  "name": "dlv - ecommerce.items",
   "type": "v",
   "parameter": [
     {"type": "integer", "key": "dataLayerVersion", "value": "2"},
@@ -299,7 +304,7 @@ If any goal has e-commerce goal_type, generate required GTM variables:
 }
 ```
 
-Similar for `ecommerce.value`, `ecommerce.currency`, `ecommerce.transaction_id`.
+Similar for `dlv - ecommerce.value`, `dlv - ecommerce.currency`, `dlv - ecommerce.transaction_id`.
 
 ### Step 4: Return Results
 
@@ -381,12 +386,12 @@ Variables: 4
 --- TRIGGERS ---
 [
   {
-    "name": "Contact Form - Form Submit",
+    "name": "Form Submission - Contact Form",
     "type": "formSubmission",
     "filter": [...]
   },
   {
-    "name": "Purchase - DataLayer Event",
+    "name": "CE - purchase",
     "type": "customEvent",
     "customEventFilter": [...]
   }
@@ -414,10 +419,10 @@ Variables: 4
 
 --- VARIABLES ---
 [
-  {"name": "ecommerce.items", ...},
-  {"name": "ecommerce.value", ...},
-  {"name": "ecommerce.currency", ...},
-  {"name": "ecommerce.transaction_id", ...}
+  {"name": "dlv - ecommerce.items", ...},
+  {"name": "dlv - ecommerce.value", ...},
+  {"name": "dlv - ecommerce.currency", ...},
+  {"name": "dlv - ecommerce.transaction_id", ...}
 ]
 --- END VARIABLES ---
 ```

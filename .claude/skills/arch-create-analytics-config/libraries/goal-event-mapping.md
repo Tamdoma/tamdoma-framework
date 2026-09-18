@@ -51,17 +51,20 @@ The mapping is designed to be:
 
 ## Trigger Type Specifications
 
+For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission) and `arg1` is the selector literal.
+
 ### Form Submission
 
 ```json
 {
-  "name": "{goal_name} - Form Submit",
+  "name": "Form Submission - {goal_name}",
   "type": "formSubmission",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Form Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ]
@@ -72,13 +75,14 @@ The mapping is designed to be:
 
 ```json
 {
-  "name": "{goal_name} - Click",
+  "name": "Click - {goal_name}",
   "type": "click",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Click Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ]
@@ -89,13 +93,14 @@ The mapping is designed to be:
 
 ```json
 {
-  "name": "{goal_name} - Link Click",
+  "name": "Link Click - {goal_name}",
   "type": "linkClick",
   "filter": [
     {
       "type": "cssSelector",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Click Element}}"},
+        {"type": "template", "key": "arg1", "value": "{selector}"}
       ]
     }
   ],
@@ -114,7 +119,7 @@ The mapping is designed to be:
 
 ```json
 {
-  "name": "{goal_name} - Scroll Depth",
+  "name": "Scroll Depth - {goal_name}",
   "type": "scrollDepth",
   "parameter": [
     {"type": "template", "key": "verticalThresholdUnits", "value": "PERCENT"},
@@ -132,7 +137,7 @@ The mapping is designed to be:
 
 ```json
 {
-  "name": "{goal_name} - Video",
+  "name": "YouTube Video - {goal_name}",
   "type": "youTubeVideo",
   "parameter": [
     {"type": "template", "key": "triggerStartOption", "value": "DOM_READY"},
@@ -153,14 +158,14 @@ The mapping is designed to be:
 
 ```json
 {
-  "name": "{goal_name} - DataLayer Event",
+  "name": "CE - {dataLayer_event}",
   "type": "customEvent",
   "customEventFilter": [
     {
       "type": "equals",
       "parameter": [
         {"type": "template", "key": "arg0", "value": "{{_event}}"},
-        {"type": "template", "key": "arg1", "value": "{event_name}"}
+        {"type": "template", "key": "arg1", "value": "{dataLayer_event}"}
       ]
     }
   ]
@@ -176,7 +181,7 @@ The mapping is designed to be:
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 Configuration"},
+    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
     {"type": "template", "key": "eventName", "value": "{event_name}"}
   ],
   "firingTriggerId": ["__TRIGGER_REF__{trigger_ref}__"]
@@ -190,35 +195,35 @@ The mapping is designed to be:
   "name": "GA4 - {event_name}",
   "type": "gaawe",
   "parameter": [
-    {"type": "tagReference", "key": "measurementId", "value": "GA4 Configuration"},
+    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
     {"type": "template", "key": "eventName", "value": "{event_name}"},
     {"type": "list", "key": "eventParameters", "list": [
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "transaction_id"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.transaction_id}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.transaction_id}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "items"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.items}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.items}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "value"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.value}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.value}}"}
         ]
       },
       {
         "type": "map",
         "map": [
           {"type": "template", "key": "name", "value": "currency"},
-          {"type": "template", "key": "value", "value": "{{ecommerce.currency}}"}
+          {"type": "template", "key": "value", "value": "{{dlv - ecommerce.currency}}"}
         ]
       }
     ]}

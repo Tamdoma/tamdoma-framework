@@ -124,19 +124,19 @@ goals:
         properties:
           items_variable:
             type: string
-            default: "{{ecommerce.items}}"
+            default: "{{dlv - ecommerce.items}}"
             description: "GTM variable for items array"
           value_variable:
             type: string
-            default: "{{ecommerce.value}}"
+            default: "{{dlv - ecommerce.value}}"
             description: "GTM variable for transaction value"
           currency_variable:
             type: string
-            default: "{{ecommerce.currency}}"
+            default: "{{dlv - ecommerce.currency}}"
             description: "GTM variable for currency"
           transaction_id_variable:
             type: string
-            default: "{{ecommerce.transaction_id}}"
+            default: "{{dlv - ecommerce.transaction_id}}"
             description: "GTM variable for transaction ID (required for GA4 purchase)"
 
 # Mode parameter

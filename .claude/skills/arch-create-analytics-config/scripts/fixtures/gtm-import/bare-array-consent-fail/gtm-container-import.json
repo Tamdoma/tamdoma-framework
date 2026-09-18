@@ -1,23 +1,38 @@
 {
   "exportFormatVersion": 2,
+  "exportTime": "2026-08-07T00:00:00Z",
   "containerVersion": {
+    "path": "accounts/0/containers/0/versions/0",
+    "accountId": "0",
+    "containerId": "0",
+    "containerVersionId": "0",
+    "container": {
+      "accountId": "0",
+      "containerId": "0",
+      "name": "GTM-TEST123",
+      "publicId": "GTM-TEST123",
+      "usageContext": [
+        "WEB"
+      ],
+      "fingerprint": "0"
+    },
     "tag": [
       {
         "name": "Clarity - Session Recording",
         "type": "html",
         "parameter": [
           {
-            "type": "template",
+            "type": "TEMPLATE",
             "key": "html",
-            "value": "<script>clarity('{{Clarity Project ID}}')</script>"
+            "value": "<script>clarity('{{const - Clarity Project ID}}')</script>"
           }
         ],
         "firingTriggerId": [
-          "1"
+          "2"
         ],
-        "tagFiringOption": "oncePerPage",
+        "tagFiringOption": "ONCE_PER_LOAD",
         "consentSettings": {
-          "consentStatus": "required",
+          "consentStatus": "NEEDED",
           "consentType": [
             "analytics_storage"
           ]
@@ -25,63 +40,63 @@
         "tagId": "1"
       },
       {
-        "name": "GA4 - generate_lead",
-        "type": "gaawe",
-        "parameter": [
-          {
-            "type": "tagReference",
-            "key": "measurementId",
-            "value": "GA4 Configuration"
-          },
-          {
-            "type": "template",
-            "key": "eventName",
-            "value": "generate_lead"
-          }
-        ],
-        "firingTriggerId": [
-          "2"
-        ],
-        "tagId": "2"
-      },
-      {
-        "name": "GA4 Configuration",
+        "name": "GA4 - Config",
         "type": "gaawc",
         "parameter": [
           {
-            "type": "template",
+            "type": "TEMPLATE",
             "key": "measurementId",
             "value": "G-TEST123456"
           }
         ],
         "firingTriggerId": [
-          "1"
+          "2"
         ],
         "consentSettings": {
-          "consentStatus": "notSet"
+          "consentStatus": "NOT_SET"
         },
+        "tagId": "2"
+      },
+      {
+        "name": "GA4 - generate_lead",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "TAG_REFERENCE",
+            "key": "measurementId",
+            "value": "GA4 - Config"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "generate_lead"
+          }
+        ],
+        "firingTriggerId": [
+          "1"
+        ],
         "tagId": "3"
       }
     ],
     "trigger": [
       {
-        "name": "All Pages - Tamdoma",
-        "type": "pageview",
+        "name": "Form Submission - Contact Form",
+        "type": "FORM_SUBMISSION",
         "triggerId": "1"
       },
       {
-        "name": "Contact Form - Form Submit",
-        "type": "formSubmission",
+        "name": "Pageview - All Pages",
+        "type": "PAGEVIEW",
         "triggerId": "2"
       }
     ],
     "variable": [
       {
-        "name": "Clarity Project ID",
+        "name": "const - Clarity Project ID",
         "type": "c",
         "parameter": [
           {
-            "type": "template",
+            "type": "TEMPLATE",
             "key": "value",
             "value": "clarity123"
           }

@@ -1,0 +1,160 @@
+{
+  "$schema": "gtm-desired-state-v1",
+  "generated": "2026-08-07T00:00:00Z",
+  "project_slug": "fixture-project",
+  "mode": "apply",
+  "measurement_id": "G-TEST123456",
+  "triggers": [
+    {
+      "name": "Form Submission - Contact Form",
+      "type": "formSubmission",
+      "_trigger_ref": "goal_0"
+    },
+    {
+      "name": "Pageview - All Pages",
+      "type": "pageview",
+      "_trigger_ref": "all_pages"
+    },
+    {
+      "name": "Link Click - Phone Call",
+      "type": "linkClick",
+      "filter": [
+        {
+          "type": "cssSelector",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Click Element}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "a[href^=\"tel:\"]"
+            }
+          ]
+        }
+      ],
+      "_trigger_ref": "phone_call"
+    },
+    {
+      "name": "CE - form_submit",
+      "type": "customEvent",
+      "customEventFilter": [
+        {
+          "type": "equals",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{_event}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "form_submit"
+            }
+          ]
+        }
+      ],
+      "_trigger_ref": "form_submit"
+    }
+  ],
+  "tags": [
+    {
+      "name": "GA4 - generate_lead",
+      "type": "gaawe",
+      "parameter": [
+        {
+          "type": "tagReference",
+          "key": "measurementId",
+          "value": "GA4 - Config"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "generate_lead"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_0__"
+      ]
+    },
+    {
+      "name": "Clarity - Session Recording",
+      "type": "html",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "html",
+          "value": "<script>clarity('{{const - Clarity Project ID}}')</script>"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "tagFiringOption": "oncePerLoad",
+      "consentSettings": {
+        "consentStatus": "needed",
+        "consentType": [
+          "analytics_storage"
+        ]
+      },
+      "_notes": {
+        "fixture": true
+      }
+    },
+    {
+      "name": "GA4 - Config",
+      "type": "gaawc",
+      "parameter": [
+        {
+          "type": "template",
+          "key": "measurementId",
+          "value": "G-TEST123456"
+        }
+      ],
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "consentSettings": {
+        "consentStatus": "notSet"
+      }
+    }
+  ],
+  "variables": [
+    {
+      "name": "dlv - form_name",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_name"
+        }
+      ]
+    }
+  ],
+  "conversions": [
+    "generate_lead"
+  ],
+  "_metadata": {
+    "clarity_enabled": true,
+    "import_requirements": {
+      "applicable": true,
+      "clarity_enabled": true,
+      "clarity_project_id": "clarity123",
+      "public_id": "GTM-TEST123"
+    }
+  }
+}

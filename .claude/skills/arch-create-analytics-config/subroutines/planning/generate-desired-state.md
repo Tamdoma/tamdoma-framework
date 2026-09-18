@@ -27,6 +27,7 @@ Generates the `gtm-desired-state.json` file containing all GTM resources that wi
 | `measurement_id` | From apply-mode API output, committed sink, or declined-branch `integrations.ga4_measurement_id` | GA4 measurement ID |
 | `clarity_enabled` | From decisions | Clarity status |
 | `clarity_project_id` | From normalized `analytics_requirements.clarity.project_id` | Non-secret Clarity project ID for declined GTM imports |
+| `gtm_container_public_id` | From `integrations.gtm_container_public_id` | Operator-supplied container id for declined GTM imports |
 | `decision` | From check-credentials | Apply election |
 | `container.type` | From container decision | `gtm` or `ga4-direct` |
 | `mode` | From load-handoff | plan or apply |
@@ -74,7 +75,7 @@ IF clarity_enabled:
 trigger_refs = {}
 
 FOR index, trigger in triggers:
-  IF trigger.name == "All Pages - Tamdoma":
+  IF trigger.name == "Pageview - All Pages":
     trigger._trigger_ref = "all_pages"
   ELSE:
     trigger._trigger_ref = "goal_{index}"
@@ -110,7 +111,8 @@ IF mode == "apply" AND decision == "declined" AND container.type == "gtm":
   import_requirements = {
     "applicable": true,
     "clarity_enabled": clarity_enabled,
-    "clarity_project_id": clarity_project_id
+    "clarity_project_id": clarity_project_id,
+    "public_id": gtm_container_public_id
   }
 ELSE:
   import_requirements = omitted
@@ -195,12 +197,12 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 
   "triggers": [
     {
-      "name": "All Pages - Tamdoma",
+      "name": "Pageview - All Pages",
       "type": "pageview",
       "_trigger_ref": "all_pages"
     },
     {
-      "name": "Contact Form - Form Submit",
+      "name": "Form Submission - Contact Form",
       "type": "formSubmission",
       "_trigger_ref": "goal_0",
       "filter": [...]
@@ -209,7 +211,7 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 
   "tags": [
     {
-      "name": "GA4 Configuration",
+      "name": "GA4 - Config",
       "type": "gaawc",
       "parameter": [...],
       "firingTriggerId": ["__TRIGGER_REF__all_pages__"]
@@ -237,8 +239,8 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
 ## Validation
 
 - [ ] All goals processed
-- [ ] All Pages trigger present
-- [ ] GA4 Configuration tag present
+- [ ] Pageview - All Pages trigger present
+- [ ] GA4 - Config tag present
 - [ ] All trigger references valid
 - [ ] Clarity tag added if enabled
 - [ ] Desired state JSON valid

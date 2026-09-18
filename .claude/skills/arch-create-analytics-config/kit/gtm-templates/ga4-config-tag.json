@@ -1,6 +1,6 @@
 {
   "$comment": "GA4 Configuration Tag - fires on All Pages, required before event tags",
-  "name": "GA4 Configuration",
+  "name": "GA4 - Config",
   "type": "gaawc",
   "parameter": [
     {
@@ -10,7 +10,7 @@
     }
   ],
   "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
-  "tagFiringOption": "oncePerPage",
+  "tagFiringOption": "oncePerLoad",
   "consentSettings": {
     "consentStatus": "notSet"
   },

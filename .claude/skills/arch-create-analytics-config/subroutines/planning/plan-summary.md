@@ -91,7 +91,7 @@ PLAN_SUMMARY
 | Tags | {tag_count} |
 | Variables | {variable_count} |
 
-### GA4 Configuration
+### GA4 - Config
 
 | Setting | Value |
 |---------|-------|

@@ -1,0 +1,177 @@
+{
+  "exportFormatVersion": 2,
+  "exportTime": "2026-08-07T00:00:00Z",
+  "containerVersion": {
+    "path": "accounts/0/containers/0/versions/0",
+    "accountId": "0",
+    "containerId": "0",
+    "containerVersionId": "0",
+    "tag": [
+      {
+        "name": "Clarity - Session Recording",
+        "type": "html",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "html",
+            "value": "<script>clarity('{{const - Clarity Project ID}}')</script>"
+          }
+        ],
+        "firingTriggerId": [
+          "4"
+        ],
+        "tagFiringOption": "ONCE_PER_LOAD",
+        "consentSettings": {
+          "consentStatus": "NEEDED",
+          "consentType": {
+            "type": "LIST",
+            "key": "consentType",
+            "list": [
+              {
+                "type": "TEMPLATE",
+                "value": "analytics_storage"
+              }
+            ]
+          }
+        },
+        "tagId": "1"
+      },
+      {
+        "name": "GA4 - Config",
+        "type": "gaawc",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "measurementId",
+            "value": "G-TEST123456"
+          }
+        ],
+        "firingTriggerId": [
+          "4"
+        ],
+        "consentSettings": {
+          "consentStatus": "NOT_SET"
+        },
+        "tagId": "2"
+      },
+      {
+        "name": "GA4 - generate_lead",
+        "type": "gaawe",
+        "parameter": [
+          {
+            "type": "TAG_REFERENCE",
+            "key": "measurementId",
+            "value": "GA4 - Config"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "eventName",
+            "value": "generate_lead"
+          }
+        ],
+        "firingTriggerId": [
+          "2"
+        ],
+        "tagId": "3"
+      }
+    ],
+    "trigger": [
+      {
+        "name": "CE - form_submit",
+        "type": "CUSTOM_EVENT",
+        "customEventFilter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{_event}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "form_submit"
+              }
+            ]
+          }
+        ],
+        "triggerId": "1"
+      },
+      {
+        "name": "Form Submission - Contact Form",
+        "type": "FORM_SUBMISSION",
+        "triggerId": "2"
+      },
+      {
+        "name": "Link Click - Phone Call",
+        "type": "LINK_CLICK",
+        "filter": [
+          {
+            "type": "CSS_SELECTOR",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Click Element}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "a[href^=\"tel:\"]"
+              }
+            ]
+          }
+        ],
+        "triggerId": "3"
+      },
+      {
+        "name": "Pageview - All Pages",
+        "type": "PAGEVIEW",
+        "triggerId": "4"
+      }
+    ],
+    "variable": [
+      {
+        "name": "const - Clarity Project ID",
+        "type": "c",
+        "parameter": [
+          {
+            "type": "TEMPLATE",
+            "key": "value",
+            "value": "clarity123"
+          }
+        ],
+        "variableId": "1"
+      },
+      {
+        "name": "dlv - form_name",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "form_name"
+          }
+        ],
+        "variableId": "2"
+      }
+    ],
+    "builtInVariable": [
+      {
+        "type": "CLICK_ELEMENT",
+        "name": "Click Element"
+      }
+    ]
+  }
+}

@@ -69,7 +69,7 @@ Before generation, supply both public IDs:
 - `ga4.measurement_id` in `/.spec/shared/business/integrations/google-analytics.yaml`
 - `analytics_requirements.clarity.project_id`
 
-The deterministic serializer writes the populated **Clarity Project ID**
+The deterministic serializer writes the populated **const - Clarity Project ID**
 Constant into `gtm-container-import.json`. It HALTs before writing the import if
 either required value is empty; this route never emits an empty Constant.
 
@@ -79,7 +79,7 @@ After the credentialed API deployment, create a **Constant** variable in GTM:
 
 | Setting | Value |
 |---------|-------|
-| Variable Name | `Clarity Project ID` |
+| Variable Name | `const - Clarity Project ID` |
 | Variable Type | Constant |
 | Value | Your Clarity project ID |
 

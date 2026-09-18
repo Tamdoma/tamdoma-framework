@@ -5,7 +5,7 @@
     {
       "type": "template",
       "key": "html",
-      "value": "<script type=\"text/javascript\">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src=\"https://www.clarity.ms/tag/\"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,\"clarity\",\"script\",\"{{Clarity Project ID}}\");</script>"
+      "value": "<script type=\"text/javascript\">(function(c,l,a,r,i,t,y){c[a]=c[a]||function(){(c[a].q=c[a].q||[]).push(arguments)};t=l.createElement(r);t.async=1;t.src=\"https://www.clarity.ms/tag/\"+i;y=l.getElementsByTagName(r)[0];y.parentNode.insertBefore(t,y);})(window,document,\"clarity\",\"script\",\"{{const - Clarity Project ID}}\");</script>"
     },
     {
       "type": "boolean",
@@ -14,19 +14,19 @@
     }
   ],
   "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
-  "tagFiringOption": "oncePerPage",
+  "tagFiringOption": "oncePerLoad",
   "consentSettings": {
-    "consentStatus": "required",
+    "consentStatus": "needed",
     "consentType": ["analytics_storage"]
   },
   "_notes": {
     "purpose": "Microsoft Clarity for heatmaps and session recording",
     "variable_requirement": {
-      "description": "Requires GTM Constant variable named 'Clarity Project ID'",
+      "description": "Requires GTM Constant variable named 'const - Clarity Project ID'",
       "setup": "User must MANUALLY create this Constant variable in GTM with their Clarity project ID from https://clarity.microsoft.com",
       "why_manual": "The project ID is user-specific and cannot be auto-created - users must obtain it from their Clarity dashboard"
     },
-    "consent": "CRITICAL: consentStatus=required ensures tag only fires with analytics_storage consent",
+    "consent": "CRITICAL: consentStatus=needed ensures tag only fires with analytics_storage consent",
     "warning": "Clarity does NOT automatically respect Consent Mode - explicit consent gating required",
     "trigger": "Fires on All Pages trigger created by Tamdoma"
   }

@@ -112,7 +112,7 @@ function assertClarityConsentContract(): void {
   ) as { consentSettings: ClarityConsentSettings };
   expect(hasRequiredClarityConsent(clarityTag.consentSettings), 'clarity-tag.json must explicitly require analytics_storage consent').toBe(true);
   expect(hasRequiredClarityConsent({
-      consentStatus: 'required',
+      consentStatus: 'needed',
       consentType: {
         type: 'LIST',
         key: 'consentType',
@@ -155,10 +155,10 @@ function run(): void {
 
   const mappingLib = readText('.claude/skills/arch-create-analytics-config/libraries/goal-event-mapping.md');
   expect(mappingLib.includes('__TRIGGER_REF__{trigger_ref}__'), 'goal-event-mapping.md must use __TRIGGER_REF__{trigger_ref}__ placeholder').toBe(true);
-  expect(mappingLib.includes('{{ecommerce.transaction_id}}'), 'goal-event-mapping.md must include {{ecommerce.transaction_id}} for purchase/e-commerce event tags').toBe(true);
+  expect(mappingLib.includes('{{dlv - ecommerce.transaction_id}}'), 'goal-event-mapping.md must include {{dlv - ecommerce.transaction_id}} for purchase/e-commerce event tags').toBe(true);
 
   const sharedSubroutine = readText('.claude/skills/_shared/subroutines/mapping/goal-to-gtm.md');
-  expect(sharedSubroutine.includes('All Pages - Tamdoma'), 'goal-to-gtm.md must define an explicit "All Pages - Tamdoma" trigger').toBe(true);
+  expect(sharedSubroutine.includes('Pageview - All Pages'), 'goal-to-gtm.md must define an explicit "Pageview - All Pages" trigger').toBe(true);
   expect(sharedSubroutine.includes('"firingTriggerId": ["__TRIGGER_REF__all_pages__"]'), 'goal-to-gtm.md GA4 Configuration tag must reference __TRIGGER_REF__all_pages__').toBe(true);
 
   // Check trigger ref resolution in execute-api-sequence.md (where the logic lives)

@@ -6,12 +6,12 @@
   "measurement_id": "G-TEST123456",
   "triggers": [
     {
-      "name": "Contact Form - Form Submit",
+      "name": "Form Submission - Contact Form",
       "type": "formSubmission",
       "_trigger_ref": "goal_0"
     },
     {
-      "name": "All Pages - Tamdoma",
+      "name": "Pageview - All Pages",
       "type": "pageview",
       "_trigger_ref": "all_pages"
     }
@@ -21,10 +21,20 @@
       "name": "GA4 - generate_lead",
       "type": "gaawe",
       "parameter": [
-        { "type": "tagReference", "key": "measurementId", "value": "GA4 Configuration" },
-        { "type": "template", "key": "eventName", "value": "generate_lead" }
+        {
+          "type": "tagReference",
+          "key": "measurementId",
+          "value": "GA4 - Config"
+        },
+        {
+          "type": "template",
+          "key": "eventName",
+          "value": "generate_lead"
+        }
       ],
-      "firingTriggerId": ["__TRIGGER_REF__goal_0__"]
+      "firingTriggerId": [
+        "__TRIGGER_REF__goal_0__"
+      ]
     },
     {
       "name": "Clarity - Session Recording",
@@ -33,35 +43,52 @@
         {
           "type": "template",
           "key": "html",
-          "value": "<script>clarity('{{Clarity Project ID}}')</script>"
+          "value": "<script>clarity('{{const - Clarity Project ID}}')</script>"
         }
       ],
-      "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
-      "tagFiringOption": "oncePerPage",
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "tagFiringOption": "oncePerLoad",
       "consentSettings": {
-        "consentStatus": "required",
-        "consentType": ["analytics_storage"]
+        "consentStatus": "needed",
+        "consentType": [
+          "analytics_storage"
+        ]
       },
-      "_notes": { "fixture": true }
+      "_notes": {
+        "fixture": true
+      }
     },
     {
-      "name": "GA4 Configuration",
+      "name": "GA4 - Config",
       "type": "gaawc",
       "parameter": [
-        { "type": "template", "key": "measurementId", "value": "G-TEST123456" }
+        {
+          "type": "template",
+          "key": "measurementId",
+          "value": "G-TEST123456"
+        }
       ],
-      "firingTriggerId": ["__TRIGGER_REF__all_pages__"],
-      "consentSettings": { "consentStatus": "notSet" }
+      "firingTriggerId": [
+        "__TRIGGER_REF__all_pages__"
+      ],
+      "consentSettings": {
+        "consentStatus": "notSet"
+      }
     }
   ],
   "variables": [],
-  "conversions": ["generate_lead"],
+  "conversions": [
+    "generate_lead"
+  ],
   "_metadata": {
     "clarity_enabled": true,
     "import_requirements": {
       "applicable": true,
       "clarity_enabled": true,
-      "clarity_project_id": "clarity123"
+      "clarity_project_id": "clarity123",
+      "public_id": "GTM-TEST123"
     }
   }
 }

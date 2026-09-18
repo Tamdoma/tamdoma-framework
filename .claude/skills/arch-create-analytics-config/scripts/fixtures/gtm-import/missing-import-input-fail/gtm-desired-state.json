@@ -6,12 +6,12 @@
   "measurement_id": "",
   "triggers": [
     {
-      "name": "Contact Form - Form Submit",
+      "name": "Form Submission - Contact Form",
       "type": "formSubmission",
       "_trigger_ref": "goal_0"
     },
     {
-      "name": "All Pages - Tamdoma",
+      "name": "Pageview - All Pages",
       "type": "pageview",
       "_trigger_ref": "all_pages"
     }
@@ -24,7 +24,7 @@
         {
           "type": "tagReference",
           "key": "measurementId",
-          "value": "GA4 Configuration"
+          "value": "GA4 - Config"
         },
         {
           "type": "template",
@@ -43,15 +43,15 @@
         {
           "type": "template",
           "key": "html",
-          "value": "<script>clarity('{{Clarity Project ID}}')</script>"
+          "value": "<script>clarity('{{const - Clarity Project ID}}')</script>"
         }
       ],
       "firingTriggerId": [
         "__TRIGGER_REF__all_pages__"
       ],
-      "tagFiringOption": "oncePerPage",
+      "tagFiringOption": "oncePerLoad",
       "consentSettings": {
-        "consentStatus": "required",
+        "consentStatus": "needed",
         "consentType": [
           "analytics_storage"
         ]
@@ -61,7 +61,7 @@
       }
     },
     {
-      "name": "GA4 Configuration",
+      "name": "GA4 - Config",
       "type": "gaawc",
       "parameter": [
         {

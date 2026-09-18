@@ -97,7 +97,9 @@ ELSE:
 ```
 
 The model must not hand-author or rewrite this external envelope. The serializer
-is the only internal-to-import representation boundary.
+is the only internal-to-import representation boundary. It rewrites every
+enum-valued field to the export dialect, emits `builtInVariable` and the
+container descriptor, and the file must never be hand-written or hand-edited.
 
 ### Step 5: Write client-side-tracking.md
 
