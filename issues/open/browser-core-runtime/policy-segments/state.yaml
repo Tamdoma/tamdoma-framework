@@ -1,0 +1,31 @@
+slug: policy-segments
+phase: implement
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  - in-repo-adapter
+sources: 
+  - "Tamdoma/tamdoma-framework#13"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:03:06.628Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t44
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/policy-segments
+pane: 
+  A: wA:p7W
+  B: wA:p7X
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-policy-segments--/2026-09-18T09-38-01-084Z_01a0b3e1-48fc-7079-be28-1b08bfccdbec.jsonl
+prompted_at: 
+  B: 2026-09-18T10:03:06.628Z

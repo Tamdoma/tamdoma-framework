@@ -1,0 +1,32 @@
+slug: slot-pool-dispatch
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  - subagent-stop-completion
+  - argument-kind-frontmatter
+sources: 
+  - "Tamdoma/tamdoma-framework#15"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:21:01.474Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t45
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/slot-pool-dispatch
+pane: 
+  A: wA:p7Y
+  B: wA:p7Z
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-slot-pool-dispatch--/2026-09-18T10-20-58-228Z_01a0b408-9bf4-72b5-8276-b9bafb612fa5.jsonl
+prompted_at: 
+  B: 2026-09-18T10:21:01.474Z
