@@ -13,24 +13,24 @@ const { formName = "fixture-contact" } = Astro.props;
 </form>
 <script>
   function initContactForm() {
-    const form = document.querySelector("#contact-form");
+    const form = document.querySelector<HTMLElement>("#contact-form");
     if (!form) return;
     if (form.dataset.formReady === "true") return;
     form.dataset.formReady = "true";
-    window.__submit_count = window.__submit_count || 0;
+    (window as any).__submit_count = (window as any).__submit_count || 0;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      window.__submit_count += 1;
-      const status = document.querySelector("#form-status");
+      (window as any).__submit_count += 1;
+      const status = document.querySelector<HTMLElement>("#form-status");
       if (status) {
         status.hidden = false;
-        status.textContent = "Received " + window.__submit_count;
+        status.textContent = "Received " + (window as any).__submit_count;
       }
     });
   }
   document.addEventListener("DOMContentLoaded", initContactForm);
   document.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
+    if ((event as PageTransitionEvent).persisted) {
       initContactForm();
     }
   });

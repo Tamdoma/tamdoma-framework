@@ -225,7 +225,7 @@ When uncertain about Astro APIs, configuration, or patterns:
 - Invoke subroutine: connectors/context7
   - library: astro
   - query: <topic>
-  - version: <installed astro version or latest>
+  - version: <ASTRO_BASELINE.astro from ../../kit/astro-baseline.mjs>
 - Use official docs to verify config syntax and API behavior
 - Do NOT guess or rely on potentially outdated training knowledge
 
@@ -253,6 +253,8 @@ Create project structure manually (no interactive wizards):
 ```
 
 **Use templates:** Load `../../kit/pattern-astro-config-template.mjs` and copy `../../kit/pattern-sitemap-finalizer.cjs` byte-unchanged to `[output_path]/sitemap-finalizer.cjs`. Copy `../../kit/pattern-site-url.cjs` byte-unchanged to `[output_path]/site-url.cjs` beside `astro.config.mjs`.
+
+**Create package.json from the manifest template:** Read `../../kit/pattern-package.json`, replace `[project-name]`, and write to `[output_path]/package.json`. Its versions are the `ASTRO_BASELINE` pin; do not install dependencies ad-hoc with different versions.
 
 **Create `.env` files:** Copy from `../../kit/pattern-env.development` and `../../kit/pattern-env.example`. Write `[output_path]/.env` containing `SITE=<site_url>` so the handoff-provided site URL reaches `astro build`; `.env` is gitignored by `pattern-gitignore` and the handoff stays the authority.
 
@@ -747,7 +749,7 @@ This phase reads `_component-map.json` loaded during Phase 3B for `requiresImage
 
 Configure Tailwind CSS v4:
 
-1. Install: `npm install tailwindcss @tailwindcss/vite`
+1. Install: `tailwindcss` and `@tailwindcss/vite` at the exact versions pinned in `../../kit/pattern-package.json` (already satisfied when package.json was written from that template)
 2. Create `src/styles/app.css` with:
    - `@import "tailwindcss"`
    - `@import "./motion.css" layer(components)` exactly once, copied from `kit/pattern-motion-styles.css`

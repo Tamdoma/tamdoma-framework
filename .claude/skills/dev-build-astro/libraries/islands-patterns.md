@@ -100,7 +100,7 @@ import Map from '../components/islands/Map.svelte';
 4. **Astro-native feel** - Template syntax similar to Astro
 5. **Consistency** - One framework means simpler mental model
 
-### Server Islands (Astro 5.x)
+### Server Islands (Astro 7.3.3 baseline)
 
 Server Islands defer component rendering to after page load:
 

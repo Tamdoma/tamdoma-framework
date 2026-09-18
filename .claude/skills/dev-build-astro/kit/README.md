@@ -18,6 +18,27 @@ This directory contains template files for dev-build-astro skill. Templates ensu
 
 ## Template Files
 
+### astro-baseline.mjs
+
+**Purpose:** Single version source for the skill: the tested Astro 7.3.3 baseline (`ASTRO_BASELINE` named export).
+
+**Usage:**
+1. Read this file to resolve exact dependency versions and `engines.node`
+2. Never substitute installed or latest versions for these values
+
+**When to use:** Setup phase, docs lookups (`version_source: file:`), and any migration that bumps dependencies
+
+### pattern-package.json
+
+**Purpose:** `package.json` template pinned to the `ASTRO_BASELINE` versions (no `^`/`~` ranges, no `latest`)
+
+**Usage:**
+1. Read this file
+2. Replace `[project-name]` with the actual project name
+3. Write to `./package.json` (project root)
+
+**When to use:** Setup phase, once per project; migration engine bumps existing projects to these versions
+
 ### astro-config-template.mjs
 
 **Purpose:** Astro configuration file for production builds

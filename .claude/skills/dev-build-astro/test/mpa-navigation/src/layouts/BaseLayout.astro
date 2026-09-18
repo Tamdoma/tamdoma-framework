@@ -37,7 +37,7 @@ const {
 
 const siteTitle = 'MPA Fixture';
 const fullTitle = `${title} | ${siteTitle}`;
-const mockupBuild = process.env.MOCKUP_BUILD === 'true';
+const mockupBuild = import.meta.env.MOCKUP_BUILD === 'true';
 
 // Build absolute URL for OG image
 const ogImageUrl = new URL(ogImage, Astro.site).href;
@@ -150,7 +150,7 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
 
       document.addEventListener('DOMContentLoaded', init);
       document.addEventListener('pageshow', (event) => {
-        if (event.persisted) {
+        if ((event as PageTransitionEvent).persisted) {
           init();
         }
       });

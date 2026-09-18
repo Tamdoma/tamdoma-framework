@@ -1,12 +1,12 @@
 /**
- * Astro Configuration Template (v5.x)
+ * Astro Configuration Template (Astro 7.3.3 baseline)
  *
  * Features included:
  * - Site URL resolved by site-url.cjs (halts SITE_URL_MISSING when unresolved)
  * - Svelte integration (islands framework - REQUIRED)
  * - Tailwind v4 via Vite plugin
  * - View Transitions (browser-native)
- * - CSP security headers (experimental)
+ * - CSP security headers (stable security.csp)
  * - Sitemap generation
  * - Trailing slash behavior (set to 'never' for clean URLs)
  * - Deployment adapters (commented)
@@ -112,14 +112,15 @@ export default defineConfig({
     // domains: ['images.unsplash.com'],
   },
 
-  // Experimental features (Astro 5.x)
-  experimental: {
-    // Content Security Policy (recommended for production)
-    // csp: {
-    //   'script-src': ['self', 'unsafe-inline'],
-    //   'style-src': ['self', 'unsafe-inline'],
-    // },
-  },
+  // Content Security Policy (recommended for production)
+  // Stable since Astro 6; shape verified against astro@7.3.3 types.
+  // security: {
+  //   csp: {
+  //     directives: ["default-src 'self'"],
+  //     scriptDirective: { resources: ["'self'"] },
+  //     styleDirective: { resources: ["'self'", "'unsafe-inline'"] },
+  //   },
+  // },
 
   // Server configuration (development)
   server: {

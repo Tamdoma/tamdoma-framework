@@ -262,6 +262,11 @@ Runs before the skill reports completion.
 
 **Commands** (include `--mockup-path` only when `mockup_path` is available):
 ```bash
+# Baseline toolchain type check before the production build (run inside <project-path>):
+(cd <project-path> && npx astro check)
+# Expect: exit 0 - zero errors; zero unclosed-tag errors required
+(cd <project-path> && npm run build)
+
 # With mockup path:
 bun .claude/skills/dev-build-astro/scripts/verify-astro-architecture.js <project-path> --mockup-path <mockup-path> --component-library-path <library-path> --strict
 # Without mockup path (composition_maps_path-primary flow):
