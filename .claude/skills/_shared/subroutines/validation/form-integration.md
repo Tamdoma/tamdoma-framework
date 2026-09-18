@@ -1,7 +1,7 @@
 ---
 name: validation/form-integration
 type: shared
-version: "2.0.0"
+version: "2.1.0"
 description: |
   Validates landing-page form structure in all cases, adds browser-based
   client-side behavior checks when the browser-core connector is available,
@@ -43,14 +43,12 @@ For each form, classify the `action` URL against known provider rules:
 
 ### Step 3: Static Delivery Gate (always-on, both modes)
 
-Per library rule `no-raw-formdata`: inspect the submission JavaScript for
-Formspark forms and **FAIL** when the POST body expression violates that rule.
+Per library rule `no-raw-formdata`: inspect only hand-written submission JavaScript
+posting to a Formspark action and **FAIL** when the POST body expression
+violates that rule.
 
 - Match the POST **body expression**, not setup or constructor code.
 - Do not flag transformations that rule `no-raw-formdata` explicitly allows.
-- Check the sanctioned emitted patterns from `forms/formspark` first by rule ID
-  (`ajax-json-headers`, `ajax-json-body`, `no-raw-formdata`); fall back to
-  generic heuristics only for hand-written submission code.
 - Scope the gate to code paths posting to a Formspark action; unrelated form
   data handling is out of scope.
 

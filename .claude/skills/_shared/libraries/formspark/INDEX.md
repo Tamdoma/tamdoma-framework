@@ -16,8 +16,8 @@ covered by official documentation; re-verify them empirically, not by doc diff.
 | endpoint-shape | wiring | required | /setup/ |
 | named-inputs | wiring | required | /setup/ |
 | static-post | wiring | required | /setup/ |
-| ajax-json-headers | wiring | required | /examples/ajax; /troubleshooting/common-issues |
-| ajax-json-body | wiring | required | /examples/ajax |
+| ajax-json-headers | delivery-evidence | required | /examples/ajax; /troubleshooting/common-issues |
+| ajax-json-body | delivery-evidence | required | /examples/ajax |
 | no-raw-formdata | wiring | hard-fail | /troubleshooting/common-issues; observed-behavior |
 | control-fields | wiring | optional | /customization/redirection; /customization/notification-email |
 | botpoison | spam-protection | optional | /setup/spam-protection; /examples/ajax |
@@ -49,7 +49,8 @@ is required in this mode.
 
 ## ajax-json-headers
 
-JavaScript/AJAX submission must send both headers:
+Probe transport: the validator's delivery probe is a server-side direct POST
+and must send both headers:
 
 - `Content-Type: application/json`
 - `Accept: application/json`
@@ -61,9 +62,10 @@ recorded.
 
 ## ajax-json-body
 
-The AJAX request body must be a JSON string (`JSON.stringify(payload)`).
-Control fields (see `control-fields`) travel as keys inside the JSON payload
-rather than as hidden inputs.
+Probe transport: the validator's delivery probe is a server-side direct POST
+with a JSON string body (`JSON.stringify(payload)`). Control fields (see
+`control-fields`) travel as keys inside the JSON payload rather than as hidden
+inputs.
 
 ## no-raw-formdata
 
@@ -72,13 +74,11 @@ encodes as `multipart/form-data`, which Formspark silently discards: the
 response is HTTP 200 with `formspark-status: empty` and no submission is
 recorded (see `status-header`). Converting through
 `new URLSearchParams(new FormData(form))` is a legitimate URL-encoded body and
-is not covered by this prohibition, though the sanctioned AJAX recipe is the
-JSON body from `ajax-json-body`.
+is not covered by this prohibition.
 
 ## control-fields
 
-Reserved underscore-prefixed fields, sent as hidden inputs (static mode) or
-JSON keys (AJAX mode):
+Reserved underscore-prefixed fields, sent as hidden inputs:
 
 - `_redirect` — post-submission redirect URL. Full-page submissions only;
   ignored when `Accept: application/json` is sent.
@@ -97,9 +97,6 @@ a secret key configured by the operator in the Formspark dashboard. The public
 key is a non-secret client identifier; the dashboard secret remains
 operator-owned and must not be emitted by the framework.
 
-The two protected modes are alternatives with exactly one submission owner
-each; never combine them on one form.
-
 Static + declared `spam_protection`: the Botpoison SDK is the sole submitter.
 Emit exactly this binding and no custom submit handler:
 
@@ -108,21 +105,12 @@ Emit exactly this binding and no custom submit handler:
 <form data-botpoison-public-key="<botpoison-public-key>">...</form>
 ```
 
-AJAX + declared `spam_protection`: the page's submit handler is the sole
-submitter. Load the `@botpoison/browser` library, solve the client-side
-challenge with `await botpoison.challenge()`, and send its solution as the
-`_botpoison` key inside the JSON body required by `ajax-json-body`.
-`data-botpoison-public-key` must not appear on an AJAX form — the attribute
-alone activates the SDK's auto-submit listener, which finishes with a native
-`form.submit()` no `preventDefault` can cancel.
-
 An undeclared `spam_protection` adds nothing: no script, no
 `data-botpoison-public-key` attribute, no challenge call.
 
 Official sources:
 
 - <https://documentation.formspark.io/setup/spam-protection.html#botpoison>
-- <https://documentation.formspark.io/examples/ajax.html#fetch-with-botpoison>
 
 ## status-header
 

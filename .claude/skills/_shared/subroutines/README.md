@@ -27,7 +27,7 @@ When invoking `validation/blocking-input`:
 | `prep/media-asset-preparation` | Copy and organize user photos/brand assets into project `public/` directory before manifest generation | Development skills |
 | `batch/batch-writer-base` | Canonical batch-writer template for bounded parallelization — inline execution contract, continue-on-failure, manifest sync | Unit-execution skills |
 | `discovery/semantic-search` | General-purpose keyword search for any handoff path | All skills with path-based inputs |
-| `forms/formspark` | Wire a form to Formspark (static POST or JS/AJAX) per the shared provider library and hand the `forms-config-v1` entry to the caller's single-writer finalize step | Development skills |
+| `forms/formspark` | Wire a form to Formspark (static POST) per the shared provider library and hand the `forms-config-v1` entry to the caller's single-writer finalize step | Development skills |
 | `detection/placeholder-scanning` | Detect `<FILL: ...>`, `[TBD]`, `[...]` patterns through the shared prose contract and callable `.mjs` helper | 5+ skills |
 | `connectors/context7` | Fetch library docs from context7.com API | Architecture skills, build skills |
 | `connectors/gtm-api` | Authenticated GTM API calls (OAuth 2.0) | Analytics config, GTM connector skills |

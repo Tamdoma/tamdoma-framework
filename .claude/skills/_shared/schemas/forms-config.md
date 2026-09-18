@@ -1,7 +1,7 @@
 ---
 name: forms-config-v1
 type: schema
-version: "1.0.0"
+version: "2.0.0"
 description: |
   YAML schema for the per-project form declaration file. Declares every
   provider-backed form a built project renders, with provenance back to the
@@ -39,7 +39,6 @@ entry → operator intake artifact (`source_ref`).
 | `name` | string | Yes | Human-readable form name |
 | `owner` | string | Yes | Business/client identifier the form belongs to |
 | `action` | string | Yes | Full rendered action/submission URL |
-| `mode` | enum | Yes | `static` (full-page HTML submission) or `ajax` (scripted submission) |
 | `source` | string | Yes | Page or route identifier where the form renders |
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
 | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
@@ -55,7 +54,6 @@ forms:
     name: "Lead capture"
     owner: "acme-dental"
     action: "https://submit-form.com/AbCdEfGh"
-    mode: ajax
     source: "/"
     source_ref: "/.spec/shared/business/integrations/form-access-key.txt"
     spam_protection: botpoison
@@ -73,6 +71,8 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
    is a FAIL.
 4. When `spam_protection` is present, its value must be `botpoison`; any other
    value is a schema violation.
+5. An entry carrying a field not in the declared table is a schema violation
+   reported as `UNKNOWN_FIELD: <name>`.
 
 ## Single-Writer Rule
 
