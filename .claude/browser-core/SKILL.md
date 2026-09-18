@@ -5,7 +5,7 @@ description: Shared browser-automation core for Claude Code and Codex. One unifi
 
 # Browser Core
 
-Shared browser-automation capability used by Claude Code and Codex via parallel installed copies at `~/.claude/skills/browser-core/` and `~/.codex/skills/browser-core/`. One framework-facing capability, one install/update story, and one engine family: CDP for both the live-Chrome control path and the isolated synthetic render path. Both are accessed through a single unified adapter.
+Shared browser-automation capability used by Claude Code and Codex from the repo checkout at `.claude/browser-core/`. One framework-facing capability and one engine family: CDP for both the live-Chrome control path and the isolated synthetic render path. Both are accessed through a single unified adapter.
 
 ## Status
 
@@ -27,14 +27,11 @@ Shared browser-automation capability used by Claude Code and Codex via parallel 
 
 ```
 browser-core/
-├── SKILL.md                        ← this file (shipped verbatim)
+├── SKILL.md                        ← this file
 └── scripts/
     ├── browser-core.mjs            ← unified adapter: canonical ops, engine dispatch (Phase D)
     ├── cdp-core.mjs                ← CDP control engine (Phase B)
-    ├── render.mjs                  ← internal managed-CDP render engine (Phase C)
-    ├── install.mjs                 ← installer (updates both global skill locations with best-effort rollback)
-    ├── uninstall.mjs               ← uninstaller
-    └── verify-install.mjs          ← post-install verification
+    └── render.mjs                  ← internal managed-CDP render engine (Phase C)
 ```
 
 ## Canonical Operations (framework contract)
@@ -80,21 +77,21 @@ Call these through the unified adapter. Engine selection is internal.
 
 ```bash
 # Unified adapter (recommended for framework consumers):
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs --help
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs --self-check
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate <target-prefix> https://example.com
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs eval <target-prefix> 'document.title'
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs snapshot <target-prefix>
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" --help
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" --self-check
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" list_tabs
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" navigate <target-prefix> https://example.com
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" eval <target-prefix> 'document.title'
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" snapshot <target-prefix>
 
 # Render (managed CDP):
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs render_html ./page.html --output shot.png --width 1200 --height 628
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs capture_creative ./creative.html --output creative.png --width 1080 --height 1080 --format jpeg --quality 85
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs render_pdf ./page.html --output page.pdf --prefer-css-page-size
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" render_html ./page.html --output shot.png --width 1200 --height 628
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" capture_creative ./creative.html --output creative.png --width 1080 --height 1080 --format jpeg --quality 85
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" render_pdf ./page.html --output page.pdf --prefer-css-page-size
 
 # Raw HTML via stdin:
 echo '<html><body style="background:#0af">hi</body></html>' | \
-  node ~/.claude/skills/browser-core/scripts/browser-core.mjs render_html - --output out.png --width 800 --height 450
+  node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" render_html - --output out.png --width 800 --height 450
 ```
 
 Direct access to `cdp-core.mjs` and `render.mjs` remains available for operators and advanced debugging, but the adapter is the stable surface both runtimes should call.
@@ -118,30 +115,6 @@ Environment knobs:
 - `CDP_BROWSER_BINARY` — explicit Chrome-family binary for `launch` (bare name or absolute path); when unset, `launch` probes PATH for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order
 - `CDP_PROFILE_DIR` — profile directory for `launch` (default `<runtime>/browser-profile`)
 
-## Install
-
-From the `tamdoma-framework` dev home:
-
-```bash
-bun run browser-core:install
-```
-
-Or directly:
-
-```bash
-node .claude/browser-core/scripts/install.mjs
-```
-
-The installer updates both global skill locations together. It removes the existing copy at each target and copies the payload directly from the dev home; if a later target fails, already-completed targets are rolled back on a best-effort basis (not transactional — a rollback itself can fail and is then reported on stderr). Per-target is best-effort direct-copy (no stage-and-rename) to sidestep Windows transient rename locks from Defender/OneDrive/indexer on freshly written directories.
-
-## Uninstall
-
-```bash
-bun run browser-core:uninstall
-```
-
-Removes both installed copies. Does not touch `~/.tamdoma/browser-core/` runtime state.
-
 ## Dev home
 
-This skill is authored at `.claude/browser-core/` inside the `tamdoma-framework` repo. Edit there, then run `browser-core:install` to propagate. The installed copies contain only `SKILL.md` and `scripts/`. The dev home also contains `package.json`, `jsconfig.json`, and `tests/` which are **not** shipped.
+This skill runs from the checkout at `.claude/browser-core/` inside the `tamdoma-framework` repo; no install step. Edit there and run directly.

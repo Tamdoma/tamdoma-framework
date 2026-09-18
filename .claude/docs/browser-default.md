@@ -144,8 +144,7 @@ The verifier intentionally skips:
 - `.claude/skills/dev-build-astro/kit/pattern-playwright.config.template.ts`
 - `.claude/hooks/infrastructure/pack-registry.ts`
 
-Live browser readiness remains a separate operator check under
-`bun run browser-core:install-verify`.
+Live browser readiness remains a separate operator check via the connector's `--self-check` op.
 
 ## Related
 

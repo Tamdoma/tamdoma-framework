@@ -3,7 +3,7 @@
  * browser-core: CDP-first control path.
  *
  * Raw Chrome DevTools Protocol over WebSocket. No Puppeteer, no Playwright,
- * no external npm deps at install-site. Requires Node 22+ (built-in WebSocket).
+ * no external npm deps at runtime. Requires Node 22+ (built-in WebSocket).
  *
  * Architecture (ported from ~/.claude/skills/chrome-cdp/scripts/cdp.mjs):
  *   - Discovery: locate DevToolsActivePort across mac/linux/win/flatpak layouts
@@ -70,6 +70,7 @@ export const RUNTIME_DIR = envRuntimeDir
   : resolve(homedir(), '.tamdoma', 'browser-core', 'runtime');
 try { mkdirSync(RUNTIME_DIR, { recursive: true, mode: 0o700 }); } catch {}
 const PAGES_CACHE = resolve(RUNTIME_DIR, 'pages.json');
+const ADAPTER_PATH = fileURLToPath(import.meta.url);
 
 /**
  * @typedef {{ brand: string, version: string }} UserAgentBrandVersion
@@ -89,6 +90,29 @@ const PAGES_CACHE = resolve(RUNTIME_DIR, 'pages.json');
  * @typedef {{ surface: string, source_action: string, error: string }} CleanupFailure
  * @typedef {{ surface: string, source_action: string, underlying: string }} StopCleanupFailure
  */
+
+/** @param {string} targetId */
+function ownerPath(targetId) {
+  return resolve(RUNTIME_DIR, 'browser-core-' + targetId + '.owner.json');
+}
+
+/** @param {string} targetId */
+function readOwnerAdapterPath(targetId) {
+  try {
+    const rec = JSON.parse(readFileSync(ownerPath(targetId), 'utf8'));
+    if (rec && typeof rec === 'object' && typeof rec.adapter_path === 'string' && rec.adapter_path.length > 0) {
+      return rec.adapter_path;
+    }
+  } catch {}
+  return null;
+}
+
+/** @param {string} targetId */
+export function daemonOwnership(targetId) {
+  const owner = readOwnerAdapterPath(targetId);
+  if (owner === null) return 'unowned';
+  return owner === ADAPTER_PATH ? 'owned' : 'foreign';
+}
 
 /** @param {string} targetId */
 export function sockPath(targetId) {
@@ -330,6 +354,8 @@ export async function getWsUrl(deps = {}) {
   } catch {
     pin = null;
   }
+  /** @type {string | undefined} */
+  let liveWsUrl;
   const needsLaunch = await (async () => {
     if (!pin || typeof pin !== 'object') return true;
     if (pin.profile_dir !== resolveProfileDir()) return true;
@@ -341,15 +367,25 @@ export async function getWsUrl(deps = {}) {
     } catch {
       return true;
     }
+    let body;
     try {
-      await probeCdpVersion(/** @type {string} */ (pin.host), /** @type {number} */ (pin.port), 1000);
+      body = await probeCdpVersion(/** @type {string} */ (pin.host), /** @type {number} */ (pin.port), 1000);
     } catch {
       return true;
     }
+    const wsUrl = /** @type {Record<string, unknown>} */ (body)?.webSocketDebuggerUrl;
+    if (typeof wsUrl !== 'string' || wsUrl === '') return true;
+    try {
+      const parsed = new URL(wsUrl);
+      if (parsed.protocol !== 'ws:' && parsed.protocol !== 'wss:') return true;
+    } catch {
+      return true;
+    }
+    liveWsUrl = wsUrl;
     return false;
   })();
   if (!needsLaunch) {
-    return `ws://${pin.host}:${pin.port}${pin.ws_path}`;
+    return /** @type {string} */ (liveWsUrl);
   }
   const launched = await launchImpl();
   const launchedPortFile = launched.portFile || expectedPortFile;
@@ -1934,6 +1970,7 @@ async function emulateDeviceStr(cdp, sid, emulateArgs, deps) {
 /** @param {string} targetId */
 async function runDaemon(targetId) {
   const sp = sockPath(targetId);
+  const op = ownerPath(targetId);
 
   const cdp = new CDP();
   try {
@@ -2025,6 +2062,7 @@ async function runDaemon(targetId) {
         logObservable('cdp.detach', { targetId, sessionId, pid: process.pid });
         server.close();
         if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+        try { unlinkSync(op); } catch {}
         cdp.close();
         process.exit(0);
       });
@@ -2232,6 +2270,7 @@ async function runDaemon(targetId) {
   });
 
   if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+  writeFileSync(op, JSON.stringify({ adapter_path: ADAPTER_PATH, pid: process.pid, started_at: new Date().toISOString() }), { mode: 0o600 });
   server.listen(sp);
 }
 
@@ -2250,10 +2289,27 @@ function connectToSocket(sp) {
 }
 
 /** @param {string} targetId */
-async function getOrStartTabDaemon(targetId) {
+export async function getOrStartTabDaemon(targetId) {
   const sp = sockPath(targetId);
-  try { return await connectToSocket(sp); } catch {}
+  const op = ownerPath(targetId);
+  try {
+    const conn = await connectToSocket(sp);
+    const ownership = daemonOwnership(targetId);
+    if (ownership !== 'owned') {
+      conn.destroy();
+      const owner = readOwnerAdapterPath(targetId);
+      throw new BrowserCoreError('Daemon for ' + targetId + ' is not owned by this adapter (' + ownership + ')', {
+        code: 'daemon_foreign',
+        retryable: false,
+        context: { targetId, owner },
+      });
+    }
+    return conn;
+  } catch (e) {
+    if (e instanceof BrowserCoreError && e.code === 'daemon_foreign') throw e;
+  }
   if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+  try { unlinkSync(op); } catch {}
 
   const child = spawn(process.execPath, [process.argv[1], '_daemon', targetId], {
     detached: true,
@@ -2324,7 +2380,7 @@ function sendCommand(conn, req) {
 }
 
 /** @param {string} [targetPrefix] */
-async function stopDaemons(targetPrefix) {
+export async function stopDaemons(targetPrefix) {
   if (!existsSync(PAGES_CACHE)) return;
   /** @type {Array<{targetId: string}>} */
   const pages = JSON.parse(readFileSync(PAGES_CACHE, 'utf8'));
@@ -2335,18 +2391,29 @@ async function stopDaemons(targetPrefix) {
 
   for (const targetId of targets) {
     const sp = sockPath(targetId);
+    const op = ownerPath(targetId);
     try {
       const conn = await connectToSocket(sp);
+      const ownership = daemonOwnership(targetId);
+      if (ownership !== 'owned') {
+        conn.destroy();
+        hadFailure = true;
+        process.stderr.write('Error: Daemon for ' + targetId + ' is not owned by this adapter (' + ownership + '), refusing to stop\n');
+        continue;
+      }
       const response = await sendCommand(conn, { cmd: 'stop' });
       if (!response.ok) {
         hadFailure = true;
         process.stderr.write(`Error: ${response.error}\n`);
         if (response.errorJson) process.stderr.write(JSON.stringify(response.errorJson) + '\n');
+      } else {
+        try { unlinkSync(op); } catch {}
       }
     } catch (error) {
       hadFailure = true;
       process.stderr.write(`Error: ${errorMessage(error)}\n`);
       if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
+      try { unlinkSync(op); } catch {}
     }
   }
   if (hadFailure) process.exitCode = 1;

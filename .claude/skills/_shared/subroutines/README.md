@@ -33,7 +33,7 @@ When invoking `validation/blocking-input`:
 | `connectors/gtm-api` | Authenticated GTM API calls (OAuth 2.0) | Analytics config, GTM connector skills |
 | `connectors/ga4-admin-api` | Authenticated GA4 Admin API calls (OAuth 2.0) | Analytics config skills |
 | `connectors/gsc-api` | Authenticated GSC API calls (OAuth 2.0) | Analytics config skills |
-| `connectors/browser-automation` | Browser automation via the `browser-core` global skill (CDP control + synthetic render) | Any skill that needs browser control; `invoke/browser-pack` |
+| `connectors/browser-automation` | Browser automation via the `browser-core` checkout adapter (CDP control + synthetic render) | Any skill that needs browser control; `invoke/browser-pack` |
 | `invoke/browser-pack` | Invoke a browser pack by id — resolves from the pack registry at `.claude/browser-packs/`, validates caller inputs, expands the flat ops list into `connectors/browser-automation` calls | Any skill that needs a reusable browser workflow |
 | `mapping/extension-selection` | Resolve active blueprint extension offers and the shared workspace state write recipe for selection fields | admin-select-blueprint, admin-select-extensions |
 | `mapping/goal-to-gtm` | Transform goal definitions into GTM trigger and tag payloads | Analytics config skills |

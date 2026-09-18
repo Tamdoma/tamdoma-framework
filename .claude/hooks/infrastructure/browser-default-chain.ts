@@ -2,7 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { repoRoot } from './paths';
 
-export const CANONICAL_BROWSER_CORE_ENTRYPOINT = '~/.<runtime>/skills/browser-core/scripts/browser-core.mjs';
+export const CANONICAL_BROWSER_CORE_ENTRYPOINT = '$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs';
 
 export interface BrowserDefaultChainStep {
   filePath: string;

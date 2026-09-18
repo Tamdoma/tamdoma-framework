@@ -52,11 +52,8 @@ function parseArgs(args) {
 function adapterCandidates(flagPath) {
   if (flagPath) return [flagPath];
   const repoRoot = path.resolve(__dirname, '..', '..', '..', '..');
-  const home = os.homedir();
   return [
-    path.join(repoRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs'),
-    path.join(home, '.claude', 'skills', 'browser-core', 'scripts', 'browser-core.mjs'),
-    path.join(home, '.codex', 'skills', 'browser-core', 'scripts', 'browser-core.mjs')
+    path.join(repoRoot, '.claude', 'browser-core', 'scripts', 'browser-core.mjs')
   ];
 }
 

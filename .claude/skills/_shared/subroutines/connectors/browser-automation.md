@@ -3,11 +3,10 @@ name: connectors/browser-automation
 type: shared
 version: "3.1.0"
 description: |
-  Browser automation via the `browser-core` global skill. Attach-first CDP
+  Browser automation via the `browser-core` checkout adapter. Attach-first CDP
   control to the operator's real Chrome, plus an internal managed-CDP render
   path for exact-size synthetic screenshots. One unified adapter CLI,
-  canonical operation names, and typed errors. Shipped payload lives at
-  ~/.claude/skills/browser-core/ and ~/.codex/skills/browser-core/.
+  canonical operation names, and typed errors.
 ---
 
 # Browser Automation Connector
@@ -18,11 +17,9 @@ Give any skill browser automation through one shared capability: `browser-core`.
 
 ## Runtime shape
 
-- **Entrypoint (both runtimes):** `~/.<runtime>/skills/browser-core/scripts/browser-core.mjs`
-  - Claude Code: `~/.claude/skills/browser-core/scripts/browser-core.mjs`
-  - Codex: `~/.codex/skills/browser-core/scripts/browser-core.mjs`
-- **Transport:** node subprocess. Each operation is `node <entrypoint> <op> <args...>`.
-- **Discovery:** the skill is installed globally by `bun run browser-core:install` from the `tamdoma-framework` repo; it does not require the repo checkout at runtime.
+- **Entrypoint (both runtimes):** `$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs`
+- **Transport:** node subprocess. Each operation is `node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" <op> <args...>`.
+- **Discovery:** the adapter runs from the repo checkout; a checkout is required at runtime.
 - **State:** shared runtime state is at `~/.tamdoma/browser-core/runtime/` (per-tab daemon sockets, `pages.json` cache).
 
 ## Prerequisites
@@ -88,21 +85,16 @@ Source forms for render ops:
 
 ### Resolve the entrypoint
 
-Pick the entrypoint based on which runtime is calling. Both runtimes install into their own global skill root, so the script lives there regardless of the calling CWD.
+Run the adapter from the repo checkout:
 
 ```bash
-# Claude Code:
-ENTRY="$HOME/.claude/skills/browser-core/scripts/browser-core.mjs"
-
-# Codex:
-ENTRY="$HOME/.codex/skills/browser-core/scripts/browser-core.mjs"
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" list_tabs
 ```
 
-If the skill is missing, the operator needs to install it:
+For repeated calls, pin it once:
 
 ```bash
-cd <tamdoma-framework-checkout>
-bun run browser-core:install
+ENTRY="$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs"
 ```
 
 ### Typical flow
@@ -173,6 +165,7 @@ Always inspect the `code`, not the human message. Known codes:
 | `invalid_options`            | Render options failed validation (nonpositive viewport, missing source, …). | false     |
 | `invalid_port_file`          | `DevToolsActivePort` content was malformed. Surfaces only as a `dead_candidates` reason on `chrome_not_found`, never thrown top-level. | false     |
 | `engine_spawn_failed`        | Adapter couldn't spawn the sub-engine process.                          | false     |
+| `daemon_foreign`             | A live daemon owned by another checkout path, or a legacy unowned daemon, was refused — run `stop` from the owning checkout or let it idle out. | false     |
 
 ## Environment
 
@@ -230,7 +223,7 @@ Invoke subroutine: connectors/browser-automation
 
 ## Notes
 
-- The adapter is identical across Claude Code and Codex; only the install root differs.
+- The adapter is identical across Claude Code and Codex; both run from the repo checkout.
 - Per-tab daemons auto-exit after 20 minutes of idleness or when the tab closes.
 - The core does not auto-spawn Chrome on attach, but `launch` spawns one on demand. Error codes (`chrome_not_found`, `connection_refused`) are explicit when Chrome isn't reachable.
 - Downstream issues should refer to canonical operation names in this file, not to engine specifics. Engine choice is an internal decision of `browser-core`.

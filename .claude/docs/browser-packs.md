@@ -80,16 +80,12 @@ which:
 
 ## Verification
 
-`bun run framework:verify` runs three pack-related checks:
+`bun run framework:verify` runs two pack-related checks:
 
 1. Every `pack.yaml` under `.claude/browser-packs/` validates against
    [`.claude/schemas/browser-pack.schema.yaml`](../schemas/browser-pack.schema.yaml).
 2. Every blueprint phase's `browser_packs:` entry resolves to a
    registered pack (and matches the kebab-case id pattern).
-3. The `browser-core` global skill is installed at either
-   `~/.claude/skills/browser-core/` or `~/.codex/skills/browser-core/`.
-
-Live Chrome readiness stays with `bun run browser-core:install-verify`.
 
 ## Promotion criteria
 

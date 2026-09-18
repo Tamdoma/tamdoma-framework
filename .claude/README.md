@@ -36,7 +36,7 @@ Start with the overview, then jump to the section that matches what you need.
 ## Domain-Specific
 
 - [Analytics Tracking](docs/analytics-tracking.md) - GTM and GA4 automation patterns and contracts.
-- [Browser Packs](docs/browser-packs.md) - Blueprint-addressable browser workflows built on the `browser-core` global skill.
+- [Browser Packs](docs/browser-packs.md) - Blueprint-addressable browser workflows built on the `browser-core` checkout adapter.
 
 ## Reference
 

@@ -26,6 +26,15 @@ function writePagesCache(homeDir, targetId) {
   writeFileSync(resolve(dir, 'pages.json'), JSON.stringify([{ targetId }]));
 }
 
+function writeOwnerRecord(homeDir, targetId) {
+  const dir = runtimeDir(homeDir);
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(
+    resolve(dir, `browser-core-${targetId}.owner.json`),
+    JSON.stringify({ adapter_path: SCRIPT, pid: process.pid, started_at: new Date().toISOString() })
+  );
+}
+
 function childEnv(homeDir) {
   return {
     ...process.env,
@@ -36,6 +45,7 @@ function childEnv(homeDir) {
 }
 
 function startFakeStopDaemon(homeDir, targetId, response) {
+  writeOwnerRecord(homeDir, targetId);
   const requests = [];
   const server = net.createServer((conn) => {
     let buf = '';

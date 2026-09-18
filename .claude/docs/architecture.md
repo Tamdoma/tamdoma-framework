@@ -96,7 +96,7 @@ Use this distinction:
 - integration: the framework bridges to an external tool it does not own — an app API, a remote machine, or a pinned local CLI — through one declared contract under `integrations/<slug>/`
 
 Examples:
-- browser automation is a global skill installed at `~/.claude/skills/browser-core/` and `~/.codex/skills/browser-core/` (dev home: `/.claude/browser-core/`)
+- browser automation is a checkout adapter at `/.claude/browser-core/`
 - Lens is an integration in `integrations/lens/`
 
 Browser packs sit above the browser-core skill as a zero-runtime contract layer. A pack is a named, reusable browser workflow stored under `.claude/browser-packs/<pack-id>/` as a flat `pack.yaml` manifest plus a `pack.md` prose doc. Blueprints reference packs by id via a phase's `browser_packs:` field; the `invoke/browser-pack` shared subroutine resolves the id, validates caller inputs, and expands the flat ops list into sequential `connectors/browser-automation` calls. Packs add no new runtime process. See [Browser Packs](browser-packs.md) and [Browser Pack Authoring](browser-pack-authoring.md).
@@ -152,11 +152,10 @@ Discovery uses **direct invocation** and a **catalog-only registry** (`skill-reg
 
 ## Verification
 
-Main verification entry points:
+Main verification entry point:
 - `bun run framework:verify`
-- `bun run browser-core:install-verify`
 
-The browser lane is separate because live browser automation readiness is not covered by the default framework verification pass.
+Live browser automation readiness is checked via the connector's `--self-check` op and is not covered by the default framework verification pass.
 
 Scripts wired into `bun run framework:verify` must not source canonical data from `issues/` or the consumer's live `.spec/`. Static verification fixtures live under `.claude/`; mutable hook-test state is seeded into the fresh temporary `.spec/` root installed for each `hooks:selftest` command. Production hook processes retain the consumer's live `.spec/` as their default. `issues/` is the working surface of the `consult-issue` / `implement-issue` / `check-issue` / `merge-issue` skill lifecycle and is licensed to mutate or delete its own folders.
 

@@ -133,7 +133,10 @@ test('getWsUrl attaches via valid pin without launching', async () => {
   const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-disc-home-'));
   const { server, port } = await startStub((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(VERSION_BODY);
+    res.end(JSON.stringify({
+      Browser: 'Chrome/120.0.0.0',
+      webSocketDebuggerUrl: `ws://127.0.0.1:${port}/devtools/browser/live-ws`,
+    }));
   });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
@@ -156,7 +159,7 @@ test('getWsUrl attaches via valid pin without launching', async () => {
     }));
     let launched = false;
     const url = await core.getWsUrl({ launchImpl: async () => { launched = true; throw new Error('must not launch'); } });
-    assert.equal(url, 'ws://127.0.0.1:' + port + wsPath);
+    assert.equal(url, 'ws://127.0.0.1:' + port + '/devtools/browser/live-ws');
     assert.equal(launched, false);
   } finally {
     server.close();
@@ -451,6 +454,92 @@ test('getWsUrl rejects non-loopback CDP_HOST with incompatible_override', async 
     );
     assert.equal(launched, false);
   } finally {
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(homeDir, { recursive: true, force: true });
+  }
+});
+
+test('getWsUrl returns live webSocketDebuggerUrl, never stale pin ws_path', async () => {
+  const saved = saveEnv();
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-disc-rt-'));
+  const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-disc-home-'));
+  const liveWsUrl = 'ws://127.0.0.1:9222/devtools/browser/LIVE-UUID';
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ Browser: 'Chrome/120.0.0.0', webSocketDebuggerUrl: liveWsUrl }));
+  });
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    process.env.HOME = homeDir;
+    process.env.USERPROFILE = homeDir;
+    delete process.env.CDP_PORT_FILE;
+    delete process.env.CDP_HOST;
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('live-ws-over-stale-pin');
+    const profileDir = resolve(runtimeDir, 'browser-profile');
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(resolve(profileDir, 'DevToolsActivePort'), port + '\n/devtools/browser/STALE-UUID\n');
+    writeFileSync(resolve(runtimeDir, 'browser-pin.json'), JSON.stringify({
+      profile_dir: profileDir,
+      port,
+      host: '127.0.0.1',
+      adapter_path: ADAPTER_PATH,
+      ws_path: '/devtools/browser/STALE-UUID',
+    }));
+    let launched = false;
+    const url = await core.getWsUrl({ launchImpl: async () => { launched = true; throw new Error('must not launch'); } });
+    assert.equal(url, liveWsUrl);
+    assert.ok(url.includes('LIVE-UUID'));
+    assert.ok(!url.includes('STALE-UUID'));
+    assert.equal(launched, false);
+  } finally {
+    server.close();
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(homeDir, { recursive: true, force: true });
+  }
+});
+
+test('getWsUrl relaunches when the probe response lacks webSocketDebuggerUrl', async () => {
+  const saved = saveEnv();
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-disc-rt-'));
+  const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-disc-home-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(JSON.stringify({ Browser: 'Chrome/120.0.0.0' }));
+  });
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    process.env.HOME = homeDir;
+    process.env.USERPROFILE = homeDir;
+    delete process.env.CDP_PORT_FILE;
+    delete process.env.CDP_HOST;
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('missing-ws-url-relaunch');
+    const profileDir = resolve(runtimeDir, 'browser-profile');
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(resolve(profileDir, 'DevToolsActivePort'), port + '\n/devtools/browser/abc\n');
+    writeFileSync(resolve(runtimeDir, 'browser-pin.json'), JSON.stringify({
+      profile_dir: profileDir,
+      port,
+      host: '127.0.0.1',
+      adapter_path: ADAPTER_PATH,
+      ws_path: '/devtools/browser/abc',
+    }));
+    const launchPort = 51995;
+    const launchWs = '/devtools/browser/launched-5';
+    let launched = false;
+    const url = await core.getWsUrl({ launchImpl: async () => {
+      launched = true;
+      const portFile = resolve(runtimeDir, 'DevToolsActivePort');
+      writeFileSync(portFile, launchPort + '\n' + launchWs + '\n');
+      return { binary: '/fake/chrome', pid: 9999, port: launchPort, profile: profileDir, portFile };
+    }});
+    assert.equal(launched, true);
+    assert.equal(url, 'ws://127.0.0.1:' + launchPort + launchWs);
+  } finally {
+    server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
     rmSync(homeDir, { recursive: true, force: true });

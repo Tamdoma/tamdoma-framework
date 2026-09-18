@@ -29,8 +29,8 @@ See `.claude/skills/_shared/subroutines/connectors/browser-automation.md`.
    - `operation: list_tabs`
 2. If it succeeds and reports at least one attachable tab, continue with
    **Browser Mode** in Step 2a.
-3. If it fails with `chrome_not_found`, `connection_refused`, or the global
-   `browser-core` install is unavailable, switch to **Fallback Mode** in Step
+3. If it fails with `chrome_not_found`, `connection_refused`, or the
+   `browser-core` adapter is unavailable, switch to **Fallback Mode** in Step
    2b and record
    `WARNING: Browser automation unavailable. Using fallback mode (static evidence).`
 

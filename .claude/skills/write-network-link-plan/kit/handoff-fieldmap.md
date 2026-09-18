@@ -18,7 +18,7 @@ Verified on 2026-05-05.
 | `outputs` | `outputs[].key` | MATCH |
 | `partitions` | `## Subroutines` plus `subroutines/<partition>/<name>.md` | MATCH |
 
-Browser-core verified command surface from `~/.codex/skills/browser-core/SKILL.md`:
+Browser-core verified command surface from `.claude/browser-core/SKILL.md` in the repo checkout:
 
 - self-check: `--self-check`
 - navigate: `navigate <target> <url>`

@@ -23,15 +23,15 @@ Production Mode without `planned_network_client_link_total` halts with `MISSING_
 Run before WebSearch:
 
 ```bash
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs --self-check
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" --self-check
 ```
 
 Candidate verification uses:
 
 ```bash
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate <target> <url>
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs eval <target> 'document.title'
-node ~/.claude/skills/browser-core/scripts/browser-core.mjs network <target>
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" navigate <target> <url>
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" eval <target> 'document.title'
+node "$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs" network <target>
 ```
 
 ## Runtime Discovery

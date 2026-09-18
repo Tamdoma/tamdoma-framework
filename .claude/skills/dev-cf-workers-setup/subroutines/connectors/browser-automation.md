@@ -2,6 +2,8 @@
 
 Route dashboard-only Cloudflare setup through the shared `connectors/browser-automation` capability.
 
+The shared connector requires running from a repo checkout.
+
 ## Procedure
 
 1. Use readiness items classified as `operator_dashboard_action` as the source of truth.

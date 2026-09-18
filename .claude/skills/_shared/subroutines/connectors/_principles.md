@@ -142,7 +142,7 @@ ttl_hours: 24
 | `connectors/gtm-api` | OAuth 2.0 | Authenticated GTM API calls (containers, tags, publish) |
 | `connectors/ga4-admin-api` | OAuth 2.0 | Authenticated GA4 Admin API calls (properties, streams) |
 | `connectors/gsc-api` | OAuth 2.0 | Authenticated GSC API calls (search analytics, sitemaps, URL inspection) |
-| `connectors/browser-automation` | Chrome `--remote-debugging-port` trust (per-tab "Allow debugging?") | Browser automation via the `browser-core` global skill: CDP control ops (list_tabs, navigate, click, eval, snapshot, screenshot, ...) + internal managed render ops (render_html, capture_creative) |
+| `connectors/browser-automation` | Chrome `--remote-debugging-port` trust (per-tab "Allow debugging?") | Browser automation via the `browser-core` checkout adapter: CDP control ops (list_tabs, navigate, click, eval, snapshot, screenshot, ...) + internal managed render ops (render_html, capture_creative) |
 
 ## Related Subroutines
 
@@ -159,6 +159,6 @@ ttl_hours: 24
 | API complexity | 2 endpoints | Many endpoints | Many endpoints | 4 service areas | 14 canonical ops (CDP + render) |
 | Write operations | Read-only | Read + Write | Read + Write | Read + Write | Read + Write |
 | Shared credentials | N/A | Yes (GOOGLE_OAUTH_*) | Yes (GOOGLE_OAUTH_*) | Yes (GOOGLE_OAUTH_*) | N/A (operator's live Chrome) |
-| Transport | HTTPS | HTTPS | HTTPS | HTTPS | node subprocess via `browser-core` global skill |
+| Transport | HTTPS | HTTPS | HTTPS | HTTPS | node subprocess via the `browser-core` checkout adapter |
 
-**Note:** GTM API, GA4 Admin API, and GSC API share the same OAuth credentials (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`). One OAuth app with all required scopes is the recommended setup. `browser-automation` is the one connector whose transport is not HTTP — it spawns `~/.<runtime>/skills/browser-core/scripts/browser-core.mjs`.
+**Note:** GTM API, GA4 Admin API, and GSC API share the same OAuth credentials (`GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `GOOGLE_OAUTH_REFRESH_TOKEN`). One OAuth app with all required scopes is the recommended setup. `browser-automation` is the one connector whose transport is not HTTP — it spawns `$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs`.

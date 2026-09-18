@@ -20,9 +20,6 @@
     "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com"
   ],
   "allowedBash": [
-    "bun run browser-core:install",
-    "bun run browser-core:uninstall",
-    "bun run browser-core:install-verify",
     "bun run browser-core:test",
     "bun run browser-core:test-render",
     "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs",

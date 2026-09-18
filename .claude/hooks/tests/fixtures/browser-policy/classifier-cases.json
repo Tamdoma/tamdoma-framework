@@ -1,8 +1,5 @@
 {
   "allowedCommands": [
-    { "command": "bun run browser-core:install", "allowance": "browser-core-script" },
-    { "command": "bun run browser-core:uninstall", "allowance": "browser-core-script" },
-    { "command": "bun run browser-core:install-verify", "allowance": "browser-core-script" },
     { "command": "bun run browser-core:test", "allowance": "browser-core-script" },
     { "command": "bun run browser-core:test-render", "allowance": "browser-core-script" },
     { "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate ABC https://example.com", "allowance": "browser-core-adapter" },

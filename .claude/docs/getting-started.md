@@ -78,11 +78,9 @@ Main verification path:
 bun run framework:verify
 ```
 
-Browser companion lane:
-
-```bash
-bun run browser-core:install-verify
-```
+Browser readiness is checked via the connector's `--self-check` op (see
+[connectors/browser-automation](../skills/_shared/subroutines/connectors/browser-automation.md)
+for the invocation).
 
 `framework:verify` does not cover live browser automation readiness.
 
