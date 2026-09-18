@@ -359,9 +359,10 @@ GTM Container Setup Required:
 4. Custom Event Triggers:
    - CE - cta_click: Custom Event, event name: cta_click
 
-   The generate_lead tag fires on a Page View trigger (thank-you path + form= query) with oncePerEvent.
+5. Goal Trigger (form_submission goals):
+   - Pageview - Thank You - {goal_name}: Page View trigger for the generate_lead tag, Page Path equals thank_you_path (default /thank-you/) AND Page URL contains form=
 
-5. Naming Convention (Analytics Mania best practice):
+6. Naming Convention (Analytics Mania best practice):
    - Tags: "[Platform] [Type] - [Description]"
      Example: "GA4 Event - cta_click - All CTAs"
    - Triggers: "[Type] - [Description]"

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const siteDir = path.join(here, 'site');
 const distDir = path.join(here, 'dist');
-const kitPath = path.join(here, '..', '..', 'kit', 'thank-you-lead-seed.js');
+const templatePath = path.join(here, '..', '..', 'kit', 'thank-you.astro');
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -90,17 +90,18 @@ async function main() {
     if (inst.code !== 0) { console.error('lead-trigger: bun install failed'); process.exit(1); }
   }
 
-  if (!fs.existsSync(kitPath)) {
-    console.error('lead-trigger: kit file missing: ' + kitPath);
+  if (!fs.existsSync(templatePath)) {
+    console.error('lead-trigger: kit file missing: ' + templatePath);
     process.exit(1);
   }
   console.log('lead-trigger: assembling dist from site + kit...');
   fs.rmSync(distDir, { recursive: true, force: true });
   fs.cpSync(siteDir, distDir, { recursive: true });
-  fs.copyFileSync(kitPath, path.join(distDir, 'thank-you-lead-seed.js'));
+  const template = fs.readFileSync(templatePath, 'utf-8');
+  const m = template.match(/<script is:inline slot="head">([\s\S]*?)<\/script>/);
+  if (!m) { console.error('lead-trigger: seed block not found in kit/thank-you.astro'); process.exit(1); }
   const thankYouPath = path.join(distDir, 'thank-you', 'index.html');
-  const kitContent = fs.readFileSync(kitPath, 'utf-8');
-  const thankYouHtml = fs.readFileSync(thankYouPath, 'utf-8').replace('<script src="/thank-you-lead-seed.js"></script>', '<script>' + kitContent + '</script>');
+  const thankYouHtml = fs.readFileSync(thankYouPath, 'utf-8').replace('<!--lead-seed-->', '<script>' + m[1] + '</script>');
   fs.writeFileSync(thankYouPath, thankYouHtml);
 
   const server = createServer();

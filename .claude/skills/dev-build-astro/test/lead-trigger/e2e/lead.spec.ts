@@ -31,11 +31,12 @@ test.describe('lead trigger', () => {
     ]);
     await waitLeads();
     await expect(page).toHaveURL(/\/thank-you\/\?form=contact/);
-    await expect(page.locator('main')).toHaveAttribute('data-form-key', 'fixture');
+    await expect(page.locator('main')).toHaveAttribute('data-form-key', 'contact');
     let leads = await getLeads();
     expect(leads).toHaveLength(1);
     expect(leads[0].event).toBe('generate_lead');
     expect(leads[0].form_name).toBe('contact');
+    expect(leads[0].form_location).toBe('');
     let total = leads.length;
     expect(gtmHits.length).toBeGreaterThanOrEqual(1);
     expect(gtmHits[0]).toContain('GTM-FIXTURE');
@@ -51,6 +52,7 @@ test.describe('lead trigger', () => {
     // (c) Fresh goto without form= records nothing new.
     await page.goto('/thank-you/', { waitUntil: 'load' });
     await waitLeads();
+    await expect(page.locator('main')).not.toHaveAttribute('data-form-key', /.*/);
     leads = await getLeads();
     expect(leads).toHaveLength(0);
     expect(total).toBe(1);
@@ -64,9 +66,11 @@ test.describe('lead trigger', () => {
     ]);
     await waitLeads();
     await expect(page).toHaveURL(/\/thank-you\/\?form=quote/);
+    await expect(page.locator('main')).toHaveAttribute('data-form-key', 'quote');
     leads = await getLeads();
     expect(leads).toHaveLength(1);
     expect(leads[0].form_name).toBe('quote');
+    expect(leads[0].form_location).toBe('hero');
     total += leads.length;
     expect(total).toBe(2);
   });
