@@ -1,9 +1,12 @@
 import { spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+
+const require = createRequire(import.meta.url);
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const skillDir = path.resolve(here, '..', '..');
@@ -185,9 +188,62 @@ async function runNegative(fixture) {
   return failures;
 }
 
+// Regression probe for the resolved-version path: bun.lock is JSONC whose
+// sha512 integrity strings contain `//`, so whole-file JSON.parse after
+// comment-stripping fails. The engine must read the resolved version from the
+// packages entry directly — a range spec resolved above baseline is kept,
+// never pinned down.
+function probeBunLockResolution(failures) {
+  const { stepDeps } = require(engine);
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'version-migration-bunlock-'));
+  fs.writeFileSync(path.join(dir, 'bun.lock'), [
+    '{',
+    '  "lockfileVersion": 1,',
+    '  "packages": {',
+    '    "astro": ["astro@7.5.0", "", {}, "sha512-ab//cd=="],',
+    '  },',
+    '}',
+    '',
+  ].join('\n'));
+  fs.writeFileSync(path.join(dir, 'package.json'), JSON.stringify({
+    name: 'probe', type: 'module',
+    dependencies: { astro: '^7.0.0' },
+    engines: { node: '>=24.0.0' },
+  }, null, 2));
+  const baseline = {
+    astro: '7.3.3', svelte: '9.0.1', svelteFramework: '5.57.0', sitemap: '3.7.4',
+    sharp: '0.35.4', tailwindcss: '4.3.3', tailwindcssVite: '4.3.3',
+    check: '0.9.10', typescript: '6.0.3', nodeEngine: '>=22.12.0',
+  };
+  const res = stepDeps(path.join(dir, 'package.json'), baseline);
+  const astro = res.perPackage.astro;
+  if (!astro || astro.to !== '^7.0.0') {
+    failures.push('bun.lock probe: astro ' + JSON.stringify(astro) + ', want kept ^7.0.0');
+  }
+  const engines = res.perPackage['engines.node'];
+  if (!engines || engines.to !== '>=24.0.0') {
+    failures.push('bun.lock probe: engines.node ' + JSON.stringify(engines) + ', want kept >=24.0.0');
+  }
+  const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+  if (pkg.devDependencies['@astrojs/check'] !== '0.9.10' || pkg.devDependencies.typescript !== '6.0.3') {
+    failures.push('bun.lock probe: check toolchain not added: ' + JSON.stringify(pkg.devDependencies));
+  }
+}
+
 async function main() {
   console.log('version-migration: fixtures ' + here);
   let failed = false;
+  {
+    const failures = [];
+    probeBunLockResolution(failures);
+    if (failures.length > 0) {
+      failed = true;
+      console.error('version-migration: FAIL bun.lock resolution probe');
+      for (const f of failures) console.error('  - ' + f);
+    } else {
+      console.log('version-migration: PASS bun.lock resolution probe');
+    }
+  }
   for (const fixture of POSITIVES) {
     const failures = await runPositive(fixture);
     if (failures.length > 0) {

@@ -309,9 +309,11 @@ function classifyContentConfig(content) {
 }
 
 // Resolved version of `name` from whichever lockfile the project carries, or
-// null. bun.lock is JSONC: comments and trailing commas are stripped before
-// JSON.parse; entries are `"name": ["name@version", ...]`.
+// null. bun.lock is JSONC — rather than parse the whole file (integrity
+// hashes contain `//`, which naive comment-stripping corrupts), match the
+// packages entry directly: "name": ["specifier@version", ...].
 function resolvePackageVersion(name, projectDir) {
+  const esc = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const lockPath = path.join(projectDir, 'package-lock.json');
   if (fs.existsSync(lockPath)) {
     try {
@@ -322,23 +324,15 @@ function resolvePackageVersion(name, projectDir) {
   }
   const pnpmPath = path.join(projectDir, 'pnpm-lock.yaml');
   if (fs.existsSync(pnpmPath)) {
-    const m = new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '@[^:]*:\\s*\\n\\s*version:\\s*([^\\s(]+)', 'm')
+    const m = new RegExp('^\\s*' + esc + '@[^:]*:\\s*\\n\\s*version:\\s*([^\\s(]+)', 'm')
       .exec(fs.readFileSync(pnpmPath, 'utf8'));
     if (m) return m[1];
   }
   const bunPath = path.join(projectDir, 'bun.lock');
   if (fs.existsSync(bunPath)) {
-    try {
-      const raw = fs.readFileSync(bunPath, 'utf8')
-        .replace(/\/\/[^\n]*/g, '')
-        .replace(/,(\s*[}\]])/g, '$1');
-      const lock = JSON.parse(raw);
-      const entry = lock.packages && lock.packages[name];
-      if (Array.isArray(entry) && typeof entry[0] === 'string') {
-        const m = /@(\d+\.\d+\.\d+[^"']*)$/.exec(entry[0]);
-        if (m) return m[1];
-      }
-    } catch { /* unparseable bun.lock — resolved stays unknown */ }
+    const m = new RegExp('"' + esc + '":\\s*\\[\\s*"[^"\\s]+@(\\d+\\.\\d+\\.\\d+[^"\\s]*)')
+      .exec(fs.readFileSync(bunPath, 'utf8'));
+    if (m) return m[1];
   }
   return null;
 }
