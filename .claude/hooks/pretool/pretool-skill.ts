@@ -115,7 +115,12 @@ async function main(): Promise<void> {
       // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
       if (invocation.handoffPath && invocation.handoff) {
         const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
-        openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff);
+        const rawToolUseId = stdinResult.data.raw.tool_use_id;
+        openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff, {
+          sessionId,
+          skillName,
+          toolUseId: typeof rawToolUseId === 'string' ? rawToolUseId : undefined
+        });
       }
 
       exitAllow();

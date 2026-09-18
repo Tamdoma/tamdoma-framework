@@ -94,6 +94,30 @@ export interface DeclaredOutputWindow {
   expires_at: number;
 }
 
+export interface SkillDispatch {
+  session_id: string;
+  tool_use_id?: string;
+  skill: string;
+  handoff_path: string;
+  log_path: string;
+  window_key: string;
+  agent_id?: string;
+  task_id?: string;
+  opened_at: number;
+  claimed_at?: number;
+  completed_at?: number;
+  failure_evidence?: string;
+  notice_pending?: boolean;
+  notice_line?: string;
+}
+
+export interface PendingSkillStop {
+  session_id: string;
+  agent_id: string;
+  received_at: number;
+  last_assistant_message?: string;
+}
+
 export interface HookStateData {
   pending_log_reads?: Record<string, PendingLogReadState>;
   /** @deprecated Use pending_log_reads instead. Migrated on read. */
@@ -104,6 +128,8 @@ export interface HookStateData {
   parallel_override?: ParallelOverrideState;
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
+  skill_dispatches?: Record<string, SkillDispatch>;
+  pending_skill_stops?: Record<string, PendingSkillStop>;
   pending_verification_gate?: PendingVerificationGateState;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
@@ -342,6 +368,16 @@ function preserveStrictOwnedState(
     mergedState.active_declared_output_windows = currentState.active_declared_output_windows;
   } else {
     delete mergedState.active_declared_output_windows;
+  }
+  if (currentState.skill_dispatches !== undefined) {
+    mergedState.skill_dispatches = currentState.skill_dispatches;
+  } else {
+    delete mergedState.skill_dispatches;
+  }
+  if (currentState.pending_skill_stops !== undefined) {
+    mergedState.pending_skill_stops = currentState.pending_skill_stops;
+  } else {
+    delete mergedState.pending_skill_stops;
   }
   return mergedState;
 }

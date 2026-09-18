@@ -208,18 +208,84 @@ export function batchCompletionLine(prompt: string): string | null {
   return taskId ? `Batch ${taskId} complete` : null;
 }
 
-function handleTaskNotification(prompt: string): boolean {
+export function drainCompletionNotices(sessionId: string | null, controls: HookStateControls): boolean {
+  if (!sessionId) {
+    return false;
+  }
+  const dispatches = controls.readHookState(true).skill_dispatches || {};
+  const pending = Object.entries(dispatches)
+    .filter(([, dispatch]) => dispatch.session_id === sessionId && dispatch.notice_pending && typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '')
+    .sort((a, b) => (a[1].completed_at ?? a[1].opened_at) - (b[1].completed_at ?? b[1].opened_at));
+  if (pending.length === 0) {
+    return false;
+  }
+  const lines: string[] = [];
+  for (const [key] of pending) {
+    const cleared = controls.mutateHookStateStrict((state) => {
+      const record = state.skill_dispatches?.[key];
+      if (!record || !record.notice_pending) {
+        return null;
+      }
+      const line = record.notice_line ?? null;
+      delete record.notice_pending;
+      return line;
+    });
+    if (cleared) {
+      lines.push(cleared);
+    }
+  }
+  if (lines.length === 0) {
+    return false;
+  }
+  const additionalContext = lines.join('\n');
+  emit('INFO', 'batch-complete', additionalContext);
+  writeHookSpecificOutput('UserPromptSubmit', { additionalContext });
+  return true;
+}
+
+function normalizeNoticeLogPath(value: string): string {
+  return value.replace(/\\/g, '/').replace(/^\/+/, '');
+}
+
+function clearPendingNoticeForLog(logPath: string, controls: HookStateControls): 'cleared' | 'drained' | 'none' {
+  const dispatches = controls.readHookState(true).skill_dispatches || {};
+  const target = normalizeNoticeLogPath(logPath);
+  const matches = Object.entries(dispatches).filter(([, dispatch]) => dispatch.log_path !== '' && normalizeNoticeLogPath(dispatch.log_path) === target);
+  if (matches.length === 0) {
+    return 'none';
+  }
+  if (matches.some(([, dispatch]) => dispatch.notice_pending)) {
+    for (const [key] of matches) {
+      controls.mutateHookStateStrict((state) => {
+        const record = state.skill_dispatches?.[key];
+        if (record?.notice_pending) {
+          delete record.notice_pending;
+        }
+      });
+    }
+    return 'cleared';
+  }
+  return matches.some(([, dispatch]) => typeof dispatch.notice_line === 'string' && dispatch.notice_line !== '') ? 'drained' : 'none';
+}
+
+function handleTaskNotification(prompt: string, controls: HookStateControls): boolean {
   const line = batchCompletionLine(prompt);
   if (!line) {
     return false;
+  }
+  const logPath = line.match(/log:\s*(\S+)/i)?.[1];
+  if (logPath && clearPendingNoticeForLog(logPath, controls) === 'drained') {
+    emit('INFO', 'batch-complete-dedup', 'Task notification suppressed; queued notice already drained', { log: logPath });
+    return true;
   }
   emit('INFO', 'batch-complete', line);
   writeHookSpecificOutput('UserPromptSubmit', { additionalContext: line });
   return true;
 }
 
-function dispatchPrompt(prompt: string, controls: HookStateControls): void {
-  if (handleTaskNotification(prompt)) exitAllow();
+function dispatchPrompt(prompt: string, controls: HookStateControls, sessionId: string | null): void {
+  if (drainCompletionNotices(sessionId, controls)) exitAllow();
+  if (handleTaskNotification(prompt, controls)) exitAllow();
   if (handleCompactBoundary(prompt)) exitAllow();
   if (handleCheckpoint(prompt, controls)) exitAllow();
   if (handleResume(prompt, controls)) exitAllow();
@@ -248,7 +314,7 @@ async function main(): Promise<void> {
       exitAllow();
     }
     const controls = require('../infrastructure/hook-state') as HookStateControls;
-    dispatchPrompt(prompt, controls);
+    dispatchPrompt(prompt, controls, result.data.sessionId);
   } catch (error) {
     reportHookError(error);
   }

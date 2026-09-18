@@ -12,19 +12,30 @@ import { emit } from './hook-logger';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
+  HookStateData,
   PendingLogReadState,
   CohortTracker,
-  PendingVerificationGateState
+  PendingSkillStop,
+  PendingVerificationGateState,
+  SkillDispatch
 } from './hook-state-core';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
 
 type DeclaredOutputAuthority = Pick<DeclaredOutputWindow, 'handoff_path' | 'exact_paths' | 'directory_roots'>;
 
+export interface DispatchIdentity {
+  session_id: string;
+  tool_use_id?: string;
+  skill: string;
+  log_path: string;
+}
+
 export function openDeclaredOutputWindow(
   normalizedHandoffPath: string,
   authority: DeclaredOutputAuthority,
-  now: number = Date.now()
+  now: number = Date.now(),
+  dispatch?: DispatchIdentity
 ): void {
   mutateHookStateStrict((state) => {
     state.active_declared_output_windows = state.active_declared_output_windows || {};
@@ -33,6 +44,190 @@ export function openDeclaredOutputWindow(
       opened_at: now,
       expires_at: now + DECLARED_OUTPUT_WINDOW_TTL_MS
     };
+    if (dispatch) {
+      pruneSkillDispatches(state, now);
+      state.skill_dispatches = state.skill_dispatches || {};
+      const record: SkillDispatch = {
+        session_id: dispatch.session_id,
+        skill: dispatch.skill,
+        handoff_path: authority.handoff_path,
+        log_path: dispatch.log_path,
+        window_key: normalizedHandoffPath,
+        opened_at: now
+      };
+      if (dispatch.tool_use_id !== undefined) {
+        record.tool_use_id = dispatch.tool_use_id;
+      }
+      state.skill_dispatches[normalizedHandoffPath] = record;
+    }
+  });
+}
+
+function pruneSkillDispatches(state: HookStateData, now: number): void {
+  if (!state.skill_dispatches) return;
+  for (const [key, dispatch] of Object.entries(state.skill_dispatches)) {
+    const horizon = dispatch.completed_at !== undefined
+      ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
+      : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
+    if (horizon <= now) {
+      delete state.skill_dispatches[key];
+    }
+  }
+  if (Object.keys(state.skill_dispatches).length === 0) {
+    delete state.skill_dispatches;
+  }
+}
+
+function prunePendingSkillStops(state: HookStateData, now: number): void {
+  if (!state.pending_skill_stops) return;
+  for (const [key, stop] of Object.entries(state.pending_skill_stops)) {
+    if (stop.received_at + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
+      delete state.pending_skill_stops[key];
+    }
+  }
+  if (Object.keys(state.pending_skill_stops).length === 0) {
+    delete state.pending_skill_stops;
+  }
+}
+
+export function bindDispatchAgent(
+  windowKey: string,
+  binding: { agent_id: string; task_id?: string; session_id?: string },
+  now: number = Date.now()
+): void {
+  mutateHookStateStrict((state) => {
+    pruneSkillDispatches(state, now);
+    state.skill_dispatches = state.skill_dispatches || {};
+    const existing = state.skill_dispatches[windowKey];
+    if (existing) {
+      existing.agent_id = binding.agent_id;
+      if (binding.task_id !== undefined) {
+        existing.task_id = binding.task_id;
+      }
+      if (binding.session_id !== undefined && binding.session_id !== '') {
+        existing.session_id = binding.session_id;
+      }
+      return;
+    }
+    const created: SkillDispatch = {
+      session_id: binding.session_id ?? '',
+      skill: '',
+      handoff_path: windowKey,
+      log_path: '',
+      window_key: windowKey,
+      agent_id: binding.agent_id,
+      opened_at: now
+    };
+    if (binding.task_id !== undefined) {
+      created.task_id = binding.task_id;
+    }
+    state.skill_dispatches[windowKey] = created;
+  });
+}
+
+export function claimDispatch(windowKey: string, now: number = Date.now()): boolean {
+  return mutateHookStateStrict((state) => {
+    pruneSkillDispatches(state, now);
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch || dispatch.claimed_at !== undefined) {
+      return false;
+    }
+    dispatch.claimed_at = now;
+    return true;
+  });
+}
+
+export function finalizeDispatch(
+  windowKey: string,
+  notice?: { notice_line: string },
+  now: number = Date.now()
+): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch) return;
+    dispatch.completed_at = now;
+    if (notice) {
+      dispatch.notice_pending = true;
+      dispatch.notice_line = notice.notice_line;
+    }
+    pruneSkillDispatches(state, now);
+  });
+}
+
+export function recordDispatchFailure(windowKey: string, evidence: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[windowKey];
+    if (!dispatch) return;
+    dispatch.failure_evidence = evidence;
+    pruneSkillDispatches(state, now);
+  });
+}
+
+export function resolveDispatchByWindowKey(windowKey: string): SkillDispatch | null {
+  return readHookState(true).skill_dispatches?.[windowKey] ?? null;
+}
+
+export function resolveDispatchByAgent(sessionId: string, agentId: string): SkillDispatch | null {
+  const dispatches = readHookState(true).skill_dispatches || {};
+  for (const dispatch of Object.values(dispatches)) {
+    if (dispatch.session_id === sessionId && dispatch.agent_id === agentId) {
+      return dispatch;
+    }
+  }
+  return null;
+}
+
+export function resolveDispatchByToolUse(toolUseId: string): SkillDispatch | null {
+  const dispatches = readHookState(true).skill_dispatches || {};
+  for (const dispatch of Object.values(dispatches)) {
+    if (dispatch.tool_use_id === toolUseId) {
+      return dispatch;
+    }
+  }
+  return null;
+}
+
+export function pendingSkillStopKey(sessionId: string, agentId: string): string {
+  return `${sessionId}:${agentId}`;
+}
+
+export function holdPendingStop(
+  sessionId: string,
+  agentId: string,
+  lastAssistantMessage?: string,
+  now: number = Date.now()
+): void {
+  mutateHookStateStrict((state) => {
+    prunePendingSkillStops(state, now);
+    state.pending_skill_stops = state.pending_skill_stops || {};
+    const stop: PendingSkillStop = {
+      session_id: sessionId,
+      agent_id: agentId,
+      received_at: now
+    };
+    if (lastAssistantMessage !== undefined) {
+      stop.last_assistant_message = lastAssistantMessage;
+    }
+    state.pending_skill_stops[pendingSkillStopKey(sessionId, agentId)] = stop;
+  });
+}
+
+export function drainPendingStop(
+  sessionId: string,
+  agentId: string,
+  now: number = Date.now()
+): PendingSkillStop | null {
+  return mutateHookStateStrict((state) => {
+    prunePendingSkillStops(state, now);
+    const key = pendingSkillStopKey(sessionId, agentId);
+    const stop = state.pending_skill_stops?.[key] ?? null;
+    if (stop && state.pending_skill_stops) {
+      delete state.pending_skill_stops[key];
+      if (Object.keys(state.pending_skill_stops).length === 0) {
+        delete state.pending_skill_stops;
+      }
+    }
+    return stop;
   });
 }
 

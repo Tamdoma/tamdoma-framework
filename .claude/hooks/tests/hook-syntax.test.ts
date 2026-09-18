@@ -45,6 +45,8 @@ const CRITICAL_HOOKS: string[] = [
   'pretool/pretool-web-surface.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',    // CC2.x Skill tool post-processing
+  'posttool/subagentstop-skill.ts',
+  'posttool/posttool-failure-skill.ts',
   'posttool/posttool-git-executor.ts', // Git automation trigger
   'userprompt/userprompt-controls.ts',
   'infrastructure/git-config.ts',
@@ -171,6 +173,8 @@ const ENTRYPOINT_HOOKS: ReadonlySet<string> = new Set([
   'pretool/pretool-web-surface.ts',
   'posttool/posttool-read.ts',
   'posttool/posttool-skill.ts',
+  'posttool/subagentstop-skill.ts',
+  'posttool/posttool-failure-skill.ts',
   'posttool/posttool-git-executor.ts',
   'userprompt/userprompt-controls.ts'
 ]);

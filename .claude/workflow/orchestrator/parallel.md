@@ -99,12 +99,13 @@ These scripts are the fixed contract for batch dispatch, under `.claude/skills/_
 ### Round Dispatch Protocol
 
 1. Prep phase completes; `_batch-assignments.yaml` holds the contiguous batches.
-2. Update `state.md` with the `parallel_execution` block (below).
+2. Update `state.md` with the `parallel_execution` block (below), recording `round_started_at` in ISO format when the round's first batch is dispatched.
 3. Generate this round's handoffs with `make-batch-handoffs.sh`.
-4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations, each with its batch handoff path as the argument.
+4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations, each with its batch handoff path as the argument. Record each forked receipt's host task identity in that batch's `task` field.
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
-6. When a batch fails, re-dispatch only its pending units — never re-run completed units.
-7. After the last batch completes, run the finalize phase.
+6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round.
+7. When a batch fails, re-dispatch only its pending units — never re-run completed units.
+8. After the last batch completes, run the finalize phase.
 
 ### State Block
 
@@ -116,16 +117,21 @@ parallel_execution:
   skill: "<prefix>-<verb>-batch"
   max_concurrent: 2            # parallel_max — concurrency only
   current_round: 1
+  round_started_at: "2026-01-27T10-00-00Z"  # ISO; round deadline is +45m
   batches:
     - batch_id: "batch-001"
       units: 8
       status: "pending"        # pending | running | complete | failed
+      task: "task-abc123"      # host task identity from the forked receipt
     - batch_id: "batch-002"
       units: 8
       status: "pending"
+      task: null               # set when the batch is dispatched
 ```
 
 The validator requires `active: true`, a `group_id` matching `pg-YYYY-MM-DD-NNN`, and the skill name inside this block.
+
+The 60-minute declared-output window TTL (`DECLARED_OUTPUT_WINDOW_TTL_MS`) is never renewed; it stays the crash backstop. The 45-minute round deadline exists to stop workers before the window expires.
 
 ### Batch Handoff Shape
 

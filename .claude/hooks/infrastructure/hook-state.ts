@@ -39,7 +39,9 @@
 export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
-  HookStateData
+  HookStateData,
+  PendingSkillStop,
+  SkillDispatch
 } from './hook-state-core';
 
 export {
@@ -72,8 +74,19 @@ export {
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,
   matchDeclaredOutputWindow,
-  listDeclaredOutputWindowHandoffPaths
+  listDeclaredOutputWindowHandoffPaths,
+  bindDispatchAgent,
+  claimDispatch,
+  finalizeDispatch,
+  recordDispatchFailure,
+  resolveDispatchByWindowKey,
+  resolveDispatchByAgent,
+  resolveDispatchByToolUse,
+  pendingSkillStopKey,
+  holdPendingStop,
+  drainPendingStop
 } from './hook-state-tracking';
+export type { DispatchIdentity } from './hook-state-tracking';
 
 export {
   setCheckpointGate,

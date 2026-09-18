@@ -5,8 +5,8 @@
  * - pending_verification_gate create/read/clear lifecycle
  * - Same-skill retry (enforcement rule recovery lane)
  * - Phase matching (phases array vs legacy phase string)
- * - Bypass removed (no skipVerificationGates in posttool-skill.ts)
- * - Shell safety (no execSync in posttool-skill.ts)
+ * - Bypass removed (no skipVerificationGates in skill-completion.ts)
+ * - Shell safety (no execSync in skill-completion.ts)
  * - Fail-closed behavior for missing script / malformed JSON
  */
 
@@ -383,8 +383,8 @@ test('satellite token gate runner selects only per-site-design-system', () => {
 // --------------------------------------------------------------------------
 console.log('\nBypass removed:');
 
-test('posttool-skill.ts does not contain skipVerificationGates', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts does not contain skipVerificationGates', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('skipVerificationGates'), 'skipVerificationGates bypass must be removed').toBe(false);
 });
@@ -394,20 +394,20 @@ test('posttool-skill.ts does not contain skipVerificationGates', () => {
 // --------------------------------------------------------------------------
 console.log('\nShell safety:');
 
-test('posttool-skill.ts does not contain execSync', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts does not contain execSync', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('execSync'), 'execSync must be replaced with spawnSync').toBe(false);
 });
 
-test('posttool-skill.ts uses spawnSync', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts uses spawnSync', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('spawnSync'), 'spawnSync should be used for gate execution').toBe(true);
 });
 
-test('posttool-skill.ts uses process.execPath for bun binary', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts uses process.execPath for bun binary', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('process.execPath'), 'process.execPath should resolve the running bun binary').toBe(true);
 });
@@ -445,8 +445,8 @@ test('setPendingVerificationGate for malformed JSON stores gate correctly', () =
   expect(gate!.output.includes('parse'), 'Output should mention parse').toBe(true);
 });
 
-test('posttool-skill.ts runs verification before core progression dispatch', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts runs verification before core progression dispatch', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
@@ -469,7 +469,7 @@ test('posttool-skill.ts runs verification before core progression dispatch', () 
 console.log('\nDeliverable verification / verification-gate interaction:');
 
 test('deliverable verification remains deferred until after verification gates in the extracted flow', () => {
-  const skillPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const skillPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const skillContent = fs.readFileSync(skillPath, 'utf8');
   const corePath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-core.ts');
   const coreContent = fs.readFileSync(corePath, 'utf8');
@@ -487,7 +487,7 @@ test('deliverable verification remains deferred until after verification gates i
 });
 
 test('deliverable verification is guarded by !verificationGatesFailed', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {'), 'Core verification/progression dispatch must be guarded by !verificationGatesFailed').toBe(true);
 });
@@ -551,7 +551,7 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
 console.log('\nRunner error fail-closed:');
 
 test('runVerificationGates outer catch sets pending gate (fail-closed)', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   // The catch block should set a pending gate and return true
@@ -563,8 +563,8 @@ test('runVerificationGates outer catch sets pending gate (fail-closed)', () => {
   expect(returnTrueAfterCatch > 0 && returnTrueAfterCatch - catchBlock < 500, 'Outer catch must return true (fail-closed)').toBe(true);
 });
 
-test('posttool-skill.ts supports evidence gate type', () => {
-  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/posttool-skill.ts');
+test('skill-completion.ts supports evidence gate type', () => {
+  const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
   expect(content.includes('gateType === \'evidence\''), 'runVerificationGates should handle evidence gate type').toBe(true);
   expect(content.includes('mustContain'), 'Evidence gates should support mustContain checks').toBe(true);
@@ -711,7 +711,7 @@ fs.writeFileSync(emittedTokensPath, 'not: a valid token projection\n', 'utf8');
 fs.writeFileSync(canonicalTokensPath, 'not: a valid token projection\n', 'utf8');
 
 function runSatelliteVerifier(args: readonly string[]): { status: number; output: string } {
-  // `posttool-skill.ts:runVerificationGates` spawns gate scripts with `process.execPath`, so the
+  // `skill-completion.ts:runVerificationGates` spawns gate scripts with `process.execPath`, so the
   // verifier runs under the hook runtime. Node cannot resolve the transitive `ajv/dist/2020` import
   // in `satellite-tokens.mjs`, which is why this probe must not hardcode `node`.
   const result = spawnSync(process.execPath, [SATELLITE_VERIFIER, ...args], { encoding: 'utf8' });
