@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
@@ -90,10 +90,11 @@ function childEnv(homeDir, runtimeDir) {
     BROWSER_CORE_QUIET: '1',
   };
   delete env.CDP_PORT_FILE;
+  delete env.CDP_PROFILE_DIR;
   return env;
 }
 
-test('browser-core --port <N> list_tabs writes runtime DevToolsActivePort', async (t) => {
+test('browser-core --port <N> rejects a foreign browser with incompatible_override', async (t) => {
   let chromeBin;
   try {
     chromeBin = resolveChromeBinary();
@@ -104,10 +105,10 @@ test('browser-core --port <N> list_tabs writes runtime DevToolsActivePort', asyn
 
   const tempDir = mkdtempSync(resolve(tmpdir(), 'browser-core-port-'));
   const homeDir = resolve(tempDir, 'home');
-  const userDataDir = resolve(tempDir, 'profile');
+  const foreignProfileDir = resolve(tempDir, 'foreign-profile');
   const runtimeDir = resolve(tempDir, 'runtime');
   const port = await freePort();
-  const chrome = launchChrome(chromeBin, port, userDataDir, homeDir);
+  const chrome = launchChrome(chromeBin, port, foreignProfileDir, homeDir);
   try {
     await waitForEndpoint(port);
 
@@ -117,19 +118,50 @@ test('browser-core --port <N> list_tabs writes runtime DevToolsActivePort', asyn
       [BROWSER_CORE, '--port', String(port), 'list_tabs'],
       { encoding: 'utf8', env, timeout: CLI_TIMEOUT_MS }
     );
+    assert.notEqual(run.status, 0, run.stderr);
+    assert.match(run.stderr, /incompatible_override/);
+
+    assert.ok(!existsSync(resolve(runtimeDir, 'DevToolsActivePort')), 'foreign port must not write runtime DevToolsActivePort');
+    assert.ok(!existsSync(resolve(runtimeDir, 'browser-pin.json')), 'foreign port must not write browser-pin.json');
+
+    // rejection has no followup
+  } finally {
+    chrome.kill('SIGKILL');
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test('browser-core --port pins the dedicated-profile browser', async (t) => {
+  let chromeBin;
+  try {
+    chromeBin = resolveChromeBinary();
+  } catch {
+    t.skip('Chrome binary not available on this host');
+    return;
+  }
+  const tempDir = mkdtempSync(resolve(tmpdir(), 'browser-core-port-'));
+  const homeDir = resolve(tempDir, 'home');
+  const runtimeDir = resolve(tempDir, 'runtime');
+  const dedicatedProfileDir = resolve(runtimeDir, 'browser-profile');
+  mkdirSync(dedicatedProfileDir, { recursive: true });
+  const chrome = launchChrome(chromeBin, 0, dedicatedProfileDir, homeDir);
+  const dedicatedPortFile = resolve(dedicatedProfileDir, 'DevToolsActivePort');
+  try {
+    const { port } = await waitForPortFile(dedicatedPortFile);
+    await waitForEndpoint(port);
+    const env = childEnv(homeDir, runtimeDir);
+    const run = spawnSync(process.execPath, [BROWSER_CORE, '--port', String(port), 'list_tabs'], { encoding: 'utf8', env, timeout: CLI_TIMEOUT_MS });
     assert.equal(run.status, 0, run.stderr);
-
     const runtimePortFile = resolve(runtimeDir, 'DevToolsActivePort');
-    assert.ok(existsSync(runtimePortFile), 'runtime DevToolsActivePort missing');
-    const lines = readFileSync(runtimePortFile, 'utf8').trim().split(/\r?\n/);
-    assert.equal(lines[0], String(port));
-    assert.match(lines[1], /^\/devtools\/browser\//);
-
-    const followup = spawnSync(
-      process.execPath,
-      [CDP_CORE, 'list'],
-      { encoding: 'utf8', env, timeout: CLI_TIMEOUT_MS }
-    );
+    assert.ok(existsSync(runtimePortFile), 'runtime port missing');
+    const portLines = readFileSync(runtimePortFile, 'utf8').trim().split('\n');
+    assert.equal(portLines[0], String(port));
+    assert.ok(portLines[1].startsWith('/devtools/browser/'));
+    const pinFile = resolve(runtimeDir, 'browser-pin.json');
+    assert.ok(existsSync(pinFile), 'pin missing');
+    const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+    assert.equal(pin.profile_dir, dedicatedProfileDir);
+    const followup = spawnSync(process.execPath, [CDP_CORE, 'list'], { encoding: 'utf8', env, timeout: CLI_TIMEOUT_MS });
     assert.equal(followup.status, 0, followup.stderr);
   } finally {
     chrome.kill('SIGKILL');
@@ -137,7 +169,7 @@ test('browser-core --port <N> list_tabs writes runtime DevToolsActivePort', asyn
   }
 });
 
-test('cdp-core list connects via CDP_PORT_FILE when Chrome picks the port', async (t) => {
+test('cdp-core list rejects CDP_PORT_FILE pointing at a foreign browser', async (t) => {
   let chromeBin;
   try {
     chromeBin = resolveChromeBinary();
@@ -148,11 +180,11 @@ test('cdp-core list connects via CDP_PORT_FILE when Chrome picks the port', asyn
 
   const tempDir = mkdtempSync(resolve(tmpdir(), 'browser-core-portfile-'));
   const homeDir = resolve(tempDir, 'home');
-  const userDataDir = resolve(tempDir, 'profile');
+  const foreignProfileDir = resolve(tempDir, 'foreign-profile');
   const runtimeDir = resolve(tempDir, 'runtime');
-  const chrome = launchChrome(chromeBin, 0, userDataDir, homeDir);
+  const chrome = launchChrome(chromeBin, 0, foreignProfileDir, homeDir);
   try {
-    const portFile = resolve(userDataDir, 'DevToolsActivePort');
+    const portFile = resolve(foreignProfileDir, 'DevToolsActivePort');
     await waitForPortFile(portFile);
 
     const run = spawnSync(
@@ -164,7 +196,10 @@ test('cdp-core list connects via CDP_PORT_FILE when Chrome picks the port', asyn
         timeout: CLI_TIMEOUT_MS,
       }
     );
-    assert.equal(run.status, 0, run.stderr);
+    assert.notEqual(run.status, 0, run.stderr);
+    assert.match(run.stderr, /incompatible_override/);
+    assert.ok(!existsSync(resolve(runtimeDir, 'DevToolsActivePort')), 'foreign CDP_PORT_FILE must not write runtime DevToolsActivePort');
+    assert.ok(!existsSync(resolve(runtimeDir, 'browser-pin.json')), 'foreign CDP_PORT_FILE must not write browser-pin.json');
   } finally {
     chrome.kill('SIGKILL');
     rmSync(tempDir, { recursive: true, force: true });

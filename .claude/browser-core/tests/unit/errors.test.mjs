@@ -8,6 +8,7 @@ import {
   WebSocketDroppedError,
   CDPProtocolError,
   ActionFailedError,
+  ProfileUnusableError,
 } from '../../scripts/cdp-core.mjs';
 
 test('BrowserCoreError carries code, retryable, context, and serializes via toJSON', () => {
@@ -84,4 +85,15 @@ test('toJSON output is round-trippable through JSON.stringify', () => {
   assert.equal(wire.code, 'action_failed');
   assert.equal(wire.retryable, false);
   assert.equal(wire.context.action, 'type');
+});
+
+test('ProfileUnusableError names the dir and carries reason', () => {
+  const err = new ProfileUnusableError({ dir: '/tmp/prof', reason: 'EACCES: permission denied' });
+  assert.ok(err instanceof BrowserCoreError);
+  assert.equal(err.name, 'ProfileUnusableError');
+  assert.equal(err.code, 'profile-unusable');
+  assert.equal(err.retryable, false);
+  assert.equal(err.context.dir, '/tmp/prof');
+  assert.equal(err.context.reason, 'EACCES: permission denied');
+  assert.ok(err.message.includes('/tmp/prof'));
 });

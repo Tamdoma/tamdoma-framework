@@ -110,8 +110,8 @@ Shared runtime state lives outside the repo at `~/.tamdoma/browser-core/` (sub-p
 Environment knobs:
 
 - `BROWSER_CORE_QUIET` — set to `1` to suppress observable attach/detach/render NDJSON lines on stderr
-- `CDP_PORT_FILE` — override for `DevToolsActivePort` discovery when the browser writes it to a non-standard location
-- `--port <N>` — leading flag on `browser-core.mjs`/`cdp-core.mjs` that pins discovery to CDP port `N`: fetches `/json/version`, writes `$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort` (checked before all profile paths, after `CDP_PORT_FILE`), then runs the command. Control path only; rejected on `launch`, `stop`, render, and meta commands
+- `CDP_PORT_FILE` — must point at the dedicated-profile runtime port file (`$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort`); a foreign port file is rejected with `incompatible_override`
+- `--port <N>` — leading flag on `browser-core.mjs`/`cdp-core.mjs` that pins the dedicated-profile browser to CDP port `N`: fetches `/json/version`, verifies the port matches the dedicated profile browser, writes `$BROWSER_CORE_RUNTIME_DIR/DevToolsActivePort` and `browser-pin.json`, then runs the command. A foreign browser port fails with `incompatible_override`. Control path only; rejected on `launch`, `stop`, render, and meta commands
 - `CDP_HOST` — override CDP host (default `127.0.0.1`)
 - `BROWSER_CORE_RUNTIME_DIR` — override for the runtime-state directory (default `~/.tamdoma/browser-core/runtime/`)
 - `CHROME_PATH` — override Chrome binary discovery for the render path

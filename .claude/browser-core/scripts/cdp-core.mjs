@@ -9,8 +9,8 @@
  *   - Discovery: locate DevToolsActivePort across mac/linux/win/flatpak layouts
  *   - Attach: CDP WebSocket + Target.attachToTarget per page
  *   - Per-tab daemon: one long-lived Node process per attached tab, holding
- *     the CDP session open so Chrome's "Allow debugging?" modal fires once
- *     per tab rather than per command. Daemon auto-exits after 20min idle
+ *     the CDP session open for reuse across commands. No approval dialog
+ *     exists on this path. Daemon auto-exits after 20min idle
  *     or when the tab closes.
  *   - IPC: Unix socket (POSIX) / named pipe (Windows), NDJSON protocol
  *
@@ -25,11 +25,11 @@
  *     directly
  */
 
-import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, unlinkSync, existsSync, mkdirSync, accessSync, constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { resolve, isAbsolute, sep } from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, fileURLToPath } from 'node:url';
 import net from 'node:net';
 
 // ---------------------------------------------------------------------------
@@ -208,6 +208,21 @@ export class BrowserNotInstalledError extends BrowserCoreError {
   }
 }
 
+export class ProfileUnusableError extends BrowserCoreError {
+  /** @param {{ dir: string, reason: string }} context */
+  constructor(context) {
+    super(
+      `Browser profile directory unusable: ${context.dir} (${context.reason})`,
+      { code: 'profile-unusable', retryable: false, context }
+    );
+    this.name = 'ProfileUnusableError';
+  }
+}
+
+export function resolveProfileDir(env = process.env) {
+  return env.CDP_PROFILE_DIR?.trim() || resolve(RUNTIME_DIR, 'browser-profile');
+}
+
 // ---------------------------------------------------------------------------
 // Observable attach log
 // ---------------------------------------------------------------------------
@@ -236,46 +251,10 @@ export function logObservable(event, fields) {
 
 /** @returns {string[]} */
 export function devToolsCandidatePaths() {
-  const home = homedir();
-  const macBrowsers = [
-    'Google/Chrome', 'Google/Chrome Beta', 'Google/Chrome for Testing',
-    'Chromium', 'BraveSoftware/Brave-Browser', 'Microsoft Edge',
-  ];
-  const linuxBrowsers = [
-    'google-chrome', 'google-chrome-beta', 'chromium',
-    'vivaldi', 'vivaldi-snapshot',
-    'BraveSoftware/Brave-Browser', 'microsoft-edge',
-  ];
-  const flatpakBrowsers = [
-    ['org.chromium.Chromium', 'chromium'],
-    ['com.google.Chrome', 'google-chrome'],
-    ['com.brave.Browser', 'BraveSoftware/Brave-Browser'],
-    ['com.microsoft.Edge', 'microsoft-edge'],
-    ['com.vivaldi.Vivaldi', 'vivaldi'],
-  ];
   /** @type {(string | undefined)[]} */
   const raw = [
     process.env.CDP_PORT_FILE,
     resolve(RUNTIME_DIR, 'DevToolsActivePort'),
-    ...macBrowsers.flatMap(b => [
-      resolve(home, 'Library/Application Support', b, 'DevToolsActivePort'),
-      resolve(home, 'Library/Application Support', b, 'Default/DevToolsActivePort'),
-    ]),
-    ...linuxBrowsers.flatMap(b => [
-      resolve(home, '.config', b, 'DevToolsActivePort'),
-      resolve(home, '.config', b, 'Default/DevToolsActivePort'),
-    ]),
-    ...flatpakBrowsers.flatMap(([appId, name]) => [
-      resolve(home, '.var/app', appId, 'config', name, 'DevToolsActivePort'),
-      resolve(home, '.var/app', appId, 'config', name, 'Default/DevToolsActivePort'),
-    ]),
-    ...(IS_WINDOWS ? ['Google/Chrome', 'BraveSoftware/Brave-Browser', 'Microsoft/Edge'].flatMap(b => {
-      const base = process.env.LOCALAPPDATA || resolve(home, 'AppData/Local');
-      return [
-        resolve(base, b, 'User Data/DevToolsActivePort'),
-        resolve(base, b, 'User Data/Default/DevToolsActivePort'),
-      ];
-    }) : []),
   ];
   return raw.filter(/** @type {(p: string | undefined) => p is string} */ ((p) => typeof p === 'string' && p.length > 0));
 }
@@ -323,45 +302,73 @@ export async function probeCdpVersion(host, port, timeoutMs) {
   return body;
 }
 
-export async function getWsUrl() {
-  const candidates = devToolsCandidatePaths();
-  const host = process.env.CDP_HOST || '127.0.0.1';
-  /** @type {{ path: string, port: number | null, reason: string }[]} */
-  const dead = [];
-  for (const portFile of candidates) {
-    if (!existsSync(portFile)) continue;
-    /** @type {string[]} */
-    let lines;
-    try {
-      lines = readFileSync(portFile, 'utf8').trim().split('\n');
-    } catch {
-      dead.push({ path: portFile, port: null, reason: 'invalid_port_file' });
-      continue;
-    }
-    const port = Number(lines[0]);
-    if (lines.length < 2 || !lines[0] || !lines[1] || !Number.isFinite(port)) {
-      dead.push({ path: portFile, port: null, reason: 'invalid_port_file' });
-      continue;
-    }
-    try {
-      await probeCdpVersion(host, port, 1000);
-      return `ws://${host}:${lines[0]}${lines[1]}`;
-    } catch (e) {
-      dead.push({ path: portFile, port, reason: e instanceof BrowserCoreError ? e.code : String(e) });
-    }
+export async function getWsUrl(deps = {}) {
+  const launchImpl = deps.launchImpl ?? launchBrowser;
+  const portFileEnv = process.env.CDP_PORT_FILE;
+  const expectedPortFile = resolve(RUNTIME_DIR, 'DevToolsActivePort');
+  if (typeof portFileEnv === 'string' && portFileEnv.length > 0 && portFileEnv !== expectedPortFile) {
+    throw new BrowserCoreError(`CDP_PORT_FILE points outside the dedicated runtime: ${portFileEnv}`, {
+      code: 'incompatible_override',
+      retryable: false,
+      context: { CDP_PORT_FILE: portFileEnv, expected: expectedPortFile },
+    });
   }
-  throw new ChromeNotFoundError({ searched_paths: candidates, dead_candidates: dead });
+  const hostEnv = process.env.CDP_HOST;
+  if (hostEnv && hostEnv !== '127.0.0.1' && hostEnv !== 'localhost') {
+    throw new BrowserCoreError(`CDP_HOST must be loopback for the dedicated browser: ${hostEnv}`, {
+      code: 'incompatible_override',
+      retryable: false,
+      context: { CDP_HOST: hostEnv },
+    });
+  }
+  const host = process.env.CDP_HOST || '127.0.0.1';
+  const pinFile = resolve(RUNTIME_DIR, 'browser-pin.json');
+  /** @type {{ profile_dir?: unknown, port?: unknown, host?: unknown, adapter_path?: unknown, ws_path?: unknown } | null} */
+  let pin = null;
+  try {
+    pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+  } catch {
+    pin = null;
+  }
+  const needsLaunch = await (async () => {
+    if (!pin || typeof pin !== 'object') return true;
+    if (pin.profile_dir !== resolveProfileDir()) return true;
+    if (pin.adapter_path !== fileURLToPath(import.meta.url)) return true;
+    if (typeof pin.port !== 'number' || typeof pin.host !== 'string' || typeof pin.ws_path !== 'string') return true;
+    try {
+      const profileLines = readFileSync(resolve(/** @type {string} */ (pin.profile_dir), 'DevToolsActivePort'), 'utf8').trim().split('\n');
+      if (profileLines[0].trim() !== String(pin.port)) return true;
+    } catch {
+      return true;
+    }
+    try {
+      await probeCdpVersion(/** @type {string} */ (pin.host), /** @type {number} */ (pin.port), 1000);
+    } catch {
+      return true;
+    }
+    return false;
+  })();
+  if (!needsLaunch) {
+    return `ws://${pin.host}:${pin.port}${pin.ws_path}`;
+  }
+  const launched = await launchImpl();
+  const launchedPortFile = launched.portFile || expectedPortFile;
+  const launchedLines = readFileSync(launchedPortFile, 'utf8').trim().split('\n');
+  return `ws://${host}:${launched.port}${launchedLines[1]}`;
 }
 
 /**
  * Pin discovery to an explicit CDP port. Fetches /json/version from the
  * browser, writes RUNTIME_DIR/DevToolsActivePort (mode 0o600) so every later
- * discovery pass finds it, and sets CDP_PORT_FILE so spawned engines and
- * daemons inherit the pin.
+ * discovery pass finds it, writes RUNTIME_DIR/browser-pin.json (mode 0o600),
+ * and sets CDP_PORT_FILE so spawned engines and daemons inherit the pin.
+ * Without profileDir (--port path) the port must match the dedicated
+ * profile browser or the call fails with incompatible_override.
  * @param {number} port
+ * @param {string} [profileDir]
  * @returns {Promise<string>} path of the written port file
  */
-export async function applyPortOverride(port) {
+export async function applyPortOverride(port, profileDir) {
   const host = process.env.CDP_HOST || '127.0.0.1';
   const url = `http://${host}:${port}/json/version`;
   const body = await probeCdpVersion(host, port, 5000);
@@ -385,8 +392,37 @@ export async function applyPortOverride(port) {
     });
   }
   const wsPath = parsed.pathname + parsed.search;
+  const effectiveProfileDir = profileDir ?? resolveProfileDir();
+  if (profileDir == null) {
+    const profilePortFile = resolve(effectiveProfileDir, 'DevToolsActivePort');
+    /** @type {string} */
+    let firstLine;
+    try {
+      firstLine = readFileSync(profilePortFile, 'utf8').trim().split('\n')[0].trim();
+    } catch (e) {
+      throw new BrowserCoreError(`Port ${port} cannot be pinned: no DevToolsActivePort for the dedicated profile at ${profilePortFile}`, {
+        code: 'incompatible_override',
+        retryable: false,
+        context: { port, profile_dir: effectiveProfileDir, reason: e instanceof Error ? e.message : String(e) },
+      });
+    }
+    if (firstLine !== String(port)) {
+      throw new BrowserCoreError(`Port ${port} does not match the dedicated profile browser (profile port ${firstLine} at ${profilePortFile})`, {
+        code: 'incompatible_override',
+        retryable: false,
+        context: { port, profile_dir: effectiveProfileDir, profile_port: firstLine },
+      });
+    }
+  }
   const portFile = resolve(RUNTIME_DIR, 'DevToolsActivePort');
   writeFileSync(portFile, `${port}\n${wsPath}\n`, { mode: 0o600 });
+  writeFileSync(resolve(RUNTIME_DIR, 'browser-pin.json'), JSON.stringify({
+    profile_dir: effectiveProfileDir,
+    port,
+    host,
+    adapter_path: fileURLToPath(import.meta.url),
+    ws_path: wsPath,
+  }), { mode: 0o600 });
   process.env.CDP_PORT_FILE = portFile;
   return portFile;
 }
@@ -439,7 +475,7 @@ function probeExecutableOnPath(name, platform = process.platform) {
  *   platform?: NodeJS.Platform,
  *   pathProbe?: (name: string) => string | undefined,
  *   spawnImpl?: typeof spawn,
- *   pinPort?: (port: number) => Promise<string>,
+ *   pinPort?: (port: number, profileDir: string) => Promise<string>,
  * }} [deps]
  * @returns {Promise<{ binary: string, pid: number, port: number, profile: string, portFile: string }>}
  */
@@ -468,8 +504,13 @@ export async function launchBrowser(deps = {}) {
     });
   }
 
-  const profile = env.CDP_PROFILE_DIR?.trim() || resolve(RUNTIME_DIR, 'browser-profile');
-  mkdirSync(profile, { recursive: true, mode: 0o700 });
+  const profile = resolveProfileDir(env);
+  try {
+    mkdirSync(profile, { recursive: true, mode: 0o700 });
+    accessSync(profile, constants.R_OK | constants.W_OK | constants.X_OK);
+  } catch (e) {
+    throw new ProfileUnusableError({ dir: profile, reason: e instanceof Error ? e.message : String(e) });
+  }
 
   const args = [
     '--remote-debugging-port=0',
@@ -517,7 +558,7 @@ export async function launchBrowser(deps = {}) {
       settled = true;
       clearTimeout(timer);
       const port = Number(new URL(match[1]).port);
-      pinPort(port)
+      pinPort(port, profile)
         .then((portFile) => {
           child.stderr.destroy();
           resolvePromise({ binary, pid: /** @type {number} */ (child.pid), port, profile, portFile });
@@ -2224,7 +2265,7 @@ async function getOrStartTabDaemon(targetId) {
     await sleep(DAEMON_CONNECT_DELAY);
     try { return await connectToSocket(sp); } catch {}
   }
-  throw new BrowserCoreError('Daemon failed to start — did you click Allow in Chrome?', {
+  throw new BrowserCoreError('Daemon failed to start — the daemon holds the session for reuse; no approval dialog exists on this path', {
     code: 'daemon_start_failed',
     retryable: true,
     context: { targetId, sp },
@@ -2480,7 +2521,7 @@ export async function main() {
     cdp.close();
     writeFileSync(PAGES_CACHE, JSON.stringify(pages), { mode: 0o600 });
     console.log(`Opened new tab: ${targetId.slice(0, 8)}  ${url}`);
-    console.log('Note: this tab will need "Allow debugging?" approval on first access.');
+    console.log('Note: the daemon holds the session for reuse; no approval dialog exists on this path.');
     return;
   }
 

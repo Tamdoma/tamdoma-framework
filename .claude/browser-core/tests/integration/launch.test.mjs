@@ -70,6 +70,11 @@ test('launch starts a real browser, pins its port, and list attaches', (t) => {
     assert.match(lines[0], /^\d+$/);
     assert.match(lines[1], /^\/devtools\/browser\//);
 
+    const pinFile = resolve(runtimeDir, 'browser-pin.json');
+    assert.ok(existsSync(pinFile), 'browser-pin.json not written');
+    const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+    assert.equal(pin.profile_dir, profileDir);
+
     if (process.platform === 'linux') {
       const cmdline = readFileSync(`/proc/${browserPid}/cmdline`, 'utf8').replace(/\0/g, ' ');
       assert.ok(
@@ -97,6 +102,59 @@ test('launch starts a real browser, pins its port, and list attaches', (t) => {
         try { process.kill(browserPid); } catch {}
       }
     }
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+/** Kill auto-launched browsers by profile dir (list prints no pid). */
+function killBrowsersForProfile(profileDir) {
+  try {
+    const found = spawnSync('pgrep', ['-f', profileDir], { encoding: 'utf8' });
+    const pids = found.stdout.split(/\s+/).map(Number).filter((n) => Number.isInteger(n) && n > 0);
+    for (const pid of pids) {
+      if (pid === process.pid) continue;
+      try { process.kill(-pid); } catch {
+        try { process.kill(pid); } catch {}
+      }
+    }
+    if (pids.length === 0) spawnSync('pkill', ['-f', profileDir]);
+  } catch {
+    try { spawnSync('pkill', ['-f', profileDir]); } catch {}
+  }
+}
+
+test('list with no prior launch auto-starts the dedicated browser', (t) => {
+  if (!findBrowserBinary()) {
+    t.skip('no Chrome-family binary on PATH and CDP_BROWSER_BINARY unset');
+    return;
+  }
+
+  const tempDir = mkdtempSync(resolve(tmpdir(), 'bc-autolaunch-it-'));
+  const runtimeDir = resolve(tempDir, 'runtime');
+  const profileDir = resolve(tempDir, 'profile');
+  const env = {
+    ...process.env,
+    BROWSER_CORE_QUIET: '1',
+    BROWSER_CORE_RUNTIME_DIR: runtimeDir,
+    CDP_PROFILE_DIR: profileDir,
+  };
+  delete env.CDP_PORT_FILE;
+
+  try {
+    const list = spawnSync(process.execPath, [CDP_SCRIPT, 'list'], {
+      encoding: 'utf8',
+      env,
+      timeout: 60000,
+    });
+    assert.equal(list.status, 0, `stdout: ${list.stdout}\nstderr: ${list.stderr}`);
+    assert.match(list.stdout, /about:blank/);
+
+    const pinFile = resolve(runtimeDir, 'browser-pin.json');
+    assert.ok(existsSync(pinFile), 'browser-pin.json not written on auto-launch');
+    const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+    assert.equal(pin.profile_dir, profileDir);
+  } finally {
+    killBrowsersForProfile(profileDir);
     rmSync(tempDir, { recursive: true, force: true });
   }
 });

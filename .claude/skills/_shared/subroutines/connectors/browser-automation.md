@@ -27,7 +27,7 @@ Give any skill browser automation through one shared capability: `browser-core`.
 
 ## Prerequisites
 
-- A Chrome-family browser running with remote debugging enabled. Easiest posture: run `browser-core.mjs launch` once. It spawns a Chrome-family browser with `--remote-debugging-port=0` bound to `127.0.0.1` and a dedicated profile, then pins the runtime port file. Binary resolution: `CDP_BROWSER_BINARY` wins, otherwise PATH is searched for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order. The first tab interaction triggers a one-time "Allow debugging?" prompt from Chrome per tab; approve it.
+- A Chrome-family browser running with remote debugging enabled. Easiest posture: run `browser-core.mjs launch` once. It spawns a Chrome-family browser with `--remote-debugging-port=0` bound to `127.0.0.1` and a dedicated profile, then pins the runtime port file. Binary resolution: `CDP_BROWSER_BINARY` wins, otherwise PATH is searched for `google-chrome-stable`, `google-chrome`, `chromium`, `chromium-browser`, `brave-browser`, `microsoft-edge` in that order. There is no approval dialog on `--remote-debugging-port` and no automation infobar without `--enable-automation`; an enterprise policy disabling remote debugging surfaces as an error.
 - Node.js 22+ available on PATH.
 - A local Chrome-family browser available for the render path. Set `CHROME_PATH` if the binary is not discoverable through the default platform lookup.
 

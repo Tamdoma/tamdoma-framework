@@ -10,8 +10,9 @@ import { fileURLToPath } from 'node:url';
 const HERE = dirname(fileURLToPath(import.meta.url));
 const CDP_SCRIPT = resolve(HERE, '..', '..', 'scripts', 'cdp-core.mjs');
 const ADAPTER_SCRIPT = resolve(HERE, '..', '..', 'scripts', 'browser-core.mjs');
+const ADAPTER_PATH = fileURLToPath(new URL('../../scripts/cdp-core.mjs', import.meta.url));
 
-const ENV_KEYS = ['BROWSER_CORE_RUNTIME_DIR', 'CDP_PORT_FILE', 'CDP_HOST', 'HOME', 'USERPROFILE'];
+const ENV_KEYS = ['BROWSER_CORE_RUNTIME_DIR', 'CDP_PORT_FILE', 'CDP_HOST', 'CDP_PROFILE_DIR', 'HOME', 'USERPROFILE'];
 
 function saveEnv() {
   /** @type {Record<string, { present: boolean, value: string | undefined }>} */
@@ -53,98 +54,13 @@ const VERSION_BODY = JSON.stringify({
 });
 
 // ---------------------------------------------------------------------------
-// Discovery order
+// applyPortOverride with profileDir (launch-style)
 // ---------------------------------------------------------------------------
 
-test('runtime DevToolsActivePort is discovered when CDP_PORT_FILE is unset', async () => {
+test('applyPortOverride with profileDir writes port file and pin file', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
-  const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-home-'));
-  const { server, port } = await startStub((req, res) => {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(VERSION_BODY);
-  });
-  try {
-    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
-    process.env.HOME = homeDir;
-    process.env.USERPROFILE = homeDir;
-    delete process.env.CDP_PORT_FILE;
-    delete process.env.CDP_HOST;
-    const core = await loadCore('rt-discovery');
-    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), port + '\n/devtools/browser/rt-1\n');
-    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/rt-1');
-  } finally {
-    server.close();
-    restoreEnv(saved);
-    rmSync(runtimeDir, { recursive: true, force: true });
-    rmSync(homeDir, { recursive: true, force: true });
-  }
-});
-
-test('CDP_PORT_FILE env wins over runtime DevToolsActivePort', async () => {
-  const saved = saveEnv();
-  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
-  const envDir = mkdtempSync(resolve(tmpdir(), 'bc-port-env-'));
-  const { server, port } = await startStub((req, res) => {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(VERSION_BODY);
-  });
-  try {
-    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
-    delete process.env.CDP_HOST;
-    const core = await loadCore('env-wins');
-    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), '11111\n/devtools/browser/rt\n');
-    const envFile = resolve(envDir, 'DevToolsActivePort');
-    writeFileSync(envFile, port + '\n/devtools/browser/env\n');
-    process.env.CDP_PORT_FILE = envFile;
-    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/env');
-    const paths = core.devToolsCandidatePaths();
-    assert.equal(paths[0], envFile);
-    assert.equal(paths[1], resolve(runtimeDir, 'DevToolsActivePort'));
-  } finally {
-    server.close();
-    restoreEnv(saved);
-    rmSync(runtimeDir, { recursive: true, force: true });
-    rmSync(envDir, { recursive: true, force: true });
-  }
-});
-
-test('runtime DevToolsActivePort precedes profile paths in candidates', async () => {
-  const saved = saveEnv();
-  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
-  const homeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-home-'));
-  const { server, port } = await startStub((req, res) => {
-    res.writeHead(200, { 'content-type': 'application/json' });
-    res.end(VERSION_BODY);
-  });
-  try {
-    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
-    process.env.HOME = homeDir;
-    process.env.USERPROFILE = homeDir;
-    delete process.env.CDP_PORT_FILE;
-    delete process.env.CDP_HOST;
-    const core = await loadCore('rt-before-profile');
-    // A fake profile port file that would win if the runtime entry were absent.
-    const profileFile = resolve(homeDir, '.config', 'google-chrome', 'DevToolsActivePort');
-    writeFileSync(resolve(runtimeDir, 'DevToolsActivePort'), port + '\n/devtools/browser/rt\n');
-    mkdirSync(dirname(profileFile), { recursive: true });
-    writeFileSync(profileFile, '44444\n/devtools/browser/profile\n');
-    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/rt');
-  } finally {
-    server.close();
-    restoreEnv(saved);
-    rmSync(runtimeDir, { recursive: true, force: true });
-    rmSync(homeDir, { recursive: true, force: true });
-  }
-});
-
-// ---------------------------------------------------------------------------
-// applyPortOverride
-// ---------------------------------------------------------------------------
-
-test('applyPortOverride writes runtime port file and pins CDP_PORT_FILE', async () => {
-  const saved = saveEnv();
-  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const profileDir = mkdtempSync(resolve(tmpdir(), 'bc-port-prof-'));
   const { server, port } = await startStub((req, res) => {
     assert.equal(req.url, '/json/version');
     res.writeHead(200, { 'content-type': 'application/json' });
@@ -154,8 +70,9 @@ test('applyPortOverride writes runtime port file and pins CDP_PORT_FILE', async 
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     delete process.env.CDP_PORT_FILE;
     delete process.env.CDP_HOST;
-    const core = await loadCore('apply-ok');
-    const portFile = await core.applyPortOverride(port);
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-pin-ok');
+    const portFile = await core.applyPortOverride(port, profileDir);
     const expected = resolve(runtimeDir, 'DevToolsActivePort');
     assert.equal(portFile, expected);
     assert.equal(process.env.CDP_PORT_FILE, expected);
@@ -163,11 +80,109 @@ test('applyPortOverride writes runtime port file and pins CDP_PORT_FILE', async 
       readFileSync(expected, 'utf8'),
       port + '\n/devtools/browser/fake-ws-path?x=1\n'
     );
+    const pinFile = resolve(runtimeDir, 'browser-pin.json');
+    const pin = JSON.parse(readFileSync(pinFile, 'utf8'));
+    assert.deepEqual(pin, {
+      profile_dir: profileDir,
+      port,
+      host: '127.0.0.1',
+      adapter_path: ADAPTER_PATH,
+      ws_path: '/devtools/browser/fake-ws-path?x=1',
+    });
     if (process.platform !== 'win32') {
       assert.equal(statSync(expected).mode & 0o777, 0o600);
+      assert.equal(statSync(pinFile).mode & 0o777, 0o600);
     }
-    // getWsUrl now resolves through the written file.
-    assert.equal(await core.getWsUrl(), 'ws://127.0.0.1:' + port + '/devtools/browser/fake-ws-path?x=1');
+  } finally {
+    server.close();
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true });
+  }
+});
+
+test('applyPortOverride without profileDir succeeds when profile port file agrees', async () => {
+  const saved = saveEnv();
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    delete process.env.CDP_PORT_FILE;
+    delete process.env.CDP_HOST;
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-noprofile-agree');
+    const profileDir = resolve(runtimeDir, 'browser-profile');
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(resolve(profileDir, 'DevToolsActivePort'), port + '\n/devtools/browser/prof\n');
+    const portFile = await core.applyPortOverride(port);
+    assert.equal(portFile, resolve(runtimeDir, 'DevToolsActivePort'));
+    const pin = JSON.parse(readFileSync(resolve(runtimeDir, 'browser-pin.json'), 'utf8'));
+    assert.equal(pin.profile_dir, profileDir);
+    assert.equal(pin.port, port);
+    assert.equal(pin.host, '127.0.0.1');
+    assert.equal(pin.adapter_path, ADAPTER_PATH);
+    assert.equal(pin.ws_path, '/devtools/browser/fake-ws-path?x=1');
+  } finally {
+    server.close();
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
+  }
+});
+
+test('applyPortOverride without profileDir rejects when profile port file disagrees', async () => {
+  const saved = saveEnv();
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    delete process.env.CDP_PORT_FILE;
+    delete process.env.CDP_HOST;
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-noprofile-mismatch');
+    const profileDir = resolve(runtimeDir, 'browser-profile');
+    mkdirSync(profileDir, { recursive: true });
+    writeFileSync(resolve(profileDir, 'DevToolsActivePort'), '11111\n/devtools/browser/other\n');
+    await assert.rejects(
+      () => core.applyPortOverride(port),
+      /** @param {import('../../scripts/cdp-core.mjs').BrowserCoreError} e */ (e) => {
+        assert.equal(e.code, 'incompatible_override');
+        return true;
+      }
+    );
+    assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+    assert.equal(existsSync(resolve(runtimeDir, 'browser-pin.json')), false);
+  } finally {
+    server.close();
+    restoreEnv(saved);
+    rmSync(runtimeDir, { recursive: true, force: true });
+  }
+});
+
+test('applyPortOverride without profileDir rejects when profile port file missing', async () => {
+  const saved = saveEnv();
+  const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const { server, port } = await startStub((req, res) => {
+    res.writeHead(200, { 'content-type': 'application/json' });
+    res.end(VERSION_BODY);
+  });
+  try {
+    process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
+    delete process.env.CDP_PORT_FILE;
+    delete process.env.CDP_HOST;
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-noprofile-missing');
+    await assert.rejects(
+      () => core.applyPortOverride(port),
+      /** @param {import('../../scripts/cdp-core.mjs').BrowserCoreError} e */ (e) => e.code === 'incompatible_override'
+    );
+    assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+    assert.equal(existsSync(resolve(runtimeDir, 'browser-pin.json')), false);
   } finally {
     server.close();
     restoreEnv(saved);
@@ -178,6 +193,7 @@ test('applyPortOverride writes runtime port file and pins CDP_PORT_FILE', async 
 test('applyPortOverride honors CDP_HOST for the version fetch', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const profileDir = mkdtempSync(resolve(tmpdir(), 'bc-port-prof-'));
   const { server, port } = await startStub((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(VERSION_BODY);
@@ -185,28 +201,33 @@ test('applyPortOverride honors CDP_HOST for the version fetch', async () => {
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     process.env.CDP_HOST = 'localhost';
-    const core = await loadCore('apply-host');
-    const portFile = await core.applyPortOverride(port);
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-host-pin');
+    const portFile = await core.applyPortOverride(port, profileDir);
     assert.equal(portFile, resolve(runtimeDir, 'DevToolsActivePort'));
+    const pin = JSON.parse(readFileSync(resolve(runtimeDir, 'browser-pin.json'), 'utf8'));
+    assert.equal(pin.host, 'localhost');
   } finally {
     server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true });
   }
 });
 
 test('applyPortOverride rejects with port_unreachable on a closed port', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
-  // Grab an ephemeral port then close it so nothing listens.
+  const profileDir = mkdtempSync(resolve(tmpdir(), 'bc-port-prof-'));
   const { server, port } = await startStub((req, res) => res.end());
   await new Promise((r) => server.close(r));
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
     delete process.env.CDP_PORT_FILE;
-    const core = await loadCore('apply-closed');
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-closed-pin');
     await assert.rejects(
-      () => core.applyPortOverride(port),
+      () => core.applyPortOverride(port, profileDir),
       /** @param {import('../../scripts/cdp-core.mjs').BrowserCoreError} e */ (e) => {
         assert.equal(e.name, 'BrowserCoreError');
         assert.equal(e.code, 'port_unreachable');
@@ -218,53 +239,63 @@ test('applyPortOverride rejects with port_unreachable on a closed port', async (
       }
     );
     assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+    assert.equal(existsSync(resolve(runtimeDir, 'browser-pin.json')), false);
   } finally {
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true });
   }
 });
 
 test('applyPortOverride rejects with port_unreachable on non-2xx', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const profileDir = mkdtempSync(resolve(tmpdir(), 'bc-port-prof-'));
   const { server, port } = await startStub((req, res) => {
     res.writeHead(500);
     res.end('nope');
   });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
-    const core = await loadCore('apply-500');
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-500-pin');
     await assert.rejects(
-      () => core.applyPortOverride(port),
+      () => core.applyPortOverride(port, profileDir),
       /** @param {import('../../scripts/cdp-core.mjs').BrowserCoreError} e */ (e) => e.code === 'port_unreachable' && e.retryable === true
     );
     assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+    assert.equal(existsSync(resolve(runtimeDir, 'browser-pin.json')), false);
   } finally {
     server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true });
   }
 });
 
 test('applyPortOverride rejects with invalid_version_response when webSocketDebuggerUrl is missing', async () => {
   const saved = saveEnv();
   const runtimeDir = mkdtempSync(resolve(tmpdir(), 'bc-port-rt-'));
+  const profileDir = mkdtempSync(resolve(tmpdir(), 'bc-port-prof-'));
   const { server, port } = await startStub((req, res) => {
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end('{}');
   });
   try {
     process.env.BROWSER_CORE_RUNTIME_DIR = runtimeDir;
-    const core = await loadCore('apply-badjson');
+    delete process.env.CDP_PROFILE_DIR;
+    const core = await loadCore('apply-badjson-pin');
     await assert.rejects(
-      () => core.applyPortOverride(port),
+      () => core.applyPortOverride(port, profileDir),
       /** @param {import('../../scripts/cdp-core.mjs').BrowserCoreError} e */ (e) => e.code === 'invalid_version_response' && e.retryable === false
     );
     assert.equal(existsSync(resolve(runtimeDir, 'DevToolsActivePort')), false);
+    assert.equal(existsSync(resolve(runtimeDir, 'browser-pin.json')), false);
   } finally {
     server.close();
     restoreEnv(saved);
     rmSync(runtimeDir, { recursive: true, force: true });
+    rmSync(profileDir, { recursive: true, force: true });
   }
 });
 
@@ -327,10 +358,9 @@ test('adapter prints the BrowserCoreError JSON envelope on --port failure', () =
     .map((line) => {
       try { return JSON.parse(line); } catch { return null; }
     })
-    .find((entry) => entry !== null && entry.code === 'port_unreachable');
+    .find((entry) => entry !== null && (entry.code === 'port_unreachable' || entry.code === 'incompatible_override'));
   assert.ok(envelope, `expected JSON error envelope on stderr, got: ${r.stderr}`);
   assert.equal(envelope.name, 'BrowserCoreError');
-  assert.equal(envelope.retryable, true);
 });
 
 test('adapter rejects --port on render bindings, stop, and meta commands', () => {

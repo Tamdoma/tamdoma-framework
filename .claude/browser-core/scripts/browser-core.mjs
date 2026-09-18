@@ -299,8 +299,7 @@ export function buildUsage() {
 
 /**
  * Run a sub-engine script with the given sub-command + argv tail. Uses
- * spawnSync with inherited stdio so interactive prompts (e.g. the CDP
- * "Allow debugging?" Chrome modal exercised indirectly) surface the same
+ * spawnSync with inherited stdio so engine output surfaces the same
  * way as a direct invocation.
  *
  * @param {'cdp'|'render'} engine

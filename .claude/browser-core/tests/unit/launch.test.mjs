@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { EventEmitter } from 'node:events';
 import { PassThrough } from 'node:stream';
-import { existsSync, mkdtempSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, statSync, writeFileSync, chmodSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -379,4 +379,131 @@ test('adapter rejects --port launch with exit 2', () => {
   });
   assert.equal(r.status, 2);
   assert.match(r.stderr, /--port cannot be used with launch/);
+});
+
+// ---------------------------------------------------------------------------
+// Dedicated-profile gate
+// ---------------------------------------------------------------------------
+
+test('spawn args exactly match the locked flag set and never include --enable-automation', async () => {
+  const saved = saveEnv();
+  const runtimeDir = tmpDir('bc-launch-rt-');
+  const profileDir = resolve(tmpDir('bc-launch-prof-'), 'prof-exact');
+  try {
+    const core = await loadCore(runtimeDir);
+    /** @type {string[] | undefined} */
+    let seenArgs;
+    const child = fakeChild(8888);
+    const resultPromise = core.launchBrowser({
+      env: { CDP_PROFILE_DIR: profileDir },
+      pathProbe: () => '/usr/bin/google-chrome-stable',
+      spawnImpl: (binary, args) => {
+        seenArgs = args;
+        return child;
+      },
+      pinPort: async () => '/pinned/DevToolsActivePort',
+    });
+    child.stderr.write('DevTools listening on ws://127.0.0.1:51235/devtools/browser/abc\n');
+    await resultPromise;
+    assert.deepEqual(seenArgs, [
+      '--remote-debugging-port=0',
+      '--remote-debugging-address=127.0.0.1',
+      '--new-window',
+      `--user-data-dir=${profileDir}`,
+      '--no-first-run',
+      '--no-default-browser-check',
+      'about:blank',
+    ]);
+    assert.ok(!seenArgs.includes('--enable-automation'));
+  } finally {
+    restoreEnv(saved);
+  }
+});
+
+test('CDP_PROFILE_DIR pointing at a regular file rejects with ProfileUnusableError', async () => {
+  const saved = saveEnv();
+  try {
+    const core = await loadCore(tmpDir('bc-launch-rt-'));
+    const filePath = resolve(tmpDir('bc-launch-prof-'), 'not-a-dir');
+    writeFileSync(filePath, 'x');
+    let spawned = false;
+    await assert.rejects(
+      () => core.launchBrowser({
+        env: { CDP_PROFILE_DIR: filePath },
+        pathProbe: () => '/usr/bin/chromium',
+        spawnImpl: () => { spawned = true; return fakeChild(); },
+        pinPort: async () => '/pinned/port',
+      }),
+      (e) => {
+        assert.equal(e.name, 'ProfileUnusableError');
+        assert.equal(e.code, 'profile-unusable');
+        assert.equal(e.retryable, false);
+        assert.equal(e.context.dir, filePath);
+        assert.ok(e.message.includes(filePath));
+        assert.equal(typeof e.context.reason, 'string');
+        return true;
+      }
+    );
+    assert.equal(spawned, false);
+  } finally {
+    restoreEnv(saved);
+  }
+});
+
+test('CDP_PROFILE_DIR pointing at a 0o000 dir rejects with ProfileUnusableError', async () => {
+  const saved = saveEnv();
+  const dir = resolve(tmpDir('bc-launch-prof-'), 'locked-' + Date.now());
+  const { mkdirSync } = await import('node:fs');
+  mkdirSync(dir, { recursive: true });
+  chmodSync(dir, 0o000);
+  try {
+    const core = await loadCore(tmpDir('bc-launch-rt-'));
+    let spawned = false;
+    await assert.rejects(
+      () => core.launchBrowser({
+        env: { CDP_PROFILE_DIR: dir },
+        pathProbe: () => '/usr/bin/chromium',
+        spawnImpl: () => { spawned = true; return fakeChild(); },
+        pinPort: async () => '/pinned/port',
+      }),
+      (e) => {
+        assert.equal(e.name, 'ProfileUnusableError');
+        assert.equal(e.code, 'profile-unusable');
+        assert.equal(e.retryable, false);
+        assert.equal(e.context.dir, dir);
+        assert.ok(e.message.includes(dir));
+        return true;
+      }
+    );
+    assert.equal(spawned, false);
+  } finally {
+    try { chmodSync(dir, 0o700); } catch {}
+    restoreEnv(saved);
+  }
+});
+
+test('launchBrowser passes profile to pinPort', async () => {
+  const saved = saveEnv();
+  const runtimeDir = tmpDir('bc-launch-rt-');
+  const profileDir = resolve(tmpDir('bc-launch-prof-'), 'prof-pinarg');
+  try {
+    const core = await loadCore(runtimeDir);
+    const child = fakeChild();
+    /** @type {unknown[]} */
+    let seenPinArgs;
+    const resultPromise = core.launchBrowser({
+      env: { CDP_PROFILE_DIR: profileDir },
+      pathProbe: () => '/usr/bin/chromium',
+      spawnImpl: () => child,
+      pinPort: async (...args) => {
+        seenPinArgs = args;
+        return '/pinned/DevToolsActivePort';
+      },
+    });
+    child.stderr.write('DevTools listening on ws://127.0.0.1:50001/devtools/browser/x\n');
+    await resultPromise;
+    assert.deepEqual(seenPinArgs, [50001, profileDir]);
+  } finally {
+    restoreEnv(saved);
+  }
 });

@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync, spawn } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import net from 'node:net';
 import { tmpdir } from 'node:os';
 import { resolve, dirname } from 'node:path';
@@ -117,6 +117,12 @@ test('set_user_agent dispatches the joined user-agent string to the daemon', asy
     server.close();
     rmSync(homeDir, { recursive: true, force: true });
   }
+});
+
+test('cdp-core.mjs contains no stale Allow approval strings', () => {
+  const src = readFileSync(SCRIPT, 'utf8');
+  assert.ok(!src.includes('Allow debugging'), 'stale Allow debugging literal remains');
+  assert.ok(!src.includes('click Allow'), 'stale click Allow literal remains');
 });
 
 test('emulate_device dispatches the raw device JSON string to the daemon', async () => {
