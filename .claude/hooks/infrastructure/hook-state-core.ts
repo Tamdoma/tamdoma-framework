@@ -142,6 +142,7 @@ export interface HookStateData {
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
   pending_verification_gate?: PendingVerificationGateState;
+  read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
   last_fulfilled_at?: number;
   git_state?: import('./git-signals').GitState;

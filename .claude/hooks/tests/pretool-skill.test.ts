@@ -396,6 +396,20 @@ result: DONE
     ).toBe(false);
   });
 
+  test('blocks Skill dispatch when log_path holds the complete batch-log fixture', () => {
+    const deliverableDir = writeHandoffWithDeliverableDir();
+    const fixture = fs.readFileSync(path.join(sourceRoot, '.claude', 'hooks', 'tests', 'fixtures', 'batch-logs', 'complete.md'), 'utf8');
+    writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', fixture);
+    const result = runSkill('test-resume-gate', HANDOFF_REL);
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr).toContain('[tamdoma][BLOCK][log-collision]');
+    expect(result.stderr).toContain('next-phase.md');
+    expect(
+      fs.existsSync(path.join(tempRoot, deliverableDir)),
+      'blocked dispatch must not create declared output directories'
+    ).toBe(false);
+  });
+
   test('blocks Skill dispatch when log_path holds a legacy partial-status log', () => {
     writeFile('.spec/workspaces/website/logs/testing/test-resume-gate/next-phase.md', `---
 skill: test-resume-gate

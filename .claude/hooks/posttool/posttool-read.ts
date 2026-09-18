@@ -11,14 +11,15 @@
  * 3. Orchestrator can now spawn more Tasks
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
-import { findMatchingPendingLogPath, clearPendingLogRead } from '../infrastructure/hook-state';
+import { findMatchingPendingLogPath, clearPendingLogRead, recordReadAcknowledgment } from '../infrastructure/hook-state';
 import { resolveRepoPathField } from '../infrastructure/paths';
 import { splitFrontmatter } from '../infrastructure/frontmatter-utils';
 import { emit, readHookStdinJson, exitAllow } from '../infrastructure/hook-logger';
 
 /** Shape of the Read tool_input fields this hook consumes. */
-interface ReadToolInput {
+export interface ReadToolInput {
   file_path?: string;
   path?: string;
   offset?: number;
@@ -31,14 +32,17 @@ interface ReadToolInput {
  * closing frontmatter fence. Logs without frontmatter require a full
  * unbounded read. Unreadable files never clear.
  */
-function readCoversLogFrontmatter(filePath: string, readInput: ReadToolInput): boolean {
+export function readCoversLogFrontmatter(filePath: string, readInput: ReadToolInput): boolean {
   let content: string;
   try {
     content = fs.readFileSync(resolveRepoPathField(filePath), 'utf8');
   } catch {
     return false;
   }
+  return readCoversLogFrontmatterContent(content, readInput);
+}
 
+function readCoversLogFrontmatterContent(content: string, readInput: ReadToolInput): boolean {
   const offset = typeof readInput.offset === 'number' ? readInput.offset : 1;
   if (offset > 1) {
     return false;
@@ -75,11 +79,26 @@ async function main(): Promise<void> {
       exitAllow();
     }
 
+    let content: string | null = null;
+    try {
+      content = fs.readFileSync(resolveRepoPathField(filePath), 'utf8');
+    } catch {
+      content = null;
+    }
+    const covers = content !== null && readCoversLogFrontmatterContent(content, readInput);
+    if (covers && content !== null) {
+      try {
+        recordReadAcknowledgment(filePath, crypto.createHash('sha256').update(content, 'utf8').digest('hex'));
+      } catch {
+        // Acknowledgment recording never blocks the read path.
+      }
+    }
+
     // Check if this read matches any pending log, and clear that specific entry
     // only when the read covers the log's frontmatter.
     const matchingPath = findMatchingPendingLogPath(filePath);
     if (matchingPath) {
-      if (readCoversLogFrontmatter(filePath, readInput)) {
+      if (covers) {
         clearPendingLogRead(matchingPath);
         emit('INFO', 'log-cleared', 'Pending log read cleared', { path: matchingPath });
       } else {
@@ -96,4 +115,6 @@ async function main(): Promise<void> {
   }
 }
 
-main();
+if (require.main === module) {
+  main();
+}

@@ -32,7 +32,7 @@ import {
   resolveDispatchIdentity,
   resolveVerificationGate,
   setPendingHalt,
-  setPendingLogRead,
+  setPendingLogReadUnlessAcknowledged,
   setPendingVerificationGate,
   shouldEmitNotice
 } from '../infrastructure/hook-state';
@@ -127,9 +127,13 @@ function resolveSkillLogPath(handoff: ParsedHandoff | null, toolOutput: string |
 
 function recordSkillLog(logPath: string | null, skillName: string): void {
   if (logPath) {
-    setPendingLogRead(logPath);
-    if (shouldEmitNotice('pending-log', 15000)) {
-      emit('NOTICE', 'pending-log', 'Read execution log before invoking next Skill', { path: logPath });
+    const registered = setPendingLogReadUnlessAcknowledged(logPath);
+    if (registered) {
+      if (shouldEmitNotice('pending-log', 15000)) {
+        emit('NOTICE', 'pending-log', 'Read execution log before invoking next Skill', { path: logPath });
+      }
+    } else {
+      emit('INFO', 'pending-log-acknowledged', 'Log already acknowledged; skipping pending registration', { path: logPath });
     }
     return;
   }

@@ -1,9 +1,10 @@
 import { spawnSync } from 'child_process';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 import { setTestSpecRoot } from '../infrastructure/paths';
-import { afterAll, expect, test } from 'bun:test';
+import { afterAll, expect, spyOn, test } from 'bun:test';
 
 const SOURCE_ROOT = process.cwd();
 const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'subagent-stop-completion-'));
@@ -49,7 +50,8 @@ const {
 } = require('../infrastructure/hook-state-core') as typeof import('../infrastructure/hook-state-core');
 const {
   DECLARED_OUTPUT_WINDOW_TTL_MS,
-  setPendingLogRead
+  setPendingLogRead,
+  setPendingLogReadUnlessAcknowledged
 } = require('../infrastructure/hook-state-tracking') as typeof import('../infrastructure/hook-state-tracking');
 const {
   normalizeRepoRelative
@@ -87,6 +89,18 @@ function windowOpen(handoffPath: string): boolean {
 function pendingLogPaths(): string[] {
   const pending = readState().pending_log_reads || {};
   return Object.values(pending).map((entry) => entry.path);
+}
+
+function sha256File(logPath: string): string {
+  const bytes = fs.readFileSync(path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')));
+  return crypto.createHash('sha256').update(bytes).digest('hex');
+}
+
+function seedAcknowledgment(logPath: string, hash: string): void {
+  mutateHookStateStrict((state: Record<string, any>) => {
+    state.read_acknowledgments = state.read_acknowledgments || {};
+    state.read_acknowledgments[normalizeRepoRelative(logPath)] = hash;
+  });
 }
 
 function pathsFor(label: string): { handoff: string; log: string } {
@@ -779,6 +793,85 @@ test('live-d: recorded TaskStop completes the stopped dispatch', () => {
   expect(dispatch?.notice_pending, 'live TaskStop queues notice').toBe(true);
   expect(pendingLogPaths(), 'live TaskStop sets no pending reads').toEqual([]);
   expect(gitQueueLength(), 'live TaskStop does not progress').toBe(queueBefore);
+}, { timeout: 120000 });
+
+test('ack-same: identical bytes suppress pending registration', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('ack-same');
+  const sessionId = 'sess-ack-same';
+  const toolUseId = 'tu-ack-same';
+  writeHandoff(handoff, log, 'stop-ack-same');
+  removeLog(log);
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  writeSuccessLog(log);
+  seedAcknowledgment(log, sha256File(log));
+  const done = runPosttoolSync(SKILL, handoff, 'DONE\nLog: /' + log.replace(/^\/+/,'') + '\nCoverage: complete', { session_id: sessionId, tool_use_id: toolUseId });
+  expect(done.status, 'completion exit: ' + done.stderr).toBe(0);
+  expect(pendingLogPaths(), 'identical bytes set no pending entry').toEqual([]);
+  expect(String(done.stdout).includes('pending-log-acknowledged'), 'suppressed emits acknowledged INFO').toBe(true);
+  expect(String(done.stdout).includes('[NOTICE][pending-log]'), 'suppressed emits no pending-log NOTICE').toBe(false);
+}, { timeout: 120000 });
+
+test('ack-changed: changed bytes register a pending entry', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('ack-changed');
+  const sessionId = 'sess-ack-changed';
+  const toolUseId = 'tu-ack-changed';
+  writeHandoff(handoff, log, 'stop-ack-changed');
+  removeLog(log);
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  writeSuccessLog(log);
+  seedAcknowledgment(log, crypto.createHash('sha256').update('stale bytes', 'utf8').digest('hex'));
+  const done = runPosttoolSync(SKILL, handoff, 'DONE\nLog: /' + log.replace(/^\/+/,'') + '\nCoverage: complete', { session_id: sessionId, tool_use_id: toolUseId });
+  expect(done.status, 'completion exit: ' + done.stderr).toBe(0);
+  expect(pendingLogPaths().some((p) => p.includes('ack-changed')), 'changed bytes register').toBe(true);
+  expect(String(done.stdout).includes('[NOTICE][pending-log]'), 'changed bytes emit NOTICE').toBe(true);
+}, { timeout: 120000 });
+
+test('ack-none: completion before any Read registers, later covering Read clears', () => {
+  clearStateArtifacts();
+  const { handoff, log } = pathsFor('ack-none');
+  const sessionId = 'sess-ack-none';
+  const toolUseId = 'tu-ack-none';
+  writeHandoff(handoff, log, 'stop-ack-none');
+  removeLog(log);
+  expect(runPretool(SKILL, handoff, { session_id: sessionId, tool_use_id: toolUseId }).status, 'pretool').toBe(0);
+  writeSuccessLog(log);
+  const done = runPosttoolSync(SKILL, handoff, 'DONE\nLog: /' + log.replace(/^\/+/,'') + '\nCoverage: complete', { session_id: sessionId, tool_use_id: toolUseId });
+  expect(done.status, 'completion exit: ' + done.stderr).toBe(0);
+  expect(pendingLogPaths().some((p) => p.includes('ack-none')), 'no ack registers').toBe(true);
+  const read = runHookStdin('posttool/posttool-read.ts', JSON.stringify({ tool_name: 'Read', tool_input: { file_path: log } }));
+  expect(read.status, 'covering read exit: ' + read.stderr).toBe(0);
+  expect(pendingLogPaths(), 'later covering Read clears').toEqual([]);
+}, { timeout: 120000 });
+
+test('ack-single-mutation: helper does one state write', () => {
+  clearStateArtifacts();
+  const { log } = pathsFor('ack-single');
+  writeSuccessLog(log);
+  const spy = spyOn(fs, 'writeFileSync');
+  try {
+    const registered = setPendingLogReadUnlessAcknowledged(log);
+    expect(registered, 'mismatch registers').toBe(true);
+    const tmpWrites = (spy.mock.calls as unknown[][]).filter((call) => String(call[0]).endsWith('.hook-state.json.tmp'));
+    expect(tmpWrites.length, 'one tmp write for check+register').toBe(1);
+  } finally {
+    (spy as unknown as { mockRestore: () => void }).mockRestore();
+  }
+  expect(pendingLogPaths().some((p) => p.includes('ack-single')), 'entry registered').toBe(true);
+  clearStateArtifacts();
+  writeSuccessLog(log);
+  seedAcknowledgment(log, sha256File(log));
+  const suppressedSpy = spyOn(fs, 'writeFileSync');
+  try {
+    const registered = setPendingLogReadUnlessAcknowledged(log);
+    expect(registered, 'identical bytes suppress').toBe(false);
+    const tmpWrites = (suppressedSpy.mock.calls as unknown[][]).filter((call) => String(call[0]).endsWith('.hook-state.json.tmp'));
+    expect(tmpWrites.length, 'one tmp write for suppressed check').toBe(1);
+  } finally {
+    (suppressedSpy as unknown as { mockRestore: () => void }).mockRestore();
+  }
+  expect(pendingLogPaths(), 'suppressed sets nothing').toEqual([]);
 }, { timeout: 120000 });
 
 afterAll(() => {
