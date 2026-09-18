@@ -15,7 +15,8 @@ import {
   type HeredocWordPart,
 } from '../infrastructure/browser-policy';
 import * as path from 'path';
-import { decideSpecPath, normalizePath } from './validate-spec-path';
+import { repoRoot } from '../infrastructure/paths';
+import { decideSpecPath, normalizePath, escapeRegex } from './validate-spec-path';
 import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface SpecBashMutationResult {
@@ -809,15 +810,10 @@ function hasOpaqueInterpreter(command: string): boolean {
     || hasPipeConnectedInterpreter(heredocScan.commandText, segments);
 }
 
-function escapeRegExp(value: string): string {
-  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
 function isGuardedPath(normalized: string, workspace: string | null): boolean {
-  const lower = normalized.toLowerCase();
   if (/^\.spec\/[^/]+\/(deliverables|logs|qa)(\/|$)/i.test(normalized)) return true;
   if (!workspace) return false;
-  const ws = escapeRegExp(workspace);
+  const ws = escapeRegex(workspace);
   if (new RegExp(`^\\.spec/workspaces/${ws}/(deliverables|logs|qa)(/|$)`, 'i').test(normalized)) return true;
   if (new RegExp(`^\\.spec/workspaces/${ws}/[^/]+/(deliverables|logs|qa)(/|$)`, 'i').test(normalized)) return true;
   if (new RegExp(`^\\.spec/workspaces/${ws}/browser-automation(/|$)`, 'i').test(normalized)) return true;
@@ -908,13 +904,18 @@ function hasProcessSubstitution(value: string): boolean {
   return false;
 }
 
-function isTrustedRunner(command: SimpleCommand): boolean {
+function isTrustedRunner(command: SimpleCommand, effectiveCwd: string | null): boolean {
   const executable = executableName(command.executable);
   if (!(TRUSTED_RUNNERS as readonly string[]).includes(executable)) return false;
   const first = command.arguments[0];
   if (!first) return false;
-  const cleaned = unquote(first).replace(/\\/g, '/').replace(/^(\.\/)+/, '');
-  return cleaned === '.claude' || cleaned.startsWith(TRUSTED_RUNNER_ROOT) || cleaned.includes('/.claude/');
+  const resolved = path.resolve(effectiveCwd ?? repoRoot(), unquote(first));
+  let normalized = resolved.replace(/\\/g, '/');
+  const root = repoRoot().replace(/\\/g, '/').replace(/\/+$/, '');
+  if (normalized.toLowerCase() === root.toLowerCase()) return false;
+  if (!normalized.toLowerCase().startsWith(`${root.toLowerCase()}/`)) return false;
+  normalized = normalized.slice(root.length + 1).replace(/^\/+/, '').replace(/^\.\//, '');
+  return normalized === '.claude' || normalized.startsWith(TRUSTED_RUNNER_ROOT);
 }
 
 function hasMissingRedirectionTarget(segment: string): boolean {
@@ -950,12 +951,12 @@ function decideGuardedCommand(command: string, segments: string[], workspace: st
       if (cd.target !== null && (cd.target === '-' || /[$`]/.test(cd.target))) {
         return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
       }
-      continue;
-    }
-    const readOnly = (READ_ONLY_COMMANDS as readonly string[]).includes(executable);
-    const trusted = isTrustedRunner(parsed);
-    if (!readOnly && !trusted) {
-      return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+    } else {
+      const readOnly = (READ_ONLY_COMMANDS as readonly string[]).includes(executable);
+      const trusted = isTrustedRunner(parsed, effective);
+      if (!readOnly && !trusted) {
+        return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+      }
     }
     if (hasMissingRedirectionTarget(segment)) {
       return block('spec-bash-write', 'use the Write tool or dispatch a Skill');

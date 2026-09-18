@@ -841,7 +841,14 @@ test('Bash classifier blocks guarded skill-output writes', () => {
     'echo "$(cp /tmp/x .spec/workspaces/website/deliverables/writing/pages/probe.md)"',
     'python -c "open(\'.spec/workspaces/website/deliverables/writing/pages/p.md\',\'w\')"',
     'printf x > .spec/workspaces/website/qa/testing/out.md',
-    'printf x >> .spec/workspaces/website/deliverables/writing/pages/out.md'
+    'printf x >> .spec/workspaces/website/deliverables/writing/pages/out.md',
+    'cd /tmp > .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd /tmp 2> .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd /tmp >> .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd > .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'bun .claude/../x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun sub/.claude/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun /tmp/evil/.claude/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website', null);
@@ -986,7 +993,9 @@ test('Bash classifier allows guarded read-only and trusted-runner commands', () 
     'grep -n x .spec/workspaces/website/deliverables/writing/pages/probe.md',
     'jq .a .spec/workspaces/website/deliverables/writing/pages/probe.json',
     'grep x .spec/workspaces/website/deliverables/writing/pages/probe.md > /tmp/out.txt',
-    'bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts .spec/workspaces/website/deliverables/writing/pages/probe.md'
+    'bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun ./.claude/skills/x/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'node .claude/hooks/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website', null);
