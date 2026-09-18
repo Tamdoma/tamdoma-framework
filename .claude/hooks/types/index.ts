@@ -17,6 +17,7 @@ export interface HookStdinData {
   toolInput: Record<string, unknown>;
   toolOutput: string;
   sessionId: string | null;
+  cwd: string | null;
   raw: Record<string, unknown>;
 }
 

@@ -22,6 +22,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { activeWorkspace } from '../infrastructure/paths';
 import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
@@ -151,7 +152,7 @@ async function main(): Promise<void> {
       exitBlock();
     }
 
-    const specMutation = classifySpecBashMutation(command);
+    const specMutation = classifySpecBashMutation(command, activeWorkspace(), stdinResult.data.cwd);
     if (!specMutation.allowed) {
       emit('BLOCK', specMutation.code!, specMutation.message!, {
         script: 'pretool-bash-astro-init.ts'

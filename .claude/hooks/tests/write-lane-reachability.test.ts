@@ -533,7 +533,7 @@ test('workspace namespace boundaries block directly and through Write and Bash h
   ];
   for (const fixture of cases) {
     expect(!decideSpecPath(fixture.path, fixture.workspace).allowed, `Expected namespace path block: ${fixture.path}`).toBe(true);
-    const bash = classifySpecBashMutation(`printf bad > ${fixture.path}`, fixture.workspace);
+    const bash = classifySpecBashMutation(`printf bad > ${fixture.path}`, fixture.workspace, null);
     expect(!bash.allowed && bash.code === 'spec-bash-write-blocked', `Expected namespace Bash block: ${fixture.path}`).toBe(true);
   }
 
@@ -592,19 +592,25 @@ test('spawned Write and Edit hooks emit structured unmatched-path advisory', () 
 });
 
 test('Bash classifier shares protected-core decisions and closes stdin interpreters', () => {
-  expect(classifySpecBashMutation('printf done > .spec/design/homepage/wireframe.md', 'website').allowed, 'Expected arbitrary literal consumer redirect to allow').toBe(true);
+  expect(classifySpecBashMutation('printf done > .spec/design/homepage/wireframe.md', 'website', null).allowed, 'Expected arbitrary literal consumer redirect to allow').toBe(true);
   for (const fixture of [
     { command: 'printf bad > .spec/workspaces/website/orchestrator/../foo.md', workspace: 'website' },
     { command: 'printf bad > .spec/workspaces/other-ws/notes.md', workspace: 'website' },
     { command: 'printf bad > .spec/workspaces/any/notes.md', workspace: null },
     { command: 'printf bad > .spec/workspaces/website/orchestrator/foo.md', workspace: 'website' },
     { command: 'printf bad > .spec/browser-automation/foo.md', workspace: 'website' },
+    { command: 'printf bad > .spec/deliverable/foo.md', workspace: 'website' }
+  ]) {
+    const result = classifySpecBashMutation(fixture.command, fixture.workspace, null);
+    expect(!result.allowed && result.code === 'spec-bash-write-blocked', `Expected Bash protected-core block: ${fixture.command}`).toBe(true);
+  }
+
+  for (const fixture of [
     { command: 'printf bad > .spec/development/deliverables/x.md', workspace: 'website' },
-    { command: 'printf bad > .spec/deliverable/foo.md', workspace: 'website' },
     { command: 'printf bad > .spec/workspaces/website/development/deliverables/x.md', workspace: 'website' }
   ]) {
-    const result = classifySpecBashMutation(fixture.command, fixture.workspace);
-    expect(!result.allowed && result.code === 'spec-bash-write-blocked', `Expected Bash protected-core block: ${fixture.command}`).toBe(true);
+    const result = classifySpecBashMutation(fixture.command, fixture.workspace, null);
+    expect(!result.allowed && result.code === 'spec-bash-write', `Expected guarded allow-list block: ${fixture.command}`).toBe(true);
   }
 
   for (const command of [
@@ -624,14 +630,15 @@ test('Bash classifier shares protected-core decisions and closes stdin interpret
     ...BACKGROUND_INTERPRETER_COMMANDS,
     INTERPRETER_HERE_STRING
   ]) {
-    const result = classifySpecBashMutation(command, 'website');
+    const result = classifySpecBashMutation(command, 'website', null);
     expect(!result.allowed && result.code === 'spec-bash-write-unresolved', `Expected stdin interpreter block: ${command}`).toBe(true);
   }
-  expect(classifySpecBashMutation('ls .spec/workspaces/website && printf x | python', 'website').allowed, 'Expected unrelated compound-command interpreter to remain allowed').toBe(true);
-  expect(classifySpecBashMutation('case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md', 'website').allowed, 'Expected consumer case-statement redirect to classify without crashing').toBe(true);
+  expect(classifySpecBashMutation('ls .spec/workspaces/website && printf x | python', 'website', null).allowed, 'Expected unrelated compound-command interpreter to remain allowed').toBe(true);
+  expect(classifySpecBashMutation('case "$f" in *.md) echo ok;; esac; echo done >> .spec/user/notes.md', 'website', null).allowed, 'Expected consumer case-statement redirect to classify without crashing').toBe(true);
   const protectedCase = classifySpecBashMutation(
     'case "$f" in *.md) echo ok;; esac; echo done >> .spec/workspaces/website/orchestrator/foo.md',
-    'website'
+    'website',
+    null
   );
   expect(!protectedCase.allowed && protectedCase.code === 'spec-bash-write-blocked', 'Expected protected-core case-statement redirect to return the path-policy block').toBe(true);
 });
@@ -643,7 +650,7 @@ test('Bash classifier keeps separators inside $(...) unsplit', () => {
     'x=$(ls .spec/workspaces/website && printf done)',
     'x=$(ls .spec/workspaces/website); echo $x'
   ]) {
-    const result = classifySpecBashMutation(command, 'website');
+    const result = classifySpecBashMutation(command, 'website', null);
     expect(result.allowed, `Expected $(...) separator shape to classify without throwing: ${command}`).toBe(true);
   }
 
@@ -690,8 +697,8 @@ test('spawned Bash hook blocks interpreter stdin forms with separators and compo
 }, { timeout: 120000 });
 
 test('schema heredoc pseudo-closers retain following content directly and through the hook', () => {
-  expect(classifySpecBashMutation(SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website').allowed, 'Expected schema validation to include the valid content after a pseudo-closer').toBe(true);
-  const invalid = classifySpecBashMutation(INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website');
+  expect(classifySpecBashMutation(SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website', null).allowed, 'Expected schema validation to include the valid content after a pseudo-closer').toBe(true);
+  const invalid = classifySpecBashMutation(INVALID_SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, 'website', null);
   expect(!invalid.allowed && invalid.message?.includes('Invalid YAML') === true, 'Expected invalid YAML after a pseudo-closer to block').toBe(true);
   for (const fixture of [
     { command: SCHEMA_HEREDOC_AFTER_PSEUDO_CLOSER, status: 0, message: null },
@@ -712,7 +719,7 @@ test('schema heredoc pseudo-closers retain following content directly and throug
 
 test('schema writes validate the final effective stdin redirection', () => {
   for (const fixture of SCHEMA_EFFECTIVE_STDIN_CASES) {
-    const result = classifySpecBashMutation(fixture.command, 'website');
+    const result = classifySpecBashMutation(fixture.command, 'website', null);
     expect(result.allowed === fixture.allowed, `Expected effective stdin decision: ${fixture.command}`).toBe(true);
     if (!fixture.allowed) {
       expect(result.code === fixture.code, `Expected effective stdin diagnostic code: ${fixture.code}`).toBe(true);
@@ -734,32 +741,26 @@ test('spawned Bash hook validates the final effective stdin redirection', () => 
   }
 });
 
-test('Bash classifier allows canonical resume, state, and log writes', () => {
+test('Bash classifier allows canonical resume, state, and handoff writes', () => {
   const commands = [
     heredoc(VALID_RESUME_STATE, '.spec/workspaces/website/orchestrator/resume-state.md'),
     heredoc(VALID_WORKSPACE_STATE, '.spec/workspaces/website/orchestrator/state.md'),
-    'printf done > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-run.md',
-    'tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-tee.md <<< done',
     'cp source.json .spec/workspaces/website/orchestrator/handoffs/copied.json',
     'mv source.json .spec/workspaces/website/orchestrator/handoffs/moved.json',
-    'printf done>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-compact.md',
-    'printf done 1>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-fd.md',
     'cp -t .spec/workspaces/website/orchestrator/handoffs source.json',
     'cp -t.spec/workspaces/website/orchestrator/handoffs source.json',
     'mv --target-directory=.spec/workspaces/website/orchestrator/handoffs source.json',
     '/bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-copy.json',
     '/bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/path-qualified-move.json',
-    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
     '\\cp source.json .spec/workspaces/website/orchestrator/handoffs/shell-escaped-copy.json',
     'FOO=1 /bin/cp source.json .spec/workspaces/website/orchestrator/handoffs/assigned-copy.json',
     'FOO=1 /bin/mv source.json .spec/workspaces/website/orchestrator/handoffs/assigned-move.json',
-    'FOO=1 /usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
     'cp -- --target-directory .spec/workspaces/website/orchestrator/foo.md output.txt',
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
     'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
   ];
   for (const command of commands) {
-    const result = classifySpecBashMutation(command, 'website');
+    const result = classifySpecBashMutation(command, 'website', null);
     expect(result.allowed, `Expected Bash mutation to allow, got ${JSON.stringify(result)}`).toBe(true);
   }
 });
@@ -813,9 +814,57 @@ test('Bash classifier blocks invalid, traversal, unresolved, and opaque mutation
     'printf ok > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-ok.md && printf bad > .spec/workspaces/website/orchestrator/foo.md'
   ];
   for (const command of commands) {
-    const result = classifySpecBashMutation(command, 'website');
+    const result = classifySpecBashMutation(command, 'website', null);
     expect(!result.allowed, `Expected Bash mutation to block: ${command}`).toBe(true);
   }
+});
+
+test('Bash classifier blocks guarded skill-output writes', () => {
+  const commands = [
+    'printf done > .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-run.md',
+    'tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-tee.md <<< done',
+    'printf done>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-compact.md',
+    'printf done 1>.spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-fd.md',
+    '/usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/logs/administration/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'cp /tmp/x .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    "sed -i 's/a/a/' .spec/workspaces/website/deliverables/writing/pages/probe.md",
+    '( cp /tmp/x .spec/workspaces/website/deliverables/writing/pages/probe.md )',
+    "cd .spec/workspaces/website/deliverables/writing/pages && cat > not-found.md <<'EOF'\nx\nEOF",
+    "perl -pi -e 's/a/a/' .spec/workspaces/website/deliverables/writing/pages/probe.md",
+    'truncate -s 0 .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'install /tmp/x .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    "find .spec/workspaces/website/deliverables -name '*.md' -delete",
+    "sed -n 'w .spec/workspaces/website/deliverables/writing/pages/out.md' /tmp/in",
+    'sort -o .spec/workspaces/website/deliverables/writing/pages/out.md /tmp/in',
+    'awk \'BEGIN{print "x" > ".spec/workspaces/website/deliverables/writing/pages/out.md"}\'',
+    'echo "$(cp /tmp/x .spec/workspaces/website/deliverables/writing/pages/probe.md)"',
+    'python -c "open(\'.spec/workspaces/website/deliverables/writing/pages/p.md\',\'w\')"',
+    'printf x > .spec/workspaces/website/qa/testing/out.md',
+    'printf x >> .spec/workspaces/website/deliverables/writing/pages/out.md',
+    'cd /tmp > .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd /tmp 2> .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd /tmp >> .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'cd > .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
+    'bun .claude/../x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun sub/.claude/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun /tmp/evil/.claude/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    "sed -i 's/a/a/' .spec/administration/../administration/deliverables/x.md",
+    "perl -pi -e 's/a/a/' .spec/administration/../administration/deliverables/x.md",
+    'truncate -s 0 .spec/administration/../administration/deliverables/x.md',
+    'install /tmp/x .spec/administration/../administration/deliverables/x.md'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website', null);
+    expect(!result.allowed, `Expected guarded write to block: ${command}`).toBe(true);
+    expect(result.code === 'spec-bash-write', `Expected spec-bash-write code: ${command} got ${JSON.stringify(result)}`).toBe(true);
+  }
+  const relative = classifySpecBashMutation('printf x > page.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
+  expect(!relative.allowed, `Expected relative guarded write to block, got ${JSON.stringify(relative)}`).toBe(true);
+  expect(relative.code === 'spec-bash-write', `Expected spec-bash-write code for relative write, got ${JSON.stringify(relative)}`).toBe(true);
+  const failedCd = classifySpecBashMutation('cd /nonexistent-dir-xyz; cat > f.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
+  expect(!failedCd.allowed, `Expected failed-cd guarded write to block, got ${JSON.stringify(failedCd)}`).toBe(true);
+  expect(failedCd.code === 'spec-bash-write', `Expected spec-bash-write code for failed-cd write, got ${JSON.stringify(failedCd)}`).toBe(true);
 });
 
 test('spawned Bash hook blocks compact, option-addressed, path-qualified, assignment-prefixed, multi-target, and node-e bypasses', () => {
@@ -869,6 +918,42 @@ test('spawned Bash hook blocks compact, option-addressed, path-qualified, assign
   }
 });
 
+test('spawned Bash hook blocks guarded log writes', () => {
+  const commands = [
+    '/usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    'FOO=1 /usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done'
+  ];
+  for (const command of commands) {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: sourceRoot,
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
+    });
+    expect(result.status === 2, `Expected spawned Bash hook to block: ${command}`).toBe(true);
+    expect(result.stderr.includes('spec-bash-write'), `Expected spec-bash-write diagnostic: ${command}`).toBe(true);
+  }
+});
+
+test('spawned Bash hook blocks relative writes under a guarded cwd', () => {
+  const statePath = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\n_schema_version: "1.1.0"\nworkspace: website\n---\n');
+  try {
+    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+      cwd: sourceRoot,
+      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'printf x > page.md' }, cwd: path.join(tempRoot, '.spec/workspaces/website/deliverables/writing/pages') }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
+    });
+    expect(result.status === 2, `Expected spawned guarded-cwd write to block: ${result.stderr}`).toBe(true);
+    expect(result.stderr.includes('spec-bash-write'), 'Expected spec-bash-write diagnostic for guarded cwd').toBe(true);
+  } finally {
+    fs.rmSync(statePath, { force: true });
+    resetWorkspaceCache();
+  }
+});
+
 test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () => {
   for (const command of [
     'echo hello',
@@ -904,16 +989,37 @@ test('Bash classifier leaves ordinary and non-mutating mentions unchanged', () =
     COMMENTED_WHITESPACE_CONTINUATION,
     ...NON_STDIN_INTERPRETER_REDIRECTIONS
   ]) {
-    const result = classifySpecBashMutation(command, 'website');
+    const result = classifySpecBashMutation(command, 'website', null);
     expect(result.allowed, `Expected non-mutation to allow: ${command}`).toBe(true);
   }
+});
+
+test('Bash classifier allows guarded read-only and trusted-runner commands', () => {
+  const commands = [
+    'cat .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'grep -n x .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'jq .a .spec/workspaces/website/deliverables/writing/pages/probe.json',
+    'grep x .spec/workspaces/website/deliverables/writing/pages/probe.md > /tmp/out.txt',
+    'bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'bun ./.claude/skills/x/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'node .claude/hooks/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'cat .spec/administration/../administration/deliverables/x.md',
+    'grep -n x .spec/administration/../administration/deliverables/x.md'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website', null);
+    expect(result.allowed, `Expected guarded read to allow, got ${JSON.stringify(result)}: ${command}`).toBe(true);
+  }
+  expect(classifySpecBashMutation('echo hello', 'website', null).allowed, 'Expected echo hello to allow').toBe(true);
+  const escapedCd = classifySpecBashMutation('cd /tmp; cat > f.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
+  expect(escapedCd.allowed, `Expected escaped-cd write to allow, got ${JSON.stringify(escapedCd)}`).toBe(true);
 });
 
 test('spawned Bash hook allows canonical assignment-prefixed writes, post-terminator operands, and non-executed interpreter text', () => {
   const commands = [
     '/bin/cp source.json .spec/orchestrator/handoffs/path-qualified-copy.json',
     '/bin/mv source.json .spec/orchestrator/handoffs/path-qualified-move.json',
-    '/usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-qualified-tee.md <<< done',
+    '/usr/bin/tee .spec/workspaces/website/orchestrator/handoffs/2026-07-15-qualified-tee.json <<< done',
     '\\cp source.json .spec/orchestrator/handoffs/shell-escaped-copy.json',
     'echo python -c .spec/workspaces/website/orchestrator/foo.md',
     'tee output.txt <<< .spec/workspaces/website/orchestrator/foo.md',
@@ -922,7 +1028,7 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     '/usr/bin/tee output.txt<.spec/workspaces/website/orchestrator/foo.md',
     'FOO=1 /bin/cp source.json .spec/orchestrator/handoffs/assigned-copy.json',
     'FOO=1 /bin/mv source.json .spec/orchestrator/handoffs/assigned-move.json',
-    'FOO=1 /usr/bin/tee .spec/administration/logs/admin-create-resume-state/2026-07-15-assigned-tee.md <<< done',
+    'FOO=1 /usr/bin/tee .spec/workspaces/website/orchestrator/handoffs/2026-07-15-assigned-tee.json <<< done',
     'FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
     'env FOO=1 echo .spec/workspaces/website/orchestrator/foo.md',
     'command echo .spec/workspaces/website/orchestrator/foo.md',
@@ -951,14 +1057,22 @@ test('spawned Bash hook allows canonical assignment-prefixed writes, post-termin
     'cp -- -t .spec/workspaces/website/orchestrator/foo.md output.txt',
     'mv -- --target-directory=.spec/workspaces/website/orchestrator/foo.md output.txt'
   ];
-  for (const command of commands) {
-    const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
-      cwd: sourceRoot,
-      input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
-      encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
-    });
-    expect(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`).toBe(true);
+  const statePath = path.join(tempRoot, '.spec', 'orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, '---\n_schema_version: "1.1.0"\nworkspace: website\n---\n');
+  try {
+    for (const command of commands) {
+      const result = spawnSync('bun', ['.claude/hooks/pretool/pretool-bash-astro-init.ts'], {
+        cwd: sourceRoot,
+        input: JSON.stringify({ tool_name: 'Bash', tool_input: { command } }),
+        encoding: 'utf8',
+        env: { ...process.env, CLAUDE_PROJECT_DIR: tempRoot, TAMDOMA_TEST_MODE: 'true' }
+      });
+      expect(result.status === 0, `Expected spawned Bash hook to allow: ${command}; stderr=${result.stderr}`).toBe(true);
+    }
+  } finally {
+    fs.rmSync(statePath, { force: true });
+    resetWorkspaceCache();
   }
 }, { timeout: 120000 });
 

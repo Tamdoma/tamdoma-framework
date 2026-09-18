@@ -150,6 +150,7 @@ function hookStdinData(
       typeof data.tool_response === 'string' ? data.tool_response : JSON.stringify(data.tool_response)
     ]),
     sessionId: typeof rawSessionId === 'string' ? rawSessionId : null,
+    cwd: typeof data.cwd === 'string' && data.cwd ? data.cwd : null,
     raw: data
   };
 }
