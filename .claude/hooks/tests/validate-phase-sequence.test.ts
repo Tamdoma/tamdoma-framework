@@ -199,6 +199,7 @@ phases:
 `, 'utf8');
     fs.writeFileSync(path.join(tempRoot, '.claude', 'skills', 'write-content', 'SKILL.md'), `---
 name: write-content
+argument-kind: handoff
 ---
 
 # Skill

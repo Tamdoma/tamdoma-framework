@@ -11,6 +11,7 @@ workspace: testing
 context: fork
 allowed-tools: [Read, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -37,9 +38,6 @@ routes:
   writing:
     - validation/run-content-quality
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-content-quality "$ARGUMENTS"`
 

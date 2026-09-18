@@ -97,7 +97,7 @@ Supersession is explicit: a declaration with `status: superseded` must name `sup
 
 #### Context Injection Traceability
 
-- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the skill's SKILL.md `!` line inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. It fails on a missing route or a missing listed file.
+- `inject-context.ts` (`.claude/skills/_shared/scripts/inject-context.ts`) runs from the `argument-kind: handoff` skill's single SKILL.md `!` line on the bare `$ARGUMENTS` inside the fork. It resolves the route — an explicit `route-name` argument, then `handoff.route`, then the handoff's `blueprint`+`phase`(+`scope`) against the phase record's `route:` key, then `default` — and prints the handoff first, then principles, kit quickref and contracts, the resolved route's `context_loading` libraries, and the route's subroutine documents into the worker's context. `argument-kind: positional` skills carry no `!` lines. It fails on a missing route, a missing listed file, or a malformed handoff file.
 
 ### Revision-Scoped Handoffs
 

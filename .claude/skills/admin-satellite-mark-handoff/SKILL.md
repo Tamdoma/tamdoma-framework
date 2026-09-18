@@ -15,15 +15,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write]
+argument-kind: positional
 user-invocable: true
 intent_id: mark_handoff
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-mark-handoff "$ARGUMENTS"`
-
 
 # admin-satellite-mark-handoff
 
@@ -33,6 +28,8 @@ Marks one site as handed off after it is live.
 
 - `network_id`
 - `site_id`
+
+The command receives `network_id` and `site_id` as `$ARGUMENTS`.
 
 ## Process
 

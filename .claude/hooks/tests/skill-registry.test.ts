@@ -25,6 +25,10 @@ interface SkillRegistryProbeReport {
   protoToString: unknown;
   protoConstructor: unknown;
   protoHasOwn: unknown;
+  handoffKind: string | null;
+  positionalKind: string | null;
+  missingKind: string | null;
+  invalidKind: string | null;
 }
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const skillRegistryModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts')).href;
@@ -47,11 +51,12 @@ function reportLine(stdout: string, marker: string): string {
   }
   return found.slice(marker.length);
 }
-function writeSkill(fixtureRoot: string, dirName: string, frontmatterLines: string[]): void {
+function writeSkill(fixtureRoot: string, dirName: string, frontmatterLines: string[], argumentKind: string | null = 'handoff'): void {
   const dir = path.join(fixtureRoot, '.claude', 'skills', dirName);
   fs.mkdirSync(dir, { recursive: true });
   const newline = String.fromCharCode(10);
-  const contentLines = ['---'].concat(frontmatterLines, ['---', '', '# Fixture', '']);
+  const fmLines = argumentKind === null ? frontmatterLines : frontmatterLines.concat(['argument-kind: ' + argumentKind]);
+  const contentLines = ['---'].concat(fmLines, ['---', '', '# Fixture', '']);
   fs.writeFileSync(path.join(dir, 'SKILL.md'), contentLines.join(newline), 'utf8');
 }
 function createFixtureRoot(): string {
@@ -59,6 +64,9 @@ function createFixtureRoot(): string {
   writeSkill(fixtureRoot, 'test-alias-target', ['name: test-alias-target', 'description: Fixture alias target.', 'aliases:', '  - test-alias-entry', '  - test-dup-skill']);
   writeSkill(fixtureRoot, 'test-dup-alpha', ['name: test-dup-skill', 'description: Fixture duplicate alpha.']);
   writeSkill(fixtureRoot, 'test-dup-beta', ['name: test-dup-skill', 'description: Fixture duplicate beta.']);
+  writeSkill(fixtureRoot, 'test-kind-positional', ['name: test-kind-positional', 'description: Fixture positional kind.'], 'positional');
+  writeSkill(fixtureRoot, 'test-kind-missing', ['name: test-kind-missing', 'description: Fixture missing kind.'], null);
+  writeSkill(fixtureRoot, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
   return fixtureRoot;
 }
 function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
@@ -79,7 +87,7 @@ function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
     "skillRegistry.invalidateCache();",
     "const lateDir = path.join(process.env.CLAUDE_PROJECT_DIR, '.claude', 'skills', 'test-late-skill');",
     "fs.mkdirSync(lateDir, { recursive: true });",
-    "fs.writeFileSync(path.join(lateDir, 'SKILL.md'), ['---', 'name: test-late-skill', 'description: Fixture late skill.', '---', '', '# Fixture', ''].join(String.fromCharCode(10)), 'utf8');",
+    "fs.writeFileSync(path.join(lateDir, 'SKILL.md'), ['---', 'name: test-late-skill', 'description: Fixture late skill.', 'argument-kind: handoff', '---', '', '# Fixture', ''].join(String.fromCharCode(10)), 'utf8');",
     "skillRegistry.invalidateCache();",
     "const late = skillRegistry.getSkillByName('test-late-skill');",
     "const dupAfter = skillRegistry.getSkillByName('test-dup-skill');",
@@ -91,7 +99,11 @@ function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
     "const protoToString = skillRegistry.getSkillByName('toString');",
     "const protoConstructor = skillRegistry.getSkillByName('constructor');",
     "const protoHasOwn = skillRegistry.getSkillByName('hasOwnProperty');",
-    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn }));"
+    "const handoffSkill = skillRegistry.getSkillByName('test-alias-target');",
+    "const positionalSkill = skillRegistry.getSkillByName('test-kind-positional');",
+    "const missingSkill = skillRegistry.getSkillByName('test-kind-missing');",
+    "const invalidSkill = skillRegistry.getSkillByName('test-kind-invalid');",
+    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn, handoffKind: handoffSkill ? handoffSkill.argumentKind : null, positionalKind: positionalSkill ? positionalSkill.argumentKind : null, missingKind: missingSkill ? missingSkill.argumentKind : null, invalidKind: invalidSkill ? invalidSkill.argumentKind : null }));"
   ];
   const probeSource = probeLines.join(newline);
   const result = runProbe(probeSource, projectDir);
@@ -132,4 +144,11 @@ test('duplicate names return first registered, aliases return copies, and invali
   expect(report.protoToString, 'Object.prototype member toString must not resolve').toBeNull();
   expect(report.protoConstructor, 'Object.prototype member constructor must not resolve').toBeNull();
   expect(report.protoHasOwn, 'Object.prototype member hasOwnProperty must not resolve').toBeNull();
+});
+test('argument-kind parses valid values and nulls missing or invalid values', function () {
+  const report = skillRegistryProbe(fixtureRoot);
+  expect(report.handoffKind, 'handoff kind').toBe('handoff');
+  expect(report.positionalKind, 'positional kind').toBe('positional');
+  expect(report.missingKind, 'missing kind null').toBeNull();
+  expect(report.invalidKind, 'invalid kind null').toBeNull();
 });

@@ -198,6 +198,7 @@ function writeWorkspaceDefaultSkill(): void {
   writeFile('.claude/skills/test-workspace-default/SKILL.md', `---
 name: test-workspace-default
 description: Test skill without shared output scope.
+argument-kind: handoff
 workspace: test
 ---
 

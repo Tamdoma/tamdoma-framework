@@ -57,7 +57,10 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
 
-  closeSkillDeclaredOutputWindow(dispatch ? dispatch.window_key : argsPath);
+  const skill = getSkillByName(skillName);
+  const isHandoffSkill = skill?.argumentKind === 'handoff';
+
+  if (isHandoffSkill) closeSkillDeclaredOutputWindow(dispatch ? dispatch.window_key : argsPath);
 
   const resolvedLogPath = resolveSkillLogPath(handoff, toolOutput);
   const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
@@ -72,8 +75,6 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   recordSkillLog(logPath, skillName);
 
-  const skill = getSkillByName(skillName);
-
   // A residue log (Coverage: residue: ...) means the run did not finish its
   // route; skip gates and progression exactly as HALT does.
   const hasResidueCoverage = logPath !== null && logHasResidueCoverage(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'));
@@ -84,7 +85,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     : false;
 
   if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {
-    processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });
+    processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });
   }
 
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
@@ -134,7 +135,7 @@ interface SkillCompletionInput {
   skillName: string;
   logPath: string;
   handoff: ParsedHandoff | null;
-  handoffPath: string;
+  handoffPath: string | null;
 }
 
 function processDirectSkillCompletion(input: SkillCompletionInput): void {

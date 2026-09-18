@@ -11,6 +11,7 @@ output-type: artifact
 workspace: development
 lane: script
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 produces:
   - key: mapping-decisions
     output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/development/redirect-continuity/[project]/mapping-decisions.json"
@@ -59,9 +60,6 @@ routes:
     - phases/review-and-freeze
     - phases/emit-map
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-build-redirects "$ARGUMENTS"`
 

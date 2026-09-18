@@ -11,6 +11,7 @@ workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: deploy_action
@@ -147,9 +148,6 @@ routes:
   go-live:
     - phases/go-live
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-workers-deploy "$ARGUMENTS"`
 

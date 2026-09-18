@@ -15,15 +15,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: reject_or_halt
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-reject "$ARGUMENTS"`
-
 
 # admin-satellite-reject
 
@@ -34,6 +29,8 @@ Rejects selected sites with explicit halt reasons or freezes the whole network.
 - `network_id`
 - `reason`
 - Optional site ids
+
+The command receives `network_id`, `reason`, and optional site ids as `$ARGUMENTS`.
 
 ## Process
 

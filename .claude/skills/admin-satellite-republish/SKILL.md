@@ -13,15 +13,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: republish
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-republish "$ARGUMENTS"`
-
 
 # admin-satellite-republish
 
@@ -32,6 +27,8 @@ Returns a live site to built so it can redeploy.
 - `network_id`
 - `site_id`
 - Required `--confirm`
+
+The command receives `network_id`, `site_id`, and `--confirm` as `$ARGUMENTS`.
 
 ## Process
 

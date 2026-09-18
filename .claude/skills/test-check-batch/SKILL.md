@@ -8,6 +8,7 @@ model: claude-opus-4-8
 effort: medium
 allowed-tools: [Read, Write]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 output-type: log
 batch:
   parent: test-audit-deliverable
@@ -31,7 +32,6 @@ Handoff path: $ARGUMENTS
 ## Handoff
 
 ```json
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 ```
 
 

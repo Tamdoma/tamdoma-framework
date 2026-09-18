@@ -40,6 +40,7 @@ inputs:
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 
 kit:
   quickref: kit/quickref.md
@@ -205,9 +206,6 @@ routes:
   review:
     - phases/whole-skill-review
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-backlink-portfolio "$ARGUMENTS"`
 

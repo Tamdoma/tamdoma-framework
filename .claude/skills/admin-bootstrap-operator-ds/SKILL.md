@@ -12,6 +12,7 @@ workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, Agent]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 output_scope: shared
 inputs:
   optional:
@@ -26,9 +27,6 @@ routes:
   default:
     - phases/bootstrap
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-bootstrap-operator-ds "$ARGUMENTS"`
 

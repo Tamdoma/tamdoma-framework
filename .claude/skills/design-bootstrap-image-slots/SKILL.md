@@ -13,6 +13,7 @@ output_scope: workspace
 context: fork
 allowed-tools: [Read, Write, Glob, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 kit:
   quickref: kit/quickref.md
   helper-prompt-template: kit/helper-prompt-template.md
@@ -44,9 +45,6 @@ routes:
   svg-only:
     - targeted/regenerate-svg-only
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" design-bootstrap-image-slots "$ARGUMENTS"`
 

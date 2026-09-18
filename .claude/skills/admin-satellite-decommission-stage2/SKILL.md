@@ -15,21 +15,18 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: teardown
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-decommission-stage2 "$ARGUMENTS"`
-
 
 # admin-satellite-decommission-stage2
 
 Completes the second stage of `admin-satellite-network-decommission`.
 
 ## Process
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 1. Require network state `cooldown`.
 2. Verify cooldown elapsed through the teardown skill preflight.

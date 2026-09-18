@@ -6,13 +6,8 @@ description: |
   Adds or removes one allowed extension from the active blueprint's selected extensions before that extension's attach point has passed. Validates the requested id against the blueprint's extension_points allowlist, re-checks the attach-point boundary against fresh state immediately before writing, appends exactly one selection-log row per applied change, and refuses terminally after the boundary, pointing at /admin-design-mini-blueprint for post-attach upgrades.
 lane: script
 user-invocable: true
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-select-extensions "$ARGUMENTS"`
-
 
 # admin-select-extensions
 
@@ -38,6 +33,8 @@ Does not write:
 /admin-select-extensions add <extension-id>
 /admin-select-extensions remove <extension-id>
 ```
+
+The `add|remove <extension-id>` request arrives as `$ARGUMENTS`.
 
 ## Step 0: Require Active Blueprint Runtime
 

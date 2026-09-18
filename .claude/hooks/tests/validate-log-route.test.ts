@@ -26,6 +26,7 @@ function writeSkill(name: string, frontmatter: string, subroutines: Record<strin
 // dev-test-skill: routes map + flat (phases/one.md) and nested (phases/two/SKILL.md) subroutines
 writeSkill('dev-test-skill', `---
 name: dev-test-skill
+argument-kind: handoff
 routes:
   default:
     - phases/one
@@ -42,6 +43,7 @@ routes:
 // dev-nosub-skill: no subroutines dir, no routes -> whole-skill valid
 writeSkill('dev-nosub-skill', `---
 name: dev-nosub-skill
+argument-kind: handoff
 ---
 # stub
 `, {});

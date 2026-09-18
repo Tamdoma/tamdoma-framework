@@ -450,7 +450,7 @@ test('skill-completion.ts runs verification before core progression dispatch', (
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
+  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });');
   const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
   const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({', helperPos);
   const progressionPos = content.indexOf('processProgression({', helperPos);
@@ -475,7 +475,7 @@ test('deliverable verification remains deferred until after verification gates i
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
   const gateCallPos = skillContent.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: argsPath });');
+  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });');
   const verifyEvalPos = skillContent.indexOf('const verificationResult = evaluateVerificationDisposition({');
   const verificationCallPos = coreContent.indexOf('const verificationResult = runDeliverableVerification(params.logPath, params.handoff);');
 

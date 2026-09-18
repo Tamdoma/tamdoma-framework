@@ -604,6 +604,7 @@ phases:
       path.join(tempRoot, '.claude', 'skills', 'writing', 'write-content', 'SKILL.md'),
       `---
 name: write-content
+argument-kind: handoff
 routes:
   default: [prep/init-manifest]
   batch: [batch/write]

@@ -85,6 +85,7 @@ function writeSkillFixtures(fixtureRoot: string): void {
   fs.writeFileSync(path.join(skillDir, 'SKILL.md'), `---
 name: test-registry-path-normalization
 description: Fixture skill for registry path normalization coverage.
+argument-kind: handoff
 parallelizable: false
 ---
 

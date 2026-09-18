@@ -15,15 +15,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: resume
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-resume "$ARGUMENTS"`
-
 
 # admin-satellite-resume
 
@@ -34,6 +29,8 @@ Re-enters a halted site or resets failed deliverables into an archive envelope.
 - `network_id`
 - `site_id`
 - Optional `--from-phase <phase-id> --confirm-reset`
+
+The command receives `network_id`, `site_id`, and optional flags as `$ARGUMENTS`.
 
 ## Process
 

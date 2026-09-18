@@ -11,6 +11,7 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
+argument-kind: handoff
 routes:
   default:
     - phases/full-teardown
@@ -23,9 +24,6 @@ routes:
   stage-2:
     - phases/stage-2
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-network-decommission "$ARGUMENTS"`
 

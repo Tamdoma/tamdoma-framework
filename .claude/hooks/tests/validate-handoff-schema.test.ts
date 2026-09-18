@@ -3274,6 +3274,7 @@ function writeRouteFixtureSkill(): void {
 name: ${ROUTE_FIXTURE_SKILL}
 version: "1.0.0"
 description: Temporary route-resolution fixture skill.
+argument-kind: handoff
 output-type: log
 routes:
   provenance:
@@ -6098,6 +6099,7 @@ describe('workspace-state-scoping', () => {
   const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-state-scoping.bak`;
   const WRITE_CONTENT_SKILL_FIXTURE = `---
 name: write-content
+argument-kind: handoff
 ---
 
 # Skill
@@ -6341,6 +6343,7 @@ describe('workspace-pathing-migration', () => {
   const WRITE_CONTENT_SKILL_BACKUP = `${WRITE_CONTENT_SKILL_PATH}.workspace-pathing-migration.bak`;
   const WRITE_CONTENT_SKILL_FIXTURE = `---
 name: write-content
+argument-kind: handoff
 ---
 
 # Skill

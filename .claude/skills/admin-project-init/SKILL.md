@@ -6,17 +6,14 @@ description: |
   Initializes a new Tamdoma project by creating the root control-plane state for Direct mode. Adds the framework marker to root CLAUDE.md and copies /.spec/config.md, /.spec/orchestrator/state.md, and /.spec/patches/.gitkeep from the spec template, converging additively without overwriting existing files. Reports "Framework already configured" only when all four terminal signals are already true. Never writes workspace runtime state.
 lane: script
 user-invocable: true
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-project-init "$ARGUMENTS"`
-
 
 # admin-project-init
 
 Initialize a new Tamdoma project. Defaults to Direct mode.
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 ## Ownership
 

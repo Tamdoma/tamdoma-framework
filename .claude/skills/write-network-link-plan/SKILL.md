@@ -11,6 +11,7 @@ workspace: writing
 context: fork
 allowed-tools: [Read, Write, Bash, WebSearch]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: sitemap_path
@@ -75,9 +76,6 @@ routes:
     - prep/select-eligible-pages
     - prep/anchor-allocator
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-network-link-plan "$ARGUMENTS"`
 

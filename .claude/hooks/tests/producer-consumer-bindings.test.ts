@@ -258,6 +258,7 @@ test('non-object consumer entries are stable violations in the pure check', () =
 test('live registry scan reports non-object consumer entries without throwing', () => {
   writeFile(MALFORMED_PRODUCER_PATH, `---
 name: ${MALFORMED_PRODUCER_SKILL}
+argument-kind: handoff
 output-type: log
 produces:
   - key: malformed-binding-fixture

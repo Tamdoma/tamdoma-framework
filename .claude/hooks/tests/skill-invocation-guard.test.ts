@@ -16,6 +16,7 @@ for (const subtree of [['skills'], ['schemas'], ['workflow'], ['workspaces'], ['
 
 const { getApplicableRules, runEnforcement } = require('../infrastructure/enforcement/engine') as typeof import('../infrastructure/enforcement/engine');
 const pathsModule = require('../infrastructure/paths') as { resetWorkspaceCache: () => void };
+const { invalidateCache } = require('../infrastructure/skill-registry') as typeof import('../infrastructure/skill-registry');
 
 interface DiagnosticEntry {
   code: string;
@@ -105,4 +106,25 @@ test('Skill invocation with a valid test-verify handoff is allowed', async () =>
     { phase: 'pre', sessionId: null }
   );
   expect(result.allowed, `Expected valid handoff to be allowed: ${JSON.stringify(result.blocks)}`).toBe(true);
+});
+
+test('Positional skill invocation without args is allowed', async () => {
+  const result = await runEnforcement(
+    makeInvocation({ skillName: 'admin-project-init', raw: { skill: 'admin-project-init' } }),
+    { phase: 'pre', sessionId: null }
+  );
+  expect(result.allowed, `Expected positional skill without args to be allowed: ${JSON.stringify(result.blocks)}`).toBe(true);
+});
+
+test('Skill with invalid argument-kind blocks with argument-kind-invalid', async () => {
+  const dir = path.join(tempRoot, '.claude', 'skills', 'test-kind-invalid');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), `---\nname: test-kind-invalid\ndescription: Fixture invalid kind.\nargument-kind: bogus\n---\n\n# Fixture\n`, 'utf8');
+  invalidateCache();
+  const result = await runEnforcement(
+    makeInvocation({ skillName: 'test-kind-invalid', raw: { skill: 'test-kind-invalid' } }),
+    { phase: 'pre', sessionId: null }
+  );
+  expect(result.allowed, 'Expected invalid argument-kind to be blocked').toBe(false);
+  assertHasBlock(result, 'argument-kind-invalid');
 });

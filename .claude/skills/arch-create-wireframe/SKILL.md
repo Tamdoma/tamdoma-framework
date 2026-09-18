@@ -15,6 +15,7 @@ workspace: architecture
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 
 kit:
   quickref: kit/quickref.md
@@ -150,8 +151,6 @@ routes:
   targeted:
     - targeted/apply-change
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-create-wireframe "$ARGUMENTS"`
 

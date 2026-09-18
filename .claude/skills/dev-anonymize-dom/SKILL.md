@@ -12,6 +12,7 @@ workspace: dev
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: dist_path
@@ -35,9 +36,6 @@ routes:
   diagnostic:
     - targeted/css-classes-only-diagnostic
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-anonymize-dom "$ARGUMENTS"`
 

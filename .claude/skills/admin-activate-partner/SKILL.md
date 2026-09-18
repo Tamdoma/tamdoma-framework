@@ -14,6 +14,7 @@ workspace: admin
 
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
+argument-kind: positional
 user-invocable: true
 produces:
   - key: partner_identity_path
@@ -26,12 +27,6 @@ produces:
           stored_field: name
           record_field: id
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-activate-partner "$ARGUMENTS"`
-
 
 # admin-activate-partner
 
@@ -61,7 +56,7 @@ Does not call:
 ## Input
 
 - The Lens partner `id`: the lowercase-slug tenant identifier used for Lens login and `/v1/partners/{partnerId}` addressing — not the Lens display `name` (for example `mdc`, not `MDConsultingNY`)
-- The value may be supplied with the invocation; when the file is absent and no value was supplied, the skill interviews the operator for it
+- The value may be supplied as `$ARGUMENTS` with the invocation; when the file is absent and no value was supplied, the skill interviews the operator for it
 
 ### Input Validation (BLOCKING)
 

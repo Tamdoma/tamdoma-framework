@@ -101,7 +101,7 @@ async function main(): Promise<void> {
       drainAndExitAllow();
     }
 
-    const handoff = parseHandoff(argsPath);
+    const handoff = skill.argumentKind === 'handoff' ? parseHandoff(argsPath) : null;
 
     const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {

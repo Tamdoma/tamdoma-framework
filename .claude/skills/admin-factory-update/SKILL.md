@@ -7,13 +7,8 @@ description: |
 lane: script
 user-invocable: true
 argument-hint: "(no arguments)"
+argument-kind: positional
 ---
-
-!`[ -z "$ARGUMENTS" ] || cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`[ -z "$ARGUMENTS" ] || bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-factory-update "$ARGUMENTS"`
-
 
 # admin-factory-update
 
@@ -33,6 +28,8 @@ This skill composes the existing units; it does not replace them. Each of
 - After any upstream revision that may rename skills, renumber blueprint phases, or change schemas
 
 ## Process
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 ### 1. Capture the pre-merge ref (BLOCKING)
 

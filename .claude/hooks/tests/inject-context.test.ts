@@ -48,7 +48,7 @@ test('direct-mode handoff resolves default route with ordered sections', () => {
   const r = run(['dev-build-astro', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const titles = sectionTitles(r.stdout);
-  expect(titles[0] === '## Principles', `first section is Principles, got ${titles[0]}`).toBeTruthy();
+  expect(titles[0] === '## Handoff', `first section is Handoff, got ${titles[0]}`).toBeTruthy();
   expect(titles.includes('## Quick reference'), 'missing Quick reference').toBeTruthy();
   expect(titles.includes('## Subroutine: phases/whole-skill-default'), 'missing default subroutine').toBeTruthy();
 });
@@ -133,6 +133,14 @@ test('missing handoff file exits non-zero with the path', () => {
   expect(r.stderr.includes('does-not-exist.json'), `stderr should name the path: ${r.stderr}`).toBeTruthy();
 });
 
+test('malformed handoff file exits non-zero naming the path', () => {
+  const file = path.join(specRoot, `malformed-${Math.random().toString(36).slice(2)}.json`);
+  fs.writeFileSync(file, '{ not valid json');
+  const r = run(['dev-build-astro', file]);
+  expect(r.code !== 0, 'expected non-zero exit').toBeTruthy();
+  expect(r.stderr.includes(file), `stderr should name the path: ${r.stderr}`).toBeTruthy();
+});
+
 
 test('batch mode emits parent kit, libraries, and only present unit types', () => {
   const handoff = writeHandoff({
@@ -149,7 +157,7 @@ test('batch mode emits parent kit, libraries, and only present unit types', () =
   const r = run(['write-batch', handoff]);
   expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
   const titles = sectionTitles(r.stdout);
-  expect(titles[0] === '## Principles', `first section is Principles, got ${titles[0]}`).toBeTruthy();
+  expect(titles[0] === '## Handoff', `first section is Handoff, got ${titles[0]}`).toBeTruthy();
   expect(titles.includes('## Quick reference'), 'missing parent Quick reference').toBeTruthy();
   expect(titles.includes('## Contracts'), 'missing parent Contracts').toBeTruthy();
   expect(titles.includes('## Library: ../_shared/libraries/humanizer-contract/INDEX.md'), 'missing batch library').toBeTruthy();

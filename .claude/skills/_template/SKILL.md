@@ -38,6 +38,7 @@ allowed-tools: [Read, Write, Glob, Grep]  # Tools available in forked context
                                      # skills whose work is one runnable script per route.
                                      # Script-lane skills omit context/allowed-tools.
 argument-hint: "[handoff-json-path]" # UX hint for slash command autocomplete
+argument-kind: [positional|handoff]  # positional = name/flag/no args, handoff = handoff JSON path
 
 kit:
   quickref: kit/quickref.md
@@ -134,11 +135,9 @@ libraries:
 #   extraction and assembly batch skills:  allowed-tools: [Read, Write, Bash]
 ---
 
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" [skill-name] "$ARGUMENTS"`
 
+<!-- positional skills: delete the ! line above and reference $ARGUMENTS in the body -->
 
 # [Skill Name]
 

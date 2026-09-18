@@ -15,15 +15,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: status
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-status "$ARGUMENTS"`
-
 
 # admin-satellite-status
 
@@ -33,6 +28,8 @@ Inspects the active satellite network without mutating the ledger.
 
 - Active SEO workspace
 - Active satellite-network ledger
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 ## Process
 

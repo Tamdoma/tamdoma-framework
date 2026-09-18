@@ -104,6 +104,7 @@ function setupSkill(): void {
 name: ${TEST_SKILL_NAME}
 version: "1.0.0"
 description: "Temporary pipeline order test skill"
+argument-kind: handoff
 model: opus
 tools: Read
 output-type: artifact

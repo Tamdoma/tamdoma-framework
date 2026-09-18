@@ -3,11 +3,12 @@ name: test-fork-probe
 description: Internal concurrency probe that timestamps fork start and end for the fork-concurrency report.
 context: fork
 allowed-tools: [Bash, Skill]
+argument-kind: positional
 ---
 
 # test-fork-probe
 
-Internal concurrency probe. The fork's args supply a single `<name>` used as the log filename.
+Internal concurrency probe. The fork's `$ARGUMENTS` supply a single `<name>` used as the log filename.
 
 **Dispatcher branch:** when args match `dispatcher-d<N>`, invoke these two Skill calls in ONE message, write no timestamp log, then stop:
 

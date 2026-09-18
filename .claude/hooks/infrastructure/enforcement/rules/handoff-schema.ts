@@ -8,6 +8,7 @@
 
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
+import { getSkillByName } from '../../skill-registry';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 // Untyped require: these call sites pass skillName as string | null, which the
@@ -31,6 +32,13 @@ const rule = {
     }
 
     if (invocation.tool === 'Skill') {
+      const kindName = invocation.skillName || invocation.skillNameFromText;
+      const kind = kindName ? getSkillByName(kindName)?.argumentKind : undefined;
+      if (kind === 'positional') return result;
+      if (kind !== 'handoff') {
+        pushBlock(result, 'argument-kind-invalid', `Skill ${invocation.skillName} has missing or invalid argument-kind frontmatter.`, { skill: invocation.skillName || '' });
+        return result;
+      }
       // Skill tool REQUIRES handoff path
       if (!invocation.handoffPath) {
         pushBlock(result, 'handoff-missing',

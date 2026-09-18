@@ -14,10 +14,13 @@ import { repoRoot, resolveInClaude, strictRepoRelativePath } from './paths';
 import type { Frontmatter } from '../types';
 import type { InputManifest, ProducesEntry, SkillContract, SkillOutputType } from '../types/contracts';
 
+export type SkillArgumentKind = 'positional' | 'handoff';
+
 export interface SkillInfo {
   name: string;
   category: string;
   outputType: SkillOutputType | null;
+  argumentKind: SkillArgumentKind | null;
   aliases: string[];
   workspace: string | null;
   outputScope?: 'shared';
@@ -135,6 +138,10 @@ function parseSkillOutputType(value: unknown): SkillOutputType | null {
   return value === 'artifact' || value === 'log' ? value : null;
 }
 
+function parseArgumentKind(value: unknown): SkillArgumentKind | null {
+  return value === 'positional' || value === 'handoff' ? value : null;
+}
+
 function parseAliases(value: unknown): string[] {
   return Array.isArray(value) ? value as string[] : [];
 }
@@ -179,10 +186,13 @@ function skillInfoFromFrontmatter(
   registryPath: string,
   fm: Frontmatter
 ): SkillInfo {
+  const argumentKind = parseArgumentKind(fm['argument-kind']);
+  if (argumentKind === null) emit('WARN', 'registry-argument-kind-invalid', 'Skill has missing or invalid argument-kind frontmatter.', { path: registryPath, value: fm['argument-kind'] ?? null });
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
     outputType: parseSkillOutputType(fm['output-type']),
+    argumentKind,
     aliases: parseAliases(fm.aliases),
     workspace: parseWorkspace(fm.workspace),
     outputScope: parseOutputScope(fm.output_scope),
@@ -209,6 +219,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
         name: fallbackName,
         category: extractCategory(filePath),
         outputType: null,
+        argumentKind: null,
         aliases: [],
         workspace: null,
         inputs: null,
@@ -429,6 +440,21 @@ function runSelfTest(): SelfTestResults {
   } catch (e) {
     results.failed++;
     results.details.push({ test: 'manifest_loading', status: 'FAIL', info: (e as Error).message });
+  }
+
+  try {
+    const registry = getSkillRegistry();
+    const missing = registry.skills.filter(skill => skill.argumentKind === null);
+    if (missing.length === 0) {
+      results.passed++;
+      results.details.push({ test: 'argument_kind_coverage', status: 'PASS', info: `${registry.skills.length} skills declare argument-kind` });
+    } else {
+      results.failed++;
+      results.details.push({ test: 'argument_kind_coverage', status: 'FAIL', info: `${missing.length} skills missing argument-kind: ${missing.map(s => s.name).join(', ')}` });
+    }
+  } catch (e) {
+    results.failed++;
+    results.details.push({ test: 'argument_kind_coverage', status: 'FAIL', info: (e as Error).message });
   }
 
   try {

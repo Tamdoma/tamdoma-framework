@@ -12,6 +12,7 @@ workspace: development
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, AskUserQuestion]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: network_config_path
@@ -47,9 +48,6 @@ routes:
   rollback:
     - phases/rollback
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-cf-domain-purchase "$ARGUMENTS"`
 

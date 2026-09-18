@@ -15,18 +15,15 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read]
+argument-kind: positional
 user-invocable: true
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-help "$ARGUMENTS"`
-
 
 # admin-satellite-help
 
 Shows the operator commands, their intent ids, and their preconditions from the satellite-network runbook.
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 ## Commands
 

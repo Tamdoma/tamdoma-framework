@@ -15,15 +15,10 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: teardown
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-decommission-abort "$ARGUMENTS"`
-
 
 # admin-satellite-decommission-abort
 
@@ -32,6 +27,8 @@ Aborts teardown while the network is in `tearing_down` or `cooldown`.
 ## Input
 
 - `network_id`
+
+The command receives `network_id` as `$ARGUMENTS`.
 
 ## Process
 

@@ -45,6 +45,7 @@ context_loading:
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 # Input Manifest
 inputs:
   required:
@@ -80,9 +81,6 @@ routes:
     - social/proof-placement
     - ascii/wireframe-generation
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-design-landing-wireframe "$ARGUMENTS"`
 

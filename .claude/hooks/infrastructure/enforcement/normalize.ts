@@ -63,14 +63,17 @@ function normalizeInvocation(toolName: string, toolInput: Record<string, unknown
   switch (canonicalToolName) {
     case 'Skill': {
       invocation.skillName = (toolInput.skill || null) as string | null;
-      invocation.handoffPath = (toolInput.args || null) as string | null;
       invocation.subagentType = 'skill'; // Fixed for Skill tool
 
-      // Parse handoff
-      if (invocation.handoffPath) {
-        const parsed = prepareHandoffOwnershipForExecution(invocation.handoffPath, invocation.skillName || undefined)
-          || parseHandoffFile(invocation.handoffPath);
-        invocation.handoff = parsed?.handoff || null;
+      const skill = invocation.skillName ? getSkillByName(invocation.skillName) : null;
+      if (skill?.argumentKind === 'handoff') {
+        invocation.handoffPath = (toolInput.args || null) as string | null;
+        // Parse handoff
+        if (invocation.handoffPath) {
+          const parsed = prepareHandoffOwnershipForExecution(invocation.handoffPath, invocation.skillName || undefined)
+            || parseHandoffFile(invocation.handoffPath);
+          invocation.handoff = parsed?.handoff || null;
+        }
       }
 
       // Resolve skill path

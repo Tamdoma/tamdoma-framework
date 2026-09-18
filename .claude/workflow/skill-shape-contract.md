@@ -25,7 +25,7 @@ Partitioned skills must include a `## Subroutines` catalog with enough metadata 
 
 `SKILL.md` must include a local-planning instruction block. When the resolved route carries no entries, regardless of mode or handoff origin, the skill first looks for the best advertised subroutine or ordered set of advertised subroutines. The `default` route carries the whole-skill outcome path; the skill uses it when that broad path is the better fit. It halts with `NEEDS_CLARIFICATION` when no safe plan exists or required inputs are missing.
 
-The forked worker's context arrives through the SKILL.md `!` lines: `inject-context.ts` prints the resolved route's subroutine documents and libraries into the fork (see Step 0 Library Discovery).
+The forked worker's context arrives through the handoff skill's single SKILL.md `!` line: `inject-context.ts` prints the handoff first, then the resolved route's subroutine documents and libraries into the fork (see Step 0 Library Discovery). Positional skills carry no `!` lines.
 
 `SKILL.md` must record the chosen plan and rationale in the execution log. The log contract requires a `Route:` line naming the executed subroutines, or `local-plan: <list>` when the skill local-planned; the run-trace-and-advance leaf owns the log validator for this line.
 
@@ -76,7 +76,7 @@ The canonical Skill lane is the only framework-owned delegation lane for skill w
 
 ### Step 0 Library Discovery
 
-Context delivery is the SKILL.md `!` lines: `cat` the handoff path argument, then run `.claude/skills/_shared/scripts/inject-context.ts <skill> <handoff-path> [route-name]` between the `<!-- BEGIN INJECTED LIBRARIES -->` markers. The injector resolves the route (see Named Routes) and prints principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork. A worker whose received context lacks the `<!-- BEGIN INJECTED LIBRARIES -->` block and whose invocation supplies a handoff path must run the injector itself before dispatching to any subroutine.
+Context delivery for `argument-kind: handoff` is the single SKILL.md `!` line running `.claude/skills/_shared/scripts/inject-context.ts <skill> $ARGUMENTS [route-name]` on the bare argument. The injector resolves the route (see Named Routes) and prints the handoff first, then principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork. `argument-kind: positional` skills carry no `!` lines and read `$ARGUMENTS` in the body. A worker whose received context lacks the `<!-- BEGIN INJECTED LIBRARIES -->` block and whose invocation supplies a handoff path must run the injector itself before dispatching to any subroutine.
 
 ## External-Control Boundary and Dispatch Contract
 

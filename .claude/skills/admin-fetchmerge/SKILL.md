@@ -6,19 +6,16 @@ description: |
   Fetches and merges tamdoma-framework updates from the pull-only tamdomasource remote. Repairs remotes, preserves consumer-owned .spec paths, resolves the five protected root artifacts through an evidenced pre-commit ownership transaction, regenerates the Bun lockfile, and halts with the merge uncommitted instead of silently replacing divergent consumer content.
 lane: script
 user-invocable: true
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-fetchmerge "$ARGUMENTS"`
-
 
 # admin-fetchmerge
 
 Fetch and merge the latest tamdoma-framework updates. Repairs remotes to the canonical shape on every run.
 
 ## Steps
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 ### 1. Check/Repair Remotes
 

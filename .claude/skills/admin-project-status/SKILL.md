@@ -6,19 +6,16 @@ description: |
   Displays current project status from /.spec/config.md, the root activation sentinel, and workspace-aware runtime state. Reads the authoritative mode, the active workspace, and Blueprint runtime fields such as blueprint, phase, and active_skill, falling back to root runtime state only when no workspace is active. Reports mode, current phase, active agent, progress, recent actions, blockers, and the next action.
 lane: script
 user-invocable: true
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-project-status "$ARGUMENTS"`
-
 
 # admin-project-status
 
 Display current project status from `/.spec/config.md`, the root activation sentinel, and workspace-aware runtime state.
 
 ## Process
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 1. Read `/.spec/config.md` for authoritative `mode`.
 2. Read `/.spec/orchestrator/state.md` for the active `workspace`.

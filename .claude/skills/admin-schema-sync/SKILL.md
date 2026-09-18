@@ -7,13 +7,8 @@ description: |
 lane: script
 user-invocable: true
 argument-hint: "<pre_merge_sha> <post_merge_sha>"
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-schema-sync "$ARGUMENTS"`
-
 
 # admin-schema-sync
 
@@ -25,7 +20,7 @@ Verify and apply schema updates from an explicit merge range.
 /admin-schema-sync <pre_merge_sha> <post_merge_sha>
 ```
 
-A bare call or any call without exactly two refs HALTS. Never infer or guess a
+A bare call (`$ARGUMENTS` empty) or any call without exactly two refs HALTS. Never infer or guess a
 merge range.
 
 ## Process

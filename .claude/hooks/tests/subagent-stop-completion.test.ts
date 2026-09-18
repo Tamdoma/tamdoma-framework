@@ -25,7 +25,7 @@ function writeFile(filePath: string, content: string): void {
 
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', SKILL, 'SKILL.md'),
-  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  '---\nname: ' + SKILL + '\nversion: \"1.0.0\"\ndescription: \"Fixture skill for subagent stop completion\"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
 );
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
@@ -241,7 +241,7 @@ function runHookStdin(hookRel: string, stdinJson: string): ReturnType<typeof spa
 function ensureLiveSkill(skillName: string): void {
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', skillName, 'SKILL.md'),
-    '---\nname: ' + skillName + '\nversion: "1.0.0"\ndescription: "Live replay"\noutput-type: log\n---\n\n# ' + skillName + '\n'
+    '---\nname: ' + skillName + '\nversion: "1.0.0"\ndescription: "Live replay"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + skillName + '\n'
   );
 }
 

@@ -46,6 +46,7 @@ describe('pretool-skill-resume-gate', () => {
 name: test-resume-gate
 version: "1.0.0"
 description: "Fixture skill for resume gate tests"
+argument-kind: handoff
 output-type: log
 ---
 

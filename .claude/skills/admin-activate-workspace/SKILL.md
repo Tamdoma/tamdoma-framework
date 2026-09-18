@@ -16,14 +16,9 @@ workspace: admin
 
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
+argument-kind: positional
 user-invocable: true
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-activate-workspace "$ARGUMENTS"`
-
 
 # admin-activate-workspace
 
@@ -76,7 +71,7 @@ Must produce:
 
 ## Process
 
-1. Validate the input and resolve the target through `/.claude/hooks/infrastructure/blueprint-resolution.ts`, or locate the package manifest directly when the input is already a workspace/package name.
+1. Validate `$ARGUMENTS` and resolve the target through `/.claude/hooks/infrastructure/blueprint-resolution.ts`, or locate the package manifest directly when the input is already a workspace/package name.
 2. Read placement metadata from the resolved blueprint or package manifest and determine whether the target is `named` or `global`.
 3. Set `workspace: <name>` in `/.spec/orchestrator/state.md`. The sentinel must precede any `/.spec/workspaces/<name>/` write because the spec-path hook admits workspace runtime paths only for the active workspace.
 4. Ensure runtime state exists at `/.spec/workspaces/<name>/`:

@@ -19,13 +19,8 @@ produces:
     output_path_pattern: "/.spec/workspaces/[workspace]/orchestrator/state.md"
     format: markdown
     description: "Active workspace runtime initialized for the selected blueprint"
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-select-blueprint "$ARGUMENTS"`
-
 
 # admin-select-blueprint
 
@@ -67,7 +62,7 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
    - Exclude files starting with `_` (templates)
    - If the same slug exists in multiple packages, show package-qualified names or stop on ambiguity. Do not guess.
    - If none are visible: "No workspace-package blueprints available. Create one in `/.claude/workspaces/<package>/blueprints/`."
-2. Prompt user to select a blueprint
+2. Use `$ARGUMENTS` as the blueprint selection when supplied; otherwise prompt user to select a blueprint
 3. Copy selected blueprint to `/.spec/schema.md` with derived header:
    ```yaml
    ---

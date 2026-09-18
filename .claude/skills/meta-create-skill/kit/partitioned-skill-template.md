@@ -14,6 +14,7 @@ workspace: [arch|cast|design|dev|meta|test|write]
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 
 kit:
   quickref: kit/quickref.md

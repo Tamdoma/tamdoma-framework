@@ -11,6 +11,7 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
+argument-kind: handoff
 user-invocable: true
 inputs:
   required:
@@ -20,9 +21,6 @@ inputs:
 kit:
   quickref: kit/quickref.md
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-design-mini-blueprint "$ARGUMENTS"`
 

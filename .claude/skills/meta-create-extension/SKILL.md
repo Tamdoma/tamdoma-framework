@@ -13,6 +13,7 @@ workspace: meta
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: extension_intent
@@ -41,9 +42,6 @@ routes:
     - finalize/write-definition
     - finalize/routed-report
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" meta-create-extension "$ARGUMENTS"`
 

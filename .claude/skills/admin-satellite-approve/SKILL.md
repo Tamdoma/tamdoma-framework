@@ -15,15 +15,10 @@ output-type: log
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: approve
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-approve "$ARGUMENTS"`
-
 
 # admin-satellite-approve
 
@@ -32,6 +27,8 @@ Approves the existing framework checkpoint for the satellite-network human gate.
 ## Input
 
 - `network_id`
+
+The command receives `network_id` as `$ARGUMENTS`.
 
 ## Process
 

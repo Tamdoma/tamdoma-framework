@@ -7,13 +7,8 @@ description: |
 lane: script
 user-invocable: true
 argument-hint: "[upstream_ref]"
+argument-kind: positional
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-pre-update-check "$ARGUMENTS"`
-
 
 # admin-pre-update-check
 
@@ -21,6 +16,8 @@ Determine whether an exact upstream framework revision overlaps local `.claude/`
 work before any merge starts.
 
 ## Invocation
+
+The command receives its arguments as `$ARGUMENTS`.
 
 - **No arguments:** list staged, unstaged, and untracked `.claude/` changes
   plus archived patches. Report `NOT_DETERMINED` because no upstream

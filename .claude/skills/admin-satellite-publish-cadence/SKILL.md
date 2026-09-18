@@ -15,21 +15,18 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: drip
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-publish-cadence "$ARGUMENTS"`
-
 
 # admin-satellite-publish-cadence
 
 Passes through to `write-satellite-publish-cadence` after verifying at least one site is live or handed off.
 
 ## Process
+
+This command takes no arguments; `$ARGUMENTS` is empty.
 
 1. Resolve the active network ledger.
 2. Require at least one site in `live` or `handed_off`.

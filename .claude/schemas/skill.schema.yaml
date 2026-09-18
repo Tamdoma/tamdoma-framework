@@ -6,6 +6,7 @@ required_fields:
   - name
   - version
   - description
+  - argument-kind
 
 fields:
   name:
@@ -44,6 +45,11 @@ fields:
     type: enum
     values: ["artifact", "log"]
     nullable: true
+
+  argument-kind:
+    type: enum
+    values: [positional, handoff]
+    description: Declares whether the skill takes positional args or a handoff JSON path.
 
   context-files:
     type: array

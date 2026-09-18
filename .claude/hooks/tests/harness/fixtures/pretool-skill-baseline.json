@@ -105,6 +105,20 @@
       "expected": {
         "exitCode": 0
       }
+    },
+    {
+      "name": "allowed_positional_no_args",
+      "description": "Positional skill invocation without args is allowed",
+      "input": {
+        "tool_name": "Skill",
+        "tool_input": {
+          "skill": "admin-project-init"
+        }
+      },
+      "setup": {},
+      "expected": {
+        "exitCode": 0
+      }
     }
   ]
 }

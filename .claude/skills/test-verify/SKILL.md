@@ -17,6 +17,7 @@ produces:
 context: fork
 allowed-tools: [Read, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 inputs:
   required:
     - key: phase_handoff_path
@@ -79,9 +80,6 @@ routes:
   invariant-adherence:
     - verify/invariant-adherence
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-verify "$ARGUMENTS"`
 

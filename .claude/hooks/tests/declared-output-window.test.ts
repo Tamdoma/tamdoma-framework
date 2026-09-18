@@ -34,6 +34,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-audit-journey-strategy', 'SKILL.md'),
   `---
 name: test-audit-journey-strategy
+argument-kind: handoff
 output-type: log
 inputs:
   required:
@@ -50,6 +51,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-variant-run', 'SKILL.md'),
   `---
 name: test-variant-run
+argument-kind: handoff
 output-type: artifact
 inputs:
   variants:
@@ -66,6 +68,7 @@ writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', 'test-no-run', 'SKILL.md'),
   `---
 name: test-no-run
+argument-kind: handoff
 inputs:
   required:
     - key: scope

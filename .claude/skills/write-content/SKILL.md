@@ -11,6 +11,7 @@ output-type: artifact
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash, WebSearch]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 workspace: writing
 
 # Input Manifest (handoff.inputs.* contract)
@@ -201,8 +202,6 @@ routes:
   finalize: [finalize/sync-manifest]
   targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-content "$ARGUMENTS"`
 

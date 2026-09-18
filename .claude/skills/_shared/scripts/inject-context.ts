@@ -65,13 +65,20 @@ const handoffPath = resolveRepoPathWithOps(
   handoffArg,
 );
 if (!existsSync(handoffPath)) fail(`handoff file missing: ${handoffPath}`);
-const handoff = JSON.parse(readFileSync(handoffPath, 'utf8')) as {
-  blueprint?: string | null;
-  phase?: string | null;
-  scope?: string | null;
-  route?: string | null;
-  work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
-};
+const handoffText = readFileSync(handoffPath, 'utf8');
+const handoff = (() => {
+  try {
+    return JSON.parse(handoffText) as {
+      blueprint?: string | null;
+      phase?: string | null;
+      scope?: string | null;
+      route?: string | null;
+      work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
+    };
+  } catch {
+    fail(`handoff file malformed: ${handoffPath}`);
+  }
+})();
 
 const blueprintDirs = (): string[] => {
   const dirs: string[] = [];
@@ -183,5 +190,7 @@ for (const s of selected) {
   const file = subroutineFile(s);
   sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
 }
+
+sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);
 
 process.stdout.write(sections.join('\n---\n\n'));

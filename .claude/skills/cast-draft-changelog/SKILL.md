@@ -12,6 +12,7 @@ workspace: cast
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -22,9 +23,6 @@ routes:
   dry-run:
     - phases/dry-run
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" cast-draft-changelog "$ARGUMENTS"`
 

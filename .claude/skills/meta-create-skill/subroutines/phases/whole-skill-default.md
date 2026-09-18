@@ -135,6 +135,7 @@ workspace: [prefix]  # arch|cast|design|dev|meta|test|write
 context: fork
 allowed-tools: [Read, Write, Glob, Grep]
 argument-hint: "[handoff-json-path]"
+argument-kind: handoff
 
 # Input Manifest (OPTIONAL - only add when accurate)
 # inputs:

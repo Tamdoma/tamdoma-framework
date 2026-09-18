@@ -15,15 +15,10 @@ output-type: artifact
 workspace: admin
 context: fork
 allowed-tools: [Read, Write, Bash]
+argument-kind: positional
 user-invocable: true
 intent_id: teardown
 ---
-
-!`cat "$(git rev-parse --show-toplevel)/${ARGUMENTS#/}"`
-
-
-!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" admin-satellite-decommission "$ARGUMENTS"`
-
 
 # admin-satellite-decommission
 
@@ -33,6 +28,8 @@ Starts stage 1 of `admin-satellite-network-decommission`.
 
 - `network_id`
 - `--confirm`
+
+The command receives `network_id` and `--confirm` as `$ARGUMENTS`.
 
 ## Process
 

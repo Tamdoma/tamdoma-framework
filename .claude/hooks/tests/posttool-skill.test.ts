@@ -49,6 +49,7 @@ function resetFixture(): void {
 name: ${SKILL_NAME}
 version: "1.0.0"
 description: "Fixture skill for pending-log semantics"
+argument-kind: handoff
 output-type: log
 ---
 
