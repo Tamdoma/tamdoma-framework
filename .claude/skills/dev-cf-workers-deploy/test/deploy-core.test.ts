@@ -11,8 +11,10 @@ import deployHandoffSchema from "../data/deploy-handoff.schema.json";
 import precutoverSnapshotSchema from "../data/precutover-snapshot.schema.json";
 import projectDeploySchema from "../data/project-deploy.schema.json";
 import { assertReviewConfig, assertReviewWrapperMatchesKit, assertStaticReviewOffConfig, checkLiveness, createGoLiveReadinessDependencies, probeReviewWidget, resolveProjectDeploySchemaFragment, type ReviewDeployDependencies, runBringUp, runGoLive, runPrep, runReviewDeploy, verifyDeployedSitemap, type WranglerReviewConfigCandidate, wranglerReviewConfigFromProject } from "../scripts/deploy-core";
+import https from "node:https";
 import { createCfRestClient, type CfRestClient } from "../scripts/libraries/cf-rest";
-import { classifyReadiness, createResolverCollector, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
+import { classifyReadiness, type CustomDomainReadinessDependencies } from "../scripts/libraries/domain-readiness";
+import * as domainReadiness from "../scripts/libraries/domain-readiness";
 import { createGithubRestClient } from "../scripts/libraries/github-rest";
 import { commitExactFiles, provisionRepository, pushProductionBranch, resolveTransportRemote, verifyRemoteProductionCommit } from "../scripts/libraries/repo-provision";
 import { validateWithSchema } from "../scripts/libraries/json-schema";
@@ -52,6 +54,7 @@ const fixtureFetch = (implementation: (input: FetchInput, init?: FetchInit) => P
   { preconnect: originalFetch.preconnect },
 );
 const originalSpawn = Bun.spawn;
+const realSpawn = Bun.spawn;
 const originalSleep = Bun.sleep;
 
 type Fixture = {
@@ -66,15 +69,39 @@ type Fixture = {
   logsDir: string;
 };
 
+type ResolverAddressObservation = {
+  resolver_id: string;
+  a: string[];
+  aaaa: string[];
+  error?: string;
+  local?: boolean;
+  working: boolean;
+};
+
+type TlsProbeResult = {
+  address: string;
+  reachable: boolean;
+  verified: boolean;
+  error?: string;
+  certificate?: { subject: string; san: string[]; issuer: string };
+};
+
 type ReadinessDependencyOptions = {
-  resolver_target?: string;
-  sni_covers_host?: boolean;
+  resolver_entries?: ResolverAddressObservation[];
+  probes?: TlsProbeResult[];
+  resolve_calls?: string[];
+  probe_tls_calls?: Array<{ hostname: string; address: string }>;
+  probe_routes_calls?: Array<{ hostname: string; address: string; route_paths: string[] }>;
+  resolve_verified_address_calls?: string[];
+  resolve_verified_address_hosts?: string[];
   route_status?: number;
   route_statuses?: Record<string, number>;
   route_calls?: string[];
   cert_pack_status?: Awaited<ReturnType<CustomDomainReadinessDependencies["certificatePacks"]>>;
   cert_pack_calls?: { count: number };
   placeholder_backed?: boolean;
+  authoritative_observed_target?: string;
+  authoritative_matches_expected?: boolean;
 };
 
 type CloudflareRequest = {
@@ -209,43 +236,150 @@ const compileStrictTypeScriptFixture = async (source: string): Promise<{ exitCod
   return { exitCode, output: `${stdout}${stderr}` };
 };
 
+const defaultResolverEntries = (): ResolverAddressObservation[] => [
+  { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+  { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+  { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+  { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+];
+
+const defaultTlsProbes = (): TlsProbeResult[] => [{
+  address: "203.0.113.10",
+  reachable: true,
+  verified: true,
+  certificate: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA" },
+}];
+
 const readinessDependencies = ({
-  resolver_target = "fixture-site.tamdoma.workers.dev",
-  sni_covers_host = true,
+  resolver_entries = defaultResolverEntries(),
+  probes = defaultTlsProbes(),
+  resolve_calls,
+  probe_tls_calls,
+  probe_routes_calls,
+  resolve_verified_address_calls,
+  resolve_verified_address_hosts,
   route_status = 200,
   route_statuses,
   route_calls,
   cert_pack_status = { status: "available", hosts: ["www.example.test"] },
   cert_pack_calls,
   placeholder_backed = false,
+  authoritative_observed_target,
+  authoritative_matches_expected,
 }: ReadinessDependencyOptions = {}): CustomDomainReadinessDependencies => ({
-  authoritativeDns: async (input) => ({
+  authoritativeDns: async (input: { hostname: string; expected_target: string; zone_id: string; route_paths: string[]; dry_run: boolean }) => ({
     hostname: input.hostname,
     expected_target: input.expected_target,
-    observed_target: input.expected_target,
-    matches_expected: true,
+    observed_target: authoritative_observed_target ?? input.expected_target,
+    matches_expected: authoritative_matches_expected ?? true,
     placeholder_backed,
   }),
-  resolvers: async () => [{
-    resolver_id: "fixture",
-    observed_target: resolver_target,
-    is_stale: resolver_target !== "" && resolver_target !== "fixture-site.tamdoma.workers.dev",
-  }],
-  sni: async () => ({
-    subject: "www.example.test",
-    san: ["www.example.test"],
-    issuer: "Fixture CA",
-    covers_host: sni_covers_host,
-  }),
-  route: async (input) => {
-    route_calls?.push(input.route_path);
-    return { path: input.route_path, status: route_statuses?.[input.route_path] ?? route_status };
+  resolvePublicAddresses: async (input: { hostname: string; expected_target: string; zone_id: string; route_paths: string[]; dry_run: boolean }) => {
+    resolve_calls?.push(input.hostname);
+    return resolver_entries;
+  },
+  probeTls: async (input: { hostname: string; address: string }) => {
+    probe_tls_calls?.push({ hostname: input.hostname, address: input.address });
+    return probes.find((probe) => probe.address === input.address)
+      ?? { address: input.address, reachable: false, verified: false, error: "no fixture probe for address" };
+  },
+  probeRoutes: async (input: { hostname: string; address: string; route_paths: string[]; resolveVerifiedAddress: (host: string) => Promise<string | null> }) => {
+    probe_routes_calls?.push({ hostname: input.hostname, address: input.address, route_paths: input.route_paths });
+    if (resolve_verified_address_hosts !== undefined && resolve_verified_address_calls !== undefined) {
+      for (const host of resolve_verified_address_hosts) {
+        resolve_verified_address_calls.push(host);
+        await input.resolveVerifiedAddress(host);
+      }
+    }
+    for (const routePath of input.route_paths) route_calls?.push(routePath);
+    return input.route_paths.map((routePath) => ({ path: routePath, status: route_statuses?.[routePath] ?? route_status }));
   },
   certificatePacks: async () => {
     if (cert_pack_calls !== undefined) cert_pack_calls.count += 1;
     return cert_pack_status;
   },
-});
+} as unknown as CustomDomainReadinessDependencies);
+
+type TlsFixtureOptions = {
+  hosts?: string[];
+  expired?: boolean;
+  handler?: (req: import("node:http").IncomingMessage, res: import("node:http").ServerResponse) => void;
+  subdir?: string;
+};
+
+type TlsFixture = {
+  ca: string;
+  port: number;
+  close: () => Promise<void>;
+};
+
+const runOpenssl = async (args: string[]): Promise<void> => {
+  const proc = realSpawn(["openssl", ...args], { stdout: "pipe", stderr: "pipe" });
+  const [exitCode, stdout, stderr] = await Promise.all([
+    proc.exited,
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+  ]);
+  if (exitCode !== 0) throw new Error("openssl " + args.join(" ") + " failed: " + stderr + stdout);
+};
+
+const tlsFixture = async (fixture: Fixture, options: TlsFixtureOptions = {}): Promise<TlsFixture> => {
+  const hosts = options.hosts ?? ["www.example.test"];
+  const expired = options.expired ?? false;
+  const subdir = options.subdir ?? (expired ? "tls-expired" : "tls");
+  const dir = path.join(fixture.root, subdir);
+  await mkdir(dir, { recursive: true });
+  const caKey = path.join(dir, "ca.key");
+  const caCrt = path.join(dir, "ca.crt");
+  if (!existsSync(caKey) || !existsSync(caCrt)) {
+    await runOpenssl(["req", "-x509", "-newkey", "rsa:2048", "-keyout", caKey, "-out", caCrt, "-days", "825", "-nodes", "-subj", "/CN=Fixture CA"]);
+  }
+  const serverKey = path.join(dir, "server.key");
+  const serverCsr = path.join(dir, "server.csr");
+  const serverCrt = path.join(dir, "server.crt");
+  const sanFile = path.join(dir, "san.ext");
+  await runOpenssl(["req", "-newkey", "rsa:2048", "-nodes", "-keyout", serverKey, "-out", serverCsr, "-subj", "/CN=" + hosts[0]]);
+  await writeFile(sanFile, "subjectAltName=" + hosts.map((host) => "DNS:" + host).join(",") + "\n");
+  if (expired) {
+    await runOpenssl(["x509", "-req", "-in", serverCsr, "-CA", caCrt, "-CAkey", caKey, "-CAcreateserial", "-out", serverCrt, "-extfile", sanFile, "-not_before", "20200101000000Z", "-not_after", "20200201000000Z"]);
+  } else {
+    await runOpenssl(["x509", "-req", "-in", serverCsr, "-CA", caCrt, "-CAkey", caKey, "-CAcreateserial", "-out", serverCrt, "-days", "825", "-extfile", sanFile]);
+  }
+  const [ca, key, cert] = await Promise.all([
+    readFile(caCrt, "utf8"),
+    readFile(serverKey, "utf8"),
+    readFile(serverCrt, "utf8"),
+  ]);
+  const handler = options.handler ?? ((_req, res) => {
+    res.writeHead(200, { "content-type": "text/plain" });
+    res.end("ok");
+  });
+  const server = https.createServer({ key, cert }, handler);
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+  const address = server.address();
+  const port = typeof address === "object" && address !== null ? address.port : 0;
+  return {
+    ca,
+    port,
+    close: async () => {
+      await new Promise<void>((resolve, reject) => {
+        server.close((error) => {
+          if (error) reject(error);
+          else resolve();
+        });
+      });
+    },
+  };
+};
+
+const requireReadinessFactory = <Factory extends (...args: never[]) => unknown>(name: string): Factory => {
+  const factory = (domainReadiness as unknown as Record<string, unknown>)[name];
+  if (typeof factory !== "function") throw new Error("missing export " + name + " (red: unit 2 not landed)");
+  return factory as Factory;
+};
 
 const prepareLiveGoLiveFixture = async (fixture: Fixture): Promise<void> => {
   await runPrep(fixture.prepHandoffPath);
@@ -2762,9 +2896,16 @@ test("go_live config-declared readiness failure retains the deploy invocation", 
 
   await expect(runGoLive(
     fixture.goLiveHandoffPath,
-    readinessDependencies({ resolver_target: "hostedc40.carrierzone.com" }),
+    readinessDependencies({
+      resolver_entries: [
+        { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+        { resolver_id: "google", a: [], aaaa: [], working: false },
+        { resolver_id: "quad9", a: [], aaaa: [], error: "DoH fetch failed", working: false },
+        { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+      ],
+    }),
     { createCfRestClient: () => client },
-  )).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+  )).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
 
   const deployError = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     wrangler_invocations: Array<{ args: string[] }>;
@@ -2926,7 +3067,7 @@ test("go_live trims decorated provider records before evidence and snapshot vali
   expect(validateWithSchema(precutoverSnapshotSchema, snapshot)).toBe(true);
 });
 
-test("placeholder-backed readiness reaches ready without CNAME convergence", () => {
+test("placeholder records stay informational when quorum is met", () => {
   const readiness = classifyReadiness({
     skipped: false,
     verdict: "ready",
@@ -2937,45 +3078,73 @@ test("placeholder-backed readiness reaches ready without CNAME convergence", () 
       matches_expected: true,
       placeholder_backed: true,
     },
-    resolvers: [{ resolver_id: "fixture", observed_target: "", is_stale: false }],
+    resolvers: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: true,
+      certificate: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA" },
+    }],
+    verified_address: "203.0.113.10",
     sni: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA", covers_host: true },
     routes: [{ path: "/", status: 200 }],
-    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
-  });
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
+  } as unknown as Parameters<typeof classifyReadiness>[0]);
 
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
+  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("ready");
 });
 
-test("placeholder-backed readiness still collects certificate-pack evidence after failed SNI", async () => {
+test("placeholder records stay informational while certificate failure still collects cert-pack evidence", async () => {
   const fixture = await createFixture("go-live-placeholder-cert-pack");
   const certPackCalls = { count: 0 };
   await prepareLiveGoLiveFixture(fixture);
 
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
-    resolver_target: "",
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: false,
+      error: "certificate rejected",
+      certificate: { subject: "other.test", san: ["other.test"], issuer: "Fixture CA" },
+    }],
     placeholder_backed: true,
-    sni_covers_host: false,
     cert_pack_status: { status: "missing", hosts: [] },
     cert_pack_calls: certPackCalls,
-  }))).rejects.toThrow("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
+  }))).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
 
   expect(certPackCalls.count).toBe(1);
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8"));
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
-test("placeholder-backed readiness still rejects stale resolvers", async () => {
-  const fixture = await createFixture("go-live-placeholder-resolver-stale");
+test("placeholder records stay informational and quorum is still required", async () => {
+  const fixture = await createFixture("go-live-placeholder-quorum-required");
   await prepareLiveGoLiveFixture(fixture);
 
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
-    resolver_target: "hostedc40.carrierzone.com",
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: [], aaaa: [], working: false },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH fetch failed", working: false },
+      { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+    ],
     placeholder_backed: true,
-  }))).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
 });
 
-test("custom domain readiness classifies stale resolver before certificate remediation", () => {
+test("custom domain readiness classifies dns before certificate remediation", () => {
   const readiness = classifyReadiness({
     skipped: false,
     verdict: "ready",
@@ -2986,22 +3155,31 @@ test("custom domain readiness classifies stale resolver before certificate remed
       matches_expected: true,
       placeholder_backed: false,
     },
-    resolvers: [{
-      resolver_id: "fixture",
-      observed_target: "hostedc40.carrierzone.com",
-      is_stale: true,
+    resolvers: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: [], aaaa: [], working: false },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH fetch failed", working: false },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: false,
+      error: "certificate rejected",
+      certificate: { subject: "other.test", san: ["other.test"], issuer: "Fixture CA" },
     }],
+    verified_address: null,
     sni: {
-      subject: "hostedc40.carrierzone.com",
-      san: ["hostedc40.carrierzone.com"],
+      subject: "other.test",
+      san: ["other.test"],
       issuer: "Fixture CA",
       covers_host: false,
     },
     routes: [{ path: "/", status: 200 }],
-    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
-  });
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
+  } as unknown as Parameters<typeof classifyReadiness>[0]);
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect(readiness.verdict).toBe("resolver_stale");
+  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("dns");
 });
 
 test("custom domain readiness reports cert-pack permission only on terminal certificate branch", () => {
@@ -3015,11 +3193,20 @@ test("custom domain readiness reports cert-pack permission only on terminal cert
       matches_expected: true,
       placeholder_backed: false,
     },
-    resolvers: [{
-      resolver_id: "fixture",
-      observed_target: "fixture-site.tamdoma.workers.dev",
-      is_stale: false,
+    resolvers: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: false,
+      error: "certificate rejected",
+      certificate: { subject: "workers.dev", san: ["*.workers.dev"], issuer: "Fixture CA" },
     }],
+    verified_address: null,
     sni: {
       subject: "workers.dev",
       san: ["*.workers.dev"],
@@ -3028,12 +3215,12 @@ test("custom domain readiness reports cert-pack permission only on terminal cert
     },
     routes: [{ path: "/", status: 200 }],
     cert_pack_status: { status: "permission_missing" },
-  });
+  } as unknown as Parameters<typeof classifyReadiness>[0]);
   expect(readiness.skipped).toBe(false);
   if (!readiness.skipped) expect(readiness.verdict).toBe("cert_pack_scope_unavailable");
 });
 
-test("custom domain readiness treats empty resolver target as no observation", () => {
+test("custom domain readiness treats empty answers as no observation without error", () => {
   const readiness = classifyReadiness({
     skipped: false,
     verdict: "ready",
@@ -3047,15 +3234,37 @@ test("custom domain readiness treats empty resolver target as no observation", (
     resolvers: [
       {
         resolver_id: "cloudflare",
-        observed_target: "fixture-site.tamdoma.workers.dev",
-        is_stale: false,
+        a: ["203.0.113.10"],
+        aaaa: [],
+        working: true,
       },
       {
         resolver_id: "google",
-        observed_target: "",
-        is_stale: false,
+        a: [],
+        aaaa: [],
+        working: false,
+      },
+      {
+        resolver_id: "quad9",
+        a: ["203.0.113.10"],
+        aaaa: [],
+        working: true,
+      },
+      {
+        resolver_id: "system",
+        a: [],
+        aaaa: [],
+        local: true,
+        working: false,
       },
     ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: true,
+      certificate: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA" },
+    }],
+    verified_address: "203.0.113.10",
     sni: {
       subject: "www.example.test",
       san: ["www.example.test"],
@@ -3063,10 +3272,10 @@ test("custom domain readiness treats empty resolver target as no observation", (
       covers_host: true,
     },
     routes: [{ path: "/", status: 200 }],
-    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
-  });
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
+  } as unknown as Parameters<typeof classifyReadiness>[0]);
   expect(readiness.skipped).toBe(false);
-  if (!readiness.skipped) expect(readiness.verdict).toBe("ready");
+  if (!readiness.skipped) expect((readiness.verdict as unknown as string)).toBe("ready");
 });
 
 test("custom domain readiness classifies authoritative DNS mismatch", () => {
@@ -3080,11 +3289,19 @@ test("custom domain readiness classifies authoritative DNS mismatch", () => {
       matches_expected: false,
       placeholder_backed: false,
     },
-    resolvers: [{
-      resolver_id: "fixture",
-      observed_target: "fixture-site.tamdoma.workers.dev",
-      is_stale: false,
+    resolvers: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: true,
+      certificate: { subject: "www.example.test", san: ["www.example.test"], issuer: "Fixture CA" },
     }],
+    verified_address: "203.0.113.10",
     sni: {
       subject: "www.example.test",
       san: ["www.example.test"],
@@ -3092,55 +3309,99 @@ test("custom domain readiness classifies authoritative DNS mismatch", () => {
       covers_host: true,
     },
     routes: [{ path: "/", status: 200 }],
-    cert_pack_status: { status: "not_checked", reason: "not_terminal_edge_certificate_branch" },
-  });
+    cert_pack_status: { status: "not_checked", reason: "not_terminal_certificate_branch" },
+  } as unknown as Parameters<typeof classifyReadiness>[0]);
   expect(readiness.skipped).toBe(false);
   if (!readiness.skipped) expect(readiness.verdict).toBe("authoritative_dns_mismatch");
 });
 
-test("custom domain default resolver collector normalizes DoH and system CNAME observations", async () => {
-  const expectedTarget = "fixture-site.tamdoma.workers.dev";
-  const dohTargets: Record<string, string> = {
-    "cloudflare-dns.com": `${expectedTarget}.`,
-    "dns.google": "",
-    "dns.quad9.net": expectedTarget,
-  };
+test("custom domain public address resolver collects A and AAAA answers with error evidence", async () => {
+  const createPublicAddressResolver = requireReadinessFactory<
+    (fetcher: typeof fetch, systemResolver: unknown) => (input: {
+      hostname: string;
+      expected_target: string;
+      zone_id: string;
+      route_paths: string[];
+      dry_run: boolean;
+    }) => Promise<ResolverAddressObservation[]>
+  >("createPublicAddressResolver");
   const fetcher: typeof fetch = async (input) => {
     const url = new URL(String(input));
-    const target = dohTargets[url.hostname];
-    const payload = target === "" ? { Answer: [] } : { Answer: [{ type: 5, data: target }] };
-    return new Response(JSON.stringify(payload), { status: 200 });
+    const host = url.hostname;
+    const type = url.searchParams.get("type") ?? "";
+    const isA = type === "1" || type.toUpperCase() === "A";
+    const isAaaa = type === "28" || type.toUpperCase() === "AAAA";
+    if (host.includes("cloudflare-dns")) {
+      if (isA) return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 1, data: "203.0.113.10" }] }), { status: 200 });
+      if (isAaaa) return new Response(JSON.stringify({ Status: 0, Answer: [{ type: 28, data: "2001:db8::1" }] }), { status: 200 });
+      return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+    }
+    if (host.includes("dns.google")) {
+      return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
+    }
+    if (host.includes("quad9")) {
+      throw new Error("DoH fetch failed");
+    }
+    return new Response(JSON.stringify({ Status: 0, Answer: [] }), { status: 200 });
   };
-  const resolveCname = async (hostname: string): Promise<string[]> => {
+  const systemResolve4 = async (hostname: string): Promise<string[]> => {
     expect(hostname).toBe("www.example.test");
-    return [`${expectedTarget}.`];
+    return ["198.51.100.1"];
   };
-  const resolvers = await createResolverCollector(fetcher, resolveCname)({
+  const systemResolve6 = async (hostname: string): Promise<string[]> => {
+    expect(hostname).toBe("www.example.test");
+    return [];
+  };
+  const systemResolver = Object.assign(
+    async (hostname: string): Promise<{ a: string[]; aaaa: string[] }> => ({
+      a: await systemResolve4(hostname),
+      aaaa: await systemResolve6(hostname),
+    }),
+    { resolve4: systemResolve4, resolve6: systemResolve6 },
+  );
+  const resolvePublicAddresses = createPublicAddressResolver(fetcher, systemResolver);
+  const resolvers = await resolvePublicAddresses({
     hostname: "www.example.test",
-    expected_target: expectedTarget,
+    expected_target: "fixture-site.tamdoma.workers.dev",
     zone_id: "zone-1",
     route_paths: ["/"],
     dry_run: false,
   });
-  expect(resolvers).toEqual([
-    { resolver_id: "cloudflare", observed_target: expectedTarget, is_stale: false },
-    { resolver_id: "google", observed_target: "", is_stale: false },
-    { resolver_id: "quad9", observed_target: expectedTarget, is_stale: false },
-    { resolver_id: "system", observed_target: expectedTarget, is_stale: false },
-  ]);
+  expect(resolvers.map((entry) => entry.resolver_id)).toEqual(["cloudflare", "google", "quad9", "system"]);
+  const byId = Object.fromEntries(resolvers.map((entry) => [entry.resolver_id, entry]));
+  expect(byId["cloudflare"].a).toEqual(["203.0.113.10"]);
+  expect(byId["cloudflare"].aaaa).toEqual(["2001:db8::1"]);
+  expect(byId["cloudflare"].error).toBeUndefined();
+  expect(byId["google"].a).toEqual([]);
+  expect(byId["google"].aaaa).toEqual([]);
+  expect(byId["google"].error).toBeUndefined();
+  expect(byId["quad9"].error).toMatch(/fetch failed/i);
+  expect(byId["quad9"].a).toEqual([]);
+  expect(byId["quad9"].aaaa).toEqual([]);
+  expect(byId["system"].a).toEqual(["198.51.100.1"]);
+  expect(byId["system"].aaaa).toEqual([]);
+  expect(byId["system"].local).toBe(true);
+  for (const entry of resolvers) expect(typeof entry.working).toBe("boolean");
 });
 
 test("go_live readiness halt writes structured failure evidence exactly once", async () => {
   const fixture = await createFixture("go-live-readiness-failure");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ resolver_target: "hostedc40.carrierzone.com" }))).rejects.toThrow("CUSTOM_DOMAIN_RESOLVER_STALE");
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: [], aaaa: [], working: false },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH fetch failed", working: false },
+      { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+    ],
+  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
     custom_domain_readiness: { skipped: false; verdict: string };
   };
-  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_RESOLVER_STALE");
-  expect(errorPayload.custom_domain_readiness.verdict).toBe("resolver_stale");
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
+  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
@@ -3157,14 +3418,31 @@ test("go_live success records SNI evidence and derives legacy liveness from the 
   });
   expect(evidence.custom_domain_readiness?.skipped).toBe(false);
   if (evidence.custom_domain_readiness?.skipped === false) {
-    expect(evidence.custom_domain_readiness.verdict).toBe("ready");
-    expect(evidence.custom_domain_readiness.sni).toEqual({
+    const readiness = evidence.custom_domain_readiness as unknown as {
+      verdict: string;
+      sni: { subject: string; san: string[]; issuer: string; covers_host: boolean };
+      routes: Array<{ path: string; status: number }>;
+      probes: Array<{ address: string; reachable: boolean; verified: boolean }>;
+      verified_address: string | null;
+      resolvers: Array<{ resolver_id: string; a: string[]; aaaa: string[]; working: boolean; local?: boolean; error?: string }>;
+    };
+    expect(readiness.verdict).toBe("ready");
+    expect(readiness.sni).toEqual({
       subject: "www.example.test",
       san: ["www.example.test"],
       issuer: "Fixture CA",
       covers_host: true,
     });
-    expect(evidence.custom_domain_readiness.routes).toEqual([{ path: "/", status: 200 }]);
+    expect(readiness.routes).toEqual([{ path: "/", status: 200 }]);
+    expect(readiness.verified_address).toBe("203.0.113.10");
+    expect(readiness.probes).toHaveLength(1);
+    expect(readiness.probes[0]).toMatchObject({ address: "203.0.113.10", reachable: true, verified: true });
+    expect(readiness.resolvers).toHaveLength(4);
+    for (const entry of readiness.resolvers) {
+      expect(entry.a).toBeDefined();
+      expect(entry.aaaa).toBeDefined();
+      expect(typeof entry.working).toBe("boolean");
+    }
   }
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
@@ -3205,24 +3483,30 @@ test("go_live readiness consumes configured liveness routes without probing omit
   expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
 });
 
-test("go_live DNS-converged edge certificate miss halts after cert-pack introspection", async () => {
-  const fixture = await createFixture("go-live-edge-cert-unready");
+test("go_live verified-address certificate miss halts after cert-pack introspection", async () => {
+  const fixture = await createFixture("go-live-cert-unready");
   const certPackCalls = { count: 0 };
   await prepareLiveGoLiveFixture(fixture);
 
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
-    sni_covers_host: false,
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: false,
+      error: "certificate rejected",
+      certificate: { subject: "other.test", san: ["other.test"], issuer: "Fixture CA" },
+    }],
     cert_pack_status: { status: "missing", hosts: [] },
     cert_pack_calls: certPackCalls,
-  }))).rejects.toThrow("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
+  }))).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
 
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
     custom_domain_readiness: { skipped: false; verdict: string; cert_pack_status: { status: string } };
   };
   expect(certPackCalls.count).toBe(1);
-  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY");
-  expect(errorPayload.custom_domain_readiness.verdict).toBe("edge_certificate_unready");
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
+  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("certificate");
   expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("missing");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
@@ -3233,18 +3517,23 @@ test("go_live all-empty resolver observations do not unlock cert-pack introspect
   await prepareLiveGoLiveFixture(fixture);
 
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
-    resolver_target: "",
-    sni_covers_host: false,
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: [], aaaa: [], working: false },
+      { resolver_id: "google", a: [], aaaa: [], working: false },
+      { resolver_id: "quad9", a: [], aaaa: [], working: false },
+      { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+    ],
+    probes: [],
     cert_pack_calls: certPackCalls,
-  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING");
+  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
 
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
     custom_domain_readiness: { skipped: false; verdict: string; cert_pack_status: { status: string } };
   };
   expect(certPackCalls.count).toBe(0);
-  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING");
-  expect(errorPayload.custom_domain_readiness.verdict).toBe("dns_convergence_pending");
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
+  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
   expect(errorPayload.custom_domain_readiness.cert_pack_status.status).toBe("not_checked");
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
@@ -3254,7 +3543,13 @@ test("go_live cert-pack scope-limited token halts with permission evidence, not 
   await prepareLiveGoLiveFixture(fixture);
 
   await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
-    sni_covers_host: false,
+    probes: [{
+      address: "203.0.113.10",
+      reachable: true,
+      verified: false,
+      error: "certificate rejected",
+      certificate: { subject: "other.test", san: ["other.test"], issuer: "Fixture CA" },
+    }],
     cert_pack_status: { status: "permission_missing" },
   }))).rejects.toThrow("CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE");
 
@@ -3268,20 +3563,203 @@ test("go_live cert-pack scope-limited token halts with permission evidence, not 
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
 });
 
-test("go_live route HTTP failure uses the canonical route result for liveness and readiness", async () => {
-  const fixture = await createFixture("go-live-route-http-failure");
+test("go_live http failure uses the canonical route result for liveness and readiness", async () => {
+  const fixture = await createFixture("go-live-http-failure");
   await prepareLiveGoLiveFixture(fixture);
 
-  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ route_status: 503 }))).rejects.toThrow("CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE");
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({ route_status: 503 }))).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
 
   const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
     error_code: string;
     custom_domain_readiness: { skipped: false; verdict: string; routes: Array<{ path: string; status: number }> };
   };
-  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE");
-  expect(errorPayload.custom_domain_readiness.verdict).toBe("route_http_failure");
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_HTTP_FAILED");
+  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("http");
   expect(errorPayload.custom_domain_readiness.routes).toEqual([{ path: "/", status: 503 }]);
   expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("public resolution passes with stale local resolver when public quorum is healthy", async () => {
+  const fixture = await createFixture("go-live-stale-local-passes");
+  await prepareLiveGoLiveFixture(fixture);
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "system", a: [], aaaa: [], error: "stale local resolver", local: true, working: false },
+    ],
+  }));
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("public resolution fails dns with one working one unreachable and one error resolver", async () => {
+  const fixture = await createFixture("go-live-one-working-dns-failed");
+  await prepareLiveGoLiveFixture(fixture);
+  await expect(runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: [], aaaa: [], working: false },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH fetch failed", working: false },
+      { resolver_id: "system", a: ["203.0.113.10"], aaaa: [], local: true, working: true },
+    ],
+  }))).rejects.toThrow("CUSTOM_DOMAIN_DNS_FAILED");
+  const errorPayload = JSON.parse(await readFile(path.join(fixture.logsDir, "workers-deploy-error.json"), "utf8")) as {
+    error_code: string;
+    custom_domain_readiness: { skipped: false; verdict: string };
+  };
+  expect(errorPayload.error_code).toBe("CUSTOM_DOMAIN_DNS_FAILED");
+  expect((errorPayload.custom_domain_readiness.verdict as unknown as string)).toBe("dns");
+  expect(validateWithSchema(deployErrorSchema, errorPayload)).toBe(true);
+});
+
+test("public resolution passes with two working resolvers and one failure", async () => {
+  const fixture = await createFixture("go-live-two-working-passes");
+  await prepareLiveGoLiveFixture(fixture);
+  const evidence = await runGoLive(fixture.goLiveHandoffPath, readinessDependencies({
+    resolver_entries: [
+      { resolver_id: "cloudflare", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "google", a: ["203.0.113.10"], aaaa: [], working: true },
+      { resolver_id: "quad9", a: [], aaaa: [], error: "DoH timeout", working: false },
+      { resolver_id: "system", a: [], aaaa: [], local: true, working: false },
+    ],
+  }));
+  expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+  if (evidence.custom_domain_readiness?.skipped === false) {
+    expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+  }
+  expect(validateWithSchema(deployLogSchema, evidence)).toBe(true);
+});
+
+test("public resolution fails certificate for expired and untrusted certs via real TLS", async () => {
+  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
+  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
+  const localEntries: ResolverAddressObservation[] = [
+    { resolver_id: "cloudflare", a: ["127.0.0.1"], aaaa: [], working: true },
+    { resolver_id: "google", a: ["127.0.0.1"], aaaa: [], working: true },
+    { resolver_id: "quad9", a: ["127.0.0.1"], aaaa: [], working: true },
+    { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
+  ];
+  const expiredFixture = await createFixture("go-live-expired-cert");
+  await prepareLiveGoLiveFixture(expiredFixture);
+  const expiredTls = await tlsFixture(expiredFixture, { expired: true });
+  try {
+    const expiredDeps = readinessDependencies({ resolver_entries: localEntries });
+    (expiredDeps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: expiredTls.ca, port: expiredTls.port });
+    (expiredDeps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: expiredTls.ca, port: expiredTls.port });
+    await expect(runGoLive(expiredFixture.goLiveHandoffPath, expiredDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
+  } finally {
+    await expiredTls.close();
+  }
+  const untrustedFixture = await createFixture("go-live-untrusted-cert");
+  await prepareLiveGoLiveFixture(untrustedFixture);
+  const validTls = await tlsFixture(untrustedFixture, {});
+  try {
+    const untrustedDeps = readinessDependencies({ resolver_entries: localEntries });
+    (untrustedDeps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ port: validTls.port });
+    (untrustedDeps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: validTls.ca, port: validTls.port });
+    await expect(runGoLive(untrustedFixture.goLiveHandoffPath, untrustedDeps)).rejects.toThrow("CUSTOM_DOMAIN_CERTIFICATE_FAILED");
+  } finally {
+    await validTls.close();
+  }
+});
+
+test("public resolution fails http when TLS verifies but a route fails", async () => {
+  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
+  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
+  const fixture = await createFixture("go-live-tls-good-route-fail");
+  await prepareLiveGoLiveFixture(fixture);
+  const tls = await tlsFixture(fixture, {
+    handler: (_req, res) => {
+      res.writeHead(503, { "content-type": "text/plain" });
+      res.end("route failure");
+    },
+  });
+  try {
+    const deps = readinessDependencies({
+      resolver_entries: [
+        { resolver_id: "cloudflare", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "google", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "quad9", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
+      ],
+    });
+    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
+    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
+    await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_HTTP_FAILED");
+  } finally {
+    await tls.close();
+  }
+});
+
+test("public resolution fails authoritative mismatch with valid TLS and HTTP", async () => {
+  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
+  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
+  const fixture = await createFixture("go-live-auth-mismatch-valid-tls");
+  await prepareLiveGoLiveFixture(fixture);
+  const tls = await tlsFixture(fixture, {});
+  try {
+    const deps = readinessDependencies({
+      resolver_entries: [
+        { resolver_id: "cloudflare", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "google", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "quad9", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
+      ],
+      authoritative_observed_target: "wrong.example.net",
+      authoritative_matches_expected: false,
+    });
+    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
+    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
+    await expect(runGoLive(fixture.goLiveHandoffPath, deps)).rejects.toThrow("CUSTOM_DOMAIN_AUTH_DNS_MISMATCH");
+  } finally {
+    await tls.close();
+  }
+});
+
+test("public resolution re-resolves cross-host redirects through public addresses", async () => {
+  const createTlsProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createTlsProbe");
+  const createRouteProbe = requireReadinessFactory<(options?: { ca?: string | string[]; port?: number }) => unknown>("createRouteProbe");
+  const fixture = await createFixture("go-live-redirect-reresolve");
+  await prepareLiveGoLiveFixture(fixture);
+  const tls = await tlsFixture(fixture, {
+    hosts: ["www.example.test", "other.example.test"],
+    handler: (req, res) => {
+      if (req.url === "/") {
+        res.writeHead(301, { location: "https://other.example.test/landing" });
+        res.end();
+      } else {
+        res.writeHead(200, { "content-type": "text/plain" });
+        res.end("ok");
+      }
+    },
+  });
+  try {
+    const resolveCalls: string[] = [];
+    const deps = readinessDependencies({
+      resolver_entries: [
+        { resolver_id: "cloudflare", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "google", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "quad9", a: ["127.0.0.1"], aaaa: [], working: true },
+        { resolver_id: "system", a: ["127.0.0.1"], aaaa: [], local: true, working: true },
+      ],
+      resolve_calls: resolveCalls,
+    });
+    (deps as unknown as Record<string, unknown>).probeTls = createTlsProbe({ ca: tls.ca, port: tls.port });
+    (deps as unknown as Record<string, unknown>).probeRoutes = createRouteProbe({ ca: tls.ca, port: tls.port });
+    const evidence = await runGoLive(fixture.goLiveHandoffPath, deps);
+    expect(evidence.custom_domain_readiness?.skipped).toBe(false);
+    if (evidence.custom_domain_readiness?.skipped === false) {
+      expect((evidence.custom_domain_readiness.verdict as unknown as string)).toBe("ready");
+    }
+    expect(resolveCalls).toContain("other.example.test");
+  } finally {
+    await tls.close();
+  }
 });
 
 test("deploy handoff schema accepts the existing action fixtures", async () => {

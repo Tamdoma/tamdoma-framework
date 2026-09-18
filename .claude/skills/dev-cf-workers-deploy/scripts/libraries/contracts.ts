@@ -294,10 +294,10 @@ export type CustomDomainReadiness =
     verdict:
       | "ready"
       | "authoritative_dns_mismatch"
-      | "resolver_stale"
-      | "dns_convergence_pending"
-      | "edge_certificate_unready"
-      | "route_http_failure"
+      | "dns"
+      | "connect"
+      | "certificate"
+      | "http"
       | "cert_pack_scope_unavailable";
     authoritative_dns: {
       hostname: string;
@@ -308,9 +308,24 @@ export type CustomDomainReadiness =
     };
     resolvers: Array<{
       resolver_id: string;
-      observed_target: string;
-      is_stale: boolean;
+      a: string[];
+      aaaa: string[];
+      error?: string;
+      local?: boolean;
+      working: boolean;
     }>;
+    probes: Array<{
+      address: string;
+      reachable: boolean;
+      verified: boolean;
+      error?: string;
+      certificate?: {
+        subject: string;
+        san: string[];
+        issuer: string;
+      };
+    }>;
+    verified_address: string | null;
     sni: {
       subject: string;
       san: string[];

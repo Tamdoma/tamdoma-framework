@@ -175,7 +175,7 @@ Deploy a website to Cloudflare Workers static assets through explicit operator t
 | `validation/dns-cutover-preview` | Present the occupied-zone cutover diff and require confirmation before mutation. | Before DNS deletion or custom-domain attach. | yes | go_live handoff | confirmed preview |
 | `connectors/custom-domain-attach` | Attach Worker custom domains through Cloudflare REST. | DNS cutover was confirmed. | yes | domains | domain statuses |
 | `connectors/canonical-redirect` | Create the canonical host redirect rule. | Custom domains are attached. | yes | canonical host | redirect evidence |
-| `validation/custom-domain-liveness` | Collect authoritative DNS, resolver convergence, TLS SNI/SAN, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
+| `validation/custom-domain-liveness` | Collect authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, route HTTP for each configured canonical-host liveness route, and terminal cert-pack facts; root `/` may 404 when omitted from `liveness_routes`. | After domain attach and redirect. | yes | canonical host + liveness_routes | readiness evidence plus legacy liveness |
 | `phases/go-live` | Run the full confirmed go-live pipeline. | The operator invokes production domain cutover. | ordered-only | go_live handoff | go-live evidence |
 
 When the resolved route carries no entries, use the resolved `deploy_action` to choose `prep/emit-deploy-config`, `phases/bring-up`, `phases/review-deploy`, or `phases/go-live`. Halt with `INVALID_HANDOFF` when the action cannot be mapped safely.
@@ -240,7 +240,7 @@ Targeted subroutine invocations use the matching `subroutines/<partition>/<name>
 - Non-dry-run `go_live` requires recorded config-sync smoke evidence, classifies occupied-zone apex web records, writes a secret-free pre-cutover snapshot before the first delete, deletes only confirmed exact-host `A`/`AAAA`/`CNAME` conflicts, and restores deleted records if the attach fails.
 - `config_declared` renders the go-live Wrangler config to a temporary deploy config first and writes durable `wrangler.jsonc` only after deploy succeeds.
 - `api_preserved` and `config_declared` share the same occupied-zone delete and framework-owned rollback path.
-- Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, resolver convergence, TLS SNI/SAN, and route HTTP; cert-pack introspection runs only after DNS convergence and failed SNI coverage.
+- Non-dry-run `go_live` records custom-domain readiness evidence across authoritative DNS, DoH resolver-set public resolution with per-address TLS verification for dns, connect, certificate, http outcomes, and route HTTP; cert-pack introspection runs only on the terminal certificate branch.
 - Workers Builds API calls use a user-scoped API token; build-token UUID resolution is separate.
 - GitHub REST calls and repository provisioning use the env var named by `github_token_env`; token values are never written to registry, handoffs, evidence, or logs.
 - Token values registered during env resolution are redacted from captured stdout, stderr, and REST error bodies.

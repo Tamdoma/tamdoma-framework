@@ -43,10 +43,10 @@
         "LIVENESS_HTTP_ERROR",
         "CONFIG_SYNC_SMOKE_REQUIRED",
         "CUSTOM_DOMAIN_AUTH_DNS_MISMATCH",
-        "CUSTOM_DOMAIN_RESOLVER_STALE",
-        "CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING",
-        "CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY",
-        "CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE",
+        "CUSTOM_DOMAIN_DNS_FAILED",
+        "CUSTOM_DOMAIN_CONNECT_FAILED",
+        "CUSTOM_DOMAIN_CERTIFICATE_FAILED",
+        "CUSTOM_DOMAIN_HTTP_FAILED",
         "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE"
       ]
     },
@@ -97,22 +97,24 @@
         },
         {
           "type": "object",
-          "required": ["skipped", "verdict", "authoritative_dns", "resolvers", "sni", "routes", "cert_pack_status"],
+          "required": ["skipped", "verdict", "authoritative_dns", "resolvers", "probes", "verified_address", "sni", "routes", "cert_pack_status"],
           "properties": {
             "skipped": { "const": false },
             "verdict": {
               "enum": [
                 "ready",
                 "authoritative_dns_mismatch",
-                "resolver_stale",
-                "dns_convergence_pending",
-                "edge_certificate_unready",
-                "route_http_failure",
+                "dns",
+                "connect",
+                "certificate",
+                "http",
                 "cert_pack_scope_unavailable"
               ]
             },
             "authoritative_dns": { "$ref": "#/$defs/authoritativeDnsReadiness" },
             "resolvers": { "type": "array", "items": { "$ref": "#/$defs/resolverReadiness" } },
+            "probes": { "type": "array", "items": { "$ref": "#/$defs/tlsProbeReadiness" } },
+            "verified_address": { "type": ["string", "null"] },
             "sni": { "$ref": "#/$defs/sniReadiness" },
             "routes": { "type": "array", "items": { "$ref": "#/$defs/routeReadiness" } },
             "cert_pack_status": { "$ref": "#/$defs/certPackReadiness" }
@@ -135,11 +137,35 @@
     },
     "resolverReadiness": {
       "type": "object",
-      "required": ["resolver_id", "observed_target", "is_stale"],
+      "required": ["resolver_id", "a", "aaaa", "working"],
       "properties": {
         "resolver_id": { "type": "string" },
-        "observed_target": { "type": "string" },
-        "is_stale": { "type": "boolean" }
+        "a": { "type": "array", "items": { "type": "string" } },
+        "aaaa": { "type": "array", "items": { "type": "string" } },
+        "error": { "type": "string" },
+        "local": { "type": "boolean" },
+        "working": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "tlsProbeReadiness": {
+      "type": "object",
+      "required": ["address", "reachable", "verified"],
+      "properties": {
+        "address": { "type": "string" },
+        "reachable": { "type": "boolean" },
+        "verified": { "type": "boolean" },
+        "error": { "type": "string" },
+        "certificate": {
+          "type": "object",
+          "required": ["subject", "san", "issuer"],
+          "properties": {
+            "subject": { "type": "string" },
+            "san": { "type": "array", "items": { "type": "string" } },
+            "issuer": { "type": "string" }
+          },
+          "additionalProperties": false
+        }
       },
       "additionalProperties": false
     },

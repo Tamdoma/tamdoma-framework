@@ -941,6 +941,7 @@ const writePrecutoverSnapshot = async (
 const customDomainLivenessFromReadiness = (hostname: string, readiness: CustomDomainReadiness): HttpLivenessCheck => {
   if (readiness.skipped) return { skipped: true, reason: readiness.reason };
   const route = readiness.routes[0];
+  if (route === undefined) return { skipped: true, reason: "custom_domain_readiness_not_ready" };
   return {
     skipped: false,
     attempts: 1,

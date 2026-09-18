@@ -1,4 +1,5 @@
-import { resolveCname } from "node:dns/promises";
+import { resolve4, resolve6 } from "node:dns/promises";
+import https from "node:https";
 import tls from "node:tls";
 import type { CustomDomainReadiness } from "./contracts";
 import type { HaltCode } from "./halt-codes";
@@ -6,7 +7,8 @@ import type { HaltCode } from "./halt-codes";
 export type CertificatePackLookup = Exclude<CustomDomainReadiness, { skipped: true }>["cert_pack_status"];
 
 export type AuthoritativeDnsObservation = Exclude<CustomDomainReadiness, { skipped: true }>["authoritative_dns"];
-export type ResolverObservation = Exclude<CustomDomainReadiness, { skipped: true }>["resolvers"][number];
+export type ResolverAddressObservation = Exclude<CustomDomainReadiness, { skipped: true }>["resolvers"][number];
+export type TlsProbeResult = Exclude<CustomDomainReadiness, { skipped: true }>["probes"][number];
 export type SniObservation = Exclude<CustomDomainReadiness, { skipped: true }>["sni"];
 export type RouteObservation = Exclude<CustomDomainReadiness, { skipped: true }>["routes"][number];
 export type ReadinessFacts = Exclude<CustomDomainReadiness, { skipped: true }>;
@@ -19,15 +21,23 @@ export type ReadinessCollectorInput = {
   dry_run: boolean;
 };
 
-export type RouteCollectorInput = ReadinessCollectorInput & {
-  route_path: string;
+export type TlsProbeInput = {
+  hostname: string;
+  address: string;
+};
+
+export type RouteProbeInput = {
+  hostname: string;
+  address: string;
+  route_paths: string[];
+  resolveVerifiedAddress: (host: string) => Promise<string | null>;
 };
 
 export type CustomDomainReadinessDependencies = {
   authoritativeDns(input: ReadinessCollectorInput): Promise<AuthoritativeDnsObservation>;
-  resolvers(input: ReadinessCollectorInput): Promise<ResolverObservation[]>;
-  sni(input: ReadinessCollectorInput): Promise<SniObservation>;
-  route(input: RouteCollectorInput): Promise<RouteObservation>;
+  resolvePublicAddresses(input: ReadinessCollectorInput): Promise<ResolverAddressObservation[]>;
+  probeTls(input: TlsProbeInput): Promise<TlsProbeResult>;
+  probeRoutes(input: RouteProbeInput): Promise<RouteObservation[]>;
   certificatePacks(input: ReadinessCollectorInput): Promise<CertificatePackLookup>;
 };
 
@@ -37,11 +47,20 @@ type DohAnswer = {
 };
 
 type DohResponse = {
+  Status?: number;
   Answer?: DohAnswer[];
 };
 
 type ReadinessFetch = (input: Parameters<typeof fetch>[0], init?: Parameters<typeof fetch>[1]) => Promise<Response>;
-export type CnameResolver = (hostname: string) => Promise<string[]>;
+
+export type SystemAddressResolver = (host: string) => Promise<{ a: string[]; aaaa: string[]; error?: string }>;
+
+export type SystemResolverInput =
+  | SystemAddressResolver
+  | {
+    resolve4: (host: string) => Promise<string[]>;
+    resolve6: (host: string) => Promise<string[]>;
+  };
 
 export const normalizeReadinessTarget = (value: string): string => value.toLowerCase().replace(/\.$/, "");
 
@@ -57,116 +76,326 @@ const resolverIds = [
   { resolver_id: "quad9", url: "https://dns.quad9.net:5053/dns-query" },
 ] as const;
 
-const sanCoversHost = (pattern: string, hostname: string): boolean => {
-  const normalizedPattern = normalizeReadinessTarget(pattern);
-  const normalizedHost = normalizeReadinessTarget(hostname);
-  if (normalizedPattern === normalizedHost) return true;
-  if (!normalizedPattern.startsWith("*.")) return false;
-  const suffix = normalizedPattern.slice(1);
-  return normalizedHost.endsWith(suffix) && normalizedHost.slice(0, -suffix.length).split(".").length === 1;
-};
-
 const parseSubjectAlternativeNames = (value: string): string[] =>
   value.split(", ").map((entry) => entry.replace(/^DNS:/, "")).filter((entry) => entry.length > 0);
 
-const fetchDohTarget = async (fetcher: ReadinessFetch, url: string, hostname: string): Promise<string> => {
-  const endpoint = `${url}?name=${encodeURIComponent(hostname)}&type=CNAME`;
-  const response = await fetcher(endpoint, {
-    headers: { accept: "application/dns-json" },
-    signal: AbortSignal.timeout(30000),
-  });
-  const payload = await response.json() as DohResponse;
-  const cname = payload.Answer?.find((answer) => answer.type === 5)?.data ?? "";
-  return normalizeReadinessTarget(cname);
-};
-
-const resolverObservedTargetMatchesExpected = (observedTarget: string, expectedTarget: string): boolean =>
-  observedTarget === "" || observedTarget === normalizeReadinessTarget(expectedTarget);
-
-const resolverObservedExpectedTarget = (resolver: ResolverObservation, expectedTarget: string): boolean =>
-  resolver.observed_target === normalizeReadinessTarget(expectedTarget);
-
-const resolverConverged = (resolver: ResolverObservation, expectedTarget: string): boolean =>
-  !resolver.is_stale && resolverObservedTargetMatchesExpected(resolver.observed_target, expectedTarget);
-
-const resolverConvergenceProven = (resolvers: ResolverObservation[], expectedTarget: string): boolean =>
-  resolvers.some((resolver) => resolverObservedExpectedTarget(resolver, expectedTarget))
-  && resolvers.every((resolver) => resolverConverged(resolver, expectedTarget));
-
-export const createResolverCollector = (
+const fetchDohAddresses = async (
   fetcher: ReadinessFetch,
-  resolveCnameForHost: CnameResolver,
-): CustomDomainReadinessDependencies["resolvers"] => async (input): Promise<ResolverObservation[]> => {
-  const dohResults = await Promise.allSettled(resolverIds.map(async (resolver) => ({
-    resolver_id: resolver.resolver_id,
-    observed_target: await fetchDohTarget(fetcher, resolver.url, input.hostname),
-  })));
-  const dohObservations = dohResults.map((result, index) => {
-    const resolverId = result.status === "fulfilled" ? result.value.resolver_id : resolverIds[index].resolver_id;
-    const observedTarget = result.status === "fulfilled" ? result.value.observed_target : "";
-    return {
-      resolver_id: resolverId,
-      observed_target: observedTarget,
-      is_stale: observedTarget !== "" && observedTarget !== normalizeReadinessTarget(input.expected_target),
-    };
-  });
-  const systemTargets = await resolveCnameForHost(input.hostname).then((targets) => targets, () => []);
-  const systemTarget = normalizeReadinessTarget(systemTargets.join(","));
-  return [
-    ...dohObservations,
-    {
-      resolver_id: "system",
-      observed_target: systemTarget,
-      is_stale: systemTarget !== "" && systemTarget !== normalizeReadinessTarget(input.expected_target),
-    },
-  ];
+  url: string,
+  hostname: string,
+  queryType: 1 | 28,
+): Promise<{ addresses: string[]; error?: string }> => {
+  const endpoint = url + "?name=" + encodeURIComponent(hostname) + "&type=" + String(queryType);
+  let response: Response;
+  try {
+    response = await fetcher(endpoint, {
+      headers: { accept: "application/dns-json" },
+      signal: AbortSignal.timeout(30000),
+    });
+  } catch (error) {
+    return { addresses: [], error: error instanceof Error ? error.message : String(error) };
+  }
+  if (!response.ok) {
+    return { addresses: [], error: "DoH query failed with status " + String(response.status) };
+  }
+  let payload: DohResponse;
+  try {
+    payload = await response.json() as DohResponse;
+  } catch (error) {
+    return { addresses: [], error: error instanceof Error ? error.message : String(error) };
+  }
+  const status = payload.Status;
+  if (status !== 0 && status !== 3) {
+    return { addresses: [], error: "DoH query failed with status " + String(status) };
+  }
+  const addresses = (payload.Answer ?? []).filter((answer) => answer.type === queryType).map((answer) => answer.data);
+  return { addresses };
 };
 
-const defaultResolvers = createResolverCollector(async (input, init) => await fetch(input, init), resolveCname);
+const resolveSystemAddresses = async (
+  system: SystemResolverInput,
+  hostname: string,
+): Promise<{ a: string[]; aaaa: string[]; error?: string }> => {
+  if (typeof system === "function") {
+    return await system(hostname);
+  }
+  const [aSettled, aaaaSettled] = await Promise.allSettled([
+    system.resolve4(hostname),
+    system.resolve6(hostname),
+  ]);
+  const a = aSettled.status === "fulfilled" ? aSettled.value : [];
+  const aaaa = aaaaSettled.status === "fulfilled" ? aaaaSettled.value : [];
+  const errors: string[] = [];
+  if (aSettled.status === "rejected") {
+    const code = (aSettled.reason as { code?: string } | null | undefined)?.code;
+    if (code !== "ENOTFOUND" && code !== "ENODATA") {
+      errors.push(aSettled.reason instanceof Error ? aSettled.reason.message : String(aSettled.reason));
+    }
+  }
+  if (aaaaSettled.status === "rejected") {
+    const code = (aaaaSettled.reason as { code?: string } | null | undefined)?.code;
+    if (code !== "ENOTFOUND" && code !== "ENODATA") {
+      errors.push(aaaaSettled.reason instanceof Error ? aaaaSettled.reason.message : String(aaaaSettled.reason));
+    }
+  }
+  if (errors.length === 0) return { a, aaaa };
+  return { a, aaaa, error: errors.join("; ") };
+};
 
-const defaultSni = async (input: ReadinessCollectorInput): Promise<SniObservation> =>
-  await new Promise((resolve, reject) => {
+export const createPublicAddressResolver = (
+  fetcher: ReadinessFetch,
+  system: SystemResolverInput,
+): CustomDomainReadinessDependencies["resolvePublicAddresses"] => async (input): Promise<ResolverAddressObservation[]> => {
+  const dohEntries = await Promise.all(resolverIds.map(async (resolver): Promise<ResolverAddressObservation> => {
+    const [aResult, aaaaResult] = await Promise.all([
+      fetchDohAddresses(fetcher, resolver.url, input.hostname, 1),
+      fetchDohAddresses(fetcher, resolver.url, input.hostname, 28),
+    ]);
+    const errors = [aResult.error, aaaaResult.error].filter((entry): entry is string => entry !== undefined);
+    return {
+      resolver_id: resolver.resolver_id,
+      a: aResult.addresses,
+      aaaa: aaaaResult.addresses,
+      ...(errors.length > 0 ? { error: errors.join("; ") } : {}),
+      working: false,
+    };
+  }));
+  let systemEntry: ResolverAddressObservation;
+  try {
+    const systemResult = await resolveSystemAddresses(system, input.hostname);
+    systemEntry = {
+      resolver_id: "system",
+      a: systemResult.a,
+      aaaa: systemResult.aaaa,
+      ...(systemResult.error !== undefined ? { error: systemResult.error } : {}),
+      local: true,
+      working: false,
+    };
+  } catch (error) {
+    systemEntry = {
+      resolver_id: "system",
+      a: [],
+      aaaa: [],
+      error: error instanceof Error ? error.message : String(error),
+      local: true,
+      working: false,
+    };
+  }
+  return [...dohEntries, systemEntry];
+};
+
+const CERTIFICATE_ERROR_CODES = new Set<string>([
+  "UNABLE_TO_VERIFY_LEAF_SIGNATURE",
+  "CERT_HAS_EXPIRED",
+  "DEPTH_ZERO_SELF_SIGNED_CERT",
+  "SELF_SIGNED_CERT_IN_CHAIN",
+  "UNABLE_TO_GET_ISSUER_CERT",
+  "UNABLE_TO_GET_ISSUER_CERT_LOCALLY",
+  "ERR_TLS_CERT_ALTNAME_INVALID",
+  "UNABLE_TO_DECRYPT_CERT_SIGNATURE",
+  "CERT_SIGNATURE_FAILURE",
+  "CERT_NOT_YET_VALID",
+]);
+
+const isCertificateErrorCode = (code: string | undefined): boolean => {
+  if (code === undefined) return false;
+  if (CERTIFICATE_ERROR_CODES.has(code)) return true;
+  return code.startsWith("ERR_TLS_CERT_");
+};
+
+const toCertificateEvidence = (peer: tls.PeerCertificate): { subject: string; san: string[]; issuer: string } | undefined => {
+  if (peer === null || peer === undefined || Object.keys(peer).length === 0) return undefined;
+  const subject = String(peer.subject?.CN ?? "");
+  const sanRaw = String((peer as { subjectaltname?: string }).subjectaltname ?? "");
+  const san = sanRaw === "" ? [] : parseSubjectAlternativeNames(sanRaw);
+  const issuer = String(peer.issuer?.CN ?? "");
+  if (subject === "" && san.length === 0 && issuer === "") return undefined;
+  return { subject, san, issuer };
+};
+
+export const createTlsProbe = (options?: { ca?: string | string[]; port?: number }): CustomDomainReadinessDependencies["probeTls"] => async (input): Promise<TlsProbeResult> => {
+  const port = options?.port ?? 443;
+  return await new Promise<TlsProbeResult>((resolve) => {
+    let settled = false;
+    const finish = (result: TlsProbeResult): void => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
     const socket = tls.connect({
-      host: input.hostname,
-      port: 443,
+      host: input.address,
+      port,
       servername: input.hostname,
-      rejectUnauthorized: false,
+      ...(options?.ca !== undefined ? { ca: options.ca } : {}),
     }, () => {
-      const certificate = socket.getPeerCertificate();
-      const subject = certificate.subject.CN ?? "";
-      const san = parseSubjectAlternativeNames(certificate.subjectaltname ?? "");
-      const issuer = certificate.issuer.CN ?? "";
+      const authorizationError = (socket as unknown as { authorizationError?: Error | null }).authorizationError ?? null;
+      const certificate = toCertificateEvidence(socket.getPeerCertificate());
       socket.end();
-      resolve({
-        subject,
-        san,
-        issuer,
-        covers_host: san.some((entry) => sanCoversHost(entry, input.hostname)) || sanCoversHost(subject, input.hostname),
-      });
+      if (authorizationError === null || authorizationError === undefined) {
+        finish({
+          address: input.address,
+          reachable: true,
+          verified: true,
+          ...(certificate !== undefined ? { certificate } : {}),
+        });
+      } else {
+        const message = authorizationError instanceof Error ? authorizationError.message : String(authorizationError);
+        finish({
+          address: input.address,
+          reachable: true,
+          verified: false,
+          error: message,
+          ...(certificate !== undefined ? { certificate } : {}),
+        });
+      }
     });
-    socket.once("error", () => {
-      resolve({
-        subject: "",
-        san: [],
-        issuer: "",
-        covers_host: false,
-      });
+    socket.once("error", (error: NodeJS.ErrnoException) => {
+      const code = (error as { code?: string }).code;
+      let certificate: { subject: string; san: string[]; issuer: string } | undefined;
+      try {
+        certificate = toCertificateEvidence(socket.getPeerCertificate());
+      } catch {
+        certificate = undefined;
+      }
+      try {
+        socket.destroy();
+      } catch {
+        // socket already errored
+      }
+      if (isCertificateErrorCode(code)) {
+        finish({
+          address: input.address,
+          reachable: true,
+          verified: false,
+          error: error.message,
+          ...(certificate !== undefined ? { certificate } : {}),
+        });
+      } else {
+        finish({
+          address: input.address,
+          reachable: false,
+          verified: false,
+          error: error.message,
+          ...(certificate !== undefined ? { certificate } : {}),
+        });
+      }
     });
     socket.setTimeout(30000, () => {
-      socket.destroy();
-      resolve({
-        subject: "",
-        san: [],
-        issuer: "",
-        covers_host: false,
+      try {
+        socket.destroy();
+      } catch {
+        // already closed
+      }
+      finish({
+        address: input.address,
+        reachable: false,
+        verified: false,
+        error: "TLS probe timed out",
       });
     });
   });
+};
 
-const defaultRoute = async (input: RouteCollectorInput): Promise<RouteObservation> => {
-  const response = await fetch(`https://${input.hostname}${input.route_path}`, { signal: AbortSignal.timeout(30000) })
-    .then((result) => result, () => new Response("", { status: 599 }));
-  return { path: input.route_path, status: response.status };
+const fetchRouteOnce = (
+  hostname: string,
+  address: string,
+  routePath: string,
+  ca: string | string[] | undefined,
+  port: number,
+): Promise<{ status: number; location?: string }> => new Promise((resolveFetch) => {
+  let settled = false;
+  const finish = (result: { status: number; location?: string }): void => {
+    if (settled) return;
+    settled = true;
+    resolveFetch(result);
+  };
+  const request = https.request({
+    host: address,
+    port,
+    path: routePath,
+    method: "GET",
+    servername: hostname,
+    headers: { host: hostname },
+    ...(ca !== undefined ? { ca } : {}),
+  }, (response) => {
+    const locationRaw = response.headers.location;
+    const location = Array.isArray(locationRaw) ? locationRaw[0] : locationRaw;
+    response.resume();
+    response.once("end", () => {
+      finish({ status: response.statusCode ?? 0, ...(location !== undefined ? { location } : {}) });
+    });
+    response.once("error", () => {
+      finish({ status: 0 });
+    });
+  });
+  request.once("error", () => {
+    finish({ status: 0 });
+  });
+  request.setTimeout(30000, () => {
+    try {
+      request.destroy();
+    } catch {
+      finish({ status: 0 });
+      return;
+    }
+    finish({ status: 0 });
+  });
+  request.end();
+});
+
+export const createRouteProbe = (options?: { ca?: string | string[]; port?: number }): CustomDomainReadinessDependencies["probeRoutes"] => async (input): Promise<RouteObservation[]> => {
+  const port = options?.port ?? 443;
+  const ca = options?.ca;
+  const results: RouteObservation[] = [];
+  for (const routePath of input.route_paths) {
+    let currentHostname = input.hostname;
+    let currentAddress = input.address;
+    let currentPath = routePath;
+    let status = 0;
+    for (let hop = 0; hop <= 5; hop += 1) {
+      const fetched = await fetchRouteOnce(currentHostname, currentAddress, currentPath, ca, port);
+      if (fetched.status === 0) {
+        status = 0;
+        break;
+      }
+      status = fetched.status;
+      const location = fetched.location;
+      const isRedirect = status >= 300 && status < 400 && location !== undefined;
+      if (!isRedirect || location === undefined) break;
+      if (hop >= 5) {
+        status = 0;
+        break;
+      }
+      let nextUrl: URL;
+      try {
+        nextUrl = new URL(location, "https://" + currentHostname + currentPath);
+      } catch {
+        status = 0;
+        break;
+      }
+      const redirectHost = nextUrl.hostname;
+      const nextPath = nextUrl.pathname + nextUrl.search;
+      if (redirectHost === "" || normalizeReadinessTarget(redirectHost) === normalizeReadinessTarget(currentHostname)) {
+        currentPath = nextPath === "" ? "/" : nextPath;
+        continue;
+      }
+      let verified: string | null = null;
+      try {
+        verified = await input.resolveVerifiedAddress(nextUrl.hostname);
+      } catch {
+        verified = null;
+      }
+      if (verified === null) {
+        status = 0;
+        break;
+      }
+      currentHostname = nextUrl.hostname;
+      currentAddress = verified;
+      currentPath = nextPath === "" ? "/" : nextPath;
+    }
+    results.push({ path: routePath, status });
+  }
+  return results;
 };
 
 export const createDefaultReadinessDependencies = (
@@ -174,24 +403,36 @@ export const createDefaultReadinessDependencies = (
   certificatePacks: CustomDomainReadinessDependencies["certificatePacks"],
 ): CustomDomainReadinessDependencies => ({
   authoritativeDns,
-  resolvers: defaultResolvers,
-  sni: defaultSni,
-  route: defaultRoute,
+  resolvePublicAddresses: createPublicAddressResolver(async (input, init) => await fetch(input, init), { resolve4, resolve6 }),
+  probeTls: createTlsProbe(),
+  probeRoutes: createRouteProbe(),
   certificatePacks,
 });
 
+const dedupIpv4Candidates = (observations: ResolverAddressObservation[]): string[] => {
+  const seen = new Set<string>();
+  const candidates: string[] = [];
+  for (const observation of observations) {
+    for (const address of observation.a) {
+      if (isPlaceholderRecordContent(address)) continue;
+      if (seen.has(address)) continue;
+      seen.add(address);
+      candidates.push(address);
+    }
+  }
+  return candidates;
+};
+
 export const classifyReadiness = (facts: ReadinessFacts): CustomDomainReadiness => {
   if (!facts.authoritative_dns.matches_expected) return { ...facts, verdict: "authoritative_dns_mismatch" };
-  if (facts.resolvers.some((resolver) => resolver.is_stale)) return { ...facts, verdict: "resolver_stale" };
-  if (!facts.authoritative_dns.placeholder_backed
-    && !resolverConvergenceProven(facts.resolvers, facts.authoritative_dns.expected_target)) {
-    return { ...facts, verdict: "dns_convergence_pending" };
+  const workingCount = facts.resolvers.filter((resolver) => !resolver.local && resolver.working).length;
+  if (workingCount < 2) return { ...facts, verdict: "dns" };
+  if (!facts.probes.some((probe) => probe.reachable)) return { ...facts, verdict: "connect" };
+  if (facts.verified_address === null) {
+    if (facts.cert_pack_status.status === "permission_missing") return { ...facts, verdict: "cert_pack_scope_unavailable" };
+    return { ...facts, verdict: "certificate" };
   }
-  if (!facts.sni.covers_host && facts.cert_pack_status.status === "permission_missing") {
-    return { ...facts, verdict: "cert_pack_scope_unavailable" };
-  }
-  if (!facts.sni.covers_host) return { ...facts, verdict: "edge_certificate_unready" };
-  if (facts.routes.some((route) => route.status !== 200)) return { ...facts, verdict: "route_http_failure" };
+  if (facts.routes.some((route) => route.status !== 200)) return { ...facts, verdict: "http" };
   return { ...facts, verdict: "ready" };
 };
 
@@ -200,34 +441,65 @@ export const collectCustomDomainReadiness = async (
   dependencies: CustomDomainReadinessDependencies,
 ): Promise<CustomDomainReadiness> => {
   if (input.dry_run) return { skipped: true, reason: "dry_run" };
-  const authoritativeDns = await dependencies.authoritativeDns(input);
-  const [resolvers, sni, routes] = await Promise.all([
-    dependencies.resolvers(input),
-    dependencies.sni(input),
-    Promise.all(input.route_paths.map(async (routePath) => await dependencies.route({ ...input, route_path: routePath }))),
+  const [authoritativeDns, resolverObservations] = await Promise.all([
+    dependencies.authoritativeDns(input),
+    dependencies.resolvePublicAddresses(input),
   ]);
-  const dnsConverged = authoritativeDns.matches_expected
-    && (authoritativeDns.placeholder_backed || resolverConvergenceProven(resolvers, input.expected_target));
-  const certPackStatus = dnsConverged && !sni.covers_host
+  const candidates = dedupIpv4Candidates(resolverObservations);
+  const probes = await Promise.all(candidates.map(async (address) => await dependencies.probeTls({ hostname: input.hostname, address })));
+  const reachableAddresses = new Set<string>(probes.filter((probe) => probe.reachable).map((probe) => probe.address));
+  const resolvers = resolverObservations.map((observation) => ({
+    ...observation,
+    working: observation.a.some((address) => reachableAddresses.has(address)),
+  }));
+  const verified_address = probes.find((probe) => probe.verified)?.address ?? null;
+  const resolveVerifiedAddressForHost = async (host: string): Promise<string | null> => {
+    const observations = await dependencies.resolvePublicAddresses({ ...input, hostname: host });
+    const hostCandidates = dedupIpv4Candidates(observations);
+    const hostProbes = await Promise.all(hostCandidates.map(async (address) => await dependencies.probeTls({ hostname: host, address })));
+    return hostProbes.find((probe) => probe.verified)?.address ?? null;
+  };
+  const routes = verified_address === null
+    ? []
+    : await dependencies.probeRoutes({
+      hostname: input.hostname,
+      address: verified_address,
+      route_paths: input.route_paths,
+      resolveVerifiedAddress: resolveVerifiedAddressForHost,
+    });
+  const cert_pack_status = verified_address === null && probes.some((probe) => probe.reachable)
     ? await dependencies.certificatePacks(input)
-    : { status: "not_checked" as const, reason: "not_terminal_edge_certificate_branch" };
+    : { status: "not_checked" as const, reason: "not_terminal_certificate_branch" };
+  const verifiedProbe = probes.find((probe) => probe.verified);
+  const sni: SniObservation = verifiedProbe?.certificate !== undefined
+    ? {
+      subject: verifiedProbe.certificate.subject,
+      san: verifiedProbe.certificate.san,
+      issuer: verifiedProbe.certificate.issuer,
+      covers_host: true,
+    }
+    : verifiedProbe !== undefined
+      ? { subject: "", san: [], issuer: "", covers_host: true }
+      : { subject: "", san: [], issuer: "", covers_host: false };
   return classifyReadiness({
     skipped: false,
     verdict: "ready",
     authoritative_dns: authoritativeDns,
     resolvers,
+    probes,
+    verified_address,
     sni,
     routes,
-    cert_pack_status: certPackStatus,
+    cert_pack_status,
   });
 };
 
 export type ReadinessFailureHaltCode = Extract<HaltCode,
   | "CUSTOM_DOMAIN_AUTH_DNS_MISMATCH"
-  | "CUSTOM_DOMAIN_RESOLVER_STALE"
-  | "CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING"
-  | "CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY"
-  | "CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE"
+  | "CUSTOM_DOMAIN_DNS_FAILED"
+  | "CUSTOM_DOMAIN_CONNECT_FAILED"
+  | "CUSTOM_DOMAIN_CERTIFICATE_FAILED"
+  | "CUSTOM_DOMAIN_HTTP_FAILED"
   | "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE"
 >;
 
@@ -235,10 +507,10 @@ type ReadinessFailureVerdict = Exclude<ReadinessFacts["verdict"], "ready">;
 
 const readinessHaltCodes: Record<ReadinessFailureVerdict, ReadinessFailureHaltCode> = {
   authoritative_dns_mismatch: "CUSTOM_DOMAIN_AUTH_DNS_MISMATCH",
-  resolver_stale: "CUSTOM_DOMAIN_RESOLVER_STALE",
-  dns_convergence_pending: "CUSTOM_DOMAIN_DNS_CONVERGENCE_PENDING",
-  edge_certificate_unready: "CUSTOM_DOMAIN_EDGE_CERTIFICATE_UNREADY",
-  route_http_failure: "CUSTOM_DOMAIN_ROUTE_HTTP_FAILURE",
+  dns: "CUSTOM_DOMAIN_DNS_FAILED",
+  connect: "CUSTOM_DOMAIN_CONNECT_FAILED",
+  certificate: "CUSTOM_DOMAIN_CERTIFICATE_FAILED",
+  http: "CUSTOM_DOMAIN_HTTP_FAILED",
   cert_pack_scope_unavailable: "CUSTOM_DOMAIN_CERT_PACK_SCOPE_UNAVAILABLE",
 };
 
