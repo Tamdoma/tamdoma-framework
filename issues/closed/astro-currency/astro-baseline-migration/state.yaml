@@ -1,5 +1,5 @@
 slug: astro-baseline-migration
-phase: implement
+phase: merged
 created: 2026-09-18
 repo: framework
 debate: "no"
@@ -9,15 +9,15 @@ sources:
   []
 failed_notified: false
 busy_since: 
-  B: 2026-09-18T17:45:40.907Z
+  A: 2026-09-18T21:33:19.491Z
 busy_notified: 
-  B: 2026-09-18T18:55:00.960Z
+  {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 3
 verdict: 
   {}
 tab: wA:t4B
@@ -26,6 +26,6 @@ pane:
   A: wA:p8A
   B: wA:p8B
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-astro-baseline-migration--/2026-09-18T17-27-20-595Z_01a0b58e-f713-7751-8203-e6ab1aefcb79.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-18T17:45:40.908Z
+  {}

@@ -1,0 +1,33 @@
+slug: impeccable-run-dir
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#28"
+  - "Tamdoma/tamdoma-framework#31"
+  - "Tamdoma/tamdoma-framework#33"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T21:35:52.070Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4P
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/impeccable-run-dir
+pane: 
+  A: wA:p8Z
+  B: wA:p80
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-impeccable-run-dir--/2026-09-18T21-35-48-856Z_01a0b672-7277-7270-ac1f-2fc8c54e5cce.jsonl
+prompted_at: 
+  B: 2026-09-18T21:35:52.070Z

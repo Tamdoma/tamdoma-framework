@@ -1,0 +1,79 @@
+# Plan: single-skill-factory-update
+
+Debate off (`debate: no`); synthesized directly from brief and locked design. No brief/design conflicts found. Brief criterion 5's interleaved text reads as the `committed-report-failed` outcome plus a spec-tree byte-comparison fixture; both are covered by the design's stage contract and are planned below.
+
+## Decisions
+
+- **D1 — One in-process runner.** `.claude/skills/admin-factory-update/scripts/run-factory-update.ts` executes stages 1–7 in order, importing the moved modules' exported functions (`resolveProtectedArtifacts`/`applyResolutionPlan`, `classifyDelta`, `analyzeSchemaChanges`/`runVersionCheck`, reconcile core) instead of shelling out per stage. Git via `execFileSync`. Stdout is one JSON result `{ stage, outcome, halt?, report? }`; exits 0 done/noop, 2 halt, 3 committed-report-failed, 1 error with structured stderr.
+- **D2 — Module moves, logic preserved.** `git mv` into `admin-factory-update/scripts/`: `risk-scan.ts` ← `admin-pre-update-check/scripts/run-risk-scan.ts`; `root-artifact-merge.ts` ← `admin-fetchmerge/scripts/run-root-artifact-merge.ts` (unchanged logic); `delta-scan.ts` ← `admin-factory-update/scripts/run-delta-scan.ts`; `schema-version-check.ts` ← `admin-schema-sync/scripts/run-version-check.ts`; `schema-producer-gate.ts` ← `admin-schema-sync/scripts/run-producer-gate.ts`; `analyze-schema-versions.ts` (same name); `reconcile.ts` ← `admin-apply-framework-update/scripts/run-reconcile.ts` (extended per D7). Relative imports (`../../../hooks/...`) stay valid at the same depth; the schema-sync internal import of `./analyze-schema-versions` is preserved.
+- **D3 — Stage contract verbatim from design.** Stages: 1 remotes repair (old fetchmerge step 1, origin halt); 2 fetch + resolve `tamdomasource/release` (`release-missing` halt; ancestor+report → noop; ancestor without report → report-only); 3 preflight dirty-path halt + risk scan (NOT_DETERMINED/mutable halt; committed-only AT_RISK → `at-risk` halt unless `--confirm-at-risk <pre>:<upstream>` matches); 4a `git merge <upstream> --allow-unrelated-histories --no-overwrite-ignore -X theirs --no-commit --no-ff` (`ignored-collision` halt) + unmerged-path partition; 4b `git checkout --no-overlay <pre> -- issues` only when `issues/` entries exist, root-artifact connector + lockfile, stage resolved paths, assert no unmerged, assert spec tree untouched, `candidate_tree=$(git write-tree)`; 5 gates on `pre:candidate_tree` (delta scan, schema version check with unbumped/minor/major halts, reconciliation plan with per-file byte hashes; any blocker → set-wide halt, no write); 6 apply (revalidate HEAD/tree/hashes → `changed-under-us`; snapshot; write; failure → restore + `apply-failed`); 7 one `git commit --no-edit` (failure → restore + `commit-failed`, merge stays paused), then legacy-log migration + exclusive-create report at `/.spec/administration/logs/admin-factory-update/<date>-<pre12>-<upstream12>.md` (failure → `committed-report-failed`).
+- **D4 — `--check` mode.** Stage-3 risk scan only, HEAD vs already-fetched `refs/remotes/tamdomasource/release`; absent ref → NOT_DETERMINED; no fetch, remote repair, ref or file write. Fixture asserts `git status --porcelain`, `git for-each-ref`, `git config --list --local` byte-identical.
+- **D5 — Resume binding.** `MERGE_HEAD` present: every answer flag must carry `<pre>:<upstream>` equal to `HEAD:MERGE_HEAD`; matching flags skip stages 1–4 and continue at 4b; no flags or mismatch → `paused-merge` halt with `git merge --abort` recovery. Each halt prints the full rerun command with all answer flags accumulated so far. Nothing persisted.
+- **D6 — `--resume-paused-merge` compat mode.** Requires `MERGE_HEAD`; runs stages 4a–6 plus report write; does not commit — old fetchmerge SKILL.md:58's own commit follows. Halts leave the merge paused before the old commit.
+- **D7 — Reconciliation fully in code.** `reconcile.ts` extended: rename map derived from `git diff -M --name-status <pre> <candidate_tree> -- .claude/skills/` (R entries = unambiguous 1:1 renames; D without R = removed; anything else → ambiguous); phase renames from old vs new blueprint `phases[].name` arrays (same index + same skill assignment only); remaining-phases table rebuilt from blueprint tail at `current_phase_index + 1` with carried annotations and phantom logging; reset/revision `phases_remaining` reconciled with the two invariant guards as blockers; frontmatter writes limited to `last_updated`, `framework_update_applied`, `phase_reset.phases_remaining`, `revision.phases_remaining` by field replacement (all other lines byte-identical); completed workspaces never opened for writing. Blockers (live+stale, unparseable, unresolvable index/name mismatch, invariant-violating block) halt the whole set with the full list and no write; MANUAL ATTENTION rows reported, never written, never blocking. Handoff-v1 CLI kept with `dry_run`, `-rehearsal`/`-no-mutations` identities, legacy-log migration re-rooted to the `admin-factory-update` log folder; the runner calls the module with `dry_run` false only.
+- **D8 — Forwards (one release).** `admin-fetchmerge/scripts/run-root-artifact-merge.ts` becomes a thin exec of `run-factory-update.ts --resume-paused-merge` forwarding argv and exit code. `admin-factory-update/scripts/run-delta-scan.ts` stays as the thin CLI over `delta-scan.ts`. `admin-schema-sync/SKILL.md` and `admin-apply-framework-update/SKILL.md` become script-lane forwards: required frontmatter (`name`, `version`, `description` 200–600 chars, `argument-kind`) plus `forward_to: admin-factory-update`, `remove_after: one release`, `lane: script`; body is one step that prints that gates and runtime writes already ran inside the merge step and names the report path for current HEAD. Both stay in `SCRIPT_LANE_SKILLS`. `admin-pre-update-check` and `admin-fetchmerge` lose `SKILL.md` and every other file except the fetchmerge script forward, and are removed from `SCRIPT_LANE_SKILLS`, docs and tests.
+- **D9 — Fixture suite.** `admin-factory-update/test/` holds `release-publisher.ts` (replicates `.github/workflows/release-branch.yml`: `GIT_INDEX_FILE` temp index, `read-tree <main>^{tree}`, `git rm -rq --cached --ignore-unmatch -- issues`, `write-tree`, `commit-tree` with prev release + main parents), one fixtures file per stage (`remotes`, `resolve`, `preflight`, `merge-candidate`, `gates`, `reconcile`, `apply-commit-report`), `composed.fixtures.ts` for criteria 3–5, and `run-fixtures.ts` spawning each file and propagating failure. Disposable consumer repos under `os.tmpdir()`; fixtures never run against the live worktree (lesson: checkpoint-gate worktree destruction).
+- **D10 — package.json.** Delete `test:factory-update-delta-scan`, `test:schema-version-gate`, `test:pre-update-risk-scan`, `test:fetchmerge-root-artifacts`, `test:apply-framework-update-reconcile`; add `test:factory-update` → `bun .claude/skills/admin-factory-update/test/run-fixtures.ts`; repoint `test:schema-version-bumps` → `admin-factory-update/scripts/schema-producer-gate.ts`; update `skills:typecheck` file list to the moved paths; swap the five old test names for `test:factory-update` inside `framework:verify:core`.
+- **D11 — Docs.** `orchestrator.md`, `commands.md`, `getting-started.md`, `llm-context.md`, `architecture.md` name the four deleted skills only inside one transition note (forwards exist for one release; removal condition per brief criterion 8). `getting-started.md` update section drops the `/admin-pre-update-check` paragraph in favor of `--check`. Regenerate `context-loading-coverage.md` via `bun run hooks:verify-libraries` after folder changes.
+- **D12 — Hook tests.** `write-lane-reachability.test.ts` reads `admin-factory-update/SKILL.md` (asserts patch-lane doc and exact-SHA merge survive in the new skill text). `validate-handoff-schema.test.ts` repoints the seven `run-reconcile.ts` input paths to `admin-factory-update/scripts/reconcile.ts`. `engine.test.ts` `tool_input.skill` becomes `admin-factory-update`. `scan-skill-shape.test.ts` synthetic trees need no change (self-contained fixtures).
+- **D13 — SKILL.md rewrite.** `admin-factory-update/SKILL.md` keeps `lane: script`, documents: the one command, the five prompts with halt keys and rerun flags, `--check`, recovery per outcome (pre-merge halt → nothing; paused merge → `git merge --abort`; `committed-report-failed` → rerun), the `reconcile.ts` rehearsal entry, and the one-release forwards. Names no other admin update skill as a step.
+- **D14 — Report content.** One report per run recording merge range, preflight verdict, structural delta categories, schema gate outcome, reconciliation counts, and (per criterion 8) wall time of clean no-op and structural updates on the fixture consumer, plus the forward removal condition.
+
+## Open limitation
+
+R11 residual (held disagreement carried by design): an old-chain operator can still ignore a non-zero exit from the `run-root-artifact-merge` forward and commit an ungated merge by hand. Compat mode runs every gate before the old commit and criterion-4 fixtures replay the old prose's halt-on-nonzero contract, but the old chain's human step cannot be forced within one release. Accepted; forwards are removed after known consumers update once.
+
+## Read-first
+
+- `.claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts` — connector exports, lockfile regen
+- `.claude/skills/admin-pre-update-check/scripts/run-risk-scan.ts` — verdict types, classification
+- `.claude/skills/admin-factory-update/scripts/run-delta-scan.ts` — `classifyDelta`, `STRUCTURAL_MATCHERS`
+- `.claude/skills/admin-schema-sync/scripts/{run-version-check,run-producer-gate,analyze-schema-versions}.ts` — gate exports
+- `.claude/skills/admin-apply-framework-update/scripts/run-reconcile.ts` — core to extend (liveness, renames, log identity, legacy migration)
+- `.claude/skills/admin-{factory-update,fetchmerge,schema-sync,apply-framework-update,pre-update-check}/SKILL.md` — old chain prose the criterion-4 fixture replays
+- `.github/workflows/release-branch.yml` — release-ref build the publisher replicates
+- `.claude/workflow/scripts/contracts-verify.ts` (`SCRIPT_LANE_SKILLS` ~:258), `.claude/schemas/skill.schema.yaml` (required fields, `lane`)
+- `.claude/hooks/tests/{write-lane-reachability,validate-handoff-schema,engine,scan-skill-shape}.test.ts`, `.claude/hooks/tests/scan-context-loading.ts`
+- `package.json` scripts; `.claude/docs/{commands,getting-started,llm-context,architecture}.md`; `.claude/workflow/orchestrator.md`
+- `learnings/LESSONS.md` — leaf artifacts to registered checkout; `bun test ./` prefix; fixture shims need chmod 0755
+
+## Needed interfaces
+
+- Runner result: `{ stage, outcome: "done"|"noop"|"halt"|"committed-report-failed", halt?: { kind, key, evidence, recovery }, report? }`.
+- Halt kinds: `origin`, `release-missing`, `dirty`, `at-risk`, `not-determined`, `mutable-overlap`, `paused-merge`, `ignored-collision`, `unresolved`, `spec-tree-drift`, `unbumped-schema`, `minor-schema`, `major-schema`, `reconcile-blocked`, `changed-under-us`, `apply-failed`, `commit-failed`.
+- CLI: `[--check] [--resume-paused-merge] [--confirm-at-risk|--confirm-unbumped|--confirm-minor <pre>:<upstream>] [--major-decisions <json-path>] [--origin <url>|--no-origin]`.
+- Reused exports: `resolveProtectedArtifacts`, `applyResolutionPlan`, `commandAdapter`, `PROTECTED_ROOT_ARTIFACTS`; `classifyDelta`; `analyzeSchemaChanges`, `runVersionCheck`, `isKnownGateError`, `formatKnownError`; reconcile core (`enumerateWorkspaceStates`, `reconcileSet`, `renderLog`, log-identity helpers) plus new `buildRenameMapFromDiff`, `buildPhaseRenames`, `rebuildRemainingPhases`, `applyFrontmatterFields`.
+
+## Ordered checklist
+
+1. `git mv` the seven modules into `admin-factory-update/scripts/`; fix internal imports. → criterion 1, 6
+2. Extend `reconcile.ts` per D7 (rename map from diff, phase renames, remaining-phases rebuild, frontmatter field writes, set-wide blocker halt, hash recording, log re-root). → criterion 3 (reconcile cases), 7
+3. Write `run-factory-update.ts` (stages 1–7, modes, typed result, halt keys). → criteria 2, 3, 5
+4. Write the three forwards; delete old skill files/folders down to the forward set. → criteria 1, 4
+5. Rewrite `admin-factory-update/SKILL.md` per D13. → criterion 7
+6. Write `release-publisher.ts`, per-stage fixtures, `composed.fixtures.ts`, `run-fixtures.ts`. → criteria 3, 4, 5
+7. Update `package.json` scripts per D10. → criterion 6
+8. Update `SCRIPT_LANE_SKILLS`, the three hook tests, the five docs; regenerate `context-loading-coverage.md`. → criteria 1, 6
+
+## Verification
+
+- `bun run test:factory-update` — all fixtures green, including every criterion-3 negative case and both criterion-4 halt replays.
+- `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --check` in a fixture repo — typed verdict, no writes.
+- `bun run contracts:verify && bun run hooks:parity && bun run hooks:selftest && bun run skills:typecheck && bun run skills:scan && bun run hooks:verify-libraries && bun run test:schema-version-bumps`.
+- `git status --porcelain` clean of `issues/` edits on the leaf branch; leaf artifacts only in the registered checkout.
+- Report records both wall times and the forward removal condition (criterion 8).
+
+## Operator actions
+
+None. The design names no credential variables; `.env` is never read or staged by this leaf.
+
+## Implementation notes
+
+Dated 2026-09-18. Constraints missing from the plan, each refining a design decision without changing it:
+
+- **N1 — Report and reconcile log are two artifacts** (refines D3/D7). The design's "done writes exactly one" log counts the report at `/.spec/administration/logs/admin-factory-update/<date>-<pre12>-<upstream12>.md`. The reconcile module's own `-reconcile-` log is a separate artifact written post-commit immediately before the report, because report-only mode regenerates the report from `HEAD^1:HEAD` plus the reconciliation log on disk, and state files are untracked so reconciliation outcomes cannot be recomputed from git. Post-commit placement also means no halting run (including `commit-failed`, whose restore covers only state-file writes) ever leaves a log.
+- **N2 — Fixture framework-main copies live worktree files** (refines D9). The criterion-4 forward executes the merged `run-factory-update.ts` from the consumer's own tree, so the fixture's framework-main repo copies the worktree's real `.claude/skills/admin-factory-update/`, the three forward files, `.claude/hooks/infrastructure/`, `.claude/hooks/types/`, `.claude/skills/_shared/libraries/repo-paths/`, `.claude/workflow/orchestrator.md` (repo-root marker), `.claude/schemas/` and `.claude/workspaces/` fixtures. Consumer `package.json` declares `js-yaml`, `typescript`, `ajv` (the transitive runtime deps) and the fixture runs `bun install` once at setup so the lockfile regen runs offline.
+- **N3 — Old-chain commands embedded verbatim in the criterion-4 fixture** (refines D9). The old SKILL.md files are deleted by this leaf, so the fixture carries the replayed command strings as literal data; it never reads them from git history.
+- **N4 — `reconcile.ts` git calls take `cwd`** (refines D2). `deletedSkillsFromDiff` currently spawns git in process cwd; the extended module threads an explicit `cwd` so the runner and fixtures are unambiguous about the target repo.
+- **N5 — `run-version-check` needs no tree-ish change** (refines D3). `git show`/`git diff` already accept tree SHAs; stage 5 passes `candidate_tree` directly.
+- **N6 — Connector `main()` becomes an exported function** (refines D2). `root-artifact-merge.ts` exports `runRootArtifactMerge(cwd, localRef, upstreamRef)` returning the typed result; the CLI wrapper stays for the forward's replacement and the runner calls the function in-process.
