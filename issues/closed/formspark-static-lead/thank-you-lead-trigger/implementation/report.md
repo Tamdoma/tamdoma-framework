@@ -52,3 +52,26 @@ Four sequential workers (briefs 1-4 in `implementation/`), B ran the full suite 
 ## Unverified criteria
 
 - Criterion 4 staging analog: none required — criterion 4 is the Playwright run, verified. The Formspark `_redirect` query-preservation check belongs to sibling leaf `thank-you-page-archetype` (its criterion 4), not this leaf.
+
+## Repair round 1 (check.fix, review-B)
+
+Rebased onto `origin/main` (sibling `thank-you-page-archetype` merge included); repair head pending commit on top of `b87557d99`.
+
+### Findings repaired
+
+- **F1 (Fix):** seed was dead code — nothing inlined it into the production thank-you page. The seed moved into `kit/thank-you.astro` as `<script is:inline slot="head">`; the layout's head slot renders last in `<head>`, after the Analytics/GTM snippet, so ordering is deterministic and `page-assembly-finalize.md`'s byte-identical copy carries it unchanged. `kit/thank-you-lead-seed.js` deleted; the template is the single source.
+- **N1:** `form_location` now added to the pushed object only when the query param is present (no empty-string param).
+- **N2:** `gtm.md` — the `generate_lead` Page View line is now numbered item `5. Goal Trigger (form_submission goals)`; Naming Convention renumbered to 6.
+- **N3:** fixture page mirrors production — `<main id="main-content">` with the `BAKED_FORM_KEY` body script instead of a static `data-form-key`; spec asserts the attribute equals `contact`/`quote` and is absent after a bare `/thank-you/` load; `quote.html` `_redirect` gains `&form_location=hero` and the spec asserts `form_location` `'hero'` (quote) vs `''` (contact).
+- `test/lead-trigger/run.js` extracts the seed from `kit/thank-you.astro` via regex on the exact `<script is:inline slot="head">` tag and fails loudly when absent.
+
+### Repair commands run
+
+- `AKROGON_BASE=bb020aacf48ecc6b84f452ce777a9d4b6efe067d bun run hooks:parity` — 17 pass, 0 fail.
+- `bun run contracts:verify` — `contracts: ok` (pre-existing warnings only).
+- `bun run test:lead-trigger` — 1 passed (chromium); trace produced.
+- `bun run test:gtm-import-gate` — `[PASS]`.
+- `bun run hooks:selftest` — 1498 pass, 0 fail (full suite rerun after repair).
+- `grep -rn "thank-you-lead-seed" .claude/skills/` — zero hits.
+
+Before/after commits: `cdfacc719` (reviewed head, pre-rebase) → rebased `b87557d99` → repair commit (this round).
