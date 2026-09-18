@@ -14,14 +14,13 @@ import {
   type HeredocMarker,
   type HeredocWordPart,
 } from '../infrastructure/browser-policy';
-import { activeWorkspace } from '../infrastructure/paths';
-import { decideSkillOutputPath } from './validate-orchestrator-work';
+import * as path from 'path';
 import { decideSpecPath, normalizePath } from './validate-spec-path';
 import { getSchemaForPath, validateYamlFrontmatter } from './validate-yaml-frontmatter';
 
 export interface SpecBashMutationResult {
   allowed: boolean;
-  code?: 'spec-bash-write-blocked' | 'spec-bash-write-unresolved';
+  code?: 'spec-bash-write' | 'spec-bash-write-blocked' | 'spec-bash-write-unresolved';
   message?: string;
 }
 
@@ -57,10 +56,14 @@ interface StdinRedirectionGroup {
   effectiveMarkerIndex: number | null;
 }
 
+export const READ_ONLY_COMMANDS: readonly string[] = ['cat', 'ls', 'head', 'tail', 'wc', 'stat', 'file', 'diff', 'grep', 'rg', 'jq', 'echo', 'printf', 'test', '[', 'true'] as const;
+export const TRUSTED_RUNNERS: readonly string[] = ['bun', 'node'] as const;
+export const TRUSTED_RUNNER_ROOT = '.claude/';
+
 const ALLOW: SpecBashMutationResult = { allowed: true };
 const SPEC_PATH_SIGNAL = /\.spec[\\/]/;
-const MUTATION_COMMANDS = ['tee', 'cp', 'mv'] as const;
-type MutationCommand = typeof MUTATION_COMMANDS[number];
+const TARGETED_WRITE_COMMANDS = ['tee', 'cp', 'mv'] as const;
+type TargetedWriteCommand = typeof TARGETED_WRITE_COMMANDS[number];
 const INTERPRETER_EXECUTION_FLAGS: Readonly<Record<string, RegExp>> = {
   powershell: /^-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i,
   pwsh: /^-c(?:o(?:m(?:m(?:a(?:n(?:d)?)?)?)?)?)?$/i,
@@ -523,7 +526,7 @@ function redirectionTargets(segment: string): MutationTarget[] {
   return targets;
 }
 
-function commandTokens(segment: string, command: MutationCommand): string[] | null {
+function commandTokens(segment: string, command: TargetedWriteCommand): string[] | null {
   const parsed = simpleCommand(segment);
   return parsed && executableName(parsed.executable) === command ? parsed.arguments : null;
 }
@@ -607,7 +610,7 @@ function teeDestinationTokens(tokens: string[]): string[] {
   return destinations;
 }
 
-function commandTargets(segment: string, command: MutationCommand): MutationTarget[] {
+function commandTargets(segment: string, command: TargetedWriteCommand): MutationTarget[] {
   const tokens = commandTokens(segment, command);
   if (!tokens) return [];
   if (command !== 'tee') return copyMoveTargets(tokens);
@@ -622,14 +625,9 @@ function commandTargets(segment: string, command: MutationCommand): MutationTarg
 function mutationTargets(segment: string): MutationTarget[] {
   return [
     ...redirectionTargets(segment),
-    ...MUTATION_COMMANDS
+    ...TARGETED_WRITE_COMMANDS
       .flatMap((command) => commandTargets(segment, command))
   ];
-}
-
-function hasRecognizedMutation(segment: string): boolean {
-  return shellTokens(segment).some((token) => outputRedirectionPart(token) !== null)
-    || MUTATION_COMMANDS.some((command) => commandTokens(segment, command) !== null);
 }
 
 function isInterpreterCommand(segment: string): boolean {
@@ -811,9 +809,173 @@ function hasOpaqueInterpreter(command: string): boolean {
     || hasPipeConnectedInterpreter(heredocScan.commandText, segments);
 }
 
-function decideCommandSubstitutions(command: string, workspace: string | null): SpecBashMutationResult {
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function isGuardedPath(normalized: string, workspace: string | null): boolean {
+  const lower = normalized.toLowerCase();
+  if (/^\.spec\/[^/]+\/(deliverables|logs|qa)(\/|$)/i.test(normalized)) return true;
+  if (!workspace) return false;
+  const ws = escapeRegExp(workspace);
+  if (new RegExp(`^\\.spec/workspaces/${ws}/(deliverables|logs|qa)(/|$)`, 'i').test(normalized)) return true;
+  if (new RegExp(`^\\.spec/workspaces/${ws}/[^/]+/(deliverables|logs|qa)(/|$)`, 'i').test(normalized)) return true;
+  if (new RegExp(`^\\.spec/workspaces/${ws}/browser-automation(/|$)`, 'i').test(normalized)) return true;
+  return false;
+}
+
+function resolveTokenToNormalized(token: string, effectiveCwd: string | null): string | null {
+  const direct = normalizePath(token);
+  if (direct) return direct;
+  if (!effectiveCwd) return null;
+  const trimmed = token.trim();
+  if (!trimmed || trimmed.startsWith('/')) return null;
+  return normalizePath(path.join(effectiveCwd, trimmed));
+}
+
+function cdTargetForSegment(segment: string): { isCd: boolean; target: string | null } {
+  const cmd = simpleCommandFromTokens(interpreterOwnerTokens(segment));
+  if (!cmd || executableName(cmd.executable) !== 'cd') return { isCd: false, target: null };
+  let index = 0;
+  while (index < cmd.arguments.length) {
+    const arg = unquote(cmd.arguments[index]!);
+    if (arg === '--') {
+      index++;
+      break;
+    }
+    if (arg.startsWith('-') && arg.length > 1 && arg !== '-') {
+      index++;
+      continue;
+    }
+    break;
+  }
+  if (index >= cmd.arguments.length) return { isCd: true, target: null };
+  return { isCd: true, target: unquote(cmd.arguments[index]!) };
+}
+
+function effectiveCwdChain(segments: string[], cwd: string | null): (string | null)[] {
+  const chain: (string | null)[] = [];
+  let current = cwd;
+  for (const segment of segments) {
+    chain.push(current);
+    const cd = cdTargetForSegment(segment);
+    if (cd.isCd && cd.target !== null) {
+      const target = cd.target;
+      if (target !== '-' && !/[$`]/.test(target)) {
+        if (target.startsWith('/')) {
+          current = target;
+        } else if (current) {
+          current = path.join(current, target);
+        } else {
+          current = target;
+        }
+      }
+    }
+  }
+  return chain;
+}
+
+function detectGuarded(segments: string[], workspace: string | null, cwd: string | null): boolean {
+  if (cwd) {
+    const normalized = normalizePath(cwd);
+    if (normalized && isGuardedPath(normalized, workspace)) return true;
+  }
+  const chain = effectiveCwdChain(segments, cwd);
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index]!;
+    const effective = chain[index]!;
+    const cd = cdTargetForSegment(segment);
+    if (cd.isCd && cd.target !== null && cd.target !== '-' && !/[$`]/.test(cd.target)) {
+      const normalized = resolveTokenToNormalized(cd.target, effective);
+      if (normalized && isGuardedPath(normalized, workspace)) return true;
+    }
+    for (const token of shellTokens(segment)) {
+      const normalized = resolveTokenToNormalized(unquote(token), effective);
+      if (normalized && isGuardedPath(normalized, workspace)) return true;
+    }
+  }
+  return false;
+}
+
+function hasProcessSubstitution(value: string): boolean {
+  let state: ShellQuoteState = { quote: null, escaped: false };
+  for (let index = 0; index < value.length; index++) {
+    const character = value[index]!;
+    const next = value[index + 1];
+    if (!state.escaped && state.quote === null && (character === '<' || character === '>') && next === '(') return true;
+    state = scanShellQuote(character, state).state;
+  }
+  return false;
+}
+
+function isTrustedRunner(command: SimpleCommand): boolean {
+  const executable = executableName(command.executable);
+  if (!(TRUSTED_RUNNERS as readonly string[]).includes(executable)) return false;
+  const first = command.arguments[0];
+  if (!first) return false;
+  const cleaned = unquote(first).replace(/\\/g, '/').replace(/^(\.\/)+/, '');
+  return cleaned === '.claude' || cleaned.startsWith(TRUSTED_RUNNER_ROOT) || cleaned.includes('/.claude/');
+}
+
+function hasMissingRedirectionTarget(segment: string): boolean {
+  const tokens = shellTokens(segment);
+  for (let index = 0; index < tokens.length; index++) {
+    const part = outputRedirectionPart(tokens[index]!);
+    if (!part) continue;
+    if (part.path) continue;
+    if (part.consumesNext && tokens[index + 1] === undefined) return true;
+  }
+  return false;
+}
+
+function decideGuardedCommand(command: string, segments: string[], workspace: string | null, cwd: string | null): SpecBashMutationResult {
+  if (commandSubstitutions(command).length > 0) {
+    return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+  }
+  if (hasProcessSubstitution(command)) {
+    return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+  }
+  const chain = effectiveCwdChain(segments, cwd);
+  for (let index = 0; index < segments.length; index++) {
+    const segment = segments[index]!;
+    const effective = chain[index]!;
+    if (segment.trim() === '') continue;
+    const parsed = simpleCommandFromTokens(interpreterOwnerTokens(segment));
+    if (!parsed) {
+      return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+    }
+    const executable = executableName(parsed.executable);
+    if (executable === 'cd') {
+      const cd = cdTargetForSegment(segment);
+      if (cd.target !== null && (cd.target === '-' || /[$`]/.test(cd.target))) {
+        return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+      }
+      continue;
+    }
+    const readOnly = (READ_ONLY_COMMANDS as readonly string[]).includes(executable);
+    const trusted = isTrustedRunner(parsed);
+    if (!readOnly && !trusted) {
+      return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+    }
+    if (hasMissingRedirectionTarget(segment)) {
+      return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+    }
+    for (const target of redirectionTargets(segment)) {
+      if (/[$`]/.test(target.path)) {
+        return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+      }
+      const normalized = resolveTokenToNormalized(target.path, effective);
+      if (normalized && isGuardedPath(normalized, workspace)) {
+        return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+      }
+    }
+  }
+  return ALLOW;
+}
+
+function decideCommandSubstitutions(command: string, workspace: string | null, cwd: string | null): SpecBashMutationResult {
   for (const substitution of commandSubstitutions(command)) {
-    const result = classifySpecBashMutation(substitution, workspace);
+    const result = classifySpecBashMutation(substitution, workspace, cwd);
     if (!result.allowed) return result;
   }
   return ALLOW;
@@ -859,25 +1021,31 @@ function decideTarget(target: MutationTarget, workspace: string | null): SpecBas
   const { normalized } = resolved;
   const pathDecision = decideSpecPath(normalized, workspace);
   if (!pathDecision.allowed) return block('spec-bash-write-blocked', pathDecision.message);
-  const outputDecision = decideSkillOutputPath(normalized, workspace);
-  if (outputDecision.blocked) {
-    return block('spec-bash-write-blocked', outputDecision.message ?? 'Skill output path is not writable through Bash');
-  }
   return validateSchemaMutation(target, normalized);
 }
 
 export function classifySpecBashMutation(
   command: string,
-  workspace: string | null = activeWorkspace()
+  workspace: string | null,
+  cwd: string | null
 ): SpecBashMutationResult {
-  if (!SPEC_PATH_SIGNAL.test(command)) return ALLOW;
-  const substitutionResult = decideCommandSubstitutions(command, workspace);
-  if (!substitutionResult.allowed) return substitutionResult;
-  if (hasOpaqueInterpreter(command)) {
-    return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
+  if (!SPEC_PATH_SIGNAL.test(command)) {
+    if (!cwd) return ALLOW;
+    const cwdNormalized = normalizePath(cwd);
+    if (!cwdNormalized || !isGuardedPath(cwdNormalized, workspace)) return ALLOW;
   }
   const segments = commandSegments(command);
-
+  const guarded = detectGuarded(segments, workspace, cwd);
+  if (guarded) {
+    const guardedResult = decideGuardedCommand(command, segments, workspace, cwd);
+    if (!guardedResult.allowed) return guardedResult;
+  } else {
+    const substitutionResult = decideCommandSubstitutions(command, workspace, cwd);
+    if (!substitutionResult.allowed) return substitutionResult;
+    if (hasOpaqueInterpreter(command)) {
+      return block('spec-bash-write-unresolved', 'Opaque nested interpreter references .spec/; use canonical Write/Edit');
+    }
+  }
   for (const segment of segments) {
     const targets = mutationTargets(segment);
     for (const target of targets) {
@@ -885,13 +1053,5 @@ export function classifySpecBashMutation(
       if (!result.allowed) return result;
     }
   }
-
-  const unresolvedMutation = segments.some((segment) =>
-    SPEC_PATH_SIGNAL.test(segment)
-      && hasRecognizedMutation(segment)
-      && mutationTargets(segment).length === 0
-  );
-  return unresolvedMutation
-    ? block('spec-bash-write-unresolved', 'Recognized .spec mutation has no literal resolvable destination')
-    : ALLOW;
+  return ALLOW;
 }

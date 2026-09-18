@@ -89,6 +89,8 @@ Hooks under `/.claude/hooks/` enforce:
 - pending-log discipline
 - QA gating
 
+Skill output trees (`deliverables/`, `logs/`, `qa/`, `browser-automation/` under `.spec/`) accept only the listed read-only commands and trusted `.claude/` runners through Bash; all other writes go through Write or a Skill.
+
 ## Services Vs Integrations
 
 Use this distinction:
