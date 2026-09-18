@@ -669,6 +669,285 @@ function expectEsqCredentialNormalization(): CaseResult {
   return { name: 'proper-noun-esq-normalization', status: ok ? 'pass' : 'fail' };
 }
 
+function expectAbsoluteReportDirDerived(): CaseResult {
+  const name = 'absolute-report-dir-derived';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const sandboxRoot = join(caseRoot, 'repo');
+  const project = 'absolute-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const specsRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'context', 'writing', project, 'unit-specs');
+  const logPath = join(caseRoot, 'output', 'content-quality.log.json');
+  mkdirSync(contentRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'home.md'), [
+    '---',
+    'title: Clean',
+    '---',
+    '',
+    'Clean paragraph for report location.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(specsRoot, contentRoot);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: logPath }
+  });
+  const expectedDerived = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality', project);
+  const log = JSON.parse(readFileSync(logPath, 'utf8')) as { report_json_path: string; report_md_path: string };
+  const ok = run.status === 'pass'
+    && run.report_json_path === join(expectedDerived, 'report.json')
+    && run.report_md_path === join(expectedDerived, 'report.md')
+    && log.report_json_path === run.report_json_path
+    && log.report_md_path === run.report_md_path
+    && existsSync(run.report_json_path)
+    && existsSync(run.report_md_path)
+    && !existsSync(join(process.cwd(), 'home'))
+    && !existsSync(join(sandboxRoot, 'home'));
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
+function expectSpecRootedCliDerived(): CaseResult {
+  const name = 'spec-rooted-cli-derived';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const sandboxRoot = join(caseRoot, 'repo');
+  const project = 'spec-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const specsRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'context', 'writing', project, 'unit-specs');
+  const outputRoot = join(caseRoot, 'output');
+  mkdirSync(contentRoot, { recursive: true });
+  mkdirSync(outputRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'home.md'), [
+    '---',
+    'title: Clean',
+    '---',
+    '',
+    'Clean paragraph for report location.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(specsRoot, contentRoot);
+  const handoffPath = join(caseRoot, 'handoff.json');
+  const logPath = join(outputRoot, 'content-quality.log.json');
+  writeHandoff(handoffPath, {
+    $schema: 'handoff-v1',
+    inputs: {
+      content_root: '/.spec/workspaces/website/deliverables/writing/pages/' + project,
+      unit_specs_path: '/.spec/workspaces/website/context/writing/' + project + '/unit-specs'
+    },
+    outputs: { log_path: logPath }
+  });
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandboxRoot }
+  });
+  const stdout = new TextDecoder().decode(result.stdout);
+  const expectedDerived = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality', project);
+  let ok = result.exitCode === 0 && stdout.includes('DONE pass');
+  if (ok) {
+    const log = JSON.parse(readFileSync(logPath, 'utf8')) as { report_json_path: string; report_md_path: string };
+    ok = log.report_json_path === join(expectedDerived, 'report.json')
+      && log.report_md_path === join(expectedDerived, 'report.md')
+      && existsSync(log.report_json_path)
+      && existsSync(log.report_md_path)
+      && !existsSync(join(process.cwd(), 'home'))
+      && !existsSync(join(sandboxRoot, 'home'));
+  }
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
+function expectExplicitReportDirRespected(): CaseResult {
+  const name = 'explicit-report-dir-respected';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const sandboxRoot = join(caseRoot, 'repo');
+  const project = 'explicit-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const specsRoot = join(caseRoot, 'unit-specs');
+  const explicitReportDir = join(caseRoot, 'output', 'custom-report');
+  const logPath = join(caseRoot, 'output', 'content-quality.log.json');
+  mkdirSync(contentRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'home.md'), [
+    '---',
+    'title: Clean',
+    '---',
+    '',
+    'Clean paragraph for report location.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(specsRoot, contentRoot);
+  const run = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: contentRoot, unit_specs_path: specsRoot },
+    outputs: { log_path: logPath, report_dir: explicitReportDir }
+  });
+  const derivedDir = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality', project);
+  const log = JSON.parse(readFileSync(logPath, 'utf8')) as { report_json_path: string; report_md_path: string };
+  const ok = run.status === 'pass'
+    && run.report_md_path === join(explicitReportDir, 'report.md')
+    && log.report_md_path === run.report_md_path
+    && existsSync(run.report_md_path)
+    && !existsSync(derivedDir);
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
+function expectTrailingSlashAndNestedDerived(): CaseResult {
+  const name = 'trailing-slash-nested-derived';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const trailingSandbox = join(caseRoot, 'trailing-repo');
+  const trailingProject = 'trailing-project';
+  const trailingBase = join(trailingSandbox, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', trailingProject);
+  const trailingSpecs = join(caseRoot, 'trailing-unit-specs');
+  const trailingLog = join(caseRoot, 'trailing.log.json');
+  mkdirSync(trailingBase, { recursive: true });
+  writeFileSync(join(trailingBase, 'home.md'), [
+    '---',
+    'title: Clean',
+    '---',
+    '',
+    'Clean paragraph for report location.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(trailingSpecs, trailingBase);
+  const trailingRun = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: trailingBase + '/', unit_specs_path: trailingSpecs },
+    outputs: { log_path: trailingLog }
+  });
+  const trailingExpected = join(trailingSandbox, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality', trailingProject);
+  const trailingLogJson = JSON.parse(readFileSync(trailingLog, 'utf8')) as { report_json_path: string; report_md_path: string };
+  const trailingOk = trailingRun.report_md_path === join(trailingExpected, 'report.md')
+    && trailingLogJson.report_md_path === trailingRun.report_md_path
+    && existsSync(trailingRun.report_md_path);
+  const nestedSandbox = join(caseRoot, 'nested-repo');
+  const nestedProject = 'nested-project';
+  const nestedBase = join(nestedSandbox, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', nestedProject);
+  const nestedDir = join(nestedBase, 'nested');
+  const nestedSpecs = join(caseRoot, 'nested-unit-specs');
+  const nestedLog = join(caseRoot, 'nested.log.json');
+  mkdirSync(nestedDir, { recursive: true });
+  writeFileSync(join(nestedDir, 'home.md'), [
+    '---',
+    'title: Clean',
+    '---',
+    '',
+    'Clean paragraph for report location.',
+    '',
+    '<!-- METADATA -->',
+    'ignore: true'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(nestedSpecs, nestedDir);
+  const nestedRun = runContentQuality({
+    $schema: 'handoff-v1',
+    inputs: { content_root: nestedDir, unit_specs_path: nestedSpecs },
+    outputs: { log_path: nestedLog }
+  });
+  const nestedExpected = join(nestedSandbox, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality', nestedProject);
+  const nestedLogJson = JSON.parse(readFileSync(nestedLog, 'utf8')) as { report_json_path: string; report_md_path: string };
+  const nestedOk = nestedRun.report_md_path === join(nestedExpected, 'report.md')
+    && nestedLogJson.report_md_path === nestedRun.report_md_path
+    && existsSync(nestedRun.report_md_path);
+  return { name, status: trailingOk && nestedOk ? 'pass' : 'fail' };
+}
+
+function expectQuarantineDerivedHalt(): CaseResult {
+  const name = 'quarantine-derived-halt';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const sandboxRoot = join(caseRoot, 'repo');
+  const project = 'quarantine-halt-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const specsRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'context', 'writing', project, 'unit-specs');
+  const outputRoot = join(caseRoot, 'output');
+  mkdirSync(join(contentRoot, 'core-pages'), { recursive: true });
+  mkdirSync(outputRoot, { recursive: true });
+  const fixtureMd = readFileSync(join(fixtureRoot, 'empty-skip-reason', 'content', 'core-pages', 'home.md'), 'utf8');
+  writeFileSync(join(contentRoot, 'core-pages', 'home.md'), fixtureMd);
+  writeGeneratedUnitSpecs(specsRoot, contentRoot);
+  const handoffPath = join(caseRoot, 'handoff.json');
+  const logPath = join(outputRoot, 'content-quality.log.json');
+  writeHandoff(handoffPath, {
+    $schema: 'handoff-v1',
+    inputs: {
+      content_root: '/.spec/workspaces/website/deliverables/writing/pages/' + project,
+      unit_specs_path: '/.spec/workspaces/website/context/writing/' + project + '/unit-specs'
+    },
+    outputs: { log_path: logPath }
+  });
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandboxRoot }
+  });
+  const stderr = new TextDecoder().decode(result.stderr);
+  const parent = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality');
+  const original = join(parent, project);
+  let ok = result.exitCode === 2 && stderr.includes('EMPTY_SKIP_REASON');
+  if (ok) {
+    const siblings = existsSync(parent) ? readdirSync(parent).filter((entry) => entry.startsWith('08-content-quality.failed.')) : [];
+    const sibling = siblings[0];
+    ok = !existsSync(original)
+      && siblings.length === 1
+      && sibling !== undefined
+      && existsSync(join(parent, sibling))
+      && stderr.includes('QUARANTINED:')
+      && stderr.includes(parent)
+      && !existsSync(join(process.cwd(), 'home'));
+  }
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
+function expectQuarantineDerivedValidationFailure(): CaseResult {
+  const name = 'quarantine-derived-validation-failure';
+  const caseRoot = join(process.cwd(), tempRoot, name);
+  const sandboxRoot = join(caseRoot, 'repo');
+  const project = 'quarantine-fail-project';
+  const contentRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'writing', 'pages', project);
+  const specsRoot = join(sandboxRoot, '.spec', 'workspaces', 'website', 'context', 'writing', project, 'unit-specs');
+  const outputRoot = join(caseRoot, 'output');
+  mkdirSync(join(contentRoot, 'core-pages'), { recursive: true });
+  mkdirSync(outputRoot, { recursive: true });
+  writeFileSync(join(contentRoot, 'core-pages', 'home.md'), [
+    '---',
+    'title: Home',
+    '---',
+    '',
+    'Clean intro with an em dash\u2014here\u2014in the body copy.',
+    '',
+    '<!-- METADATA -->',
+    'notes: ignored'
+  ].join('\n'));
+  writeGeneratedUnitSpecs(specsRoot, contentRoot);
+  const handoffPath = join(caseRoot, 'handoff.json');
+  const logPath = join(outputRoot, 'content-quality.log.json');
+  writeHandoff(handoffPath, {
+    $schema: 'handoff-v1',
+    inputs: {
+      content_root: '/.spec/workspaces/website/deliverables/writing/pages/' + project,
+      unit_specs_path: '/.spec/workspaces/website/context/writing/' + project + '/unit-specs'
+    },
+    outputs: { log_path: logPath }
+  });
+  const result = Bun.spawnSync([process.execPath, '.claude/skills/test-content-quality/scripts/run-test-content-quality.ts', handoffPath], {
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandboxRoot }
+  });
+  const stdout = new TextDecoder().decode(result.stdout);
+  const parent = join(sandboxRoot, '.spec', 'workspaces', 'website', 'deliverables', 'testing', 'content-quality');
+  const expectedDerived = join(parent, project);
+  let ok = result.exitCode === 1 && stdout.includes('DONE fail');
+  if (ok) {
+    const log = JSON.parse(readFileSync(logPath, 'utf8')) as { report_json_path: string; report_md_path: string };
+    const siblings = existsSync(parent) ? readdirSync(parent).filter((entry) => entry.startsWith('08-content-quality.failed.')) : [];
+    ok = log.report_md_path === join(expectedDerived, 'report.md')
+      && existsSync(log.report_md_path)
+      && existsSync(log.report_json_path)
+      && siblings.length === 0
+      && existsSync(expectedDerived);
+  }
+  return { name, status: ok ? 'pass' : 'fail' };
+}
+
 rmSync(tempRoot, { recursive: true, force: true });
 mkdirSync(tempRoot, { recursive: true });
 mkdirSync(join(sharedEvidenceRoot, 'team'), { recursive: true });
@@ -748,6 +1027,12 @@ const results: CaseResult[] = [
   expectAuthoredCandidateNoEvidenceHalt(),
   expectCliAdvisoryExit(),
   expectCanonicalContentRootCliPass(),
+  expectAbsoluteReportDirDerived(),
+  expectSpecRootedCliDerived(),
+  expectExplicitReportDirRespected(),
+  expectTrailingSlashAndNestedDerived(),
+  expectQuarantineDerivedHalt(),
+  expectQuarantineDerivedValidationFailure(),
   expectCliHaltQuarantine('empty-skip-reason', 'EMPTY_SKIP_REASON'),
   expectHalt('uncalibrated-blocking-rule', 'VALIDATOR_RUNTIME_FAIL', () => {
     const ruleDir = join(tempRoot, 'uncalibrated-rules');

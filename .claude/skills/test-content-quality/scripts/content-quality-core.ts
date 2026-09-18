@@ -96,13 +96,17 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   return run;
 }
 
-export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = resolveContentRoot(handoff)): string {
-  if (handoff.outputs.report_dir) return resolveRepoPathField(handoff.outputs.report_dir);
+export function deriveReportDir(contentRoot: string): string | null {
   const normalized = contentRoot.replace(/\\/g, '/');
   const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
-  if (!match) throw new ValidatorHalt('INVALID_HANDOFF', `Content root must be under .spec/workspaces/<workspace>/deliverables/writing/pages/<project>: ${contentRoot}`);
-  const workspaceRoot = match[1].split('/');
-  return join(...workspaceRoot, 'deliverables', 'testing', 'content-quality', match[2]);
+  return match ? join(match[1], 'deliverables', 'testing', 'content-quality', match[2]) : null;
+}
+
+export function resolveReportDir(handoff: ContentQualityHandoff, contentRoot = resolveContentRoot(handoff)): string {
+  if (handoff.outputs.report_dir) return resolveRepoPathField(handoff.outputs.report_dir);
+  const derived = deriveReportDir(contentRoot);
+  if (!derived) throw new ValidatorHalt('INVALID_HANDOFF', `Content root must be under .spec/workspaces/<workspace>/deliverables/writing/pages/<project>: ${contentRoot}`);
+  return derived;
 }
 
 function resolveProperNounEvidencePath(handoff: ContentQualityHandoff, required: boolean): string | null {
@@ -128,11 +132,8 @@ type QuarantineRunDir =
 
 function resolveQuarantineRunDir(handoff: ContentQualityHandoff, contentRoot: string): QuarantineRunDir {
   if (handoff.outputs.report_dir) return { status: 'available', path: resolveRepoPathField(handoff.outputs.report_dir) };
-  const normalized = contentRoot.replace(/\\/g, '/');
-  const match = /^(.*?\.spec\/workspaces\/[^/]+)\/deliverables\/writing\/pages\/([^/]+)(?:\/.*)?$/.exec(normalized);
-  return match
-    ? { status: 'available', path: join(...match[1].split('/'), 'deliverables', 'testing', 'content-quality', match[2]) }
-    : { status: 'skipped' };
+  const derived = deriveReportDir(contentRoot);
+  return derived ? { status: 'available', path: derived } : { status: 'skipped' };
 }
 
 function walkMarkdown(root: string): string[] {
