@@ -33,7 +33,7 @@ The inspect-then-rename order is load-bearing: adding `tamdomasource` before ins
 
 ### 2. Fetch and Merge
 
-1. Capture `pre_merge_sha=$(git rev-parse HEAD)`, run `git fetch tamdomasource`, and capture `upstream_sha=$(git rev-parse tamdomasource/main)`.
+1. Capture `pre_merge_sha=$(git rev-parse HEAD)`, run `git fetch tamdomasource`, and capture `upstream_sha=$(git rev-parse tamdomasource/release)`. `release` is `main` published without `issues/` by the framework's `release branch` workflow; never merge `tamdomasource/main`, which carries the framework's own akrogon records.
 2. If `upstream_sha` is already an ancestor of `HEAD`, report "already up to date" and continue to the no-change summary without creating a commit.
 3. Run the blocking preflight against the exact captured objects:
    ```bash
@@ -46,6 +46,7 @@ The inspect-then-rename order is load-bearing: adding `tamdomasource` before ins
    ```
 5. Partition every path from `git diff --name-only --diff-filter=U`:
    - `.spec/**`: `git checkout --ours -- <path>`.
+   - `issues/**`: `git checkout --ours -- <path>`; the consumer's own akrogon records are never upstream-owned.
    - `package.json`, `bun.lock`, `tsconfig.hooks.json`, `tsconfig.skills.json`, and `tsconfig.tests.json`: do not check out either side; the connector owns these paths.
    - every other conflicted path: `git checkout --theirs -- <path>`.
    Stage only the resolved non-protected conflicts at this point. Never run a blanket `git checkout --theirs` over the protected paths.

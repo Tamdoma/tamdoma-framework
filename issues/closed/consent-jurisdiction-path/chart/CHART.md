@@ -4,6 +4,7 @@
 A US-only, analytics-only site with no banner is expressible as a first-class config shape that passes analyze-requirements, consent-lifecycle and the schema, and the library's guidance conditions "deny first" on the signals that actually carry risk (opt-in jurisdictions, Clarity, ad tags) instead of a blanket rule.
 
 ## Forks taken
+- [regions-empty-meaning](forks/regions-empty-meaning.md): Q1: `us` default, `[]` fail-closed, jurisdiction check at analyze-requirements Step 2. Q2: deny-when-in-doubt conditioned on opt-in regions, Clarity, ad tags.
 
 ## Fog
 None.
@@ -14,3 +15,5 @@ None.
 
 ## Territory map
 Single slot. Research in forks/regions-empty-meaning.md.
+
+Handed off 2026-09-18

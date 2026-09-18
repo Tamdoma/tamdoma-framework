@@ -24,3 +24,5 @@ None.
 
 ## Territory map
 See INTAKE.md agent findings, /tmp/915ee1dd-chart/map-merged.md (Chart 1), map-rebuttal-B.md F1-F3/R2, elegant-B.md.
+
+Held 2026-09-15: operator gave the fix to a named fixer directly; no leaf emitted, chart retained as context.

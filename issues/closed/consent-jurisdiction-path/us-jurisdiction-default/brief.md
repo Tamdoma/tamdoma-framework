@@ -1,0 +1,14 @@
+# Brief: us-jurisdiction-default
+
+## What
+`arch-create-analytics-config` and the dev-build-astro consent lifecycle accept a first-class US-only, analytics-granted, no-banner configuration: `us` joins the `privacy.consent.regions` enum and is the documented default, `[]` stays consent-required, and Step 2 of `analyze-requirements` performs the single jurisdiction check that derives or confirms `regions` from business signals on both entry paths. The consent library conditions "deny when in doubt" on opt-in jurisdictions, Clarity and ad tags instead of a blanket rule.
+
+## Why
+The reporter's US-only 189-page site was steered into deny-all consent because every path treats an absent or empty `regions` as unknown and the library's rule of thumb is unconditional (GitHub Tamdoma/tamdoma-framework#22). The framework has no place where the audience jurisdiction is confirmed on the orchestrated path: Step 0c asks only when the handoff supplies no `analytics_requirements`.
+
+## Done-criteria
+1. `kit/config-schema.yaml:117-123` enum includes `us`, `default` is `[us]`, and the description states `[]` remains consent-required; `analyze-requirements.md:155,158,212,215-216,380-381`, `kit/contracts.md:383-386,456`, `kit/quickref.md:187`, `libraries/consent-patterns.md:14-16,235-238`, `SKILL.md:224,381`, `dev-build-astro/subroutines/analytics/consent-lifecycle.md:112,121-129,190` and `apply-config.md:196,292` describe `us` as the default no-opt-in value and `[]` as fail-closed.
+2. `analyze-requirements.md` Step 2 (:209-216) replaces `consent_regions = ... OR []` with the jurisdiction check: absent `regions` reads `info.md`, `goals/audience.md`, `customers/segments.md` and service-area files; US-only evidence sets `regions: [us]`, `required: false`; non-US or absent evidence asks the blocking jurisdiction question from Step 0c and halts `MISSING_INPUT` unattended per `_shared/subroutines/validation/blocking-input.md`; the check runs on both the supplied-requirements path and the derived path.
+3. `libraries/consent-patterns.md:12` "When in doubt, default to denied" applies when `regions` contains an opt-in jurisdiction, or when Clarity is enabled, or when any ad tag is configured; a GA4-only `[us]` config resolves to `mode: none`, `default: granted` without a warning.
+4. Negative and positive fixtures under the skill's test directory, run by one `bun` or `node` command registered in `package.json`: (a) supplied requirements with no `regions` and EU audience evidence halt `MISSING_INPUT` unattended; (b) supplied requirements with no `regions` and US-only evidence produce `[us]`, `required: false`, `mode: none`, `default: granted`; (c) `regions: []` still yields consent-required; (d) `[us]` with Clarity enabled yields `default: denied`.
+5. `bun run hooks:parity && bun run contracts:verify` pass.

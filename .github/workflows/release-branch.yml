@@ -1,0 +1,35 @@
+name: release branch
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-branch
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Publish main without issues/ as release
+        env:
+          GIT_INDEX_FILE: ${{ runner.temp }}/release-index
+        run: |
+          set -euo pipefail
+          git read-tree "${GITHUB_SHA}^{tree}"
+          git rm -rq --cached --ignore-unmatch -- issues
+          tree=$(git write-tree)
+          prev=$(git rev-parse -q --verify origin/release || true)
+          if [ -n "$prev" ] && [ "$(git rev-parse "${prev}^{tree}")" = "$tree" ]; then
+            echo "release already matches main without issues/"
+            exit 0
+          fi
+          commit=$(git commit-tree "$tree" ${prev:+-p "$prev"} -p "$GITHUB_SHA" -m "release: main ${GITHUB_SHA} without issues/")
+          git push origin "${commit}:refs/heads/release"

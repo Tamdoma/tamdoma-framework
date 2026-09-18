@@ -1,0 +1,31 @@
+slug: ajax-mode-retirement
+phase: merged
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#23"
+failed_notified: false
+busy_since: 
+  A: 2026-09-18T17:52:10.474Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4D
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/ajax-mode-retirement
+pane: 
+  A: wA:p8E
+  B: wA:p8F
+prompted: 
+  {}
+prompted_at: 
+  {}

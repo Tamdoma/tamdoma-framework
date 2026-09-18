@@ -1,0 +1,34 @@
+slug: thank-you-lead-trigger
+phase: check.review
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#23"
+failed_notified: false
+busy_since: 
+  A: 2026-09-18T18:36:22.772Z
+  B: 2026-09-18T18:36:23.278Z
+busy_notified: 
+  {}
+attempts: 
+  A: 1
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4F
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/thank-you-lead-trigger
+pane: 
+  A: wA:p8J
+  B: wA:p8K
+prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-thank-you-lead-trigger--/2026-09-18T18-36-19-460Z_01a0b5ce-1e84-7181-9c57-cf48083d9d3d.jsonl
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-thank-you-lead-trigger--/2026-09-18T17-27-35-319Z_01a0b58f-3097-754a-82c6-cb9b6e9a5c3d.jsonl
+prompted_at: 
+  A: 2026-09-18T18:36:22.772Z
+  B: 2026-09-18T18:36:23.278Z
