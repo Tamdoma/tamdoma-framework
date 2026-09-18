@@ -1,5 +1,5 @@
 slug: go-live-public-resolution
-phase: plan.synthesis
+phase: merged
 created: 2026-09-18
 repo: framework
 debate: "no"
@@ -9,12 +9,12 @@ sources:
   - "Tamdoma/tamdoma-framework#19"
 failed_notified: false
 busy_since: 
-  B: 2026-09-18T10:42:50.159Z
+  A: 2026-09-18T11:40:01.462Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
 fix_rounds: 0
@@ -26,6 +26,6 @@ pane:
   A: wA:p88
   B: wA:p89
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-go-live-public-resolution--/2026-09-18T10-42-46-927Z_01a0b41c-940f-7631-b9b9-72454b2c1155.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-18T10:42:50.160Z
+  {}

@@ -1,5 +1,5 @@
 slug: gtm-import-boundary
-phase: plan.synthesis
+phase: merged
 created: 2026-09-18
 repo: framework
 debate: "no"
@@ -10,15 +10,15 @@ sources:
   - "Tamdoma/tamdoma-framework#20"
 failed_notified: false
 busy_since: 
-  B: 2026-09-18T10:42:46.509Z
+  A: 2026-09-18T11:53:44.448Z
 busy_notified: 
   {}
 attempts: 
   A: 0
-  B: 1
+  B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t49
@@ -27,6 +27,6 @@ pane:
   A: wA:p86
   B: wA:p87
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-gtm-import-boundary--/2026-09-18T10-42-43-260Z_01a0b41c-85bc-7680-9f87-f65b7d65d849.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-18T10:42:46.509Z
+  {}
