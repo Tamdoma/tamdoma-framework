@@ -6,7 +6,7 @@ agent: general-purpose
 background: true
 model: claude-opus-4-8
 effort: medium
-allowed-tools: [Read, Write]
+allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
 output-type: log
