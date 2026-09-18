@@ -1,0 +1,9 @@
+{
+  "providers": {
+    "ga4": true,
+    "gtm": true
+  },
+  "consent": {
+    "required": true
+  }
+}

@@ -218,13 +218,19 @@ IF analytics_requirements.consent?.regions is absent:
     - service-area or address files via _shared/business-data-discovery.md
   IF signals show a US-only audience:
     consent_regions = [us]
-    consent_required_from_jurisdiction = false
+    prompt_required = false
+    jurisdiction_source = "signals"
   ELSE:
     Ask the Step 0c jurisdiction question verbatim; unattended ->
       HALT: MISSING_INPUT per _shared/subroutines/validation/blocking-input.md
     consent = <mapped answer, same map as Step 0c>
+    consent_regions = consent.regions
+    prompt_required = consent.required
+    jurisdiction_source = "prompt"
 ELSE:
   consent_regions = analytics_requirements.consent.regions  # explicit [] stays fail-closed
+  prompt_required = false
+  jurisdiction_source = "explicit"
 
 opt_in_regions = ["eu", "uk", "br"]
 has_opt_in_region = consent_regions contains any opt_in_regions
@@ -232,8 +238,8 @@ regions_apply_to_all = consent_regions.length == 0
 clarity_risk = analytics_requirements.providers?.clarity == true
 ad_tag_risk = analytics_requirements.ad_tags is truthy
             OR any providers key outside {ga4, gtm, clarity} is truthy
-consent_required = analytics_requirements.consent?.required OR false
-consent_required = consent_required OR regions_apply_to_all OR has_opt_in_region
+consent_required = (analytics_requirements.consent?.required OR false)
+                 OR prompt_required OR regions_apply_to_all OR has_opt_in_region
                  OR clarity_risk OR ad_tag_risk
 
 # Determine consent mode

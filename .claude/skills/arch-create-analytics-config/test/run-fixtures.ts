@@ -120,7 +120,7 @@ function step2(
     const checked = jurisdictionCheck(signalTexts, attended, promptAnswer);
     if ('halt' in checked) return checked;
     regions = checked.regions;
-    baseRequired = checked.required;
+    baseRequired = (requirements.consent?.required ?? false) || checked.required;
   } else {
     regions = requirements.consent.regions;
     baseRequired = requirements.consent.required ?? false;
@@ -130,7 +130,7 @@ function step2(
   const clarityRisk: boolean = requirements.providers?.['clarity'] === true;
   const adTagRisk: boolean = Boolean(requirements.ad_tags)
     || Object.entries(requirements.providers ?? {})
-      .some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && value === true);
+      .some(([key, value]) => !['ga4', 'gtm', 'clarity'].includes(key) && Boolean(value));
   const required: boolean = baseRequired || regionsApplyToAll || hasOptInRegion || clarityRisk || adTagRisk;
   let mode: ConsentMode;
   if (required && explicitMode === 'none') return { halt: 'INVALID_CONFIG' };
@@ -209,6 +209,7 @@ const CASES: string[] = [
   'supplied-empty-regions',
   'supplied-us-clarity',
   'supplied-absent-regions-attended-optin',
+  'supplied-absent-regions-us-only-required-true',
   'derived-california-only',
   'derived-no-answer'
 ];
