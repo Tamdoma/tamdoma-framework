@@ -1,162 +1,86 @@
 ---
 name: admin-factory-update
-model: claude-opus-4-8
+model: sonnet
 effort: medium
 description: |
-  Gated framework-update entrypoint that fetch/merges upstream, scans the exact merge delta, and conditionally reconciles workspace runtime state so a contract-bearing merge can never silently leave orchestrator state pointing at an obsolete blueprint. Use it instead of a bare /admin-fetchmerge whenever pulling framework updates that may rename skills, renumber blueprint phases, or change schemas.
+  Single entry for framework updates. One program runs remotes repair, risk preflight, merge, candidate build, schema and reconcile gates, runtime apply, commit, and report with typed halts. Use --check for a read only verdict. Answer prompts with confirm flags, major decisions, origin or no origin. Rehearse reconciliation with reconcile dry run. Forwards remain for one release.
 lane: script
 user-invocable: true
-argument-hint: "(no arguments)"
+argument-hint: "[--check] [--resume-paused-merge] [--confirm-*] [--major-decisions] [--origin|--no-origin]"
 argument-kind: positional
+paper-trail: /.spec/administration/logs/admin-factory-update/<date>-<pre12>-<upd12>.md
 ---
 
-# admin-factory-update
+# Admin Factory Update
 
-Pull upstream framework changes as one gated operation. Composes the existing
-admin update units in order and gates reconciliation on a structural delta, so a
-merge that renames skills or renumbers blueprint phases can never complete
-without reconciling live workspace runtime state — or hard-blocking with an
-explicit instruction.
+Single entry. One command runs all stages with typed halts. No other update skill is a step here.
 
-This skill composes the existing units; it does not replace them. Each of
-`admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync`, and
-`admin-apply-framework-update` remains independently invocable.
-
-## When to Use
-
-- Pulling framework updates from `tamdomasource` (use this instead of a bare `/admin-fetchmerge`)
-- After any upstream revision that may rename skills, renumber blueprint phases, or change schemas
-
-## Process
-
-This command takes no arguments; `$ARGUMENTS` is empty.
-
-### 1. Capture the pre-merge ref (BLOCKING)
-
-Before any merge, record the current ref so the exact merge range is known
-afterward — never a guessed `HEAD~N..HEAD` lookback:
+## Command
 
 ```bash
-pre_merge_sha=$(git rev-parse HEAD)
+bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts [--check] [--resume-paused-merge] [--confirm-at-risk <pre>:<upstream>] [--confirm-unbumped <pre>:<upstream>] [--confirm-minor <pre>:<upstream>] [--major-decisions <json-path>] [--origin <url>|--no-origin]
 ```
 
-### 2. Blocking pre-update policy (fetchmerge-owned)
+Stdout is JSON with stage, outcome, halt, and report. Exits are 0 done or noop, 2 halt, 3 committed report failed, 1 error. All git runs with explicit cwd. Remotes repair runs first and blocks push to the source remote.
 
-`admin-fetchmerge` owns and invokes `admin-pre-update-check` inside its exact-SHA
-transaction after fetching and its already-up-to-date short-circuit. Do not
-invoke the check a second time here. The composed preflight blocks before a
-merge on `NOT_DETERMINED` or mutable at-risk overlap and requires one aggregate
-operator confirmation for committed-only `AT_RISK`. If fetchmerge halts, stop
-the factory update under the existing Step 3 contract.
+## Prompts
 
-### 3. Fetch and merge (connector-owned transaction)
+Five prompts can pause the run. Each prints a halt key and a rerun command. Rerun with the named flag.
 
-Run `admin-fetchmerge` as the independent merge owner — remote repair,
-upstream-preferred `.claude/` resolution, `.spec/` consumer preservation, and
-the protected-root connector transaction all remain inside that skill. Do not
-extract or re-implement its merge logic here. If it halts with an uncommitted
-merge, stop before capturing a post-merge ref or running any gate.
+### 1. Committed only at risk
 
-Cross to that skill through the canonical lane: draft the handoff with `.claude/hooks/infrastructure/handoff-resolver.ts` and invoke through the `Skill` tool with the handoff path as the argument.
+Halt key: `at-risk` at stage `preflight`, kind `answerable`. Rerun: `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --confirm-at-risk <pre>:<upstream>`. Use when the scan reports committed only overlap under `.claude` and no mutable overlap.
 
-After it returns, record the post-merge ref:
+### 2. Unbumped schema
+
+Halt key: `unbumped-schema` at stage `gates`, kind `answerable`. Rerun: `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --confirm-unbumped <pre>:<upstream>`. Use after review of the schema diff with no version bump.
+
+### 3. Minor schema
+
+Halt key: `minor-schema` at stage `gates`, kind `answerable`. Rerun: `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --confirm-minor <pre>:<upstream>`. Use after review of the minor bump diff.
+
+### 4. Major schema
+
+Halt key: `major-schema` at stage `gates`, kind `answerable`. Rerun: `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --major-decisions <json-path>`. Write migration decisions JSON first, then rerun with the path.
+
+### 5. Origin
+
+Halt key: `origin` at stage `remotes`, kind `answerable`. Rerun: `bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --origin <your-project-url>` or with `--no-origin` to continue with no project origin. The framework repo is never accepted as origin.
+
+## Check mode
 
 ```bash
-post_merge_sha=$(git rev-parse HEAD)
+bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --check
 ```
 
-### 4. Delta scan (front-gate)
+Check prints a typed verdict for the current HEAD against the release ref and makes no writes. Verdicts are VERIFIED_CLEAR, LOCAL_DIVERGENCE, AT_RISK, or NOT_DETERMINED with at risk paths and indeterminate reason.
 
-Run the deterministic front-gate over the exact two-tree merge range:
+## Recovery per outcome
+
+Done, exit 0: update complete. Report and reconcile log are written. Nothing to undo.
+
+Noop, exit 0: upstream already merged or already an ancestor. Nothing to undo.
+
+Halt, exit 2: stdout names stage, halt key, evidence, and recovery. Stderr repeats the rerun command. Pre merge halts made no write, so only rerun. Paused merge halts left MERGE_HEAD in place with runtime snapshot already restored, so run `git merge --abort` then rerun.
+
+Committed report failed, exit 3: commit succeeded but report or log write failed. Rerun the same command to regenerate the missing report with no second commit.
+
+Error, exit 1: structured stderr with error detail. Fix the cause and rerun.
+
+## Rehearsal
+
+Rehearse reconciliation without writes through the reconcile entry. It keeps a handoff version one CLI with dry run mode and rehearsal identity. Under dry run it performs no state write and no log move.
 
 ```bash
-bun .claude/skills/admin-factory-update/scripts/run-delta-scan.ts "$pre_merge_sha" "$post_merge_sha"
+bun .claude/skills/admin-factory-update/scripts/reconcile.ts <handoff-json>
 ```
 
-It computes the change set with `git diff <pre> <post> --name-only` (robust to
-`admin-fetchmerge`'s `--allow-unrelated-histories -X theirs` seam) and returns
-`{ merge_range, changed_paths, classified, structural, schema_changed }`.
+Set dry run true in the handoff to rehearse. The log path uses a rehearsal name so no live log is touched.
 
-- **`structural === false`** → no skills, blueprints, schemas, orchestrator
-  surfaces, or dependency map changed. Emit the "no-op" report (Step 7) and
-  stop. No reasoning-model reconciliation runs.
-- **`structural === true`** → continue.
+## Forwards for one release
 
-### 5. Conditional schema sync
+Three forwards remain for one release for callers of the old chain. They are removed after known consumers update once. They are not steps of this skill.
 
-If `structural` and `schema_changed` are both true, run `/admin-schema-sync "$pre_merge_sha" "$post_merge_sha"` before reconciliation so reconciliation reads against current schemas.
+The merge compat forward at `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the update program with resume paused merge and propagates the exit code.
 
-### 6. Conditional reconciliation (set-aware, runs once)
-
-If `structural` is true, invoke `admin-apply-framework-update` **once** with the
-captured merge range and the verified workspaces-root directory. The owner runs
-set-aware: its core walks every workspace runtime `state.md` in one pass — do
-not loop the owner per workspace.
-
-Build the rename map first (the owner's deterministic Step 2/4 judgment):
-derive `skill_renames` (unambiguous 1:1 old→new pairs), `ambiguous_renames`, and
-`removed_skills` from the skill and blueprint diffs over the merge range, routing
-anything that is not an unambiguous 1:1 mapping to `ambiguous_renames`.
-
-Glob-verify the workspaces-root directory exists before writing the handoff
-(`type: path`, `format: directory`):
-
-```json
-{
-  "$schema": "handoff-v1",
-  "id": "<timestamp>__framework-reconciliation",
-  "mode": "direct",
-  "skill": "admin-apply-framework-update",
-  "blueprint": null,
-  "phase": null,
-  "inputs": {
-    "pre_merge_sha": "<pre_merge_sha>",
-    "post_merge_sha": "<post_merge_sha>",
-    "workspaces_root": "/.spec/workspaces/",
-    "root_workspace": "<root sentinel `workspace:` value or null>",
-    "skill_renames": [{ "old": "arch-create-local-business-ia", "new": "arch-create-ia" }],
-    "ambiguous_renames": [],
-    "removed_skills": []
-  },
-  "verified_inputs": ["workspaces_root"],
-  "outputs": {
-    "log_path": "/.spec/administration/logs/admin-apply-framework-update/<execution-date>-reconcile-<pre_merge_sha_12>-<post_merge_sha_12>.md"
-  },
-  "user_confirmation": { "proceed": true }
-}
-```
-
-Under `dry_run: true`, append `-rehearsal` before `.md`. The date is the execution date; SHA endpoints are the first twelve lowercase hexadecimal characters.
-
-The core reads `pre_merge_sha`/`post_merge_sha` to cross-check deleted skills
-against the diff, enumerates `*/orchestrator/state.md` under `workspaces_root`,
-classifies each workspace by typed liveness, and returns
-`{ repaired, hard_block, manual_attention }`. Per-workspace blueprint resolution
-and phase-table rebuilding remain the owner's Step 5 model-wrapper work, not the
-core's executed pass. It hard-blocks live workspaces,
-auto-repairs dormant-resumable workspaces under the field allowlist, flags
-ambiguous dormant workspaces `MANUAL ATTENTION`, leaves `completed` workspaces
-untouched, and HALTs with a specific diagnostic on an unparseable state.
-
-### 7. Consolidated report
-
-Emit one report:
-
-- merge range and changed-file count
-- preflight verdict; for `AT_RISK`, whether the committed-only confirmation was accepted
-- structural delta: yes/no, and which categories changed
-- schema sync: ran / skipped
-- reconciliation: repaired / hard-blocked / manual-attention / untouched counts, with the owner's log path
-- on no structural delta: "no-op — code merged, no contract-bearing changes; reconciliation skipped"
-
-If reconciliation hard-blocked any live workspace or returned `MANUAL
-ATTENTION`, surface that prominently with the owner's explicit instruction; the
-update is not "done" until the operator resolves it.
-
-## Acceptance Criteria
-
-- [ ] `pre_merge_sha` captured before the merge; `post_merge_sha` after
-- [ ] `admin-fetchmerge` invoked unmodified and still independently invocable
-- [ ] Delta scan runs over the exact two-tree range; no-op path runs zero reasoning-model reconciliation
-- [ ] Reconciliation invoked once, set-aware, only on a structural delta
-- [ ] One consolidated report; hard-block / manual-attention surfaced explicitly
+The `admin-schema-sync` entry and the `admin-apply-framework-update` entry are no-op forwards. Gates and runtime writes already ran inside the merge step. Each only names the report for the current HEAD and exits 0. Neither invokes the update program.

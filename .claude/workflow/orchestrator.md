@@ -127,7 +127,9 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 | /admin-activate-partner | Record the install's unique partner identity (Lens partner id) |
 | /admin-select-blueprint | Select a blueprint inside the active workspace |
 | /admin-project-status | Show current state |
-| /admin-schema-sync | Update workflow schema |
+| /admin-factory-update | Update framework from upstream |
+
+Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
 
 ## Reference Files
 

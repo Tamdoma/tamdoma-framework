@@ -43,7 +43,7 @@ PROJECT ROOT
 - `tsconfig.skills.json`
 - `tsconfig.tests.json`
 
-These five root files are resolved inside `admin-fetchmerge` before its merge
+These five root files are resolved inside the merge stage of `admin-factory-update` before its merge
 commit. `package.json` is co-owned: identity fields (`name`, `version`,
 `description`, `private`) and leaves absent from both upstream trees remain
 consumer-owned, while other upstream-present leaves remain framework-owned.
@@ -52,6 +52,8 @@ scripts disabled. The three tsconfigs are provenance-resolved by original Git
 blob bytes: a local-only change, including comments or formatting, survives;
 an upstream-only change advances; divergent changes halt. Unlisted root paths
 remain upstream-preferred during a framework merge.
+
+Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
 
 ## Deliverable Placement
 

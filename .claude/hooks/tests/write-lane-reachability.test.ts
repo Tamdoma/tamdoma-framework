@@ -449,18 +449,14 @@ test('unmatched consumer spec paths allow with catalog-derived advisory', () => 
 });
 
 test('framework patch documentation stays bound to reachable lanes and captured-SHA merge', () => {
-  const preUpdateSkill = fs.readFileSync(
-    path.join(sourceRoot, '.claude', 'skills', 'admin-pre-update-check', 'SKILL.md'),
-    'utf8',
-  );
-  const fetchMergeSkill = fs.readFileSync(
-    path.join(sourceRoot, '.claude', 'skills', 'admin-fetchmerge', 'SKILL.md'),
+  const factorySkill = fs.readFileSync(
+    path.join(sourceRoot, '.claude', 'skills', 'admin-factory-update', 'SKILL.md'),
     'utf8',
   );
 
-  expect(preUpdateSkill.includes('/.spec/patches/<lowercase-name>.patch'), 'Expected pre-update remedies to document the canonical patch lane').toBe(true);
+  expect(factorySkill.includes('git merge --abort'), 'Expected factory update recovery to document paused-merge abort').toBe(true);
+  expect(factorySkill.includes('MERGE_HEAD'), 'Expected factory update recovery to name the paused-merge marker').toBe(true);
   expect(decideSpecPath('.spec/patches/lowercase-name.patch', 'website').allowed, 'Expected the documented patch lane example to be writable').toBe(true);
-  expect(fetchMergeSkill.includes('git merge "$upstream_sha"'), 'Expected fetchmerge to merge the exact analyzed upstream SHA').toBe(true);
   expect(decideSpecPath('.spec/user/framework-patch-bootstrap.patch', 'website').allowed, 'Expected the bootstrap patch to remain writable through the root user lane').toBe(true);
 });
 

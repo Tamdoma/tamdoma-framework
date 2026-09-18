@@ -15,7 +15,7 @@ import {
   isKnownGateError,
   resolveCommit,
   runGit,
-} from "./run-version-check";
+} from "./schema-version-check";
 
 type ProducerSnapshot = {
   readonly main_ref: string;

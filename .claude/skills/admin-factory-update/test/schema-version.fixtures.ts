@@ -18,8 +18,8 @@ import {
   SchemaVersionError,
   type SchemaChangeInput,
 } from "../scripts/analyze-schema-versions";
-import { runProducerGate } from "../scripts/run-producer-gate";
-import { runVersionCheck } from "../scripts/run-version-check";
+import { runProducerGate } from "../scripts/schema-producer-gate";
+import { runVersionCheck } from "../scripts/schema-version-check";
 
 const FIXTURE_BUDGET_MS = 15_000;
 const fixtureStartedAt = performance.now();
@@ -196,7 +196,7 @@ try {
   assert(divergentSnapshots.snapshots.index.confirmation_required === true, "index snapshot detects hidden staged edit");
   assert(divergentSnapshots.snapshots.worktree.confirmation_required === false, "worktree snapshot remains baseline-clean");
   assert(divergentSnapshots.confirmation_required === true, "aggregate producer result rejects hidden staged edit");
-  const producerScript = resolve(import.meta.dir, "../scripts/run-producer-gate.ts");
+  const producerScript = resolve(import.meta.dir, "../scripts/schema-producer-gate.ts");
   const divergentGate = Bun.spawnSync([process.execPath, producerScript], { cwd: repository });
   assert(divergentGate.exitCode !== 0, "producer CLI rejects hidden staged edit");
   assert(new TextDecoder().decode(divergentGate.stderr).includes(oldPath), "producer repair names hidden staged path");
@@ -228,7 +228,7 @@ try {
   const consumer = runVersionCheck(repository, mainRef, renamedRef);
   assert(consumer.confirmation_required === true, "consumer detects equal-version rename edit");
 
-  const consumerScript = resolve(import.meta.dir, "../scripts/run-version-check.ts");
+  const consumerScript = resolve(import.meta.dir, "../scripts/schema-version-check.ts");
   const badRefs = Bun.spawnSync([process.execPath, consumerScript, "missing-pre", "missing-post"], { cwd: repository });
   const badRefsText = new TextDecoder().decode(badRefs.stderr);
   assert(badRefs.exitCode !== 0, "bad consumer refs exit nonzero");

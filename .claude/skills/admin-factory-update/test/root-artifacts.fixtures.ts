@@ -28,7 +28,7 @@ import {
   type RetryWarning,
   type StructuredRootPath,
   type TreeState,
-} from "../scripts/run-root-artifact-merge";
+} from "../scripts/root-artifact-merge";
 
 const FIXTURE_BUDGET_MS = 30_000;
 const fixtureStartedAt = performance.now();
@@ -596,7 +596,7 @@ try {
   git(consumer, ["remote", "add", "tamdomasource", source]);
   git(consumer, ["fetch", "tamdomasource"]);
 
-  const connector = resolve(import.meta.dir, "../scripts/run-root-artifact-merge.ts");
+  const connector = resolve(import.meta.dir, "../scripts/root-artifact-merge.ts");
   const preFirst = git(consumer, ["rev-parse", "HEAD"]).trim();
   const missingGit = Bun.spawnSync([process.execPath, connector, preFirst, sourceInitial], {
     cwd: consumer,
