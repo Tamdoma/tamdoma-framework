@@ -119,6 +119,15 @@ export interface PendingSkillStop {
   last_assistant_message?: string;
 }
 
+export interface SlotDispatch {
+  session_id: string;
+  slot: string;
+  worker: string;
+  handoff_path: string;
+  tool_use_id?: string;
+  claimed_at: number;
+}
+
 export interface HookStateData {
   pending_log_reads?: Record<string, PendingLogReadState>;
   /** @deprecated Use pending_log_reads instead. Migrated on read. */
@@ -130,6 +139,7 @@ export interface HookStateData {
   cohort_tracker?: CohortTracker;
   active_declared_output_windows?: Record<string, DeclaredOutputWindow>;
   skill_dispatches?: Record<string, SkillDispatch>;
+  slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
   pending_verification_gate?: PendingVerificationGateState;
   last_fulfilled_skill?: string;
@@ -374,6 +384,11 @@ function preserveStrictOwnedState(
     mergedState.skill_dispatches = currentState.skill_dispatches;
   } else {
     delete mergedState.skill_dispatches;
+  }
+  if (currentState.slot_dispatches !== undefined) {
+    mergedState.slot_dispatches = currentState.slot_dispatches;
+  } else {
+    delete mergedState.slot_dispatches;
   }
   if (currentState.pending_skill_stops !== undefined) {
     mergedState.pending_skill_stops = currentState.pending_skill_stops;

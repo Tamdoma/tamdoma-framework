@@ -65,7 +65,7 @@ If `_section-research.yaml` does not exist: `HALT: PHASE_GATE_FAILED: research/p
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   units_per_agent_per_round: 8
   total_templates: [T]
   total_batches: [M]

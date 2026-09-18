@@ -48,6 +48,7 @@ mkdir -p "$h_abs"
 m_json=$(yaml2json "$m_abs")
 a_json=$(yaml2json "$a_abs")
 export OBJ_JSON="$(jq -Rs '.' "$obj_abs")"
+pool=$(jq -r '.size' "$repo/.claude/skills/_shared/constants/batch-slot-pool.json")
 
 blueprint=$(jq -r '.blueprint // empty' <<<"$m_json")
 [ -n "$blueprint" ] || { echo "make-batch-handoffs: manifest has no top-level blueprint: key" >&2; exit 1; }
@@ -90,7 +91,7 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   f="$h_abs/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
     --argjson bid "$bid" --arg m "$m_rel" --arg a "$a_rel" --arg o "$outdir_rel/" \
-    --arg log "$l_rel/$id.md" --argjson items "$items" '{
+    --arg log "$l_rel/$id.md" --argjson items "$items" --argjson pool "$pool" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
@@ -106,7 +107,7 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
     },
     verified_inputs: ["manifest_path", "batch_assignments_path", "output_path"],
     outputs: { deliverable_dir: $o, log_path: $log },
-    work: { batchId: ("b" + ($bid | tostring)), parallel_max: 2, items: $items }
+    work: { batchId: ("b" + ($bid | tostring)), parallel_max: $pool, items: $items }
   }' > "$f"
   echo "$f $(jq 'length' <<<"$items")"
 done

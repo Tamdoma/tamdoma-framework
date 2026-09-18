@@ -3815,6 +3815,31 @@ test('log-skill batch work still requires deliverable_dir', () => {
   assertContains(result.errors, 'work.items requires outputs.deliverable_dir', 'Batch requirements should remain below the skill-posture exemption');
 });
 
+test('work.parallel_max above the slot pool size errors', () => {
+  const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
+  handoff.outputs = {
+    log_path: '.spec/administration/logs/admin-activate-workspace/posture.md',
+    deliverable_dir: '.spec/administration/deliverables/posture/'
+  };
+  handoff.work = { items: ['fixture'], parallel_max: 6 };
+  const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
+  assertContains(result.errors, 'work.parallel_max', 'parallel_max above pool size should error');
+});
+
+test('work.parallel_max at the pool size and absent pass', () => {
+  for (const work of [{ items: ['fixture'], parallel_max: 5 }, { items: ['fixture'] }]) {
+    const handoff = makeLogSkillPostureHandoff('admin-activate-workspace');
+    handoff.outputs = {
+      log_path: '.spec/administration/logs/admin-activate-workspace/posture.md',
+      deliverable_dir: '.spec/administration/deliverables/posture/'
+    };
+    handoff.work = work;
+    const result = validateHandoffSchema(handoff, 'admin-activate-workspace');
+    assertNotContains(result.errors, 'work.parallel_max', `parallel_max ${JSON.stringify((work as Record<string, unknown>).parallel_max)} should pass`);
+    expect(result.valid, `parallel_max ${JSON.stringify((work as Record<string, unknown>).parallel_max)} should validate: ${JSON.stringify(result.errors)}`).toBe(true);
+  }
+});
+
 test('default route manifests retain required-input enforcement', () => {
   const handoff = makeLogSkillPostureHandoff('dev-lens-connector');
   handoff.outputs = {

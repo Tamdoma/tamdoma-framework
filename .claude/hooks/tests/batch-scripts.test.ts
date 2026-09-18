@@ -193,7 +193,7 @@ test('batch handoff units carry pass-through keys, output_path, and exclude disk
   const b1 = JSON.parse(fs.readFileSync(path.join(handoffDir, 'testpfx-r1-b1.json'), 'utf8'));
   expect(b1.inputs.batch_id === 1, `batch_id: ${JSON.stringify(b1.inputs.batch_id)}`).toBe(true);
   expect(b1.work.batchId === 'b1', `work.batchId: ${JSON.stringify(b1.work.batchId)}`).toBe(true);
-  expect(b1.work.parallel_max === 2, `parallel_max: ${JSON.stringify(b1.work.parallel_max)}`).toBe(true);
+  expect(b1.work.parallel_max === 5, `parallel_max: ${JSON.stringify(b1.work.parallel_max)}`).toBe(true);
   const items = b1.work.items;
   expect(Array.isArray(items) && items.length === 1, `batch 1 should hold only u2 (u1 output exists): ${JSON.stringify(items)}`).toBe(true);
   const u2 = items[0];

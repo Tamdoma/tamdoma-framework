@@ -180,7 +180,7 @@ unit_execution:
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: pages
-parallel_max: 2  # forked Skill workers: Claude Code runs at most two forks concurrently (measured 2026-09-09)
+parallel_max: 5  # concurrency only, equals the slot pool size in batch-slot-pool.json
 output_structure: per-page
 output_path_pattern: "/.spec/workspaces/[workspace]/deliverables/writing/pages/[project]/[content-type]-pages/[slug].md"
 shared_inputs:

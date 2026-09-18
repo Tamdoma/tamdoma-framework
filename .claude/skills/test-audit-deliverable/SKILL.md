@@ -74,7 +74,7 @@ context_loading:
         libraries: []
 parallelizable: true
 parallel_dimension: check-categories
-parallel_max: 2
+parallel_max: 5
 parallel_notes: |
   Three independent check categories (universal, quality-criteria, category-rules)
   run concurrently. Finalize (check-merge) aggregates into unified QA report.

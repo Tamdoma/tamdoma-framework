@@ -300,7 +300,7 @@ A real unit inventory belongs in `work.items`; do not hide unit enumeration in p
 ```
 
 - `items`: Array of items to process (drives parallel enforcement)
-- `parallel_max`: Maximum concurrent executions
+- `parallel_max`: Maximum concurrent executions. `parallel_max` must not exceed the batch slot pool size.
 
 Hooks use `work.items.length` to enforce parallel execution policy (instead of parsing prompt text).
 

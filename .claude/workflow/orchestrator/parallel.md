@@ -62,7 +62,7 @@ Skills with `parallel_mode: internal` skip batch enforcement and item-count chec
 ### Pre-Dispatch Checklist
 
 - [ ] Verify skill has `parallelizable: true` in frontmatter
-- [ ] Check `parallel_max` limit (concurrency only — 2 until a recorded probe says otherwise)
+- [ ] Check `parallel_max` limit (concurrency only — equals the slot pool size in `batch-slot-pool.json`; never a batch size)
 - [ ] Verify `parallel_condition` is met (e.g., "Layout must exist first")
 - [ ] Identify `shared_inputs` (same for all instances)
 - [ ] Identify `unique_inputs` (different per instance)
@@ -85,7 +85,7 @@ Every parallelizable blueprint phase is three phases:
 ### Batch Size vs Concurrency
 
 - `units_per_agent_per_round` is the batch size: 8 by default, 3 for audits.
-- `parallel_max` is concurrency only — how many batch forks run at once. It is 2 until a recorded `probe-fork-concurrency.sh` result says otherwise. Never use it as a batch size.
+- `parallel_max` is concurrency only — how many batch forks run at once. It equals the slot pool size in `batch-slot-pool.json`. Never use it as a batch size.
 
 ### Batch Scripts (Fixed Contract)
 
@@ -94,14 +94,13 @@ These scripts are the fixed contract for batch dispatch, under `.claude/skills/_
 - `make-batch-handoffs.sh <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
 - `make-repair-handoffs.sh <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — same, from a gate phase's `repairs` block; units carry `repair: {kind, items}` and no spec path. A batch handoff may mix full and repair units.
 - `sync-manifest.sh <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument.
-- `probe-fork-concurrency.sh` — measures how many forks run at once, flat and nested (a dispatcher fork running two workers). The operator appends the result line `fork-concurrency <date> <claude-code-version> flat=<n> nested=<n>` to `learnings/LESSONS.md`. Plan batch math on `parallel_max: 2` until a recorded result says otherwise.
 
 ### Round Dispatch Protocol
 
 1. Prep phase completes; `_batch-assignments.yaml` holds the contiguous batches.
 2. Update `state.md` with the `parallel_execution` block (below), recording `round_started_at` in ISO format when the round's first batch is dispatched.
-3. Generate this round's handoffs with `make-batch-handoffs.sh`.
-4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations, each with its batch handoff path as the argument. Record each forked receipt's host task identity in that batch's `task` field.
+3. Generate this round's handoffs with `make-batch-handoffs.sh`. Handoffs keep `skill: <worker>`.
+4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations; the orchestrator invokes `Skill(skill="meta-batch-slot-<n>", args=<handoff path>)` picking the lowest-numbered slot not recorded `running` in `parallel_execution.batches[].slot`. Record each forked receipt's host task identity in that batch's `task` field. A hook block naming an occupied slot means pick the next slot. `parallel_max` above the pool is a prep error — no overflow, no same-name fallback.
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
 6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round. A PostToolUse hook on TaskStop completes the stopped dispatch through the shared path.
 7. When a batch fails, re-dispatch only its pending units — never re-run completed units.
@@ -115,17 +114,19 @@ parallel_execution:
   group_id: "pg-YYYY-MM-DD-NNN"
   mode: bounded-batch
   skill: "<prefix>-<verb>-batch"
-  max_concurrent: 2            # parallel_max — concurrency only
+  max_concurrent: 5            # parallel_max — concurrency only
   current_round: 1
   round_started_at: "2026-01-27T10-00-00Z"  # ISO; round deadline is +45m
   batches:
     - batch_id: "batch-001"
       units: 8
       status: "pending"        # pending | running | complete | failed
+      slot: "meta-batch-slot-1"  # optional; set when the batch is dispatched
       task: "task-abc123"      # host task identity from the forked receipt
     - batch_id: "batch-002"
       units: 8
       status: "pending"
+      slot: null               # optional; set when the batch is dispatched
       task: null               # set when the batch is dispatched
 ```
 
@@ -308,7 +309,7 @@ When invoking multiple skills:
    ```yaml
    parallelizable: true
    parallel_dimension: [pages|components|tasks]
-   parallel_max: 2
+   parallel_max: 5
    unit_execution:
      spec_path_pattern: "/.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/"
      manifest_path_pattern: "/.spec/workspaces/[workspace]/context/[category]/[project]/unit-specs/manifest.yaml"

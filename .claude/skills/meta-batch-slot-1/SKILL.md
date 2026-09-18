@@ -1,0 +1,15 @@
+---
+name: meta-batch-slot-1
+description: Pooled batch slot 1 of 5. Renders the worker named in the handoff via inject-context --render.
+context: fork
+agent: general-purpose
+background: true
+allowed-tools: [Read, Write, Bash]
+argument-hint: "[handoff-json-path]"
+argument-kind: handoff
+output-type: log
+---
+
+# Meta Batch Slot 1
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" --render meta-batch-slot-1 "$ARGUMENTS"`

@@ -85,7 +85,12 @@ export {
   resolveDispatchByTaskId,
   pendingSkillStopKey,
   holdPendingStop,
-  drainPendingStop
+  drainPendingStop,
+  SLOT_SKILL_PATTERN,
+  isSlotSkillName,
+  claimSlotDispatch,
+  releaseSlotDispatch,
+  resolveDispatchIdentity
 } from './hook-state-tracking';
 export type { DispatchIdentity } from './hook-state-tracking';
 

@@ -125,6 +125,7 @@ export interface HandoffObject {
   work?: {
     items?: unknown[];
     batchId?: string;
+    parallel_max?: number;
   };
   options?: unknown;
   user_confirmation?: {

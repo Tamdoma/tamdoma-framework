@@ -257,7 +257,7 @@ sources:
   - https://www.sangdigital.com/en/blog/seo/technical-seo-checklist/
 parallelizable: true
 parallel_dimension: pages
-parallel_max: 2
+parallel_max: 5
 unit_execution:
   spec_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/"
   manifest_path_pattern: "/.spec/workspaces/[workspace]/context/testing/[project]/unit-specs/manifest.yaml"

@@ -9,6 +9,7 @@
 import { makeRuleResult, pushBlock, pushWarn } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { getSkillByName } from '../../skill-registry';
+import { resolveDispatchIdentity } from '../../hook-state';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 
 // Untyped require: these call sites pass skillName as string | null, which the
@@ -25,6 +26,7 @@ const rule = {
   run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
     const validationContext = createHandoffValidationContext();
+    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(ctx.sessionId, invocation.skillName) : invocation.skillName;
 
     // Only validate tamdoma skills
     if (!isTamdomaSkill(invocation)) {
@@ -56,7 +58,7 @@ const rule = {
       }
 
       // Validate schema
-      const schemaResult = validateHandoffSchema(invocation.handoff, invocation.skillName, validationContext);
+      const schemaResult = validateHandoffSchema(invocation.handoff, resolvedSkillName, validationContext);
       if (!schemaResult.valid) {
         pushBlock(result, 'handoff-schema-invalid',
           `Handoff validation failed:\n${schemaResult.errors.map((e: string) => `  - ${e}`).join('\n')}`,

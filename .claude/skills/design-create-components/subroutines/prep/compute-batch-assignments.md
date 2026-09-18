@@ -45,7 +45,7 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 | `output_path` | string | Yes | Component output directory (where batch manifest lives) |
 
 **From parent SKILL.md:**
-- `parallel_max`: 2 (max concurrent agents)
+- `parallel_max`: 5 (max concurrent agents)
 - `unit_execution.batching.units_per_agent_per_round`: 8 (pages per agent per round)
 
 ## Process
@@ -54,7 +54,7 @@ Distribute pages across batches for bounded parallel execution of content-shape-
 
 From parent SKILL.md frontmatter:
 ```yaml
-parallel_max: 2
+parallel_max: 5
 batching:
   units_per_agent_per_round: 8
 ```
@@ -118,7 +118,7 @@ if len(scoped_pages) == 0 and len(written_pages) > 0:
 
 ```python
 total_pages = len(scoped_pages)
-parallel_max = skill.parallel_max  # 2
+parallel_max = skill.parallel_max  # 5
 
 # Fail fast when there are no completed pages to process
 if total_pages == 0:
@@ -158,7 +158,7 @@ Write to `[output_path]/_batch-assignments.yaml`:
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   units_per_agent_per_round: 8
   total_pages: 8
   total_batches: 2
@@ -198,7 +198,7 @@ skill: design-create-components
 phase: prep
 status: in_progress
 batching:
-  parallel_max: 2
+  parallel_max: 5
   total_batches: 2
 
 units:

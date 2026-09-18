@@ -10,6 +10,7 @@
 import { makeRuleResult, pushBlock } from '../../hook-logger';
 import { isTamdomaSkill } from '../normalize';
 import { formatInvalidSelection, parseAllSelectablePhases } from '../../phase-actor';
+import { resolveDispatchIdentity } from '../../hook-state';
 import type { NormalizedInvocation, EnforcementContext, RuleResult } from '../../../types';
 import {
   validatePhaseSequence,
@@ -57,17 +58,19 @@ const rule = {
     phase: 'pre' as const
   },
 
-  run(invocation: NormalizedInvocation, _ctx: EnforcementContext): RuleResult {
+  run(invocation: NormalizedInvocation, ctx: EnforcementContext): RuleResult {
     const result = makeRuleResult();
     if (!isTamdomaSkill(invocation)) {
       return result;
     }
-    const declarationError = skillPhaseDeclarationError(invocation);
+    const resolvedSkillName = invocation.skillName ? resolveDispatchIdentity(ctx.sessionId, invocation.skillName) : invocation.skillName;
+    const resolvedInvocation = resolvedSkillName === invocation.skillName ? invocation : { ...invocation, skillName: resolvedSkillName };
+    const declarationError = skillPhaseDeclarationError(resolvedInvocation);
     if (declarationError) {
       pushBlock(result, 'phase-sequence', declarationError);
       return result;
     }
-    const request = phaseRequest(invocation);
+    const request = phaseRequest(resolvedInvocation);
     if (!request) {
       return result;
     }

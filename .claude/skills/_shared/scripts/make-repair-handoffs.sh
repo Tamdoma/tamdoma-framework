@@ -49,6 +49,7 @@ case "$r_abs" in
   *) r_json=$(yaml2json "$r_abs") ;;
 esac
 export OBJ_JSON="$(jq -Rs '.' "$obj_abs")"
+pool=$(jq -r '.size' "$repo/.claude/skills/_shared/constants/batch-slot-pool.json")
 
 blueprint=$(jq -r '.blueprint // empty' <<<"$r_json")
 [ -n "$blueprint" ] || { echo "make-repair-handoffs: repairs file has no top-level blueprint: key" >&2; exit 1; }
@@ -97,7 +98,7 @@ jq -c '.[]' <<<"$chunks" | while IFS= read -r chunk; do
   f="$h_abs/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
     --argjson bid "$bid" --arg m "$r_rel" --arg a "$batches_rel" --arg o "$outdir_rel/" \
-    --arg log "$l_rel/$id.md" --argjson items "$items" '{
+    --arg log "$l_rel/$id.md" --argjson items "$items" --argjson pool "$pool" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
@@ -113,7 +114,7 @@ jq -c '.[]' <<<"$chunks" | while IFS= read -r chunk; do
     },
     verified_inputs: ["manifest_path", "batch_assignments_path", "output_path"],
     outputs: { deliverable_dir: $o, log_path: $log },
-    work: { batchId: ("b" + ($bid | tostring)), parallel_max: 2, items: $items }
+    work: { batchId: ("b" + ($bid | tostring)), parallel_max: $pool, items: $items }
   }' > "$f"
   echo "$f $(jq 'length' <<<"$items")"
 done

@@ -312,7 +312,7 @@ context_loading:
 parallelizable: true
 parallel_mode: internal  # Mixed execution: sequential phases first, then parallel page assembly. Skill manages its own phase sequencing.
 parallel_dimension: pages
-parallel_max: 2
+parallel_max: 5
 parallel_condition: "All components must exist before page assembly"
 shared_inputs:
   - design_system_path

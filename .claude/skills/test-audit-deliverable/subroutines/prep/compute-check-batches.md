@@ -57,7 +57,7 @@ Three independent check categories:
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   total_categories: 3
   total_batches: 3
 batches:

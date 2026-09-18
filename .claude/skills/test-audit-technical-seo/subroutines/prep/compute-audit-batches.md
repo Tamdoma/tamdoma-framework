@@ -59,7 +59,7 @@ Two batch assignment sets:
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   units_per_agent_per_round: 3
   total_pages: [N]
   total_template_types: [T]

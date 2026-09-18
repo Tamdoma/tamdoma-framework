@@ -75,7 +75,7 @@ context_loading:
           - libraries/tailwind-rule.md
           - libraries/aesthetic-doctrine.md
 parallelizable: true
-parallel_max: 2
+parallel_max: 5
 parallel_reason: "Content shape extraction (prep round) is parallelizable; build and finalize are sequential"
 unit_execution:
   spec_path_pattern: "[output_path]/"

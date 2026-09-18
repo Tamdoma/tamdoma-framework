@@ -17,7 +17,8 @@ import type {
   CohortTracker,
   PendingSkillStop,
   PendingVerificationGateState,
-  SkillDispatch
+  SkillDispatch,
+  SlotDispatch
 } from './hook-state-core';
 
 export const DECLARED_OUTPUT_WINDOW_TTL_MS = 3_600_000;
@@ -88,6 +89,65 @@ function prunePendingSkillStops(state: HookStateData, now: number): void {
   if (Object.keys(state.pending_skill_stops).length === 0) {
     delete state.pending_skill_stops;
   }
+}
+
+export const SLOT_SKILL_PATTERN = /^meta-batch-slot-\d+$/;
+
+export function isSlotSkillName(name: string): boolean {
+  return SLOT_SKILL_PATTERN.test(name);
+}
+
+function pruneSlotDispatches(state: HookStateData, now: number): void {
+  if (!state.slot_dispatches) return;
+  for (const [key, dispatch] of Object.entries(state.slot_dispatches)) {
+    if (dispatch.claimed_at + DECLARED_OUTPUT_WINDOW_TTL_MS <= now) {
+      delete state.slot_dispatches[key];
+    }
+  }
+  if (Object.keys(state.slot_dispatches).length === 0) {
+    delete state.slot_dispatches;
+  }
+}
+
+export function claimSlotDispatch(input: { session_id: string; slot: string; worker: string; handoff_path: string; tool_use_id?: string }, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    pruneSlotDispatches(state, now);
+    state.slot_dispatches = state.slot_dispatches || {};
+    const key = input.session_id + ':' + input.slot;
+    if (state.slot_dispatches[key]) {
+      throw new Error('slot ' + input.slot + ' occupied');
+    }
+    const record: SlotDispatch = {
+      session_id: input.session_id,
+      slot: input.slot,
+      worker: input.worker,
+      handoff_path: input.handoff_path,
+      claimed_at: now
+    };
+    if (input.tool_use_id !== undefined) {
+      record.tool_use_id = input.tool_use_id;
+    }
+    state.slot_dispatches[key] = record;
+  });
+}
+
+export function releaseSlotDispatch(sessionId: string, slot: string, now: number = Date.now()): void {
+  mutateHookStateStrict((state) => {
+    pruneSlotDispatches(state, now);
+    if (!state.slot_dispatches) return;
+    delete state.slot_dispatches[sessionId + ':' + slot];
+    if (Object.keys(state.slot_dispatches).length === 0) {
+      delete state.slot_dispatches;
+    }
+  });
+}
+
+export function resolveDispatchIdentity(sessionId: string | null, invokedSkill: string): string {
+  if (!isSlotSkillName(invokedSkill) || !sessionId) {
+    return invokedSkill;
+  }
+  const record = readHookState(true).slot_dispatches?.[sessionId + ':' + invokedSkill];
+  return record ? record.worker : invokedSkill;
 }
 
 export function bindDispatchAgent(

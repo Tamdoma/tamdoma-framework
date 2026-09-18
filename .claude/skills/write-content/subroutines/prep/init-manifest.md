@@ -73,7 +73,7 @@ total_units: [N]
 
 # Batching configuration (from _batch-assignments.yaml)
 batching:
-  parallel_max: 2              # From SKILL.md parallel_max
+  parallel_max: 5              # From SKILL.md parallel_max
   total_batches: [M]           # min(total_units, parallel_max)
 
 units:
@@ -155,7 +155,7 @@ Status: in_progress
 Total units: [N]
 
 Batching:
-- parallel_max: 2
+- parallel_max: 5
 - total_batches: [M]
 
 By type (only list types with count > 0):

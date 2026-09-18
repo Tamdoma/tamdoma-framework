@@ -17,6 +17,7 @@ import { getSkillByName } from '../infrastructure/skill-registry';
 import { repoRoot, resolveRepoPathField } from '../infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
+import { claimSlotDispatch, isSlotSkillName, releaseSlotDispatch } from '../infrastructure/hook-state';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 const DONE_LOG_RESULTS: ReadonlySet<string> = new Set(['done', 'partial']);
@@ -106,27 +107,45 @@ async function main(): Promise<void> {
       }
     }
 
+    let claimedSlot = false;
     try {
+      const rawToolUseId = stdinResult.data.raw.tool_use_id;
+      const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
+      if (isSlotSkillName(skillName) && invocation.handoff && invocation.handoffPath && typeof sessionId === 'string' && sessionId !== '') {
+        claimSlotDispatch({
+          session_id: sessionId,
+          slot: skillName,
+          worker: invocation.handoff.skill ?? '',
+          handoff_path: invocation.handoffPath,
+          tool_use_id: toolUseId
+        });
+        claimedSlot = true;
+      }
       const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
 
       // Handle blocks
       if (!result.allowed) {
+        if (claimedSlot && typeof sessionId === 'string' && sessionId !== '') {
+          releaseSlotDispatch(sessionId, skillName);
+        }
         exitBlock(formatResult(result));
       }
 
       // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
       if (invocation.handoffPath && invocation.handoff) {
         const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
-        const rawToolUseId = stdinResult.data.raw.tool_use_id;
         openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff, {
           sessionId,
           skillName,
-          toolUseId: typeof rawToolUseId === 'string' ? rawToolUseId : undefined
+          toolUseId
         });
       }
 
       exitAllow();
     } catch (enforcementErr) {
+      if (claimedSlot && typeof sessionId === 'string' && sessionId !== '') {
+        releaseSlotDispatch(sessionId, skillName);
+      }
       // Enforcement errors (including state write failures) fail closed
       console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
       exitBlock();

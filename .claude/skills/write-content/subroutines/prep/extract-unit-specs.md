@@ -769,7 +769,7 @@ Write to `[spec_output_path]/_batch-assignments.yaml`:
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   units_per_agent_per_round: 8
   total_units: 50
   total_batches: 2

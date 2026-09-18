@@ -67,7 +67,7 @@ Collect into a list with `page_id` (slug), `page_class` (`custom`/`family`/`seco
 ### Step 2: Read Parallel Config
 
 Read from SKILL.md frontmatter:
-- `parallel_max`: 2 (from skill config)
+- `parallel_max`: 5 (from skill config)
 - `units_per_agent_per_round`: 8
 
 ### Step 3: Partition Agent Units Into Batches
@@ -99,7 +99,7 @@ Write to `/.spec/workspaces/[workspace]/context/development/[project]/_content-b
 
 ```yaml
 config:
-  parallel_max: 2
+  parallel_max: 5
   units_per_agent_per_round: 8
   total_pages: [N]              # all pages: custom + family + secondary
   total_agent_units: [A]        # custom + secondary + family review units

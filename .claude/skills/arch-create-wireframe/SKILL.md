@@ -123,7 +123,7 @@ produces:
 # PE2: Parallel Execution Flags
 parallelizable: true
 parallel_dimension: templates
-parallel_max: 2
+parallel_max: 5
 parallel_notes: |
   Research (page-section-intelligence) runs sequentially for all template types - NOT parallelized.
   Only definition (section-list) is batched per template type.

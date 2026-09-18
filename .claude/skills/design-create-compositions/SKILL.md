@@ -29,7 +29,7 @@ context_loading:
         libraries: []
 # PE2: Parallel Execution Flags
 parallelizable: true
-parallel_max: 2
+parallel_max: 5
 parallel_dimension: pages
 parallel_reason: "Each page composition is independent; template compositions share structure but can be batched"
 unit_execution:

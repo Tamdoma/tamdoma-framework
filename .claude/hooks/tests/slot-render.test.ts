@@ -1,0 +1,155 @@
+import * as fs from 'fs';
+import * as path from 'path';
+import { expect, test } from 'bun:test';
+import { load } from 'js-yaml';
+
+const repoRoot = path.resolve(__dirname, '../../..');
+const script = path.join(repoRoot, '.claude/skills/_shared/scripts/inject-context.ts');
+const fixtureRoot = path.join(repoRoot, '.temp/slot-render-test');
+
+const WORKERS = [
+  'arch-template-build-batch',
+  'design-compose-batch',
+  'design-shape-extraction-batch',
+  'design-variant-batch',
+  'dev-assemble-batch',
+  'dev-extract-batch',
+  'test-check-batch',
+  'test-meta-tag-batch',
+  'test-schema-batch',
+  'write-batch',
+];
+
+interface RunResult { code: number; stdout: string; stderr: string }
+
+function run(args: string[]): RunResult {
+  const proc = Bun.spawnSync(['bun', script, ...args], { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function stripFrontmatter(source: string): string {
+  const m = /^---\n[\s\S]*?\n---\n?/.exec(source);
+  return m ? source.slice(m[0].length) : source;
+}
+
+function firstUnitType(worker: string): string {
+  const src = fs.readFileSync(path.join(repoRoot, '.claude/skills', worker, 'SKILL.md'), 'utf8');
+  const m = /^---\n([\s\S]*?)\n---/.exec(src);
+  const fm = load(m![1]) as { batch: { units: Record<string, string> } };
+  return Object.keys(fm.batch.units)[0];
+}
+
+function writeHandoff(worker: string, skill: string): string {
+  fs.mkdirSync(fixtureRoot, { recursive: true });
+  const file = path.join(fixtureRoot, 'handoff-' + worker + '.json');
+  const body = {
+    $schema: 'handoff-v1',
+    id: 't',
+    skill: skill,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: '/.spec/x/log.md' },
+    work: { items: [{ unit_id: 'u1', unit_type: firstUnitType(worker) }] },
+  };
+  fs.writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
+  return file;
+}
+
+function expectedFor(worker: string, handoffArg: string, directOut: string): string {
+  const src = fs.readFileSync(path.join(repoRoot, '.claude/skills', worker, 'SKILL.md'), 'utf8');
+  const body = stripFrontmatter(src);
+  const lines = body.split('\n');
+  const idx = lines.findIndex((l) => /^!`.*inject-context\.ts/.test(l));
+  if (idx < 0) throw new Error('fixture worker has no inject line: ' + worker);
+  lines[idx] = directOut;
+  return lines.join('\n').replaceAll('$ARGUMENTS', handoffArg);
+}
+
+for (const worker of WORKERS) {
+  test('--render prints transformed ' + worker + ' body', () => {
+    const handoff = writeHandoff(worker, worker);
+    const direct = run([worker, handoff]);
+    expect(direct.code === 0, 'direct ' + worker + ' exited ' + direct.code + ': ' + direct.stderr).toBe(true);
+    const rendered = run(['--render', 'meta-batch-slot-1', handoff]);
+    expect(rendered.code === 0, '--render ' + worker + ' exited ' + rendered.code + ': ' + rendered.stderr).toBe(true);
+    const expected = expectedFor(worker, handoff, direct.stdout);
+    expect(rendered.stdout === expected, '--render output mismatch for ' + worker).toBe(true);
+  });
+}
+
+test('render fails for skill without batch frontmatter', () => {
+  const handoff = writeHandoff('write-batch', 'write-content');
+  const r = run(['--render', 'meta-batch-slot-1', handoff]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+  expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+});
+
+test('render fails for slot name without batch', () => {
+  const handoff = writeHandoff('write-batch', 'meta-batch-slot-1');
+  const r = run(['--render', 'meta-batch-slot-1', handoff]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+  expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+});
+
+function writeTempSkill(name: string, injectCount: number): string {
+  const dir = path.join(repoRoot, '.claude/skills', name);
+  fs.mkdirSync(dir, { recursive: true });
+  const inject = '!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" ' + name + ' "$ARGUMENTS"`';
+  const parts: string[] = [];
+  for (let i = 0; i < injectCount; i++) parts.push(inject);
+  const injects = parts.join('\n\n');
+  let md = '---\nname: ' + name + '\ndescription: Temp render test skill.\ncontext: fork\n';
+  md = md + 'agent: general-purpose\nbackground: true\nallowed-tools: [Read, Write]\n';
+  md = md + 'argument-hint: "[handoff-json-path]"\nargument-kind: handoff\noutput-type: log\n';
+  md = md + 'batch:\n  parent: write-content\n  libraries: []\n  units:\n    buying-guide: units/buying-guide\n';
+  md = md + '---\n\n# Temp ' + name + '\n\nHandoff path: $ARGUMENTS\n\n';
+  if (injectCount > 0) md = md + injects + '\n';
+  else md = md + 'No inject line here.\n';
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), md);
+  return dir;
+}
+
+test('render fails when worker body has zero inject lines', () => {
+  const skill = '_test-slot-zero';
+  const dir = writeTempSkill(skill, 0);
+  try {
+    const file = path.join(fixtureRoot, 'handoff-zero.json');
+    fs.mkdirSync(fixtureRoot, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', id: 't', skill: skill, mode: 'direct', inputs: {}, outputs: { log_path: '/.spec/x/log.md' }, work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide' }] } }));
+    const r = run(['--render', 'meta-batch-slot-1', file]);
+    expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+    expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('render fails when worker body has two inject lines', () => {
+  const skill = '_test-slot-two';
+  const dir = writeTempSkill(skill, 2);
+  try {
+    const file = path.join(fixtureRoot, 'handoff-two.json');
+    fs.mkdirSync(fixtureRoot, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ $schema: 'handoff-v1', id: 't', skill: skill, mode: 'direct', inputs: {}, outputs: { log_path: '/.spec/x/log.md' }, work: { items: [{ unit_id: 'u1', unit_type: 'buying-guide' }] } }));
+    const r = run(['--render', 'meta-batch-slot-1', file]);
+    expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+    expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('render fails when handoff file is missing', () => {
+  const r = run(['--render', 'meta-batch-slot-1', path.join(fixtureRoot, 'does-not-exist.json')]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+  expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+});
+
+test('render fails when handoff file is malformed', () => {
+  fs.mkdirSync(fixtureRoot, { recursive: true });
+  const file = path.join(fixtureRoot, 'malformed.json');
+  fs.writeFileSync(file, '{ not valid json');
+  const r = run(['--render', 'meta-batch-slot-1', file]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code).toBe(true);
+  expect(r.stderr.startsWith('inject-context:'), 'bad prefix: ' + r.stderr).toBe(true);
+});

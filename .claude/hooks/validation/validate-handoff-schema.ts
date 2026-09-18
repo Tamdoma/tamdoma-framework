@@ -1265,6 +1265,18 @@ function validateBatchOutputs(h: HandoffObject, errors: string[]): void {
   if (!h.outputs?.deliverable_dir) {
     errors.push('work.items requires outputs.deliverable_dir (batch/multi-file output)');
   }
+  const parallelMax = h.work?.parallel_max;
+  if (typeof parallelMax === 'number') {
+    try {
+      const raw = fs.readFileSync(resolveInRepo('.claude', 'skills', '_shared', 'constants', 'batch-slot-pool.json'), 'utf8');
+      const size = (JSON.parse(raw) as { size?: unknown }).size;
+      if (typeof size === 'number' && parallelMax > size) {
+        errors.push(`work.parallel_max ${parallelMax} exceeds batch slot pool size ${size}`);
+      }
+    } catch {
+      // Unreadable or invalid constant disables the bound.
+    }
+  }
 }
 
 function validateHandoffOutputs(h: HandoffObject, errors: string[]): void {

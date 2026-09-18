@@ -149,7 +149,7 @@ context_loading:
           - libraries/animation-strategy.md
 parallelizable: true
 parallel_dimension: variants
-parallel_max: 2
+parallel_max: 5
 unit_execution:
   spec_path_pattern: "[output_path]/"
   manifest_path_pattern: "[output_path]/manifest.yaml"

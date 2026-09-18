@@ -27,6 +27,9 @@ import {
   closeDeclaredOutputWindow,
   finalizeDispatch,
   getPendingVerificationGate,
+  isSlotSkillName,
+  releaseSlotDispatch,
+  resolveDispatchIdentity,
   resolveVerificationGate,
   setPendingHalt,
   setPendingLogRead,
@@ -53,7 +56,8 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     }
   }
 
-  const { skillName, argsPath, handoff } = ctx;
+  let { skillName, argsPath, handoff } = ctx;
+  skillName = resolveDispatchIdentity(dispatch?.session_id ?? null, dispatch?.skill || skillName);
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
 
@@ -102,6 +106,9 @@ function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string 
     finalizeDispatch(dispatch.window_key, { notice_line: formatBackgroundNoticeLine(skillName, noticePath) });
   } else {
     finalizeDispatch(dispatch.window_key);
+  }
+  if (isSlotSkillName(dispatch.skill)) {
+    releaseSlotDispatch(dispatch.session_id, dispatch.skill);
   }
 }
 

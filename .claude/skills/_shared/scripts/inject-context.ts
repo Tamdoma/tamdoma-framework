@@ -3,6 +3,7 @@
 // route's subroutine documents. Used from a SKILL.md `!` line so the worker starts with everything loaded.
 //
 // Usage: bun .claude/skills/_shared/scripts/inject-context.ts <skill-name> <handoff-path> [route-name]
+//        bun .claude/skills/_shared/scripts/inject-context.ts --render <slot-name> <handoff-path>
 // Route resolution: argv override -> handoff.route -> handoff blueprint+phase(+scope) -> phase record `route:` -> `default`.
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -10,15 +11,8 @@ import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
 
-const [skillName, handoffArg, routeArg] = process.argv.slice(2);
-if (!skillName || !handoffArg) {
-  console.error('inject-context: usage: inject-context.ts <skill-name> <handoff-path> [route-name]');
-  process.exit(2);
-}
-
 // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
 const root = join(import.meta.dir, '..', '..', '..', '..');
-const skillDir = join(root, '.claude', 'skills', skillName);
 
 const fail = (message: string): never => {
   console.error(`inject-context: ${message}`);
@@ -46,39 +40,47 @@ type Frontmatter = {
 
 type BlueprintPhase = { name?: string; scope?: string; skill?: string; route?: string };
 
+type HandoffData = {
+  skill?: string;
+  blueprint?: string | null;
+  phase?: string | null;
+  scope?: string | null;
+  route?: string | null;
+  work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
+};
+
 const parseFrontmatter = (source: string): Record<string, unknown> => {
   const match = /^---\n([\s\S]*?)\n---/.exec(source);
   return (match ? (load(match[1]) as Record<string, unknown>) : {}) ?? {};
 };
 
-if (!existsSync(join(skillDir, 'SKILL.md'))) fail(`skill not found: ${skillDir}/SKILL.md`);
-const fm = parseFrontmatter(readFileSync(join(skillDir, 'SKILL.md'), 'utf8')) as Frontmatter;
+const stripFrontmatter = (source: string): string => {
+  const m = /^---\n[\s\S]*?\n---\n?/.exec(source);
+  return m ? source.slice(m[0].length) : source;
+};
 
-const handoffPath = resolveRepoPathWithOps(
-  {
-    operations: nodePath,
-    repositoryRoot: root,
-    specRoot: process.env[TEST_SPEC_ROOT_ENV]
-      ? resolve(process.env[TEST_SPEC_ROOT_ENV] as string)
-      : join(root, '.spec'),
-  },
-  handoffArg,
-);
-if (!existsSync(handoffPath)) fail(`handoff file missing: ${handoffPath}`);
-const handoffText = readFileSync(handoffPath, 'utf8');
-const handoff = (() => {
+const resolveHandoffPath = (handoffArg: string): string => {
+  return resolveRepoPathWithOps(
+    {
+      operations: nodePath,
+      repositoryRoot: root,
+      specRoot: process.env[TEST_SPEC_ROOT_ENV]
+        ? resolve(process.env[TEST_SPEC_ROOT_ENV] as string)
+        : join(root, '.spec'),
+    },
+    handoffArg,
+  );
+};
+
+const loadHandoff = (handoffPath: string): { text: string; data: HandoffData } => {
+  if (!existsSync(handoffPath)) fail(`handoff file missing: ${handoffPath}`);
+  const text = readFileSync(handoffPath, 'utf8');
   try {
-    return JSON.parse(handoffText) as {
-      blueprint?: string | null;
-      phase?: string | null;
-      scope?: string | null;
-      route?: string | null;
-      work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
-    };
+    return { text, data: JSON.parse(text) as HandoffData };
   } catch {
     fail(`handoff file malformed: ${handoffPath}`);
   }
-})();
+};
 
 const blueprintDirs = (): string[] => {
   const dirs: string[] = [];
@@ -106,91 +108,135 @@ const findBlueprintFile = (name: string): string => {
   return join(matches[0], filename);
 };
 
-const resolveRouteName = (): string => {
-  if (routeArg) return routeArg;
-  if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
-  if (!handoff.blueprint) return 'default';
-  const blueprintFile = findBlueprintFile(handoff.blueprint);
-  const phases = (parseFrontmatter(readFileSync(blueprintFile, 'utf8')).phases ?? []) as BlueprintPhase[];
-  const nameMatches = phases.filter((p) => p.name === handoff.phase);
-  const scoped = handoff.scope ? nameMatches.filter((p) => p.scope === handoff.scope) : nameMatches;
-  if (scoped.length === 0) fail(`phase ${handoff.phase}${handoff.scope ? ` scope ${handoff.scope}` : ''} not found in blueprint ${handoff.blueprint}`);
-  if (scoped.length > 1) fail(`phase ${handoff.phase} matches ${scoped.length} phases in blueprint ${handoff.blueprint}; handoff needs scope`);
-  return scoped[0].route ?? 'default';
-};
+const buildContext = (skillName: string, handoffArg: string, routeArg?: string): string => {
+  const skillDir = join(root, '.claude', 'skills', skillName);
+  if (!existsSync(join(skillDir, 'SKILL.md'))) fail(`skill not found: ${skillDir}/SKILL.md`);
+  const fm = parseFrontmatter(readFileSync(join(skillDir, 'SKILL.md'), 'utf8')) as Frontmatter;
+  const handoffPath = resolveHandoffPath(handoffArg);
+  const { text: handoffText, data: handoff } = loadHandoff(handoffPath);
 
-// Batch mode: the skill carries no subroutines of its own; kit, libraries and the
-// subroutine set all resolve under batch.parent, driven by the handoff's work.items.
-const batch = fm.batch;
-let emitDir = skillDir;
-let emitFm = fm;
-if (batch) {
-  emitDir = join(root, '.claude', 'skills', batch.parent);
-  const parentSkillMd = join(emitDir, 'SKILL.md');
-  if (!existsSync(parentSkillMd)) fail(`batch parent skill not found: ${parentSkillMd}`);
-  emitFm = parseFrontmatter(readFileSync(parentSkillMd, 'utf8')) as Frontmatter;
-}
+  const resolveRouteName = (): string => {
+    if (routeArg) return routeArg;
+    if (typeof handoff.route === 'string' && handoff.route.trim() !== '') return handoff.route;
+    if (!handoff.blueprint) return 'default';
+    const blueprintFile = findBlueprintFile(handoff.blueprint);
+    const phases = (parseFrontmatter(readFileSync(blueprintFile, 'utf8')).phases ?? []) as BlueprintPhase[];
+    const nameMatches = phases.filter((p) => p.name === handoff.phase);
+    const scoped = handoff.scope ? nameMatches.filter((p) => p.scope === handoff.scope) : nameMatches;
+    if (scoped.length === 0) fail(`phase ${handoff.phase}${handoff.scope ? ` scope ${handoff.scope}` : ''} not found in blueprint ${handoff.blueprint}`);
+    if (scoped.length > 1) fail(`phase ${handoff.phase} matches ${scoped.length} phases in blueprint ${handoff.blueprint}; handoff needs scope`);
+    return scoped[0].route ?? 'default';
+  };
 
-const hasSubroutinesDir = existsSync(join(skillDir, 'subroutines'));
-const routes = fm.routes ?? {};
-if (!batch && hasSubroutinesDir && !fm.routes) fail(`skill ${skillName} has subroutines/ but no routes: frontmatter map`);
+  const batch = fm.batch;
+  let emitDir = skillDir;
+  let emitFm = fm;
+  if (batch) {
+    emitDir = join(root, '.claude', 'skills', batch.parent);
+    const parentSkillMd = join(emitDir, 'SKILL.md');
+    if (!existsSync(parentSkillMd)) fail(`batch parent skill not found: ${parentSkillMd}`);
+    emitFm = parseFrontmatter(readFileSync(parentSkillMd, 'utf8')) as Frontmatter;
+  }
 
-const selected: string[] = [];
-if (batch) {
-  const seen = new Set<string>();
-  for (const item of handoff.work?.items ?? []) {
-    for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
-      if (mapped && !seen.has(mapped)) {
-        seen.add(mapped);
-        selected.push(mapped);
+  const hasSubroutinesDir = existsSync(join(skillDir, 'subroutines'));
+  const routes = fm.routes ?? {};
+  if (!batch && hasSubroutinesDir && !fm.routes) fail(`skill ${skillName} has subroutines/ but no routes: frontmatter map`);
+
+  const selected: string[] = [];
+  if (batch) {
+    const seen = new Set<string>();
+    for (const item of handoff.work?.items ?? []) {
+      for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
+        if (mapped && !seen.has(mapped)) {
+          seen.add(mapped);
+          selected.push(mapped);
+        }
       }
     }
+  } else {
+    const routeName = resolveRouteName();
+    const route = routes[routeName];
+    if (hasSubroutinesDir && !route) fail(`route ${routeName} not declared in ${skillName} routes:`);
+    selected.push(...(route ?? []));
   }
+
+  const sections: string[] = [];
+  const section = (title: string, file: string): void => {
+    if (!existsSync(file)) fail(`${title} file missing: ${file}`);
+    sections.push(`## ${title}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+  };
+
+  const prefix = skillName.split('-')[0];
+  const principlesFile = join(root, '.claude', 'skills', '_principles', `principles-${prefix}.md`);
+  if (existsSync(principlesFile)) section('Principles', principlesFile);
+  if (emitFm.kit?.quickref) section('Quick reference', join(emitDir, emitFm.kit.quickref));
+  if (emitFm.kit?.contracts) section('Contracts', join(emitDir, emitFm.kit.contracts));
+
+  const cl = emitFm.context_loading;
+  const libraryList: string[] = cl
+    ? [
+        ...(cl.always?.libraries ?? []),
+        ...(batch
+          ? (batch.libraries ?? [])
+          : selected.length > 0
+            ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
+            : cl.targets?.full?.libraries ?? []),
+      ]
+    : (emitFm.libraries?.required ?? []).map((l) => l.path);
+  for (const lib of [...new Set(libraryList)]) section(`Library: ${lib}`, join(emitDir, lib));
+
+  const subroutineFile = (entry: string): string => {
+    const flat = join(emitDir, 'subroutines', `${entry}.md`);
+    if (existsSync(flat)) return flat;
+    const nested = join(emitDir, 'subroutines', entry, 'SKILL.md');
+    if (existsSync(nested)) return nested;
+    fail(`Subroutine: ${entry} file missing: ${flat}`);
+  };
+
+  for (const s of selected) {
+    const file = subroutineFile(s);
+    sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+  }
+
+  sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);
+
+  return sections.join('\n---\n\n');
+};
+
+const renderSlot = (_slotName: string, handoffArg: string): void => {
+  void _slotName;
+  const handoffPath = resolveHandoffPath(handoffArg);
+  const { data: handoff } = loadHandoff(handoffPath);
+  const worker = handoff.skill;
+  if (typeof worker !== 'string' || worker.trim() === '') fail(`handoff skill missing: ${handoffPath}`);
+  const workerMd = join(root, '.claude', 'skills', worker, 'SKILL.md');
+  if (!existsSync(workerMd)) fail(`skill not found: ${workerMd}`);
+  const workerSrc = readFileSync(workerMd, 'utf8');
+  const workerFm = parseFrontmatter(workerSrc) as Frontmatter;
+  if (!workerFm.batch) fail(`skill ${worker} has no batch: frontmatter`);
+  const body = stripFrontmatter(workerSrc);
+  const lines = body.split('\n');
+  const matches: number[] = [];
+  lines.forEach((l, i) => {
+    if (/^!`.*inject-context\.ts/.test(l)) matches.push(i);
+  });
+  if (matches.length !== 1) fail(`worker ${worker} has ${matches.length} inject lines, want exactly 1`);
+  const context = buildContext(worker, handoffArg);
+  const out = lines.map((l, i) => (i === matches[0] ? context : l.replaceAll('$ARGUMENTS', handoffArg)));
+  process.stdout.write(out.join('\n'));
+};
+
+const [arg1, arg2, arg3] = process.argv.slice(2);
+if (arg1 === '--render') {
+  if (!arg2 || !arg3) {
+    console.error('inject-context: usage: inject-context.ts --render <slot-name> <handoff-path>');
+    process.exit(2);
+  }
+  renderSlot(arg2, arg3);
 } else {
-  const routeName = resolveRouteName();
-  const route = routes[routeName];
-  if (hasSubroutinesDir && !route) fail(`route ${routeName} not declared in ${skillName} routes:`);
-  selected.push(...(route ?? []));
+  if (!arg1 || !arg2) {
+    console.error('inject-context: usage: inject-context.ts <skill-name> <handoff-path> [route-name]');
+    process.exit(2);
+  }
+  process.stdout.write(buildContext(arg1, arg2, arg3));
 }
-
-const sections: string[] = [];
-const section = (title: string, file: string): void => {
-  if (!existsSync(file)) fail(`${title} file missing: ${file}`);
-  sections.push(`## ${title}\n\n${readFileSync(file, 'utf8').trim()}\n`);
-};
-
-const prefix = skillName.split('-')[0];
-const principlesFile = join(root, '.claude', 'skills', '_principles', `principles-${prefix}.md`);
-if (existsSync(principlesFile)) section('Principles', principlesFile);
-if (emitFm.kit?.quickref) section('Quick reference', join(emitDir, emitFm.kit.quickref));
-if (emitFm.kit?.contracts) section('Contracts', join(emitDir, emitFm.kit.contracts));
-
-const cl = emitFm.context_loading;
-const libraryList: string[] = cl
-  ? [
-      ...(cl.always?.libraries ?? []),
-      ...(batch
-        ? (batch.libraries ?? [])
-        : selected.length > 0
-          ? selected.flatMap((s) => cl.targets?.subroutines?.[s]?.libraries ?? [])
-          : cl.targets?.full?.libraries ?? []),
-    ]
-  : (emitFm.libraries?.required ?? []).map((l) => l.path);
-for (const lib of [...new Set(libraryList)]) section(`Library: ${lib}`, join(emitDir, lib));
-
-const subroutineFile = (entry: string): string => {
-  const flat = join(emitDir, 'subroutines', `${entry}.md`);
-  if (existsSync(flat)) return flat;
-  const nested = join(emitDir, 'subroutines', entry, 'SKILL.md');
-  if (existsSync(nested)) return nested;
-  fail(`Subroutine: ${entry} file missing: ${flat}`);
-};
-
-for (const s of selected) {
-  const file = subroutineFile(s);
-  sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
-}
-
-sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);
-
-process.stdout.write(sections.join('\n---\n\n'));
