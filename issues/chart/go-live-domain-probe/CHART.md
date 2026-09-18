@@ -4,9 +4,6 @@
 Go-live readiness gates public service readiness through one resolution path and reports DNS, connect, certificate and HTTP failures as distinct outcomes.
 
 ## Forks taken
-None.
-
-## Forks open
 - [resolution-path](forks/resolution-path.md)
 
 ## Fog
@@ -18,3 +15,5 @@ None.
 
 ## Territory map
 See ../hooks-test-isolation/slots/map-B.md.
+
+Handed off 2026-09-18

@@ -1,0 +1,31 @@
+slug: docs-connector-contract
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:42:39.203Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t47
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/docs-connector-contract
+pane: 
+  A: wA:p82
+  B: wA:p83
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-docs-connector-contract--/2026-09-18T10-42-35-963Z_01a0b41c-693b-766d-a58e-0a16beedee46.jsonl
+prompted_at: 
+  B: 2026-09-18T10:42:39.204Z

@@ -1,0 +1,7 @@
+slug: astro-baseline-migration
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: ["astro-mpa-generation"]
+sources: []

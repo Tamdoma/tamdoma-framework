@@ -1,0 +1,31 @@
+slug: astro-mpa-generation
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#21"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:42:35.547Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t46
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/astro-mpa-generation
+pane: 
+  A: wA:p70
+  B: wA:p81
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-astro-mpa-generation--/2026-09-18T10-42-32-283Z_01a0b41c-5adb-7096-934a-6b09dad41069.jsonl
+prompted_at: 
+  B: 2026-09-18T10:42:35.548Z

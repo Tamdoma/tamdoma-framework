@@ -1,0 +1,32 @@
+slug: gtm-import-boundary
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#18"
+  - "Tamdoma/tamdoma-framework#20"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:42:46.509Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t49
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/gtm-import-boundary
+pane: 
+  A: wA:p86
+  B: wA:p87
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-gtm-import-boundary--/2026-09-18T10-42-43-260Z_01a0b41c-85bc-7680-9f87-f65b7d65d849.jsonl
+prompted_at: 
+  B: 2026-09-18T10:42:46.509Z

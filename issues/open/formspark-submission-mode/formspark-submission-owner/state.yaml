@@ -1,0 +1,31 @@
+slug: formspark-submission-owner
+phase: plan.synthesis
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#17"
+failed_notified: false
+busy_since: 
+  B: 2026-09-18T10:42:42.859Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 1
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t48
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/formspark-submission-owner
+pane: 
+  A: wA:p84
+  B: wA:p85
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-formspark-submission-owner--/2026-09-18T10-42-39-608Z_01a0b41c-7778-7662-b1b3-acdb77db8869.jsonl
+prompted_at: 
+  B: 2026-09-18T10:42:42.860Z

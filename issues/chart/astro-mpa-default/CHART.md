@@ -4,9 +4,6 @@
 Generated Astro sites are multi-page by default with document-ready initialization, and the architecture checks, mockup checks and analytics defaults agree with that.
 
 ## Forks taken
-None.
-
-## Forks open
 - [route-model](forks/route-model.md)
 - [consumer-audit](forks/consumer-audit.md)
 
@@ -19,3 +16,5 @@ None.
 
 ## Territory map
 See ../hooks-test-isolation/slots/map-B.md.
+
+Handed off 2026-09-18
