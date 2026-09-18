@@ -401,7 +401,10 @@ function validateEnumFields(containerVersion, importPath) {
 
 function triggerNamePrefixes(type) {
   const titled = String(type).split('_').map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(' ');
-  return type === 'CUSTOM_EVENT' ? ['CE', titled] : [titled];
+  if (type === 'CUSTOM_EVENT') return ['CE', titled];
+  // The enum spells YouTube as two words; the convention name is one.
+  if (type === 'YOU_TUBE_VIDEO') return ['YouTube Video', titled];
+  return [titled];
 }
 
 function warnOnNames(containerVersion, importPath) {
