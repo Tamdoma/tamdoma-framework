@@ -77,6 +77,6 @@ Consumed by `validation/form-integration` on provider-form-bearing projects:
 ## Single-Writer Rule
 
 `forms.yaml` is written only from a single-writer finalize context (e.g.,
-`dev-build-astro` `finalize/page-assembly-finalize`). Per-page or per-batch
+`dev-build-astro` `finalize/forms-declaration`). Per-page or per-batch
 contexts hand their entries to finalize; they never create or update this
 file directly. This prevents lost updates from bounded parallel batches.

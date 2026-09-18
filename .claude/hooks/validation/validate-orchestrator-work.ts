@@ -41,7 +41,7 @@ import { getSkillByExactName, type SkillInfo } from '../infrastructure/skill-reg
 import { activeWorkspace, businessDir, normalizeRepoRelative, repoRoot, rootSpecDir, specPath, workspaceSpecRelative } from '../infrastructure/paths';
 import { evaluateResumeReadiness, loadFrontmatterFile, type FreshnessPredicateResult, type WorkspaceStateFrontmatter } from './freshness-predicates';
 import { escapeRegex } from './validate-spec-path';
-import { matchDeclaredOutputWindow } from '../infrastructure/hook-state';
+import { listDeclaredOutputWindowHandoffPaths, matchDeclaredOutputWindow } from '../infrastructure/hook-state';
 
 // ============================================================================
 // Types
@@ -246,13 +246,15 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
 // ============================================================================
 
 function formatBlockMessage(filePath: string, outputType: string): string {
+  const windows = listDeclaredOutputWindowHandoffPaths();
   const meta: Record<string, unknown> = {
     path: filePath,
     type: outputType,
-    declared_output_window: 'none-matched'
+    declared_output_windows: windows,
+    owning_route: 'none'
   };
   emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Skill tool', meta);
-  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=${filePath} type=${outputType}`;
+  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=${filePath} type=${outputType} windows=${windows.length ? windows.join(',') : 'none'} owning_route=none`;
 }
 
 type WorkspaceStateLoadResult =

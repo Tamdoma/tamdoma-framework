@@ -119,6 +119,11 @@ phases:
     checkpoint: false
     scope: page-assembly-finalize
     route: page-assembly-finalize
+  - name: development-forms-declaration
+    skill: dev-build-astro
+    checkpoint: false
+    scope: forms-declaration
+    route: finalize/forms-declaration
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
@@ -306,13 +311,14 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 22 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
 | 23 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
 | 24 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
-| 25 | `development-render-verify` | test-verify | verification | No | No |
-| 26 | `pre-deploy-validation` | internal | system | Yes | No |
-| 27 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 28 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 29 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 30 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
-| 31 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| 25 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
+| 26 | `development-render-verify` | test-verify | verification | No | No |
+| 27 | `pre-deploy-validation` | internal | system | Yes | No |
+| 28 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 29 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| 30 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 31 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
+| 32 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -1203,7 +1209,8 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-017 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-018 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LAND-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `landing-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-030 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-019 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-render-predeploy-handoff` | development-render-verify | pre-deploy-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-020 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-predeploy-deployment-handoff` | pre-deploy-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-928 | .claude/hooks/validation/validate-handoff-schema.ts |

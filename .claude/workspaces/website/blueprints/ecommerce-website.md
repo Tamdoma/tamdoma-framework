@@ -156,6 +156,11 @@ phases:
     checkpoint: false
     scope: page-assembly-finalize
     route: page-assembly-finalize
+  - name: development-forms-declaration
+    skill: dev-build-astro
+    checkpoint: false
+    scope: forms-declaration
+    route: finalize/forms-declaration
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
@@ -479,6 +484,7 @@ content-writing (no checkpoint)
 | 5c-prep | development-page-assembly-prep | dev-build-astro (page-assembly-prep) | single dispatch | deliverable | No |
 | 5c | development-page-assembly | dev-assemble-batch (page-assembly) | lifecycle | deliverable | No |
 | 5c-fin | development-page-assembly-finalize | dev-build-astro (page-assembly-finalize) | single dispatch | deliverable | No |
+| 5c-forms | development-forms-declaration | dev-build-astro (forms-declaration) | single dispatch | deliverable | No |
 | 5d | seo-validation | test-audit-technical-seo (validation) | — | deliverable | No |
 | 6-prep | deployment-prep | dev-cf-workers-deploy (prep) | single dispatch | deliverable + checkpoint | Yes |
 | 6-bringup | deployment-bringup | dev-cf-workers-deploy (bring_up) | single dispatch | deliverable | No |
@@ -1379,7 +1385,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `ecommerce-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-ECOM-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `ecommerce-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-041 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `ecommerce-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-025 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `ecommerce-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-ECOM-928 | .claude/hooks/validation/validate-handoff-schema.ts |

@@ -100,6 +100,11 @@ phases:
     scope: page-assembly-finalize
     route: page-assembly-finalize
     checkpoint: true
+  - name: development-forms-declaration
+    skill: dev-build-astro
+    checkpoint: false
+    scope: forms-declaration
+    route: finalize/forms-declaration
   - name: development-render-verify
     skill: test-verify
     scope: render

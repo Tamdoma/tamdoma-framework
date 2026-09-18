@@ -89,6 +89,18 @@ export function matchDeclaredOutputWindow(normalizedPath: string, now: number = 
   return matched;
 }
 
+export function listDeclaredOutputWindowHandoffPaths(now: number = Date.now()): string[] {
+  const windows = readHookState(true).active_declared_output_windows || {};
+  const expiredKeys: string[] = [];
+  const paths: string[] = [];
+  for (const [key, window] of Object.entries(windows)) {
+    if (window.expires_at <= now) { expiredKeys.push(key); continue; }
+    paths.push(window.handoff_path);
+  }
+  if (expiredKeys.length > 0) pruneExpiredDeclaredOutputWindows(expiredKeys, now);
+  return paths.sort();
+}
+
 /**
  * Set pending log read after Agent/Skill returns.
  * Stores into map keyed by normalized path — concurrent workers each get their own entry.

@@ -404,7 +404,7 @@ test('exact, recursive, run-root, normalization, and case matching stay path-sco
 test('no-window block message and canonical-log carve-out are unchanged', () => {
   clearStateArtifacts();
   const blocked = validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/no-window.md' });
-  expect(blocked.message, 'baseline block message').toBe('[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=/.spec/testing/deliverables/no-window.md type=artifact');
+  expect(blocked.message, 'baseline block message').toBe('[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=/.spec/testing/deliverables/no-window.md type=artifact windows=none owning_route=none');
   expect(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, 'canonical log carve-out').toBe(true);
@@ -424,6 +424,15 @@ test('no-window block message and canonical-log carve-out are unchanged', () => 
   }).allowed, 'artifact-typed handoff outputs.log_path window').toBe(true);
   closeDeclaredOutputWindow('artifact-log-window');
   expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/qa/no-window.md' }).allowed, 'QA baseline').toBe(false);
+});
+
+test('block message lists active windows with owning_route=none', () => {
+  clearStateArtifacts();
+  openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), authority('listed'));
+  const blocked = validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/other.md' });
+  expect(blocked.allowed, 'off-window path still blocked').toBe(false);
+  expect(blocked.message?.includes(`${HANDOFF_PATH}.listed`), 'message lists open handoff path').toBe(true);
+  expect(blocked.message?.includes('owning_route=none'), 'message asserts no owning route').toBe(true);
 });
 
 test('guard blocks immediately after an allowed window is closed', () => {

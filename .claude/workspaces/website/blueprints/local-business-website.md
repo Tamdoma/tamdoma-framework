@@ -160,6 +160,11 @@ phases:
     checkpoint: false
     scope: page-assembly-finalize
     route: page-assembly-finalize
+  - name: development-forms-declaration
+    skill: dev-build-astro
+    checkpoint: false
+    scope: forms-declaration
+    route: finalize/forms-declaration
   - name: development-render-verify
     skill: test-verify
     checkpoint: false
@@ -497,18 +502,19 @@ content-writing (no checkpoint)
 | 30 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
 | 31 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
 | 32 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
-| 33 | `development-render-verify` | test-verify | verification | No |
-| 34 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 35 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 36 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 37 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 38 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 39 | `site-client-review` | dev-lens-connector | site-review | Yes |
-| 40 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 41 | `seo-audit-offer` | manual | user | Yes |
-| 42 | `seo-audit-call` | manual | system | No |
-| 43 | `seo-fix-call` | manual | system | Yes |
-| 44 | `url-indexing` | dev-index-urls | skill | Yes |
+| 33 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
+| 34 | `development-render-verify` | test-verify | verification | No |
+| 35 | `seo-validation` | test-audit-technical-seo | validation | No |
+| 36 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 37 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| 38 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 39 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 40 | `site-client-review` | dev-lens-connector | site-review | Yes |
+| 41 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 42 | `seo-audit-offer` | manual | user | Yes |
+| 43 | `seo-audit-call` | manual | system | No |
+| 44 | `seo-fix-call` | manual | system | Yes |
+| 45 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -1461,7 +1467,8 @@ Phase group with hard gate preflight. See SPLIT-03 in phase-decomposition-rules.
 | `local-business-component-foundation-handoff` | development-component-build | development-foundation-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-021 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-foundation-page-handoff` | development-foundation-verify | development-page-assembly-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-022 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-page-assembly-fidelity-source` | mockups-refine | development-page-assembly-prep | .claude/workflow/skill-dependencies.yaml | .claude/skills/dev-build-astro/subroutines/prep/compute-batch-assignments.md | hook | hook | handoff-resolver | PCC-LBW-930 | .claude/hooks/infrastructure/handoff-resolver.ts |
-| `local-business-page-render-handoff` | development-page-assembly-finalize | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-assembly-forms-handoff` | development-page-assembly-finalize | development-forms-declaration | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-030 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `local-business-page-render-handoff` | development-forms-declaration | development-render-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-023 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-render-seo-validation-handoff` | development-render-verify | seo-validation | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-024 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-seo-deployment-handoff` | seo-validation | deployment-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-025 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `local-business-deployment-prep-bringup-handoff` | deployment-prep | deployment-bringup | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LBW-928 | .claude/hooks/validation/validate-handoff-schema.ts |

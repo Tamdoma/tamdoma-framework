@@ -71,7 +71,8 @@ export {
   DECLARED_OUTPUT_WINDOW_TTL_MS,
   openDeclaredOutputWindow,
   closeDeclaredOutputWindow,
-  matchDeclaredOutputWindow
+  matchDeclaredOutputWindow,
+  listDeclaredOutputWindowHandoffPaths
 } from './hook-state-tracking';
 
 export {

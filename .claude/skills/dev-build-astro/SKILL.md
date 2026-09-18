@@ -194,6 +194,7 @@ context_loading:
       finalize/content-extraction-finalize:
         libraries:
           - libraries/content-separation-patterns.md
+      finalize/forms-declaration: { libraries: [] }
       finalize/page-assembly-finalize:
         libraries:
           - libraries/content-separation-patterns.md
@@ -348,6 +349,8 @@ routes:
     - prep/compute-batch-assignments
   page-assembly-finalize:
     - finalize/page-assembly-finalize
+  finalize/forms-declaration:
+    - finalize/forms-declaration
   apply-change:
     - targeted/apply-change
   targeted:
@@ -385,6 +388,7 @@ Write execution logs exactly to the handoff output paths. Logs must include the 
 | `analytics/ga4-direct` | Implements direct GA4 tracking via gtag.js in an Astro project with SPA-safe page view handling. Use this when GTM is NOT used as the container. | `analytics-config.yaml` provider is GA4 without a GTM container. | ordered-only | - | see subroutine outputs |
 | `analytics/gtm` | Implements Google Tag Manager container tracking in an Astro project with SPA-safe page view handling. GA4 is configured inside GTM, not via standalone gtag.js. | `analytics-config.yaml` provider is GTM. | ordered-only | - | see subroutine outputs |
 | `finalize/content-extraction-finalize` | Finalize phase for content extraction batching. Runs media-asset-integration | Single-writer finalization is needed after batched work. | yes | manifest_path, output_path, media_manifest_path, media_manifest_mode | see subroutine outputs |
+| `finalize/forms-declaration` | Single-writer merge of collected form declarations into forms.yaml. | Form entries were collected by page-assembly-finalize. | yes | workspace, form_entries_log | see subroutine outputs |
 | `finalize/page-assembly-finalize` | Single-writer finalization for page assembly. Writes the default 404 page once after all page batches complete. | Single-writer page-assembly finalization is needed after bounded batch work. | yes | manifest_path, output_path, composition_maps_path, component_map | page_files |
 | `phases/build-verify` | Run production build and verify output. Includes bundle size checking | The local plan needs the phases/build-verify phase. | yes | project_path, mockup_path, max_json_kb, build_report | see subroutine outputs |
 | `phases/build-mockup` | Build a routerless review dist, rewrite root-absolute references for prefix serving, and verify the transformed output. | A static Astro mockup will be published beneath a path prefix. | yes | project_path | mockup_dist |
