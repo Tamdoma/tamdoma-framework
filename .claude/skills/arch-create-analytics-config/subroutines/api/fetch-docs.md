@@ -4,18 +4,7 @@ parent_skill: arch-create-analytics-config
 version: "1.0.0"
 description: |
   Fetches implementation documentation using context7 connector.
-  Retrieves GTM dataLayer docs, consent mode docs, and SPA tracking docs.
-inputs:
-  required:
-    - key: container_type
-      type: string
-      description: "Container type from decisions (e.g., 'gtm')"
-    - key: tracking_spa_mode
-      type: boolean
-      description: "Whether SPA tracking is enabled (from analyze-requirements)"
-    - key: consent_mode
-      type: string
-      description: "Consent configuration mode (from analyze-requirements)"
+  Preloads the skill's declared docs: list before desired-state generation.
 outputs:
   - key: fetched_docs
     type: array
@@ -44,9 +33,7 @@ Retrieves relevant implementation documentation from external sources (via conte
 
 | Input | Source | Description |
 |-------|--------|-------------|
-| `container.type` | From decisions | Container type |
-| `tracking.spa_mode` | From analyze-requirements | SPA tracking enabled |
-| `consent.mode` | From analyze-requirements | Consent configuration |
+| `skill.docs` | Skill frontmatter `docs:` list | Declared docs entries (library, query, version_source, source_url) to preload |
 
 ## Process
 

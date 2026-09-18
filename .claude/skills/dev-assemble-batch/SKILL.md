@@ -46,7 +46,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
 
-**Lookup turn (optional, at most one).** When a boundary question — dependency selection or upgrade (`dependency-selection`), version-sensitive API use (`version-sensitive-api`), unsupported or erroring pattern (`erroring-pattern`) — arises from turn-1 content and the preloaded parent evidence does not answer it, insert at most one lookup turn between turn 1 and the write turn: one `connectors/context7` invocation with the real question and resolved version. Otherwise exactly two turns.
+**Lookup turn (optional, at most one).** When a boundary question — dependency selection or upgrade (`dependency-selection`), version-sensitive API use (`version-sensitive-api`), unsupported or erroring pattern (`erroring-pattern`) — arises from turn-1 content and the worker cannot answer it from the injected context (declarations, libraries, subroutine docs), insert at most one lookup turn between turn 1 and the write turn: one `connectors/context7` invocation with the real question and resolved version. Otherwise exactly two turns.
 
 **Turn 2 (write turn).** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read. When the lookup turn runs, this write is turn 3.
 
