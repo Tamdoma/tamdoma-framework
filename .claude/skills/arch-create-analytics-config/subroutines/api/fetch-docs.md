@@ -22,10 +22,10 @@ outputs:
     description: "Successfully fetched documentation entries"
   - key: fetch_errors
     type: array
-    description: "Documentation topics that failed to fetch"
+    description: "Documentation queries that failed to fetch"
   - key: docs_to_fetch
     type: array
-    description: "List of all documentation topics attempted"
+    description: "List of all documentation queries attempted"
 ---
 
 # Fetch Documentation
@@ -59,13 +59,15 @@ docs_to_fetch = []
 IF container.type == "gtm":
   docs_to_fetch.push({
     library: "gtm",
-    topic: "dataLayer",
+    query: "dataLayer",
+    version: "latest",
     reason: "GTM container requires dataLayer documentation"
   })
 
   docs_to_fetch.push({
     library: "gtm",
-    topic: "consent-mode",
+    query: "consent-mode",
+    version: "latest",
     reason: "Consent mode implementation patterns"
   })
 
@@ -73,11 +75,13 @@ IF container.type == "gtm":
 IF tracking.spa_mode == true:
   docs_to_fetch.push({
     library: "astro",
-    topic: "view-transitions",
+    query: "view-transitions",
+    version: "latest",
+    source_url: "https://docs.astro.build/en/guides/view-transitions/",
     reason: "SPA page tracking with Astro view transitions"
   })
 
-Log: "Documentation to fetch: {docs_to_fetch.length} topics"
+Log: "Documentation to fetch: {docs_to_fetch.length} queries"
 ```
 
 ### Step 2: Fetch Each Documentation Set
@@ -88,33 +92,34 @@ fetch_errors = []
 
 FOR each doc in docs_to_fetch:
   TRY:
-    Invoke subroutine: _shared/connectors/context7
+    Invoke subroutine: connectors/context7
       library: {doc.library}
-      topic: {doc.topic}
+      query: {doc.query}
+      version: {doc.version}
+      source_url: {doc.source_url}
 
-    IF result.success:
-      fetched_docs.push({
-        library: doc.library,
-        topic: doc.topic,
-        content: result.content,
-        source: result.source
-      })
-      Log: "Fetched: {doc.library}/{doc.topic}"
-    ELSE:
+    IF result is DOCS_UNAVAILABLE:
       fetch_errors.push({
         library: doc.library,
-        topic: doc.topic,
-        error: "No content returned"
+        query: doc.query,
+        error: "DOCS_UNAVAILABLE"
       })
-      Log: "WARNING: No content for {doc.library}/{doc.topic}"
+      Log: "WARNING: DOCS_UNAVAILABLE for {doc.library}/{doc.query}"
+    ELSE:
+      fetched_docs.push({
+        library: doc.library,
+        query: doc.query,
+        evidence: result
+      })
+      Log: "Fetched: {doc.library}/{doc.query}"
 
   CATCH error:
     fetch_errors.push({
       library: doc.library,
-      topic: doc.topic,
+      query: doc.query,
       error: error.message
     })
-    Log: "WARNING: Failed to fetch {doc.library}/{doc.topic}: {error.message}"
+    Log: "WARNING: Failed to fetch {doc.library}/{doc.query}: {error.message}"
 ```
 
 ### Step 3: Handle Fetch Failures
@@ -124,7 +129,7 @@ FOR each doc in docs_to_fetch:
 # If fetches fail, log and continue - implementation guide will note unavailability
 
 IF fetch_errors.length > 0:
-  Log: "Documentation fetch warnings: {fetch_errors.length} topics unavailable"
+  Log: "Documentation fetch warnings: {fetch_errors.length} queries unavailable"
   Log: "Build skill may need to use training knowledge or request manual docs"
 ```
 
@@ -138,10 +143,11 @@ Errors: {fetch_errors.length}
 
 --- FETCHED_DOCS ---
 {FOR each doc in fetched_docs:}
-## {doc.library}/{doc.topic}
-Source: {doc.source}
+## {doc.library}/{doc.query}
+source_id: {doc.evidence.source_id}
+evidence_version: {doc.evidence.evidence_version}
 
-{doc.content}
+{doc.evidence.excerpt}
 
 ---
 {END FOR}
@@ -149,7 +155,7 @@ Source: {doc.source}
 
 --- FETCH_ERRORS ---
 {FOR each err in fetch_errors:}
-- {err.library}/{err.topic}: {err.error}
+- {err.library}/{err.query}: {err.error}
 {END FOR}
 --- END FETCH_ERRORS ---
 ```
@@ -182,7 +188,7 @@ Source: {doc.source}
 Documentation fetching is **non-blocking**:
 
 1. If context7 is unavailable → Log warning, continue
-2. If specific topic fails → Log warning, continue
+2. If specific query fails → Log warning, continue
 3. Implementation guide notes what docs were unavailable
 4. Build skill can invoke context7 directly if needed
 

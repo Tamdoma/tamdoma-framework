@@ -222,7 +222,10 @@ Validate project state before any operations:
 ### Documentation Lookup
 
 When uncertain about Astro APIs, configuration, or patterns:
-- Query the astro-docs MCP tool directly
+- Invoke subroutine: connectors/context7
+  - library: astro
+  - query: <topic>
+  - version: <installed astro version or latest>
 - Use official docs to verify config syntax and API behavior
 - Do NOT guess or rely on potentially outdated training knowledge
 

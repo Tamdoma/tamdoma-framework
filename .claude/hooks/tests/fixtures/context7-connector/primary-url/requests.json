@@ -1,0 +1,4 @@
+[
+  {"match": "/api/v2/libs/search", "status": 200, "bodyFile": "search.json", "headers": {}},
+  {"match": "docs.astro.build", "status": 200, "bodyFile": "guide.html", "headers": {}}
+]

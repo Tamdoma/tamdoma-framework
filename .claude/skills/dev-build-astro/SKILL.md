@@ -307,8 +307,6 @@ context_loading:
       targeted/missing-fields:
         libraries:
           - libraries/content-separation-patterns.md
-mcp_tools:
-  - astro-docs
 
 # PE2: Parallel Execution Flags
 parallelizable: true

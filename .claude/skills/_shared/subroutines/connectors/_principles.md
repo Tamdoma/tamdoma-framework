@@ -32,6 +32,10 @@ Invoke subroutine: connectors/context7
 
 The subroutine executes inline and returns data to the calling skill.
 
+## Documentation lookup
+
+`connectors/context7` is the single docs-lookup contract. Output is the evidence block `{source_id, source_url, requested_version, evidence_version, fetched_at, excerpt}` or `DOCS_UNAVAILABLE:<library>/<query>`. It warns and continues, never halts. Evidence lives in context for one run — no cache files, no workspace writes.
+
 ## curl Over MCP
 
 Prefer curl commands over MCP tools for API access:
@@ -86,6 +90,8 @@ Subroutines must handle failures gracefully:
 | Empty response | HALT with "no results" message |
 | Parse error | HALT with raw response for debugging |
 
+The docs connector (`connectors/context7`) warns instead of halting; see Documentation lookup.
+
 ### Optional Non-Blocking Mode
 
 Connectors support `halt_on_error: false` to return error info instead of HALT:
@@ -119,17 +125,18 @@ Subroutines may cache responses for reuse:
 
 **Caching is optional** - the default is inline fetch without caching.
 
+documentation evidence is never cached.
+
 **Cache structure:**
 ```yaml
 ---
-source: context7
-library: astro
-topic: view-transitions
+source: {service}
+identifier: {identifier}
 fetched_at: 2026-01-29T14:30:00Z
 ttl_hours: 24
 ---
 
-# Astro View Transitions Documentation
+# Cached Response
 
 [cached content here]
 ```

@@ -1,0 +1,1 @@
+Astro routing docs after retry: file-based routing recovered.

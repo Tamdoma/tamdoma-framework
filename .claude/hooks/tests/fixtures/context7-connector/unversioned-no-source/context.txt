@@ -1,0 +1,1 @@
+Astro routing (unversioned): file-based routing in src/pages, server endpoints, redirects.
