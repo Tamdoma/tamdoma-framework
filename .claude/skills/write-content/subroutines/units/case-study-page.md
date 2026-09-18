@@ -74,8 +74,8 @@ Writes a single customer case study page based on a pre-generated unit spec. Fol
 
 | File | Purpose |
 |------|---------|
-| Unit spec YAML | All page data (including voice) |
-| Run manifest | Status tracking |
+| Unit spec YAML at `work.items[].spec_path` (batch) or `unit_spec_path` input (direct) | All page data (including voice) |
+| Run manifest (direct dispatch only) | Status tracking |
 | Existing artifact | Rewrites only |
 
 ### Forbidden Reads
@@ -92,7 +92,7 @@ Writes a single customer case study page based on a pre-generated unit spec. Fol
 
 If required data is missing from unit spec:
 1. **Do NOT** read shared files to find it
-2. **DO** update manifest: `status: failed`, `reason: "Missing [field]"`
+2. **DO** update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 3. **DO** exit immediately (fail fast)
 
 ---
@@ -134,7 +134,7 @@ If required data is missing from unit spec:
 
 ### Step 1: Load Unit Spec and Validate
 
-Read spec from `unit_spec_path`. Verify:
+Read spec from `work.items[].spec_path` (batch) or `unit_spec_path` (direct). Verify:
 1. `unit_type` is `case-study-page`
 2. All required `inputs.*` fields are present
 3. `inputs.results` contains at least 2 measurable metrics
@@ -155,17 +155,17 @@ required:
 ```
 
 **If any required field is missing or null:**
-1. Update manifest: `status: failed`, `reason: "Missing [field]"`
+1. Update manifest (direct dispatch only): `status: failed`, `reason: "Missing [field]"`
 2. Exit immediately (do NOT read shared files to find it)
 3. Return: `FAILED: Missing inputs.[field] in unit spec`
 
 **If `inputs.results` contains fewer than 2 measurable metrics:**
-1. Update manifest: `status: failed`, `reason: "Fewer than 2 measurable metrics in inputs.results"`
+1. Update manifest (direct dispatch only): `status: failed`, `reason: "Fewer than 2 measurable metrics in inputs.results"`
 2. Exit immediately
 
-### Step 2: Update Manifest (In Progress)
+### Step 2: Update Manifest (In Progress, direct dispatch only)
 
-Set unit status to `in_progress` in manifest.
+Set unit status to `in_progress` in manifest (direct dispatch only; batch workers skip this step).
 
 ### Step 3: Apply Kit Context
 
@@ -391,14 +391,14 @@ Run validation shortcuts:
 
 Write to `[output_path]/case-study-pages/[unit_id].md`
 
-### Step 16: Update Manifest (Complete)
+### Step 16: Update Manifest (Complete, direct dispatch only)
 
-Set unit status to `complete` in manifest.
+Set unit status to `complete` in manifest (direct dispatch only; batch workers skip this step).
 
 ## Output
 
 - Page file at `[output_path]/case-study-pages/[unit_id].md`
-- Updated manifest entry
+- Updated manifest entry (direct dispatch only)
 
 ## Validation
 
@@ -406,7 +406,7 @@ Set unit status to `complete` in manifest.
 - [ ] SEO evidence table complete (12 rows)
 - [ ] Paragraph structure rules followed
 - [ ] No placeholder text
-- [ ] Manifest updated
+- [ ] Manifest updated (direct dispatch only)
 - [ ] At least 2 measurable metrics included
 - [ ] Customer quote not fabricated
 
@@ -414,7 +414,7 @@ Set unit status to `complete` in manifest.
 
 - Produces exactly ONE page per execution
 - Load full library only if quickref insufficient
-- Always update manifest even on failure
+- Always update manifest even on failure (direct dispatch only; batch workers never read or write the manifest)
 - SEO targets: "[customer name] case study", social proof signals
 - Must include at least 2 measurable metrics
 - Never fabricate customer quotes — use provided or omit

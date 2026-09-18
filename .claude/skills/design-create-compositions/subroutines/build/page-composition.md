@@ -47,13 +47,17 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `pages` | array | Yes | Batch of CUSTOM pages to compose (slug, url, content_file) |
-| `content_path` | string | Yes | Root content deliverable directory |
-| `component_map` | object | Yes | Parsed `_component-map.json` |
-| `design_tokens` | object | Yes | Design system tokens for background/color decisions |
-| `media_path` | string | No | Path to user photos directory |
-| `mockup_path` | string | No | Path to approved HTML mockup for visual prop extraction |
+| `pages` | array | Yes | Batch of CUSTOM pages to compose (slug, url, content_file) (direct; batch uses `work.items`) |
+| `content_path` | string | Yes | Root content deliverable directory (direct; batch reads the page's `work.items[].content_files` entry instead) |
+| `component_map` | object | Yes | Parsed `_component-map.json` (direct; batch reads `work.items[].component_map_path` file instead) |
+| `design_tokens` | object | Yes | Design system tokens for background/color decisions (direct; batch reads `work.items[].tokens_path` file instead) |
+| `media_path` | string | No | Path to user photos directory (direct; skipped in batch, keep `suggestion` text only) |
+| `mockup_path` | string | No | Path to approved HTML mockup for visual prop extraction (direct) or `work.items[].mockup_path` (batch, nullable) |
 | `output_path` | string | Yes | Where to write composition JSON files |
+| `content_files` | list | Yes (batch) | `work.items[].content_files` list; the page's content file entries |
+| `component_map_path` | string | Yes (batch) | `work.items[].component_map_path` file (`_component-map.json`) |
+| `tokens_path` | string | Yes (batch) | `work.items[].tokens_path` file (`tokens.yaml`) |
+| `wireframe_path` | string | No (batch, nullable) | `work.items[].wireframe_path` file; canonical section order when non-null |
 
 ## Process
 
@@ -61,7 +65,7 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 
 #### Step 1: Read Written Content
 
-1. Read the page markdown file from `content_path`
+1. Read the page's `work.items[].content_files` entry (batch) or the page markdown file from `content_path` (direct)
 2. Parse sections (### headings and their content)
 3. Identify content shapes per section (prose, FAQ, stats, cards, etc.)
 
@@ -69,23 +73,23 @@ Invoke during Step 4 of design-create-compositions (Round 2, parallel). One agen
 
 For each content section:
 1. Identify the content shape (heading-plus-prose, faq, stat-callouts, etc.)
-2. Find the best matching component from `component_map`:
+2. Find the best matching component from the `work.items[].component_map_path` file (batch) or `component_map` object (direct):
    - FAQ content → `comp-section-faq` container + `comp-block-faq-item` blocks
    - Stats/numbers → `comp-section-stats` or `comp-section-metrics`
    - Feature lists → `comp-section-features` + `comp-block-feature-item`
    - Prose blocks → `comp-section-content`
    - Hero content → `comp-hero-*` (standalone)
-   - Child-page listings -> card component matching the child template type (for example service listings -> `comp-block-service-card`, blog listings -> `comp-block-blog-card`). When `component_map` has a matching card component, prefer it over generic `comp-section-content` for listing sections.
+   - Child-page listings -> card component matching the child template type (for example service listings -> `comp-block-service-card`, blog listings -> `comp-block-blog-card`). When the component map has a matching card component, prefer it over generic `comp-section-content` for listing sections.
 3. Determine variant (base vs image) based on:
    - Whether the section references images or photos
-   - Whether `media_path` has relevant photos
+   - Whether `media_path` has relevant photos (direct; skipped in batch)
    - Whether the component has an image variant
 
 #### Step 3: Determine Section Order
 
-**Wireframe order is authoritative.** When `wireframes_path` is available, use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but must not reorder sections.
+**Wireframe order is authoritative.** When `work.items[].wireframe_path` is non-null (batch) or `wireframes_path` is available (direct), use the wireframe's section list order for this page type. The wireframe defines the canonical section sequence. Composition heuristics may annotate rationale but must not reorder sections.
 
-When wireframes are not available, fall back to buyer journey principles:
+When wireframes are not available (direct) or `wireframe_path` is null (batch), fall back to buyer journey principles:
 1. Hero/introduction (awareness)
 2. Problem/solution content (consideration)
 3. Features/benefits (consideration)
@@ -95,7 +99,7 @@ When wireframes are not available, fall back to buyer journey principles:
 
 #### Step 4: Assign Backgrounds
 
-Apply alternating background rhythm from the variant aesthetic using the closed semantic surface vocabulary:
+Apply alternating background rhythm from the variant aesthetic (batch: read `work.items[].tokens_path`; direct: `design_tokens` object) using the closed semantic surface vocabulary:
 - Primary sections: `bg-surface-base`
 - Alternating sections: `bg-surface-card`
 - CTA sections: `bg-surface-elevated`
@@ -104,16 +108,16 @@ Apply alternating background rhythm from the variant aesthetic using the closed 
 #### Step 5: Assign Images
 
 For image-variant sections:
-1. Check `media_path` for relevant photos
-2. Assign `media_path` with repo-relative path
-3. Add `suggestion` field describing ideal image
+1. Check `media_path` for relevant photos (direct only; skipped in batch)
+2. Assign `media_path` with repo-relative path (direct only; in batch, when `work.items[].mockup_path` is non-null, image slots come from Step 6b mockup enrichment)
+3. Add `suggestion` field describing ideal image (always; in batch, image sections keep `suggestion` text only when `mockup_path` is null)
 4. If no suitable photo exists, use base variant instead
 
 #### Step 6b: Mockup Enrichment (when `mockup_path` is provided)
 
-Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip this step entirely when `mockup_path` is absent.
+Enrich each section payload with visual prop decisions from the approved mockup before the final JSON write. Skip this step entirely when `mockup_path` is absent (direct) or `work.items[].mockup_path` is null (batch).
 
-1. Read the approved mockup HTML file
+1. Read the approved mockup HTML file from `work.items[].mockup_path` (batch, when non-null) or `mockup_path` input (direct)
 2. For each section being composed:
    - Locate the corresponding mockup section by matching the `component` ID against the mockup's section structure (component names, CSS class patterns, or data attributes)
    - Extract only visual decisions that are explicitly visible in the mockup:

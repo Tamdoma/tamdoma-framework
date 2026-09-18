@@ -103,10 +103,12 @@ while IFS= read -r batch; do
     upath=$(jq -r '.path // empty' <<<"$unit")
     review_only=$(jq -r '.review_only // false' <<<"$unit")
     if [ "$review_only" = "true" ] || [ -z "$upath" ] || [ ! -f "$outdir_abs/$upath" ]; then
-      jq -c --arg op "$outdir_rel/$upath" 'del(.status) + (if .path then {output_path: $op} else {} end)' <<<"$unit"
+      jq -c --arg op "$outdir_rel/$upath" 'del(.status) + (if .path then {path: $op, output_path: $op} else {} end)' <<<"$unit"
     fi
   done | jq -s '.')
   [ "$items" = "[]" ] && continue
+  printf '%s' "$items" > "$stage/items.json"
+  bun "$repo/.claude/skills/_shared/scripts/check-batch-reads.ts" "$SKILL" "$stage/items.json"
   id="$P-r$R-b$bid"
   basename=$(log_basename "$id")
   log="$l_rel/$basename"

@@ -4,6 +4,7 @@ import * as path from 'path';
 import { spawnSync } from 'child_process';
 import { pathToFileURL } from 'url';
 import { afterAll, test, expect } from 'bun:test';
+import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 interface SkillRegistryProbeReport {
   dupPath: string | null;
   dupName: string | null;
@@ -31,6 +32,8 @@ interface SkillRegistryProbeReport {
   invalidKind: string | null;
   validDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
   malformedDocs: Array<{ library: string; query: string; version_source: string; source_url?: string }> | null;
+  badReadsObject: unknown;
+  badReadsMode: unknown;
 }
 const worktreeRoot = path.resolve(__dirname, '..', '..', '..');
 const skillRegistryModuleUrl = pathToFileURL(path.join(worktreeRoot, '.claude', 'hooks', 'infrastructure', 'skill-registry.ts')).href;
@@ -71,6 +74,8 @@ function createFixtureRoot(): string {
   writeSkill(fixtureRoot, 'test-kind-invalid', ['name: test-kind-invalid', 'description: Fixture invalid kind.'], 'bogus');
   writeSkill(fixtureRoot, 'test-docs-valid', ['name: test-docs-valid', 'description: Fixture valid docs.', 'docs:', '  - library: astro', '    query: upgrade', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: file:data/wrangler-version.txt', '    source_url: https://developers.cloudflare.com/workers/']);
   writeSkill(fixtureRoot, 'test-docs-malformed', ['name: test-docs-malformed', 'description: Fixture malformed docs.', 'docs:', '  - library: astro', '    version_source: installed:astro', '  - library: wrangler', '    query: deploy', '    version_source: bogus']);
+  writeSkill(fixtureRoot, 'test-reads-bad-object', ['name: test-reads-bad-object', 'description: Fixture bad reads object.', 'batch:', '  parent: x', '  reads: 5']);
+  writeSkill(fixtureRoot, 'test-reads-bad-mode', ['name: test-reads-bad-mode', 'description: Fixture bad reads mode.', 'batch:', '  parent: x', '  reads:', '    create: spec_path']);
   return fixtureRoot;
 }
 function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
@@ -109,7 +114,9 @@ function skillRegistryProbe(projectDir: string): SkillRegistryProbeReport {
     "const invalidSkill = skillRegistry.getSkillByName('test-kind-invalid');",
     "const validSkill = skillRegistry.getSkillByName('test-docs-valid');",
     "const malformedSkill = skillRegistry.getSkillByName('test-docs-malformed');",
-    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn, handoffKind: handoffSkill ? handoffSkill.argumentKind : null, positionalKind: positionalSkill ? positionalSkill.argumentKind : null, missingKind: missingSkill ? missingSkill.argumentKind : null, invalidKind: invalidSkill ? invalidSkill.argumentKind : null, validDocs: validSkill ? validSkill.docs : null, malformedDocs: malformedSkill ? malformedSkill.docs : null }));"
+    "const badReadsObjectSkill = skillRegistry.getSkillByName('test-reads-bad-object');",
+    "const badReadsModeSkill = skillRegistry.getSkillByName('test-reads-bad-mode');",
+    "console.log('SKILL_REGISTRY_REPORT:' + JSON.stringify({ dupPath: dup ? dup.path : null, dupName: dup ? dup.name : null, firstDupPath: firstDup ? firstDup.path : null, dupCount: dupCount, aliasMapDup: aliasMapDup, nameMapPath: nameMapPath, aliasName: aliasCopy ? aliasCopy.name : null, aliasPath: aliasCopy ? aliasCopy.path : null, aliasResolvedFrom: aliasCopy ? (aliasCopy.resolvedFromAlias || null) : null, directTargetHasMarker: directTarget ? ('resolvedFromAlias' in directTarget) : false, cachedEntryHasMarker: cachedEntry ? ('resolvedFromAlias' in cachedEntry) : false, latePath: late ? late.path : null, lateName: late ? late.name : null, dupAfterPath: dupAfter ? dupAfter.path : null, firstDupAfterPath: firstDupAfter ? firstDupAfter.path : null, cachedNameMapLatePath: cachedNameMapLatePath, cachedNameMapDupAfterPath: cachedNameMapDupAfterPath, protoToString: protoToString, protoConstructor: protoConstructor, protoHasOwn: protoHasOwn, handoffKind: handoffSkill ? handoffSkill.argumentKind : null, positionalKind: positionalSkill ? positionalSkill.argumentKind : null, missingKind: missingSkill ? missingSkill.argumentKind : null, invalidKind: invalidSkill ? invalidSkill.argumentKind : null, validDocs: validSkill ? validSkill.docs : null, malformedDocs: malformedSkill ? malformedSkill.docs : null, badReadsObject: badReadsObjectSkill, badReadsMode: badReadsModeSkill }));"
   ];
   const probeSource = probeLines.join(newline);
   const result = runProbe(probeSource, projectDir);
@@ -164,4 +171,29 @@ test('docs parses valid entries and nulls malformed entries', function () {
   expect(report.validDocs?.[0], 'valid docs first entry').toEqual({ library: 'astro', query: 'upgrade', version_source: 'installed:astro' });
   expect(report.validDocs?.[1], 'valid docs second entry').toEqual({ library: 'wrangler', query: 'deploy', version_source: 'file:data/wrangler-version.txt', source_url: 'https://developers.cloudflare.com/workers/' });
   expect(report.malformedDocs, 'malformed docs null').toBeNull();
+});
+test('batch.reads rejects non-object reads and non-list mode values', function () {
+  const report = skillRegistryProbe(fixtureRoot);
+  expect(report.badReadsObject, 'non-object reads rejected').toBeNull();
+  expect(report.badReadsMode, 'non-list mode value rejected').toBeNull();
+});
+test('batch.reads real batch skills declare non-empty mode lists', function () {
+  const skillNames = ['write-batch', 'arch-template-build-batch', 'design-compose-batch'];
+  for (const skillName of skillNames) {
+    const filePath = path.join(worktreeRoot, '.claude', 'skills', skillName, 'SKILL.md');
+    const fm = extractFrontmatter(fs.readFileSync(filePath, 'utf8'));
+    expect(fm, skillName + ' has frontmatter').not.toBeNull();
+    if (!fm || isFrontmatterError(fm)) throw new Error(skillName + ' frontmatter parse error');
+    const batch = fm.batch as { reads?: unknown } | undefined;
+    expect(batch && typeof batch === 'object', skillName + ' has batch block').toBe(true);
+    const reads = (batch as { reads?: unknown }).reads as Record<string, unknown>;
+    expect(reads && typeof reads === 'object' && !Array.isArray(reads), skillName + ' has batch.reads object').toBe(true);
+    for (const mode of ['create', 'review', 'repair']) {
+      const list = reads[mode];
+      expect(Array.isArray(list), skillName + ' ' + mode + ' is list').toBe(true);
+      const strings = list as unknown[];
+      expect(strings.length > 0, skillName + ' ' + mode + ' non-empty').toBe(true);
+      expect(strings.every(function (entry) { return typeof entry === 'string'; }), skillName + ' ' + mode + ' all strings').toBe(true);
+    }
+  }
 });

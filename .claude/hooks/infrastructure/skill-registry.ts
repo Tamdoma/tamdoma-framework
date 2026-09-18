@@ -23,6 +23,12 @@ export interface DocsEntry {
   source_url?: string;
 }
 
+export interface BatchReads {
+  create: string[];
+  review: string[];
+  repair: string[];
+}
+
 export interface SkillInfo {
   name: string;
   category: string;
@@ -35,6 +41,7 @@ export interface SkillInfo {
   produces: ProducesEntry[] | null;
   routes: Record<string, string[]> | null;
   docs: DocsEntry[] | null;
+  batchReads: BatchReads | null;
   unitExecution?: unknown;
   parallel_max?: number;
   agent: string;
@@ -209,15 +216,37 @@ function parseDocs(value: unknown): DocsEntry[] | null {
   return docs.length > 0 ? docs : null;
 }
 
+function parseBatchReads(value: unknown): BatchReads | null | 'invalid' {
+  if (value === undefined) return null;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return 'invalid';
+  const reads = value as Record<string, unknown>;
+  const batchReads: BatchReads = { create: [], review: [], repair: [] };
+  for (const mode of ['create', 'review', 'repair'] as const) {
+    const list = reads[mode];
+    if (list === undefined) continue;
+    if (!Array.isArray(list) || !list.every((entry) => typeof entry === 'string')) return 'invalid';
+    batchReads[mode] = list as string[];
+  }
+  return batchReads;
+}
+
 function skillInfoFromFrontmatter(
   filePath: string,
   registryPath: string,
   fm: Frontmatter
-): SkillInfo {
+): SkillInfo | null {
   const argumentKind = parseArgumentKind(fm['argument-kind']);
   if (argumentKind === null) emit('WARN', 'registry-argument-kind-invalid', 'Skill has missing or invalid argument-kind frontmatter.', { path: registryPath, value: fm['argument-kind'] ?? null });
   const docs = parseDocs(fm.docs);
   if (fm.docs !== undefined && (docs === null || (Array.isArray(fm.docs) && docs.length !== (fm.docs as unknown[]).length))) emit('WARN', 'registry-docs-invalid', 'Skill has malformed docs frontmatter entries.', { path: registryPath });
+  const batch = fm.batch;
+  const batchReads = batch && typeof batch === 'object' && !Array.isArray(batch)
+    ? parseBatchReads((batch as Record<string, unknown>).reads)
+    : null;
+  if (batchReads === 'invalid') {
+    emit('WARN', 'registry-batch-reads-invalid', 'Skill has invalid batch.reads frontmatter.', { path: registryPath, value: (batch as Record<string, unknown>).reads ?? null });
+    return null;
+  }
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
@@ -230,6 +259,7 @@ function skillInfoFromFrontmatter(
     produces: parseProduces(fm.produces),
     routes: parseRoutes(fm.routes),
     docs,
+    batchReads,
     unitExecution: parseUnitExecution(fm.unit_execution),
     parallel_max: parseParallelMax(fm.parallel_max),
     agent: 'orchestrator',
@@ -257,6 +287,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
         produces: null,
         routes: null,
         docs: null,
+        batchReads: null,
         agent: 'orchestrator',
         path: registryPath
       };

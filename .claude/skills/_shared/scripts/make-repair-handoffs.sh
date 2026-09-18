@@ -88,12 +88,11 @@ missing=$(jq -r '[.repairs // [] | to_entries[] | select(.value.unit_id == null 
 chunks=$(jq -c --argjson per "$per" --arg outdir_rel "$outdir_rel" '
   [ .repairs[]
     | if (.kind != null and .items != null) then
-        ({unit_id, path, unit_type} | with_entries(select(.value != null)))
-        + {repair: {kind: .kind, items: .items}}
+        del(.status, .kind, .items) + {repair: {kind: .kind, items: .items}}
       else
         del(.status)
       end
-    | if .path then . + {output_path: ($outdir_rel + "/" + .path)} else . end
+    | if .path then . + {path: ($outdir_rel + "/" + .path), output_path: ($outdir_rel + "/" + .path)} else . end
   ]
   | . as $units
   | [range(0; (($units | length) + $per - 1) / $per | floor)]
@@ -109,6 +108,8 @@ touch "$seen_file" "$order_file"
 while IFS= read -r chunk; do
   bid=$(jq -r '.batch_id' <<<"$chunk")
   items=$(jq -c '.items' <<<"$chunk")
+  printf '%s' "$items" > "$stage/items.json"
+  bun "$repo/.claude/skills/_shared/scripts/check-batch-reads.ts" "$SKILL" "$stage/items.json"
   id="$P-r$R-b$bid"
   basename=$(log_basename "$id")
   log="$l_rel/$basename"

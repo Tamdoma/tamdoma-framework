@@ -13,12 +13,13 @@ Invoke during Step 6 of arch-create-wireframe.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `sections` | array | Yes | Sections needing patterns |
+| `research_path` | string | Yes (batch) | Repo-rooted `_section-research.yaml`; the batch worker reads `work.items[].research_path` and takes this unit's `template_type` slice |
 
 ## Process
 
 ### Load Section Patterns
 
-Read `libraries/section-patterns.md` for standard patterns.
+Read the unit's `work.items[].research_path` file (`_section-research.yaml`) and take this unit's `template_type` slice for section demand. `libraries/section-patterns.md` is injected context, not a worker read.
 
 ### Available Patterns
 
