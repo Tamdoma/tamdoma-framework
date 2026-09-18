@@ -290,9 +290,6 @@ tracking:
     - name: cta_click
       selector: '[data-track-cta]'
       on: click
-    - name: form_submit
-      selector: 'form[data-track-form]'
-      on: submit
 
 security:
   csp_hints:

@@ -28,7 +28,7 @@
           }
         ],
         "firingTriggerId": [
-          "4"
+          "2"
         ],
         "tagFiringOption": "ONCE_PER_LOAD",
         "consentSettings": {
@@ -57,7 +57,7 @@
           }
         ],
         "firingTriggerId": [
-          "4"
+          "2"
         ],
         "consentSettings": {
           "consentStatus": "NOT_SET"
@@ -77,42 +77,52 @@
             "type": "TEMPLATE",
             "key": "eventName",
             "value": "generate_lead"
-          }
-        ],
-        "firingTriggerId": [
-          "2"
-        ],
-        "tagId": "3"
-      }
-    ],
-    "trigger": [
-      {
-        "name": "CE - form_submit",
-        "type": "CUSTOM_EVENT",
-        "customEventFilter": [
+          },
           {
-            "type": "EQUALS",
-            "parameter": [
+            "type": "LIST",
+            "key": "eventParameters",
+            "list": [
               {
-                "type": "TEMPLATE",
-                "key": "arg0",
-                "value": "{{_event}}"
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "name",
+                    "value": "form_name"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "value",
+                    "value": "{{dlv - form_name}}"
+                  }
+                ]
               },
               {
-                "type": "TEMPLATE",
-                "key": "arg1",
-                "value": "form_submit"
+                "type": "MAP",
+                "map": [
+                  {
+                    "type": "TEMPLATE",
+                    "key": "name",
+                    "value": "form_location"
+                  },
+                  {
+                    "type": "TEMPLATE",
+                    "key": "value",
+                    "value": "{{dlv - form_location}}"
+                  }
+                ]
               }
             ]
           }
         ],
-        "triggerId": "1"
-      },
-      {
-        "name": "Form Submission - Contact Form",
-        "type": "FORM_SUBMISSION",
-        "triggerId": "2"
-      },
+        "firingTriggerId": [
+          "3"
+        ],
+        "tagFiringOption": "ONCE_PER_EVENT",
+        "tagId": "3"
+      }
+    ],
+    "trigger": [
       {
         "name": "Link Click - Phone Call",
         "type": "LINK_CLICK",
@@ -133,12 +143,49 @@
             ]
           }
         ],
-        "triggerId": "3"
+        "triggerId": "1"
       },
       {
         "name": "Pageview - All Pages",
         "type": "PAGEVIEW",
-        "triggerId": "4"
+        "triggerId": "2"
+      },
+      {
+        "name": "Pageview - Thank You - Contact Form",
+        "type": "PAGEVIEW",
+        "filter": [
+          {
+            "type": "EQUALS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Page Path}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "/thank-you/"
+              }
+            ]
+          },
+          {
+            "type": "CONTAINS",
+            "parameter": [
+              {
+                "type": "TEMPLATE",
+                "key": "arg0",
+                "value": "{{Page URL}}"
+              },
+              {
+                "type": "TEMPLATE",
+                "key": "arg1",
+                "value": "form="
+              }
+            ]
+          }
+        ],
+        "triggerId": "3"
       }
     ],
     "variable": [
@@ -153,6 +200,28 @@
           }
         ],
         "variableId": "1"
+      },
+      {
+        "name": "dlv - form_location",
+        "type": "v",
+        "parameter": [
+          {
+            "type": "INTEGER",
+            "key": "dataLayerVersion",
+            "value": "2"
+          },
+          {
+            "type": "BOOLEAN",
+            "key": "setDefaultValue",
+            "value": "false"
+          },
+          {
+            "type": "TEMPLATE",
+            "key": "name",
+            "value": "form_location"
+          }
+        ],
+        "variableId": "2"
       },
       {
         "name": "dlv - form_name",
@@ -174,13 +243,21 @@
             "value": "form_name"
           }
         ],
-        "variableId": "2"
+        "variableId": "3"
       }
     ],
     "builtInVariable": [
       {
         "type": "CLICK_ELEMENT",
         "name": "Click Element"
+      },
+      {
+        "type": "PAGE_PATH",
+        "name": "Page Path"
+      },
+      {
+        "type": "PAGE_URL",
+        "name": "Page URL"
       }
     ]
   }

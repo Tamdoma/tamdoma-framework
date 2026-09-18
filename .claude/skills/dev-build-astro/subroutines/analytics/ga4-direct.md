@@ -228,25 +228,10 @@ For each custom event in `tracking.custom_events`, add delegated event handlers:
     }
   });
 
-  // Form Submit Tracking
-  document.addEventListener('submit', (e) => {
-    const form = e.target;
-    if (!(form instanceof HTMLFormElement)) return;
-    if (!form.hasAttribute('data-track-form')) return;
-    if (typeof gtag !== 'function') return;
-
-    const formName = form.getAttribute('data-form-name') || form.id || 'unknown';
-
-    gtag('event', 'form_submit', {
-      form_name: formName
-    });
-
-    if (debug) {
-      console.log('[Analytics] Form submit:', formName);
-    }
-  });
 </script>
 ```
+
+Note: `generate_lead` is emitted by the thank-you page seed.
 
 ### 3. Update Layout
 

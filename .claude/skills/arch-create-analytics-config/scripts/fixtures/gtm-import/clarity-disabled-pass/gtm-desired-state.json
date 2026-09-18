@@ -6,8 +6,40 @@
   "measurement_id": "G-TEST123456",
   "triggers": [
     {
-      "name": "Form Submission - Contact Form",
-      "type": "formSubmission",
+      "name": "Pageview - Thank You - Contact Form",
+      "type": "pageview",
+      "filter": [
+        {
+          "type": "equals",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page Path}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "/thank-you/"
+            }
+          ]
+        },
+        {
+          "type": "contains",
+          "parameter": [
+            {
+              "type": "template",
+              "key": "arg0",
+              "value": "{{Page URL}}"
+            },
+            {
+              "type": "template",
+              "key": "arg1",
+              "value": "form="
+            }
+          ]
+        }
+      ],
       "_trigger_ref": "goal_0"
     },
     {
@@ -30,11 +62,48 @@
           "type": "template",
           "key": "eventName",
           "value": "generate_lead"
+        },
+        {
+          "type": "list",
+          "key": "eventParameters",
+          "list": [
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "name",
+                  "value": "form_name"
+                },
+                {
+                  "type": "template",
+                  "key": "value",
+                  "value": "{{dlv - form_name}}"
+                }
+              ]
+            },
+            {
+              "type": "map",
+              "map": [
+                {
+                  "type": "template",
+                  "key": "name",
+                  "value": "form_location"
+                },
+                {
+                  "type": "template",
+                  "key": "value",
+                  "value": "{{dlv - form_location}}"
+                }
+              ]
+            }
+          ]
         }
       ],
       "firingTriggerId": [
         "__TRIGGER_REF__goal_0__"
-      ]
+      ],
+      "tagFiringOption": "oncePerEvent"
     },
     {
       "name": "GA4 - Config",
@@ -54,7 +123,50 @@
       }
     }
   ],
-  "variables": [],
+  "variables": [
+    {
+      "name": "dlv - form_name",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_name"
+        }
+      ]
+    },
+    {
+      "name": "dlv - form_location",
+      "type": "v",
+      "parameter": [
+        {
+          "type": "integer",
+          "key": "dataLayerVersion",
+          "value": "2"
+        },
+        {
+          "type": "boolean",
+          "key": "setDefaultValue",
+          "value": "false"
+        },
+        {
+          "type": "template",
+          "key": "name",
+          "value": "form_location"
+        }
+      ]
+    }
+  ],
   "conversions": [
     "generate_lead"
   ],

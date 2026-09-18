@@ -120,23 +120,6 @@ document.addEventListener('click', (e) => {
 });
 ```
 
-### Form Submission Tracking
-
-```javascript
-document.addEventListener('submit', (e) => {
-  const form = e.target;
-  if (!(form instanceof HTMLFormElement)) return;
-
-  if (form.hasAttribute('data-track-form')) {
-    window.dataLayer?.push({
-      event: 'form_submit',
-      form_name: form.getAttribute('data-form-name') || form.id || 'unknown',
-      form_action: form.action
-    });
-  }
-});
-```
-
 ## Re-Initialization Pattern
 
 Some components need re-initialization after client-side navigation:

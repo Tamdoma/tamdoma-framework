@@ -15,7 +15,7 @@ The mapping is designed to be:
 
 | goal_type | GA4 Event | GTM Trigger Type | Default Selector | Conversion |
 |-----------|-----------|------------------|------------------|------------|
-| `form_submission` | `generate_lead` | Form Submission | `form[data-track-form]` | Yes |
+| `form_submission` | `generate_lead` | Page View | thank-you path + form= query key | Yes |
 | `cta_click` | `cta_click` | Click - All Elements | `[data-track-cta]` | No |
 | `phone_click` | `phone_call` | Click - Just Links | `a[href^="tel:"]` | Yes |
 | `email_click` | `email_click` | Click - Just Links | `a[href^="mailto:"]` | No |
@@ -51,20 +51,27 @@ The mapping is designed to be:
 
 ## Trigger Type Specifications
 
-For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission) and `arg1` is the selector literal.
+For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission via `custom` goals only) and `arg1` is the selector literal.
 
-### Form Submission
+### Page View
 
 ```json
 {
-  "name": "Form Submission - {goal_name}",
-  "type": "formSubmission",
+  "name": "Pageview - Thank You - {goal_name}",
+  "type": "pageview",
   "filter": [
     {
-      "type": "cssSelector",
+      "type": "equals",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{{Form Element}}"},
-        {"type": "template", "key": "arg1", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
+        {"type": "template", "key": "arg1", "value": "{thank_you_path}"}
+      ]
+    },
+    {
+      "type": "contains",
+      "parameter": [
+        {"type": "template", "key": "arg0", "value": "{{Page URL}}"},
+        {"type": "template", "key": "arg1", "value": "form="}
       ]
     }
   ]

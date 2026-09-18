@@ -17,14 +17,14 @@ const { formName = "fixture-contact" } = Astro.props;
     if (!form) return;
     if (form.dataset.formReady === "true") return;
     form.dataset.formReady = "true";
-    window.__form_submits = window.__form_submits || 0;
+    window.__submit_count = window.__submit_count || 0;
     form.addEventListener("submit", (event) => {
       event.preventDefault();
-      window.__form_submits += 1;
+      window.__submit_count += 1;
       const status = document.querySelector("#form-status");
       if (status) {
         status.hidden = false;
-        status.textContent = "Received " + window.__form_submits;
+        status.textContent = "Received " + window.__submit_count;
       }
     });
   }

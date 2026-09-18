@@ -108,7 +108,7 @@ FOR each CTA extracted:
   | Pattern | goal_type | Default selector |
   |---------|-----------|------------------|
   | /phone|call/i | phone_click | a[href^="tel:"] |
-  | /form|quote|contact|inquiry|consultation/i | form_submission | form[data-track-form] |
+  | /form|quote|contact|inquiry|consultation/i | form_submission | thank-you path (/thank-you/) |
   | /book|schedule|appointment|reserve/i | cta_click | [data-track-cta] |
   | /email|mailto/i | email_click | a[href^="mailto:"] |
   | /download|pdf|brochure/i | file_download | a[download], a[href$=".pdf"] |

@@ -62,15 +62,15 @@ test.describe('MPA navigation', () => {
     const expectFormSingleFlight = async (): Promise<void> => {
       await expect(page.locator('#contact-form')).toHaveAttribute('data-form-ready', 'true');
       await page.evaluate(() => {
-        (window as unknown as Record<string, number>).__form_submits = 0;
+        (window as unknown as Record<string, number>).__submit_count = 0;
       });
       await page.locator('#contact-name').fill('Fixture User');
       await page.locator('#contact-submit').click();
-      expect(await page.evaluate(() => (window as unknown as Record<string, number>).__form_submits)).toBe(1);
+      expect(await page.evaluate(() => (window as unknown as Record<string, number>).__submit_count)).toBe(1);
       await expect(page.locator('#form-status')).toBeVisible();
       await expect(page.locator('#form-status')).toContainText('Received 1');
       await page.locator('#contact-submit').click();
-      expect(await page.evaluate(() => (window as unknown as Record<string, number>).__form_submits)).toBe(2);
+      expect(await page.evaluate(() => (window as unknown as Record<string, number>).__submit_count)).toBe(2);
       await expect(page.locator('#form-status')).toContainText('Received 2');
     };
 
