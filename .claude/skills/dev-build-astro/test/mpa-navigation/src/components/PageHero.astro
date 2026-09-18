@@ -1,0 +1,14 @@
+---
+// PageHero: renders the page H1 from data (one H1 per route)
+interface Props {
+  eyebrow: string;
+  title: string;
+  lead: string;
+}
+const { eyebrow, title, lead } = Astro.props;
+---
+<section class="page-hero" data-animate="fade-up">
+  <p class="eyebrow">{eyebrow}</p>
+  <h1>{title}</h1>
+  <p class="lead">{lead}</p>
+</section>

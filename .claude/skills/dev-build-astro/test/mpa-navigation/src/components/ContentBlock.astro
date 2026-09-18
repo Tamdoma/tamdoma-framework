@@ -1,0 +1,12 @@
+---
+// ContentBlock: secondary section with H2 from data
+interface Props {
+  heading: string;
+  body: string;
+}
+const { heading, body } = Astro.props;
+---
+<section class="content-block" data-animate="fade-in">
+  <h2>{heading}</h2>
+  <p>{body}</p>
+</section>

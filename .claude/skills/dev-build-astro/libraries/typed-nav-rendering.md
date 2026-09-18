@@ -52,7 +52,7 @@ The layout-level motion mount remains governed by `.claude/skills/dev-build-astr
 
 - Desktop panels open with CSS `:hover` and `:focus-within`.
 - Triggers carry `aria-expanded`, `aria-controls`, and a stable panel id.
-- An inline `<script>` initializes on `astro:page-load`, re-queries the current DOM, updates `aria-expanded`, closes panels on `Escape`, and returns focus to the trigger.
+- An inline `<script>` initializes on `DOMContentLoaded`, re-runs on `pageshow` when `event.persisted` is true, re-queries the current DOM, updates `aria-expanded`, closes panels on `Escape`, and returns focus to the trigger.
 - The script uses native DOM behavior only. Do not use a Svelte island for desktop panel open/close; `.claude/skills/dev-build-astro/libraries/islands-patterns.md` keeps navigation dropdowns and mega-menus static.
 - Tab order follows the visible top-level trigger, then nested links inside the open panel.
 
@@ -65,7 +65,7 @@ The layout-level motion mount remains governed by `.claude/skills/dev-build-astr
 `typed-header-template.astro` renders the nav slot content only. It does not render an outer `<header>` because `.claude/skills/dev-build-astro/kit/pattern-layout-template.astro` already owns:
 
 ```astro
-<header class="site-header" transition:persist="header">
+<header class="site-header">
   <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
     <slot name="nav" />
   </nav>

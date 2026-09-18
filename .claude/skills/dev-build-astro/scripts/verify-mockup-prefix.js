@@ -89,7 +89,7 @@ async function verifyHelperTemplate() {
     fs.mkdirSync(path.join(helperDistPath, 'assets'), { recursive: true });
     fs.writeFileSync(
       path.join(helperDistPath, 'index.html'),
-      '<!doctype html><html lang="en" data-asset-base="./"><body><script>document.addEventListener(\'DOMContentLoaded\', () => document.dispatchEvent(new Event(\'astro:page-load\')), { once: true });</script></body></html>',
+      '<!doctype html><html lang="en" data-asset-base="./"><body></body></html>',
     );
     fs.writeFileSync(path.join(helperDistPath, 'assets', 'asset-base.js'), helperSource);
     assert.deepStrictEqual((await inspectDist(helperDistPath)).violations, []);
@@ -208,9 +208,13 @@ async function runSelfTest() {
     'utf8',
   );
   assert(layoutTemplate.includes("const mockupBuild = process.env.MOCKUP_BUILD === 'true';"));
-  assert(layoutTemplate.includes('{!mockupBuild && enableViewTransitions && <ViewTransitions />}'));
-  assert(layoutTemplate.includes("<script is:inline>document.addEventListener('DOMContentLoaded'"));
-  assert(layoutTemplate.includes("document.dispatchEvent(new Event('astro:page-load'))"));
+  assert(!layoutTemplate.includes('astro:transitions'));
+  assert(!layoutTemplate.includes('<ViewTransitions'));
+  assert(!layoutTemplate.includes('<ClientRouter'));
+  assert(!layoutTemplate.includes('enableViewTransitions'));
+  assert(!layoutTemplate.includes('astro:page-load'));
+  assert(layoutTemplate.includes("document.addEventListener('DOMContentLoaded'"));
+  assert(layoutTemplate.includes("document.addEventListener('pageshow'"));
   assert(layoutTemplate.includes(
     `data-asset-base={mockupBuild ? '${ASSET_BASE_SENTINEL}' : undefined}`,
   ));
@@ -254,6 +258,7 @@ async function runSelfTest() {
   await verifyExpectedFailure('root-absolute', 'MOCKUP_ROOT_ABSOLUTE_REF');
   await verifyExpectedFailure('unresolved', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('router-emitted', 'MOCKUP_ROUTER_EMISSION');
+  await verifyExpectedFailure('bridge-emitted', 'MOCKUP_ROUTER_EMISSION');
   await verifyExpectedFailure('external-base', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('ping-non-ascii-whitespace', 'MOCKUP_UNRESOLVED_REF');
   await verifyExpectedFailure('script-root-absolute', 'MOCKUP_SCRIPT_ROOT_ABSOLUTE_REF');
@@ -282,7 +287,7 @@ async function runSelfTest() {
   const mockupHtml = fs.readFileSync(path.join(FIXTURES_PATH, 'mockup-shim', 'dist', 'index.html'), 'utf8');
   const mockupInspection = await inspectHtml(mockupHtml, 'index.html');
   assert.strictEqual(mockupInspection.routerMarkers, 0);
-  assert.strictEqual(mockupInspection.mockupShims, 1);
+  assert.strictEqual(mockupInspection.bridgeMarkers, 0);
 
   const productionHtml = fs.readFileSync(
     path.join(FIXTURES_PATH, 'production-router', 'dist', 'index.html'),
@@ -290,7 +295,15 @@ async function runSelfTest() {
   );
   const productionInspection = await inspectHtml(productionHtml, 'index.html');
   assert(productionInspection.routerMarkers > 0);
-  assert.strictEqual(productionInspection.mockupShims, 0);
+  assert.strictEqual(productionInspection.bridgeMarkers, 0);
+
+  const bridgeHtml = fs.readFileSync(
+    path.join(FIXTURES_PATH, 'bridge-emitted', 'dist', 'index.html'),
+    'utf8',
+  );
+  const bridgeInspection = await inspectHtml(bridgeHtml, 'index.html');
+  assert.strictEqual(bridgeInspection.routerMarkers, 0);
+  assert(bridgeInspection.bridgeMarkers > 0);
   const modeledProduction = await inspectHtml(
     '<!doctype html><html lang="en"><head><title>Production</title></head><body></body></html>',
     'index.html',

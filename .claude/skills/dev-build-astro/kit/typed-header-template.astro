@@ -356,5 +356,10 @@ const componentKey = (item: PanelItem): string =>
     });
   }
 
-  document.addEventListener('astro:page-load', initTypedNav);
+  document.addEventListener('DOMContentLoaded', initTypedNav);
+  document.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      initTypedNav();
+    }
+  });
 </script>

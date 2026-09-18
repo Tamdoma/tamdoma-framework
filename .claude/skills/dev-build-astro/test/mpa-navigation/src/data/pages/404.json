@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "Not found",
+    "description": "Fixture missing page."
+  },
+  "hero": {
+    "eyebrow": "Fixture missing",
+    "title": "Page not found",
+    "lead": "The requested page does not exist in this fixture."
+  },
+  "block": {
+    "heading": "Next steps",
+    "body": "Use the navigation to return to an existing route."
+  }
+}

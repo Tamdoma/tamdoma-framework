@@ -1,0 +1,47 @@
+@import "./motion.css" layer(components);
+
+@layer base {
+  body {
+    margin: 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    line-height: 1.5;
+  }
+
+  .site-header {
+    border-bottom: 1px solid #e5e7eb;
+  }
+
+  .site-nav {
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0 1rem;
+  }
+
+  #main-content {
+    min-height: 60vh;
+  }
+
+  .site-footer {
+    background: #f3f4f6;
+    padding: 2rem 0;
+    text-align: center;
+  }
+}
+
+@layer components {
+  #nav-menu {
+    display: none;
+    list-style: none;
+    margin: 0;
+    padding: 0.5rem 0;
+    gap: 1rem;
+  }
+
+  #nav-menu.open {
+    display: flex;
+  }
+
+  #nav-toggle {
+    cursor: pointer;
+  }
+}

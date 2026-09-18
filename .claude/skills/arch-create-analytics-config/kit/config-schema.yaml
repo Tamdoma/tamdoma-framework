@@ -233,7 +233,7 @@ example:
   tracking:
     page_views:
       enabled: true
-      spa_mode: true
+      spa_mode: false
     custom_events:
       - name: form_submit
         selector: "form[data-track-form]"

@@ -264,26 +264,25 @@ const { Content, headings } = await post.render();
 </article>
 ```
 
-## View Transitions
+## View Transitions (Optional CSS Only)
 
-```astro
----
-// Layout.astro
-import { ViewTransitions } from 'astro:transitions';
----
+Generated sites are MPA by default; client routing is out of scope. For optional cross-document transitions, use the CSS at-rule:
 
-<html>
-  <head>
-    <!-- Enable SPA-like navigation -->
-    <ViewTransitions />
-  </head>
-  <body>
-    <slot />
-  </body>
-</html>
+```css
+@view-transition {
+  navigation: auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
 ```
 
-### Transition Directives
+### Transition Directives (Router-Only)
+
+Require the client router, which is out of scope for generated sites.
 
 ```astro
 <!-- Named transitions for cross-page morphing -->
@@ -306,7 +305,9 @@ import { ViewTransitions } from 'astro:transitions';
 </div>
 ```
 
-### Custom Transitions
+### Custom Transitions (Router-Only)
+
+The `fade`/`slide` helpers are non-router imports and may be kept; `transition:animate` directives require the client router, which is out of scope.
 
 ```astro
 ---
@@ -324,22 +325,22 @@ import { fade, slide } from 'astro:transitions';
 </div>
 ```
 
-### Lifecycle Events
+### Lifecycle Events (MPA)
 
 ```astro
 <script>
-  // Listen for navigation events
-  document.addEventListener('astro:before-preparation', (e) => {
-    console.log('Navigation starting to:', e.to);
-  });
+  function init() {
+    console.log('Page ready');
+  }
 
-  document.addEventListener('astro:after-swap', () => {
-    console.log('DOM swapped, new content ready');
-    // Re-initialize third-party scripts here
+  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      init();
+    }
   });
-
-  document.addEventListener('astro:page-load', () => {
-    console.log('Page fully loaded');
+  document.addEventListener('pagehide', () => {
+    console.log('Page hidden');
   });
 </script>
 ```

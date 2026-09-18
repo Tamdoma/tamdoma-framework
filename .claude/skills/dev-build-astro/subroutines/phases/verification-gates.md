@@ -487,25 +487,37 @@ Self-host all decorative assets. No exceptions for visual effects.
 
 Every `<script>` that touches the DOM must:
 
-1. **Initialize on `astro:page-load`**
+1. **Initialize on `DOMContentLoaded`, re-run on `pageshow` when persisted**
    ```javascript
-   document.addEventListener('astro:page-load', () => {
+   function init() {
      // DOM initialization here
+   }
+
+   document.addEventListener('DOMContentLoaded', init);
+   document.addEventListener('pageshow', (event) => {
+     if (event.persisted) {
+       init();
+     }
    });
    ```
 
 2. **Re-query DOM nodes inside the handler**
    ```javascript
    // GOOD: Fresh query
-   document.addEventListener('astro:page-load', () => {
+   function init() {
      const el = document.querySelector('.my-element');
-   });
+   }
 
    // BAD: Stale global reference
    const el = document.querySelector('.my-element');
    ```
 
 3. **Prevent duplicate listeners** (event delegation recommended)
+
+4. **Tear down on `pagehide`**
+   ```javascript
+   document.addEventListener('pagehide', teardown);
+   ```
 
 Scripts that don't access DOM (pure logic, analytics config) are exempt.
 

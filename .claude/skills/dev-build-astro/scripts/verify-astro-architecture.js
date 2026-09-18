@@ -19,7 +19,7 @@
  * 14. Required runtime scripts (dev, build, preview) present in package.json
  * 15. Catalogued plugins installed AND registered when map specifies matching class prefixes
  * 22. Global CSS in BaseLayout.astro must be imported via frontmatter, not a <style> tag
- * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and View Transitions teardown
+ * 23. Motion observer mounted at layout level with global CSS, reduced-motion CSS, and MPA lifecycle teardown
  * 24. No inline URL synthesis from sibling slugs in components or pages
  * 25. BaseLayout.astro must preserve the page-specific named head slot carrier
  * 26. astro.config.mjs and sitemap-finalizer.cjs must match the framework contract pair
@@ -190,12 +190,57 @@ function runSiteUrlSelfTest() {
   return 0;
 }
 
+function runMotionMountSelfTest() {
+  const appCss = '@import "./motion.css" layer(components);\n';
+  const motionCss = '@media (prefers-reduced-motion: reduce) {\n  .motion { animation: none; }\n}\n';
+  const mpaScript = [
+    '<script>',
+    "import { initMotion, teardownMotion } from '../scripts/motion-observer.js';",
+    'function init() { initMotion(); }',
+    "document.addEventListener('DOMContentLoaded', init);",
+    "document.addEventListener('pageshow', (event) => { if (event.persisted) { init(); } });",
+    "document.addEventListener('pagehide', teardownMotion);",
+    '</script>',
+  ].join('\n');
+  function writeProject(name, layoutBody) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `motion-mount-check-${name}-`));
+    fs.mkdirSync(path.join(projectPath, 'src', 'layouts'), { recursive: true });
+    fs.mkdirSync(path.join(projectPath, 'src', 'styles'), { recursive: true });
+    fs.mkdirSync(path.join(projectPath, 'src', 'components'), { recursive: true });
+    fs.writeFileSync(path.join(projectPath, 'src', 'layouts', 'BaseLayout.astro'), layoutBody);
+    fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'app.css'), appCss);
+    fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'motion.css'), motionCss);
+    return projectPath;
+  }
+  const passLayout = `---\n---\n<html><head></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const pass = checkMotionMount(writeProject('pass', passLayout));
+  if (!pass.ok) {
+    console.error(`[FAIL] motion mount MPA fixture should pass: ${pass.message}`);
+    return 1;
+  }
+  const routerLayout = `---\nimport { ViewTransitions } from 'astro:transitions';\n---\n<html><head><ViewTransitions /></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const routerFail = checkMotionMount(writeProject('router-fail', routerLayout));
+  if (routerFail.ok) {
+    console.error('[FAIL] motion mount router fixture should fail');
+    return 1;
+  }
+  const helperLayout = `---\nimport { fade } from 'astro:transitions';\n---\n<html><head></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const helperPass = checkMotionMount(writeProject('helper-pass', helperLayout));
+  if (!helperPass.ok) {
+    console.error(`[FAIL] motion mount helper-import fixture should pass: ${helperPass.message}`);
+    return 1;
+  }
+  console.log('[PASS] motion mount fixtures verified');
+  return 0;
+}
+
 function runArchitectureSelfTest(args) {
   const selfTest = [
     ['--self-test-markdown-fields', runMarkdownFieldSelfTest],
     ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
     ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
     ['--self-test-site-url', runSiteUrlSelfTest],
+    ['--self-test-motion-mount', runMotionMountSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
 }

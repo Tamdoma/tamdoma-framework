@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "Contact",
+    "description": "Fixture contact page with form for post-restore interaction proof."
+  },
+  "hero": {
+    "eyebrow": "Fixture contact",
+    "title": "Contact page for interaction proof",
+    "lead": "Menu and form must keep working after back-forward restore."
+  },
+  "block": {
+    "heading": "Interaction behavior",
+    "body": "Handlers use guards so restore never duplicates listeners."
+  }
+}

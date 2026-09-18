@@ -1,0 +1,16 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import PageHero from "../components/PageHero.astro";
+import ContentBlock from "../components/ContentBlock.astro";
+import NavMenu from "../components/NavMenu.astro";
+import ContactForm from "../components/ContactForm.astro";
+import NoBfcache from "../components/NoBfcache.astro";
+import data from "../data/pages/about.json";
+---
+<BaseLayout title={data.meta.title} description={data.meta.description}>
+  <PageHero eyebrow={data.hero.eyebrow} title={data.hero.title} lead={data.hero.lead} />
+  <ContentBlock heading={data.block.heading} body={data.block.body} />
+  <NavMenu />
+  <ContactForm />
+  <NoBfcache />
+</BaseLayout>

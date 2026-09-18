@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "About",
+    "description": "Fixture about page served with no-store cache control for reload proof."
+  },
+  "hero": {
+    "eyebrow": "Fixture about",
+    "title": "About page for reload proof",
+    "lead": "This route is served no-store so back navigation reloads from network."
+  },
+  "block": {
+    "heading": "Reload behavior",
+    "body": "Back and forward to this route must work through a full reload."
+  }
+}

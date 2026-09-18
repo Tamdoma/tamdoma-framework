@@ -4,7 +4,7 @@
  *
  * Main page wrapper with:
  * - SEO meta tags (OpenGraph, Twitter Cards)
- * - View Transitions for SPA-like navigation
+ * - MPA navigation lifecycle (DOMContentLoaded/pageshow/pagehide)
  * - Accessibility features (skip link)
  * - Semantic HTML structure
  *
@@ -13,10 +13,9 @@
  *   content
  * </BaseLayout>
  *
- * Reference: libraries/seo-structured-data.md, libraries/view-transitions-guide.md
+ * Reference: libraries/seo-structured-data.md
  */
 
-import { ViewTransitions } from 'astro:transitions';
 import '../styles/app.css';
 
 interface Props {
@@ -25,15 +24,6 @@ interface Props {
   canonicalUrl?: string;
   ogImage?: string;
   noIndex?: boolean;
-  /**
-   * Enable View Transitions for SPA-like navigation.
-   * Default: true (recommended for marketing sites)
-   * Set to false for:
-   * - Minimal JS requirements
-   * - Complex third-party integrations
-   * - Pages with custom navigation handling
-   */
-  enableViewTransitions?: boolean;
 }
 
 const {
@@ -42,7 +32,6 @@ const {
   canonicalUrl = Astro.url.href,
   ogImage = '/og-image.jpg',
   noIndex = false,
-  enableViewTransitions = true,
 } = Astro.props;
 
 const siteTitle = '[Site Name]';
@@ -104,8 +93,6 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
 
     <title>{fullTitle}</title>
 
-    <!-- View Transitions: Enable SPA-like navigation (when enabled) -->
-    {!mockupBuild && enableViewTransitions && <ViewTransitions />}
 
     <!--
       FONT PRELOADING - populated by font-setup subroutine (Phase 5):
@@ -163,8 +150,8 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       Skip to main content
     </a>
 
-    <!-- Header with persistent navigation -->
-    <header class="site-header" transition:persist="header">
+    <!-- Header with navigation -->
+    <header class="site-header">
       <nav class="site-nav max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <slot name="nav">
           <!-- Default navigation (replace with Header component) -->
@@ -180,8 +167,8 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
       </nav>
     </header>
 
-    <!-- Main content with transition animation -->
-    <main id="main-content" class="flex-1" transition:animate="fade">
+    <!-- Main content -->
+    <main id="main-content" class="flex-1">
       <slot />
     </main>
 
@@ -198,21 +185,21 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
     </footer>
 
     <!--
-      INLINE SCRIPT COMPLIANCE:
+      INLINE SCRIPT COMPLIANCE (MPA):
 
-      When View Transitions are enabled, scripts must:
-      1. Initialize on 'astro:page-load' (not once on load)
-      2. Re-query DOM nodes (no stale references)
-      3. Use event delegation or prevent duplicate listeners
-
-      See: libraries/view-transitions-guide.md#inline-script-compliance
+      Scripts must:
+      1. Initialize on 'DOMContentLoaded'
+      2. Re-run on 'pageshow' when event.persisted is true (bfcache restore)
+      3. Tear down on 'pagehide'
+      4. Re-query DOM nodes (no stale references)
+      5. Use event delegation or prevent duplicate listeners
     -->
     <script>
       import { initMotion, teardownMotion } from '../scripts/motion-observer.js';
 
       /**
        * Main initialization function.
-       * Runs on initial load AND after every View Transitions navigation.
+       * Runs on initial load and after bfcache restore.
        */
       function init() {
         // Re-query DOM nodes here (not cached globally)
@@ -220,12 +207,13 @@ const ogImageUrl = new URL(ogImage, Astro.site).href;
         initMotion();
       }
 
-      // The mockup bridge below supplies this event when the router is absent.
-      document.addEventListener('astro:page-load', init);
-      document.addEventListener('astro:before-swap', teardownMotion);
+      document.addEventListener('DOMContentLoaded', init);
+      document.addEventListener('pageshow', (event) => {
+        if (event.persisted) {
+          init();
+        }
+      });
+      document.addEventListener('pagehide', teardownMotion);
     </script>
-    {mockupBuild && (
-      <script is:inline>document.addEventListener('DOMContentLoaded', () => document.dispatchEvent(new Event('astro:page-load')), { once: true });</script>
-    )}
   </body>
 </html>

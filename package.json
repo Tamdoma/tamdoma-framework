@@ -92,7 +92,8 @@
     "hooks:verify:core": "bun run hooks:typecheck && bun run hooks:typecheck:state-fixtures && bun run hooks:selftest && bun run hooks:parity && bun run hooks:verify-libraries && bun run hooks:verify-mojibake && bun run test:image-prop-wiring",
     "test:migrate-deploy-workers:typecheck": "tsc --noEmit --strict --target ES2022 --module ESNext --moduleResolution bundler --skipLibCheck --esModuleInterop --resolveJsonModule --types bun .claude/skills/_shared/libraries/cf-workers-deploy/index.ts .claude/skills/dev-cf-pages-deploy/scripts/deploy-core.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/preflight/index.ts .claude/skills/dev-cf-pages-deploy/subroutines/validation/post-deploy/index.ts .claude/skills/dev-cf-workers-deploy/scripts/libraries/cf-rest.ts .claude/skills/admin-satellite-network-decommission/scripts/teardown-core.ts .claude/skills/admin-satellite-network-decommission/scripts/run-delete-worker.ts .claude/skills/dev-cf-workers-deploy/scripts/deploy-core.ts",
     "test:satellite-network-blueprint": "bun .claude/workflow/scripts/test-satellite-network-blueprint.ts",
-    "test:satellite-network-paths": "bun .claude/hooks/tests/test-satellite-network-paths.ts"
+    "test:satellite-network-paths": "bun .claude/hooks/tests/test-satellite-network-paths.ts",
+    "test:mpa-navigation": "node .claude/skills/dev-build-astro/test/mpa-navigation/run.js"
   },
   "dependencies": {
     "@babel/parser": "^7.26.0",
@@ -113,6 +114,9 @@
     "bun": ">=1.3.4"
   },
   "devDependencies": {
+    "@astrojs/sitemap": "^3.7.4",
+    "@playwright/test": "1.63.0",
+    "astro": "^5.18.2",
     "@biomejs/biome": "2.5.13",
     "@types/bun": "1.3.14",
     "@types/js-yaml": "^4.0.9",

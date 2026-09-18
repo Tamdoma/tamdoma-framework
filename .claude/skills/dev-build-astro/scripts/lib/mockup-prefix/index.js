@@ -326,16 +326,16 @@ async function transformHtml(content, sourceRelativePath) {
 }
 
 function inspectScript(node, attributes) {
-  if (node.nodeName !== 'script') return { mockupShims: 0, routerMarkers: 0 };
+  if (node.nodeName !== 'script') return { bridgeMarkers: 0, routerMarkers: 0 };
   const script = textContent(node);
   const routerMarkers = (attributes.get('src') || '').includes('ClientRouter') ? 1 : 0;
-  const mockupShims = !attributes.has('src')
+  const bridgeMarkers = !attributes.has('src')
     && attributes.get('type') !== 'module'
     && script.includes('DOMContentLoaded')
     && script.includes('astro:page-load')
     ? 1
     : 0;
-  return { mockupShims, routerMarkers };
+  return { bridgeMarkers, routerMarkers };
 }
 
 function scalarReferenceRecord(nodeName, attribute, context) {
@@ -383,7 +383,7 @@ function inspectHtmlNode(node, context) {
         css: true,
       })));
   }
-  return { references, routerMarkers, mockupShims: scriptInspection.mockupShims };
+  return { references, routerMarkers, bridgeMarkers: scriptInspection.bridgeMarkers };
 }
 
 function duplicateAttributeName(content, parseError) {
@@ -404,14 +404,14 @@ async function inspectHtml(content, sourceRelativePath) {
   const carrierValues = [];
   let htmlStartTagLocation = null;
   let routerMarkers = 0;
-  let mockupShims = 0;
+  let bridgeMarkers = 0;
   let scriptOrdinal = 0;
 
   walkHtml(document, (node) => {
     const inspection = inspectHtmlNode(node, context);
     references.push(...inspection.references);
     routerMarkers += inspection.routerMarkers;
-    mockupShims += inspection.mockupShims;
+    bridgeMarkers += inspection.bridgeMarkers;
     if (node.nodeName === 'html') {
       htmlStartTagLocation = node.sourceCodeLocation?.startTag || null;
       carrierValues.push(...(node.attrs || [])
@@ -440,7 +440,7 @@ async function inspectHtml(content, sourceRelativePath) {
   return {
     references,
     routerMarkers,
-    mockupShims,
+    bridgeMarkers,
     scriptInspections,
     carrierValues,
     carrierCount: carrierValues.length + duplicateCarriers,
@@ -567,13 +567,13 @@ async function transformDist(distPath) {
 }
 
 function routerViolation(file, inspection) {
-  if (inspection.routerMarkers === 0 && inspection.mockupShims === 1) return null;
+  if (inspection.routerMarkers === 0 && inspection.bridgeMarkers === 0) return null;
   return {
     code: 'MOCKUP_ROUTER_EMISSION',
     file: file.relativePath,
     reason: inspection.routerMarkers > 0
       ? 'Astro client-router marker emitted'
-      : `expected one inline mockup bridge, found ${inspection.mockupShims}`,
+      : 'Astro page-load bridge emitted',
   };
 }
 

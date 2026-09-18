@@ -1,0 +1,10 @@
+---
+// NoBfcache: intentional bfcache opt-out for the no-store route.
+// Rendered only by about.astro so back/forward to /about exercises the reload
+// path while / and /contact exercise bfcache restore. The unload listener is
+// the deliberate mechanism; the route is also served Cache-Control: no-store.
+---
+<span data-no-bfcache="true" hidden></span>
+<script>
+  window.addEventListener("unload", () => {});
+</script>

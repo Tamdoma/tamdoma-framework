@@ -437,44 +437,29 @@ async function processLargeArray(items) {
 - [ ] Long tasks broken into smaller chunks
 - [ ] Input handlers debounced where appropriate
 
-## View Transitions Optimization
+## View Transitions Optimization (Optional CSS Only)
 
-View Transitions provide smooth page navigation without full page reloads.
+Generated sites are MPA by default with native full-document loads; client routing is out of scope. For optional cross-document transitions, use the CSS at-rule:
 
-### Enable View Transitions
+### Enable Cross-Document Transitions (Optional)
 
-```astro
----
-import { ViewTransitions } from 'astro:transitions';
----
+```css
+@view-transition {
+  navigation: auto;
+}
 
-<head>
-  <ViewTransitions />
-</head>
-```
-
-### Persist Interactive Elements
-
-Keep stateful components alive across navigations:
-
-```astro
-<!-- Video continues playing during navigation -->
-<video transition:persist autoplay>
-
-<!-- Form state preserved -->
-<form transition:persist="contact-form">
-
-<!-- Audio player persists -->
-<AudioPlayer transition:persist="player" client:load />
+@media (prefers-reduced-motion: reduce) {
+  @view-transition {
+    navigation: none;
+  }
+}
 ```
 
 ### Checklist
 
-- [ ] ViewTransitions component added to base layout
-- [ ] Stateful islands use `transition:persist`
-- [ ] Named transitions (`transition:name`) for morphing elements
-- [ ] `astro:after-swap` event reinitializes third-party scripts
-- [ ] Fallback works when View Transitions API not supported
+- [ ] Transitions are CSS-only (no client-router component)
+- [ ] Reduced-motion opt-out disables transitions
+- [ ] Fallback works when View Transitions API not supported (native load)
 
 ## Server Islands (Astro 5.x)
 
@@ -541,7 +526,7 @@ ls -la dist/_astro/
 ## Network Dependency Chain
 
 Lighthouse reports like "Avoid chaining critical requests" often show:
-`document → ClientRouter.js → styles.css → font.woff2`
+`document → styles.css → font.woff2`
 
 This happens when:
 1. JavaScript module loads before CSS link is discovered
@@ -616,9 +601,9 @@ Ensure CSS links are in HTML, not pulled by JavaScript:
 
 Astro handles this correctly by default, but custom scripts might break it.
 
-### Fix 4: View Transitions + Inline CSS
+### Fix 4: Inline CSS Shortens the Chain
 
-When using View Transitions (ClientRouter), pair with inlined CSS:
+Pair MPA documents with inlined CSS:
 
 ```javascript
 // astro.config.mjs
@@ -627,7 +612,7 @@ build: {
 }
 ```
 
-This removes the "ClientRouter → CSS" dependency because the CSS is embedded in HTML.
+This removes the "document → CSS" dependency because the CSS is embedded in HTML.
 
 ### Network Chain Checklist
 
@@ -635,7 +620,7 @@ This removes the "ClientRouter → CSS" dependency because the CSS is embedded i
 - [ ] Critical fonts (1-2 only) preloaded in `<head>`
 - [ ] Font preloads use `?url` import for correct hashed URLs
 - [ ] No custom scripts that dynamically import CSS
-- [ ] View Transitions paired with inlined CSS
+- [ ] Small CSS inlined to shorten the chain
 
 ## Testing Tools
 

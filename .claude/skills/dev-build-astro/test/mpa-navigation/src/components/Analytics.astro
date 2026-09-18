@@ -1,0 +1,59 @@
+---
+/**
+ * Analytics component - Direct GA4 tracking (MPA default, spa_mode false)
+ * Fixture for test/mpa-navigation
+ */
+
+interface Props {
+  debug?: boolean;
+}
+
+const { debug = false } = Astro.props;
+
+import analytics from "../data/analytics.public.json";
+
+const measurementId = analytics.ga4_measurement_id;
+---
+<>
+  <script async src={`https://www.googletagmanager.com/gtag/js?id=${measurementId}`}></script>
+  <script is:inline define:vars={{ measurementId, debug }}>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    window.gtag = window.gtag || gtag;
+    gtag("consent", "default", {
+      analytics_storage: "granted",
+      ad_storage: "denied",
+      ad_user_data: "denied",
+      ad_personalization: "denied"
+    });
+    if (debug) {
+      console.log("[Analytics] GA4 dataLayer initialized");
+    }
+  </script>
+  {analytics.spa_mode ? (
+    <script is:inline define:vars={{ measurementId, debug }}>
+      document.addEventListener("astro:page-load", () => {
+        if (typeof gtag !== "function") return;
+        gtag("js", new Date());
+        gtag("config", measurementId, {
+          page_path: window.location.pathname,
+          page_location: window.location.href,
+          page_title: document.title
+        });
+        if (debug) {
+          console.log("[Analytics] Page view:", window.location.pathname);
+        }
+      }, { once: false });
+    </script>
+  ) : (
+    <script is:inline define:vars={{ measurementId }}>
+      gtag("js", new Date());
+      gtag("config", measurementId);
+      window.addEventListener("pageshow", (e) => {
+        if (e.persisted) {
+          gtag("config", measurementId);
+        }
+      });
+    </script>
+  )}
+</>

@@ -1,0 +1,37 @@
+---
+// ContactForm: submit handler with duplicate-handler guard (MPA lifecycle)
+interface Props {
+  formName?: string;
+}
+const { formName = "fixture-contact" } = Astro.props;
+---
+<form id="contact-form" data-form-name={formName}>
+  <label for="contact-name">Name</label>
+  <input id="contact-name" name="name" type="text" autocomplete="name" required />
+  <button id="contact-submit" type="submit">Send</button>
+  <p id="form-status" hidden>Received</p>
+</form>
+<script>
+  function initContactForm() {
+    const form = document.querySelector("#contact-form");
+    if (!form) return;
+    if (form.dataset.formReady === "true") return;
+    form.dataset.formReady = "true";
+    window.__form_submits = window.__form_submits || 0;
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      window.__form_submits += 1;
+      const status = document.querySelector("#form-status");
+      if (status) {
+        status.hidden = false;
+        status.textContent = "Received " + window.__form_submits;
+      }
+    });
+  }
+  document.addEventListener("DOMContentLoaded", initContactForm);
+  document.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      initContactForm();
+    }
+  });
+</script>

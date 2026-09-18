@@ -20,7 +20,7 @@ outputs:
 
 ## Purpose
 
-Produce a static review build that can be served beneath an arbitrary path prefix. The output is identical to the production build except that the Astro client router is omitted, one layout-owned bridge emits `astro:page-load` on native document readiness, a mockup-only asset-base carrier is projected per document, and root-absolute HTML/CSS references are projected to per-file-relative references after the build.
+Produce a static review build that can be served beneath an arbitrary path prefix. The build is router-free by construction (MPA default, no client router in production or mockup). The output is identical to the production build except that a mockup-only asset-base carrier is projected per document, and root-absolute HTML/CSS references are projected to per-file-relative references after the build.
 
 ## Process
 
@@ -50,7 +50,7 @@ try {
 }
 ```
 
-The generated HTML must omit Astro's client router and include exactly one plain inline mockup bridge per document. Production builds run `npm run build` without this flag and retain the existing router behavior and page-level `enableViewTransitions` override.
+The generated HTML is router-free by construction and emits no inline mockup bridge. Production builds run `npm run build` without this flag and produce the same router-free shape; only the asset-base carrier differs.
 
 ### Step 2: Transform Prefix-Sensitive References
 
@@ -79,7 +79,7 @@ This non-interactive check binds an ephemeral loopback port, serves the transfor
 ## Validation
 
 - [ ] Mockup build emits no Astro client-router marker.
-- [ ] Every document emits exactly one inline `DOMContentLoaded` → `astro:page-load` bridge.
+- [ ] No document emits an inline mockup bridge; output is router-free by construction.
 - [ ] Transformer and static verifier both pass.
 - [ ] Temporary-prefix serve check passes without a client slug.
 - [ ] Manual browser smoke: click representative in-page navigation links and confirm native full-document loads stay under the review prefix.

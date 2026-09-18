@@ -57,7 +57,7 @@ For sites with client-side navigation (Astro View Transitions, SPA frameworks):
 tracking:
   page_views:
     enabled: true
-    spa_mode: true  # Triggers astro:page-load listener
+    spa_mode: false  # MPA default; true triggers astro:page-load listener
 ```
 
 Build skill will implement:

@@ -756,7 +756,7 @@ Configure Tailwind CSS v4:
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
 5. Install and configure font loading from design system tokens
-6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `astro:page-load` init and `astro:before-swap` teardown.
+6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `DOMContentLoaded` init, `pageshow`-persisted re-run, and `pagehide` teardown.
 
    **Load:** `font-setup.md`
 
@@ -999,7 +999,6 @@ Create layout system using components:
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import '../styles/app.css';
-import { ViewTransitions } from 'astro:transitions';
 
 interface Props {
   title: string;
@@ -1016,7 +1015,6 @@ const { title, description } = Astro.props;
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{title}</title>
   {description && <meta name="description" content={description} />}
-  <ViewTransitions />
 </head>
 <body>
   <Header />
@@ -1548,7 +1546,7 @@ The orchestrator reads the log file for details. Keep the return minimal.
 | `components` | All components from mockup created (>= 80% of mockup sections) |
 | **`component_fidelity`** | **Phase 7B fidelity check passes (markup/class/content match mockup)** |
 | **`plugin_dependency_setup`** | **All catalogued plugins installed and registered (BLOCKING)** |
-| `layouts` | BaseLayout.astro with ViewTransitions |
+| `layouts` | BaseLayout.astro MPA layout (no ViewTransitions) |
 | `islands` | Svelte components (if interactive needed) |
 | **`checkpoint_gate`** | **verify-astro-architecture.js PASSES (BLOCKING)** |
 | `pages` | All routes created, composing components only (NO inline HTML) |

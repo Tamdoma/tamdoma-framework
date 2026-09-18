@@ -17,7 +17,7 @@ The Astro build path mounts framework reveal motion once at layout level.
 import '../styles/app.css';
 ```
 
-The layout script must import the observer module, call `initMotion()` inside the existing `init()` function, and call `teardownMotion()` on `astro:before-swap`.
+The layout script must import the observer module, call `initMotion()` inside the existing `init()` function, run `init()` on `DOMContentLoaded` with a `pageshow`-persisted re-run, and call `teardownMotion()` on `pagehide`.
 
 ```astro
 <script>
@@ -27,14 +27,17 @@ The layout script must import the observer module, call `initMotion()` inside th
     initMotion();
   }
 
-  document.addEventListener('astro:page-load', init);
-  document.addEventListener('astro:before-swap', teardownMotion);
+  document.addEventListener('DOMContentLoaded', init);
+  document.addEventListener('pageshow', (event) => {
+    if (event.persisted) {
+      init();
+    }
+  });
+  document.addEventListener('pagehide', teardownMotion);
 </script>
 ```
 
-This keeps the observer View-Transitions-safe: every `astro:page-load` re-queries the current DOM, and every `astro:before-swap` disconnects observers before the page changes.
-
-In routerless mockup builds, BaseLayout's inline DOM-ready bridge emits the same `astro:page-load` initialization event once per full document; motion consumers do not add a separate `DOMContentLoaded` path.
+This keeps the observer MPA-safe: every `DOMContentLoaded`/`pageshow`-persisted init re-queries the current DOM, and every `pagehide` disconnects observers.
 
 ## Vocabulary
 

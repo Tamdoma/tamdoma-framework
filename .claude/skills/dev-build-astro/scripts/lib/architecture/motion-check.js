@@ -18,6 +18,13 @@ function checkMotionMount(projectPath) {
     });
   } else {
     const layoutContent = fs.readFileSync(baseLayoutPath, 'utf-8');
+    if (/import\s*\{[^}]*\b(ViewTransitions|ClientRouter)\b[^}]*\}\s*from\s*['"]astro:transitions['"]/m.test(layoutContent) || /<(ViewTransitions|ClientRouter)[\s>/]/m.test(layoutContent)) {
+      violations.push({
+        file: 'src/layouts/BaseLayout.astro',
+        line: 1,
+        detail: 'Router-based View Transitions must not be used in MPA layouts'
+      });
+    }
     if (!/import\s+\{\s*initMotion\s*,\s*teardownMotion\s*\}\s+from\s+['"]\.\.\/scripts\/motion-observer\.js['"]\s*;?/m.test(layoutContent)) {
       violations.push({
         file: 'src/layouts/BaseLayout.astro',
@@ -25,18 +32,32 @@ function checkMotionMount(projectPath) {
         detail: 'Missing layout-level import from ../scripts/motion-observer.js'
       });
     }
-    if (!/document\.addEventListener\(\s*['"]astro:page-load['"]\s*,\s*init\s*\)/m.test(layoutContent) || !/initMotion\(\s*\)/m.test(layoutContent)) {
+    if (!/initMotion\(\s*\)/m.test(layoutContent)) {
       violations.push({
         file: 'src/layouts/BaseLayout.astro',
         line: 1,
-        detail: 'Motion init must run through the astro:page-load init function'
+        detail: 'Motion init must call initMotion()'
       });
     }
-    if (!/document\.addEventListener\(\s*['"]astro:before-swap['"]\s*,\s*teardownMotion\s*\)/m.test(layoutContent)) {
+    if (!/document\.addEventListener\(\s*['"]DOMContentLoaded['"]\s*,\s*init\s*\)/m.test(layoutContent)) {
       violations.push({
         file: 'src/layouts/BaseLayout.astro',
         line: 1,
-        detail: 'Motion teardown must run on astro:before-swap'
+        detail: 'Motion init must run on DOMContentLoaded'
+      });
+    }
+    if (!/document\.addEventListener\(\s*['"]pageshow['"]\s*,[\s\S]{0,800}?persisted[\s\S]{0,800}?init\s*\(/m.test(layoutContent)) {
+      violations.push({
+        file: 'src/layouts/BaseLayout.astro',
+        line: 1,
+        detail: 'Motion must re-run on pageshow when event.persisted is true'
+      });
+    }
+    if (!/document\.addEventListener\(\s*['"]pagehide['"]\s*,\s*teardownMotion\s*\)/m.test(layoutContent)) {
+      violations.push({
+        file: 'src/layouts/BaseLayout.astro',
+        line: 1,
+        detail: 'Motion teardown must run on pagehide'
       });
     }
   }
@@ -92,7 +113,7 @@ function checkMotionMount(projectPath) {
     files: violations,
     message: violations.length > 0
       ? `Found ${violations.length} motion mount contract violation(s)`
-      : 'Motion observer mounted once with global CSS, reduced-motion CSS, and View Transitions teardown'
+      : 'Motion observer mounted once with global CSS, reduced-motion CSS, and MPA lifecycle teardown'
   };
 }
 

@@ -153,21 +153,14 @@ Confirm Astro project has required structure:
 - `src/layouts/` exists
 - At least one layout file exists (`.astro` extension)
 
-### 4. Derive spa_mode
+### 4. Write spa_mode
 
 `tracking.page_views.spa_mode` in the config is a framework default emitted
-before the project exists. Derive the final value here, inside the built
+before the project exists. Write the default here, inside the built
 project:
 
 ```
 spa_mode = false
-
-IF astro.config.mjs OR any src/layouts/*.astro imports or references
-   astro:transitions (ClientRouter or ViewTransitions):
-  spa_mode = true
-
-IF any src/layouts/*.astro sets enableViewTransitions={false}:
-  spa_mode = false
 
 Write spa_mode into src/data/analytics.public.json alongside the provider key.
 ```
@@ -222,17 +215,15 @@ After provider subroutine completes, verify:
 
 - [ ] Analytics component created at `src/components/Analytics.astro`
 - [ ] Public ID sink written at `src/data/analytics.public.json`
-- [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`, plus `spa_mode`
+- [ ] Sink contains `gtm_container_id` xor `ga4_measurement_id`, plus `spa_mode` (`false` default)
 - [ ] Component imported in layout(s)
 - [ ] dataLayer initialized BEFORE tracking scripts
 - [ ] Consent Mode v2 default follows `privacy.consent.default`
 - [ ] `default: granted` grants `analytics_storage` only; ad signals remain `denied`
 - [ ] `default: denied` has a reachable grant path for `simple_banner` or `external_cmp`
-- [ ] When `spa_mode` is true, SPA page view handler present using `astro:page-load`
+- [ ] When `spa_mode` is true, SPA page view handler present using `astro:page-load` (`true` path only)
 - [ ] When `spa_mode` is true, handler uses `{ once: false }` for repeated navigation
 - [ ] Custom event handlers use event delegation
-
-When `spa_mode` is true, the same handler covers routerless mockup documents because BaseLayout supplies one synthetic `astro:page-load` event at native DOM readiness; analytics components must not add their own mockup-only listener.
 
 ### 7. Return
 
@@ -257,8 +248,8 @@ This subroutine coordinates implementation. Actual files are created by the prov
 - [ ] Container type is `gtm` or `ga4-direct`
 - [ ] Analytics.astro component created
 - [ ] Layout imports Analytics component
-- [ ] `spa_mode` derived from astro.config.mjs/layouts and written to the sink
-- [ ] SPA tracking implemented with `astro:page-load` when `spa_mode` is true
+- [ ] `spa_mode: false` written to the sink
+- [ ] SPA tracking implemented with `astro:page-load` when `spa_mode` is true (`true` path only)
 - [ ] Consent Mode v2 initialized
 
 ## HALT Conditions
@@ -294,7 +285,7 @@ privacy:
 tracking:
   page_views:
     enabled: true
-    spa_mode: true  # framework default; apply-config derives the final value
+    spa_mode: false  # framework default (MPA); apply-config writes the sink value
   custom_events:
     - name: cta_click
       selector: '[data-track-cta]'
