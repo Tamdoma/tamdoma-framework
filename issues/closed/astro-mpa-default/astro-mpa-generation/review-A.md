@@ -38,3 +38,33 @@ None.
 ## Verdict
 
 `nits` — all six acceptance criteria verified against the live diff and reran checks; findings are cosmetic only.
+
+---
+
+## Re-check after check.fix (round 1)
+
+Repair diff `778bf8468..a2f22b7be` (8 files, +4/−205).
+
+### Earlier findings confirmed
+
+- **B's F1 (Fix)** — `run.js` gates array now includes `['motion-coverage', 'node', [verify-motion-coverage.js, here]]`; the script exists, takes a project path, and `node scripts/verify-motion-coverage.js test/mpa-navigation` → `motion-coverage: ok` (rerun by A). Resolved.
+- **B's F2 / A's N1** — `pattern-astro-config-template.mjs:93` comment now reads `document → styles.css render-blocking chain`. Resolved.
+- **B's F3 / A's N2** — quickref SPA example now shows `spa_mode: true` under the "client-side navigation" heading with a comment noting `false` is the MPA default. Resolved, with one deviation noted below.
+- **A's N3** — `.astro/` added to fixture `.gitignore` and the four generated stubs untracked. Resolved.
+- **A's N4** — `mockup-shim` fixture name unchanged; remains a cosmetic nit.
+
+### New findings from the repair diff
+
+- **N5 — Nit — plan deviation in quickref.** D7 specified `kit/quickref.md` example → `false`; the repair sets it to `true`. Not a defect: the example sits under the "SPA Tracking / client-side navigation" heading where `true` is the coherent value, the comment preserves the MPA default, and criterion 4's functional surfaces (`analyze-requirements` default, `apply-config` write, `config-schema.yaml` example) all remain `false`. Recorded for the record; no repair needed.
+
+No defects introduced by the repair. Verdict: `nits`.
+
+---
+
+## Merge evidence
+
+- Rebase: `origin/main` `644e2483f` — clean, no conflicts. Prior reviewed head `778bf8468` + repair `a2f22b7be` → rebased heads `f086c6b11` + `266d849d2`. `AKROGON_BASE` refreshed to `644e2483f88f85664d596684e4c0d887e3bb70c8`.
+- `AKROGON_BASE=644e2483f… bun run hooks:parity` → 17 pass, 0 fail
+- `bun run contracts:verify` → `contracts: ok` (pre-existing test-audit-backlink-portfolio warnings)
+- `bun run hooks:selftest` → 1498 pass, 0 fail
+- Advisory: none configured.

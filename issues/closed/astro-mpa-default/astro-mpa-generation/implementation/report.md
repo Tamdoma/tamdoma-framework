@@ -54,3 +54,24 @@ Base: `0bde7fe637326d74c36e718787f5623dc61b7549` · Branch: `astro-mpa-generatio
 ## Unverified criteria
 
 None. All six brief criteria verified.
+
+## check.fix round 1 (repair)
+
+Reviewed head `778bf8468` → repair head `a2f22b7be`. Findings from `review-A.md` (nits only) and `review-B.md` (1 fix, 2 nits).
+
+Changed files and reasons:
+- `.claude/skills/dev-build-astro/test/mpa-navigation/run.js` — added `motion-coverage` gate (`verify-motion-coverage.js <project_path>` per `verification-gates.json`); fixes B-F1, 15/15 gates now run.
+- `.claude/skills/dev-build-astro/kit/pattern-astro-config-template.mjs` — stale `ClientRouter.js` comment replaced with `document → styles.css render-blocking chain`; fixes A-N1/B-F2.
+- `.claude/skills/arch-create-analytics-config/kit/quickref.md` — SPA Tracking example now `spa_mode: true` (section is for client-side navigation; `false` contradicted the shown listener output); fixes A-N2/B-F3.
+- `.claude/skills/dev-build-astro/test/mpa-navigation/.gitignore` — added `.astro/`; four generated stubs removed from index via `git rm --cached`; fixes A-N3.
+- A-N4 (`mockup-shim` fixture rename) not repaired — reviewer noted churn not worth it.
+
+Tests run:
+- `bun run test:mpa-navigation` → exit 0, gates: `composition-coverage=pass astro-architecture=pass 404=pass data-granularity=pass markdown-leak=pass h1-meta-content=pass motion-coverage=pass sitemap=pass nonindexable-archetypes=pass nav-closure=pass consent-lifecycle=pass analytics-id=pass script-execution=pass schema-conformance=pass mockup-prefix=pass`
+- `AKROGON_BASE=0bde7fe637326d74c36e718787f5623dc61b7549 bun run hooks:parity` → 14 pass, 0 fail
+- `bun run contracts:verify` → `contracts: ok` (pre-existing warnings)
+
+Note: first `test:mpa-navigation` run failed `script-execution` on a stale `~/.tamdoma/browser-core/runtime/browser-profile/SingletonLock` left by the session shutdown; removing the lock resolved it. Environmental, unrelated to the diff.
+
+Known limitations: none new.
+Unverified criteria: none.
