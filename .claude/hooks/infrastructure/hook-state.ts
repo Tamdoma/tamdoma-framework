@@ -33,6 +33,9 @@
  *   active_declared_output_windows: { // 60-minute absolute path authority
  *     [normalizedHandoffPath: string]: DeclaredOutputWindow
  *   }
+ *   read_acknowledgments: {      // Map keyed by normalized repo-relative path to sha256
+ *     [key: string]: string
+ *   }
  * }
  */
 
@@ -57,6 +60,8 @@ export {
 
 export {
   setPendingLogRead,
+  recordReadAcknowledgment,
+  setPendingLogReadUnlessAcknowledged,
   clearPendingLogRead,
   getPendingLogRead,
   getAllPendingLogReads,

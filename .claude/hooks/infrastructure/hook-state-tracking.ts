@@ -392,6 +392,44 @@ export function setPendingLogRead(logPath: string): void {
   });
 }
 
+export function recordReadAcknowledgment(filePath: string, contentHash: string): void {
+  const key = normalizeRepoRelative(filePath);
+  if (readHookState(true).read_acknowledgments?.[key] === contentHash) {
+    return;
+  }
+  mutateHookStateStrict((state) => {
+    state.read_acknowledgments = state.read_acknowledgments || {};
+    state.read_acknowledgments[key] = contentHash;
+  });
+}
+
+export function setPendingLogReadUnlessAcknowledged(logPath: string): boolean {
+  return mutateHookStateStrict((state) => {
+    let currentHash: string | null = null;
+    try {
+      const content = fs.readFileSync(resolveRepoPathField(logPath));
+      currentHash = crypto.createHash('sha256').update(content).digest('hex');
+    } catch {
+      currentHash = null;
+    }
+    const acknowledged = state.read_acknowledgments?.[normalizeRepoRelative(logPath)];
+    if (currentHash !== null && acknowledged === currentHash) {
+      return false;
+    }
+    const key = normalizePath(logPath);
+    if (!state.pending_log_reads) {
+      state.pending_log_reads = {};
+    }
+    state.pending_log_reads[key] = {
+      path: logPath,
+      set_at: Date.now(),
+      tool_calls_since: 0,
+      read_id: crypto.randomUUID()
+    };
+    return true;
+  });
+}
+
 /**
  * Clear pending log read by specific path, or clear the oldest entry if no path given.
  */

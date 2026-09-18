@@ -38,6 +38,17 @@ yaml2json() {
   bun -e 'const y=require("js-yaml"),f=require("fs");console.log(JSON.stringify(y.load(f.readFileSync(process.argv[1],"utf8"))))' "$1"
 }
 
+TODAY=$(date +%F)
+
+log_basename() {
+  norm=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]\+/-/g')
+  printf '%s-%s.md' "$TODAY" "$norm"
+}
+
+lane_check() {
+  bun -e 'const {specPathFamily,decideSpecPath,normalizePath}=require(process.argv[1]);const {activeWorkspace}=require(process.argv[2]);const p=process.argv[3];const n=normalizePath(p);if(!n)process.exit(1);const ws=activeWorkspace();if(specPathFamily(n,ws)!=="logs")process.exit(1);if(!decideSpecPath(n,ws).allowed)process.exit(1);' "$repo/.claude/hooks/validation/validate-spec-path.ts" "$repo/.claude/hooks/infrastructure/paths.ts" "$1"
+}
+
 r_abs=$(abs_path "$RFILE")
 h_abs=$(abs_path "$H")
 l_abs=$(abs_path "$L")
@@ -70,6 +81,9 @@ l_rel=$(rel_path "$l_abs")
 batches_abs="$r_abs.batches.yaml"
 batches_rel=$(rel_path "$batches_abs")
 
+missing=$(jq -r '[.repairs // [] | to_entries[] | select(.value.unit_id == null or (.value.unit_id | tostring | length == 0)) | .key | tostring] | join(" ")' <<<"$r_json")
+[ -z "$missing" ] || { echo "make-repair-handoffs: repair entry missing unit_id: $missing" >&2; exit 1; }
+
 # Chunk repairs in file order; collect per-batch unit arrays.
 chunks=$(jq -c --argjson per "$per" --arg outdir_rel "$outdir_rel" '
   [ .repairs[]
@@ -86,19 +100,32 @@ chunks=$(jq -c --argjson per "$per" --arg outdir_rel "$outdir_rel" '
   | map({batch_id: (. + 1), items: ($units[. * $per : (. + 1) * $per])})
 ' <<<"$r_json")
 
-{
-  echo "batches:"
-  jq -r '.[].batch_id' <<<"$chunks" | while IFS= read -r b; do echo "- batch_id: $b"; done
-} > "$batches_abs"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+seen_file="$stage/seen.txt"
+order_file="$stage/order.txt"
+touch "$seen_file" "$order_file"
 
-jq -c '.[]' <<<"$chunks" | while IFS= read -r chunk; do
+while IFS= read -r chunk; do
   bid=$(jq -r '.batch_id' <<<"$chunk")
   items=$(jq -c '.items' <<<"$chunk")
   id="$P-r$R-b$bid"
-  f="$h_abs/$id.json"
+  basename=$(log_basename "$id")
+  log="$l_rel/$basename"
+  prev=$(awk -F'|' -v b="$basename" '$1==b{print $2; exit}' "$seen_file")
+  if [ -n "$prev" ]; then
+    echo "make-repair-handoffs: colliding log basename: $basename: $prev $id" >&2
+    exit 1
+  fi
+  printf '%s|%s\n' "$basename" "$id" >> "$seen_file"
+  if ! lane_check "$log"; then
+    echo "make-repair-handoffs: invalid log_path: $log" >&2
+    exit 1
+  fi
+  f="$stage/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
     --argjson bid "$bid" --arg m "$r_rel" --arg a "$batches_rel" --arg o "$outdir_rel/" \
-    --arg log "$l_rel/$id.md" --argjson items "$items" --argjson pool "$pool" '{
+    --arg log "$log" --argjson items "$items" --argjson pool "$pool" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
@@ -116,5 +143,17 @@ jq -c '.[]' <<<"$chunks" | while IFS= read -r chunk; do
     outputs: { deliverable_dir: $o, log_path: $log },
     work: { batchId: ("b" + ($bid | tostring)), parallel_max: $pool, items: $items }
   }' > "$f"
-  echo "$f $(jq 'length' <<<"$items")"
-done
+  count=$(jq 'length' <<<"$items")
+  printf '%s|%s\n' "$id.json" "$count" >> "$order_file"
+done < <(jq -c '.[]' <<<"$chunks")
+
+{
+  echo "batches:"
+  jq -r '.[].batch_id' <<<"$chunks" | while IFS= read -r b; do echo "- batch_id: $b"; done
+} > "$batches_abs"
+
+while IFS='|' read -r fname count; do
+  [ -n "$fname" ] || continue
+  cp "$stage/$fname" "$h_abs/$fname"
+  echo "$h_abs/$fname $count"
+done < "$order_file"

@@ -46,18 +46,42 @@ Never read or write the manifest, batch assignments, business folder, IA, direct
 Log format:
 
 ```markdown
+---
+skill: arch-template-build-batch
+task: "batch [batch_id]"
+started: "[ISO8601]"
+completed: "[ISO8601]"
+status: success | partial | failed
+result: DONE | PARTIAL | FAILED
+written: <n>
+failed: <n>
+warnings: <n>
+---
+
 # Batch [batch_id] Execution Log
+
 Route: whole-skill
-Turns: <n>
-- Units assigned: N
-- Written: N
-- Failed: N (unit_id: reason, one per line)
+
+## Summary
+
+<Wrote N of M units.>
+
+Coverage: complete | residue: <unit_id: reason>[; ...]
+
+## Units
+
 - Written units: unit_id -> output_path, one per line
+- Failed: unit_id: reason, one per line
 ```
+
+A residue `Coverage:` line means `status: partial`, `result: PARTIAL`. A fully failed batch is `status: failed`, `result: FAILED`, `Coverage: complete`.
 
 Reply with exactly:
 
 ```
-DONE
+DONE | PARTIAL | FAILED
 Log: [outputs.log_path]
+Coverage: <complete | residue: <obligation>[; <obligation>]>
 ```
+
+The `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.

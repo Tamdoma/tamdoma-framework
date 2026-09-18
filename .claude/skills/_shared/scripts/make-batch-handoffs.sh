@@ -38,6 +38,17 @@ yaml2json() {
   bun -e 'const y=require("js-yaml"),f=require("fs");console.log(JSON.stringify(y.load(f.readFileSync(process.argv[1],"utf8"))))' "$1"
 }
 
+TODAY=$(date +%F)
+
+log_basename() {
+  norm=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]\+/-/g')
+  printf '%s-%s.md' "$TODAY" "$norm"
+}
+
+lane_check() {
+  bun -e 'const {specPathFamily,decideSpecPath,normalizePath}=require(process.argv[1]);const {activeWorkspace}=require(process.argv[2]);const p=process.argv[3];const n=normalizePath(p);if(!n)process.exit(1);const ws=activeWorkspace();if(specPathFamily(n,ws)!=="logs")process.exit(1);if(!decideSpecPath(n,ws).allowed)process.exit(1);' "$repo/.claude/hooks/validation/validate-spec-path.ts" "$repo/.claude/hooks/infrastructure/paths.ts" "$1"
+}
+
 m_abs=$(abs_path "$M")
 a_abs=$(abs_path "$A")
 h_abs=$(abs_path "$H")
@@ -77,7 +88,16 @@ unassigned=$(jq -rn --argjson a "$a_json" --argjson m "$m_json" \
   '[$m.units[].unit_id] - ([$a.batches[].unit_ids[]?] | unique) | .[]')
 [ -z "$unassigned" ] || echo "make-batch-handoffs: warning: unassigned manifest units: $unassigned" >&2
 
-jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
+dups=$(jq -r '[.batches[].batch_id] | group_by(.) | map(select(length>1) | .[0] | tostring) | join(" ")' <<<"$a_json")
+[ -z "$dups" ] || { echo "make-batch-handoffs: duplicate batch_id: $dups" >&2; exit 1; }
+
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+seen_file="$stage/seen.txt"
+order_file="$stage/order.txt"
+touch "$seen_file" "$order_file"
+
+while IFS= read -r batch; do
   bid=$(jq -r '.batch_id' <<<"$batch")
   items=$(jq -c --argjson batch "$batch" '($batch.unit_ids // []) as $ids | .units[] | select(.unit_id as $u | $ids | index($u))' <<<"$m_json" | while IFS= read -r unit; do
     upath=$(jq -r '.path // empty' <<<"$unit")
@@ -88,10 +108,22 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
   done | jq -s '.')
   [ "$items" = "[]" ] && continue
   id="$P-r$R-b$bid"
-  f="$h_abs/$id.json"
+  basename=$(log_basename "$id")
+  log="$l_rel/$basename"
+  prev=$(awk -F'|' -v b="$basename" '$1==b{print $2; exit}' "$seen_file")
+  if [ -n "$prev" ]; then
+    echo "make-batch-handoffs: colliding log basename: $basename: $prev $id" >&2
+    exit 1
+  fi
+  printf '%s|%s\n' "$basename" "$id" >> "$seen_file"
+  if ! lane_check "$log"; then
+    echo "make-batch-handoffs: invalid log_path: $log" >&2
+    exit 1
+  fi
+  f="$stage/$id.json"
   jq -n --arg id "$id" --arg skill "$SKILL" --arg blueprint "$blueprint" --arg phase "$PHASE" \
     --argjson bid "$bid" --arg m "$m_rel" --arg a "$a_rel" --arg o "$outdir_rel/" \
-    --arg log "$l_rel/$id.md" --argjson items "$items" --argjson pool "$pool" '{
+    --arg log "$log" --argjson items "$items" --argjson pool "$pool" '{
     "$schema": "handoff-v1",
     id: $id,
     mode: "blueprint",
@@ -109,5 +141,12 @@ jq -c '.batches[]' <<<"$a_json" | while IFS= read -r batch; do
     outputs: { deliverable_dir: $o, log_path: $log },
     work: { batchId: ("b" + ($bid | tostring)), parallel_max: $pool, items: $items }
   }' > "$f"
-  echo "$f $(jq 'length' <<<"$items")"
-done
+  count=$(jq 'length' <<<"$items")
+  printf '%s|%s\n' "$id.json" "$count" >> "$order_file"
+done < <(jq -c '.batches[]' <<<"$a_json")
+
+while IFS='|' read -r fname count; do
+  [ -n "$fname" ] || continue
+  cp "$stage/$fname" "$h_abs/$fname"
+  echo "$h_abs/$fname $count"
+done < "$order_file"
