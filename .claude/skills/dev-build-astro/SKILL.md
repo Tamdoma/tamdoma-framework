@@ -316,27 +316,20 @@ parallel_mode: internal  # Mixed execution: sequential phases first, then parall
 parallel_dimension: pages
 parallel_max: 5
 parallel_condition: "All components must exist before page assembly"
-shared_inputs:
-  - design_system_path
-  - layout_components
-  - global_styles
-  - data_files
-unique_inputs:
-  - page_route
-  - page_data_file
-parallel_notes: |
-  5.0: Config/foundation (sequential)
-  5.1a: Schema definition (sequential)
-  5.1b: Shared-data prepass — navigation extraction + parity gate (single-writer, sequential)
-  5.1c + 5.2: Data extraction + Component build (PARALLEL, navigation artifacts read-only)
-  5.3: Page assembly (PARALLEL up to 2 after barrier)
-  5.4: Polish/verification (sequential)
+shared_inputs: [design_system_path, layout_components, global_styles, data_files]
+unique_inputs: [page_route, page_data_file]
+parallel_notes: "5.0 config/foundation (sequential); 5.1a schema definition (sequential); 5.1b shared-data prepass (single-writer, sequential); 5.1c+5.2 data extraction + component build (parallel); 5.3 page assembly (parallel up to 2 after barrier); 5.4 polish/verification (sequential)"
 
 # CC2.x Skill Tool Configuration
 context: fork
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
+docs:
+  - {library: astro, query: upgrade and configuration, version_source: installed:astro, source_url: "https://docs.astro.build/en/upgrade-astro/"}
+  - {library: svelte, query: component API and hydration, version_source: installed:svelte}
+  - {library: tailwindcss, query: plugin registration, version_source: installed:tailwindcss}
+  - {library: "@astrojs/sitemap", query: sitemap integration configuration, version_source: "installed:@astrojs/sitemap"}
 routes:
   default:
     - phases/whole-skill-default

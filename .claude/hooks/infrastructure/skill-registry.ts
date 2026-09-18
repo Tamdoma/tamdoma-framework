@@ -16,6 +16,13 @@ import type { InputManifest, ProducesEntry, SkillContract, SkillOutputType } fro
 
 export type SkillArgumentKind = 'positional' | 'handoff';
 
+export interface DocsEntry {
+  library: string;
+  query: string;
+  version_source: string;
+  source_url?: string;
+}
+
 export interface SkillInfo {
   name: string;
   category: string;
@@ -27,6 +34,7 @@ export interface SkillInfo {
   inputs: InputManifest | null;
   produces: ProducesEntry[] | null;
   routes: Record<string, string[]> | null;
+  docs: DocsEntry[] | null;
   unitExecution?: unknown;
   parallel_max?: number;
   agent: string;
@@ -181,6 +189,26 @@ function parseUnitExecution(value: unknown): unknown {
   return value || null;
 }
 
+function parseDocs(value: unknown): DocsEntry[] | null {
+  if (value === undefined) return null;
+  if (!Array.isArray(value)) return null;
+  const docs: DocsEntry[] = [];
+  for (const entry of value) {
+    if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
+    const candidate = entry as Record<string, unknown>;
+    const library = candidate.library;
+    const query = candidate.query;
+    const versionSource = candidate.version_source;
+    if (typeof library !== 'string' || library.length === 0) continue;
+    if (typeof query !== 'string' || query.length === 0) continue;
+    if (typeof versionSource !== 'string' || !/^(installed|file|literal):.+$/.test(versionSource)) continue;
+    const docsEntry: DocsEntry = { library, query, version_source: versionSource };
+    if (typeof candidate.source_url === 'string') docsEntry.source_url = candidate.source_url;
+    docs.push(docsEntry);
+  }
+  return docs.length > 0 ? docs : null;
+}
+
 function skillInfoFromFrontmatter(
   filePath: string,
   registryPath: string,
@@ -188,6 +216,8 @@ function skillInfoFromFrontmatter(
 ): SkillInfo {
   const argumentKind = parseArgumentKind(fm['argument-kind']);
   if (argumentKind === null) emit('WARN', 'registry-argument-kind-invalid', 'Skill has missing or invalid argument-kind frontmatter.', { path: registryPath, value: fm['argument-kind'] ?? null });
+  const docs = parseDocs(fm.docs);
+  if (fm.docs !== undefined && (docs === null || (Array.isArray(fm.docs) && docs.length !== (fm.docs as unknown[]).length))) emit('WARN', 'registry-docs-invalid', 'Skill has malformed docs frontmatter entries.', { path: registryPath });
   return {
     name: fm.name as string,
     category: extractCategory(filePath),
@@ -199,6 +229,7 @@ function skillInfoFromFrontmatter(
     inputs: parseInputs(fm.inputs),
     produces: parseProduces(fm.produces),
     routes: parseRoutes(fm.routes),
+    docs,
     unitExecution: parseUnitExecution(fm.unit_execution),
     parallel_max: parseParallelMax(fm.parallel_max),
     agent: 'orchestrator',
@@ -225,6 +256,7 @@ function parseSkillContent(filePath: string, registryPath: string): SkillInfo | 
         inputs: null,
         produces: null,
         routes: null,
+        docs: null,
         agent: 'orchestrator',
         path: registryPath
       };

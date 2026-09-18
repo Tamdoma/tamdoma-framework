@@ -129,6 +129,8 @@ For components with `contentArea` overflow configuration, wire the overflow rend
 3. `"readmore"` → truncated container with show/hide toggle within the component
 4. Overflow content renders when content exceeds the component's `maxParagraphs` threshold or composition forces `overflow: true`
 
+A version-sensitive API use or an unsupported/erroring pattern during conversion (Step 4) or overflow wiring (Step 6) triggers one `connectors/context7` call at the `version-sensitive-api` or `erroring-pattern` boundary respectively, with the real question and resolved version, when preloaded evidence does not answer it. The execution log records `{library, source_id, requested_version, evidence_version, fetched_at}` per lookup, never the excerpt.
+
 ### Step 7: Write Component Files
 
 Write to `src/components/[category]/[ComponentName].astro`:

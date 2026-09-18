@@ -136,6 +136,10 @@ kit:
   quickref: kit/quickref.md
 libraries:
   required: []
+docs:
+  - library: wrangler
+    query: wrangler.jsonc configuration for Workers static assets and Builds
+    version_source: "file:.claude/skills/dev-cf-workers-deploy/data/wrangler-version.txt"
 routes:
   default:
     - prep/emit-deploy-config
@@ -200,6 +204,8 @@ For `prep`, run:
 ```bash
 bun .claude/skills/dev-cf-workers-deploy/scripts/run-prep.ts "$ARGUMENTS"
 ```
+
+In `prep/emit-deploy-config`, emitting `wrangler.jsonc` against the pinned Wrangler is a `version-sensitive-api` boundary — when the preloaded evidence does not cover a config field being emitted, invoke `connectors/context7` with `library: wrangler`, the real question, and the version read from `data/wrangler-version.txt`.
 
 For `bring_up`, run:
 

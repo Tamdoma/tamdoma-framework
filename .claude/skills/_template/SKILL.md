@@ -59,6 +59,12 @@ libraries:
 #     subroutines:
 #       [partition]/[name]:
 #         libraries: []
+# docs:                              # Optional: external doc lookups (at most five entries).
+#   - library: astro                 # Entry shape: {library, query, version_source, source_url?}
+#     query: upgrade guide           # Lookup query.
+#     version_source: installed:astro  # installed:<package> | file:<repo-relative path> | literal:<value>
+#     source_url: https://docs.example/  # Optional override.
+# The skill's first phase preloads the list once per run.
 # routes:                            # REQUIRED when subroutines/ exists: map of route name
 #   default:                         #   to ordered subroutine targets (partition/name).
 #     - phases/whole-skill-default   # `default` = whole-skill outcome path; blueprint

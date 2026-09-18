@@ -45,6 +45,8 @@ When invoking `validation/blocking-input`:
 | `validation/no-navigation` | Classify landing-page links as CTA-path or navigation leakage | Landing-page validation phases |
 | `validation/page-speed` | Measure landing-page performance from a preview, with static-asset fallback | Landing-page validation phases |
 
+**Documentation lookup boundaries:** On-demand `connectors/context7` lookups happen only at three decision boundaries — dependency selection or upgrade, version-sensitive API use, and unsupported or erroring pattern. The skill's `docs:` list preloads once per run, and logs and saved artifacts carry lookup metadata only, never excerpts.
+
 ## Composition Partition
 
 `composition/` is the partition for shared artifact-composition procedures such as pitch clip planning. Skill-specific composition subroutines stay under their owning skill until another consumer needs the same procedure.

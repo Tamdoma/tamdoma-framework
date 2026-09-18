@@ -197,6 +197,39 @@ test('batch mode unknown unit_type emits nothing and does not error', () => {
   expect(subs.length === 0, `expected no subroutine sections, got ${subs.join(', ')}`).toBeTruthy();
 });
 
+test('batch mode injects parent docs declarations only when parent declares docs', () => {
+  const docsHandoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'p1', unit_type: 'page', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+      ],
+    },
+  });
+  const r = run(['dev-assemble-batch', docsHandoff]);
+  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
+  const titles = sectionTitles(r.stdout);
+  expect(titles.includes('## Docs declarations'), `missing Docs declarations: ${titles.join(', ')}`).toBeTruthy();
+  for (const lib of ['astro', 'svelte', 'tailwindcss', '@astrojs/sitemap']) {
+    expect(r.stdout.includes(`library: ${lib}`), `missing docs entry for ${lib}`).toBeTruthy();
+  }
+  const docsIdx = titles.indexOf('## Docs declarations');
+  const firstSub = titles.findIndex((t) => t.startsWith('## Subroutine:'));
+  const lastLib = titles.map((t, i) => (t.startsWith('## Library:') ? i : -1)).filter((i) => i >= 0).pop() ?? -1;
+  expect(docsIdx > lastLib, 'Docs declarations should come after library sections').toBeTruthy();
+  expect(firstSub === -1 || docsIdx < firstSub, 'Docs declarations should come before subroutine sections').toBeTruthy();
+
+  const plainHandoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', spec_path: '/s1.yaml', output_path: '/o1.md' },
+      ],
+    },
+  });
+  const r2 = run(['write-batch', plainHandoff]);
+  expect(r2.code === 0, `expected exit 0, got ${r2.code}: ${r2.stderr}`).toBeTruthy();
+  expect(!sectionTitles(r2.stdout).includes('## Docs declarations'), 'unexpected Docs declarations for parent without docs:').toBeTruthy();
+});
+
 test('batch mode missing mapped file exits non-zero', () => {
   const handoff = writeHandoff({
     work: { items: [{ unit_id: 'r1', path: '/a.md', output_path: '/o.md', repair: { kind: 'violations', items: ['x'] } }] },
