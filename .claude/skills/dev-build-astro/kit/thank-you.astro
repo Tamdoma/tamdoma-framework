@@ -1,0 +1,20 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const title = 'Thank You';
+const description = 'Your submission was received.';
+---
+
+<BaseLayout title={title} description={description} noIndex={true}>
+  <section class="bg-surface-base text-role-body mx-auto flex min-h-[60vh] max-w-3xl flex-col justify-center px-6 py-24 text-center">
+    <p class="text-role-muted text-sm font-semibold uppercase tracking-wide">Thank you</p>
+    <h1 class="text-role-heading mt-4 text-4xl font-bold tracking-tight sm:text-5xl">Thank You</h1>
+    <p class="text-role-muted mt-6 text-lg">Your submission was received.</p>
+    <a class="bg-surface-elevated text-role-link mt-8 inline-flex items-center justify-center self-center rounded-md px-5 py-3 font-semibold hover:underline" href="/">Return Home</a>
+  </section>
+  <script is:inline>
+    const BAKED_FORM_KEY = '';
+    const key = new URLSearchParams(location.search).get('form') || BAKED_FORM_KEY;
+    if (key) document.getElementById('main-content').dataset.formKey = key;
+  </script>
+</BaseLayout>

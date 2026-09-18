@@ -1,7 +1,7 @@
 ---
 name: finalize/page-assembly-finalize
 parent_skill: dev-build-astro
-version: "1.0.0"
+version: "1.1.0"
 description: |
   Single-writer finalization for page assembly. Runs after every bounded page
   assembly batch completes and writes shared page outputs that must not be
@@ -32,6 +32,10 @@ outputs_written:
     description: "Static robots.txt with allow/disallow rules and the Sitemap line, written only when no project-authored override exists"
   - path: "[output_path]/.indexability-intent.json"
     description: "Indexability intent manifest listing routes stamped as nonindexable archetypes"
+  - path: "[output_path]/src/pages/thank-you.astro"
+    description: "Shared thank-you page from kit/thank-you.astro, emitted only when at least one collected form entry lacks thank_you_path and no project-authored override exists"
+  - path: "[output_path]/src/pages/form-error.astro"
+    description: "Shared form-error page from kit/form-error.astro, emitted only when collected form entries are non-empty and no project-authored override exists"
 outputs:
   - key: page_files
     type: array
@@ -142,49 +146,7 @@ Disallow: /api/
 Sitemap: <site>/sitemap.xml
 ```
 
-### Step 6: Stamp Nonindexable Archetype Pages
-
-After the 404 writer, read `../../kit/nonindexable-archetypes.json`. Its `segments`
-array is matched by exact terminal route segment equality only: `/thank-you`,
-`/shop/thank-you`, and `/thank-you/` match `thank-you`; `/thank-you-note`,
-`/thank-you/archive`, and substring matches do not. The 404 page keeps its dedicated
-writer and is not driven by this constant.
-
-For each built page under `src/pages/` whose terminal route segment matches the
-constant, declare indexability by setting `noIndex={true}` on the page's
-`BaseLayout` invocation. Always use `noIndex={true}`; never emit robots meta
-through `slot="head"`. The layout emits the bare `noindex` robots meta and
-suppresses the canonical link and `og:url`, which is the indexability contract
-path. If a project-authored page already carries an explicit robots/indexability
-declaration, leave it unchanged and treat that project override as authoritative.
-
-### Step 7: Verify JSON-LD Presence
-
-When `schema_recommendations_path` is bound, grep `src/pages/**` for
-`application/ld+json` and log per-route presence for every route covered by the
-recommendations artifact. Emission stays in page assembly via
-`../../libraries/schema-graph-rendering.md`; this step verifies presence only and
-the `SCHEMA_SPEC_UNCONSUMED` halt is unchanged. When the input is not bound, skip
-this step.
-
-### Step 8: Write Indexability Intent Manifest
-
-Write `[output_path]/.indexability-intent.json` after archetype stamping. Use this
-exact schema:
-
-```json
-{
-  "schemaVersion": 1,
-  "routes": [
-    { "route": "/thank-you", "reason": "nonindexable-archetype:thank-you" }
-  ]
-}
-```
-
-List only routes stamped through Step 6. Do not include the 404 route and do not infer
-intent from routes the project override kept indexable.
-
-### Step 9: Collect Form Declarations
+### Step 6: Collect Form Declarations
 
 Collect the `forms-config-v1` entries returned by the page batches (pages that
 invoked `forms/formspark` during island wiring). Emit them in the execution log
@@ -201,21 +163,95 @@ When no batch returned entries, emit an empty `form_entries:` block.
 This finalize pass only collects; `finalize/forms-declaration` is the single
 writer of `forms.yaml`. Never write `forms.yaml` here.
 
-### Step 10: Install Section Content Reader
+The collected entries also drive Step 8 archetype-page emission: no entries
+means no pages are emitted.
+
+### Step 7: Stamp Nonindexable Archetype Pages
+
+After the 404 writer, read `../../kit/nonindexable-archetypes.json`. Its `segments`
+array is matched by exact terminal route segment equality only: `/thank-you`,
+`/shop/thank-you`, and `/thank-you/` match `thank-you`; `/thank-you-note`,
+`/thank-you/archive`, and substring matches do not. The 404 page keeps its dedicated
+writer and is not driven by this constant.
+
+For each built page under `src/pages/` whose terminal route segment matches the
+constant, declare indexability by setting `noIndex={true}` on the page's
+`BaseLayout` invocation. Always use `noIndex={true}`; never emit robots meta
+through `slot="head"`. The layout emits the bare `noindex` robots meta and
+suppresses the canonical link and `og:url`, which is the indexability contract
+path. If a project-authored page already carries an explicit robots/indexability
+declaration, leave it unchanged and treat that project override as authoritative.
+
+### Step 8: Emit Thank-You / Form-Error Archetype Pages
+
+When the Step 6 `form_entries` are non-empty, emit archetype pages from the kit
+templates. Project-authored files at any emission target are left unchanged (same
+override rule as the 404 writer). When no batch returned entries, emit nothing.
+
+1. Copy `../../kit/form-error.astro` to `[output_path]/src/pages/form-error.astro`,
+   byte-identical, unless that file already exists.
+2. When at least one entry lacks `thank_you_path`, copy
+   `../../kit/thank-you.astro` to `[output_path]/src/pages/thank-you.astro`,
+   byte-identical (`const BAKED_FORM_KEY = '';` stays empty; the query param
+   carries the form key), unless that file already exists.
+3. For each distinct `thank_you_path` across entries, emit one page at
+   `[output_path]/src/pages/<path>.astro`, where `<path>` is the
+   `thank_you_path` value with leading and trailing slashes stripped: copy
+   `../../kit/thank-you.astro` and substitute `const BAKED_FORM_KEY = '';` with
+   `const BAKED_FORM_KEY = '<form-key>';`, where `<form-key>` is the entry
+   `name` slugified (lowercase, runs of non-`[a-z0-9]` collapsed to `-`,
+   leading/trailing `-` trimmed). First collected entry wins when several
+   entries share one path. Skip when the target file already exists.
+
+Per-form `thank_you_path` outputs are dynamic and documented here only; the
+`outputs_written` contract cannot express them.
+
+All emitted pages declare `noIndex={true}` on `BaseLayout` via the kit
+templates; never emit robots meta through `slot="head"`.
+
+### Step 9: Verify JSON-LD Presence
+
+When `schema_recommendations_path` is bound, grep `src/pages/**` for
+`application/ld+json` and log per-route presence for every route covered by the
+recommendations artifact. Emission stays in page assembly via
+`../../libraries/schema-graph-rendering.md`; this step verifies presence only and
+the `SCHEMA_SPEC_UNCONSUMED` halt is unchanged. When the input is not bound, skip
+this step.
+
+### Step 10: Write Indexability Intent Manifest
+
+Write `[output_path]/.indexability-intent.json` after archetype stamping and
+emission. Use this exact schema:
+
+```json
+{
+  "schemaVersion": 1,
+  "routes": [
+    { "route": "/thank-you", "reason": "nonindexable-archetype:thank-you" }
+  ]
+}
+```
+
+List the routes stamped through Step 7 plus every route emitted through Step 8,
+each with `reason: "nonindexable-archetype:<terminal-segment>"`. Do not include
+the 404 route and do not infer intent from routes the project override kept
+indexable.
+
+### Step 11: Install Section Content Reader
 
 Copy `../../kit/section-content.ts` to `[output_path]/src/utils/section-content.ts`. It is the single reader for all section block access in generated pages and components; page batches consume it as the mandated API but cannot read kit files themselves.
 
-### Step 11: Return
+### Step 12: Return
 
 ```
 DONE
 Log: [handoff.outputs.log_path]
-Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; archetype pages stamped or unchanged; .indexability-intent.json; src/utils/section-content.ts]
+Page files: [src/pages/404.astro or unchanged; public/robots.txt or unchanged; archetype pages stamped or unchanged; emitted thank-you/form-error archetype pages or none; .indexability-intent.json; src/utils/section-content.ts]
 ```
 
 ## Output
 
-After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, and `.indexability-intent.json` records the nonindexable archetype routes stamped by this finalization pass.
+After finalize completes, the Astro project has a real `src/pages/404.astro` and a `public/robots.txt` with the Sitemap line unless project-authored overrides were already present, the shared `src/pages/thank-you.astro` / `src/pages/form-error.astro` (plus one page per distinct `thank_you_path`) when form entries were collected, and `.indexability-intent.json` records the nonindexable archetype routes stamped and emitted by this finalization pass.
 
 ## Validation Checklist
 
@@ -228,10 +264,12 @@ After finalize completes, the Astro project has a real `src/pages/404.astro` and
 - [ ] Page renders one friendly H1 and a homepage link.
 - [ ] Optional links are backed by existing route or navigation evidence.
 - [ ] No page-batch subroutine writes or coordinates the default 404 page.
+- [ ] `form_entries` are collected before the manifest write, emitted in the execution log as a fenced `form_entries:` block, and `forms.yaml` is never written here.
 - [ ] Nonindexable archetype routes are matched by exact terminal segment equality.
 - [ ] Archetype pages declare `noIndex={true}` on `BaseLayout`, which emits bare `noindex` and suppresses canonical and `og:url`.
 - [ ] Project-authored indexability overrides are left unchanged.
+- [ ] Shared `thank-you.astro` / `form-error.astro` and per-form `thank_you_path` pages are emitted only when form entries were collected; project-authored overrides are left unchanged.
+- [ ] Per-form pages substitute `BAKED_FORM_KEY` with the slugified entry name; the shared thank-you copy stays byte-identical.
 - [ ] JSON-LD presence was verified per route when `schema_recommendations_path` was bound.
-- [ ] `.indexability-intent.json` lists only the routes stamped through the archetype mechanism.
-- [ ] `form_entries` are emitted in the execution log as a fenced `form_entries:` block and `forms.yaml` is never written here.
+- [ ] `.indexability-intent.json` lists the stamped routes plus every emitted archetype route with `nonindexable-archetype:<terminal-segment>` reasons.
 - [ ] `kit/section-content.ts` was copied to `src/utils/section-content.ts`.

@@ -1,7 +1,7 @@
 ---
 name: forms/formspark
 type: shared
-version: "2.0.0"
+version: "2.1.0"
 description: |
   Wire a landing-page form to Formspark via static POST and hand the
   resulting forms-config-v1 entry to the caller's single-writer finalize
@@ -29,6 +29,8 @@ emit Formspark form wiring.
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from (e.g., `/.spec/shared/business/integrations/form-access-key.txt`) |
 | `field_mapping` | path | No | `field-mapping.md` deliverable for field names and labels |
 | `botpoison_public_key` | string | No | Input for library rule `botpoison`, used only when the operator confirms Botpoison is enabled for the dashboard form |
+| `site_url` | string | Yes | Site origin (e.g., `https://example.com`). Used to build `_redirect`/`_error` URLs per library rule `control-fields`. |
+| `thank_you_path` | string | No | Route path for a per-form thank-you page (e.g., `/thank-you/contact/`). `_redirect` uses it instead of `/thank-you/` when supplied. |
 
 ## Process
 
@@ -58,7 +60,15 @@ Apply library rule `named-inputs` and emit markup satisfying library rules
 `botpoison` only when Step 2 resolved Enabled, emitting the static binding
 (`data-botpoison-public-key` on the form). The SDK is the sole submitter when
 Botpoison is enabled; emit no submission JavaScript. When Step 2 resolved
-Disabled, emit the plain wiring with no Botpoison artifacts.
+Disabled, emit the plain wiring with no Botpoison artifacts. Emit the static
+hidden inputs below.
+
+Static hidden inputs (both declared and undeclared): `site_url` is required —
+`HALT: MISSING_INPUT` when absent. Derive `form-key` from `form_name`
+lowercased, runs of non-`[a-z0-9]` collapsed to `-`, leading/trailing `-`
+trimmed. Emit hidden inputs `_redirect` = `<site_url>/thank-you/?form=<form-key>`
+(or `<site_url><thank_you_path>?form=<form-key>` when `thank_you_path` is
+supplied), `_error` = `<site_url>/form-error/`, `_append` = `"false"`.
 
 ### Step 4: Hand Off the Declaration Entry
 
@@ -73,6 +83,7 @@ owner: "<owner>"
 action: "<resolved action URL from endpoint-shape>"
 source: "<caller page/route identifier>"
 source_ref: "<source_ref>"
+thank_you_path: "<thank_you_path>" # Include only when `thank_you_path` was supplied.
 spam_protection: botpoison # Include only when Step 2 resolved Botpoison as enabled.
 ```
 
@@ -106,6 +117,7 @@ Invoke subroutine: forms/formspark
 - form_id: [from /.spec/shared/business/integrations/form-access-key.txt]
 - form_name: Lead capture
 - owner: [client identifier]
+- site_url: https://example.com
 - source_ref: /.spec/shared/business/integrations/form-access-key.txt
 - field_mapping: /.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/field-mapping.md
 ```

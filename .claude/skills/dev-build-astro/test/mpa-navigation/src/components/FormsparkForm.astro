@@ -1,0 +1,16 @@
+---
+// FormsparkForm: plain static POST to Formspark (no JS interception).
+// Sibling of ContactForm, which keeps its JS-intercepted behavior untouched.
+---
+<form id="formspark-form" action="https://submit-form.com/fixture-form" method="post">
+  <label for="formspark-name">Name</label>
+  <input id="formspark-name" name="name" type="text" autocomplete="name" required />
+  <label for="formspark-email">Email</label>
+  <input id="formspark-email" name="email" type="email" autocomplete="email" required />
+  <label for="formspark-message">Message</label>
+  <textarea id="formspark-message" name="message" required></textarea>
+  <input type="hidden" name="_redirect" value="http://localhost/thank-you/?form=fixture-contact" />
+  <input type="hidden" name="_error" value="http://localhost/form-error/" />
+  <input type="hidden" name="_append" value="false" />
+  <button type="submit">Send</button>
+</form>

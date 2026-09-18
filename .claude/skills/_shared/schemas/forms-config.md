@@ -1,7 +1,7 @@
 ---
 name: forms-config-v1
 type: schema
-version: "2.0.0"
+version: "2.1.0"
 description: |
   YAML schema for the per-project form declaration file. Declares every
   provider-backed form a built project renders, with provenance back to the
@@ -42,6 +42,7 @@ entry → operator intake artifact (`source_ref`).
 | `source` | string | Yes | Page or route identifier where the form renders |
 | `source_ref` | path | Yes | Operator intake artifact the `form_id` was taken from. Must resolve to an existing file. |
 | `spam_protection` | string | No | Must be `botpoison` when present. Absence means no declared spam protection. |
+| `thank_you_path` | string | No | Route path for a per-form thank-you page; `_redirect` uses it instead of `/thank-you/`. |
 
 ## Example
 

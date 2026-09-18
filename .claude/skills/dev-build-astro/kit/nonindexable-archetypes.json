@@ -7,6 +7,7 @@
     "order-received",
     "order-confirmation",
     "search",
-    "search-results"
+    "search-results",
+    "form-error"
   ]
 }

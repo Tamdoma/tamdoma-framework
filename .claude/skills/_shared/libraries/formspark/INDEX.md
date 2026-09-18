@@ -90,6 +90,9 @@ Reserved underscore-prefixed fields, sent as hidden inputs:
   accepts only alphanumerics, spaces, dashes, and underscores, and changes the
   display name only.
 
+Usage note: `_redirect` and `_error` must be absolute URLs; `_append=false`
+keeps submitted field values out of the redirect URL.
+
 ## botpoison
 
 Formspark's Botpoison integration uses a public key in client-side wiring and

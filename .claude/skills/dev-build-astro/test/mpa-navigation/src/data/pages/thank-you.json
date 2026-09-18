@@ -1,0 +1,15 @@
+{
+  "meta": {
+    "title": "Thank you",
+    "description": "Fixture thank-you page."
+  },
+  "hero": {
+    "eyebrow": "Fixture confirmation",
+    "title": "Thank you",
+    "lead": "Your submission was received by the fixture."
+  },
+  "block": {
+    "heading": "What happens next",
+    "body": "Use the navigation to return to an existing route."
+  }
+}

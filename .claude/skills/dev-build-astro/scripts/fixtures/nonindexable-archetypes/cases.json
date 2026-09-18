@@ -32,6 +32,10 @@
     {
       "route": "/search-results-old",
       "matches": false
+    },
+    {
+      "route": "/form-error",
+      "matches": true
     }
   ]
 }
