@@ -848,7 +848,11 @@ test('Bash classifier blocks guarded skill-output writes', () => {
     'cd > .spec/workspaces/website/deliverables/writing/pages/proj/p.md',
     'bun .claude/../x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
     'bun sub/.claude/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
-    'bun /tmp/evil/.claude/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md'
+    'bun /tmp/evil/.claude/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    "sed -i 's/a/a/' .spec/administration/../administration/deliverables/x.md",
+    "perl -pi -e 's/a/a/' .spec/administration/../administration/deliverables/x.md",
+    'truncate -s 0 .spec/administration/../administration/deliverables/x.md',
+    'install /tmp/x .spec/administration/../administration/deliverables/x.md'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website', null);
@@ -858,6 +862,9 @@ test('Bash classifier blocks guarded skill-output writes', () => {
   const relative = classifySpecBashMutation('printf x > page.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
   expect(!relative.allowed, `Expected relative guarded write to block, got ${JSON.stringify(relative)}`).toBe(true);
   expect(relative.code === 'spec-bash-write', `Expected spec-bash-write code for relative write, got ${JSON.stringify(relative)}`).toBe(true);
+  const failedCd = classifySpecBashMutation('cd /nonexistent-dir-xyz; cat > f.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
+  expect(!failedCd.allowed, `Expected failed-cd guarded write to block, got ${JSON.stringify(failedCd)}`).toBe(true);
+  expect(failedCd.code === 'spec-bash-write', `Expected spec-bash-write code for failed-cd write, got ${JSON.stringify(failedCd)}`).toBe(true);
 });
 
 test('spawned Bash hook blocks compact, option-addressed, path-qualified, assignment-prefixed, multi-target, and node-e bypasses', () => {
@@ -995,13 +1002,17 @@ test('Bash classifier allows guarded read-only and trusted-runner commands', () 
     'grep x .spec/workspaces/website/deliverables/writing/pages/probe.md > /tmp/out.txt',
     'bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
     'bun ./.claude/skills/x/s.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
-    'node .claude/hooks/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md'
+    'node .claude/hooks/x.ts .spec/workspaces/website/deliverables/writing/pages/probe.md',
+    'cat .spec/administration/../administration/deliverables/x.md',
+    'grep -n x .spec/administration/../administration/deliverables/x.md'
   ];
   for (const command of commands) {
     const result = classifySpecBashMutation(command, 'website', null);
     expect(result.allowed, `Expected guarded read to allow, got ${JSON.stringify(result)}: ${command}`).toBe(true);
   }
   expect(classifySpecBashMutation('echo hello', 'website', null).allowed, 'Expected echo hello to allow').toBe(true);
+  const escapedCd = classifySpecBashMutation('cd /tmp; cat > f.md', 'website', path.join(sourceRoot, '.spec/workspaces/website/deliverables/writing/pages'));
+  expect(escapedCd.allowed, `Expected escaped-cd write to allow, got ${JSON.stringify(escapedCd)}`).toBe(true);
 });
 
 test('spawned Bash hook allows canonical assignment-prefixed writes, post-terminator operands, and non-executed interpreter text', () => {

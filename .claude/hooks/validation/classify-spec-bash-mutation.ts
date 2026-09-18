@@ -14,6 +14,7 @@ import {
   type HeredocMarker,
   type HeredocWordPart,
 } from '../infrastructure/browser-policy';
+import * as fs from 'fs';
 import * as path from 'path';
 import { repoRoot } from '../infrastructure/paths';
 import { decideSpecPath, normalizePath, escapeRegex } from './validate-spec-path';
@@ -822,11 +823,12 @@ function isGuardedPath(normalized: string, workspace: string | null): boolean {
 
 function resolveTokenToNormalized(token: string, effectiveCwd: string | null): string | null {
   const direct = normalizePath(token);
-  if (direct) return direct;
+  if (direct) return path.posix.normalize(direct);
   if (!effectiveCwd) return null;
   const trimmed = token.trim();
   if (!trimmed || trimmed.startsWith('/')) return null;
-  return normalizePath(path.join(effectiveCwd, trimmed));
+  const joined = normalizePath(path.join(effectiveCwd, trimmed));
+  return joined ? path.posix.normalize(joined) : null;
 }
 
 function cdTargetForSegment(segment: string): { isCd: boolean; target: string | null } {
@@ -873,7 +875,8 @@ function effectiveCwdChain(segments: string[], cwd: string | null): (string | nu
 
 function detectGuarded(segments: string[], workspace: string | null, cwd: string | null): boolean {
   if (cwd) {
-    const normalized = normalizePath(cwd);
+    const raw = normalizePath(cwd);
+    const normalized = raw ? path.posix.normalize(raw) : null;
     if (normalized && isGuardedPath(normalized, workspace)) return true;
   }
   const chain = effectiveCwdChain(segments, cwd);
@@ -948,8 +951,22 @@ function decideGuardedCommand(command: string, segments: string[], workspace: st
     const executable = executableName(parsed.executable);
     if (executable === 'cd') {
       const cd = cdTargetForSegment(segment);
-      if (cd.target !== null && (cd.target === '-' || /[$`]/.test(cd.target))) {
-        return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+      if (cd.target !== null) {
+        if (cd.target === '-' || /[$`]/.test(cd.target)) {
+          return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+        }
+        const resolvedCd = cd.target.startsWith('/')
+          ? cd.target
+          : path.resolve(effective ?? repoRoot(), cd.target);
+        let isDirectory = false;
+        try {
+          isDirectory = fs.statSync(resolvedCd).isDirectory();
+        } catch {
+          isDirectory = false;
+        }
+        if (!isDirectory) {
+          return block('spec-bash-write', 'use the Write tool or dispatch a Skill');
+        }
       }
     } else {
       const readOnly = (READ_ONLY_COMMANDS as readonly string[]).includes(executable);
