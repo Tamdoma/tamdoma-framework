@@ -6,11 +6,12 @@ import {
   type BrowserPolicyDecision,
 } from '../../browser-policy';
 import { makeRuleResult, pushBlock } from '../../hook-logger';
+import { repoRoot } from '../../paths';
 import type { EnforcementContext, NormalizedInvocation, Rule, RuleResult } from '../../../types';
 
 function classifyInvocation(invocation: NormalizedInvocation): BrowserPolicyDecision {
   if (invocation.tool === 'Bash') {
-    return classifyBrowserCommand(invocation.command || '');
+    return classifyBrowserCommand(invocation.command ?? '', repoRoot());
   }
   if (invocation.tool.startsWith('mcp__')) {
     return classifyBrowserToolName(invocation.tool);

@@ -42,10 +42,11 @@ interface ClassifierCases {
 
 const fixturePath = path.join(__dirname, 'fixtures', 'browser-policy', 'classifier-cases.json');
 const cases = JSON.parse(fs.readFileSync(fixturePath, 'utf8')) as ClassifierCases;
+const FIXTURE_ROOT = '/fixture-checkout';
 
 test('approved command families require a whole-command match', () => {
   for (const fixture of cases.allowedCommands) {
-    const decision = classifyBrowserCommand(fixture.command);
+    const decision = classifyBrowserCommand(fixture.command, FIXTURE_ROOT);
     expect(decision.status, fixture.command).toBe('allowed');
     expect(decision.status === 'allowed', `${fixture.command} should be allowed`).toBe(true);
     expect(decision.allowance, fixture.command).toBe(fixture.allowance);
@@ -54,7 +55,7 @@ test('approved command families require a whole-command match', () => {
 
 test('blocked command families include compound-command suffixes', () => {
   for (const fixture of cases.blockedCommands) {
-    const decision = classifyBrowserCommand(fixture.command);
+    const decision = classifyBrowserCommand(fixture.command, FIXTURE_ROOT);
     expect(decision.status, fixture.command).toBe('blocked');
     expect(decision.status === 'blocked', `${fixture.command} should be blocked`).toBe(true);
     expect(decision.violationKind, fixture.command).toBe(fixture.violationKind);
@@ -64,7 +65,7 @@ test('blocked command families include compound-command suffixes', () => {
 
 test('unrelated commands stay outside the policy', () => {
   for (const command of cases.unrelatedCommands) {
-    expect(classifyBrowserCommand(command).status, command).toBe('unrelated');
+    expect(classifyBrowserCommand(command, FIXTURE_ROOT).status, command).toBe('unrelated');
   }
 });
 
@@ -81,7 +82,7 @@ test('MCP classifier catches exact, suffix, engine, and execution-shape records'
 });
 
 test('raw google-chrome-stable debug launch stays blocked', () => {
-  const decision = classifyBrowserCommand('google-chrome-stable --remote-debugging-port=9222');
+  const decision = classifyBrowserCommand('google-chrome-stable --remote-debugging-port=9222', FIXTURE_ROOT);
   expect(decision.status).toBe('blocked');
   expect(decision.status === 'blocked' && decision.violationKind).toBe('chrome-debug-launch');
 });

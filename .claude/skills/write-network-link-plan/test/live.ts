@@ -6,7 +6,7 @@ if (process.env.WRITE_NETWORK_LINK_PLAN_LIVE !== "1") {
   process.exit(0);
 }
 
-const adapter = `${process.env.USERPROFILE}\\.claude\\skills\\browser-core\\scripts\\browser-core.mjs`;
+const adapter = require("node:path").join(spawnSync("git", ["rev-parse", "--show-toplevel"], {encoding: "utf8"}).stdout.trim(), ".claude", "browser-core", "scripts", "browser-core.mjs");
 const selfCheck = spawnSync("node", [adapter, "--self-check"], {encoding: "utf8"});
 
 assert.equal(selfCheck.status, 0, `browser-core self-check failed: ${selfCheck.stderr}${selfCheck.stdout}`);

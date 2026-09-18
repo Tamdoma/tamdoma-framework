@@ -1,4 +1,19 @@
-import { splitShellSegments } from '../infrastructure/browser-policy';
+import {
+  doubleQuotedHeredocPart,
+  escapedHeredocPart,
+  heredocBodyAt,
+  heredocDelimiterStart,
+  heredocDelimiterWord,
+  heredocLineAt,
+  heredocMarkerAt,
+  singleQuotedHeredocPart,
+  splitShellSegments,
+  type HeredocBody,
+  type HeredocDelimiter,
+  type HeredocLine,
+  type HeredocMarker,
+  type HeredocWordPart,
+} from '../infrastructure/browser-policy';
 import { activeWorkspace } from '../infrastructure/paths';
 import { decideSkillOutputPath } from './validate-orchestrator-work';
 import { decideSpecPath, normalizePath } from './validate-spec-path';
@@ -34,30 +49,6 @@ interface TargetDirectoryOption {
 interface ShellQuoteState {
   quote: '"' | "'" | null;
   escaped: boolean;
-}
-
-interface HeredocDelimiter {
-  delimiter: string;
-  stripTabs: boolean;
-}
-
-interface HeredocMarker extends HeredocDelimiter {
-  end: number;
-}
-
-interface HeredocBody {
-  content: string;
-  end: number;
-}
-
-interface HeredocWordPart {
-  value: string;
-  end: number;
-}
-
-interface HeredocLine {
-  value: string;
-  end: number;
 }
 
 interface StdinRedirectionGroup {
@@ -643,96 +634,6 @@ function hasRecognizedMutation(segment: string): boolean {
 
 function isInterpreterCommand(segment: string): boolean {
   return interpreterCommand(segment) !== null;
-}
-
-function singleQuotedHeredocPart(command: string, start: number): HeredocWordPart | null {
-  const end = command.indexOf("'", start + 1);
-  return end < 0 ? null : { value: command.slice(start + 1, end), end: end + 1 };
-}
-
-function doubleQuotedHeredocPart(command: string, start: number): HeredocWordPart | null {
-  let value = '';
-  for (let cursor = start + 1; cursor < command.length; cursor++) {
-    const character = command[cursor]!;
-    if (character === '"') return { value, end: cursor + 1 };
-    const next = command[cursor + 1];
-    if (character === '\\' && next !== undefined && /[$`"\\\n]/.test(next)) {
-      if (next !== '\n') value += next;
-      cursor++;
-      continue;
-    }
-    value += character;
-  }
-  return null;
-}
-
-function escapedHeredocPart(command: string, start: number): HeredocWordPart | null {
-  const escaped = command[start + 1];
-  if (escaped === undefined) return null;
-  return { value: escaped === '\n' ? '' : escaped, end: start + 2 };
-}
-
-function heredocDelimiterWord(command: string, start: number): HeredocWordPart | null {
-  let value = '';
-  let cursor = start;
-  while (cursor < command.length && !/\s|[<>|;&]/.test(command[cursor]!)) {
-    const character = command[cursor]!;
-    const part = character === "'"
-      ? singleQuotedHeredocPart(command, cursor)
-      : character === '"'
-        ? doubleQuotedHeredocPart(command, cursor)
-        : character === '\\'
-          ? escapedHeredocPart(command, cursor)
-          : { value: character, end: cursor + 1 };
-    if (!part) return null;
-    value += part.value;
-    cursor = part.end;
-  }
-  return cursor === start ? null : { value, end: cursor };
-}
-
-function heredocDelimiterStart(command: string, start: number): number {
-  let cursor = start;
-  while (command[cursor] === ' ' || command[cursor] === '\t' || (command[cursor] === '\\' && command[cursor + 1] === '\n')) {
-    cursor += command[cursor] === '\\' ? 2 : 1;
-  }
-  return cursor;
-}
-
-function heredocMarkerAt(command: string, index: number): HeredocMarker | null {
-  if (command[index] !== '<' || command[index + 1] !== '<' || command[index + 2] === '<') return null;
-  const stripTabs = command[index + 2] === '-';
-  const cursor = heredocDelimiterStart(command, index + (stripTabs ? 3 : 2));
-  const word = heredocDelimiterWord(command, cursor);
-  return word ? { delimiter: word.value, stripTabs, end: word.end } : null;
-}
-
-function heredocLineAt(command: string, lineStart: number): HeredocLine {
-  const newline = command.indexOf('\n', lineStart);
-  const lineEnd = newline < 0 ? command.length : newline;
-  const contentEnd = command[lineEnd - 1] === '\r' ? lineEnd - 1 : lineEnd;
-  return { value: command.slice(lineStart, contentEnd), end: newline < 0 ? command.length : newline + 1 };
-}
-
-function heredocBodyAt(command: string, bodyStart: number, marker: HeredocDelimiter): HeredocBody | null {
-  let lineStart = bodyStart;
-  while (lineStart <= command.length) {
-    const line = heredocLineAt(command, lineStart);
-    const candidate = marker.stripTabs ? line.value.replace(/^\t+/, '') : line.value;
-    if (candidate === marker.delimiter) {
-      let bodyEnd = lineStart;
-      if (bodyEnd > bodyStart && command[bodyEnd - 1] === '\n') bodyEnd--;
-      if (bodyEnd > bodyStart && command[bodyEnd - 1] === '\r') bodyEnd--;
-      const content = command.slice(bodyStart, bodyEnd);
-      return {
-        content: marker.stripTabs ? content.replace(/(^|\r?\n)\t+/g, '$1') : content,
-        end: line.end
-      };
-    }
-    if (line.end === command.length) return null;
-    lineStart = line.end;
-  }
-  return null;
 }
 
 function shellSegmentAt(command: string, offset: number): string {

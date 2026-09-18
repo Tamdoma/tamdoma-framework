@@ -63,10 +63,10 @@ These require no per-issue exception note:
   command emitted by the shared connector.
 - Playwright installation through `npx playwright install` with optional
   `--with-deps`, and project E2E entrypoints named `npm run test:e2e*`.
-- User-level `chrome-cdp` and `claude-in-chrome` skills used only for explicit
-  operator-directed interaction with the operator's personal tab. Agent-initiated
-  research, verification, or fetching is framework browser work even when the
-  operator has a personal browser session available.
+- User-level `chrome-cdp` and `claude-in-chrome` skills for explicit operator requests only,
+  interacting with the operator's personal tab.
+  Routine authenticated browsing uses the dedicated profile.
+  Agent-initiated research, verification, or fetching is framework browser work.
 
 ### Documented Exceptions
 
@@ -122,8 +122,11 @@ limited to the enumerated live matchers and fixture-proven classifier shapes:
 - Lifecycle gates keep their earlier priority and may preempt the browser halt.
   Individual rule exceptions retain the engine's warning behavior.
 
-This is a bounded mechanism classifier. It does not inspect Write/Edit payloads,
-prove arbitrary shell programs browser-free, enforce manual operator browsing,
+This is a bounded mechanism classifier. Bash classification is per shell segment;
+a `node` segment is allowed only when its resolved script path is the checkout adapter
+(`$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs`);
+foreign or unresolvable adapter paths are blocked. It does not inspect Write/Edit
+payloads, prove arbitrary shell programs browser-free, enforce manual operator browsing,
 or claim coverage for tool identities without a registered live matcher and a
 spawned-process fixture.
 

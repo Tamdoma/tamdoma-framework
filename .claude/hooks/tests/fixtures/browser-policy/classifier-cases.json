@@ -1,62 +1,251 @@
 {
   "allowedCommands": [
-    { "command": "bun run browser-core:test", "allowance": "browser-core-script" },
-    { "command": "bun run browser-core:test-render", "allowance": "browser-core-script" },
-    { "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate ABC https://example.com", "allowance": "browser-core-adapter" },
-    { "command": "node \"C:\\Users\\agent\\.codex\\skills\\browser-core\\scripts\\browser-core.mjs\" screenshot ABC shot.png", "allowance": "browser-core-adapter" },
-    { "command": "npx playwright install", "allowance": "playwright-install" },
-    { "command": "npx playwright install --with-deps", "allowance": "playwright-install" },
-    { "command": "npm run test:e2e", "allowance": "playwright-package-script" },
-    { "command": "npm run test:e2e:ui", "allowance": "playwright-package-script" },
-    { "command": "npm run test:e2e:headed -- --grep smoke", "allowance": "playwright-package-script" }
+    {
+      "command": "bun run browser-core:test",
+      "allowance": "browser-core-script"
+    },
+    {
+      "command": "bun run browser-core:test-render",
+      "allowance": "browser-core-script"
+    },
+    {
+      "command": "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" navigate ABC https://example.com",
+      "allowance": "browser-core-adapter"
+    },
+    {
+      "command": "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" screenshot ABC shot.png",
+      "allowance": "browser-core-adapter"
+    },
+    {
+      "command": "npx playwright install",
+      "allowance": "playwright-install"
+    },
+    {
+      "command": "npx playwright install --with-deps",
+      "allowance": "playwright-install"
+    },
+    {
+      "command": "npm run test:e2e",
+      "allowance": "playwright-package-script"
+    },
+    {
+      "command": "npm run test:e2e:ui",
+      "allowance": "playwright-package-script"
+    },
+    {
+      "command": "npm run test:e2e:headed -- --grep smoke",
+      "allowance": "playwright-package-script"
+    }
   ],
   "blockedCommands": [
-    { "command": "npx playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "bunx playwright test", "violationKind": "browser-engine" },
-    { "command": "playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "pnpm exec playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "pnpm exec -- playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "pnpm dlx playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "npm exec playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "npm exec -- playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "bun x playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "yarn playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "yarn dlx playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "yarn exec playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "npx playwright@latest codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "npx puppeteer@24.12.1 browsers install chrome", "violationKind": "browser-engine" },
-    { "command": "./node_modules/.bin/playwright codegen https://example.com", "violationKind": "browser-engine" },
-    { "command": "npx puppeteer browsers install chrome", "violationKind": "browser-engine" },
-    { "command": "puppeteer browsers install chrome", "violationKind": "browser-engine" },
-    { "command": "node -e \"const { chromium } = require('playwright')\"", "violationKind": "browser-engine" },
-    { "command": "bun -e \"import('puppeteer').then(run)\"", "violationKind": "browser-engine" },
-    { "command": "chrome --remote-debugging-port=9222 https://example.com", "violationKind": "chrome-debug-launch" },
-    { "command": "& chrome --remote-debugging-port=9222 https://example.com", "violationKind": "chrome-debug-launch" },
-    { "command": "echo .claude/browser-core/ && chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
-    { "command": "echo .claude/browser-core/; chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
-    { "command": "echo .claude/browser-core/ | chrome --remote-debugging-port=9222", "violationKind": "chrome-debug-launch" },
-    { "command": "claude mcp add browser-driver -- npx browser-mcp", "violationKind": "browser-mcp-registration" },
-    { "command": "codex mcp add chrome-tools -- npx chrome-mcp", "violationKind": "browser-mcp-registration" },
-    { "command": "bun run browser-core:test && npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "bun run browser-core:test; npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "bun run browser-core:test | npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs && npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs; npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs | npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npx playwright install && npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npx playwright install; npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npx playwright install | npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npm run test:e2e && npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npm run test:e2e; npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "npm run test:e2e | npx playwright codegen", "violationKind": "browser-engine" },
-    { "command": "curl -A \"Mozilla/5.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "wget --user-agent='Chrome/126.0' https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "curl -H \"User-Agent: Safari/17.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "npm run build && curl --user-agent=Gecko/20100101 https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "iwr -UserAgent 'Chrome/126.0' https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "curl -A tamdoma-indexer/1.0 --user-agent Mozilla/5.0 https://example.com", "violationKind": "ua-spoof-fetch" },
-    { "command": "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com", "violationKind": "ua-spoof-fetch" }
+    {
+      "command": "npx playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "bunx playwright test",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "pnpm exec playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "pnpm exec -- playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "pnpm dlx playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npm exec playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npm exec -- playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "bun x playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "yarn playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "yarn dlx playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "yarn exec playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npx playwright@latest codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npx puppeteer@24.12.1 browsers install chrome",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "./node_modules/.bin/playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npx puppeteer browsers install chrome",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "puppeteer browsers install chrome",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "node -e \"const { chromium } = require('playwright')\"",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "bun -e \"import('puppeteer').then(run)\"",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "chrome --remote-debugging-port=9222 https://example.com",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "& chrome --remote-debugging-port=9222 https://example.com",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "echo .claude/browser-core/ && chrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "echo .claude/browser-core/; chrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "echo .claude/browser-core/ | chrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "claude mcp add browser-driver -- npx browser-mcp",
+      "violationKind": "browser-mcp-registration"
+    },
+    {
+      "command": "codex mcp add chrome-tools -- npx chrome-mcp",
+      "violationKind": "browser-mcp-registration"
+    },
+    {
+      "command": "bun run browser-core:test && npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "bun run browser-core:test; npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "bun run browser-core:test | npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs && npx playwright codegen",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs; npx playwright codegen",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs | npx playwright codegen",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "npx playwright install && npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npx playwright install; npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npx playwright install | npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npm run test:e2e && npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npm run test:e2e; npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "npm run test:e2e | npx playwright codegen",
+      "violationKind": "browser-engine"
+    },
+    {
+      "command": "curl -A \"Mozilla/5.0\" https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "wget --user-agent='Chrome/126.0' https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "curl -H \"User-Agent: Safari/17.0\" https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "npm run build && curl --user-agent=Gecko/20100101 https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "iwr -UserAgent 'Chrome/126.0' https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "curl -A tamdoma-indexer/1.0 --user-agent Mozilla/5.0 https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com",
+      "violationKind": "ua-spoof-fetch"
+    },
+    {
+      "command": "node ~/.claude/skills/browser-core/scripts/browser-core.mjs navigate ABC https://example.com",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "node \"C:\\Users\\agent\\.codex\\skills\\browser-core\\scripts\\browser-core.mjs\" screenshot ABC shot.png",
+      "violationKind": "raw-browser-core"
+    },
+    {
+      "command": "bun run browser-core:test && chrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "bun run browser-core:test\nchrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "bun run browser-core:test & chrome --remote-debugging-port=9222",
+      "violationKind": "chrome-debug-launch"
+    },
+    {
+      "command": "cat <<'EOF'\nhello\nEOF\nnpx playwright codegen https://example.com",
+      "violationKind": "browser-engine"
+    }
   ],
   "unrelatedCommands": [
     "npm run build",
@@ -69,22 +258,100 @@
     "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt",
     "Invoke-WebRequest -UserAgent tamdoma-indexer/1.0 https://example.com/data.json",
     "echo curl -A Mozilla/5.0",
-    "curl -A \"tamdoma|indexer;1.0\" https://example.com/data.json"
+    "curl -A \"tamdoma|indexer;1.0\" https://example.com/data.json",
+    "cat <<'EOF'\nchrome --remote-debugging-port=9222\nEOF"
   ],
   "skillCases": [
-    { "skillName": "browser-core", "status": "allowed" },
-    { "skillName": "chrome-cdp", "status": "allowed" },
-    { "skillName": "claude-in-chrome", "status": "allowed" },
-    { "skillName": "browser-control", "status": "blocked" },
-    { "skillName": "playwright-runner", "status": "blocked" },
-    { "skillName": "write-content", "status": "unrelated" }
+    {
+      "skillName": "browser-core",
+      "status": "allowed"
+    },
+    {
+      "skillName": "chrome-cdp",
+      "status": "allowed"
+    },
+    {
+      "skillName": "claude-in-chrome",
+      "status": "allowed"
+    },
+    {
+      "skillName": "browser-control",
+      "status": "blocked"
+    },
+    {
+      "skillName": "playwright-runner",
+      "status": "blocked"
+    },
+    {
+      "skillName": "write-content",
+      "status": "unrelated"
+    }
   ],
   "mcpCases": [
-    { "record": { "name": "browser", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
-    { "record": { "name": "driver-browser", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
-    { "record": { "name": "generic-driver", "description": "", "command": "npx", "args": ["browser-mcp"], "url": "" }, "status": "blocked" },
-    { "record": { "name": "devtools", "description": "", "command": "npx", "args": ["-y", "chrome-devtools-mcp@latest"], "url": "" }, "status": "blocked" },
-    { "record": { "name": "playwright-driver", "description": "", "command": "", "args": [], "url": "" }, "status": "blocked" },
-    { "record": { "name": "astro-docs", "description": "Official Astro documentation", "command": "", "args": [], "url": "" }, "status": "unrelated" }
+    {
+      "record": {
+        "name": "browser",
+        "description": "",
+        "command": "",
+        "args": [],
+        "url": ""
+      },
+      "status": "blocked"
+    },
+    {
+      "record": {
+        "name": "driver-browser",
+        "description": "",
+        "command": "",
+        "args": [],
+        "url": ""
+      },
+      "status": "blocked"
+    },
+    {
+      "record": {
+        "name": "generic-driver",
+        "description": "",
+        "command": "npx",
+        "args": [
+          "browser-mcp"
+        ],
+        "url": ""
+      },
+      "status": "blocked"
+    },
+    {
+      "record": {
+        "name": "devtools",
+        "description": "",
+        "command": "npx",
+        "args": [
+          "-y",
+          "chrome-devtools-mcp@latest"
+        ],
+        "url": ""
+      },
+      "status": "blocked"
+    },
+    {
+      "record": {
+        "name": "playwright-driver",
+        "description": "",
+        "command": "",
+        "args": [],
+        "url": ""
+      },
+      "status": "blocked"
+    },
+    {
+      "record": {
+        "name": "astro-docs",
+        "description": "Official Astro documentation",
+        "command": "",
+        "args": [],
+        "url": ""
+      },
+      "status": "unrelated"
+    }
   ]
 }

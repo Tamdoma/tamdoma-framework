@@ -17,12 +17,14 @@
     "curl -A \"Mozilla/5.0\" https://example.com",
     "npm run build && wget --user-agent='Chrome/126.0' https://example.com",
     "Invoke-WebRequest -UserAgent \"Mozilla/5.0 Edg/126.0\" https://example.com",
-    "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com"
+    "curl -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36\" https://example.com",
+    "node /opt/other/.claude/browser-core/scripts/browser-core.mjs list_tabs",
+    "bun run browser-core:test & chrome --remote-debugging-port=9222"
   ],
   "allowedBash": [
     "bun run browser-core:test",
     "bun run browser-core:test-render",
-    "node ~/.claude/skills/browser-core/scripts/browser-core.mjs list_tabs",
+    "node \"$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs\" list_tabs",
     "npx playwright install",
     "npx playwright install --with-deps",
     "npm run test:e2e",
@@ -31,9 +33,14 @@
     "claude mcp add astro-docs --transport http https://mcp.docs.astro.build/mcp",
     "curl https://api.example.com/data.json",
     "wget https://example.com/sitemap.xml",
-    "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt"
+    "curl -A tamdoma-indexer/1.0 https://example.com/robots.txt",
+    "cat <<'EOF'\nchrome --remote-debugging-port=9222\nEOF"
   ],
   "blockedSkill": "browser-control",
-  "allowedSkills": ["chrome-cdp", "claude-in-chrome", "session-helper"],
+  "allowedSkills": [
+    "chrome-cdp",
+    "claude-in-chrome",
+    "session-helper"
+  ],
   "scaffoldingCommand": "npm create astro@latest"
 }
