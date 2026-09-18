@@ -159,6 +159,27 @@ function balancedEnd(text, openIdx, openCh, closeCh) {
   return -1;
 }
 
+// True when text contains a comma outside any bracket or string — i.e. a
+// further argument follows the one being extracted.
+function hasTopLevelComma(text) {
+  let depth = 0;
+  let str = null;
+  let esc = false;
+  for (const ch of text) {
+    if (str !== null) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === str) str = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { str = ch; continue; }
+    if (ch === '(' || ch === '{' || ch === '[') depth++;
+    else if (ch === ')' || ch === '}' || ch === ']') depth--;
+    else if (ch === ',' && depth === 0) return true;
+  }
+  return false;
+}
+
 // ---- preflight: shape recognition (read-only) ----
 
 function classifySitemapShape(configText, projectDir) {
@@ -514,24 +535,40 @@ function transformLayout(content) {
   text = text.replace(/\s*<\s*(ViewTransitions|ClientRouter)\b[^>]*>[\s\S]*?<\/\s*\1\s*>/g, () => { changes.push('router emission removed'); return ''; });
   // 3. Remove transition:* directives (one nesting level for animate={fn({...})}).
   text = text.replace(/\s+transition:(persist|animate|name)(="[^"]*"|'[^']*'|=\{[^{}]*(?:\{[^{}]*\}[^{}]*)?\})?/g, () => { changes.push('transition directive removed'); return ''; });
-  // 4. Rewrite astro:page-load bridges to the MPA listener contract.
-  text = text.replace(/document\.addEventListener\(\s*(['"])astro:page-load\1\s*,\s*([\s\S]*?)\)\s*;/g, (full, q, handler) => {
-    changes.push('page-load bridge rewritten');
+  // 4. Rewrite astro:page-load bridges to the MPA listener contract. The
+  // handler argument is extracted by balanced scanning: a lazy regex stops at
+  // the first `);` inside a braced handler body and corrupts it. Calls that do
+  // not parse, carry a third argument, or lack a terminating `;` are left
+  // untouched so the marker survives and preflight reports the shape
+  // unrecognized instead of building a corrupted candidate.
+  const pageLoadCall = /document\.addEventListener\(\s*(['"])astro:page-load\1\s*,/g;
+  let rebuilt = '';
+  let cursor = 0;
+  let call;
+  while ((call = pageLoadCall.exec(text)) !== null) {
+    const openParen = text.indexOf('(', call.index);
+    const closeParen = balancedEnd(text, openParen, '(', ')');
+    const handler = closeParen < 0 ? null : text.slice(call.index + call[0].length, closeParen);
+    const semi = closeParen < 0 ? null : /^(\s*;)/.exec(text.slice(closeParen + 1));
+    if (handler === null || semi === null || hasTopLevelComma(handler)) continue;
     const h = handler.trim();
     const teardownM = /\b(?:function\s+(teardown|cleanup|destroy)\b|(?:const|let)\s+(teardown|cleanup|destroy)\s*=)/.exec(text);
     const teardown = teardownM ? (teardownM[1] || teardownM[2]) : null;
+    let replacement;
     if (/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(h)) {
-      let out = 'document.addEventListener(\'DOMContentLoaded\', ' + h + ');\n';
-      out += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + h + '();\n    }\n  });';
-      if (teardown) out += "\n  document.addEventListener('pagehide', " + teardown + ');';
-      return out;
+      replacement = 'document.addEventListener(\'DOMContentLoaded\', ' + h + ');\n';
+      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + h + '();\n    }\n  });';
+    } else {
+      replacement = 'const __mpaInit = ' + h + ';\n';
+      replacement += '  document.addEventListener(\'DOMContentLoaded\', __mpaInit);\n';
+      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      __mpaInit();\n    }\n  });';
     }
-    let out = 'const __mpaInit = ' + h + ';\n';
-    out += '  document.addEventListener(\'DOMContentLoaded\', __mpaInit);\n';
-    out += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      __mpaInit();\n    }\n  });';
-    if (teardown) out += "\n  document.addEventListener('pagehide', " + teardown + ');';
-    return out;
-  });
+    if (teardown) replacement += "\n  document.addEventListener('pagehide', " + teardown + ');';
+    changes.push('page-load bridge rewritten');
+    rebuilt += text.slice(cursor, call.index) + replacement;
+    cursor = closeParen + 1 + semi[0].length;
+  }
+  text = rebuilt + text.slice(cursor);
   return { text, changes };
 }
 
@@ -552,16 +589,34 @@ function stepZImport(projectDir, contentRel) {
   const content = fs.readFileSync(p, 'utf8');
   const cls = classifyContentConfig(content);
   if (cls.state !== 'legacy') return { applied: false, note: 'z import already split or absent' };
-  const replaced = content.replace(
-    /import\s*\{([^}]*)\}\s*from\s*(['"])astro:content\2;?/,
+  // Rewrite every astro:content import whose specifier list carries z — not
+  // just the first astro:content import in the file, which may not carry it.
+  const zSpecs = [];
+  const stripped = content.replace(
+    /import\s*\{([^}]*)\}\s*from\s*(['"])astro:content\2;?/g,
     (full, names, q) => {
       const parts = names.split(',').map((s) => s.trim()).filter(Boolean);
-      const rest = parts.filter((n) => n !== 'z');
-      const first = rest.length === 0 ? '' : 'import { ' + rest.join(', ') + ' } from ' + q + 'astro:content' + q + ';\n';
-      return first + 'import { z } from ' + q + 'astro/zod' + q + ';';
+      const zParts = parts.filter((n) => /^z(\s|$)/.test(n));
+      if (zParts.length === 0) return full;
+      zSpecs.push(...zParts);
+      const rest = parts.filter((n) => !/^z(\s|$)/.test(n));
+      return rest.length === 0 ? '' : 'import { ' + rest.join(', ') + ' } from ' + q + 'astro:content' + q + ';';
     },
   );
-  if (replaced === content) fail('PREFLIGHT_UNRECOGNIZED_SHAPE', contentRel, 'z import shape changed since preflight');
+  if (zSpecs.length === 0) fail('PREFLIGHT_UNRECOGNIZED_SHAPE', contentRel, 'z import shape changed since preflight');
+  // Merge into an existing astro/zod import when present, else insert one
+  // before the first import statement.
+  let replaced;
+  const zodImport = /import\s*\{([^}]*)\}\s*from\s*(['"])astro\/zod\2;?/;
+  const zodM = zodImport.exec(stripped);
+  if (zodM) {
+    const merged = zodM[1].split(',').map((s) => s.trim()).filter(Boolean).concat(zSpecs);
+    replaced = stripped.replace(zodImport, 'import { ' + merged.join(', ') + ' } from ' + zodM[2] + 'astro/zod' + zodM[2] + ';');
+  } else {
+    const firstImport = stripped.search(/^\s*import\s/m);
+    const line = 'import { ' + zSpecs.join(', ') + ' } from \'astro/zod\';\n';
+    replaced = firstImport < 0 ? stripped + line : stripped.slice(0, firstImport) + line + stripped.slice(firstImport);
+  }
   fs.writeFileSync(p, replaced);
   return { applied: true, note: 'z import split to astro/zod' };
 }

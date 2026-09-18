@@ -34,5 +34,13 @@ const { title, description = '' } = Astro.props;
     <footer>
       <p>Origin Astro 5 fixture</p>
     </footer>
+    <script>
+      // Inline braced handler containing `);` — exercises the page-load bridge
+      // rewrite on a handler the lazy-regex extraction used to truncate.
+      function initNav() {
+        document.querySelectorAll('nav a').forEach((a) => a.classList.add('ready'));
+      }
+      document.addEventListener('astro:page-load', () => { initNav(); });
+    </script>
   </body>
 </html>

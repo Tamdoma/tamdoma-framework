@@ -1,4 +1,7 @@
-import { defineCollection, z } from 'astro:content';
+// Split astro:content imports — exercises the z-import step on a file where
+// the first astro:content import does not carry z.
+import { defineCollection } from 'astro:content';
+import { z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 const blog = defineCollection({
