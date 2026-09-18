@@ -1,0 +1,23 @@
+{
+  "$schema": "handoff-v1",
+  "id": "2026-09-18T00-00-00Z__mockups-impeccable-audit",
+  "mode": "blueprint",
+  "skill": "test-audit-design-impeccable",
+  "objective": "Audit mockup artifacts for generated-interface tells before blueprint progression",
+  "blueprint": "local-business-website",
+  "phase": "mockups-impeccable-audit",
+  "scope": null,
+  "inputs": {
+    "phase_handoff_path": "/.spec/workspaces/<workspace>/handoffs/mockups.json"
+  },
+  "verified_inputs": ["phase_handoff_path"],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/<workspace>/deliverables/testing/test-audit-design-impeccable/",
+    "log_path": "/.spec/workspaces/<workspace>/logs/testing/test-audit-design-impeccable/2026-09-18-audit.md"
+  },
+  "options": {},
+  "user_confirmation": {
+    "proceed": true,
+    "confirmed_at": "2026-09-18T00:00:00Z"
+  }
+}

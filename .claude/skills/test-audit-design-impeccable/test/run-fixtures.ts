@@ -1,7 +1,8 @@
 #!/usr/bin/env bun
 
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 
 type Severity = 'hard-fail' | 'density-capped';
@@ -246,7 +247,245 @@ function run(): CaseResult[] {
   return [...fixtureResults, ...blueprintSmokes, runPitchNonApplicableSmoke()];
 }
 
-const results = run();
+const allocateScript = join(import.meta.dir, '..', 'scripts', 'allocate-run-dir.ts');
+const resolveScript = join(import.meta.dir, '..', 'scripts', 'resolve-run-dir.ts');
+
+type Spawned = {
+  exitCode: number;
+  stdout: string;
+  stderr: string;
+};
+
+const decodeBytes = (output: Uint8Array): string => new TextDecoder().decode(output);
+
+const runAllocateSync = (deliverableDir: string, phase: string): Spawned => {
+  const result = Bun.spawnSync([process.execPath, allocateScript, deliverableDir, phase]);
+  return { exitCode: result.exitCode, stdout: decodeBytes(result.stdout), stderr: decodeBytes(result.stderr) };
+};
+
+const runResolveSync = (runDir: string): Spawned => {
+  const result = Bun.spawnSync([process.execPath, resolveScript, runDir]);
+  return { exitCode: result.exitCode, stdout: decodeBytes(result.stdout), stderr: decodeBytes(result.stderr) };
+};
+
+const todayUtc = (): string => new Date().toISOString().slice(0, 10);
+
+const writeAuditPair = (runDir: string): void => {
+  writeFileSync(join(runDir, 'impeccable-audit.json'), '{}');
+  writeFileSync(join(runDir, 'impeccable-audit.md'), '# audit');
+};
+function allocateEmptyParentCase(): CaseResult {
+  const name = 'allocate-empty-parent-attempt-1';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-1');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function allocateGapFillsCase(): CaseResult {
+  const name = 'allocate-gap-fills-2';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    mkdirSync(join(deliverable, 'myphase-' + today + '-1'), { recursive: true });
+    mkdirSync(join(deliverable, 'myphase-' + today + '-3'), { recursive: true });
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-2');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function allocatePrecreatedAdvancesCase(): CaseResult {
+  const name = 'allocate-precreated-advances';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    mkdirSync(join(deliverable, 'myphase-' + today + '-1'), { recursive: true });
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-2');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function allocateFailedRunCountsUsedCase(): CaseResult {
+  const name = 'allocate-failed-run-counts-used';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    const failedRun = join(deliverable, 'myphase-' + today + '-1');
+    mkdirSync(failedRun, { recursive: true });
+    writeFileSync(join(failedRun, 'partial.log'), 'failed');
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-2');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+async function allocateConcurrentCase(): Promise<CaseResult> {
+  const name = 'allocate-concurrent-distinct';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const deliverable = join(parent, 'deliverable');
+    mkdirSync(deliverable, { recursive: true });
+    const spawnOne = () => Bun.spawn([process.execPath, allocateScript, deliverable, 'myphase'], { stdout: 'pipe', stderr: 'pipe' });
+    const proc1 = spawnOne();
+    const proc2 = spawnOne();
+    const outcomes = await Promise.all([
+      new Response(proc1.stdout as ReadableStream).text(),
+      new Response(proc2.stdout as ReadableStream).text(),
+      proc1.exited,
+      proc2.exited
+    ]);
+    const path1 = (outcomes[0] as string).trim();
+    const path2 = (outcomes[1] as string).trim();
+    const exit1 = outcomes[2] as number;
+    const exit2 = outcomes[3] as number;
+    const pass = exit1 === 0 && exit2 === 0 && path1 !== '' && path2 !== '' && path1 !== path2 && existsSync(path1) && existsSync(path2);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function allocateIgnoresOtherPhaseCase(): CaseResult {
+  const name = 'allocate-ignores-other-phase';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    mkdirSync(join(deliverable, 'otherphase-' + today + '-1'), { recursive: true });
+    mkdirSync(join(deliverable, 'otherphase-' + today + '-2'), { recursive: true });
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-1');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+function resolveMissingWithCompleteSiblingCase(): CaseResult {
+  const name = 'resolve-missing-with-complete-sibling';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-resolve-'));
+  try {
+    const today = todayUtc();
+    const sibling = join(parent, 'myphase-' + today + '-1');
+    mkdirSync(sibling, { recursive: true });
+    writeAuditPair(sibling);
+    const runDir = join(parent, 'myphase-' + today + '-2');
+    mkdirSync(runDir, { recursive: true });
+    const result = runResolveSync(runDir);
+    const pass = result.exitCode === 2 && result.stderr.includes('MISSING_INPUT');
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function resolveOtherPhaseCompleteCase(): CaseResult {
+  const name = 'resolve-other-phase-complete-does-not-satisfy';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-resolve-'));
+  try {
+    const today = todayUtc();
+    const otherPhase = join(parent, 'otherphase-' + today + '-1');
+    mkdirSync(otherPhase, { recursive: true });
+    writeAuditPair(otherPhase);
+    const runDir = join(parent, 'myphase-' + today + '-1');
+    mkdirSync(runDir, { recursive: true });
+    const result = runResolveSync(runDir);
+    const pass = result.exitCode === 2 && result.stderr.includes('MISSING_INPUT');
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function resolveOtherRunCase(): CaseResult {
+  const name = 'resolve-other-run-does-not-satisfy';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-resolve-'));
+  try {
+    const today = todayUtc();
+    const otherRun = join(parent, 'myphase-' + today + '-1');
+    mkdirSync(otherRun, { recursive: true });
+    writeAuditPair(otherRun);
+    const runDir = join(parent, 'myphase-' + today + '-2');
+    mkdirSync(runDir, { recursive: true });
+    writeFileSync(join(runDir, 'impeccable-audit.json'), '{}');
+    const result = runResolveSync(runDir);
+    const pass = result.exitCode === 2 && result.stderr.includes('MISSING_INPUT: impeccable-audit.md');
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
+function resolveCompletePairCase(): CaseResult {
+  const name = 'resolve-complete-pair-ok';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-resolve-'));
+  try {
+    const runDir = join(parent, 'run');
+    mkdirSync(runDir, { recursive: true });
+    writeAuditPair(runDir);
+    const result = runResolveSync(runDir);
+    const pass = result.exitCode === 0 && result.stdout.trim() === resolve(runDir);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+async function runHelperCases(): Promise<CaseResult[]> {
+  const syncResults: CaseResult[] = [
+    allocateEmptyParentCase(),
+    allocateGapFillsCase(),
+    allocatePrecreatedAdvancesCase(),
+    allocateFailedRunCountsUsedCase(),
+    allocateIgnoresOtherPhaseCase(),
+    resolveMissingWithCompleteSiblingCase(),
+    resolveOtherPhaseCompleteCase(),
+    resolveOtherRunCase(),
+    resolveCompletePairCase()
+  ];
+  const concurrent = await allocateConcurrentCase();
+  return [syncResults[0], syncResults[1], syncResults[2], syncResults[3], syncResults[4], concurrent, syncResults[5], syncResults[6], syncResults[7], syncResults[8]];
+}
+const results = [...run(), ...(await runHelperCases())];
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) console.log(`${result.status.toUpperCase()} ${result.name}`);
 if (failed.length > 0) throw new Error(`fixture failures: ${failed.map((result) => result.name).join(', ')}`);

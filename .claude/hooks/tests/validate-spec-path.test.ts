@@ -188,8 +188,32 @@ workspace: website`);
     expect(browserAutomationTraversal.allowed, 'browser automation traversal-like path should be blocked').toBe(false);
     expect(browserAutomationTraversal.message, 'browser automation traversal block reason should be explicit').toContain('Path traversal segment');
   });
+
+  test('impeccable run-directory audit pair passes spec-path validation', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+    const runDir = 'mockups-impeccable-audit-2026-09-18-1';
+    const workspaceJson = `.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/${runDir}/impeccable-audit.json`;
+    const workspaceMd = `.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/${runDir}/impeccable-audit.md`;
+    const rootJson = `.spec/testing/deliverables/test-audit-design-impeccable/${runDir}/impeccable-audit.json`;
+    const workspaceJsonResult = validateSpecPath(workspaceJson);
+    expect(workspaceJsonResult.allowed, `workspace json should validate, got: ${workspaceJsonResult.message}`).toBe(true);
+    const workspaceMdResult = validateSpecPath(workspaceMd);
+    expect(workspaceMdResult.allowed, `workspace md should validate, got: ${workspaceMdResult.message}`).toBe(true);
+    const rootJsonResult = validateSpecPath(rootJson);
+    expect(rootJsonResult.allowed, `root json should validate, got: ${rootJsonResult.message}`).toBe(true);
+    const runTraversal = validateSpecPath(`.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/${runDir}/../../orchestrator/state.md`);
+    expect(runTraversal.allowed, 'run-directory traversal-like path should be blocked').toBe(false);
+    expect(runTraversal.message, 'run-directory traversal block reason should be explicit').toContain('Path traversal segment');
+  });
 });
 
 afterAll(() => {
   project.cleanup();
+  for (const key of Object.keys(require.cache)) {
+    if (key.includes('/.claude/hooks/') || key.includes('/.claude/skills/_shared/')) {
+      delete require.cache[key];
+    }
+  }
 });
