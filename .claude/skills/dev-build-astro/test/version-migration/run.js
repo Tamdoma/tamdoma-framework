@@ -24,8 +24,9 @@ const POSITIVES = [
   {
     name: 'origin-astro6',
     // 6.4.7 rejects experimental.csp (strict config object without the key),
-    // so this fixture carries no CSP block and the step is a no-op.
-    scriptsApplied: false,
+    // so this fixture carries no CSP block and the step is a no-op. The
+    // scripts step applies because the fixture lacks the `check` script.
+    scriptsApplied: true,
     cspApplied: false,
     changed: ['package.json', 'src/content.config.ts', 'src/layouts/BaseLayout.astro'],
   },

@@ -73,12 +73,12 @@ writes the patch plus lockfile to the real project after a full pass.
 
 ### Step 3: Migrate on the copy (idempotent steps)
 
-1. Script enforcement: merge missing `dev`/`preview` keys, never overwrite existing keys.
+1. Script enforcement: merge missing `dev`/`preview`/`check` keys, never overwrite existing keys.
 2. Sitemap-finalizer plus site-URL migration (same recognition logic as environment-check Step 3B/3C, applied on the copy).
 3. Router removal: ViewTransitions/ClientRouter import plus emission, `transition:*` attributes, and the `astro:page-load` bridge become DOMContentLoaded init, pageshow-persisted re-run, and pagehide teardown per `libraries/view-transitions-guide.md`.
 4. `z` import split to `astro/zod`.
 5. `experimental.csp` moved to the stable key (per unit 1's verified `security.csp` shape).
-6. Dependency bump to `ASTRO_BASELINE` plus `engines.node`. A project already at or above baseline is validated, never downgraded; needed structural steps still apply.
+6. Dependency bump to `ASTRO_BASELINE` plus `engines.node`. Resolved versions (from the project's lockfile) at or above baseline are kept, never downgraded — a range spec resolved above baseline keeps its spec. The check toolchain (`@astrojs/check`, `typescript`) is added to devDependencies when absent, since Gate 3 runs `astro check`. `engines.node` is raised to the baseline floor only when the declared floor is lower. Needed structural steps still apply.
 
 ### Step 4: Candidate build plus compare
 
@@ -94,11 +94,17 @@ writes the patch plus lockfile to the real project after a full pass.
 
 | Code | Meaning |
 |------|---------|
-| `MIGRATION_ORIGIN_UNBUILDABLE` | Temp copy of the unchanged origin failed to build; detail names the build error. Fix the origin, re-enter. Locked design: halt-and-restore, no recovery path. |
+| `PREFLIGHT_NODE_TOO_OLD` | The Node running the engine is below 22.12; upgrade Node, re-enter. |
 | `PREFLIGHT_UNRECOGNIZED_SHAPE` | A shape the transaction would change is not in the recognized set; the halt names the file. Widening recognition is a later leaf, not a fallback. |
+| `PREFLIGHT_MISSING_CONFIG` | `astro.config.mjs` is absent; names the expected path. |
 | `PREFLIGHT_NO_BUILD_SCRIPT` | No usable `scripts.build`; names `package.json`. |
+| `MIGRATION_ORIGIN_UNBUILDABLE` | Temp copy of the unchanged origin failed to build; detail names the build error. Fix the origin, re-enter. Locked design: halt-and-restore, no recovery path. |
 | `MIGRATION_CANDIDATE_UNBUILDABLE` | Migrated copy failed to build; detail names the build error. Real project untouched. |
 | `MIGRATION_COMPARISON_MISMATCH` | Routes, sitemap URLs, forms, or analytics diverged; detail names the checks. Real project untouched. |
+| `MIGRATION_PLAYWRIGHT_UNAVAILABLE` | `@playwright/test` cannot be resolved from the framework repo's devDependencies; analytics observation cannot run. |
+| `MIGRATION_KIT_SHAPE` | A kit template block the engine extracts does not parse; names the kit file. |
+| `MIGRATION_USAGE` | Bad CLI invocation (missing path, unknown flag); detail names the problem. |
+| `MIGRATION_FAILED` | Catch-all for an error without a specific halt code; detail carries the message. |
 
 On any halt the real project is byte-unchanged.
 

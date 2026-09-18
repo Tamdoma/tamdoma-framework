@@ -36,7 +36,7 @@ const CONTENT_CONFIG_CANDIDATES = [
 ];
 const ANALYTICS_MARKERS = /googletagmanager\.com|google-analytics\.com|gtag\(|dataLayer\.push|_gaq\.push|analytics\.js|plausible\.js|data-analytics-/i;
 const TRANSPORT_HIT = /googletagmanager\.com|\/g\/collect|\/j\/collect|google-analytics\.com|plausible\.io\/api\/event/i;
-const NON_PAGELOAD_ASTRO_EVENTS = /astro:(after-swap|before-swap|before-preparation)/;
+const NON_PAGELOAD_ASTRO_EVENTS = /astro:(after-swap|before-swap|before-preparation|after-preparation)/;
 const MAX_OBSERVED_ROUTES = 20;
 
 function fail(code, file, detail) {
@@ -308,25 +308,44 @@ function classifyContentConfig(content) {
   return { state: legacyZ ? 'legacy' : 'migrated' };
 }
 
-function resolveAstroVersion(pkg, projectDir) {
-  const spec = (pkg.dependencies && pkg.dependencies.astro) || (pkg.devDependencies && pkg.devDependencies.astro) || null;
-  let resolved = null;
+// Resolved version of `name` from whichever lockfile the project carries, or
+// null. bun.lock is JSONC: comments and trailing commas are stripped before
+// JSON.parse; entries are `"name": ["name@version", ...]`.
+function resolvePackageVersion(name, projectDir) {
   const lockPath = path.join(projectDir, 'package-lock.json');
   if (fs.existsSync(lockPath)) {
     try {
       const lock = readJson(lockPath);
-      const entry = lock.packages && lock.packages['node_modules/astro'];
-      if (entry && entry.version) resolved = entry.version;
-    } catch { resolved = null; }
+      const entry = lock.packages && lock.packages['node_modules/' + name];
+      if (entry && entry.version) return entry.version;
+    } catch { /* fall through to other lockfiles */ }
   }
-  if (resolved === null) {
-    const pnpmPath = path.join(projectDir, 'pnpm-lock.yaml');
-    if (fs.existsSync(pnpmPath)) {
-      const m = /^\s*astro@[^:]*:\s*\n\s*version:\s*([^\s(]+)/m.exec(fs.readFileSync(pnpmPath, 'utf8'));
-      if (m) resolved = m[1];
-    }
+  const pnpmPath = path.join(projectDir, 'pnpm-lock.yaml');
+  if (fs.existsSync(pnpmPath)) {
+    const m = new RegExp('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '@[^:]*:\\s*\\n\\s*version:\\s*([^\\s(]+)', 'm')
+      .exec(fs.readFileSync(pnpmPath, 'utf8'));
+    if (m) return m[1];
   }
-  return { spec, resolved };
+  const bunPath = path.join(projectDir, 'bun.lock');
+  if (fs.existsSync(bunPath)) {
+    try {
+      const raw = fs.readFileSync(bunPath, 'utf8')
+        .replace(/\/\/[^\n]*/g, '')
+        .replace(/,(\s*[}\]])/g, '$1');
+      const lock = JSON.parse(raw);
+      const entry = lock.packages && lock.packages[name];
+      if (Array.isArray(entry) && typeof entry[0] === 'string') {
+        const m = /@(\d+\.\d+\.\d+[^"']*)$/.exec(entry[0]);
+        if (m) return m[1];
+      }
+    } catch { /* unparseable bun.lock — resolved stays unknown */ }
+  }
+  return null;
+}
+
+function resolveAstroVersion(pkg, projectDir) {
+  const spec = (pkg.dependencies && pkg.dependencies.astro) || (pkg.devDependencies && pkg.devDependencies.astro) || null;
+  return { spec, resolved: resolvePackageVersion('astro', projectDir) };
 }
 
 function preflight(origin, baseline) {
@@ -348,8 +367,8 @@ function preflight(origin, baseline) {
     fail('PREFLIGHT_NO_BUILD_SCRIPT', 'package.json', 'no usable scripts.build; baseline capture impossible');
   }
   shapes.scripts = {
-    state: pkg.scripts.dev && pkg.scripts.preview ? 'migrated' : 'legacy',
-    missing: ['dev', 'preview'].filter((k) => !(pkg.scripts && pkg.scripts[k])),
+    state: pkg.scripts.dev && pkg.scripts.preview && pkg.scripts.check ? 'migrated' : 'legacy',
+    missing: ['dev', 'preview', 'check'].filter((k) => !(pkg.scripts && pkg.scripts[k])),
   };
   const astro = resolveAstroVersion(pkg, origin);
 
@@ -443,14 +462,41 @@ function extractKitBlock(marker) {
   return { text: template.slice(idx, endIdx + 1), indent: '' };
 }
 
+// Index of the innermost `{` enclosing `idx`, or -1. A forward scan with a
+// brace stack: `lastIndexOf('{', idx)` lands on a sibling object's brace when
+// `hooks:` precedes `name:` inside the legacy integration literal.
+function enclosingBrace(text, idx) {
+  const stack = [];
+  let str = null;
+  let esc = false;
+  for (let i = 0; i < idx; i++) {
+    const ch = text[i];
+    if (str !== null) {
+      if (esc) esc = false;
+      else if (ch === '\\') esc = true;
+      else if (ch === str) str = null;
+      continue;
+    }
+    if (ch === "'" || ch === '"' || ch === '`') { str = ch; continue; }
+    if (ch === '{') stack.push(i);
+    else if (ch === '}') stack.pop();
+  }
+  return stack.length === 0 ? -1 : stack[stack.length - 1];
+}
+
 function stepSitemapFinalizer(configPath, projectDir) {
   let text = fs.readFileSync(configPath, 'utf8');
   const cls = classifySitemapShape(text, projectDir);
   if (cls.state === 'migrated') return { applied: false, note: 'already migrated' };
   const nameIdx = text.indexOf('single-sitemap-output');
-  const openIdx = text.lastIndexOf('{', nameIdx);
-  const endIdx = balancedEnd(text, openIdx, '{', '}');
+  const openIdx = enclosingBrace(text, nameIdx);
+  const endIdx = openIdx < 0 ? -1 : balancedEnd(text, openIdx, '{', '}');
   if (openIdx < 0 || endIdx < 0) fail('PREFLIGHT_UNRECOGNIZED_SHAPE', 'astro.config.mjs', 'legacy sitemap block does not parse');
+  // The enclosing object must be the integration literal itself — it carries
+  // `hooks:`. A deeper object containing the name string is not transformable.
+  if (!/\bhooks\s*:/.test(text.slice(openIdx + 1, endIdx))) {
+    fail('PREFLIGHT_UNRECOGNIZED_SHAPE', 'astro.config.mjs', 'single-sitemap-output name is not inside an integration object');
+  }
   let after = endIdx + 1;
   while (after < text.length && /[\s,]/.test(text[after]) && text[after] !== '\n') after++;
   const kit = extractKitBlock("name: 'sitemap-finalizer'");
@@ -501,10 +547,12 @@ function stepCsp(configPath) {
   } else {
     value = /^[^,\n]+/.exec(inner.slice(v))[0].trim();
   }
-  const lineStart = text.lastIndexOf('\n', expIdx) + 1;
-  const indent = /^\s*/.exec(text.slice(lineStart, expIdx))[0];
-  const replacement = indent + 'security: {\n' + indent + '  csp: ' + value + ',\n' + indent + '},';
-  text = text.slice(0, lineStart) + replacement + text.slice(endIdx + 1).replace(/^,/, '');
+  // Replace only the `experimental: {...}` span — never the line head, which
+  // may carry other keys when experimental does not start the line.
+  const lineHead = text.slice(text.lastIndexOf('\n', expIdx) + 1, expIdx);
+  const indent = /^\s*$/.test(lineHead) ? lineHead : '';
+  const replacement = 'security: {\n' + indent + '  csp: ' + value + ',\n' + indent + '},';
+  text = text.slice(0, expIdx) + replacement + text.slice(endIdx + 1).replace(/^,/, '');
   fs.writeFileSync(configPath, text);
   return { applied: true, note: 'experimental.csp moved to security.csp' };
 }
@@ -515,8 +563,9 @@ function stepScripts(pkgPath) {
   const merged = [];
   if (!pkg.scripts.dev) { pkg.scripts.dev = 'astro dev'; merged.push('dev'); }
   if (!pkg.scripts.preview) { pkg.scripts.preview = 'astro preview'; merged.push('preview'); }
+  if (!pkg.scripts.check) { pkg.scripts.check = 'astro check'; merged.push('check'); }
   if (merged.length > 0) fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
-  return { applied: merged.length > 0, note: merged.length === 0 ? 'dev/preview present' : 'merged: ' + merged.join(', ') };
+  return { applied: merged.length > 0, note: merged.length === 0 ? 'dev/preview/check present' : 'merged: ' + merged.join(', ') };
 }
 
 function transformLayout(content) {
@@ -545,6 +594,7 @@ function transformLayout(content) {
   let rebuilt = '';
   let cursor = 0;
   let call;
+  let mpaInitCount = 0;
   while ((call = pageLoadCall.exec(text)) !== null) {
     const openParen = text.indexOf('(', call.index);
     const closeParen = balancedEnd(text, openParen, '(', ')');
@@ -559,9 +609,11 @@ function transformLayout(content) {
       replacement = 'document.addEventListener(\'DOMContentLoaded\', ' + h + ');\n';
       replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + h + '();\n    }\n  });';
     } else {
-      replacement = 'const __mpaInit = ' + h + ';\n';
-      replacement += '  document.addEventListener(\'DOMContentLoaded\', __mpaInit);\n';
-      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      __mpaInit();\n    }\n  });';
+      mpaInitCount += 1;
+      const initName = mpaInitCount === 1 ? '__mpaInit' : '__mpaInit' + mpaInitCount;
+      replacement = 'const ' + initName + ' = ' + h + ';\n';
+      replacement += '  document.addEventListener(\'DOMContentLoaded\', ' + initName + ');\n';
+      replacement += '  document.addEventListener(\'pageshow\', (event) => {\n    if (event.persisted) {\n      ' + initName + '();\n    }\n  });';
     }
     if (teardown) replacement += "\n  document.addEventListener('pagehide', " + teardown + ');';
     changes.push('page-load bridge rewritten');
@@ -637,6 +689,7 @@ function baselinePackages(baseline) {
 
 function stepDeps(pkgPath, baseline) {
   const pkg = readJson(pkgPath);
+  const projectDir = path.dirname(pkgPath);
   const table = baselinePackages(baseline);
   const perPackage = {};
   for (const [name, want] of Object.entries(table)) {
@@ -644,19 +697,38 @@ function stepDeps(pkgPath, baseline) {
       : pkg.devDependencies && pkg.devDependencies[name] !== undefined ? 'devDependencies' : null;
     if (where === null) continue;
     const have = pkg[where][name];
-    const haveBase = baseVersion(have);
     const wantBase = baseVersion(want);
-    if (haveBase !== null && cmpVer(haveBase, wantBase) >= 0) {
-      perPackage[name] = { from: have, to: have, action: 'kept (at or above baseline)' };
+    // Compare against the resolved version, not the spec floor: a range spec
+    // like ^7.0.0 resolved to 7.5.0 must be kept, never pinned down to 7.3.3.
+    const resolved = resolvePackageVersion(name, projectDir);
+    const resolvedBase = resolved ? baseVersion(resolved) : null;
+    const effective = resolvedBase || baseVersion(have);
+    if (effective !== null && cmpVer(effective, wantBase) >= 0) {
+      perPackage[name] = { from: have, to: have, action: resolvedBase ? 'kept (resolved ' + resolved + ' at or above baseline)' : 'kept (at or above baseline)' };
       continue;
     }
     pkg[where][name] = want;
     perPackage[name] = { from: have, to: want, action: 'bumped' };
   }
+  // The check toolchain is a baseline requirement (Gate 3 runs astro check):
+  // add it when absent rather than only bumping existing entries.
+  for (const name of ['@astrojs/check', 'typescript']) {
+    if (pkg.dependencies && pkg.dependencies[name] !== undefined) continue;
+    if (pkg.devDependencies && pkg.devDependencies[name] !== undefined) continue;
+    pkg.devDependencies = pkg.devDependencies || {};
+    pkg.devDependencies[name] = table[name];
+    perPackage[name] = { from: null, to: table[name], action: 'added (baseline toolchain)' };
+  }
   pkg.engines = pkg.engines || {};
   const prevEngines = pkg.engines.node || null;
-  pkg.engines.node = baseline.nodeEngine;
-  perPackage['engines.node'] = { from: prevEngines, to: baseline.nodeEngine, action: 'set' };
+  const prevFloor = baseVersion(prevEngines);
+  const baselineFloor = baseVersion(baseline.nodeEngine);
+  if (prevFloor === null || cmpVer(prevFloor, baselineFloor) < 0) {
+    pkg.engines.node = baseline.nodeEngine;
+    perPackage['engines.node'] = { from: prevEngines, to: baseline.nodeEngine, action: 'set' };
+  } else {
+    perPackage['engines.node'] = { from: prevEngines, to: prevEngines, action: 'kept (floor at or above baseline)' };
+  }
   fs.writeFileSync(pkgPath, JSON.stringify(pkg, null, 2) + '\n');
   const bumped = Object.values(perPackage).filter((p) => p.action === 'bumped').length;
   return { applied: bumped > 0 || prevEngines !== baseline.nodeEngine, perPackage };
@@ -784,7 +856,6 @@ function serveStatic(distDir) {
     const url = new URL(req.url || '/', 'http://127.0.0.1');
     let pathname = decodeURIComponent(url.pathname);
     if (pathname.endsWith('/')) pathname += 'index.html';
-    else if (pathname === '/') pathname = '/index.html';
     else if (!path.extname(pathname)) pathname += '.html';
     const file = path.join(distDir, pathname.replace(/^\/+/, ''));
     if (!file.startsWith(distDir + path.sep) || !fs.existsSync(file) || !fs.statSync(file).isFile()) {
@@ -1093,6 +1164,8 @@ module.exports = {
   stepSitemapFinalizer: stepSitemapFinalizer,
   stepZImport: stepZImport,
   stepCsp: stepCsp,
+  stepDeps: stepDeps,
+  stepScripts: stepScripts,
   transformLayout: transformLayout,
   classifyContentConfig: classifyContentConfig,
   classifyCspShape: classifyCspShape,
