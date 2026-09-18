@@ -77,12 +77,6 @@ Use data attributes for event targeting (stable across refactors):
 
 ```yaml
 custom_events:
-  - name: form_submit
-    selector: form[data-track-form]
-    on: submit
-    params:
-      form_name_attr: data-form-name
-
   - name: cta_click
     selector: "[data-track-cta]"
     on: click

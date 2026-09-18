@@ -57,6 +57,11 @@ goals:
         required: false
         description: "CSS selector override (uses default from mapping if not specified)"
 
+      thank_you_path:
+        type: string
+        required: false
+        description: "per-form thank-you route override; default /thank-you/"
+
       is_conversion:
         type: boolean
         required: false
@@ -161,7 +166,7 @@ example:
     # Lead generation site
     - goal_type: form_submission
       name: "Contact Form"
-      selector: "form#contact-form"  # Override default selector
+      # Uses default thank-you path: /thank-you/
 
     - goal_type: cta_click
       name: "Hero CTA"

@@ -202,10 +202,25 @@ Trigger references (`__TRIGGER_REF__*__`) allow tags to reference triggers witho
       "_trigger_ref": "all_pages"
     },
     {
-      "name": "Form Submission - Contact Form",
-      "type": "formSubmission",
+      "name": "Pageview - Thank You - Contact Form",
+      "type": "pageview",
       "_trigger_ref": "goal_0",
-      "filter": [...]
+      "filter": [
+        {
+          "type": "equals",
+          "parameter": [
+            {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
+            {"type": "template", "key": "arg1", "value": "/thank-you/"}
+          ]
+        },
+        {
+          "type": "contains",
+          "parameter": [
+            {"type": "template", "key": "arg0", "value": "{{Page URL}}"},
+            {"type": "template", "key": "arg1", "value": "form="}
+          ]
+        }
+      ]
     }
   ],
 

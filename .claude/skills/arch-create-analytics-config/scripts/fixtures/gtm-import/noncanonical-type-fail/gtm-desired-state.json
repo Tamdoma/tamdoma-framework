@@ -38,7 +38,7 @@
       "_trigger_ref": "phone_call"
     },
     {
-      "name": "CE - form_submit",
+      "name": "CE - newsletter_signup",
       "type": "customEvent",
       "customEventFilter": [
         {
@@ -52,12 +52,12 @@
             {
               "type": "template",
               "key": "arg1",
-              "value": "form_submit"
+              "value": "newsletter_signup"
             }
           ]
         }
       ],
-      "_trigger_ref": "form_submit"
+      "_trigger_ref": "newsletter_signup"
     }
   ],
   "tags": [

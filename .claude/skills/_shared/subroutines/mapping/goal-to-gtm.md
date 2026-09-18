@@ -98,6 +98,12 @@ IF goal.goal_type == "custom":
   trigger_source = goal.custom.trigger_source
   selector = goal.custom.selector
   is_conversion = goal.is_conversion OR false
+ELSE IF goal.goal_type == "form_submission":
+  event_name = generate_lead
+  trigger_type = pageview
+  thank_you_path = goal.thank_you_path OR "/thank-you/"
+  selector is ignored for this type
+  is_conversion = goal.is_conversion OR true
 ELSE:
   Look up goal.goal_type in goal-event-mapping.md
   event_name = mapped.ga4_event
@@ -110,19 +116,26 @@ ELSE:
 
 Based on `trigger_type`, generate the appropriate trigger JSON:
 
-For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission) and `arg1` is the selector literal.
+For `cssSelector` conditions, `arg0` is the matching built-in (`{{Click Element}}` for click/linkClick, `{{Form Element}}` for formSubmission via `custom` goals only) and `arg1` is the selector literal.
 
-**Form Submission:**
+**Page View (form_submission):**
 ```json
 {
-  "name": "Form Submission - {goal.name}",
-  "type": "formSubmission",
+  "name": "Pageview - Thank You - {goal.name}",
+  "type": "pageview",
   "filter": [
     {
-      "type": "cssSelector",
+      "type": "equals",
       "parameter": [
-        {"type": "template", "key": "arg0", "value": "{{Form Element}}"},
-        {"type": "template", "key": "arg1", "value": "{selector}"}
+        {"type": "template", "key": "arg0", "value": "{{Page Path}}"},
+        {"type": "template", "key": "arg1", "value": "{thank_you_path}"}
+      ]
+    },
+    {
+      "type": "contains",
+      "parameter": [
+        {"type": "template", "key": "arg0", "value": "{{Page URL}}"},
+        {"type": "template", "key": "arg1", "value": "form="}
       ]
     }
   ]
@@ -236,6 +249,36 @@ Add trigger to `triggers[]` with a temporary ID reference.
 }
 ```
 
+**Lead Event Tag (form_submission to generate_lead):**
+```json
+{
+  "name": "GA4 - {event_name}",
+  "type": "gaawe",
+  "parameter": [
+    {"type": "tagReference", "key": "measurementId", "value": "GA4 - Config"},
+    {"type": "template", "key": "eventName", "value": "{event_name}"},
+    {"type": "list", "key": "eventParameters", "list": [
+      {
+        "type": "map",
+        "map": [
+          {"type": "template", "key": "name", "value": "form_name"},
+          {"type": "template", "key": "value", "value": "{{dlv - form_name}}"}
+        ]
+      },
+      {
+        "type": "map",
+        "map": [
+          {"type": "template", "key": "name", "value": "form_location"},
+          {"type": "template", "key": "value", "value": "{{dlv - form_location}}"}
+        ]
+      }
+    ]}
+  ],
+  "firingTriggerId": ["__TRIGGER_REF__{trigger_ref}__"],
+  "tagFiringOption": "oncePerEvent"
+}
+```
+
 **E-commerce Event Tag (for e-commerce goal_types):**
 ```json
 {
@@ -288,7 +331,7 @@ IF is_conversion:
   Add event_name to conversions[]
 ```
 
-### Step 3: Generate E-commerce Variables (if needed)
+### Step 3: Generate Variables (if needed)
 
 If any goal has e-commerce goal_type, generate required GTM variables:
 
@@ -305,6 +348,32 @@ If any goal has e-commerce goal_type, generate required GTM variables:
 ```
 
 Similar for `dlv - ecommerce.value`, `dlv - ecommerce.currency`, `dlv - ecommerce.transaction_id`.
+
+If any goal has form_submission goal_type, generate lead variables:
+
+```json
+{
+  "name": "dlv - form_name",
+  "type": "v",
+  "parameter": [
+    {"type": "integer", "key": "dataLayerVersion", "value": "2"},
+    {"type": "boolean", "key": "setDefaultValue", "value": "false"},
+    {"type": "template", "key": "name", "value": "form_name"}
+  ]
+}
+```
+
+```json
+{
+  "name": "dlv - form_location",
+  "type": "v",
+  "parameter": [
+    {"type": "integer", "key": "dataLayerVersion", "value": "2"},
+    {"type": "boolean", "key": "setDefaultValue", "value": "false"},
+    {"type": "template", "key": "name", "value": "form_location"}
+  ]
+}
+```
 
 ### Step 4: Return Results
 
@@ -367,7 +436,6 @@ The following goal_types automatically get e-commerce event parameters:
 goals:
   - goal_type: form_submission
     name: "Contact Form"
-    selector: "form#contact"
   - goal_type: purchase
     name: "Purchase"
 measurement_id: "G-REAL123456"
@@ -381,13 +449,13 @@ Goals processed: 2
 Triggers: 2
 Tags: 2
 Conversions: 2
-Variables: 4
+Variables: 6
 
 --- TRIGGERS ---
 [
   {
-    "name": "Form Submission - Contact Form",
-    "type": "formSubmission",
+    "name": "Pageview - Thank You - Contact Form",
+    "type": "pageview",
     "filter": [...]
   },
   {
@@ -419,6 +487,8 @@ Variables: 4
 
 --- VARIABLES ---
 [
+  {"name": "dlv - form_name", ...},
+  {"name": "dlv - form_location", ...},
   {"name": "dlv - ecommerce.items", ...},
   {"name": "dlv - ecommerce.value", ...},
   {"name": "dlv - ecommerce.currency", ...},

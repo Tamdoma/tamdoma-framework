@@ -241,25 +241,6 @@ const gtmId = analytics.gtm_container_id;
         }
       });
 
-      // Form Submit Tracking
-      // Usage: <form data-track-form data-form-name="contact">...</form>
-      document.addEventListener('submit', (e) => {
-        const form = e.target;
-        if (!(form instanceof HTMLFormElement)) return;
-        if (!form.hasAttribute('data-track-form')) return;
-
-        const formName = form.getAttribute('data-form-name') || form.id || 'unknown';
-
-        window.dataLayer = window.dataLayer || [];
-        window.dataLayer.push({
-          event: 'form_submit',
-          form_name: formName
-        });
-
-        if (debug) {
-          console.log('[Analytics] Form submit:', formName);
-        }
-      });
     </script>
 </>
 
@@ -373,12 +354,15 @@ GTM Container Setup Required:
    - dlv - page_title: Data Layer Variable, name: page_title
    - dlv - cta_location: Data Layer Variable, name: cta_location
    - dlv - form_name: Data Layer Variable, name: form_name
+   - dlv - form_location: Data Layer Variable, name: form_location
 
 4. Custom Event Triggers:
    - CE - cta_click: Custom Event, event name: cta_click
-   - CE - form_submit: Custom Event, event name: form_submit
 
-5. Naming Convention (Analytics Mania best practice):
+5. Goal Trigger (form_submission goals):
+   - Pageview - Thank You - {goal_name}: Page View trigger for the generate_lead tag, Page Path equals thank_you_path (default /thank-you/) AND Page URL contains form=
+
+6. Naming Convention (Analytics Mania best practice):
    - Tags: "[Platform] [Type] - [Description]"
      Example: "GA4 Event - cta_click - All CTAs"
    - Triggers: "[Type] - [Description]"

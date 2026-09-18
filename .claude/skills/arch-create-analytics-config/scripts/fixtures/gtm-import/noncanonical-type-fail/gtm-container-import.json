@@ -87,7 +87,7 @@
     ],
     "trigger": [
       {
-        "name": "CE - form_submit",
+        "name": "CE - newsletter_signup",
         "type": "CUSTOM_EVENT",
         "customEventFilter": [
           {
@@ -101,7 +101,7 @@
               {
                 "type": "TEMPLATE",
                 "key": "arg1",
-                "value": "form_submit"
+                "value": "newsletter_signup"
               }
             ]
           }
