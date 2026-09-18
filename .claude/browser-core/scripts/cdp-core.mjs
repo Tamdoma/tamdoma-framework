@@ -2270,8 +2270,9 @@ async function runDaemon(targetId) {
   });
 
   if (!IS_WINDOWS) try { unlinkSync(sp); } catch {}
-  writeFileSync(op, JSON.stringify({ adapter_path: ADAPTER_PATH, pid: process.pid, started_at: new Date().toISOString() }), { mode: 0o600 });
-  server.listen(sp);
+  server.listen(sp, () => {
+    writeFileSync(op, JSON.stringify({ adapter_path: ADAPTER_PATH, pid: process.pid, started_at: new Date().toISOString() }), { mode: 0o600 });
+  });
 }
 
 // ---------------------------------------------------------------------------
@@ -2398,7 +2399,8 @@ export async function stopDaemons(targetPrefix) {
       if (ownership !== 'owned') {
         conn.destroy();
         hadFailure = true;
-        process.stderr.write('Error: Daemon for ' + targetId + ' is not owned by this adapter (' + ownership + '), refusing to stop\n');
+        const owner = readOwnerAdapterPath(targetId);
+        process.stderr.write('Error: Daemon for ' + targetId + ' is not owned by this adapter (' + ownership + (owner ? ', owner: ' + owner : '') + '), refusing to stop\n');
         continue;
       }
       const response = await sendCommand(conn, { cmd: 'stop' });
