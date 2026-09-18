@@ -737,7 +737,9 @@ const checkResumeBinding = (args: Args, head: string, mergeHead: string): void =
   if (args.confirmAtRisk !== null) pairs.push(args.confirmAtRisk);
   if (args.confirmUnbumped !== null) pairs.push(args.confirmUnbumped);
   if (args.confirmMinor !== null) pairs.push(args.confirmMinor);
-  if (pairs.length === 0) {
+  // --major-decisions carries a path, not a pair, so it cannot mismatch; the
+  // paused merge itself binds pre:upstream, so it satisfies the binding alone.
+  if (pairs.length === 0 && args.majorDecisions === null) {
     doHalt("resume", "resume", "paused-merge", { head, merge_head: mergeHead, rerun: rerunCommand(args, `--confirm-at-risk ${head}:${mergeHead}`) }, `A paused merge exists with no answer flags. Rerun with matching flags or run "git merge --abort": ${rerunCommand(args, `--confirm-at-risk ${head}:${mergeHead}`)}`);
   }
   for (const pair of pairs) {

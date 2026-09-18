@@ -65,12 +65,9 @@ assert(mergeHeadOf(p3.consumerDir) === (p3.releaseSha as string).toLowerCase(), 
 const decisionsDir = mkdtempSync(path.join(tmpdir(), "major-"));
 const decisionsPath = path.join(decisionsDir, "decisions.json");
 writeFileSync(decisionsPath, JSON.stringify({ migration: "accept-new-shape" }));
-// Decisions alone cannot resume: the paused-merge binding needs a SHA pair flag.
-const r3b = runRunner(p3.consumerDir, ["--major-decisions", decisionsPath]);
-assert(r3b.exitCode === 2, "decisions-only resume exits 2");
-assert(haltOf(r3b).key === "paused-merge", "decisions-only resume halts paused-merge for binding");
-assert(mergeHeadOf(p3.consumerDir) === (p3.releaseSha as string).toLowerCase(), "binding halt keeps the paused merge");
-const r3c = runRunner(p3.consumerDir, ["--major-decisions", decisionsPath, "--confirm-at-risk", p3.pre + ":" + p3.releaseSha]);
+// Decisions alone resume: --major-decisions carries a path, not a pair, so it
+// satisfies the paused-merge binding by itself (the merge pins pre:upstream).
+const r3c = runRunner(p3.consumerDir, ["--major-decisions", decisionsPath]);
 assert(r3c.exitCode === 0, `decided major run exits 0, got ${r3c.exitCode}: ${r3c.stderr.slice(0, 400)}`);
 assert(outcomeOf(r3c) === "done", "decided major run completes");
 const rep3 = readFileSync(path.join(p3.consumerDir, String(reportOf(r3c)["report_path"])), "utf8");

@@ -53,7 +53,7 @@ Halt key: `origin` at stage `remotes`, kind `answerable`. Rerun: `bun .claude/sk
 bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts --check
 ```
 
-Check prints a typed verdict for the current HEAD against the release ref and makes no writes. Verdicts are SAFE, AT_RISK, or NOT_DETERMINED with at risk paths and indeterminate reason.
+Check prints a typed verdict for the current HEAD against the release ref and makes no writes. Verdicts are VERIFIED_CLEAR, LOCAL_DIVERGENCE, AT_RISK, or NOT_DETERMINED with at risk paths and indeterminate reason.
 
 ## Recovery per outcome
 

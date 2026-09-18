@@ -28,8 +28,9 @@ Typed halts pause with a halt key and a rerun command: `at-risk`
 (`--confirm-minor`), `major-schema` (`--major-decisions`), `origin`
 (`--origin` or `--no-origin`). Rerun with the named flag.
 
-`--check` is read-only: it prints a SAFE, AT_RISK, or NOT_DETERMINED verdict
-for the current HEAD against the release ref and makes no writes.
+`--check` is read-only: it prints a VERIFIED_CLEAR, LOCAL_DIVERGENCE, AT_RISK,
+or NOT_DETERMINED verdict for the current HEAD against the release ref and
+makes no writes.
 
 Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
 
