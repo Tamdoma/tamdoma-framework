@@ -53,7 +53,7 @@ Validate design outputs against the shared Impeccable-derived contract before th
 2. Validate `$schema: handoff-v1`.
 3. Resolve `handoff.inputs.phase_handoff_path` and optional `handoff.inputs.previous_phase_handoff_path`.
 4. Resolve `handoff.outputs.deliverable_dir`, `handoff.outputs.log_path`, and top-level `handoff.phase`.
-5. HALT `MISSING_INPUT: <key>` when a required input is absent (a null/absent `phase` halts `MISSING_INPUT: phase`).
+5. HALT `MISSING_INPUT: <key>` when a required input is absent (a null/absent top-level `phase` halts `MISSING_INPUT: phase`).
 6. Run `bun .claude/skills/test-audit-design-impeccable/scripts/allocate-run-dir.ts <deliverable_dir> <phase>` to mint the run directory before writing audit artifacts.
 
 ## Execution

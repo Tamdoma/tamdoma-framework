@@ -8,7 +8,7 @@
   "phase": "mockups-impeccable-audit",
   "scope": null,
   "inputs": {
-    "phase_handoff_path": "/.spec/workspaces/<workspace>/handoffs/mockups.json"
+    "phase_handoff_path": "/.spec/workspaces/<workspace>/orchestrator/handoffs/mockups.json"
   },
   "verified_inputs": ["phase_handoff_path"],
   "outputs": {
