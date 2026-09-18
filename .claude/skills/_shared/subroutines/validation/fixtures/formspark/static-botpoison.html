@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Static Botpoison fixture</title>
+<script src="https://unpkg.com/@botpoison/browser" async></script>
+</head>
+<body>
+<!-- SDK is the sole submitter: script tag + attribute, no submit handler. -->
+<!-- Fixture simplification: action posts directly to the confirmation URL. -->
+<form data-botpoison-public-key="test-public-key" action="https://submitted.formspark.io/?_formId=test-form-id&_status=OK" method="POST">
+<label>Name <input name="name" required></label>
+<label>Email <input name="email" type="email" required></label>
+<label>Message <textarea name="message"></textarea></label>
+<button type="submit">Send</button>
+</form>
+</body>
+</html>

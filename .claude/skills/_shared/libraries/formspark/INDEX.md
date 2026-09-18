@@ -97,17 +97,27 @@ a secret key configured by the operator in the Formspark dashboard. The public
 key is a non-secret client identifier; the dashboard secret remains
 operator-owned and must not be emitted by the framework.
 
-For static forms, load the `@botpoison/browser` script asynchronously and set
-`data-botpoison-public-key` on the form element:
+The two protected modes are alternatives with exactly one submission owner
+each; never combine them on one form.
+
+Static + declared `spam_protection`: the Botpoison SDK is the sole submitter.
+Emit exactly this binding and no custom submit handler:
 
 ```html
 <script src="https://unpkg.com/@botpoison/browser" async></script>
 <form data-botpoison-public-key="<botpoison-public-key>">...</form>
 ```
 
-For AJAX forms, load the same browser library, solve the client-side challenge,
-and send its solution as the `_botpoison` key in the JSON payload required by
-`ajax-json-body`.
+AJAX + declared `spam_protection`: the page's submit handler is the sole
+submitter. Load the `@botpoison/browser` library, solve the client-side
+challenge with `await botpoison.challenge()`, and send its solution as the
+`_botpoison` key inside the JSON body required by `ajax-json-body`.
+`data-botpoison-public-key` must not appear on an AJAX form — the attribute
+alone activates the SDK's auto-submit listener, which finishes with a native
+`form.submit()` no `preventDefault` can cancel.
+
+An undeclared `spam_protection` adds nothing: no script, no
+`data-botpoison-public-key` attribute, no challenge call.
 
 Official sources:
 
@@ -129,5 +139,13 @@ Submission responses carry a `formspark-status` response header:
 This header is not documented at <https://documentation.formspark.io/>; it is
 pinned from reproduced production behavior (two shipped sites whose multipart
 submissions returned 200 + `formspark-status: empty` with nothing recorded).
-It is the only delivery evidence a validator can assert without dashboard
-access.
+
+The header is not exposed via `Access-Control-Expose-Headers`, so
+cross-origin browser JavaScript reads `null` for it. Browser success must not
+depend on `formspark-status` being readable; an unexposed header is
+unavailable evidence, not a failure signal. Browser evidence follows its own
+contract per transport: AJAX evidence is one request, response HTTP status,
+and inline success state; static evidence is navigation to the provider
+confirmation page. A direct HTTP probe keeps reading the header server-side,
+where it remains the only delivery evidence a validator can assert without
+dashboard access.

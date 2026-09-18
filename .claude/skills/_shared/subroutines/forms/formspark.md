@@ -54,15 +54,21 @@ the Formspark dashboard? Never infer dashboard state from whether
 
 ### Step 3: Emit the Form Wiring
 
-Both modes: apply library rule `named-inputs`. When Step 2 resolved Botpoison
-as enabled, also apply library rule `botpoison`.
+Both modes: apply library rule `named-inputs`. Apply library rule `botpoison`
+only when Step 2 resolved Botpoison as enabled, and only the branch matching
+`mode`:
 
-**Static mode:** emit markup that satisfies library rules `endpoint-shape`,
-`static-post`, and `control-fields`. No submission JavaScript is emitted.
-
-**AJAX mode:** emit a submission handler that satisfies library rules
-`endpoint-shape`, `ajax-json-headers`, `ajax-json-body`, `control-fields`,
-and `no-raw-formdata`.
+- Static + declared: emit markup satisfying library rules `endpoint-shape`,
+  `static-post`, and `control-fields`, plus the `botpoison` static binding
+  (`data-botpoison-public-key` on the form). The SDK is the sole submitter;
+  emit no submission JavaScript.
+- AJAX + declared: emit a submission handler satisfying library rules
+  `endpoint-shape`, `ajax-json-headers`, `ajax-json-body`, `control-fields`,
+  and `no-raw-formdata`, plus the `botpoison` AJAX branch (explicit
+  challenge, `_botpoison` in the JSON body). Never emit
+  `data-botpoison-public-key` on an AJAX form.
+- Either mode + undeclared: emit that mode's plain wiring above with no
+  Botpoison artifacts.
 
 ### Step 4: Hand Off the Declaration Entry
 

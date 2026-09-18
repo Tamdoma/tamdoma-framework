@@ -23,6 +23,7 @@
 - Skill names are `<prefix>-<name>` with prefixes admin, arch, cast, design, dev, meta, test, write.
 - Skill scripts are TypeScript run by bun with no build step.
 - Fixture tests live beside the skill in `test/run-fixtures.ts` or `scripts/verify-*-fixtures.ts` and are wired into `framework:verify:core` in `package.json`.
+- `_shared/subroutines/validation/fixtures/formspark/` ships a self-contained Playwright suite (stubbed Botpoison SDK, intercepted network) run ad-hoc via `npx playwright test` in that dir; `@playwright/test` stays a consumer dev dependency, so it is not wired into `framework:verify:core`.
 - Hooks block skill invocations that violate `skill-dependencies.yaml` or the shape contract, so run the scans before a leaf goes to merge.
 
 ## See also

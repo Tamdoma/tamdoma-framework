@@ -54,6 +54,11 @@ Formspark forms and **FAIL** when the POST body expression violates that rule.
 - Scope the gate to code paths posting to a Formspark action; unrelated form
   data handling is out of scope.
 
+Per library rule `botpoison`: `MIXED_SUBMISSION_OWNER` is an always-on static
+inspection — no browser, no consent. **FAIL** when one form carries
+`data-botpoison-public-key` while a submit handler posts to its Formspark
+action; report the file and line of both the attribute and the handler.
+
 This gate needs no browser and no consent; it runs identically in browser and
 fallback modes.
 
@@ -169,14 +174,14 @@ declared spam-protection state, no-probe reason when applicable, the
 
 ## Return Values
 
-- **PASS** - structure checks pass, browser checks confirm healthy
-  client-side behavior, the two-link provenance chain holds, and a consented
-  probe asserted the library-defined recorded-delivery value from
-  `status-header`
-- **WARN** - structure passes but delivery is unverified (probe declined,
-  unavailable, errored, or skipped because Botpoison is declared), with the
-  explicit `delivery-unverified` marker and reason; fallback mode caps only
-  otherwise successful or unverified outcomes at WARN
+- **PASS** - UI flow verified (structure checks pass, browser checks confirm
+  healthy client-side behavior, the two-link provenance chain holds) plus
+  delivery verified: a consented probe asserted the library-defined
+  recorded-delivery value from `status-header`
+- **WARN** - UI flow verified plus `delivery-unverified` with an explicit
+  reason: probe declined, unavailable, or errored, or
+  `not asked — Botpoison declared`; fallback mode caps only otherwise
+  successful or unverified outcomes at WARN
 - **FAIL** - structure is broken, client-side validation is missing, the
   static delivery gate is hit, the provenance chain is violated, or a
   consented completed response asserted the library-defined dropped-empty or
