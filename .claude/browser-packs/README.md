@@ -36,6 +36,5 @@ inside the manifest.
 
 ## Verification
 
-`bun run framework:verify` validates every `pack.yaml` under this folder,
-resolves every `browser_packs:` blueprint reference, and checks that the
-`browser-core` global skill is installed on the operator machine.
+`bun run framework:verify` validates every `pack.yaml` under this folder
+and resolves every `browser_packs:` blueprint reference.

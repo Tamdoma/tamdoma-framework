@@ -36,7 +36,7 @@ This policy does not apply to:
 1. Tier 1: Use `connectors/browser-automation` for routine browser work.
 2. Tier 2: Use `browser_packs:` when a registered pack already encodes the same
    browser recipe and the phase would otherwise duplicate it inline.
-3. Tier 3: Treat raw `node ~/.<runtime>/skills/browser-core/...` calls,
+3. Tier 3: Treat raw `node` invocations of the `browser-core` adapter,
    inline `puppeteer` or `playwright` browser-control code outside
    `browser-core/`, `.claude/services/browser-automation`, and ad hoc browser
    MCP registrations as forbidden alternatives.
@@ -100,7 +100,7 @@ quietly become a second standard.
   and historical-example context.
 - `browser-default-chain` statically proves both a `landing-pages` blueprint
   flow and a shared development-check flow resolve to the same
-  `~/.<runtime>/skills/browser-core/scripts/browser-core.mjs` adapter through
+  `$(git rev-parse --show-toplevel)/.claude/browser-core/scripts/browser-core.mjs` adapter through
   the shared connector path. These are representative chain proofs, not the
   boundary of instruction coverage.
 

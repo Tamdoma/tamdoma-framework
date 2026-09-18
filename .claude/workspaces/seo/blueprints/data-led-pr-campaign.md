@@ -334,17 +334,17 @@ Generation was not interrupted. No Stop-generating control, Escape key, navigati
 
 | Phase | Referenced Skill | Status | Confidence | Required Inputs | Gap Type |
 |---|---|---|---|---|---|
-| pr-campaign-preflight | browser-core | Exists as global skill | Medium | campaign prompt reference, output roots | PR-domain skill missing |
-| pr-prompt-intake | browser-core | Exists as global skill | Medium | source prompt reference | PR-domain skill missing |
+| pr-campaign-preflight | browser-core | Exists as checkout adapter | Medium | campaign prompt reference, output roots | PR-domain skill missing |
+| pr-prompt-intake | browser-core | Exists as checkout adapter | Medium | source prompt reference | PR-domain skill missing |
 | pr-angle-review | manual | Exists | High | candidate angles | None |
-| pr-research-build | browser-core | Exists as global skill | Medium | approved angle, source constraints | PR-domain skill missing |
-| pr-research-qa | browser-core | Exists as global skill | Medium | research evidence | PR-domain skill missing |
-| pr-press-release | browser-core | Exists as global skill | Medium | QA-approved research | PR-domain skill missing |
-| pr-research-article | browser-core | Exists as global skill | Medium | QA-approved research | PR-domain skill missing |
-| pr-journalist-pitch | browser-core | Exists as global skill | Medium | QA-approved research, final copy context | PR-domain skill missing |
-| pr-browser-core-recording | browser-core | Exists as global skill | High | stable PR workflow outputs | None |
+| pr-research-build | browser-core | Exists as checkout adapter | Medium | approved angle, source constraints | PR-domain skill missing |
+| pr-research-qa | browser-core | Exists as checkout adapter | Medium | research evidence | PR-domain skill missing |
+| pr-press-release | browser-core | Exists as checkout adapter | Medium | QA-approved research | PR-domain skill missing |
+| pr-research-article | browser-core | Exists as checkout adapter | Medium | QA-approved research | PR-domain skill missing |
+| pr-journalist-pitch | browser-core | Exists as checkout adapter | Medium | QA-approved research, final copy context | PR-domain skill missing |
+| pr-browser-core-recording | browser-core | Exists as checkout adapter | High | stable PR workflow outputs | None |
 | pr-final-review | manual | Exists | High | deliverable references, recording evidence | None |
 
 ### Gap Analysis Details
 
-`manual` and global `browser-core` are sufficient for the manifest spine, checkpoint ownership, and evidence-capture lane. Exact PR-domain skills, prompt templates, artifact contracts, and status-field gates remain owned by `02p-pr-artifact-contracts`, `03p-pr-skill-contracts`, and later sibling leaves.
+`manual` and the `browser-core` checkout adapter are sufficient for the manifest spine, checkpoint ownership, and evidence-capture lane. Exact PR-domain skills, prompt templates, artifact contracts, and status-field gates remain owned by `02p-pr-artifact-contracts`, `03p-pr-skill-contracts`, and later sibling leaves.
