@@ -205,13 +205,15 @@ function runPretool(skillName: string, args?: string): ReturnType<typeof spawnSy
   });
 }
 
-function runWriteLane(toolName: 'Write' | 'Edit', filePath: string): ReturnType<typeof spawnSync> {
+function runWriteLane(toolName: 'Write' | 'Edit', filePath: string, agentId?: string): ReturnType<typeof spawnSync> {
   const toolInput = toolName === 'Write'
     ? { file_path: filePath, content: '# Fixture\n' }
     : { file_path: filePath, old_string: 'before', new_string: 'after' };
+  const stdinPayload: Record<string, unknown> = { tool_name: toolName, tool_input: toolInput };
+  if (agentId !== undefined) stdinPayload.agent_id = agentId;
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts')], {
     cwd: TEMP_ROOT,
-    input: JSON.stringify({ tool_name: toolName, tool_input: toolInput }),
+    input: JSON.stringify(stdinPayload),
     encoding: 'utf8',
     timeout: 10000,
     env: {
@@ -378,8 +380,8 @@ test('real Write and Edit lanes allow declared files and non-canonical logs only
   writeAdapterHandoff();
   const dispatch = runPretool('test-audit-journey-strategy', ADAPTER_HANDOFF_PATH);
   expect(dispatch.status, `Write-lane dispatch status: ${dispatch.stderr}`).toBe(0);
-  expect(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 'in-window Write allow').toBe(0);
-  expect(runWriteLane('Edit', ADAPTER_LOG_PATH).status, 'in-window Edit allow').toBe(0);
+  expect(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH, 'test-agent-1').status, 'in-window Write allow').toBe(0);
+  expect(runWriteLane('Edit', ADAPTER_LOG_PATH, 'test-agent-1').status, 'in-window Edit allow').toBe(0);
 
   closeDeclaredOutputWindow(normalizePath(ADAPTER_HANDOFF_PATH));
   expect(runWriteLane('Write', ADAPTER_DELIVERABLE_PATH).status, 'post-close Write block').toBe(2);
@@ -391,9 +393,9 @@ test('exact, recursive, run-root, normalization, and case matching stay path-sco
   const built = buildDeclaredOutputAuthority(HANDOFF_PATH, handoff());
   openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), built);
 
-  expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/run/final.md' }).allowed, 'exact deliverable').toBe(true);
-  expect(validateOrchestratorWork('Write', { file_path: '.spec\\testing\\deliverables\\run\\stage.json' }).allowed, 'Windows descendant').toBe(true);
-  expect(validateOrchestratorWork('Write', { file_path: path.join(TEMP_ROOT, '.spec', 'testing', 'deliverables', 'run', 'sibling.md') }).allowed, 'repo-absolute descendant').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/run/final.md' }, { agentId: 'test-agent-1' }).allowed, 'exact deliverable').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: '.spec\\testing\\deliverables\\run\\stage.json' }, { agentId: 'test-agent-1' }).allowed, 'Windows descendant').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: path.join(TEMP_ROOT, '.spec', 'testing', 'deliverables', 'run', 'sibling.md') }, { agentId: 'test-agent-1' }).allowed, 'repo-absolute descendant').toBe(true);
   expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/run-ab/no.md' }).allowed, 'sibling prefix').toBe(false);
   expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/no.md' }).allowed, 'parent').toBe(false);
   openDeclaredOutputWindow('case', {
@@ -407,7 +409,7 @@ test('exact, recursive, run-root, normalization, and case matching stay path-sco
 test('no-window block message and canonical-log carve-out are unchanged', () => {
   clearStateArtifacts();
   const blocked = validateOrchestratorWork('Write', { file_path: '/.spec/testing/deliverables/no-window.md' });
-  expect(blocked.message, 'baseline block message').toBe('[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=/.spec/testing/deliverables/no-window.md type=artifact windows=none owning_route=none');
+  expect(blocked.message, 'baseline block message').toBe('[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=/.spec/testing/deliverables/no-window.md type=artifact windows=none caller=main owning_route=none');
   expect(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/test-audit-journey-strategy/canonical.md'
   }).allowed, 'canonical log carve-out').toBe(true);
@@ -424,7 +426,7 @@ test('no-window block message and canonical-log carve-out are unchanged', () => 
   });
   expect(validateOrchestratorWork('Write', {
     file_path: '/.spec/testing/logs/wrong-category/test-variant-run/window.md'
-  }).allowed, 'artifact-typed handoff outputs.log_path window').toBe(true);
+  }, { agentId: 'test-agent-1' }).allowed, 'artifact-typed handoff outputs.log_path window').toBe(true);
   closeDeclaredOutputWindow('artifact-log-window');
   expect(validateOrchestratorWork('Write', { file_path: '/.spec/testing/qa/no-window.md' }).allowed, 'QA baseline').toBe(false);
 });
@@ -438,6 +440,41 @@ test('block message lists active windows with owning_route=none', () => {
   expect(blocked.message?.includes('owning_route=none'), 'message asserts no owning route').toBe(true);
 });
 
+test('caller identity gates window admission with caller= in the block message', () => {
+  clearStateArtifacts();
+  const inside = '/.spec/testing/deliverables/caller-matrix.md';
+  const outside = '/.spec/testing/deliverables/caller-matrix-other.md';
+  const mainNoWindow = validateOrchestratorWork('Write', { file_path: outside });
+  expect(mainNoWindow.allowed, 'main no-window blocked').toBe(false);
+  expect(mainNoWindow.message?.includes('caller=main'), 'main no-window caller').toBe(true);
+  openDeclaredOutputWindow(normalizePath(HANDOFF_PATH), authority('caller-matrix'));
+  expect(validateOrchestratorWork('Write', { file_path: inside }, { agentId: 'worker-1' }).allowed, 'worker inside admitted').toBe(true);
+  const mainInside = validateOrchestratorWork('Write', { file_path: inside });
+  expect(mainInside.allowed, 'main inside blocked').toBe(false);
+  expect(mainInside.message?.includes('caller=main'), 'main inside caller').toBe(true);
+  const workerOutside = validateOrchestratorWork('Write', { file_path: outside }, { agentId: 'worker-1' });
+  expect(workerOutside.allowed, 'worker outside blocked').toBe(false);
+  expect(workerOutside.message?.includes('caller=worker-1'), 'worker outside caller').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: '.spec/orchestrator/state.md' }).allowed, 'orchestrator-owned allowed').toBe(true);
+});
+
+test('hook stdin parses agent_id and agent_type with main degrading to null', () => {
+  const loggerUrl = pathToFileURL(path.join(SOURCE_ROOT, '.claude', 'hooks', 'infrastructure', 'hook-logger.ts')).href;
+  const script = `import { readHookStdinJson } from ${JSON.stringify(loggerUrl)}; readHookStdinJson().then((data) => { console.log(JSON.stringify({ agentId: data?.agentId ?? null, agentType: data?.agentType ?? null, sessionId: data?.sessionId ?? null })); });`;
+  const workerInput = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'window-caller-identity', 'worker-print.json'), 'utf8');
+  const workerResult = spawnSync('bun', ['-e', script], { input: workerInput, encoding: 'utf8', timeout: 10000 });
+  expect(workerResult.status, `worker fixture status: ${workerResult.stderr}`).toBe(0);
+  const workerParsed = JSON.parse((workerResult.stdout || '').trim().split('\n').pop() || '{}');
+  expect(workerParsed.agentId, 'worker agentId').toBe('aca62a587d02e3675');
+  expect(workerParsed.agentType, 'worker agentType').toBe('general-purpose');
+  expect(workerParsed.sessionId, 'worker sessionId').toBe('1995ead5-0dec-4c67-9356-316e676e035a');
+  const mainInput = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'tests', 'fixtures', 'window-caller-identity', 'main-print.json'), 'utf8');
+  const mainResult = spawnSync('bun', ['-e', script], { input: mainInput, encoding: 'utf8', timeout: 10000 });
+  expect(mainResult.status, `main fixture status: ${mainResult.stderr}`).toBe(0);
+  const mainParsed = JSON.parse((mainResult.stdout || '').trim().split('\n').pop() || '{}');
+  expect(mainParsed.agentId, 'main agentId').toBe(null);
+});
+
 test('guard blocks immediately after an allowed window is closed', () => {
   clearStateArtifacts();
   const filePath = '/.spec/testing/deliverables/immediate-close.md';
@@ -446,7 +483,7 @@ test('guard blocks immediately after an allowed window is closed', () => {
     exact_paths: [normalizePath(filePath)],
     directory_roots: []
   });
-  expect(validateOrchestratorWork('Write', { file_path: filePath }).allowed, 'pre-close allow').toBe(true);
+  expect(validateOrchestratorWork('Write', { file_path: filePath }, { agentId: 'test-agent-1' }).allowed, 'pre-close allow').toBe(true);
   closeDeclaredOutputWindow('immediate-close');
   expect(validateOrchestratorWork('Write', { file_path: filePath }).allowed, 'immediate post-close block').toBe(false);
 });
@@ -508,7 +545,7 @@ phases:
 
 test('Edit remains routed through the unchanged Write validation lane', () => {
   const source = fs.readFileSync(path.join(SOURCE_ROOT, '.claude', 'hooks', 'index.ts'), 'utf8');
-  expect(source.includes("validateOrchestratorWork('Write', { file_path: filePath })"), 'Write/Edit guard coercion').toBe(true);
+  expect(source.includes("validateOrchestratorWork('Write', { file_path: filePath }, context.caller)"), 'Write/Edit guard coercion').toBe(true);
 });
 
 test('TTL is absolute, expiry prunes, and matching does not refresh it', () => {
@@ -758,8 +795,8 @@ test('impeccable run-directory pair stays inside the declared deliverable_dir wi
       exact_paths: [],
       directory_roots: [parent]
     });
-    expect(validateOrchestratorWork('Write', { file_path: jsonPath }).allowed, 'run-dir json allowed').toBe(true);
-    expect(validateOrchestratorWork('Write', { file_path: mdPath }).allowed, 'run-dir md allowed').toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: jsonPath }, { agentId: 'test-agent-1' }).allowed, 'run-dir json allowed').toBe(true);
+    expect(validateOrchestratorWork('Write', { file_path: mdPath }, { agentId: 'test-agent-1' }).allowed, 'run-dir md allowed').toBe(true);
     expect(validateOrchestratorWork('Write', { file_path: '/.spec/workspaces/website/deliverables/testing/other-skill/' + runDir + '/impeccable-audit.json' }).allowed, 'sibling skill blocked').toBe(false);
     closeDeclaredOutputWindow('impeccable-run');
     expect(validateOrchestratorWork('Write', { file_path: jsonPath }).allowed, 'no-window blocked').toBe(false);

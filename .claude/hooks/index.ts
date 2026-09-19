@@ -31,7 +31,7 @@ import { validateDeployAccounts } from './validation/validate-deploy-accounts';
 import { validateBatch, checkSingleFileSize } from './validation/validate-batch';
 import { validateToolBudget } from './validation/validate-tool-budget';
 import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
-import { validateOrchestratorWork } from './validation/validate-orchestrator-work';
+import { validateOrchestratorWork, type WriteCaller } from './validation/validate-orchestrator-work';
 import { validateLogSize } from './validation/validate-log-size';
 import { validateLogRoute } from './validation/validate-log-route';
 import { validateBodyBlocks } from './validation/validate-body-blocks';
@@ -43,6 +43,7 @@ import { emit, readRequiredHookStdinJson, exitAllow, exitBlock, writeHookSpecifi
 import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
+import { captureHookStdin } from './posttool/dispatch-costs';
 
 /**
  * Run all pre-write validations
@@ -132,9 +133,9 @@ function validateContentStructure(filePath: string, content: string): Validation
   return { allowed: true, results };
 }
 
-function preWriteValidation(filePath: string, content: string, context: { previousState?: string } = {}): { allowed: boolean; results: any[] } {
+function preWriteValidation(filePath: string, content: string, context: { previousState?: string; caller?: WriteCaller } = {}): { allowed: boolean; results: any[] } {
   const results: any[] = [];
-  const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath });
+  const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath }, context.caller);
   if (!orchestratorResult.allowed) {
     results.push({ hook: 'orchestrator-work', ...orchestratorResult });
     return { allowed: false, results };
@@ -223,6 +224,8 @@ if (require.main === module) {
       exitBlock();
     }
 
+    captureHookStdin('pretool-write', stdinResult.data.raw);
+
     // Hook invocation (Claude Code): JSON on stdin
     if (stdinResult.data.toolName) {
       const { toolName, toolInput } = stdinResult.data;
@@ -235,7 +238,7 @@ if (require.main === module) {
       const filePath = getFilePath(toolInput);
       const content = getContent(toolName, toolInput, filePath);
 
-      const result = preWriteValidation(filePath, content);
+      const result = preWriteValidation(filePath, content, { caller: { agentId: stdinResult.data.agentId } });
       if (result.allowed) {
         const advisory = result.results.find(
           (entry: { hook: string; advisory?: string }) => entry.hook === 'spec-path' && entry.advisory

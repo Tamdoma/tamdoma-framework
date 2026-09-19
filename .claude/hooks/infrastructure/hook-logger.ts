@@ -151,6 +151,8 @@ function hookStdinData(
     ]),
     sessionId: typeof rawSessionId === 'string' ? rawSessionId : null,
     cwd: typeof data.cwd === 'string' && data.cwd ? data.cwd : null,
+    agentId: firstString([data.agent_id, data.agentId]) || null,
+    agentType: firstString([data.agent_type, data.agentType]) || null,
     raw: data
   };
 }
