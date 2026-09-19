@@ -92,10 +92,14 @@ If required data is missing: update manifest `status: failed`, `reason: "Missing
 - `inputs.contact_email`: Contact email
 - `inputs.effective_date`: Policy effective date
 - `inputs.voice`: Brand voice guidelines (optional, null if not provided)
+- `inputs.legal_source`: Verbatim legal text (optional; absent means standard content)
+- `inputs.legal_source_path`: Provenance only (optional; never read, never open any file other than the spec)
 
 ## Process
 
 ### Step 1: Load and Validate
+
+A spec arriving with `status: failed` is already failed — batch workers log `unit_id: <reason>` and write nothing; direct dispatch sets manifest `status: failed` with that reason and writes nothing.
 
 Verify `unit_type` is `legal-page`. Check all required `inputs.*` fields present.
 **If missing:** set `status: failed`, `reason: "Missing [field]"`, exit immediately (direct dispatch only for manifest; batch workers fail the unit in the batch log).
@@ -109,7 +113,13 @@ Apply brand voice per `kit/contracts.md` §Brand Voice Application Rules, but **
 
 If `inputs.voice` is null, use professional neutral tone.
 
-### Step 2: Write Standard Legal Content
+When `inputs.legal_source` is present, voice application does not touch a verbatim body.
+
+### Step 2a: Verbatim Legal Source (When `inputs.legal_source` Is Present)
+
+The page body is the source text unchanged: copy `inputs.legal_source` exactly, no rewording. No Step 3 business insertions into the body, no Step 3a validation/restructuring. Continue at Step 3b.
+
+### Step 2b: Standard Legal Content (When `inputs.legal_source` Is Absent)
 
 From the bound `humanizer-contract/INDEX.md` and `libraries/humanizer-seo-reconciliation.md`: compose under humanizer pass-1 rules at draft time; see the reconciliation file for SEO/humanizer conflict carve-outs.
 
@@ -127,6 +137,8 @@ Insert:
 - State/jurisdiction
 
 ### Step 3a: Paragraph Validation Pass
+
+Applies only to Step 2b output; skip for verbatim-source pages.
 
 Apply `structure/paragraph-validation` with `fix_mode: true` to all content written above.
 
