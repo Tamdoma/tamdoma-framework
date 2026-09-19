@@ -23,6 +23,7 @@ When `<business_data_path>/strategy/` exists, its files are authoritative for po
    | Business info | `<business_data_path>/business/info.md` | Read |
    | Testimonials | `<business_data_path>/customers/testimonials.md` | Read |
    | Team | `<business_data_path>/team/overview.md` | Read |
+   | Legal text | `<business_data_path>/legal/<unit_id>.md` | Read |
    | Logos | `<business_data_path>/media/photos/logos/*` | Glob |
    | Goals | `<business_data_path>/goals/` | Glob `*.md` |
    | Solutions | `<business_data_path>/solutions/` | Glob `*.md` |
@@ -49,3 +50,5 @@ When `<business_data_path>/strategy/` exists, its files are authoritative for po
 ## Zero-Hit Handling
 
 If discovery returns no results for a category, proceed without that data. Do NOT HALT. The business folder may not contain all categories, especially in Direct mode.
+
+An absent `<business_data_path>/legal/<unit_id>.md` file means standard content, not a halt.

@@ -33,7 +33,7 @@ contact         → core      → units/core-contact
 service-*       → service   → units/service-page
 location-*      → location  → units/location-page
 service-area-*  → location  → units/location-page
-privacy/terms   → legal     → units/legal-page
+privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
 
 NATIONAL SCOPE:
 homepage        → core      → units/core-homepage
@@ -44,7 +44,7 @@ industry-*      → industry  → units/industry-page
 resource-*      → resource  → units/resource-page
 case-study-*    → case-study → units/case-study-page
 pricing         → pricing   → units/core-pricing
-privacy/terms   → legal     → units/legal-page
+privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
 
 ECOMMERCE SCOPE:
 homepage        → core      → units/core-homepage
@@ -55,7 +55,7 @@ category-*      → category  → units/category-page
 buying-guide-*  → guide     → units/buying-guide
 comparison-*    → comparison → units/comparison-page
 cart/checkout/* → functional → units/commerce-functional
-privacy/terms   → legal     → units/legal-page
+privacy/terms   → legal     → units/legal-page   # verbatim-source when inputs.legal_source present
 ```
 
 ### When to Load Full Library

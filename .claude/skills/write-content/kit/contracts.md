@@ -204,6 +204,25 @@ inputs:
   support_contact: string
 ```
 
+#### For `unit_type: legal-page` (All scopes)
+
+Required inputs: `seo.title`, `business.name`, `business_address`, `contact_email`, `effective_date`. Optional: `legal_source`, `legal_source_path`.
+
+```yaml
+inputs:
+  seo:
+    title: string            # Required
+  business:
+    name: string             # Required
+  business_address: string   # Required
+  contact_email: string      # Required
+  effective_date: string     # Required
+  legal_source: string       # Optional: verbatim legal text, byte-identical to the source file
+  legal_source_path: string  # Optional: repo-rooted source path, provenance only
+```
+
+Prep failure: a whitespace-only legal source writes the spec with `status: failed` + `LEGAL_SOURCE_EMPTY` and both legal fields omitted.
+
 ### Tool-Use Budget (Diagnostic)
 
 Targets are diagnostic guardrails, not hard caps:

@@ -264,6 +264,16 @@ page_voice_guidance = {
 
 **File not found behavior:** Log warning, set `voice_data = null`. Units will use professional neutral tone.
 
+### Step 2.8: Read Legal Sources
+
+For each IA page mapped to `legal-page` (Step 4), read `<business_data_path>/legal/<unit_id>.md`:
+
+- File absent → omit both `inputs.legal_source` and `inputs.legal_source_path`; the unit proceeds as standard content. This is a normal zero-hit, not a Step 6.5 data gap.
+- File exists but whitespace-only → write the spec with `status: failed`, `reason: LEGAL_SOURCE_EMPTY`, and both fields omitted. The failed unit stays in `_batch-assignments.yaml` and the manifest so it is visibly logged, not silently dropped.
+- File present with content → emit both fields:
+  - `inputs.legal_source`: file text byte-identical via a YAML literal block scalar. Choose the chomping indicator to preserve the file's trailing newline: `|` when the file ends in exactly one trailing newline, `|-` when it ends with none, `|+` when it ends in multiple trailing newlines. Emit with every source line indented to block indent, relative indentation preserved; never rewrap, reformat, or trim.
+  - `inputs.legal_source_path`: repo-rooted `<business_data_path>/legal/<unit_id>.md` (leading slash as handed off).
+
 ### Step 3: Generate Unit Specs
 
 For each page in inventory, generate a **complete** spec using lookups from Steps 1-2.7:
@@ -584,6 +594,8 @@ Every `inputs.*` field must be populated from source data. If data is missing:
 - Set field to `null` with a note
 - Unit will fail fast with clear reason rather than searching shared files
 
+For `legal-page` units, add the Step 2.8 legal fields to `inputs` (all three scope templates use the same shape): `inputs.legal_source` (verbatim file text, byte-identical) and `inputs.legal_source_path` (repo-rooted `<business_data_path>/legal/<unit_id>.md`, provenance only). Omit both fields when the legal file is absent (standard content); omit both and write `status: failed`, `reason: LEGAL_SOURCE_EMPTY` when the file is whitespace-only.
+
 ### Step 4: Determine Unit Types
 
 Map page types to unit subroutines:
@@ -696,6 +708,11 @@ Files:
 DATA GAPS
 =========
 - [severity] [unit_id] ([unit_type]) inputs.[field]: [reason]
+- ...
+
+PREP-FAILED UNITS
+=================
+- [unit_id]: [reason]
 - ...
 ```
 
