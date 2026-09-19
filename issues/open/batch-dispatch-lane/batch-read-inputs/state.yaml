@@ -1,7 +1,0 @@
-slug: batch-read-inputs
-phase: plan.synthesis
-created: 2026-09-18
-repo: framework
-debate: "no"
-blocked-by: ["batch-log-contract"]
-sources: ["Tamdoma/tamdoma-framework#24", "Tamdoma/tamdoma-framework#25", "Tamdoma/tamdoma-framework#26", "Tamdoma/tamdoma-framework#27"]

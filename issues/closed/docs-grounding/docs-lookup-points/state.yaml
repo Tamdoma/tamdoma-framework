@@ -1,0 +1,32 @@
+slug: docs-lookup-points
+phase: merged
+created: 2026-09-18
+repo: framework
+debate: "no"
+blocked-by: 
+  - docs-connector-contract
+  - astro-baseline-migration
+sources: 
+  []
+failed_notified: false
+busy_since: 
+  A: 2026-09-18T23:12:49.853Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t4Q
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/docs-lookup-points
+pane: 
+  A: wA:p91
+  B: wA:p92
+prompted: 
+  {}
+prompted_at: 
+  {}
