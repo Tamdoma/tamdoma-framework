@@ -26,7 +26,7 @@
  *
  * Declared-output window:
  * - A validated Agent handoff may temporarily authorize only its declared
- *   output paths. This is path-scoped authority, never caller identity.
+ *   output paths. Admission requires a live window AND a non-empty agent_id.
  */
 
 import { emit } from '../infrastructure/hook-logger';
@@ -57,6 +57,10 @@ interface OrchestratorWorkResult {
   allowed: boolean;
   message?: string;
   type?: string;
+}
+
+export interface WriteCaller {
+  agentId: string | null;
 }
 
 interface ToolInput {
@@ -245,16 +249,17 @@ function isSkillOutputPath(filePath: string): SkillCheckResult {
 // Formatting
 // ============================================================================
 
-function formatBlockMessage(filePath: string, outputType: string): string {
+function formatBlockMessage(filePath: string, outputType: string, caller: WriteCaller): string {
   const windows = listDeclaredOutputWindowHandoffPaths();
   const meta: Record<string, unknown> = {
     path: filePath,
     type: outputType,
     declared_output_windows: windows,
+    caller: caller.agentId || 'main',
     owning_route: 'none'
   };
   emit('BLOCK', 'orchestrator-write', 'Cannot write to skill output path; use Skill tool', meta);
-  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=${filePath} type=${outputType} windows=${windows.length ? windows.join(',') : 'none'} owning_route=none`;
+  return `[tamdoma][BLOCK][orchestrator-write] Cannot write to skill output path; use Skill tool path=${filePath} type=${outputType} windows=${windows.length ? windows.join(',') : 'none'} caller=${caller.agentId || 'main'} owning_route=none`;
 }
 
 type WorkspaceStateLoadResult =
@@ -294,7 +299,7 @@ function isOrchestratorOwnedPath(normalizedPath: string): boolean {
     matchesSpecPath(normalizedPath, '.spec/schema.md', { exact: true });
 }
 
-function validateWritePath(filePath: string): OrchestratorWorkResult {
+function validateWritePath(filePath: string, caller: WriteCaller): OrchestratorWorkResult {
   const normalizedPath = normalizeRepoRelative(filePath);
   if (isOrchestratorOwnedPath(normalizedPath)) {
     return { allowed: true };
@@ -307,25 +312,25 @@ function validateWritePath(filePath: string): OrchestratorWorkResult {
 
   const skillCheck = isSkillOutputPath(filePath);
   if (skillCheck.blocked) {
-    if (matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
+    if (typeof caller.agentId === 'string' && caller.agentId !== '' && matchDeclaredOutputWindow(normalizeRepoRelative(filePath))) {
       return { allowed: true };
     }
     return {
       allowed: false,
       type: skillCheck.type,
-      message: formatBlockMessage(filePath, skillCheck.type!)
+      message: formatBlockMessage(filePath, skillCheck.type!, caller)
     };
   }
 
   return { allowed: true };
 }
 
-function validateOrchestratorWork(toolName: string, toolInput: ToolInput): OrchestratorWorkResult {
+function validateOrchestratorWork(toolName: string, toolInput: ToolInput, caller: WriteCaller = { agentId: null }): OrchestratorWorkResult {
   if (toolName !== 'Write') {
     return { allowed: true };
   }
   const filePath: string = toolInput.file_path || toolInput.path || '';
-  return filePath ? validateWritePath(filePath) : { allowed: true };
+  return filePath ? validateWritePath(filePath, caller) : { allowed: true };
 }
 
 function validateResumeDispatch(handoffPath: string | null, skillName: string | null = null): OrchestratorWorkResult {

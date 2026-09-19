@@ -1,0 +1,20 @@
+{
+  "session_id": "66ef2eda-dd6b-4af0-849c-145669a693b2",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-window-caller-identity--temp-live-consumer/66ef2eda-dd6b-4af0-849c-145669a693b2.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/window-caller-identity/.temp/live-consumer",
+  "scratchpad_dir": "/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-window-caller-identity--temp-live-consumer/66ef2eda-dd6b-4af0-849c-145669a693b2/scratchpad",
+  "prompt_id": "825bcbf4-67fc-490d-9ed4-b910eed1ac20",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "ac4151387db34ef94",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Write",
+  "tool_input": {
+    "file_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/window-caller-identity/.temp/live-consumer/.spec/testing/deliverables/test-live-write/note.md",
+    "content": "stripped"
+  },
+  "tool_use_id": "toolu_013UFNHCPjmRxEiUghuwkVKp"
+}
