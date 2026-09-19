@@ -1,0 +1,31 @@
+slug: window-caller-identity
+phase: merged
+created: 2026-09-19
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#32"
+failed_notified: false
+busy_since: 
+  A: 2026-09-19T09:29:16.961Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4S
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/window-caller-identity
+pane: 
+  A: wA:p95
+  B: wA:p96
+prompted: 
+  {}
+prompted_at: 
+  {}
