@@ -44,10 +44,10 @@ Subroutines are techniques loaded inside a skill. They pass their own gates: sin
 - `admin-select-blueprint` — Select a blueprint to start a guided workflow
 - `admin-select-extensions` — Add or remove an allowed extension before its attach point in the active blueprint walk
 - `admin-project-status` — Display current project status
-- `admin-factory-update` — Single framework update with typed halts and `--check` verdict
+- `admin-factory-update` — Snapshot framework update with `--check` preview and `--overwrite` completion
 - `admin-satellite-network-decommission` — Two-stage operator-triggered tear-down for satellite networks with a cooldown window (Stage 1 snapshot + graceful-decay link removal, Stage 2 domain retirement + CF Pages archival)
 
-Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
+Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 
 **arch/** — information architecture
 - `arch-create-ia` — Design URL hierarchy, page taxonomy, navigation (does NOT write content)

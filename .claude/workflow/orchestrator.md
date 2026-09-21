@@ -129,7 +129,7 @@ Read [delegation.md](./orchestrator/delegation.md) for the detailed procedure. T
 | /admin-project-status | Show current state |
 | /admin-factory-update | Update framework from upstream |
 
-Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
+Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 
 ## Reference Files
 

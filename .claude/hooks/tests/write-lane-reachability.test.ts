@@ -448,14 +448,14 @@ test('unmatched consumer spec paths allow with catalog-derived advisory', () => 
   expect(decideSpecPath('.spec/schema.md', 'website').advisory === undefined, 'Expected exact structured path to stay silent').toBe(true);
 });
 
-test('framework patch documentation stays bound to reachable lanes and captured-SHA merge', () => {
+test('framework patch documentation stays bound to reachable lanes and snapshot update recovery', () => {
   const factorySkill = fs.readFileSync(
     path.join(sourceRoot, '.claude', 'skills', 'admin-factory-update', 'SKILL.md'),
     'utf8',
   );
 
-  expect(factorySkill.includes('git merge --abort'), 'Expected factory update recovery to document paused-merge abort').toBe(true);
-  expect(factorySkill.includes('MERGE_HEAD'), 'Expected factory update recovery to name the paused-merge marker').toBe(true);
+  expect(factorySkill.includes('bun run framework:update'), 'Expected factory update entry to name the snapshot command').toBe(true);
+  expect(factorySkill.includes('/seed-issue'), 'Expected factory update recovery to name the seed-issue path').toBe(true);
   expect(decideSpecPath('.spec/patches/lowercase-name.patch', 'website').allowed, 'Expected the documented patch lane example to be writable').toBe(true);
   expect(decideSpecPath('.spec/user/framework-patch-bootstrap.patch', 'website').allowed, 'Expected the bootstrap patch to remain writable through the root user lane').toBe(true);
 });

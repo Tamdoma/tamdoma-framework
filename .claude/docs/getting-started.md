@@ -17,7 +17,7 @@ cd tamdoma-framework
 bun install
 ```
 
-A fresh clone starts with `origin` pointing at the canonical framework repo. Repair that immediately after installing by running `/admin-factory-update` once inside Claude Code (first command below): it renames the framework remote to the pull-only `tamdomasource` and asks for your project repo URL (skippable), so project work can never be pushed to the framework repo.
+A fresh clone starts with `origin` pointing at the canonical framework repo. After installing, run `/admin-factory-update` once inside Claude Code (first command below): it adds the pull-only `tamdomasource` remote so later updates fetch from the right place.
 
 ## Start Claude Code
 
@@ -92,21 +92,15 @@ Update the framework with:
 /admin-factory-update
 ```
 
-It fetch/merges the latest framework from the pull-only `tamdomasource` remote, repairs remotes when needed, scans the exact merge delta, and reconciles workspace runtime state when contracts changed.
+It replaces every framework-owned path with the release snapshot from the pull-only `tamdomasource` remote and commits. Framework paths are never edited in a consumer; if the run stops with a local-edit list, send the diff with `/seed-issue`, then rerun with `--overwrite`.
 
-Before updating, you can check the pre-update risk verdict without writes:
+Before updating, you can preview without writes beyond the fetch:
 
 ```text
 /admin-factory-update --check
 ```
 
-After updating, reinstall dependencies:
-
-```bash
-bun install
-```
-
-Your `/.spec/` runtime state is consumer-owned; framework updates never write into it. Updating with raw git instead of `/admin-factory-update` skips the remote repair and the `.spec/` conflict protection — prefer the command.
+Dependencies reinstall automatically when the lockfile changed. Your `/.spec/` runtime state is consumer-owned; framework updates never write into it.
 
 ## Common Commands
 

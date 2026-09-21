@@ -1,58 +1,58 @@
 #!/usr/bin/env bun
+// --check with and without a paused merge writes nothing beyond the fetch.
 
-import { cleanupPair, git, outcomeOf, reportOf, runRunner, setupPair, skillMd } from "./fixture-harness";
+import {
+  assertCommitDelta,
+  assertTreeUnchanged,
+  cleanupPair,
+  git,
+  mergeHeadOf,
+  runRunner,
+  setupPair,
+  snapshotInventory,
+} from "./fixture-harness";
 
-let passed = 0;
-const assert = (condition: boolean, message: string): void => {
-  if (!condition) { throw new Error(`FAIL: ${message}`); }
-  passed += 1;
-};
+// Clean check prints stat plus the local-edit list, exit 0, zero commits.
+{
+  const pair = setupPair({
+    frameworkUpdate: { "docs/keep.md": "# Docs\n\nChanged upstream.\n" },
+    consumerExtraFiles: { "docs/keep.md": "# Docs\n\nConsumer edit.\n" },
+  });
+  const before = snapshotInventory(pair.consumerDir);
+  const result = runRunner(pair.consumerDir, ["--check"]);
+  if (result.exitCode !== 0) {
+    throw new Error("check failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
+  }
+  if (!result.stdout.includes("docs/keep.md") || !result.stdout.includes("changed")) {
+    throw new Error("check output missing stat or edit list: " + JSON.stringify(result.stdout.slice(0, 500)));
+  }
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  cleanupPair(pair);
+  process.stdout.write("check-clean-ok\n");
+}
 
-const snapshot = (dir: string): string => [
-  git(dir, ["status", "--porcelain"]),
-  git(dir, ["for-each-ref"]),
-  git(dir, ["config", "--list", "--local"]),
-].join("\n---\n");
-
-// AT_RISK pair: committed overlap between consumer and upstream.
-const sharedOld = skillMd("dev-shared");
-const pA = setupPair({
-  frameworkBase: { ".claude/skills/dev-shared/SKILL.md": sharedOld },
-  frameworkUpdate: { ".claude/skills/dev-shared/SKILL.md": sharedOld + "# upstream tweak\n" },
-  consumerExtraFiles: { ".claude/skills/dev-shared/SKILL.md": sharedOld + "# consumer tweak\n" },
-});
-const beforeA = snapshot(pA.consumerDir);
-const rA = runRunner(pA.consumerDir, ["--check"]);
-assert(rA.exitCode === 0, `--check exits 0, got ${rA.exitCode}: ${rA.stderr.slice(0, 300)}`);
-assert(outcomeOf(rA) === "done", "--check outcome is done");
-const repA = reportOf(rA);
-assert(repA["verdict"] === "AT_RISK", "--check reports the AT_RISK verdict");
-assert(typeof repA["local_sha"] === "string" && typeof repA["upstream_sha"] === "string", "--check verdict carries both SHAs");
-assert((repA["at_risk_paths"] as string[]).indexOf(".claude/skills/dev-shared/SKILL.md") >= 0, "--check names the overlapping path");
-assert(snapshot(pA.consumerDir) === beforeA, "--check changes no status, ref, or config byte");
-// A broken tamdomasource URL cannot affect --check: it never fetches.
-git(pA.consumerDir, ["remote", "set-url", "tamdomasource", "https://invalid.example.com/broken.git"]);
-const rA2 = runRunner(pA.consumerDir, ["--check"]);
-assert(rA2.exitCode === 0, "--check with broken remote still exits 0");
-assert(reportOf(rA2)["verdict"] === "AT_RISK", "--check with broken remote still reports AT_RISK");
-cleanupPair(pA);
-
-// Absent release ref -> NOT_DETERMINED.
-const pB = setupPair({ publishRelease: false });
-const beforeB = snapshot(pB.consumerDir);
-const rB = runRunner(pB.consumerDir, ["--check"]);
-assert(rB.exitCode === 0, "--check without release exits 0");
-const repB = reportOf(rB);
-assert(repB["verdict"] === "NOT_DETERMINED", "absent release ref yields NOT_DETERMINED");
-assert(String(repB["indeterminate_reason"]).includes("absent"), "NOT_DETERMINED names the absent ref");
-assert(snapshot(pB.consumerDir) === beforeB, "--check without release changes no byte");
-cleanupPair(pB);
-
-// Clean pair -> VERIFIED_CLEAR.
-const pC = setupPair({});
-const rC = runRunner(pC.consumerDir, ["--check"]);
-assert(rC.exitCode === 0, "--check on clean pair exits 0");
-assert(reportOf(rC)["verdict"] === "VERIFIED_CLEAR", "clean pair yields VERIFIED_CLEAR");
-cleanupPair(pC);
-
-console.log(`admin-factory-update check-mode fixtures: ${passed} assertions passed`);
+// Check with a paused merge reports without aborting.
+{
+  const pair = setupPair({ frameworkUpdate: { "docs/keep.md": "# Docs\n\nChanged upstream.\n" } });
+  git(pair.consumerDir, ["merge", "--no-commit", "--no-ff", pair.newSha]);
+  const mergeHead = mergeHeadOf(pair.consumerDir);
+  if (mergeHead === null) {
+    throw new Error("fixture setup wrong: no MERGE_HEAD");
+  }
+  const before = snapshotInventory(pair.consumerDir);
+  const result = runRunner(pair.consumerDir, ["--check"]);
+  if (result.exitCode !== 1) {
+    throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
+  }
+  if (!result.stdout.includes("MERGE_HEAD")) {
+    throw new Error("check output missing merge report: " + JSON.stringify(result.stdout.slice(0, 500)));
+  }
+  if (mergeHeadOf(pair.consumerDir) !== mergeHead) {
+    throw new Error("check aborted the merge");
+  }
+  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
+  assertCommitDelta(pair.consumerDir, pair.pre, 0);
+  cleanupPair(pair);
+  process.stdout.write("check-paused-merge-ok\n");
+}
