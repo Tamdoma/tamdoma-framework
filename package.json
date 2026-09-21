@@ -55,6 +55,7 @@
     "test:audit-satellite-network:integration": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts --integration",
     "test:satellite-network-decommission": "bun .claude/skills/admin-satellite-network-decommission/test/run-fixtures.ts",
     "test:factory-update": "bun .claude/skills/admin-factory-update/test/run-fixtures.ts",
+    "replay:factory-update": "bun .claude/skills/admin-factory-update/test/replay-consumer.ts",
     "framework:update": "bun .claude/skills/admin-factory-update/scripts/run-factory-update.ts",
     "test:schema-version-bumps": "bun .claude/skills/admin-factory-update/scripts/schema-producer-gate.ts",
     "validators:verify-fixtures": "bun .claude/skills/_shared/libraries/humanizer-validator/scripts/verify-validator-fixtures.ts",
