@@ -32,7 +32,10 @@
         "provider_review",
         "comparison",
         "article",
-        "topic_hub"
+        "topic_hub",
+        "question_detail",
+        "topic_cluster",
+        "geo_cluster"
       ]
     },
     "title": {
