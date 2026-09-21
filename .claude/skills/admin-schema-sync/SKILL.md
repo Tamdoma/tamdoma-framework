@@ -2,34 +2,12 @@
 name: admin-schema-sync
 version: "1.0.0"
 description: |
-  Forward to admin-factory-update for schema gate results. The merge step already ran version checks, minor and major gates, and reconciliation writes before commit. This entry only names the report for the current HEAD and exits zero. It never runs the update program. Kept for one release for callers of the old chain.
+  Superseded by admin-factory-update. This entry does nothing; run the framework update instead.
 argument-kind: positional
 lane: script
 user-invocable: true
-forward_to: admin-factory-update
-remove_after: one release
 ---
 
-<!-- Forward kept for one release; remove after known consumers update once. -->
+# admin-schema-sync (superseded)
 
-# admin-schema-sync (forward)
-
-This entry is a forward to admin-factory-update, kept for one release for callers of the old chain.
-
-## Steps
-
-This command takes no arguments.
-
-### 1. Forward no-op (only step)
-
-Gates and runtime writes already ran inside the merge step. No action is needed here. Print the report path for the current HEAD and exit 0. Do not run the update program.
-
-```bash
-pre=$(git rev-parse HEAD^1 2>/dev/null || echo "none")
-second=$(git rev-parse HEAD^2 2>/dev/null || echo "none")
-if [ "$pre" = "none" ]; then echo "HEAD is not a merge; no factory report expected"; exit 0; fi
-pre12=$(echo "$pre" | cut -c1-12)
-up12=$(echo "$second" | cut -c1-12)
-ls /.spec/administration/logs/admin-factory-update/*-"$pre12"-"$up12".md 2>/dev/null || echo "No report yet"
-exit 0
-```
+Superseded by `admin-factory-update`; this entry does nothing. Run `bun run framework:update` instead.

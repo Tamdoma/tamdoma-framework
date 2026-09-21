@@ -1,12 +1,13 @@
 #!/usr/bin/env bun
-// Disposable-consumer fixture harness for admin-factory-update stage fixtures.
+// Synthetic-repo fixture harness for the snapshot updater.
 // Every git mutation happens in os.tmpdir() repos; never the live worktree.
-// The consumer clones the framework repo older revision, so the pair shares
-// history; tamdomasource carries the canonical URL while a per-consumer ssh
-// wrapper redirects the fetch to the local framework dir (no network).
+// The consumer clones the local framework dir at the installed revision;
+// tamdomasource carries the canonical URL while a per-consumer insteadOf
+// redirect sends the fetch to the local framework dir (no network).
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { publishRelease } from "./release-publisher";
@@ -14,15 +15,16 @@ import { publishRelease } from "./release-publisher";
 export { publishRelease };
 
 const NL = String.fromCharCode(10);
+const NUL = String.fromCharCode(0);
 
 export const RUNNER_PATH = new URL("../scripts/run-factory-update.ts", import.meta.url).pathname;
 export const WORKTREE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
 
-export const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";
-export const CANONICAL_HTTPS = "https://github.com/Tamdoma/tamdoma-framework.git";
-export const CANONICAL_HTTPS_BARE = "https://github.com/Tamdoma/tamdoma-framework";
+export const CANONICAL_URL = "https://github.com/Tamdoma/tamdoma-framework.git";
 export const PUSH_BLOCK = "no_push://tamdomasource";
 export const DUMMY_ORIGIN = "https://example.com/consumer.git";
+export const MARKER = ".claude/installed-release";
+export const SEED_LINE = "Run /seed-issue with the diff, then rerun with --overwrite";
 
 const FIXTURE_EMAIL = "fixtures@example.com";
 const FIXTURE_NAME = "Fixture Runner";
@@ -55,7 +57,7 @@ export const git = (cwd: string, args: readonly string[], env?: NodeJS.ProcessEn
   return result.stdout.trim();
 };
 
-export type RunResult = { exitCode: number; stdout: string; stderr: string; json: unknown };
+export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
 export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
   const env: NodeJS.ProcessEnv = { ...process.env };
@@ -69,15 +71,11 @@ export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: R
   if (result.error !== undefined) {
     throw new Error("runRunner spawn failed: " + result.error.message);
   }
-  const stdout = result.stdout === null || result.stdout === undefined ? "" : String(result.stdout);
-  const stderr = result.stderr === null || result.stderr === undefined ? "" : String(result.stderr);
-  let json: unknown = null;
-  try {
-    json = JSON.parse(stdout.trim()) as unknown;
-  } catch {
-    json = null;
-  }
-  return { exitCode: result.status === null ? 1 : result.status, stdout, stderr, json };
+  return {
+    exitCode: result.status === null ? 1 : result.status,
+    stdout: result.stdout === null || result.stdout === undefined ? "" : String(result.stdout),
+    stderr: result.stderr === null || result.stderr === undefined ? "" : String(result.stderr),
+  };
 };
 
 export const writeFile = (root: string, rel: string, content: string): void => {
@@ -86,150 +84,17 @@ export const writeFile = (root: string, rel: string, content: string): void => {
   writeFileSync(target, content);
 };
 
-export const writeScript = (root: string, rel: string, content: string): void => {
-  writeFile(root, rel, content);
-  chmodSync(path.join(root, rel), 0o755);
-};
-
 export const commitAll = (cwd: string, message: string): string => {
   git(cwd, ["add", "-A"]);
   git(cwd, ["commit", "-m", message]);
   return git(cwd, ["rev-parse", "HEAD"]);
 };
 
-export const bunInstall = (cwd: string): void => {
-  try {
-    execFileSync("bun", ["install"], { cwd, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS, stdio: ["ignore", "pipe", "pipe"] });
-  } catch (error) {
-    const failure = error as ExecFailure;
-    const detail = failure.stderr === undefined || failure.stderr === null ? failure.message : String(failure.stderr);
-    throw new Error("bun install failed in " + cwd + ": " + detail.slice(0, 2000));
-  }
-};
-
-// --- Fixture content builders ---
-
-export const schemaYaml = (version: string, note: string): string => [
-  "version: " + JSON.stringify(version),
-  "title: Fixture",
-  "type: object",
-  "properties:",
-  "  field:",
-  "    type: string",
-  "    description: " + JSON.stringify(note),
-  "",
-].join(NL);
-
-export const skillMd = (name: string): string => {
-  const lines: string[] = [
-    "---",
-    "name: " + name,
-    "version: \"1.0.0\"",
-    "description: Fixture skill for update testing with a stable body so rename detection stays deterministic.",
-    "argument-kind: positional",
-    "lane: script",
-    "---",
-    "",
-    "# " + name,
-    "",
-  ];
-  for (let i = 1; i <= 12; i++) {
-    lines.push("Stable fixture line " + String(i) + " for rename similarity.");
-  }
-  lines.push("");
-  return lines.join(NL);
-};
-
-export const blueprintMd = (phases: ReadonlyArray<{ name: string; skill: string }>): string => {
-  const lines: string[] = ["---", "name: test-bp", "phases:"];
-  for (const phase of phases) {
-    lines.push("  - name: " + phase.name);
-    lines.push("    skill: " + phase.skill);
-  }
-  lines.push("---", "", "# Test blueprint", "");
-  return lines.join(NL);
-};
-
-export const stateMd = (frontmatter: string, body: string): string => "---" + NL + frontmatter + NL + "---" + NL + body;
-
-export const dormantFm = (overrides: Record<string, string> = {}): string => {
-  const base: Record<string, string> = {
-    mode: "blueprint",
-    workspace: "website",
-    blueprint: "test-bp",
-    workflow_state: "ready",
-    phase: "discovery",
-    current_phase_index: "0",
-    active_agent: "null",
-    blocked: "false",
-  };
-  const merged: Record<string, string> = { ...base, ...overrides };
-  return Object.keys(merged).map((key) => key + ": " + (merged[key] as string)).join(NL);
-};
-
-// --- Pair setup ---
-
-export type WorkspaceFixture = { name: string; content: string };
-
-export type PairOptions = {
-  frameworkBase?: Record<string, string>;
-  frameworkUpdate?: Record<string, string | null>;
-  consumerIssues?: "tracked" | "untracked" | "none";
-  consumerWorkspaces?: WorkspaceFixture[];
-  consumerExtraFiles?: Record<string, string>;
-  ignoredPaths?: string[];
-  consumerOrigin?: string | null;
-  tamdomasourceUrl?: "ssh" | "https";
-  publishRelease?: boolean;
-  unrelated?: boolean;
-};
-
-export type Pair = {
-  tmpRoot: string;
-  frameworkDir: string;
-  consumerDir: string;
-  oldSha: string;
-  newSha: string;
-  releaseSha: string | null;
-  pre: string;
-};
-
-const LIVE_COPY_DIRS: readonly string[] = [
-  ".claude/skills/admin-factory-update",
-  ".claude/hooks/infrastructure",
-  ".claude/hooks/types",
-  ".claude/skills/_shared/libraries/repo-paths",
-];
-
-const LIVE_COPY_FILES: readonly string[] = [
-  ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts",
-  ".claude/skills/admin-schema-sync/SKILL.md",
-  ".claude/skills/admin-apply-framework-update/SKILL.md",
-  ".claude/workflow/orchestrator.md",
-];
-
-const MIN_PACKAGE_JSON = (name: string): string => JSON.stringify({ name, private: true, dependencies: { "js-yaml": "4.1.1", typescript: "5.9.3", ajv: "8.20.0" } }, null, 2) + NL;
-
-const MIN_TSCONFIG = ["{", "  \"compilerOptions\": { \"target\": \"ES2022\", \"strict\": true },", "  \"include\": [\"placeholder\"]", "}", ""].join(NL);
-
-const gitignoreFor = (ignoredPaths: readonly string[]): string => [".spec/", "node_modules/"].concat(ignoredPaths as string[]).join(NL) + NL;
-
 const configRepo = (dir: string): void => {
   git(dir, ["config", "user.email", FIXTURE_EMAIL]);
   git(dir, ["config", "user.name", FIXTURE_NAME]);
   git(dir, ["config", "core.autocrlf", "false"]);
   git(dir, ["config", "commit.gpgsign", "false"]);
-};
-
-const copyLiveTree = (frameworkDir: string): void => {
-  for (const dir of LIVE_COPY_DIRS) {
-    cpSync(path.join(WORKTREE_ROOT, dir), path.join(frameworkDir, dir), { recursive: true });
-  }
-  for (const file of LIVE_COPY_FILES) {
-    const target = path.join(frameworkDir, file);
-    mkdirSync(path.dirname(target), { recursive: true });
-    cpSync(path.join(WORKTREE_ROOT, file), target);
-  }
 };
 
 const applyOverlay = (dir: string, overlay: Record<string, string | null>): void => {
@@ -246,31 +111,202 @@ const applyOverlay = (dir: string, overlay: Record<string, string | null>): void
 
 const hasChanges = (dir: string): boolean => gitTry(dir, ["status", "--porcelain"]).stdout.trim().length > 0;
 
-const configureFrameworkRemote = (consumerDir: string, frameworkDir: string, url: "ssh" | "https"): void => {
-  git(consumerDir, ["remote", "add", "tamdomasource", url === "ssh" ? CANONICAL_SSH : CANONICAL_HTTPS]);
-  git(consumerDir, ["config", "url." + CANONICAL_SSH + ".insteadOf", CANONICAL_HTTPS]);
-  git(consumerDir, ["config", "--add", "url." + CANONICAL_SSH + ".insteadOf", CANONICAL_HTTPS_BARE]);
-  const wrapper = path.join(consumerDir, ".git", "ssh-framework.sh");
-  writeFileSync(wrapper, "#!/bin/sh" + NL + "exec git-upload-pack \"" + frameworkDir + "\"" + NL);
-  chmodSync(wrapper, 0o755);
-  git(consumerDir, ["config", "core.sshCommand", wrapper]);
+// --- Inventory: sha256 plus mode and symlink target, tracked plus
+// untracked plus ignored enumerated separately with -z. node_modules
+// is install output, never consumer state, and is always skipped. ---
+
+export type Inventory = Record<string, string>;
+
+const SKIP_TOPS: ReadonlySet<string> = new Set(["node_modules", ".git"]);
+
+export const topOf = (rel: string): string => {
+  const slash = rel.indexOf("/");
+  return slash === -1 ? rel : rel.slice(0, slash);
 };
 
-const buildFramework = (frameworkDir: string, opts: PairOptions): { oldSha: string; newSha: string; releaseSha: string | null } => {
+const sha256File = (full: string): string => createHash("sha256").update(readFileSync(full)).digest("hex");
+
+export const snapshotInventory = (dir: string): Inventory => {
+  const out: Inventory = {};
+  const tracked = gitTry(dir, ["ls-files", "-s", "-z"]);
+  if (!tracked.ok) {
+    throw new Error("ls-files -s failed: " + tracked.stderr.slice(0, 1000));
+  }
+  for (const entry of tracked.stdout.split(NUL)) {
+    if (entry.length === 0) continue;
+    const tab = entry.indexOf("\t");
+    if (tab === -1) continue;
+    const meta = entry.slice(0, tab).split(" ");
+    const rel = entry.slice(tab + 1);
+    if (SKIP_TOPS.has(topOf(rel))) continue;
+    let value = "t:" + meta[1] + ":" + meta[0];
+    if (meta[0] === "120000") {
+      value += ":" + readlinkSync(path.join(dir, rel));
+    }
+    out[rel] = value;
+  }
+  const others: Array<{ prefix: string; args: string[] }> = [
+    { prefix: "u", args: ["ls-files", "--others", "--exclude-standard", "-z"] },
+    { prefix: "i", args: ["ls-files", "--others", "--ignored", "--exclude-standard", "-z"] },
+  ];
+  for (const kind of others) {
+    const res = gitTry(dir, kind.args);
+    if (!res.ok) {
+      throw new Error("git " + kind.args.join(" ") + " failed: " + res.stderr.slice(0, 1000));
+    }
+    for (const rel of res.stdout.split(NUL)) {
+      if (rel.length === 0) continue;
+      if (SKIP_TOPS.has(topOf(rel))) continue;
+      const full = path.join(dir, rel);
+      const stat = lstatSync(full);
+      if (stat.isSymbolicLink()) {
+        out[rel] = kind.prefix + ":link:" + readlinkSync(full);
+      } else if (stat.isFile()) {
+        out[rel] = kind.prefix + ":" + sha256File(full) + ":" + (stat.mode & 0o777).toString(8);
+      }
+    }
+  }
+  return out;
+};
+
+export const diffInventory = (before: Inventory, after: Inventory): string[] => {
+  const diffs: string[] = [];
+  const keys = new Set([...Object.keys(before), ...Object.keys(after)].sort());
+  for (const key of keys) {
+    const a = before[key] as string | undefined;
+    const b = after[key] as string | undefined;
+    if (a === undefined) diffs.push("added:" + key);
+    else if (b === undefined) diffs.push("removed:" + key);
+    else if (a !== b) diffs.push("changed:" + key);
+  }
+  return diffs;
+};
+
+// Owned set per plan D4: union of installed and incoming top-level names,
+// minus names absent from both HEAD and incoming. unionTops is the
+// unfiltered union feeding the local-edit comparison per plan N1.
+export const unionTops = (dir: string, installed: string, incoming: string): string[] => {
+  const a = git(dir, ["ls-tree", "--name-only", installed]).split(NL).filter((s) => s.length > 0);
+  const b = git(dir, ["ls-tree", "--name-only", incoming]).split(NL).filter((s) => s.length > 0);
+  return [...new Set([...a, ...b])].sort();
+};
+
+export const ownedTops = (dir: string, installed: string, incoming: string): string[] => {
+  const incomingList = git(dir, ["ls-tree", "--name-only", incoming]).split(NL).filter((s) => s.length > 0);
+  const headList = git(dir, ["ls-tree", "--name-only", "HEAD"]).split(NL).filter((s) => s.length > 0);
+  const incomingSet = new Set(incomingList);
+  const headSet = new Set(headList);
+  return unionTops(dir, installed, incoming).filter((name) => headSet.has(name) || incomingSet.has(name));
+};
+
+export const assertOutsideOwnedUnchanged = (before: Inventory, after: Inventory, owned: readonly string[]): void => {
+  const ownedSet = new Set(owned);
+  const diffs = diffInventory(before, after).filter((d) => {
+    const rel = d.slice(d.indexOf(":") + 1);
+    return !ownedSet.has(topOf(rel));
+  });
+  if (diffs.length > 0) {
+    throw new Error("state outside owned set changed (" + String(diffs.length) + "): " + diffs.slice(0, 20).join(", "));
+  }
+};
+
+export const assertOwnedMatchesRelease = (consumerDir: string, releaseSha: string, owned: readonly string[]): void => {
+  const diff = gitTry(consumerDir, ["diff", "--quiet", releaseSha, "HEAD", "--", ...owned, ":(exclude).claude/installed-release"]);
+  if (!diff.ok && diff.status === 1) {
+    const names = git(consumerDir, ["diff", "--name-only", releaseSha, "HEAD", "--", ...owned, ":(exclude).claude/installed-release"]);
+    throw new Error("owned set differs from release: " + names.slice(0, 1000));
+  }
+  if (!diff.ok) {
+    throw new Error("release diff failed: " + diff.stderr.slice(0, 1000));
+  }
+  // Status without a pathspec, filtered by top: retired tops no longer
+  // exist, so naming them as a pathspec would error.
+  const dirty = gitTry(consumerDir, ["status", "--porcelain=v1", "-z", "--untracked-files=no"]);
+  if (!dirty.ok) {
+    throw new Error("status check failed: " + dirty.stderr.slice(0, 1000));
+  }
+  const ownedSet = new Set(owned);
+  const dirtyOwned = dirty.stdout.split(NUL).filter((s) => s.length > 0).map((s) => s.slice(3)).filter((p) => ownedSet.has(topOf(p)));
+  if (dirtyOwned.length > 0) {
+    throw new Error("owned worktree not clean after run: " + dirtyOwned.slice(0, 10).join(", "));
+  }
+};
+
+export const assertTreeUnchanged = (dir: string, before: Inventory, beforeHead: string): void => {
+  const afterHead = git(dir, ["rev-parse", "HEAD"]);
+  if (afterHead !== beforeHead) {
+    throw new Error("HEAD moved: " + beforeHead + " -> " + afterHead);
+  }
+  const diffs = diffInventory(before, snapshotInventory(dir));
+  if (diffs.length > 0) {
+    throw new Error("tree changed (" + String(diffs.length) + "): " + diffs.slice(0, 20).join(", "));
+  }
+};
+
+export const assertCommitDelta = (dir: string, beforeHead: string, delta: number): void => {
+  const count = Number(git(dir, ["rev-list", "--count", beforeHead + "..HEAD"]));
+  if (count !== delta) {
+    throw new Error("expected " + String(delta) + " new commits, got " + String(count));
+  }
+};
+
+export const assertMarker = (dir: string, sha: string): void => {
+  const raw = readFileSync(path.join(dir, MARKER), "utf8");
+  if (raw !== sha + NL) {
+    throw new Error("marker is " + JSON.stringify(raw) + ", expected " + sha);
+  }
+};
+
+export const mergeHeadOf = (consumerDir: string): string | null => {
+  const probe = gitTry(consumerDir, ["rev-parse", "--verify", "MERGE_HEAD"]);
+  return probe.ok ? probe.stdout.trim().toLowerCase() : null;
+};
+
+// --- Synthetic pair ---
+
+export type WorkspaceFixture = { name: string; content: string };
+
+export type PairOptions = {
+  frameworkBase?: Record<string, string | null>;
+  frameworkUpdate?: Record<string, string | null>;
+  consumerExtraFiles?: Record<string, string | null>;
+  consumerIssues?: "tracked" | "untracked" | "none";
+  consumerWorkspaces?: WorkspaceFixture[];
+  ignoredPaths?: string[];
+  consumerOrigin?: string | null;
+  marker?: "old" | "release" | "none" | string;
+  publishRelease?: boolean;
+};
+
+export type Pair = {
+  tmpRoot: string;
+  frameworkDir: string;
+  consumerDir: string;
+  oldSha: string;
+  oldReleaseSha: string;
+  newSha: string;
+  releaseSha: string | null;
+  pre: string;
+};
+
+const EMPTY_PACKAGE_JSON = (name: string): string => JSON.stringify({ name, private: true }, null, 2) + NL;
+
+const gitignoreFor = (ignoredPaths: readonly string[]): string => [".spec/", "node_modules/"].concat(ignoredPaths as string[]).join(NL) + NL;
+
+const buildFramework = (frameworkDir: string, opts: PairOptions): { oldSha: string; oldReleaseSha: string; newSha: string; releaseSha: string | null } => {
   mkdirSync(frameworkDir, { recursive: true });
   git(frameworkDir, ["init", "-b", "main"]);
   configRepo(frameworkDir);
-  copyLiveTree(frameworkDir);
-  writeFile(frameworkDir, "package.json", MIN_PACKAGE_JSON("fixture-framework"));
-  writeFile(frameworkDir, "tsconfig.hooks.json", MIN_TSCONFIG);
-  writeFile(frameworkDir, "tsconfig.skills.json", MIN_TSCONFIG);
-  writeFile(frameworkDir, "tsconfig.tests.json", MIN_TSCONFIG);
+  writeFile(frameworkDir, "package.json", EMPTY_PACKAGE_JSON("fixture-framework"));
   writeFile(frameworkDir, ".gitignore", gitignoreFor(opts.ignoredPaths === undefined ? [] : opts.ignoredPaths));
+  writeFile(frameworkDir, ".claude/keep.md", "# Framework" + NL + NL + "Owned framework file." + NL);
+  writeFile(frameworkDir, "docs/keep.md", "# Docs" + NL + NL + "Owned docs file." + NL);
   writeFile(frameworkDir, "issues/framework-note.md", "# Framework note" + NL + NL + "Stripped from the release tree." + NL);
   applyOverlay(frameworkDir, opts.frameworkBase === undefined ? {} : opts.frameworkBase);
   git(frameworkDir, ["add", "-f", "-A"]);
   git(frameworkDir, ["commit", "-m", "framework old"]);
   const oldSha = git(frameworkDir, ["rev-parse", "HEAD"]);
+  const oldReleaseSha = publishRelease(frameworkDir);
   const update = opts.frameworkUpdate === undefined ? {} : opts.frameworkUpdate;
   let newSha = oldSha;
   if (Object.keys(update).length > 0) {
@@ -284,23 +320,26 @@ const buildFramework = (frameworkDir: string, opts: PairOptions): { oldSha: stri
     }
   }
   const releaseSha = opts.publishRelease === false ? null : publishRelease(frameworkDir);
-  return { oldSha, newSha, releaseSha };
+  return { oldSha, oldReleaseSha, newSha, releaseSha };
 };
 
-const buildConsumerFromClone = (frameworkDir: string, consumerDir: string, oldSha: string, opts: PairOptions): string => {
+const buildConsumer = (frameworkDir: string, consumerDir: string, oldSha: string, oldReleaseSha: string, releaseSha: string | null, opts: PairOptions): string => {
   mkdirSync(path.dirname(consumerDir), { recursive: true });
   git(path.dirname(consumerDir), ["clone", "-q", frameworkDir, consumerDir]);
   configRepo(consumerDir);
   git(consumerDir, ["reset", "--hard", "-q", oldSha]);
   git(consumerDir, ["remote", "remove", "origin"]);
-  configureFrameworkRemote(consumerDir, frameworkDir, opts.tamdomasourceUrl === undefined ? "ssh" : opts.tamdomasourceUrl);
+  git(consumerDir, ["remote", "add", "tamdomasource", CANONICAL_URL]);
+  git(consumerDir, ["config", "url." + frameworkDir + ".insteadOf", CANONICAL_URL]);
   if (opts.consumerOrigin !== null) {
     git(consumerDir, ["remote", "add", "origin", opts.consumerOrigin === undefined ? DUMMY_ORIGIN : opts.consumerOrigin]);
   }
   git(consumerDir, ["fetch", "-q", "tamdomasource"]);
-  const manifest = JSON.parse(readFileSync(path.join(consumerDir, "package.json"), "utf8")) as Record<string, unknown>;
-  manifest["name"] = "fixture-consumer";
-  writeFile(consumerDir, "package.json", JSON.stringify(manifest, null, 2) + NL);
+  const markerOpt = opts.marker === undefined ? "old" : opts.marker;
+  if (markerOpt !== "none") {
+    const sha = markerOpt === "old" ? oldReleaseSha : markerOpt === "release" ? (releaseSha as string) : markerOpt;
+    writeFile(consumerDir, MARKER, sha + NL);
+  }
   applyOverlay(consumerDir, opts.consumerExtraFiles === undefined ? {} : opts.consumerExtraFiles);
   const issues = opts.consumerIssues === undefined ? "tracked" : opts.consumerIssues;
   if (issues === "tracked") {
@@ -308,8 +347,10 @@ const buildConsumerFromClone = (frameworkDir: string, consumerDir: string, oldSh
   } else {
     git(consumerDir, ["rm", "-rq", "issues"]);
   }
-  bunInstall(consumerDir);
-  commitAll(consumerDir, "consumer customize");
+  git(consumerDir, ["add", "-A"]);
+  if (hasChanges(consumerDir)) {
+    git(consumerDir, ["commit", "-m", "consumer customize"]);
+  }
   if (issues === "untracked") {
     writeFile(consumerDir, "issues/scratch.md", "# Scratch" + NL + NL + "Untracked consumer note." + NL);
   }
@@ -317,28 +358,9 @@ const buildConsumerFromClone = (frameworkDir: string, consumerDir: string, oldSh
   for (const ws of workspaces) {
     writeFile(consumerDir, ".spec/workspaces/" + ws.name + "/orchestrator/state.md", ws.content);
   }
-  return git(consumerDir, ["rev-parse", "HEAD"]);
-};
-
-const buildUnrelatedConsumer = (frameworkDir: string, consumerDir: string, opts: PairOptions): string => {
-  mkdirSync(consumerDir, { recursive: true });
-  git(consumerDir, ["init", "-b", "main"]);
-  configRepo(consumerDir);
-  writeFile(consumerDir, "package.json", MIN_PACKAGE_JSON("fixture-consumer"));
-  writeFile(consumerDir, "tsconfig.hooks.json", MIN_TSCONFIG);
-  writeFile(consumerDir, "tsconfig.skills.json", MIN_TSCONFIG);
-  writeFile(consumerDir, "tsconfig.tests.json", MIN_TSCONFIG);
-  writeFile(consumerDir, ".gitignore", gitignoreFor(opts.ignoredPaths === undefined ? [] : opts.ignoredPaths));
-  const orchestratorTarget = path.join(consumerDir, ".claude/workflow/orchestrator.md");
-  mkdirSync(path.dirname(orchestratorTarget), { recursive: true });
-  cpSync(path.join(WORKTREE_ROOT, ".claude/workflow/orchestrator.md"), orchestratorTarget);
-  configureFrameworkRemote(consumerDir, frameworkDir, opts.tamdomasourceUrl === undefined ? "ssh" : opts.tamdomasourceUrl);
-  if (opts.consumerOrigin !== null) {
-    git(consumerDir, ["remote", "add", "origin", opts.consumerOrigin === undefined ? DUMMY_ORIGIN : opts.consumerOrigin]);
+  if (existsSync(path.join(consumerDir, "node_modules"))) {
+    throw new Error("scratch consumer must not contain node_modules");
   }
-  git(consumerDir, ["fetch", "-q", "tamdomasource"]);
-  bunInstall(consumerDir);
-  commitAll(consumerDir, "unrelated consumer root");
   return git(consumerDir, ["rev-parse", "HEAD"]);
 };
 
@@ -347,89 +369,12 @@ export const setupPair = (opts: PairOptions = {}): Pair => {
   const frameworkDir = path.join(tmpRoot, "framework");
   const consumerDir = path.join(tmpRoot, "consumer");
   const built = buildFramework(frameworkDir, opts);
-  const pre = opts.unrelated === true
-    ? buildUnrelatedConsumer(frameworkDir, consumerDir, opts)
-    : buildConsumerFromClone(frameworkDir, consumerDir, built.oldSha, opts);
-  return { tmpRoot, frameworkDir, consumerDir, oldSha: built.oldSha, newSha: built.newSha, releaseSha: built.releaseSha, pre };
+  const pre = buildConsumer(frameworkDir, consumerDir, built.oldSha, built.oldReleaseSha, built.releaseSha, opts);
+  return { tmpRoot, frameworkDir, consumerDir, oldSha: built.oldSha, oldReleaseSha: built.oldReleaseSha, newSha: built.newSha, releaseSha: built.releaseSha, pre };
 };
 
 export const cleanupPair = (pair: Pair): void => {
   rmSync(pair.tmpRoot, { recursive: true, force: true });
-};
-
-export type HaltView = { key: string; evidence: Record<string, unknown>; recovery: string; kind: string; stage: string };
-
-export const haltOf = (result: RunResult): HaltView => {
-  const json = result.json as { stage?: string; outcome?: string; halt?: { key?: string; evidence?: Record<string, unknown>; recovery?: string; kind?: string } } | null;
-  if (json === null || json.halt === undefined) {
-    throw new Error("expected halt JSON, got exit=" + String(result.exitCode) + " stdout=" + result.stdout.slice(0, 500));
-  }
-  const halt = json.halt;
-  return {
-    key: halt.key === undefined ? "" : halt.key,
-    evidence: halt.evidence === undefined ? {} : halt.evidence,
-    recovery: halt.recovery === undefined ? "" : halt.recovery,
-    kind: halt.kind === undefined ? "" : halt.kind,
-    stage: json.stage === undefined ? "" : json.stage,
-  };
-};
-
-export const reportOf = (result: RunResult): Record<string, unknown> => {
-  const json = result.json as { report?: Record<string, unknown> } | null;
-  if (json === null || json.report === undefined) {
-    throw new Error("expected report JSON, got exit=" + String(result.exitCode) + " stdout=" + result.stdout.slice(0, 500));
-  }
-  return json.report;
-};
-
-export const outcomeOf = (result: RunResult): string => {
-  const json = result.json as { outcome?: string } | null;
-  if (json === null || json.outcome === undefined) {
-    throw new Error("expected outcome JSON, got exit=" + String(result.exitCode) + " stdout=" + result.stdout.slice(0, 500));
-  }
-  return json.outcome;
-};
-
-export type TreeSnapshot = Record<string, string>;
-
-export const snapshotTree = (root: string): TreeSnapshot => {
-  const out: TreeSnapshot = {};
-  const walk = (dir: string, prefix: string): void => {
-    let entries: string[] = [];
-    try {
-      if (!existsSync(dir)) return;
-      if (!statSync(dir).isDirectory()) return;
-      entries = readdirSync(dir).sort();
-    } catch { return; }
-    for (const name of entries) {
-      const abs = path.join(dir, name);
-      const rel = prefix.length === 0 ? name : prefix + "/" + name;
-      let stat = null;
-      try { stat = statSync(abs); } catch { continue; }
-      if (stat.isDirectory()) { walk(abs, rel); }
-      else if (stat.isFile()) { out[rel] = readFileSync(abs).toString("base64"); }
-    }
-  };
-  walk(root, "");
-  return out;
-};
-
-export const diffTrees = (before: TreeSnapshot, after: TreeSnapshot): string[] => {
-  const diffs: string[] = [];
-  const keys = new Set([...Object.keys(before), ...Object.keys(after)].sort());
-  for (const key of keys) {
-    const a = before[key];
-    const b = after[key];
-    if (a === undefined) diffs.push("added:" + key);
-    else if (b === undefined) diffs.push("removed:" + key);
-    else if (a !== b) diffs.push("changed:" + key);
-  }
-  return diffs;
-};
-
-export const mergeHeadOf = (consumerDir: string): string | null => {
-  const probe = gitTry(consumerDir, ["rev-parse", "--verify", "MERGE_HEAD"]);
-  return probe.ok ? probe.stdout.trim().toLowerCase() : null;
 };
 
 if (!existsSync(RUNNER_PATH)) {

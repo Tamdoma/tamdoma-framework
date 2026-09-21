@@ -12,27 +12,17 @@ Type these in Claude Code to trigger framework actions.
 | `/admin-select-blueprint` | Selects a blueprint inside the active workspace and records blueprint-governed state | After workspace activation for guided workflows |
 | `/admin-select-extensions` | Adds or removes an allowed extension before its attach point in the active blueprint walk | After selecting a blueprint, before the extension's attach point passes |
 | `/admin-project-status` | Shows current project state from `config.md` and workspace-aware `state.md`, including mode, phase, active agent, blockers, and next action | Check where you are |
-| `/admin-factory-update` | Single framework update: remotes repair, risk preflight, merge, gates, commit, one report | Pulling framework updates |
+| `/admin-factory-update` | Single framework update: snapshot owned paths, reinstall when needed, commit | Pulling framework updates |
 
 ## Update Commands
 
 ### /admin-factory-update
 
-The single framework-update command. One run repairs remotes, runs the risk
-preflight, merges the exact upstream SHA, scans the delta, applies schema and
-reconcile gates, commits, and writes one report. Exits are 0 done or noop,
-2 halt with a rerun command, 3 committed report failed, 1 error.
+The single framework-update command. One run replaces every framework-owned path with the release snapshot, reinstalls only when the lockfile changed or `node_modules` is absent, and commits. Exits are 0 done or no-op, 2 stopped with a local-edit list, 1 error.
 
-Typed halts pause with a halt key and a rerun command: `at-risk`
-(`--confirm-at-risk`), `unbumped-schema` (`--confirm-unbumped`), `minor-schema`
-(`--confirm-minor`), `major-schema` (`--major-decisions`), `origin`
-(`--origin` or `--no-origin`). Rerun with the named flag.
+Flags: `--check` previews without writes beyond the fetch and never aborts a merge; `--overwrite` completes a stopped run and records the overwritten edits in the commit body. A stopped run prints `Run /seed-issue with the diff, then rerun with --overwrite`: send the diff first so the fix lands upstream.
 
-`--check` is read-only: it prints a VERIFIED_CLEAR, LOCAL_DIVERGENCE, AT_RISK,
-or NOT_DETERMINED verdict for the current HEAD against the release ref and
-makes no writes.
-
-Transition: `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` SKILL.md and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` remain as forwards to `admin-factory-update` for one release, removed after known consumers update once.
+Transition: run your previous updater one last time before this release. `admin-pre-update-check`, `admin-fetchmerge`, `admin-schema-sync` and `admin-apply-framework-update` are retired as skills; `admin-schema-sync`/`admin-apply-framework-update` are superseded notices and `admin-fetchmerge/scripts/run-root-artifact-merge.ts` runs the updater and stops.
 
 ## Deprecated Commands
 
