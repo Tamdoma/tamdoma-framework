@@ -103,6 +103,26 @@ assertTest("canonical page kinds stay lockstep with sitemap enum and contact has
   assert.throws(() => assertCanonicalPageKind("service-city"), /PAGE_KIND_ALIAS_REJECTED/);
 });
 
+assertTest("frontmatter schema kind enum matches canonical page kinds and validates question_detail", () => {
+  const schema = readJson(".claude/skills/write-satellite-content/data/page-frontmatter.schema.json");
+  assert.deepEqual(schema.properties.kind.enum, [...CANONICAL_PAGE_KINDS]);
+  const ajv = new Ajv2020({ allErrors: true, strict: false, validateFormats: false });
+  const validate = ajv.compile(schema);
+  const frontmatter = {
+    slug: "why-short-cycling",
+    kind: "question_detail",
+    title: "Why Short Cycling Happens",
+    meta_description: "Why short cycling happens and how to fix it.",
+    schema_payload_path: "03-schema/why-short-cycling.json",
+    layout_plan_path: "07-design/layout-plan.json",
+    _weaver_seed: "seed",
+    _weaver_skill_version: "0.1.0",
+    _weave_run_id: "run-1"
+  };
+  assert.equal(validate(frontmatter), true, JSON.stringify(validate.errors));
+  assert.equal(Object.prototype.hasOwnProperty.call(frontmatter, "placed_links"), false);
+});
+
 assertTest("all canonical page-kind subroutines preserve canonical fixture expectations", () => {
   const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
   for (const kind of CANONICAL_PAGE_KINDS) {
