@@ -2,7 +2,7 @@
 
 ## Case
 
-`browser-policy-scan` (muse-audit-fixes): `default-browser-policy.test.ts` needed to prove each scan root is walked once and to snapshot the ordered scanned-file list without exporting internals.
+`browser-policy-scan` (muse audit fixes): `default-browser-policy.test.ts` needed to prove each scan root is walked once and to snapshot the ordered scanned-file list without exporting internals.
 
 ## Evidence
 
