@@ -1,0 +1,22 @@
+# Design: update-replay-harness
+
+## Binding decisions, verbatim
+- Measurement, Q7: "7a" (2026-09-21). Local harness script taking a consumer path: shared clone at 22c894bc9, synthetic spec tree and ignored files, sha256 inventory outside the write set before and after, baseline old runner timed once, candidate new updater; assert owned tree == release, inventory unchanged, one commit; hyperfine cold, warm, no-op (A: timed in-process instead, see Timing); T6 failure cases; the six 2026-07-28 local edits as the adoption case; committed fixtures synthetic only. Targets: zero prompts, zero model calls, no-op under 2 s, cached replace under 5 s excluding bun install. Loop inside the leaf until targets pass. Foreclosed: consumer data in committed fixtures, worktrees against live repos. Final check: acceptance adds both legacy generations, samples restore the scratch snapshot outside the timed span, legacy spec writes recorded separately. Leaf review (B: H2): the historical commit tracks its own spec tree, so scratch materializes it locally and disposably; "synthetic" applies to untracked and ignored additions and to anything committed.
+- Spec boundary, Q5: "5a". The updater never reads or writes the spec tree; the harness proves it by inventory. The harness itself reads and hashes the scratch spec tree and writes nothing under any live spec or `issues/` path (B: H12).
+- Local edits, Q3: "3a", as the adoption case; first adoption compares against the incoming release, so the list is a superset of the six paths (B: H5).
+- Operator (verbatim, 2026-09-21): "the charting needs to include measuring the improvements, e2e testing by copying the previous version of, for example All American Carpet Cleaning's older commit and then redoing the factory-update skill. These types of tests and recursive self improvement, but within the bounds of the task per issue / leaf."
+- Excluded: Mechanism, Ownership, Gates, Transition decisions are implemented by snapshot-updater; this leaf measures them.
+
+Standing design: /home/ivan/.claude/skills/chart-issues/assets/standing-design.md. Interpretation: no auth, no browser flow. The end-to-end verification is the replay itself, a real clone and real processes, artifact = the report file. Negative cases = the refusal replays and the adoption stop. No secret leaves the consumer: tracked secret-named paths are refused by name, the current `.env` is untracked and never copied.
+
+## Leaf architecture
+Owned surfaces: `.claude/skills/admin-factory-update/test/replay-consumer.ts`, `package.json` key `replay:factory-update`, and, only for a measured target failure after snapshot-updater is closed, `scripts/run-factory-update.ts` with the change recorded in the report (B: H11).
+Literal interfaces:
+- `bun run replay:factory-update -- <consumer-path> <pre-commit> [--release <ref>]`; baseline always runs (B: H9).
+- Release build: `git -C <framework> rev-parse <ref>`, then in a disposable bare repo the `commit-tree` transformation of `release-branch.yml:30-38`, served through a local SSH wrapper at the canonical `tamdomasource` URL (B: H1).
+- Scratch: `mkdtemp` under `os.tmpdir()`, `git clone --shared --no-checkout <consumer> <scratch>`, secret-name refusal, `git checkout --detach <pre-commit>`, synthetic additions; a scratch reset restores from a tar of the scratch directory taken after setup, never from the source (B: H10).
+- Inventory: `git ls-files -z`, `git ls-files -z --others --exclude-standard`, `git ls-files -z --others --ignored --exclude-standard`, filtered to protected paths, each entry hashed with sha256, mode and symlink target (links not followed) (B: H3).
+- Timing: 5 samples for cold and warm, 10 for no-op; each sample restores scratch from the setup tar, then measures `performance.now()` around `Bun.spawnSync` of the updater; samples are written to `<report dir>/<scenario>.json` and the report shows median, min and max (A: replaces hyperfine so no tool must be installed; B: H7 median and restore-outside-timing kept).
+- Output: `<os.tmpdir()>/replay-factory-update/<timestamp>/report.md`, printed to stdout, copied into the leaf's implementation report by the implementer.
+Exclusions: never runs inside the real consumer path; never copies `.env`; commits no consumer data; owns no fixture of snapshot-updater; writes nothing under `issues/`.
+Dependencies: blocked-by snapshot-updater. release-producer is not a dependency, but the issue's completion run uses a release built from main with both merged (ISSUE.md Completion).

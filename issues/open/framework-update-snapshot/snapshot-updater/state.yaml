@@ -1,0 +1,32 @@
+slug: snapshot-updater
+phase: implement
+created: 2026-09-21
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  B: 2026-09-21T20:47:21.608Z
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4W
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/snapshot-updater
+pane: 
+  A: wA:p9B
+  B: wA:p9C
+prompted: 
+  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-snapshot-updater--/2026-09-21T20-45-27-521Z_01a0c5b7-6c61-7527-ae1b-25ecffa115b7.jsonl
+prompted_at: 
+  B: 2026-09-21T20:47:21.608Z
+delivery_error: 
+  {}
