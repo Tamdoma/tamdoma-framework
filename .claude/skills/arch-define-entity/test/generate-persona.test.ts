@@ -10,6 +10,7 @@ import {
   legacyBrandArchetypes,
   siteTypeEligibility,
   type BlacklistCell,
+  type BrandArchetype,
   type Persona,
   type PersonaHandoff,
   type SiteType
@@ -105,6 +106,49 @@ function walkStrings(value: object | string[] | string, found: string[]): void {
     return;
   }
   Object.values(value).forEach((entry) => { walkStrings(entry as object | string[] | string, found); });
+}
+
+interface PoolEntry {
+  phrase: string;
+  archetype_affinity: BrandArchetype[];
+}
+
+interface VocabularyMatch {
+  phrase: string;
+  term: string;
+}
+
+const TRADE_VOCABULARY = [
+  'homeowner',
+  'contractor',
+  'technician',
+  'tradesman',
+  'crew',
+  'jobsite',
+  'in field terms',
+  'choosing a fix',
+  'install',
+  'repair call',
+  'service call',
+  'patient',
+  'clinic',
+  'treatment'
+];
+const qaBrandArchetypes: BrandArchetype[] = ['master_practitioner', 'patient_teacher', 'field_veteran', 'methodical_diagnostician'];
+
+function findTradeVocabulary(phrases: readonly string[], terms: readonly string[]): VocabularyMatch[] {
+  return phrases.flatMap((phrase) => {
+    const lower = phrase.toLowerCase();
+    return terms.filter((term) => lower.includes(term)).map((term) => ({ phrase, term }));
+  });
+}
+
+function poolPhrases(file: string): string[] {
+  const poolDir = join(skillDir, 'data', 'voice-pools');
+  if (file === 'universal-bans.json') {
+    return (JSON.parse(readFileSync(join(poolDir, file), 'utf8')) as { phrases: string[] }).phrases;
+  }
+  return (JSON.parse(readFileSync(join(poolDir, file), 'utf8')) as { entries: PoolEntry[] }).entries.map((entry) => entry.phrase);
 }
 
 describe('arch-define-entity deterministic core', () => {
@@ -295,5 +339,45 @@ describe('arch-define-entity deterministic core', () => {
       }
     }
     expect(strings.filter((value) => /\btodo\b|\btbd\b|lorem ipsum|placeholder|\bxxx\b|\bfoo\b|\bbar\b|\bbaz\b/i.test(value))).toEqual([]);
+  });
+
+  test('voice_pool_trade_vocabulary_scan', () => {
+    const hits = ['transitions.json', 'banned-transitions.json', 'universal-bans.json'].flatMap((file) =>
+      findTradeVocabulary(poolPhrases(file), TRADE_VOCABULARY).map((match) => ({ file, ...match }))
+    );
+    expect(hits).toEqual([]);
+  });
+
+  test('voice_pool_transition_depth_per_archetype', () => {
+    const pool = JSON.parse(readFileSync(join(skillDir, 'data', 'voice-pools', 'transitions.json'), 'utf8')) as { entries: PoolEntry[] };
+    for (const archetype of BRAND_ARCHETYPES) {
+      const phrases = pool.entries.filter((entry) => entry.archetype_affinity.includes(archetype)).map((entry) => entry.phrase);
+      expect(phrases.length).toBeGreaterThanOrEqual(26);
+      if (qaBrandArchetypes.includes(archetype)) {
+        expect(new Set(phrases).size).toBeGreaterThanOrEqual(26);
+      }
+    }
+  });
+
+  test('local_qa_generation_per_qa_archetype', () => {
+    for (const archetype of qaBrandArchetypes) {
+      const { persona } = runPersona(`qa-${archetype}`, {
+        site_type: 'local_qa',
+        seed: `qa-pool-${archetype}`,
+        archetype_override: { brand_archetype: archetype }
+      });
+      expect(persona.brand_archetype).toBe(archetype);
+      const signature = persona.voice_seed.signature_transitions;
+      const banned = persona.voice_seed.banned_transitions;
+      expect(signature).toHaveLength(7);
+      expect(banned).toHaveLength(7);
+      expect(signature.filter((phrase) => banned.includes(phrase))).toEqual([]);
+    }
+  });
+
+  test('trade_vocabulary_scanner_detects_tainted_phrase', () => {
+    const tainted = 'for a homeowner reading this, the safest distinction is';
+    const hits = findTradeVocabulary([tainted], TRADE_VOCABULARY);
+    expect(hits).toEqual([{ phrase: tainted, term: 'homeowner' }]);
   });
 });

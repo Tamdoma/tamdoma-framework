@@ -1250,193 +1250,625 @@
       ]
     },
     {
-      "phrase": "from an expert answer angle, the useful next step is",
+      "phrase": "for a decision maker reading this, the safest distinction is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "when the symptom matters, the practical test is",
+      "phrase": "in practical terms, the answer turns on",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "for a homeowner reading this, the safest distinction is",
+      "phrase": "before weighing an option, the evidence to check is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "in field terms, the answer turns on",
+      "phrase": "the decisive factor in this case is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "before choosing a fix, the evidence to check is",
+      "phrase": "when the stakes are real, the first move is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "the short version for this question is",
+      "phrase": "the strongest answer starts with",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "when the details conflict, start with",
+      "phrase": "when two paths compete, the deciding test is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "after the first check, the better question is",
+      "phrase": "the point that settles the question is",
       "archetype_affinity": [
         "master_practitioner"
       ]
     },
     {
-      "phrase": "from an expert answer angle, the useful next step is",
+      "phrase": "a clear answer begins with",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the factor that outweighs the rest is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when precision counts, the reliable check is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the mark of a sound answer is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the next step that matters is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when the outcome counts, the deciding factor is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "a firm answer rests on",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the detail that decides the case is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when certainty matters, the proof is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the cleanest way to settle this is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the answer that holds up is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when the result must be right, the check is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the strongest position starts with",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the deciding question here is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "a confident answer builds on",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the factor that tips the balance is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "when the choice is close, the test is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "the conclusion that stands is",
+      "archetype_affinity": [
+        "master_practitioner"
+      ]
+    },
+    {
+      "phrase": "for a first-time reader of this, the safest distinction is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "when the symptom matters, the practical test is",
+      "phrase": "in everyday terms, the answer turns on",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "for a homeowner reading this, the safest distinction is",
+      "phrase": "before settling on an answer, the evidence to check is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "in field terms, the answer turns on",
+      "phrase": "a helpful way to picture this is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "before choosing a fix, the evidence to check is",
+      "phrase": "the idea worth holding onto is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "the short version for this question is",
+      "phrase": "when this feels unfamiliar, the place to start is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "when the details conflict, start with",
+      "phrase": "a gentle way to frame the question is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "after the first check, the better question is",
+      "phrase": "the concept that unlocks the rest is",
       "archetype_affinity": [
         "patient_teacher"
       ]
     },
     {
-      "phrase": "from an expert answer angle, the useful next step is",
+      "phrase": "when learning this for the first time, the key is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a simple way to think about this is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the piece that makes the rest clear is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the topic feels dense, the first step is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a steady way to approach this is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the example that clarifies the point is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the details pile up, the thing to keep is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a careful walkthrough begins with",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the question that guides the rest is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the answer seems hidden, the clue is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a clear path through this starts with",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the idea that ties this together is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the pieces feel scattered, the anchor is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a useful way to break this down is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the step that builds confidence is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "when the topic is new, the foundation is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "the explanation that sticks is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "a calm way to sort this out is",
+      "archetype_affinity": [
+        "patient_teacher"
+      ]
+    },
+    {
+      "phrase": "for a plain reading of this, the safest distinction is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "when the symptom matters, the practical test is",
+      "phrase": "in plain terms, the answer turns on",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "for a homeowner reading this, the safest distinction is",
+      "phrase": "before picking a direction, the evidence to check is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "in field terms, the answer turns on",
+      "phrase": "the straight answer here is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "before choosing a fix, the evidence to check is",
+      "phrase": "when the dust settles, the fact is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "the short version for this question is",
+      "phrase": "the no-nonsense read on this is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "when the details conflict, start with",
+      "phrase": "the plain truth of the matter is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "after the first check, the better question is",
+      "phrase": "when you strip it down, the point is",
       "archetype_affinity": [
         "field_veteran"
       ]
     },
     {
-      "phrase": "from an expert answer angle, the useful next step is",
+      "phrase": "the honest answer starts with",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the bottom line on this is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when the talking stops, the fact is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the practical read on this is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the part that actually matters is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when you cut through the noise, the answer is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the down-to-earth take is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the thing that holds up over time is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when push comes to shove, the answer is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the plain-spoken version is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the fact you can count on is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when the details get loud, the signal is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the answer that works in practice is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the straightforward way to see this is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when you get down to it, the point is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the answer that earns trust is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "the real story here is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "when all is said and done, the answer is",
+      "archetype_affinity": [
+        "field_veteran"
+      ]
+    },
+    {
+      "phrase": "for a careful reader of this, the safest distinction is",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "when the symptom matters, the practical test is",
+      "phrase": "in diagnostic terms, the answer turns on",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "for a homeowner reading this, the safest distinction is",
+      "phrase": "before selecting a course, the evidence to check is",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "in field terms, the answer turns on",
+      "phrase": "the first thing to verify is",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "before choosing a fix, the evidence to check is",
+      "phrase": "when the data conflicts, the procedure is",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "the short version for this question is",
+      "phrase": "a systematic review begins with",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "when the details conflict, start with",
+      "phrase": "the check that comes first is",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
     },
     {
-      "phrase": "after the first check, the better question is",
+      "phrase": "when the readings disagree, the protocol is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the measurement that settles this is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "a step-by-step approach starts with",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the variable to isolate first is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the pattern is unclear, the sequence is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the observation that guides the next step is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "a careful workup begins with",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the factor to rule out first is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the signs point two ways, the test is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the ordered way to proceed is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the finding that narrows the cause is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the evidence is mixed, the method is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the check that confirms the direction is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "a structured look at this starts with",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the detail to document first is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "when the cause is uncertain, the order is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the step that eliminates guesswork is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "the reading that decides the next move is",
+      "archetype_affinity": [
+        "methodical_diagnostician"
+      ]
+    },
+    {
+      "phrase": "a disciplined review of this begins with",
       "archetype_affinity": [
         "methodical_diagnostician"
       ]
