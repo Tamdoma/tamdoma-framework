@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
+import { repoRoot } from '../../../../hooks/infrastructure/paths';
 import { appendPhaseLog, readLatestLedgerPhaseHash, readNetworkLedger, readSatelliteConfig, writeSiteState, type NetworkLedger, type SatelliteNetworkConfig } from './satellite-ledger';
 import { networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
 import type { SiteState } from '../lib/site-state';
@@ -31,6 +32,11 @@ export interface ImageBootstrapHandoffInputs {
   design_tokens_path: string;
   geography: string;
   output_path: string;
+}
+
+export interface ContentWeaveHandoffInputs {
+  banned_token_path: string;
+  universal_voice_bans_path: string;
 }
 
 export type StatusReportRunner = (networkId: string) => Promise<void>;
@@ -77,13 +83,15 @@ function loadPhaseInputMap(): Promise<PhaseInputMap> {
   return phaseInputMapCache;
 }
 
-async function phaseInputPaths(networkId: string, phase: string, siteRoot: string): Promise<string[]> {
+export async function phaseInputPaths(networkId: string, phase: string, siteRoot: string): Promise<string[]> {
   const inputMap = await loadPhaseInputMap();
-  return inputMap[phase].map((input) => input === 'satellite-network-config.json'
-    ? networkConfigPath(networkId)
-    : input === 'ledger.json'
-      ? networkLedgerPath(networkId)
-      : join(siteRoot, input));
+  return inputMap[phase].map((input) => input.startsWith('.claude/')
+    ? join(repoRoot(), input)
+    : input === 'satellite-network-config.json'
+      ? networkConfigPath(networkId)
+      : input === 'ledger.json'
+        ? networkLedgerPath(networkId)
+        : join(siteRoot, input));
 }
 
 export async function decidePhaseRun(networkId: string, siteId: string, phase: string, siteRoot: string): Promise<PhaseDecision> {
@@ -144,6 +152,17 @@ export async function resolveImageBootstrapHandoffInputs(
   siteRoot: string,
 ): Promise<ImageBootstrapHandoffInputs> {
   return buildImageBootstrapHandoffInputs(await readSatelliteConfig(networkId), siteId, siteRoot);
+}
+
+export function buildContentWeaveHandoffInputs(): ContentWeaveHandoffInputs {
+  return {
+    banned_token_path: join(repoRoot(), '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json'),
+    universal_voice_bans_path: join(repoRoot(), '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json')
+  };
+}
+
+export async function resolveContentWeaveHandoffInputs(): Promise<ContentWeaveHandoffInputs> {
+  return buildContentWeaveHandoffInputs();
 }
 
 export class SatelliteNetworkOrchestratorWrapper {
@@ -221,14 +240,15 @@ export async function readNetworkConcurrencyCap(networkId: string): Promise<numb
 
 const handoffInputResolvers: Record<string, (networkId: string, siteId: string, siteRoot: string) => Promise<unknown>> = {
   'image-bootstrap-handoff-inputs': resolveImageBootstrapHandoffInputs,
-  'dev-build-astro-handoff-inputs': resolveDevBuildAstroHandoffInputs
+  'dev-build-astro-handoff-inputs': resolveDevBuildAstroHandoffInputs,
+  'content-weave-handoff-inputs': resolveContentWeaveHandoffInputs
 };
 
 async function main(): Promise<void> {
   const [command, networkId, siteId] = process.argv.slice(2);
   const resolver = handoffInputResolvers[command];
   if (!resolver || !networkId || !siteId) {
-    throw new Error('Usage: orchestrator-wrapper.ts <image-bootstrap-handoff-inputs|dev-build-astro-handoff-inputs> <network-id> <site-id>');
+    throw new Error('Usage: orchestrator-wrapper.ts <image-bootstrap-handoff-inputs|dev-build-astro-handoff-inputs|content-weave-handoff-inputs> <network-id> <site-id>');
   }
   process.stdout.write(`${JSON.stringify(await resolver(networkId, siteId, siteArtifactRoot(networkId, siteId)))}\n`);
 }

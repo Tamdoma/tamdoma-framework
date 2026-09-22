@@ -26,7 +26,9 @@
   "per-site-content-weave": [
     "02-schema/schema.json",
     "04-content/dilutors.json",
-    "04-content/link-plan.json"
+    "04-content/link-plan.json",
+    ".claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json",
+    ".claude/skills/arch-define-entity/data/voice-pools/universal-bans.json"
   ],
   "per-site-build": [
     "04-content/pages",

@@ -39,7 +39,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | 7 | `per-site-authority-links` | `write-network-link-plan` | no | Plans primary-client referrals and outbound authority citations. |
 | 8 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
 | 9 | `per-site-image-bootstrap-impeccable-audit` | `test-audit-design-impeccable` | no | Audits image bootstrap output for AI design smells. |
-| 10 | `per-site-content-weave` | `write-satellite-content` | no | Produces content pages. |
+| 10 | `per-site-content-weave` | `write-satellite-content` | no | Produces content pages. Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts content-weave-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
 | 11 | `per-site-build` | `dev-build-astro` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts dev-build-astro-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. Stage A may use the fixture Astro builder; Stage B uses real Astro. |
 | 12 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Per-property DOM differentiation; can run beside build where inputs allow. |
 | 13 | `per-site-audit` | `test-audit-satellite-network` | no | Writes deploy-readiness evidence. |
