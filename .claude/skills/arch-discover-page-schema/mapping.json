@@ -84,9 +84,8 @@
         "top_entity": "Organization",
         "entities": [
           "Organization",
-          "Review",
-          "Person",
-          "WebPage"
+          "WebPage",
+          "LocalBusiness"
         ]
       },
       "comparison": {
@@ -202,9 +201,19 @@
         "exceptions": [
           {
             "page_kind": "provider_review",
-            "path": "payload[*].itemReviewed"
+            "path": "payload[*].about"
           }
         ]
+      },
+      {
+        "type": "Review",
+        "scope": "any_depth",
+        "exceptions": []
+      },
+      {
+        "type": "Person",
+        "scope": "any_depth",
+        "exceptions": []
       }
     ],
     "info_or_blog": [

@@ -28,6 +28,9 @@ inputs:
   - key: universal_voice_bans_path
     type: path
     description: Path to universal voice bans.
+  - key: providers_path
+    type: path
+    description: Path to `00-network/providers.json`.
   optional:
   - key: mode
     type: enum
@@ -55,8 +58,8 @@ Run the full weave for one active site.
 ## Procedure
 
 1. Execute `validation/preflight`.
-2. Build persona and banned-word prompt fragments. Derive a `proper_noun_allowlist[]` from `persona_path` for approved provider names, aliases, credentials, and affiliations; keep it with each page generation context.
-3. Iterate sitemap pages in source order.
+2. Build persona and banned-word prompt fragments. Derive a `proper_noun_allowlist[]` from `persona_path` for approved provider names, aliases, credentials, and affiliations; keep it with each page generation context. For review kinds (`provider_review`, `topn_list`, `comparison`), select the dossier geography matching the site's `target_city` and extend `proper_noun_allowlist[]` with the geography provider names, persona credentials and affiliations, dossier city names, and `Google`.
+3. Iterate sitemap pages in source order. Derive per-page provider context from the site's geography: the sitemap `provider_name` record for `provider_review`; `ranking.order`, read from the sitemap `providers` field when present else from the dossier, for `topn_list` and `comparison`.
 4. Generate the page body through the matching canonical page_kind target. In-scope page kinds must use only names, credentials, and affiliations present in `proper_noun_allowlist[]`.
 5. Run banned-word paragraph scanning and deterministic rerolls.
 6. Inject the client link, then inject dilutor links.

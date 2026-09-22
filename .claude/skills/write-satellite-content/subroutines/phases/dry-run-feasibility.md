@@ -28,6 +28,9 @@ inputs:
   - key: universal_voice_bans_path
     type: path
     description: Path to universal voice bans.
+  - key: providers_path
+    type: path
+    description: Path to `00-network/providers.json`.
   optional:
   - key: mode
     type: enum

@@ -28,6 +28,9 @@ inputs:
   - key: universal_voice_bans_path
     type: path
     description: Path to universal voice bans.
+  - key: providers_path
+    type: path
+    description: Path to `00-network/providers.json`.
   optional:
   - key: mode
     type: enum
@@ -58,10 +61,11 @@ Validate all output artifacts before the site is considered woven.
 2. Validate every page front matter against `data/page-frontmatter.schema.json`.
 3. Run `assertNoSilentlyDroppedClientLinks` to confirm every `client_link` is present in manifest links or in `refusals.json`.
 4. Run `assertClientLinkSourceParity` against the serialized `pages/<slug>.md` bytes, requiring the exact injected client-link form for every non-refused page and no remaining body-link sentinel on any page.
-5. Validate `weave-manifest.json` and `refusals.json` against schemas.
-6. Re-render refusals and halt with `REFUSALS_RENDERING_DRIFT` if bytes differ.
-7. Confirm banned tokens are absent from emitted page bodies.
-8. Confirm placed dilutor URLs are unique against the site-start ledger snapshot.
+5. For each `provider_review`, `topn_list`, and `comparison` page, run `UNSOURCED_NUMBER`, `UNKNOWN_PROPER_NOUN`, and `METHODOLOGY_NOTE_MISSING` on the written `pages/<slug>.md` bytes before the run completes; record each failure as a refusal and fail the run after the manifest and refusals are written.
+6. Validate `weave-manifest.json` and `refusals.json` against schemas.
+7. Re-render refusals and halt with `REFUSALS_RENDERING_DRIFT` if bytes differ.
+8. Confirm banned tokens are absent from emitted page bodies.
+9. Confirm placed dilutor URLs are unique against the site-start ledger snapshot.
 
 ## Output
 

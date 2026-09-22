@@ -87,7 +87,6 @@
             "content-weaver:comparison_table",
             "content-weaver:topic_hub_articles",
             "content-weaver:review_body",
-            "content-weaver:review_rating_value",
             "content-weaver:answer_body",
             "content-weaver:question_text",
             "content-weaver:topic_question_list",

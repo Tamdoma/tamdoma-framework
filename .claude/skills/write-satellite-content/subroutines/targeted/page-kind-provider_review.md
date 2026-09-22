@@ -13,12 +13,16 @@ Inputs to splice:
 - `body_link_host`: `comparison-summary`
 - `dilutor_placeholder_count`
 - `target_word_count_band`
-- `proper_noun_allowlist[]`: approved provider names, aliases, credentials, and affiliations from `persona_path`
+- `proper_noun_allowlist[]`: geography provider names, persona credentials and affiliations, dossier city names, and `Google`
+- `provider_record`: the geography record named by the sitemap `provider_name`, including `facts[]`, `google_rating`, and `google_review_count` with their `source_url` and `observed_at`
+- `ranking`: the geography `ranking` (`criterion`, `direction`, `evidence`, `order`)
+
+Prose rule, literal: a number, date, or named credential about a provider appears only with its `source_url` in the same sentence or a footnote line `Source: <url>, <observed_at>`. A null value is described as unavailable, never printed as a number.
 
 Output structure:
 
 1. `provider-name`: H1 using the supplied provider name from `proper_noun_allowlist[]`.
-2. `verdict`: careful, evidence-light summary.
+2. `verdict`: careful, evidence-light summary. For the client page, state `ranking.criterion`, its direction, and the client's evidence value as the reason for first place.
 3. `pros-cons`: balanced bullets without fake firsthand claims.
 4. Optional `pricing-note`: include only supplied pricing context.
 5. `comparison-summary`: compare fit and alternatives. Emit `[[BODY_LINK_HOST]]` here only when the planned anchor fits.

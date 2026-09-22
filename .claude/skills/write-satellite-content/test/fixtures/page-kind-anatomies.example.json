@@ -129,13 +129,12 @@
     "topn_list": {
       "required_sections": [
         "intro",
+        "methodology-note",
         "ranked-list",
         "entry-blurbs",
         "verdict"
       ],
-      "optional_sections": [
-        "methodology-note"
-      ],
+      "optional_sections": [],
       "body_link_host": "entry-blurbs",
       "dilutor_placeholder_count_range": {
         "min": 3,
@@ -170,6 +169,7 @@
     "comparison": {
       "required_sections": [
         "intro",
+        "methodology-note",
         "comparison-table",
         "row-commentary",
         "verdict"

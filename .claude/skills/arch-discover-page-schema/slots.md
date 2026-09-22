@@ -16,7 +16,6 @@ The slot vocabulary is closed. Every `$ref` marker emitted by this skill must us
 - `content-weaver:comparison_table` - comparison table rows.
 - `content-weaver:topic_hub_articles` - topic hub article list.
 - `content-weaver:review_body` - provider review body content.
-- `content-weaver:review_rating_value` - provider review rating value.
 - `content-weaver:answer_body` - local QA answer body.
 - `content-weaver:question_text` - local QA question text.
 - `content-weaver:topic_question_list` - local QA topic-cluster question list.

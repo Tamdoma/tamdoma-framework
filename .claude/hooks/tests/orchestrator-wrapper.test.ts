@@ -366,11 +366,12 @@ function mirrorFrameworkInputs(): void {
 
 test('content weave phase inputs pin the two framework ban lists after the site inputs', () => {
   const map = JSON.parse(readRepoFile(SATELLITE_INPUT_MAP)) as Record<string, string[]>;
-  expect(map['per-site-content-weave'], 'content weave inputs must match the declared five-entry list').toEqual([
+  expect(map['per-site-content-weave'], 'content weave inputs must match the declared six-entry list').toEqual([
     '02-schema/schema.json',
     '04-content/dilutors.json',
     '04-content/link-plan.json',
-    ...CONTENT_WEAVE_FRAMEWORK_INPUTS
+    ...CONTENT_WEAVE_FRAMEWORK_INPUTS,
+    '00-network/providers.json'
   ]);
 });
 
@@ -380,8 +381,8 @@ test('content weave framework inputs resolve to repo root independent of site ro
   const siteRootB = join(project.root, 'weave-root-b');
   const pathsA = await phaseInputPaths(networkId, 'per-site-content-weave', siteRootA);
   const pathsB = await phaseInputPaths(networkId, 'per-site-content-weave', siteRootB);
-  const frameworkA = pathsA.slice(3);
-  const frameworkB = pathsB.slice(3);
+  const frameworkA = pathsA.slice(3, 3 + CONTENT_WEAVE_FRAMEWORK_INPUTS.length);
+  const frameworkB = pathsB.slice(3, 3 + CONTENT_WEAVE_FRAMEWORK_INPUTS.length);
   expect(JSON.stringify(frameworkA) === JSON.stringify(frameworkB), 'framework ban-list paths should be identical across site roots').toBe(true);
   for (const frameworkPath of frameworkA) {
     expect(isAbsolute(frameworkPath), `framework input should be absolute: ${frameworkPath}`).toBe(true);
@@ -396,8 +397,8 @@ test('content weave framework inputs resolve to repo root independent of site ro
 
 test('content weave handoff inputs resolve the two shipped ban lists', async () => {
   mirrorFrameworkInputs();
-  const built = buildContentWeaveHandoffInputs();
-  const resolved = await resolveContentWeaveHandoffInputs();
+  const built = buildContentWeaveHandoffInputs(networkId, 'site-1', siteArtifactRoot(networkId, 'site-1'));
+  const resolved = await resolveContentWeaveHandoffInputs(networkId, 'site-1', siteArtifactRoot(networkId, 'site-1'));
   expect(JSON.stringify(resolved) === JSON.stringify(built), 'runtime content-weave resolution should return the built inputs').toBe(true);
   const cliResult = spawnSync(process.execPath, [
     '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
@@ -412,6 +413,8 @@ test('content weave handoff inputs resolve the two shipped ban lists', async () 
     expect(isAbsolute(inputPath), `handoff path should be absolute: ${inputPath}`).toBe(true);
     expect(existsSync(inputPath), `handoff path should exist on disk: ${inputPath}`).toBe(true);
   }
+  expect(isAbsolute(built.providers_path), `providers_path should be absolute: ${built.providers_path}`).toBe(true);
+  expect(built.providers_path.endsWith('00-network/providers.json'), `providers_path should carry the network dossier suffix: ${built.providers_path}`).toBe(true);
 }, { timeout: 30000 });
 
 test('resolvePhaseInputPath maps 00-network inputs to the network artifact root across site roots', () => {

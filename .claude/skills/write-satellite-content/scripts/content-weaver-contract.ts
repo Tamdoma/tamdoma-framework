@@ -32,7 +32,10 @@ export type RefusalReason =
   | "topic_mismatch"
   | "anchor_text_mismatch"
   | "planned_position_impossible"
-  | "deterministic_probe_rejected";
+  | "deterministic_probe_rejected"
+  | "unsourced_number"
+  | "unknown_proper_noun"
+  | "methodology_note_missing";
 
 export type LinkPlanPage = {
   slug: string;
@@ -446,5 +449,268 @@ export function nextFailedContentDir(activeContentDir: string, isoTimestamp: str
     if (!fs.existsSync(candidate)) {
       return candidate;
     }
+  }
+}
+
+
+export type Sourced<T> = { value: T; source_url: string; observed_at: string };
+export type ProviderFact = { claim: string; source_url: string; observed_at: string };
+export type DossierProvider = {
+  name: string;
+  website: Sourced<string>;
+  city: Sourced<string>;
+  google_rating: Sourced<number> | null;
+  google_review_count: Sourced<number> | null;
+  facts: ProviderFact[];
+};
+export type DossierRanking = {
+  criterion: string;
+  direction: "desc" | "asc";
+  evidence: Array<{ provider: string; value: number; source_url: string; observed_at: string }>;
+  order: string[];
+};
+export type DossierGeography = {
+  target_city: string;
+  providers: DossierProvider[];
+  ranking: DossierRanking;
+};
+export type ProvidersDossier = {
+  _schema_version: "1.0.0";
+  network_id: string;
+  active: boolean;
+  client: { name: string; website: string };
+  geographies: DossierGeography[];
+};
+
+const OBSERVED_AT_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+const REVIEW_PAGE_KINDS = new Set<string>(["provider_review", "topn_list", "comparison"]);
+
+export function isReviewPageKind(pageKind: string): boolean {
+  return REVIEW_PAGE_KINDS.has(pageKind);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function providersInvalid(cause: string): never {
+  throw new Error(`PROVIDERS_SCHEMA_INVALID: ${cause}`);
+}
+
+function assertSourcedShape(value: unknown, cause: string): asserts value is { value: unknown; source_url: string; observed_at: string } {
+  if (!isRecord(value) || typeof value.source_url !== "string" || typeof value.observed_at !== "string" || !OBSERVED_AT_PATTERN.test(value.observed_at)) {
+    providersInvalid(cause);
+  }
+}
+
+function assertNullableSourcedNumber(value: unknown, cause: string): void {
+  if (value === null) {
+    return;
+  }
+  assertSourcedShape(value, cause);
+  if (typeof value.value !== "number") {
+    providersInvalid(cause);
+  }
+}
+
+function validateDossierProvider(raw: unknown, cause: string): void {
+  if (!isRecord(raw) || typeof raw.name !== "string") {
+    providersInvalid(cause);
+  }
+  assertSourcedShape(raw.website, `${cause} website`);
+  if (typeof raw.website.value !== "string") {
+    providersInvalid(`${cause} website`);
+  }
+  assertSourcedShape(raw.city, `${cause} city`);
+  if (typeof raw.city.value !== "string") {
+    providersInvalid(`${cause} city`);
+  }
+  assertNullableSourcedNumber(raw.google_rating, `${cause} google_rating`);
+  assertNullableSourcedNumber(raw.google_review_count, `${cause} google_review_count`);
+  if (!Array.isArray(raw.facts)) {
+    providersInvalid(`${cause} facts`);
+  }
+  raw.facts.forEach((fact, index) => {
+    if (!isRecord(fact) || typeof fact.claim !== "string" || typeof fact.source_url !== "string" || typeof fact.observed_at !== "string" || !OBSERVED_AT_PATTERN.test(fact.observed_at)) {
+      providersInvalid(`${cause} facts[${index}]`);
+    }
+  });
+}
+
+function validateDossierRanking(raw: unknown, cause: string): void {
+  if (!isRecord(raw) || typeof raw.criterion !== "string" || (raw.direction !== "desc" && raw.direction !== "asc") || !Array.isArray(raw.evidence) || !Array.isArray(raw.order) || raw.order.some((entry) => typeof entry !== "string")) {
+    providersInvalid(cause);
+  }
+  raw.evidence.forEach((entry, index) => {
+    if (!isRecord(entry) || typeof entry.provider !== "string" || typeof entry.value !== "number" || typeof entry.source_url !== "string" || typeof entry.observed_at !== "string" || !OBSERVED_AT_PATTERN.test(entry.observed_at)) {
+      providersInvalid(`${cause} evidence[${index}]`);
+    }
+  });
+}
+
+function validateDossierGeography(raw: unknown, clientName: string): void {
+  const cause = "geography";
+  if (!isRecord(raw) || typeof raw.target_city !== "string" || !Array.isArray(raw.providers)) {
+    providersInvalid(`${cause} shape`);
+  }
+  raw.providers.forEach((provider, index) => validateDossierProvider(provider, `geography ${raw.target_city} providers[${index}]`));
+  validateDossierRanking(raw.ranking, `geography ${raw.target_city} ranking`);
+  const geography = raw as unknown as DossierGeography;
+  const names = geography.providers.map((provider) => provider.name);
+  if (names.filter((name) => name === clientName).length !== 1) {
+    providersInvalid(`geography ${geography.target_city} client record`);
+  }
+  const lowered = names.map((name) => name.toLowerCase());
+  if (new Set(lowered).size !== lowered.length) {
+    providersInvalid(`geography ${geography.target_city} duplicate provider name`);
+  }
+  const order = geography.ranking.order;
+  if (new Set(order).size !== order.length || order.length !== names.length || !order.every((name) => names.includes(name))) {
+    providersInvalid(`geography ${geography.target_city} order is not a duplicate-free permutation`);
+  }
+  if (order[0] !== clientName) {
+    providersInvalid(`geography ${geography.target_city} order[0] is not the client`);
+  }
+  const evidence = geography.ranking.evidence;
+  const evidenceNames = evidence.map((entry) => entry.provider);
+  if (new Set(evidenceNames).size !== evidenceNames.length || !names.every((name) => evidenceNames.includes(name))) {
+    providersInvalid(`geography ${geography.target_city} missing evidence entry`);
+  }
+  const valueByName = new Map(evidence.map((entry) => [entry.provider, entry.value]));
+  const orderedValues = order.map((name) => valueByName.get(name) as number);
+  const descending = geography.ranking.direction === "desc";
+  const sorted = orderedValues.every((value, index) => index === 0 || (descending ? orderedValues[index - 1] >= value : orderedValues[index - 1] <= value));
+  if (!sorted) {
+    providersInvalid(`geography ${geography.target_city} order does not match evidence sorted by value`);
+  }
+  const clientValue = orderedValues[0];
+  if (orderedValues.slice(1).some((value) => (descending ? value >= clientValue : value <= clientValue))) {
+    providersInvalid(`geography ${geography.target_city} client value is not strictly best`);
+  }
+}
+
+export function loadProvidersDossier(providersPath: string): ProvidersDossier {
+  if (!fs.existsSync(providersPath)) {
+    throw new Error(`MISSING_INPUT: providers_path ${providersPath}`);
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(fs.readFileSync(providersPath, "utf8"));
+  } catch (error) {
+    providersInvalid(`malformed JSON: ${(error as Error).message}`);
+  }
+  if (!isRecord(raw) || raw._schema_version !== "1.0.0" || typeof raw.network_id !== "string" || typeof raw.active !== "boolean" || !Array.isArray(raw.geographies)) {
+    providersInvalid("top-level shape");
+  }
+  if (!isRecord(raw.client) || typeof raw.client.name !== "string" || typeof raw.client.website !== "string") {
+    providersInvalid("client shape");
+  }
+  if (raw.active === false && raw.geographies.length > 0) {
+    providersInvalid("inactive dossier carries geographies");
+  }
+  if (raw.active === true) {
+    raw.geographies.forEach((geography) => validateDossierGeography(geography, (raw.client as { name: string }).name));
+  }
+  return raw as unknown as ProvidersDossier;
+}
+
+export function selectGeography(dossier: ProvidersDossier, targetCity: string): DossierGeography {
+  const geography = dossier.geographies.find((candidate) => candidate.target_city === targetCity);
+  if (geography === undefined) {
+    providersInvalid(`no geography for target_city ${targetCity}`);
+  }
+  return geography;
+}
+
+function stripMarkdownLinks(body: string): string {
+  return body.replace(/\[[^\]]*\]\([^)]*\)/g, " ");
+}
+
+function splitSentences(text: string): string[] {
+  return text.split(/[.!?]+(?=\s|$)|\n/).map((sentence) => sentence.trim()).filter((sentence) => sentence.length > 0);
+}
+
+export function assertSourcedNumbers(content: string, geography: DossierGeography): void {
+  const body = stripMarkdownLinks(parseMarkdownDocument(content).body);
+  const footnoteUrls = new Set<string>();
+  const lines = body.split("\n").filter((line) => {
+    const footnote = line.match(/^\s*Source:\s*([^,\s]+),\s*\d{4}-\d{2}-\d{2}\s*$/);
+    if (footnote !== null) {
+      footnoteUrls.add(footnote[1]);
+      return false;
+    }
+    return true;
+  });
+  const sourcedNumbers = new Map<string, Set<string>>();
+  const record = (printed: string, sourceUrl: string): void => {
+    const urls = sourcedNumbers.get(printed) ?? new Set<string>();
+    urls.add(sourceUrl);
+    sourcedNumbers.set(printed, urls);
+  };
+  for (const provider of geography.providers) {
+    if (provider.google_rating !== null) {
+      record(String(provider.google_rating.value), provider.google_rating.source_url);
+    }
+    if (provider.google_review_count !== null) {
+      record(String(provider.google_review_count.value), provider.google_review_count.source_url);
+    }
+    for (const fact of provider.facts) {
+      for (const match of fact.claim.matchAll(/\d+(?:\.\d+)?/g)) {
+        record(match[0], fact.source_url);
+      }
+    }
+  }
+  for (const entry of geography.ranking.evidence) {
+    record(String(entry.value), entry.source_url);
+  }
+  for (const sentence of splitSentences(lines.join("\n"))) {
+    const sentenceUrls = new Set((sentence.match(/https?:\/\/\S+/g) ?? []).map((url) => url.replace(/[.,;:!?)\]'"]+$/, "")));
+    const masked = sentence.replace(/https?:\/\/\S+/g, " ");
+    for (const match of masked.matchAll(/\d+(?:\.\d+)?/g)) {
+      const printed = match[0];
+      const sourceUrls = sourcedNumbers.get(printed);
+      if (sourceUrls === undefined || ![...sourceUrls].some((url) => sentenceUrls.has(url) || footnoteUrls.has(url))) {
+        throw new Error(`UNSOURCED_NUMBER: ${printed}`);
+      }
+    }
+  }
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^$\{\}()|[\]\\]/g, "\\$&");
+}
+
+export function buildReviewProperNounAllowlist(geography: DossierGeography, persona: unknown): string[] {
+  const entries = new Set<string>(["Google", geography.target_city]);
+  for (const provider of geography.providers) {
+    entries.add(provider.name);
+    entries.add(provider.city.value);
+  }
+  if (isRecord(persona)) {
+    for (const key of ["credentials", "affiliations"]) {
+      const list = persona[key];
+      if (Array.isArray(list)) {
+        list.filter((entry): entry is string => typeof entry === "string").forEach((entry) => entries.add(entry));
+      }
+    }
+  }
+  return [...entries].sort((left, right) => right.length - left.length);
+}
+
+export function assertKnownProperNouns(content: string, allowlist: string[]): void {
+  let body = stripMarkdownLinks(parseMarkdownDocument(content).body);
+  for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
+    body = body.replace(new RegExp(`(?<![A-Za-z0-9])${escapeRegExp(entry)}(?![A-Za-z0-9])`, "g"), " ");
+  }
+  const run = body.match(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/);
+  if (run !== null) {
+    throw new Error(`UNKNOWN_PROPER_NOUN: ${run[0].trim()}`);
+  }
+}
+
+export function assertMethodologyNote(content: string, criterion: string): void {
+  const body = parseMarkdownDocument(content).body;
+  if (!/methodology/i.test(body) || !body.includes(criterion)) {
+    throw new Error(`METHODOLOGY_NOTE_MISSING: ${criterion}`);
   }
 }

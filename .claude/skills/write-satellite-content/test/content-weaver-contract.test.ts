@@ -584,11 +584,20 @@ await assertAsyncTest("per-site dispatch fixture uses replay provider and writes
     model_version_snapshot: "fixture",
     wall_clock_seconds: 0
   });
+  const providersPath = path.join(tempDir, "providers.json");
+  fs.writeFileSync(providersPath, `${JSON.stringify({
+    _schema_version: "1.0.0",
+    network_id: "network-1",
+    active: false,
+    client: { name: "Client", website: "https://client.example" },
+    geographies: []
+  }, null, 2)}\n`);
   const handoffPath = path.join(tempDir, "handoff.json");
   fs.writeFileSync(handoffPath, `${JSON.stringify({
     mode: "per-site",
     site_id: "site-1",
     output_dir: outputDir,
+    providers_path: providersPath,
     pages: [
       {
         slug: "home",
@@ -651,11 +660,20 @@ await assertAsyncTest("per-site dispatch resolves canonical output_dir under rep
     model_version_snapshot: "fixture",
     wall_clock_seconds: 0
   });
+  const providersPath = path.join(tempDir, "providers.json");
+  fs.writeFileSync(providersPath, `${JSON.stringify({
+    _schema_version: "1.0.0",
+    network_id: "network-canonical",
+    active: false,
+    client: { name: "Client", website: "https://client.example" },
+    geographies: []
+  }, null, 2)}\n`);
   const handoffPath = path.join(tempDir, "handoff.json");
   fs.writeFileSync(handoffPath, `${JSON.stringify({
     mode: "per-site",
     site_id: "site-canonical",
     output_dir: "/.temp/write-satellite-content/canonical-output-dir/04-content",
+    providers_path: providersPath,
     pages: [
       {
         slug: "home",

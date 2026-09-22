@@ -37,6 +37,7 @@ export interface ImageBootstrapHandoffInputs {
 export interface ContentWeaveHandoffInputs {
   banned_token_path: string;
   universal_voice_bans_path: string;
+  providers_path: string;
 }
 
 export type StatusReportRunner = (networkId: string) => Promise<void>;
@@ -160,15 +161,20 @@ export async function resolveImageBootstrapHandoffInputs(
   return buildImageBootstrapHandoffInputs(await readSatelliteConfig(networkId), siteId, siteRoot);
 }
 
-export function buildContentWeaveHandoffInputs(): ContentWeaveHandoffInputs {
+export function buildContentWeaveHandoffInputs(networkId: string, siteId: string, siteRoot: string): ContentWeaveHandoffInputs {
   return {
     banned_token_path: join(repoRoot(), '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json'),
-    universal_voice_bans_path: join(repoRoot(), '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json')
+    universal_voice_bans_path: join(repoRoot(), '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json'),
+    providers_path: join(networkArtifactRoot(networkId), "00-network/providers.json")
   };
 }
 
-export async function resolveContentWeaveHandoffInputs(): Promise<ContentWeaveHandoffInputs> {
-  return buildContentWeaveHandoffInputs();
+export async function resolveContentWeaveHandoffInputs(
+  networkId: string,
+  siteId: string,
+  siteRoot: string,
+): Promise<ContentWeaveHandoffInputs> {
+  return buildContentWeaveHandoffInputs(networkId, siteId, siteRoot);
 }
 
 export class SatelliteNetworkOrchestratorWrapper {
