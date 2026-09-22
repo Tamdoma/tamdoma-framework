@@ -1,0 +1,741 @@
+{
+  "network_id": "acme-plumbing-2026-q3",
+  "observations": [
+    {
+      "target_city": "Austin",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com",
+        "source_url": "https://www.acme-plumbing.example.com",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.acme-plumbing.example.com",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Acme Plumbing offers emergency plumbing repair.",
+          "source_url": "https://www.acme-plumbing.example.com",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Mr. Rooter Plumbing of Austin",
+      "website": {
+        "value": "https://www.mrrooter.com/austin/",
+        "source_url": "https://www.mrrooter.com/austin/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.mrrooter.com/austin/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Mr. Rooter Plumbing of Austin offers drain cleaning, sewer repairs, and water heater service in Austin, TX.",
+          "source_url": "https://www.mrrooter.com/austin/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Redbud Plumbing",
+      "website": {
+        "value": "https://redbudplumbing.com/",
+        "source_url": "https://redbudplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://redbudplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Redbud Plumbing offers plumbing repair, installation, water heater repair, and emergency plumbing repair in Austin, TX.",
+          "source_url": "https://redbudplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Clarke Kent Plumbing",
+      "website": {
+        "value": "https://www.clarkekentplumbing.com/",
+        "source_url": "https://www.clarkekentplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.clarkekentplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Clarke Kent Plumbing offers 24-hour, 7 days a week emergency plumbing service in the Austin area.",
+          "source_url": "https://www.clarkekentplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Roto-Rooter Austin",
+      "website": {
+        "value": "https://www.rotorooter.com/austin/",
+        "source_url": "https://www.rotorooter.com/austin/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.rotorooter.com/austin/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Roto-Rooter provides 24/7 plumbing and drain service across Austin neighborhoods including Tarrytown, East Austin, and Barton Hills.",
+          "source_url": "https://www.rotorooter.com/austin/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Abacus Plumbing",
+      "website": {
+        "value": "https://www.abacusplumbing.com/",
+        "source_url": "https://www.abacusplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.abacusplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Abacus Plumbing provides residential and commercial plumbing repair in Austin, including water heaters, slab leaks, and hydro jetting.",
+          "source_url": "https://www.abacusplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Rooter-Man of Austin",
+      "website": {
+        "value": "https://rootermanofaustin.com/",
+        "source_url": "https://rootermanofaustin.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://rootermanofaustin.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Rooter-Man of Austin offers same-day licensed plumbing service in Austin.",
+          "source_url": "https://rootermanofaustin.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Proven Plumbing & Air",
+      "website": {
+        "value": "https://www.callproven.com/",
+        "source_url": "https://www.callproven.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.callproven.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Proven Plumbing & Air serves NW Austin and W. Williamson County with plumbing and HVAC repair.",
+          "source_url": "https://www.callproven.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Wilson Plumbing Company",
+      "website": {
+        "value": "https://www.wilsonplumbingaustin.com/",
+        "source_url": "https://www.wilsonplumbingaustin.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.wilsonplumbingaustin.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Wilson Plumbing Company has served central Austin since 1947 with residential and commercial plumbing.",
+          "source_url": "https://www.wilsonplumbingaustin.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "ABC Home & Commercial Services",
+      "website": {
+        "value": "https://www.abchomeandcommercial.com/austin/plumbing",
+        "source_url": "https://www.abchomeandcommercial.com/austin/plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.abchomeandcommercial.com/austin/plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "ABC Home & Commercial Services provides licensed plumbing repair in Austin available 24/7.",
+          "source_url": "https://www.abchomeandcommercial.com/austin/plumbing",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Reliant Plumbing",
+      "website": {
+        "value": "https://reliantplumbing.com/",
+        "source_url": "https://reliantplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://reliantplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Reliant Plumbing offers 24/7 plumbing repairs with free estimates in Austin and Central Texas.",
+          "source_url": "https://reliantplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Moore & More Plumbing",
+      "website": {
+        "value": "https://www.mooremoreplumbing.com/",
+        "source_url": "https://www.mooremoreplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.mooremoreplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Moore & More Plumbing provides plumbing services in the Austin, Texas area.",
+          "source_url": "https://www.mooremoreplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Plumb & Order Plumbing and Drain",
+      "website": {
+        "value": "https://plumbandorder.com/",
+        "source_url": "https://plumbandorder.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://plumbandorder.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Plumb & Order Plumbing and Drain offers same-day emergency plumbing services in Austin and surrounding areas.",
+          "source_url": "https://plumbandorder.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Mojica Plumbing & Drain Cleaning",
+      "website": {
+        "value": "https://www.mojicaplumbing.com/",
+        "source_url": "https://www.mojicaplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.mojicaplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Mojica Plumbing & Drain Cleaning is a licensed, bonded, and insured plumbing company serving Austin for over 40 years.",
+          "source_url": "https://www.mojicaplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Cold is on the Right",
+      "website": {
+        "value": "https://www.coldisontheright.com/",
+        "source_url": "https://www.coldisontheright.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.coldisontheright.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Cold is on the Right provides HVAC and plumbing services in Austin handled by trained master plumbers.",
+          "source_url": "https://www.coldisontheright.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Goettl Austin",
+      "website": {
+        "value": "https://www.goettl.com/location/austin-texas/",
+        "source_url": "https://www.goettl.com/location/austin-texas/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.goettl.com/location/austin-texas/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Goettl serves the Austin area with in-house plumbers and HVAC pros, including 24/7 emergency plumbing.",
+          "source_url": "https://www.goettl.com/location/austin-texas/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Austin's Greatest Plumbing",
+      "website": {
+        "value": "https://www.austinsgreatestplumbing.com/",
+        "source_url": "https://www.austinsgreatestplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://www.austinsgreatestplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Austin's Greatest Plumbing provides plumbing repairs, installations, and emergency services in Austin, TX.",
+          "source_url": "https://www.austinsgreatestplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com",
+        "source_url": "https://www.acme-plumbing.example.com",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.acme-plumbing.example.com",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Acme Plumbing offers emergency plumbing repair.",
+          "source_url": "https://www.acme-plumbing.example.com",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Roto-Rooter Denver",
+      "website": {
+        "value": "https://www.rotorooter.com/denver/",
+        "source_url": "https://www.rotorooter.com/denver/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.rotorooter.com/denver/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Roto-Rooter offers 24-hour plumbing and drain services in Denver, CO with same-day service.",
+          "source_url": "https://www.rotorooter.com/denver/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Brothers Plumbing",
+      "website": {
+        "value": "https://www.brothersplumbing.com/",
+        "source_url": "https://www.brothersplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.brothersplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Brothers Plumbing has provided plumbing services in Denver for 40 years.",
+          "source_url": "https://www.brothersplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Bill Smith Plumbing & Heating",
+      "website": {
+        "value": "https://billsmith-plumbing.com/",
+        "source_url": "https://billsmith-plumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://billsmith-plumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Bill Smith Plumbing & Heating offers plumbing, heating, water heater, and cooling services in Denver.",
+          "source_url": "https://billsmith-plumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Prime Plumbing & Heating",
+      "website": {
+        "value": "https://www.primeplumbingheating.com/",
+        "source_url": "https://www.primeplumbingheating.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.primeplumbingheating.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Prime Plumbing & Heating is a family-owned Denver plumbing company founded in 2012 by a Colorado Master Plumber.",
+          "source_url": "https://www.primeplumbingheating.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Applewood Plumbing Heating & Electric",
+      "website": {
+        "value": "https://www.applewoodfixit.com/",
+        "source_url": "https://www.applewoodfixit.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.applewoodfixit.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Applewood is a family-owned company offering Denver plumbing, heating, and electrical repair.",
+          "source_url": "https://www.applewoodfixit.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Speed Plumbing",
+      "website": {
+        "value": "https://speed-plumbing.com/",
+        "source_url": "https://speed-plumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://speed-plumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Speed Plumbing offers plumbing repair, drain cleaning, water heater repair, sewer services, leak detection, and 24/7 emergency plumbing in Denver, CO.",
+          "source_url": "https://speed-plumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Christopher's Plumbing",
+      "website": {
+        "value": "https://christophersplumbing.com/",
+        "source_url": "https://christophersplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://christophersplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Christopher's Plumbing has served Denver residents for over 65 years as a family-owned plumbing company.",
+          "source_url": "https://christophersplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Blue Sky Plumbing, Heating, Cooling & Electric",
+      "website": {
+        "value": "https://www.blueskyplumbing.com/",
+        "source_url": "https://www.blueskyplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.blueskyplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Blue Sky has provided plumbing, HVAC, and electrical services in the Denver Metro area since 1945.",
+          "source_url": "https://www.blueskyplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Plumbline Services",
+      "website": {
+        "value": "https://plumblineservices.com/",
+        "source_url": "https://plumblineservices.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://plumblineservices.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Plumbline Services has provided HVAC, plumbing, drain, and electrical services to Denver area homeowners since 1998.",
+          "source_url": "https://plumblineservices.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Plumberoos",
+      "website": {
+        "value": "https://plumberoos.com/",
+        "source_url": "https://plumberoos.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://plumberoos.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Plumberoos offers plumbing services in Denver including repairs, leak detection, water heaters, and emergencies.",
+          "source_url": "https://plumberoos.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "My Denver Plumber",
+      "website": {
+        "value": "https://mydenverplumber.net/",
+        "source_url": "https://mydenverplumber.net/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://mydenverplumber.net/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "My Denver Plumber provides plumbing services, upfront pricing, and emergency support in Denver and Lakewood.",
+          "source_url": "https://mydenverplumber.net/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Time Plumbing, Heating & Electric",
+      "website": {
+        "value": "https://www.303plumber.com/",
+        "source_url": "https://www.303plumber.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://www.303plumber.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Time Plumbing, Heating & Electric provides plumbing, drain cleaning, heating, and electrical services in Denver, Colorado.",
+          "source_url": "https://www.303plumber.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Bell Plumbing, Heating, Cooling & Electrical",
+      "website": {
+        "value": "https://bellplumbing.com/",
+        "source_url": "https://bellplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://bellplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Bell Plumbing, Heating, Cooling & Electrical has served the Denver Metro area since 1926.",
+          "source_url": "https://bellplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Cap Hill Plumbing",
+      "website": {
+        "value": "https://caphillplumbing.com/",
+        "source_url": "https://caphillplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://caphillplumbing.com/",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Cap Hill Plumbing provides plumbing services throughout Capitol Hill, Downtown Denver, Washington Park, and surrounding Denver neighborhoods.",
+          "source_url": "https://caphillplumbing.com/",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    }
+  ]
+}

@@ -298,6 +298,16 @@ function rankWithOverride(
   clientName: string,
   operatorRanking: OperatorRanking
 ): Ranking {
+  const ranking = operatorRanking as unknown;
+  if (
+    ranking === null ||
+    typeof ranking !== 'object' ||
+    !Array.isArray((ranking as OperatorRanking).evidence) ||
+    (ranking as OperatorRanking).evidence.some((entry) => entry === null || typeof entry !== 'object') ||
+    ((ranking as OperatorRanking).direction !== 'desc' && (ranking as OperatorRanking).direction !== 'asc')
+  ) {
+    schemaInvalid('operator_ranking must be an object with an evidence array of objects and direction desc or asc');
+  }
   const names = providers.map((p) => p.name);
   const cityEvidence = operatorRanking.evidence.filter((entry) => names.includes(entry.provider));
   const byProvider = new Map<string, Evidence>();

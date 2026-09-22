@@ -196,6 +196,17 @@ describe("operator_ranking", () => {
     }
   });
 
+  test("malformed override halts PROVIDERS_SCHEMA_INVALID", () => {
+    const dir = tempDir();
+    try {
+      const result = runCli(argv("operator-ranking-malformed.json", dir));
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: PROVIDERS_SCHEMA_INVALID:");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   test("losing override halts CLIENT_NOT_RANKABLE", () => {
     const dir = tempDir();
     try {

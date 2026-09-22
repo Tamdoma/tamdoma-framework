@@ -83,7 +83,7 @@ function loadPhaseInputMap(): Promise<PhaseInputMap> {
   return phaseInputMapCache;
 }
 
-<<<<export function resolvePhaseInputPath(networkId: string, siteRoot: string, input: string): string {
+export function resolvePhaseInputPath(networkId: string, siteRoot: string, input: string): string {
   return input.startsWith('.claude/')
     ? join(repoRoot(), input)
     : input === 'satellite-network-config.json'
