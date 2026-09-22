@@ -23,7 +23,6 @@ Confirm every sampled page meets configured Lighthouse category floors.
 
 ## Inputs
 
-- `05-design-system/layout-plan.json`
 - `07-build/dist/**/*.html`
 - `lighthouse_floors`
 - `lighthouse_sample_size_per_site`

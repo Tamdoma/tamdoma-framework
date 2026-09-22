@@ -27,7 +27,6 @@ export type PerSiteDispatchHandoff = {
     title: string;
     meta_description: string;
     schema_payload_path: string;
-    layout_plan_path: string;
     _weaver_seed: string;
     _weaver_skill_version: string;
     _weave_run_id: string;
@@ -69,7 +68,6 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
       title: frontmatter.title,
       meta_description: frontmatter.meta_description,
       schema_payload_path: frontmatter.schema_payload_path,
-      layout_plan_path: frontmatter.layout_plan_path,
       _weaver_seed: frontmatter._weaver_seed,
       _weaver_skill_version: frontmatter._weaver_skill_version,
       _weave_run_id: frontmatter._weave_run_id

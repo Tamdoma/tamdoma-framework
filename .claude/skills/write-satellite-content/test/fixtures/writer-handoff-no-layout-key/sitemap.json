@@ -1,0 +1,13 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "fixture-site-1",
+  "site_type": "partner_business",
+  "niche": "hvac",
+  "geography": { "city": "Fixture City", "region": "Fixture Region", "country": "US" },
+  "seed": "fixture-seed-01",
+  "pages": [
+    { "url_path": "/", "slug": "home", "page_kind": "home", "parent_url_path": null, "display_title": "Home", "depth": 0 },
+    { "url_path": "/furnace-repair", "slug": "furnace-repair", "page_kind": "service", "parent_url_path": "/", "display_title": "Furnace Repair", "depth": 1 },
+    { "url_path": "/about", "slug": "about", "page_kind": "about", "parent_url_path": "/", "display_title": "About", "depth": 1 }
+  ]
+}

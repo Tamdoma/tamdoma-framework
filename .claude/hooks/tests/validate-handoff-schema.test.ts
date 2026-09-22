@@ -1532,14 +1532,6 @@ describe('input-manifest-vocabulary', () => {
     'design-create-mockup/build/variant-builder:asset_map',
     'design-create-mockup/phases/whole-skill-homepage-variants:asset_map',
     'design-create-mockup:asset_map',
-    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:anatomy',
-    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:ledger',
-    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:network_config',
-    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL:persona',
-    'design-pick-from-pool:anatomy',
-    'design-pick-from-pool:ledger',
-    'design-pick-from-pool:network_config',
-    'design-pick-from-pool:persona',
     'dev-build-astro/analytics/apply-config:component_map',
     'dev-build-astro/analytics/consent-lifecycle:component_map',
     'dev-build-astro/analytics/ga4-direct:component_map',
@@ -1785,8 +1777,6 @@ describe('input-manifest-vocabulary', () => {
     'design-bootstrap-image-slots.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-manifest-only.inputs.required.output_path',
     'design-bootstrap-image-slots/targeted/regenerate-svg-only.inputs.required.output_path',
-    'design-pick-from-pool.inputs.required.output_path',
-    'design-pick-from-pool/targeted/regenerate-layout-only/SKILL.inputs.required.output_path',
     'dev-anonymize-dom.inputs.required.dist_path',
     'dev-anonymize-dom/phases/full-pipeline.inputs.required.dist_path',
     'dev-anonymize-dom/targeted/css-classes-only-diagnostic.inputs.required.dist_path',
@@ -4338,7 +4328,7 @@ console.log('frontmatter leaf input manifests:');
 
 // Source of truth for declared keys: implementation/review-tests.md and
 // implementation/review-rest.md. One row per subroutine that gained or extended an
-// inputs: block in this leaf (168 rows); files recorded as none carry no row.
+// inputs: block in this leaf (167 rows); files recorded as none carry no row.
 // Subroutine manifests replace the skill manifest for the entry, so merged contracts
 // legitimately re-home keys: a required read may sit in variants[].required
 // (dev-cf-* deploy_action/deploy_mode whens), and an optional read may stay required
@@ -4394,7 +4384,6 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'design-create-mockup', entry: 'build/page-builder', required: ['assignments_path', 'master_handoff_path', 'content_path', 'design_system_path'], optional: ['reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
   { skill: 'design-create-mockup', entry: 'build/variant-builder', required: ['assignments_path', 'master_handoff_path', 'content_path', 'design_system_path'], optional: ['ia_path', 'media_path', 'reference_site_path', 'reference_url'], oneOf: [['reference_site_path', 'reference_url']] },
   { skill: 'design-create-mockup', entry: 'phases/whole-skill-homepage-variants', optional: ['business_data_path'] },
-  { skill: 'design-pick-from-pool', entry: 'targeted/regenerate-layout-only/SKILL', required: ['output_path'] },
   { skill: 'dev-anonymize-dom', entry: 'phases/full-pipeline', required: ['dist_path', 'network_config_path'] },
   { skill: 'dev-anonymize-dom', entry: 'targeted/css-classes-only-diagnostic', required: ['dist_path', 'network_config_path'] },
   { skill: 'dev-anonymize-dom', entry: 'validation/post-anonymization', required: ['dist_path', 'network_config_path'] },
@@ -4506,11 +4495,11 @@ const LEAF_DECLARED_INPUTS: LeafDeclaredInputs[] = [
   { skill: 'write-content', entry: 'units/solution-page', required: ['unit_spec_path', 'manifest_path'] },
   { skill: 'write-network-link-plan', entry: 'prep/select-eligible-pages', required: ['sitemap_path'] },
   { skill: 'write-satellite-content', entry: 'finalize/dilutor-injection', required: ['network_config_path'] },
-  { skill: 'write-satellite-content', entry: 'phases/dry-run-feasibility', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'layout_plan_path', 'network_config_path'] },
+  { skill: 'write-satellite-content', entry: 'phases/dry-run-feasibility', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'network_config_path'] },
   { skill: 'write-satellite-content', entry: 'phases/per-site', required: ['persona_path', 'sitemap_path'] },
   { skill: 'write-satellite-content', entry: 'prep/banned-word-system-prompt', required: ['banned_token_path', 'universal_voice_bans_path'] },
   { skill: 'write-satellite-content', entry: 'validation/post-weave', required: ['output_dir', 'sitemap_path', 'network_config_path', 'banned_token_path'] },
-  { skill: 'write-satellite-content', entry: 'validation/preflight', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'layout_plan_path', 'network_config_path', 'banned_token_path', 'universal_voice_bans_path'] },
+  { skill: 'write-satellite-content', entry: 'validation/preflight', required: ['persona_path', 'sitemap_path', 'link_plan_path', 'dilutors_path', 'network_config_path', 'banned_token_path', 'universal_voice_bans_path'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/dry-run', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-network', required: ['network_root'] },
   { skill: 'write-satellite-publish-cadence', entry: 'phases/per-site', required: ['network_root'] },

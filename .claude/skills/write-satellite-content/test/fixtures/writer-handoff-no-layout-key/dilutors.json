@@ -1,0 +1,22 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "fixture-site-1",
+  "mode": "direct",
+  "generated_at": "2026-09-22T00:00:00.000Z",
+  "dilutor_count_range": { "min": 1, "max": 2 },
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        { "url": "https://example.invalid/fixture/home/1", "title": "Fixture authority 1", "source": "fresh", "verified_at": "2026-09-22T00:00:00.000Z" }
+      ]
+    },
+    {
+      "slug": "furnace-repair",
+      "dilutors": [
+        { "url": "https://example.invalid/fixture/furnace-repair/1", "title": "Fixture authority 2", "source": "fresh", "verified_at": "2026-09-22T00:00:00.000Z" }
+      ]
+    },
+    { "slug": "about", "dilutors": [] }
+  ]
+}

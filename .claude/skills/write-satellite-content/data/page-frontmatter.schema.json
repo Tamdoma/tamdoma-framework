@@ -10,7 +10,6 @@
     "title",
     "meta_description",
     "schema_payload_path",
-    "layout_plan_path",
     "_weaver_seed",
     "_weaver_skill_version",
     "_weave_run_id"
@@ -48,10 +47,6 @@
       "maxLength": 180
     },
     "schema_payload_path": {
-      "type": "string",
-      "minLength": 1
-    },
-    "layout_plan_path": {
       "type": "string",
       "minLength": 1
     },

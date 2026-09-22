@@ -15,9 +15,6 @@ inputs:
   - key: dilutors_path
     type: path
     description: Path to 04-content/dilutors.json.
-  - key: layout_plan_path
-    type: path
-    description: Path to the design-system layout plan.
   - key: output_dir
     type: path
     path_class: workspace-artifact-root
@@ -58,7 +55,7 @@ Validate all inputs before prose generation or dry-run reporting.
 ## Procedure
 
 1. List every missing required input and halt once with `MISSING_INPUT: <list>`.
-2. Parse persona, sitemap, link-plan, dilutors, config, layout, and ledger snapshot.
+2. Parse persona, sitemap, link-plan, dilutors, config, and ledger snapshot.
 3. Validate page kinds against the live canonical enum.
 4. Halt aliases with `PAGE_KIND_ALIAS_REJECTED`.
 5. Halt non-empty `cross_links[]` with `CROSS_LINKS_NOT_SUPPORTED_V1`.

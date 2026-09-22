@@ -1,0 +1,32 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "fixture-site-1",
+  "mode": "direct",
+  "generated_at": "2026-09-22T00:00:00.000Z",
+  "client_url": "https://www.fixture-client.example",
+  "total_pages": 3,
+  "anchor_summary": { "branded": 3, "partial_match": 0, "naked": 0, "exact_match": 0 },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "qa_client_cta": false,
+      "client_link": { "url": "https://www.fixture-client.example", "anchor_type": "branded", "anchor_text": "Fixture Client", "position": "footer" },
+      "cross_links": []
+    },
+    {
+      "slug": "furnace-repair",
+      "page_kind": "service",
+      "qa_client_cta": false,
+      "client_link": { "url": "https://www.fixture-client.example", "anchor_type": "branded", "anchor_text": "Fixture Client", "position": "footer" },
+      "cross_links": []
+    },
+    {
+      "slug": "about",
+      "page_kind": "about",
+      "qa_client_cta": false,
+      "client_link": { "url": "https://www.fixture-client.example", "anchor_type": "branded", "anchor_text": "Fixture Client", "position": "footer" },
+      "cross_links": []
+    }
+  ]
+}

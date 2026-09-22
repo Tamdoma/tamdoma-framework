@@ -4,7 +4,7 @@ aliases:
   - write-pbn-content
 version: "0.1.0"
 _schema_version: "3.0.1"
-description: Per-site client satellite content weaver that consumes persona, sitemap, link-plan, outbound-authority citations, layout, and banned-token inputs, generates deterministic Markdown page bodies for every canonical page_kind, injects planned primary-client and authority links through sentinels only, records refusals, writes audit manifests, and supports dry-run feasibility checks without prose generation. Never invents business identity.
+description: Per-site client satellite content weaver that consumes persona, sitemap, link-plan, outbound-authority citations and banned-token inputs, generates deterministic Markdown page bodies for every canonical page_kind, injects planned primary-client and authority links through sentinels only, records refusals, writes audit manifests, and supports dry-run feasibility checks without prose generation. Never invents business identity.
 model: claude-fable-5-1
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
@@ -28,9 +28,6 @@ inputs:
     - key: dilutors_path
       type: path
       description: "Path to 04-content/dilutors.json."
-    - key: layout_plan_path
-      type: path
-      description: "Path to the design-system layout plan."
     - key: output_dir
       type: path
       path_class: workspace-artifact-root
