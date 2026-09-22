@@ -1,0 +1,255 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "fixture-network-2026-q3",
+  "active": true,
+  "client": {
+    "name": "Sunward Air",
+    "website": "https://www.sunwardair.example/"
+  },
+  "geographies": [
+    {
+      "target_city": "Phoenix",
+      "providers": [
+        {
+          "name": "Sunward Air",
+          "website": {
+            "value": "https://www.sunwardair.example/",
+            "source_url": "https://phoenix-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://phoenix-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.9,
+            "source_url": "https://phoenix-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 312,
+            "source_url": "https://phoenix-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Average emergency response time of 3 hours across Phoenix service calls",
+              "source_url": "https://phoenix-reviews.example/sunward-air/response",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Valley Comfort",
+          "website": {
+            "value": "https://www.valleycomfort.example/",
+            "source_url": "https://phoenix-reviews.example/valley-comfort",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://phoenix-reviews.example/valley-comfort",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.6,
+            "source_url": "https://phoenix-reviews.example/valley-comfort",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 208,
+            "source_url": "https://phoenix-reviews.example/valley-comfort",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Team holds 15 NATE certifications across its technicians",
+              "source_url": "https://phoenix-reviews.example/valley-comfort/certifications",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Cactus Peak Mechanical",
+          "website": {
+            "value": "https://www.cactuspeakmech.example/",
+            "source_url": "https://phoenix-reviews.example/cactus-peak-mechanical",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://phoenix-reviews.example/cactus-peak-mechanical",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.2,
+            "source_url": "https://phoenix-reviews.example/cactus-peak-mechanical",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": null,
+          "facts": [
+            {
+              "claim": "Offers 20 point inspections on every maintenance visit",
+              "source_url": "https://phoenix-reviews.example/cactus-peak-mechanical/inspections",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_rating",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Sunward Air",
+            "value": 4.9,
+            "source_url": "https://phoenix-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Valley Comfort",
+            "value": 4.6,
+            "source_url": "https://phoenix-reviews.example/valley-comfort",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Cactus Peak Mechanical",
+            "value": 4.2,
+            "source_url": "https://phoenix-reviews.example/cactus-peak-mechanical",
+            "observed_at": "2026-09-01"
+          }
+        ],
+        "order": [
+          "Sunward Air",
+          "Valley Comfort",
+          "Cactus Peak Mechanical"
+        ]
+      }
+    },
+    {
+      "target_city": "Tucson",
+      "providers": [
+        {
+          "name": "Sunward Air",
+          "website": {
+            "value": "https://www.sunwardair.example/tucson",
+            "source_url": "https://tucson-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://tucson-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.8,
+            "source_url": "https://tucson-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 486,
+            "source_url": "https://tucson-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Average emergency response time of 5 hours across Tucson service calls",
+              "source_url": "https://tucson-reviews.example/sunward-air/response",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Old Pueblo Cooling",
+          "website": {
+            "value": "https://www.oldpueblocooling.example/",
+            "source_url": "https://tucson-reviews.example/old-pueblo-cooling",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://tucson-reviews.example/old-pueblo-cooling",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.5,
+            "source_url": "https://tucson-reviews.example/old-pueblo-cooling",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 377,
+            "source_url": "https://tucson-reviews.example/old-pueblo-cooling",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Operates 7 service trucks across the Tucson metro",
+              "source_url": "https://tucson-reviews.example/old-pueblo-cooling/fleet",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Rincon Air Works",
+          "website": {
+            "value": "https://www.rinconairworks.example/",
+            "source_url": "https://tucson-reviews.example/rincon-air-works",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Tucson",
+            "source_url": "https://tucson-reviews.example/rincon-air-works",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.1,
+            "source_url": "https://tucson-reviews.example/rincon-air-works",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 264,
+            "source_url": "https://tucson-reviews.example/rincon-air-works",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Provides 12 month workmanship warranties on installs",
+              "source_url": "https://tucson-reviews.example/rincon-air-works/warranty",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_review_count",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Sunward Air",
+            "value": 486,
+            "source_url": "https://tucson-reviews.example/sunward-air",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Old Pueblo Cooling",
+            "value": 377,
+            "source_url": "https://tucson-reviews.example/old-pueblo-cooling",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Rincon Air Works",
+            "value": 264,
+            "source_url": "https://tucson-reviews.example/rincon-air-works",
+            "observed_at": "2026-09-01"
+          }
+        ],
+        "order": [
+          "Sunward Air",
+          "Old Pueblo Cooling",
+          "Rincon Air Works"
+        ]
+      }
+    }
+  ]
+}

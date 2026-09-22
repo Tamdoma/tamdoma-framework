@@ -27,12 +27,10 @@
     "sunward-air-review": {
       "page_kind": "provider_review",
       "template_id": "review-provider",
-      "entities": ["Organization", "Review", "Person", "WebPage"],
+      "entities": ["Organization", "WebPage", "LocalBusiness"],
       "payload": [
         {"@type": "Organization", "@id": "https://review-site.test#publisher", "name": "Desert Cooling Reviews", "url": "https://review-site.test/"},
-        {"@type": "Review", "@id": "https://review-site.test/sunward-air-review/#review", "author": {"@id": "https://review-site.test/sunward-air-review/#reviewer"}, "itemReviewed": {"@type": "LocalBusiness", "name": "Sunward Air", "url": "https://review-site.test/sunward-air-review/"}, "reviewBody": {"$ref": "content-weaver:review_body"}, "reviewRating": {"$ref": "content-weaver:review_rating_value"}, "publisher": {"@id": "https://review-site.test#publisher"}},
-        {"@type": "Person", "@id": "https://review-site.test/sunward-air-review/#reviewer", "name": "Jordan M."},
-        {"@type": "WebPage", "@id": "https://review-site.test/sunward-air-review/#webpage", "url": "https://review-site.test/sunward-air-review/", "name": "Sunward Air Review", "about": {"@id": "https://review-site.test/sunward-air-review/#review"}, "description": {"$ref": "content-weaver:page_description"}}
+        {"@type": "WebPage", "@id": "https://review-site.test/sunward-air-review/#webpage", "url": "https://review-site.test/sunward-air-review/", "name": "Sunward Air Review", "about": {"@type": "LocalBusiness", "name": "Sunward Air", "url": "https://www.sunwardair.example/"}, "description": {"$ref": "content-weaver:page_description"}}
       ]
     },
     "sunward-vs-valley-comfort": {

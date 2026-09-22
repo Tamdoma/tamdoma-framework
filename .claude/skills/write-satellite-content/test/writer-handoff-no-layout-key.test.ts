@@ -24,6 +24,7 @@ const REQUIRED_KEYS = [
   "network_config_path",
   "banned_token_path",
   "universal_voice_bans_path",
+  "providers_path",
 ];
 
 const handoff = {
@@ -41,6 +42,7 @@ const handoff = {
     network_config_path: `${FIXTURE_DIR}/satellite-network-config.json`,
     banned_token_path: `${FIXTURE_DIR}/banned-tokens.json`,
     universal_voice_bans_path: `${FIXTURE_DIR}/universal-voice-bans.json`,
+    providers_path: `${FIXTURE_DIR}/providers.json`,
   },
   verified_inputs: [...REQUIRED_KEYS],
   outputs: {
@@ -99,7 +101,7 @@ test("direct handoff validates without the retired key and ignores it", () => {
   }
 });
 
-test("skill manifest required list is the 8 named keys", () => {
+test("skill manifest required list is the 9 named keys", () => {
   const manifest = resolveEffectiveInputManifest(
     { id: "manifest-probe", skill: "write-satellite-content", inputs: {} },
     []

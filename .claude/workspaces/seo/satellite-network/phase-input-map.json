@@ -15,7 +15,8 @@
   ],
   "per-site-schema-discovery": [
     "03-ia/site-tree.json",
-    "01-persona/persona.json"
+    "01-persona/persona.json",
+    "00-network/providers.json"
   ],
   "per-site-authority-links": [
     "satellite-network-config.json",
@@ -31,7 +32,8 @@
     "04-content/dilutors.json",
     "04-content/link-plan.json",
     ".claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json",
-    ".claude/skills/arch-define-entity/data/voice-pools/universal-bans.json"
+    ".claude/skills/arch-define-entity/data/voice-pools/universal-bans.json",
+    "00-network/providers.json"
   ],
   "per-site-build": [
     "04-content/pages",

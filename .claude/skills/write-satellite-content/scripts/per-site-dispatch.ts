@@ -3,15 +3,24 @@ import * as path from "node:path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import {
   assertClientLinkSourceParity,
+  assertKnownProperNouns,
+  assertMethodologyNote,
   assertNoCrossLinks,
   assertNoSilentlyDroppedClientLinks,
+  assertSourcedNumbers,
+  buildReviewProperNounAllowlist,
   injectClientLink,
   injectDilutors,
+  isReviewPageKind,
+  loadProvidersDossier,
   renderRefusals,
+  selectGeography,
   serializeMarkdownDocument,
   type Dilutor,
+  type DossierGeography,
   type LinkPlanPage,
-  type Refusal
+  type Refusal,
+  type RefusalReason
 } from "./content-weaver-contract";
 import { generateReplay } from "./llm/replay";
 import type { GenerationRequest } from "./llm/provider";
@@ -20,6 +29,8 @@ export type PerSiteDispatchHandoff = {
   mode: "per-site";
   site_id: string;
   output_dir: string;
+  providers_path: string;
+  target_city?: string;
   pages: LinkPlanPage[];
   generation_requests_by_slug: Record<string, GenerationRequest>;
   dilutors_by_slug: Record<string, Dilutor[]>;
@@ -43,6 +54,53 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   }
 
   assertNoCrossLinks(handoff.pages);
+  const providersPath = resolveRepoPathField(handoff.providers_path);
+  const dossier = loadProvidersDossier(providersPath);
+  const reviewPages = handoff.pages.filter((page) => isReviewPageKind(page.page_kind));
+  let reviewContext: { geography: DossierGeography; allowlist: string[] } | null = null;
+  if (reviewPages.length > 0) {
+    if (handoff.target_city === undefined) {
+      throw new Error("MISSING_INPUT: target_city");
+    }
+    if (!dossier.active) {
+      throw new Error("PROVIDERS_SCHEMA_INVALID: dossier is inactive but review pages are planned");
+    }
+    const geography = selectGeography(dossier, handoff.target_city);
+    reviewContext = { geography, allowlist: buildReviewProperNounAllowlist(geography, undefined) };
+  }
+  const postWeaveFailures: Array<{ slug: string; reason: RefusalReason; message: string }> = [];
+  const runReviewPageChecks = (page: LinkPlanPage, written: string): void => {
+    const context = reviewContext;
+    if (context === null) {
+      return;
+    }
+    const checks: Array<{ reason: RefusalReason; run: () => void }> = [
+      { reason: "unsourced_number", run: () => assertSourcedNumbers(written, context.geography) },
+      { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, context.allowlist) },
+      ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, context.geography.ranking.criterion) }])
+    ];
+    for (const check of checks) {
+      try {
+        check.run();
+      } catch (error) {
+        if (error instanceof Error && error.message.startsWith(check.reason.toUpperCase())) {
+          postWeaveFailures.push({ slug: page.slug, reason: check.reason, message: error.message });
+          refusals.push({
+            page_slug: page.slug,
+            planned_anchor: page.client_link.anchor_text,
+            planned_position: page.client_link.position,
+            planned_target_url: page.client_link.url,
+            reason: check.reason,
+            candidate_section_excerpt: "",
+            probe_response: null,
+            weaver_recommended_action: "Regenerate the page so every number, proper noun, and methodology note matches the providers dossier."
+          });
+        } else {
+          throw error;
+        }
+      }
+    }
+  };
   const pagesDir = path.join(outputDir, "pages");
   fs.mkdirSync(pagesDir, { recursive: true });
   const refusals: Refusal[] = [];
@@ -62,7 +120,8 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     }
     const injected = injectDilutors(linked.body, handoff.dilutors_by_slug[page.slug], page.slug, 0, 10);
     const frontmatter = handoff.frontmatter_by_slug[page.slug];
-    fs.writeFileSync(path.join(pagesDir, `${page.slug}.md`), serializeMarkdownDocument({
+    const pagePath = path.join(pagesDir, `${page.slug}.md`);
+    fs.writeFileSync(pagePath, serializeMarkdownDocument({
       slug: page.slug,
       kind: page.page_kind,
       title: frontmatter.title,
@@ -72,6 +131,9 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
       _weaver_skill_version: frontmatter._weaver_skill_version,
       _weave_run_id: frontmatter._weave_run_id
     }, injected));
+    if (isReviewPageKind(page.page_kind)) {
+      runReviewPageChecks(page, fs.readFileSync(pagePath, "utf8"));
+    }
     manifestPages.push({
       slug: page.slug,
       kind: page.page_kind,
@@ -119,6 +181,9 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   ]));
   assertNoSilentlyDroppedClientLinks(handoff.pages, manifestLinksBySlug, refusals);
   assertClientLinkSourceParity(handoff.pages, emittedSourceBySlug, refusals);
+  if (postWeaveFailures.length > 0) {
+    throw new Error(`POST_WEAVE_CHECKS_FAILED: ${postWeaveFailures.map((failure) => `${failure.slug} ${failure.message}`).join("; ")}`);
+  }
 }
 
 if (require.main === module) {

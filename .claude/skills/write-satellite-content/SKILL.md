@@ -41,6 +41,9 @@ inputs:
     - key: universal_voice_bans_path
       type: path
       description: "Path to universal voice bans."
+    - key: providers_path
+      type: path
+      description: "Path to `00-network/providers.json`."
   optional:
     - key: mode
       type: enum
@@ -77,9 +80,9 @@ routes:
 | `targeted/page-kind-about` | Generate about page body Markdown with community host support. | page_kind is `about`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-contact` | Generate contact page body Markdown without a body-link host. | page_kind is `contact`. | yes | page, persona fragment, anatomy | body Markdown without body sentinel |
 | `targeted/page-kind-blog_post` | Generate medium-form blog post body Markdown. | page_kind is `blog_post`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
-| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
+| `targeted/page-kind-topn_list` | Generate ranked list body Markdown with client-entry host support. | page_kind is `topn_list`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
+| `targeted/page-kind-provider_review` | Generate provider review body Markdown. | page_kind is `provider_review`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
+| `targeted/page-kind-comparison` | Generate comparison body Markdown with verdict host support. | page_kind is `comparison`. | yes | page, persona fragment, anatomy, provider context | body Markdown with sentinels |
 | `targeted/page-kind-article` | Generate long-form article body Markdown. | page_kind is `article`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-topic_hub` | Generate topic hub body Markdown with subtopic-list host support. | page_kind is `topic_hub`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |
 | `targeted/page-kind-question_detail` | Generate local QA question detail body Markdown. | page_kind is `question_detail`. | yes | page, persona fragment, anatomy | body Markdown with sentinels |

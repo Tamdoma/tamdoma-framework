@@ -38,19 +38,6 @@ When `site_type` is `partner_business`, the handoff must supply `entity_intake` 
 5. Compute `_identity_binding_hash = sha256(canonical_json(entity_intake) || "|" || persona.id || "|" || geography_canonical_string || "|" || seed_hex)` for idempotent audit binding only. This hash does **not** generate identity data.
 6. Pass bound NAP values into templates by flat token substitution.
 
-## Editorial reviewer draw (non-identity)
-
-For `provider_review` pages that need a schema author display string and the operator did not supply a per-page reviewer name:
-
-1. Read `provider_name` from the sitemap page record.
-2. Compute `index = sha256(site_id || "|" || provider_name || "|" || seed) % pool_len`.
-3. If the selected reviewer has already been used for this site, advance `index = (index + 1) % pool_len`.
-4. Repeat until the reviewer is unique within the site.
-5. Halt with `REVIEWER_POOL_EXHAUSTED` when the pool cannot provide one unique reviewer per provider.
-6. Source pool: `name-pools/reviewers/default.json` (editorial fixture strings only; not business NAP).
-
-Prefer operator-supplied reviewer names when present on the page or intake.
-
 ## Forbidden
 
 - Drawing street names or numbers from pools
@@ -65,4 +52,3 @@ Prefer operator-supplied reviewer names when present on the page or intake.
 |---|---|
 | `MISSING_ENTITY_INTAKE` | `partner_business` without `entity_intake`, or required fields absent |
 | `INVALID_ENTITY_INTAKE` | Malformed geo, phone, or enum values |
-| `REVIEWER_POOL_EXHAUSTED` | Editorial reviewer pool cannot satisfy unique draw |

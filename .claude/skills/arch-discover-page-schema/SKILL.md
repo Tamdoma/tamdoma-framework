@@ -30,7 +30,7 @@ inputs:
       description: "Resolved geography object with locality data used for identity binding context"
     - key: seed
       type: string
-      description: "Deterministic seed for editorial reviewer draws and identity binding hash"
+      description: "Deterministic seed for the identity-binding hash"
     - key: site_base_url
       type: string
       description: "Canonical site base URL used for JSON-LD url and @id values"
@@ -41,6 +41,9 @@ inputs:
     - key: entity_intake
       type: object
       description: "Operator-supplied partner-business identity (NAP, geo, hours, relationship). Required when site_type is partner_business."
+    - key: providers_path
+      type: path
+      description: "Path to `00-network/providers.json`; required when `site_type` is `review_or_comparison`"
 produces:
   - key: schema_path
     output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/02-schema/schema.json"
@@ -69,7 +72,7 @@ This skill has no subroutines. Always execute the whole-skill path described her
 
 Read the handoff JSON from `$ARGUMENTS` before any other work. Validate `$schema: handoff-v1`, then resolve only `handoff.inputs.*` and `handoff.outputs.*`.
 
-Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `seed`, and `site_base_url`. Optional inputs are `client` and `entity_intake`; `client` is required when `site_type` is `local_qa`; `entity_intake` is required when `site_type` is `partner_business`. Do not search for missing inputs, invent identity fields, or infer NAP from geography pools.
+Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `seed`, and `site_base_url`. Optional inputs are `client`, `entity_intake`, and `providers_path`; `client` is required when `site_type` is `local_qa`; `entity_intake` is required when `site_type` is `partner_business`; `providers_path` is required when `site_type` is `review_or_comparison`. Do not search for missing inputs, invent identity fields, or infer NAP from geography pools.
 
 ## Process
 
@@ -79,7 +82,7 @@ Required inputs are `site_type`, `sitemap_path`, `persona_path`, `geography`, `s
 4. Compute `_identity_binding_hash` from operator intake plus persona/geography/seed for audit idempotency only.
 5. For `local_qa`, resolve `answer_author` once from `client`: use `{type: "Person", name: client.expert_name}` when `client.expert_name` exists, otherwise `{type: "Organization", name: client.name}`. Use `client.primary_site` for every client-owned `url` and `sameAs`.
 6. For each sitemap page, resolve the page kind to the site-type mapping and select the matching schema template.
-7. Substitute producer-bound tokens from persona, geography, site, NAP, seed, provider, client, and derived `answer_author` data; preserve all content-weaver `$ref` markers.
+7. Substitute producer-bound tokens from persona, geography, site, NAP, provider, client, and derived `answer_author` data; preserve all content-weaver `$ref` markers.
 8. Enforce positive type-purity: each page payload top entity must match the mapping for its `(site_type, page_kind)`.
 9. Enforce negative type-purity: forbidden entities for the site type must not appear outside documented exceptions.
 10. Assemble the site-level schema document and write `02-schema/schema.json`.
