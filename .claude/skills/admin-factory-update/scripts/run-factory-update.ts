@@ -2,7 +2,8 @@
 // Snapshot updater for framework releases.
 // Dependency-free: node builtins only, git and bun as subprocesses.
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 const CANONICAL_FETCH_URL: string = "https://github.com/Tamdoma/tamdoma-framework.git";
 const PUSH_BLOCK_URL: string = "no_push://tamdomasource";
@@ -419,8 +420,15 @@ const main = (): void => {
   const firstLine: string = "framework: update to release " + incoming + " (" + String(stagedCount) + " files)";
   let commitRes: GitTryResult;
   if (args.overwrite && edits.length > 0) {
-    const body: string = "Overwrote local edits:" + NL + edits.join(NL);
-    commitRes = gitTry(["commit", "-m", firstLine, "-m", body]);
+    // The edit list can exceed MAX_ARG_STRLEN on large adoptions (measured:
+    // E2BIG at ~393KB), so the body travels via a temp file, not -m.
+    const bodyFile: string = path.join(tmpdir(), "factory-update-body-" + String(process.pid) + ".txt");
+    try {
+      writeFileSync(bodyFile, firstLine + NL + NL + "Overwrote local edits:" + NL + edits.join(NL) + NL, "utf8");
+      commitRes = gitTry(["commit", "-F", bodyFile]);
+    } finally {
+      rmSync(bodyFile, { force: true });
+    }
   } else {
     commitRes = gitTry(["commit", "-m", firstLine]);
   }
