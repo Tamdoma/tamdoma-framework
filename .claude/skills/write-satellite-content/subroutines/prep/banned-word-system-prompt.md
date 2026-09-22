@@ -57,11 +57,11 @@ Convert handoff-provided banned-token files into a deterministic system-prompt f
 
 ## Procedure
 
-1. Read `banned_token_path`.
-2. Read `universal_voice_bans_path`.
-3. If either path is missing or unreadable, halt with `BANNED_WORD_LIST_NOT_FOUND`.
-4. Union and sort tokens.
-5. Emit the fragment used by the provider call.
+1. Run `bun .claude/skills/write-satellite-content/scripts/banned-word-fragment.ts <banned_token_path> <universal_voice_bans_path>` and parse its stdout JSON as `{tokens, fragment}`.
+2. `banned_token_path` is the tic-ban list shaped `{_schema_version, banned_tokens: string[], phrase_patterns: string[], phrase_repetition_threshold: number}`; only `banned_tokens` feeds the fragment.
+3. `universal_voice_bans_path` is the universal voice-ban list shaped `{_schema_version, phrases: string[]}`; only `phrases` feeds the fragment.
+4. A missing or unreadable file halts with `HALT: BANNED_WORD_LIST_NOT_FOUND: [<path>]`; a file missing its key, holding a non-`string[]` key, or holding unparseable JSON halts with `HALT: BANNED_WORD_LIST_INVALID: [<file>] ...`.
+5. Pass `fragment` to the provider call as the banned-word system prompt and `tokens` to the paragraph scan.
 
 ## Output
 

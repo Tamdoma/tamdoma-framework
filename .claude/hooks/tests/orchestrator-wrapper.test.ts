@@ -1,7 +1,7 @@
 
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
 import { stableJsonForHash } from '../infrastructure/hash-canonical';
 import { networkArtifactRoot, networkConfigPath, networkControlRoot, networkLedgerPath, siteArtifactRoot } from '../../workspaces/seo/satellite-network/lib/network-paths';
 import { rootSpecDir } from '../infrastructure/paths';
@@ -9,7 +9,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 import { parse as parseDotenv } from 'dotenv';
 import { appendPhaseLog, readNetworkLedger, type NetworkLedger, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { buildContentWeaveHandoffInputs, buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, phaseInputPaths, resolveContentWeaveHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper, type ContentWeaveHandoffInputs } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('orchestrator-wrapper-');
@@ -348,6 +348,71 @@ test('recordPhaseCompletion leaves site state untouched for unmapped phases and 
   const lastEntry = ledger.phase_log[ledger.phase_log.length - 1];
   expect(lastEntry.site_id === null && lastEntry.status === 'completed', 'a null site id should still append the completed entry').toBe(true);
 });
+
+const CONTENT_WEAVE_FRAMEWORK_INPUTS = [
+  '.claude/skills/arch-differentiate-satellite-anatomy/data/llm-tic-bans.json',
+  '.claude/skills/arch-define-entity/data/voice-pools/universal-bans.json'
+];
+
+// The harness points CLAUDE_PROJECT_DIR at the temp root, so repoRoot()
+// resolves there; mirror the shipped framework inputs into it.
+function mirrorFrameworkInputs(): void {
+  for (const rel of CONTENT_WEAVE_FRAMEWORK_INPUTS) {
+    const target = join(project.root, rel);
+    mkdirSync(dirname(target), { recursive: true });
+    copyFileSync(join(REPO_ROOT, rel), target);
+  }
+}
+
+test('content weave phase inputs pin the two framework ban lists after the site inputs', () => {
+  const map = JSON.parse(readRepoFile(SATELLITE_INPUT_MAP)) as Record<string, string[]>;
+  expect(map['per-site-content-weave'], 'content weave inputs must match the declared five-entry list').toEqual([
+    '02-schema/schema.json',
+    '04-content/dilutors.json',
+    '04-content/link-plan.json',
+    ...CONTENT_WEAVE_FRAMEWORK_INPUTS
+  ]);
+});
+
+test('content weave framework inputs resolve to repo root independent of site root', async () => {
+  mirrorFrameworkInputs();
+  const siteRootA = join(project.root, 'weave-root-a');
+  const siteRootB = join(project.root, 'weave-root-b');
+  const pathsA = await phaseInputPaths(networkId, 'per-site-content-weave', siteRootA);
+  const pathsB = await phaseInputPaths(networkId, 'per-site-content-weave', siteRootB);
+  const frameworkA = pathsA.slice(3);
+  const frameworkB = pathsB.slice(3);
+  expect(JSON.stringify(frameworkA) === JSON.stringify(frameworkB), 'framework ban-list paths should be identical across site roots').toBe(true);
+  for (const frameworkPath of frameworkA) {
+    expect(isAbsolute(frameworkPath), `framework input should be absolute: ${frameworkPath}`).toBe(true);
+    expect(existsSync(frameworkPath), `framework input should exist on disk: ${frameworkPath}`).toBe(true);
+  }
+  const siteA = pathsA.slice(0, 3);
+  const siteB = pathsB.slice(0, 3);
+  expect(JSON.stringify(siteA) !== JSON.stringify(siteB), 'site-relative inputs should differ by site root').toBe(true);
+  expect(siteA.every((inputPath) => inputPath.startsWith(siteRootA)), 'site inputs should resolve under the first site root').toBe(true);
+  expect(siteB.every((inputPath) => inputPath.startsWith(siteRootB)), 'site inputs should resolve under the second site root').toBe(true);
+});
+
+test('content weave handoff inputs resolve the two shipped ban lists', async () => {
+  mirrorFrameworkInputs();
+  const built = buildContentWeaveHandoffInputs();
+  const resolved = await resolveContentWeaveHandoffInputs();
+  expect(JSON.stringify(resolved) === JSON.stringify(built), 'runtime content-weave resolution should return the built inputs').toBe(true);
+  const cliResult = spawnSync(process.execPath, [
+    '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
+    'content-weave-handoff-inputs',
+    networkId,
+    'site-1'
+  ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
+  expect(cliResult.status === 0, `runtime content-weave handoff command should succeed: ${cliResult.stderr}`).toBe(true);
+  const cliInputs = JSON.parse(cliResult.stdout) as ContentWeaveHandoffInputs;
+  expect(JSON.stringify(cliInputs) === JSON.stringify(built), 'runtime content-weave handoff command should emit the built inputs').toBe(true);
+  for (const inputPath of [built.banned_token_path, built.universal_voice_bans_path]) {
+    expect(isAbsolute(inputPath), `handoff path should be absolute: ${inputPath}`).toBe(true);
+    expect(existsSync(inputPath), `handoff path should exist on disk: ${inputPath}`).toBe(true);
+  }
+}, { timeout: 30000 });
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
