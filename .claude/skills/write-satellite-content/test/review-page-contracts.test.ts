@@ -5,6 +5,8 @@ import { expect, test } from 'bun:test';
 import Ajv2020 from 'ajv/dist/2020';
 import { writeReplayResponse } from '../scripts/llm/replay';
 import { runPerSiteDispatch } from '../scripts/per-site-dispatch';
+import { loadProvidersDossier } from '../scripts/content-weaver-contract';
+import type { ProvidersDossier } from '../scripts/content-weaver-contract';
 import type { GenerationRequest } from '../scripts/llm/provider';
 
 const REPO_ROOT = process.cwd();
@@ -25,8 +27,7 @@ const TOKEN_VALUES: Record<string, string> = {
   'page.path': '/sunward-air-review/',
   'page.display_title': 'Sunward Air Review',
   'provider.name': 'Sunward Air',
-  'provider.website': CLIENT_URL,
-  'seeded.review.author.name': 'Fixture Reviewer'
+  'provider.website': CLIENT_URL
 };
 
 function renderTemplate(templatePath: string): JsonObject[] {
@@ -283,4 +284,29 @@ test('two-geography weave emits only target-city provider names and numbers', as
   for (const expected of ['Sunward Air', 'Valley Comfort', 'Cactus Peak Mechanical', 'Phoenix']) {
     expect(combined).toContain(expected);
   }
+});
+
+test('loadProvidersDossier rejects an evidence entry for a non-listed provider', () => {
+  const dossier = JSON.parse(readFileSync(join(REPO_ROOT, PROVIDERS_PATH), 'utf8')) as ProvidersDossier;
+  dossier.geographies[0].ranking.evidence.push({
+    provider: 'Ghost Provider',
+    value: 1.0,
+    source_url: 'https://phoenix-reviews.example/ghost',
+    observed_at: '2026-09-01'
+  });
+  const path = join(mkdtempSync(join(tmpdir(), 'providers-dossier-')), 'providers.json');
+  writeFileSync(path, JSON.stringify(dossier));
+  expect(() => loadProvidersDossier(path)).toThrow(/PROVIDERS_SCHEMA_INVALID/);
+});
+
+test('loadProvidersDossier rejects a non-integer google_review_count', () => {
+  const dossier = JSON.parse(readFileSync(join(REPO_ROOT, PROVIDERS_PATH), 'utf8')) as ProvidersDossier;
+  dossier.geographies[0].providers[0].google_review_count = {
+    value: 4.5,
+    source_url: 'https://phoenix-reviews.example/sunward-air',
+    observed_at: '2026-09-01'
+  };
+  const path = join(mkdtempSync(join(tmpdir(), 'providers-dossier-')), 'providers.json');
+  writeFileSync(path, JSON.stringify(dossier));
+  expect(() => loadProvidersDossier(path)).toThrow(/PROVIDERS_SCHEMA_INVALID/);
 });

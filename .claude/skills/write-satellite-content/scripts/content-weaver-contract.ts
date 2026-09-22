@@ -503,7 +503,7 @@ function assertSourcedShape(value: unknown, cause: string): asserts value is { v
   }
 }
 
-function assertNullableSourcedNumber(value: unknown, cause: string): void {
+function assertNullableSourcedNumber(value: unknown, cause: string): asserts value is { value: number; source_url: string; observed_at: string } | null {
   if (value === null) {
     return;
   }
@@ -527,6 +527,9 @@ function validateDossierProvider(raw: unknown, cause: string): void {
   }
   assertNullableSourcedNumber(raw.google_rating, `${cause} google_rating`);
   assertNullableSourcedNumber(raw.google_review_count, `${cause} google_review_count`);
+  if (raw.google_review_count !== null && !Number.isInteger(raw.google_review_count.value)) {
+    providersInvalid(`${cause} google_review_count`);
+  }
   if (!Array.isArray(raw.facts)) {
     providersInvalid(`${cause} facts`);
   }
@@ -575,6 +578,9 @@ function validateDossierGeography(raw: unknown, clientName: string): void {
   const evidenceNames = evidence.map((entry) => entry.provider);
   if (new Set(evidenceNames).size !== evidenceNames.length || !names.every((name) => evidenceNames.includes(name))) {
     providersInvalid(`geography ${geography.target_city} missing evidence entry`);
+  }
+  if (evidenceNames.length !== names.length) {
+    providersInvalid(`geography ${geography.target_city} extra evidence entry`);
   }
   const valueByName = new Map(evidence.map((entry) => [entry.provider, entry.value]));
   const orderedValues = order.map((name) => valueByName.get(name) as number);
