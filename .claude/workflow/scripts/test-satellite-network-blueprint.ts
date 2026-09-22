@@ -51,7 +51,7 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'foundation-init', skill: 'manual', checkpoint: false, actor: 'system' },
   { name: 'network-provider-discovery', skill: 'arch-discover-providers', checkpoint: false },
   { name: 'per-site-persona', skill: 'arch-define-entity', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-ia' },
-  { name: 'per-site-ia', skill: 'arch-create-ia', checkpoint: false, parallelizable: true },
+  { name: 'per-site-ia', skill: 'arch-differentiate-satellite-anatomy', checkpoint: false, parallelizable: true },
   { name: 'per-site-design-system', skill: 'design-create-design-system', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
   { name: 'per-site-design-system-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
   { name: 'per-site-schema-discovery', skill: 'arch-discover-page-schema', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-authority-links' },

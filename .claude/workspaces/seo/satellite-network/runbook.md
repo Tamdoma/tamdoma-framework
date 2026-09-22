@@ -33,7 +33,7 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | 1 | `foundation-init` | `manual` | no | Load the network config and initialize the ledger; seed each `sites[].domain` from `config.sites[].domain` with `status: 'planned'`. |
 | 2 | `network-provider-discovery` | `arch-discover-providers` | no | Builds the frozen provider dossier once per network; writes `00-network/providers.json` and `00-network/provider-observations.json`. |
 | 3 | `per-site-persona` | `arch-define-entity` | no | Runs per site; can parallelize with IA/design setup. |
-| 4 | `per-site-ia` | `arch-create-ia` | no | Builds the site tree. |
+| 4 | `per-site-ia` | `arch-differentiate-satellite-anatomy` | no | Generates `03-ia/sitemap.json`. |
 | 5 | `per-site-design-system` | `design-create-design-system` | no | Produces per-site tokens. |
 | 6 | `per-site-design-system-impeccable-audit` | `test-audit-design-impeccable` | no | Audits the design system for AI design smells. |
 | 7 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Binds operator entity intake into JSON-LD; never invents NAP. |

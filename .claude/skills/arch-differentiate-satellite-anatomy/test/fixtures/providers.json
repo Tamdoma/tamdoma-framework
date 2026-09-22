@@ -1,0 +1,407 @@
+{
+  "_schema_version": "1.0.0",
+  "network_id": "phoenix-hvac-fixture",
+  "active": true,
+  "client": {
+    "name": "Copper State Air",
+    "website": "https://copperstateair.example.com"
+  },
+  "geographies": [
+    {
+      "target_city": "Phoenix",
+      "providers": [
+        {
+          "name": "Copper State Air",
+          "website": {
+            "value": "https://copperstateair.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.9,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 412,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Copper State Air serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "O'Malley & Sons Cooling",
+          "website": {
+            "value": "https://omalleysonscooling.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.8,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 388,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "O'Malley & Sons Cooling serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Desert Breeze HVAC",
+          "website": {
+            "value": "https://desertbreezehvac.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.7,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 301,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Desert Breeze HVAC serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Saguaro Heating Co",
+          "website": {
+            "value": "https://saguaroheatingco.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.6,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 264,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Saguaro Heating Co serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Valley Comfort Systems",
+          "website": {
+            "value": "https://valleycomfortsystems.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.5,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 233,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Valley Comfort Systems serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Sunbelt Air Works",
+          "website": {
+            "value": "https://sunbeltairworks.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.4,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 198,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Sunbelt Air Works serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Camelback Climate Care",
+          "website": {
+            "value": "https://camelbackclimatecare.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.3,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 176,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Camelback Climate Care serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Palo Verde Mechanical",
+          "website": {
+            "value": "https://paloverdemechanical.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Phoenix",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.2,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 149,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Palo Verde Mechanical serves the Phoenix metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_rating",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Copper State Air",
+            "value": 4.9,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "O'Malley & Sons Cooling",
+            "value": 4.8,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Desert Breeze HVAC",
+            "value": 4.7,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Saguaro Heating Co",
+            "value": 4.6,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Valley Comfort Systems",
+            "value": 4.5,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Sunbelt Air Works",
+            "value": 4.4,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Camelback Climate Care",
+            "value": 4.3,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Palo Verde Mechanical",
+            "value": 4.2,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          }
+        ],
+        "order": [
+          "Copper State Air",
+          "O'Malley & Sons Cooling",
+          "Desert Breeze HVAC",
+          "Saguaro Heating Co",
+          "Valley Comfort Systems",
+          "Sunbelt Air Works",
+          "Camelback Climate Care",
+          "Palo Verde Mechanical"
+        ]
+      }
+    },
+    {
+      "target_city": "Scottsdale",
+      "providers": [
+        {
+          "name": "Copper State Air",
+          "website": {
+            "value": "https://copperstateair.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Scottsdale",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.8,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 205,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Copper State Air serves the Scottsdale metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        },
+        {
+          "name": "Scottsdale Air Pros",
+          "website": {
+            "value": "https://scottsdaleairpros.example.com",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "city": {
+            "value": "Scottsdale",
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_rating": {
+            "value": 4.5,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "google_review_count": {
+            "value": 167,
+            "source_url": "https://fixture.example.com/source",
+            "observed_at": "2026-09-01"
+          },
+          "facts": [
+            {
+              "claim": "Scottsdale Air Pros serves the Scottsdale metro area",
+              "source_url": "https://fixture.example.com/fact",
+              "observed_at": "2026-09-01"
+            }
+          ]
+        }
+      ],
+      "ranking": {
+        "criterion": "google_rating",
+        "direction": "desc",
+        "evidence": [
+          {
+            "provider": "Copper State Air",
+            "value": 4.8,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          },
+          {
+            "provider": "Scottsdale Air Pros",
+            "value": 4.5,
+            "source_url": "https://fixture.example.com/evidence",
+            "observed_at": "2026-09-01"
+          }
+        ],
+        "order": [
+          "Copper State Air",
+          "Scottsdale Air Pros"
+        ]
+      }
+    }
+  ]
+}

@@ -24,7 +24,13 @@
       "page_kind": "topn_list",
       "parent_url_path": "/",
       "display_title": "Best AC Repair Companies",
-      "depth": 1
+      "depth": 1,
+      "providers": [
+        "Copper Air",
+        "Cactus Comfort",
+        "Summit Cooling",
+        "Horizon Climate"
+      ]
     },
     {
       "url_path": "/best-heat-pump-installers",
@@ -32,7 +38,13 @@
       "page_kind": "topn_list",
       "parent_url_path": "/",
       "display_title": "Best Heat Pump Installers",
-      "depth": 1
+      "depth": 1,
+      "providers": [
+        "Copper Air",
+        "Cactus Comfort",
+        "Summit Cooling",
+        "Horizon Climate"
+      ]
     },
     {
       "url_path": "/best-ac-repair-companies/copper-air",

@@ -7,20 +7,21 @@
     "00-network/persona-seeds.json"
   ],
   "per-site-ia": [
-    "01-persona/persona.json"
+    "01-persona/persona.json",
+    "00-network/providers.json"
   ],
   "per-site-design-system": [
     "01-persona/persona.json",
-    "03-ia/site-tree.json"
+    "03-ia/sitemap.json"
   ],
   "per-site-schema-discovery": [
-    "03-ia/site-tree.json",
+    "03-ia/sitemap.json",
     "01-persona/persona.json",
     "00-network/providers.json"
   ],
   "per-site-authority-links": [
     "satellite-network-config.json",
-    "03-ia/site-tree.json"
+    "03-ia/sitemap.json"
   ],
   "per-site-image-bootstrap": [
     "01-persona/persona.json",
