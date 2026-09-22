@@ -1,0 +1,32 @@
+slug: update-replay-harness
+phase: merged
+created: 2026-09-21
+repo: framework
+debate: "no"
+blocked-by: 
+  - snapshot-updater
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4X
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/update-replay-harness
+pane: 
+  A: wA:p9D
+  B: wA:p9E
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

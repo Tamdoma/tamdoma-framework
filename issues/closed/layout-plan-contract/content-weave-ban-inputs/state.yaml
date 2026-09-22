@@ -1,0 +1,32 @@
+slug: content-weave-ban-inputs
+phase: merged
+created: 2026-09-22
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#34"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t40
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/content-weave-ban-inputs
+pane: 
+  A: wA:p9K
+  B: wA:p9M
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

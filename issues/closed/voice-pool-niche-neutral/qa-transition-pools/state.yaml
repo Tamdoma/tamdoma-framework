@@ -1,0 +1,32 @@
+slug: qa-transition-pools
+phase: merged
+created: 2026-09-22
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#36"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t4Z
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/qa-transition-pools
+pane: 
+  A: wA:p9H
+  B: wA:p9J
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

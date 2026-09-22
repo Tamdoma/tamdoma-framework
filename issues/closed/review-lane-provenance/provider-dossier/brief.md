@@ -1,0 +1,18 @@
+# Brief: provider-dossier
+
+## What
+A new skill `arch-discover-providers` runs as blueprint phase `network-provider-discovery` right after `foundation-init`. When the network has at least one `review_or_comparison` site, an agent search step web-searches real providers in the client's industry for each distinct review-site `target_city` and writes sourced observations to `00-network/provider-observations.json`; a deterministic script `scripts/build-providers.ts` validates them, ranks the client first per geography on evidence, and writes `00-network/providers.json` in the shape fixed in design.md, or halts `CLIENT_NOT_RANKABLE` printing the comparison table for that geography. An operator-supplied `operator_ranking` with criterion, direction and comparable evidence for every provider lets the rerun pass only when the derived order still places the client strictly first. When no review site exists the script writes the inactive file (`active: false`, empty geographies) with no search. (B) The wrapper resolves `00-network/` map entries at the network artifact root.
+
+## Why
+The review lane's providers were a shipped list of invented names and the operator wants real providers with the client promoted first for a verifiable reason (Tamdoma/tamdoma-framework#35, operator 2026-09-22).
+
+## Done-criteria
+1. `.claude/skills/arch-discover-providers/SKILL.md` validates against `skill.schema.yaml`, appears in `.claude/skills/AREA.md`, and the satellite blueprint lists `network-provider-discovery` with a Phase Contracts row, a `runbook.md` row and a `phase-input-map.json` entry `["satellite-network-config.json"]`; the blueprint enumeration test covers the new skill.
+2. (B) `schemas/providers.schema.json` matches design.md, and `build-providers.ts` rejects each of: a `Sourced` value or `Fact` lacking `source_url`, `order[0] != client.name`, a name in `order` with no provider record, duplicate names, an `order` that is not a permutation of the geography's providers, evidence missing for a provider, and an active file with zero geographies.
+3. (B) `bun test` on the skill runs `build-providers.ts` on fixture observations for two review cities and asserts byte-identical `providers.json` on repeat, one `Geography` per city, and the client first in each; a fixture where the client trails on both default criteria halts `CLIENT_NOT_RANKABLE` with the table on stdout; the same fixture with a valid `operator_ranking` writes the file with that criterion and direction; a losing `operator_ranking` halts `CLIENT_NOT_RANKABLE` again; a null client value under the chosen criterion halts `CLIENT_NOT_RANKABLE`. The implementation report records one real `arch-discover-providers` invocation on a fixture config with the harness search tool, keeping the observations file as evidence that the search step cites its result URLs.
+4. A network config with no `review_or_comparison` site produces the inactive file and no search call.
+5. (B) At least `min_providers` (handoff input, default 12, counting the client) providers per geography are gathered or the skill halts `PROVIDER_SEARCH_INSUFFICIENT` naming the city and count found.
+6. (B) `orchestrator-wrapper.ts` `phaseInputPaths` resolves entries starting with `00-network/` to `join(networkArtifactRoot(networkId), input)`; a test resolves `00-network/providers.json` from two site roots to the same absolute path.
+7. `bun run hooks:parity && bun run contracts:verify` pass and the skill's own `bun test` passes.
+
+Credentials: none. Web search is the harness's own search tool; no API key. (B) Human-only runtime prerequisite: after `CLIENT_NOT_RANKABLE`, only the operator can supply `operator_ranking` evidence; that is a runtime step on a consumer, not a handoff prerequisite.

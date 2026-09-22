@@ -1,0 +1,32 @@
+slug: review-page-contracts
+phase: merged
+created: 2026-09-22
+repo: framework
+debate: "no"
+blocked-by: 
+  - content-weave-ban-inputs
+sources: 
+  - "Tamdoma/tamdoma-framework#35"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t54
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/review-page-contracts
+pane: 
+  A: wA:p9V
+  B: wA:p9W
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

@@ -1,0 +1,32 @@
+slug: provider-dossier
+phase: merged
+created: 2026-09-22
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#35"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t52
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/provider-dossier
+pane: 
+  A: wA:p9Q
+  B: wA:p9R
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

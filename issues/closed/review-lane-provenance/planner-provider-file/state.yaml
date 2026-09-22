@@ -1,0 +1,32 @@
+slug: planner-provider-file
+phase: merged
+created: 2026-09-22
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#35"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 0
+verdict: 
+  {}
+tab: wA:t53
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/planner-provider-file
+pane: 
+  A: wA:p9S
+  B: wA:p9T
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
