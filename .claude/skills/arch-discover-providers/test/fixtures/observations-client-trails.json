@@ -1,0 +1,741 @@
+{
+  "network_id": "acme-plumbing-2026-q3",
+  "observations": [
+    {
+      "target_city": "Austin",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.7,
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 412,
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Acme Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.acme-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Austin Pro Plumbers",
+      "website": {
+        "value": "https://www.austin-pro-plumbers.example.com",
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.8,
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 388,
+        "source_url": "https://maps.example.com/austin-pro-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Austin Pro Plumbers offers same-day service in Austin.",
+          "source_url": "https://www.austin-pro-plumbers.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Capital City Plumbing",
+      "website": {
+        "value": "https://www.capital-city-plumbing.example.com",
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.7,
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 301,
+        "source_url": "https://maps.example.com/capital-city-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Capital City Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.capital-city-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Hill Country Rooter",
+      "website": {
+        "value": "https://www.hill-country-rooter.example.com",
+        "source_url": "https://maps.example.com/hill-country-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/hill-country-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.6,
+        "source_url": "https://maps.example.com/hill-country-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 265,
+        "source_url": "https://maps.example.com/hill-country-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Hill Country Rooter offers same-day service in Austin.",
+          "source_url": "https://www.hill-country-rooter.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Lone Star Plumbing Co",
+      "website": {
+        "value": "https://www.lone-star-plumbing-co.example.com",
+        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.5,
+        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 240,
+        "source_url": "https://maps.example.com/lone-star-plumbing-co",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Lone Star Plumbing Co offers same-day service in Austin.",
+          "source_url": "https://www.lone-star-plumbing-co.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "River City Pipeworks",
+      "website": {
+        "value": "https://www.river-city-pipeworks.example.com",
+        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.4,
+        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 210,
+        "source_url": "https://maps.example.com/river-city-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "River City Pipeworks offers same-day service in Austin.",
+          "source_url": "https://www.river-city-pipeworks.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "South Congress Plumbing",
+      "website": {
+        "value": "https://www.south-congress-plumbing.example.com",
+        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.3,
+        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 188,
+        "source_url": "https://maps.example.com/south-congress-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "South Congress Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.south-congress-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Travis County Plumbers",
+      "website": {
+        "value": "https://www.travis-county-plumbers.example.com",
+        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.2,
+        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 160,
+        "source_url": "https://maps.example.com/travis-county-plumbers",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Travis County Plumbers offers same-day service in Austin.",
+          "source_url": "https://www.travis-county-plumbers.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Zilker Drain and Pipe",
+      "website": {
+        "value": "https://www.zilker-drain-and-pipe.example.com",
+        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.1,
+        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 132,
+        "source_url": "https://maps.example.com/zilker-drain-and-pipe",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Zilker Drain and Pipe offers same-day service in Austin.",
+          "source_url": "https://www.zilker-drain-and-pipe.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Barton Springs Plumbing",
+      "website": {
+        "value": "https://www.barton-springs-plumbing.example.com",
+        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4,
+        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 110,
+        "source_url": "https://maps.example.com/barton-springs-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Barton Springs Plumbing offers same-day service in Austin.",
+          "source_url": "https://www.barton-springs-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Mueller Plumbing Services",
+      "website": {
+        "value": "https://www.mueller-plumbing-services.example.com",
+        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 3.9,
+        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 96,
+        "source_url": "https://maps.example.com/mueller-plumbing-services",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Mueller Plumbing Services offers same-day service in Austin.",
+          "source_url": "https://www.mueller-plumbing-services.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Austin",
+      "name": "Eastside Rapid Rooter",
+      "website": {
+        "value": "https://www.eastside-rapid-rooter.example.com",
+        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Austin",
+        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 3.8,
+        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 74,
+        "source_url": "https://maps.example.com/eastside-rapid-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Eastside Rapid Rooter offers same-day service in Austin.",
+          "source_url": "https://www.eastside-rapid-rooter.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Acme Plumbing",
+      "website": {
+        "value": "https://www.acme-plumbing.example.com",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.9,
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 356,
+        "source_url": "https://maps.example.com/acme-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Acme Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.acme-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Mile High Plumbing",
+      "website": {
+        "value": "https://www.mile-high-plumbing.example.com",
+        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.8,
+        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 402,
+        "source_url": "https://maps.example.com/mile-high-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Mile High Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.mile-high-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Front Range Rooter",
+      "website": {
+        "value": "https://www.front-range-rooter.example.com",
+        "source_url": "https://maps.example.com/front-range-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/front-range-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.7,
+        "source_url": "https://maps.example.com/front-range-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 289,
+        "source_url": "https://maps.example.com/front-range-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Front Range Rooter offers same-day service in Denver.",
+          "source_url": "https://www.front-range-rooter.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Rocky Mountain Pipe Co",
+      "website": {
+        "value": "https://www.rocky-mountain-pipe-co.example.com",
+        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.6,
+        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 250,
+        "source_url": "https://maps.example.com/rocky-mountain-pipe-co",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Rocky Mountain Pipe Co offers same-day service in Denver.",
+          "source_url": "https://www.rocky-mountain-pipe-co.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Denver Drain Masters",
+      "website": {
+        "value": "https://www.denver-drain-masters.example.com",
+        "source_url": "https://maps.example.com/denver-drain-masters",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/denver-drain-masters",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.5,
+        "source_url": "https://maps.example.com/denver-drain-masters",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 221,
+        "source_url": "https://maps.example.com/denver-drain-masters",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Denver Drain Masters offers same-day service in Denver.",
+          "source_url": "https://www.denver-drain-masters.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Cherry Creek Plumbing",
+      "website": {
+        "value": "https://www.cherry-creek-plumbing.example.com",
+        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.4,
+        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 198,
+        "source_url": "https://maps.example.com/cherry-creek-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Cherry Creek Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.cherry-creek-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "LoDo Pipeworks",
+      "website": {
+        "value": "https://www.lodo-pipeworks.example.com",
+        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.3,
+        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 175,
+        "source_url": "https://maps.example.com/lodo-pipeworks",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "LoDo Pipeworks offers same-day service in Denver.",
+          "source_url": "https://www.lodo-pipeworks.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Highland Plumbing Pros",
+      "website": {
+        "value": "https://www.highland-plumbing-pros.example.com",
+        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.2,
+        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 149,
+        "source_url": "https://maps.example.com/highland-plumbing-pros",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Highland Plumbing Pros offers same-day service in Denver.",
+          "source_url": "https://www.highland-plumbing-pros.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Capitol Hill Rooter",
+      "website": {
+        "value": "https://www.capitol-hill-rooter.example.com",
+        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4.1,
+        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 121,
+        "source_url": "https://maps.example.com/capitol-hill-rooter",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Capitol Hill Rooter offers same-day service in Denver.",
+          "source_url": "https://www.capitol-hill-rooter.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Wash Park Plumbing",
+      "website": {
+        "value": "https://www.wash-park-plumbing.example.com",
+        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 4,
+        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 98,
+        "source_url": "https://maps.example.com/wash-park-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Wash Park Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.wash-park-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Five Points Plumbing",
+      "website": {
+        "value": "https://www.five-points-plumbing.example.com",
+        "source_url": "https://maps.example.com/five-points-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/five-points-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": {
+        "value": 3.9,
+        "source_url": "https://maps.example.com/five-points-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_review_count": {
+        "value": 77,
+        "source_url": "https://maps.example.com/five-points-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "facts": [
+        {
+          "claim": "Five Points Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.five-points-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    },
+    {
+      "target_city": "Denver",
+      "name": "Aurora Budget Plumbing",
+      "website": {
+        "value": "https://www.aurora-budget-plumbing.example.com",
+        "source_url": "https://maps.example.com/aurora-budget-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "city": {
+        "value": "Denver",
+        "source_url": "https://maps.example.com/aurora-budget-plumbing",
+        "observed_at": "2026-09-22"
+      },
+      "google_rating": null,
+      "google_review_count": null,
+      "facts": [
+        {
+          "claim": "Aurora Budget Plumbing offers same-day service in Denver.",
+          "source_url": "https://www.aurora-budget-plumbing.example.com/services",
+          "observed_at": "2026-09-22"
+        }
+      ]
+    }
+  ]
+}

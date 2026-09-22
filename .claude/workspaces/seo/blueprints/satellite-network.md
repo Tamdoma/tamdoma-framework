@@ -11,6 +11,9 @@ phases:
     skill: manual
     checkpoint: false
     actor: system
+  - name: network-provider-discovery
+    skill: arch-discover-providers
+    checkpoint: false
   - name: per-site-persona
     skill: arch-define-entity
     checkpoint: false
@@ -126,6 +129,7 @@ The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint
 | id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
 |---|---|---|---|---|---|---|---|---|---|
 | `satellite-foundation-persona-runtime-map` | foundation-init | per-site-persona | .claude/workspaces/seo/satellite-network/runbook.md | .claude/workspaces/seo/satellite-network/phase-input-map.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-foundation-provider-config` | foundation-init | network-provider-discovery | .claude/workspaces/seo/satellite-network/runbook.md | .claude/workspaces/seo/satellite-network/phase-input-map.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-028 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-persona-ia-voice-schema` | per-site-persona | per-site-ia | .claude/workspaces/seo/satellite-network/schemas/voice-seed.schema.json | .claude/workspaces/seo/satellite-network/schemas/page-inventory.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-002 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-ia-design-runtime-schema` | per-site-ia | per-site-design-system | .claude/workspaces/seo/satellite-network/schemas/page-inventory.schema.json | .claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT-003 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `satellite-design-audit-handoff` | per-site-design-system | per-site-design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT-004 | .claude/hooks/validation/validate-handoff-schema.ts |

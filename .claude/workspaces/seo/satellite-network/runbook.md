@@ -31,23 +31,24 @@ The diagram above is the network machine. The site machine is defined by `SITE_S
 | # | Phase | Skill | Checkpoint | Operator note |
 |---|---|---|---|---|
 | 1 | `foundation-init` | `manual` | no | Load the network config and initialize the ledger; seed each `sites[].domain` from `config.sites[].domain` with `status: 'planned'`. |
-| 2 | `per-site-persona` | `arch-define-entity` | no | Runs per site; can parallelize with IA/design setup. |
-| 3 | `per-site-ia` | `arch-create-ia` | no | Builds the site tree. |
-| 4 | `per-site-design-system` | `design-create-design-system` | no | Produces per-site tokens. |
-| 5 | `per-site-design-system-impeccable-audit` | `test-audit-design-impeccable` | no | Audits the design system for AI design smells. |
-| 6 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Binds operator entity intake into JSON-LD; never invents NAP. |
-| 7 | `per-site-authority-links` | `write-network-link-plan` | no | Plans primary-client referrals and outbound authority citations. |
-| 8 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
-| 9 | `per-site-image-bootstrap-impeccable-audit` | `test-audit-design-impeccable` | no | Audits image bootstrap output for AI design smells. |
-| 10 | `per-site-content-weave` | `write-satellite-content` | no | Produces content pages. Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts content-weave-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
-| 11 | `per-site-build` | `dev-build-astro` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts dev-build-astro-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. Stage A may use the fixture Astro builder; Stage B uses real Astro. |
-| 12 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Per-property DOM differentiation; can run beside build where inputs allow. |
-| 13 | `per-site-audit` | `test-audit-satellite-network` | no | Writes deploy-readiness evidence. |
-| 14 | `network-preapproval-status` | `cast-satellite-status-report` | no | Regenerates `STATUS.html` before the human gate. |
-| 15 | `network-human-gate` | `manual` | yes | Operator approves or rejects through the checkpoint gate. |
-| 16 | `per-site-domain-purchase` | `dev-cf-domain-purchase` | no | Uses sequential default ordering unless a concurrency-safe account plan is present. |
-| 17 | `per-site-deploy` | `dev-cf-pages-deploy` | no | Partial deploys leave successful sites recorded. |
-| 18 | `network-status-and-drip` | `cast-satellite-status-report` | no | Final status refresh and publish-cadence handoff. |
+| 2 | `network-provider-discovery` | `arch-discover-providers` | no | Builds the frozen provider dossier once per network; writes `00-network/providers.json` and `00-network/provider-observations.json`. |
+| 3 | `per-site-persona` | `arch-define-entity` | no | Runs per site; can parallelize with IA/design setup. |
+| 4 | `per-site-ia` | `arch-create-ia` | no | Builds the site tree. |
+| 5 | `per-site-design-system` | `design-create-design-system` | no | Produces per-site tokens. |
+| 6 | `per-site-design-system-impeccable-audit` | `test-audit-design-impeccable` | no | Audits the design system for AI design smells. |
+| 7 | `per-site-schema-discovery` | `arch-discover-page-schema` | no | Binds operator entity intake into JSON-LD; never invents NAP. |
+| 8 | `per-site-authority-links` | `write-network-link-plan` | no | Plans primary-client referrals and outbound authority citations. |
+| 9 | `per-site-image-bootstrap` | `design-bootstrap-image-slots` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts image-bootstrap-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
+| 10 | `per-site-image-bootstrap-impeccable-audit` | `test-audit-design-impeccable` | no | Audits image bootstrap output for AI design smells. |
+| 11 | `per-site-content-weave` | `write-satellite-content` | no | Produces content pages. Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts content-weave-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. |
+| 12 | `per-site-build` | `dev-build-astro` | no | Resolve handoff inputs with `bun .claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts dev-build-astro-handoff-inputs <network-id> <site-id>` and assign its JSON output to `handoff.inputs` before dispatch. Stage A may use the fixture Astro builder; Stage B uses real Astro. |
+| 13 | `per-site-dom-anonymize` | `dev-anonymize-dom` | no | Per-property DOM differentiation; can run beside build where inputs allow. |
+| 14 | `per-site-audit` | `test-audit-satellite-network` | no | Writes deploy-readiness evidence. |
+| 15 | `network-preapproval-status` | `cast-satellite-status-report` | no | Regenerates `STATUS.html` before the human gate. |
+| 16 | `network-human-gate` | `manual` | yes | Operator approves or rejects through the checkpoint gate. |
+| 17 | `per-site-domain-purchase` | `dev-cf-domain-purchase` | no | Uses sequential default ordering unless a concurrency-safe account plan is present. |
+| 18 | `per-site-deploy` | `dev-cf-pages-deploy` | no | Partial deploys leave successful sites recorded. |
+| 19 | `network-status-and-drip` | `cast-satellite-status-report` | no | Final status refresh and publish-cadence handoff. |
 
 ## Commands
 
@@ -72,6 +73,7 @@ Alias-smoke-check status: the integration runner verifies that `getSkillByName('
 | Phase | Common failure | Recovery |
 |---|---|---|
 | `foundation-init` | Missing or schema-invalid config | Fix `satellite-network-config.json`, then resume from phase 1. |
+| `network-provider-discovery` | Provider search insufficient or client not strictly first (`PROVIDER_SEARCH_INSUFFICIENT`, `CLIENT_NOT_RANKABLE`) | Supply an `operator_ranking` override with one evidence entry per provider, or correct provider observations, then rerun the phase. |
 | `per-site-persona` | Persona seed invalid | Correct seed input, then resume the halted site. |
 | `per-site-ia` | Site tree cannot be derived | Correct persona/IA inputs, then resume. |
 | `per-site-design-system` | Token output invalid | Regenerate the site design system. |
@@ -102,7 +104,7 @@ The force-reset script refuses `live` or `handed_off` sites, refuses unknown pha
 
 ## Partial Deploy Recovery
 
-When phase 17 (`per-site-deploy`) deploys some sites and halts others, keep successful `deployed_at` and deploy-log entries in place. Resume targets only the halted site ids, then final status regeneration reflects mixed progress without rebuilding already-live sites.
+When phase 18 (`per-site-deploy`) deploys some sites and halts others, keep successful `deployed_at` and deploy-log entries in place. Resume targets only the halted site ids, then final status regeneration reflects mixed progress without rebuilding already-live sites.
 
 ## Cooldown Recovery
 

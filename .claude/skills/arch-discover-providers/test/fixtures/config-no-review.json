@@ -1,0 +1,27 @@
+{
+  "network_id": "acme-plumbing-2026-q3",
+  "client": {
+    "name": "Acme Plumbing",
+    "industry": "plumbing",
+    "source": "manual",
+    "primary_site": "https://www.acme-plumbing.example.com",
+    "target_offer": "Emergency plumbing repair"
+  },
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "target_city": "Austin"
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "info_or_blog",
+      "target_city": "Denver"
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "local_qa",
+      "target_city": "Austin"
+    }
+  ]
+}

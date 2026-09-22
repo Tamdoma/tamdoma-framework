@@ -1,0 +1,493 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+
+declare const Bun: { argv: string[] };
+
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | JsonValue[] | { [key: string]: JsonValue };
+
+export interface Sourced<T> {
+  value: T;
+  source_url: string;
+  observed_at: string;
+}
+
+export interface Fact {
+  claim: string;
+  source_url: string;
+  observed_at: string;
+}
+
+export interface Provider {
+  name: string;
+  website: Sourced<string>;
+  city: Sourced<string>;
+  google_rating: Sourced<number> | null;
+  google_review_count: Sourced<number> | null;
+  facts: Fact[];
+}
+
+export interface Observation extends Provider {
+  target_city: string;
+}
+
+export interface ObservationsFile {
+  network_id: string;
+  observations: Observation[];
+}
+
+export interface Evidence {
+  provider: string;
+  value: number;
+  source_url: string;
+  observed_at: string;
+}
+
+export interface Ranking {
+  criterion: string;
+  direction: 'desc' | 'asc';
+  evidence: Evidence[];
+  order: string[];
+}
+
+export interface Geography {
+  target_city: string;
+  providers: Provider[];
+  ranking: Ranking;
+}
+
+export interface ProvidersFile {
+  _schema_version: '1.0.0';
+  network_id: string;
+  active: boolean;
+  client: { name: string; website: string };
+  geographies: Geography[];
+}
+
+export interface NetworkConfig {
+  network_id: string;
+  client: { name: string; primary_site: string };
+  sites: Array<{ site_type: string; target_city: string }>;
+}
+
+export interface OperatorRanking {
+  criterion: string;
+  direction: 'desc' | 'asc';
+  evidence: Evidence[];
+}
+
+export interface BuildOptions {
+  minProviders: number;
+  operatorRanking?: OperatorRanking;
+}
+
+export class HaltError extends Error {
+  readonly code: string;
+  readonly detail: string;
+  readonly table?: string;
+
+  constructor(code: string, detail: string, table?: string) {
+    super(`${code}: ${detail}`);
+    this.name = 'HaltError';
+    this.code = code;
+    this.detail = detail;
+    this.table = table;
+  }
+}
+
+const scriptDir = import.meta.dir;
+const schemasDir = join(scriptDir, '..', 'schemas');
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(ajv);
+const validateObservationsSchema = ajv.compile(
+  JSON.parse(readFileSync(join(schemasDir, 'provider-observations.schema.json'), 'utf8')) as object
+);
+const validateProvidersSchema = ajv.compile(
+  JSON.parse(readFileSync(join(schemasDir, 'providers.schema.json'), 'utf8')) as object
+);
+
+function schemaInvalid(detail: string): never {
+  throw new HaltError('PROVIDERS_SCHEMA_INVALID', detail);
+}
+
+export function validateObservations(doc: unknown): asserts doc is ObservationsFile {
+  if (!validateObservationsSchema(doc)) {
+    schemaInvalid(`provider-observations schema: ${ajv.errorsText(validateObservationsSchema.errors)}`);
+  }
+}
+
+function compareRanked(
+  left: { provider: string; value: number },
+  right: { provider: string; value: number },
+  direction: 'desc' | 'asc',
+  secondary: (provider: string) => number
+): number {
+  const primary = direction === 'desc' ? right.value - left.value : left.value - right.value;
+  if (primary !== 0) return primary;
+  const tie = secondary(right.provider) - secondary(left.provider);
+  if (tie !== 0) return tie;
+  return left.provider.localeCompare(right.provider);
+}
+
+function expectedEvidenceProviders(geography: Geography): string[] {
+  const criterion = geography.ranking.criterion;
+  if (criterion === 'google_rating') {
+    return geography.providers.filter((p) => p.google_rating !== null).map((p) => p.name);
+  }
+  if (criterion === 'google_review_count') {
+    return geography.providers.filter((p) => p.google_review_count !== null).map((p) => p.name);
+  }
+  return geography.providers.map((p) => p.name);
+}
+
+export function validateProviders(doc: unknown): asserts doc is ProvidersFile {
+  if (!validateProvidersSchema(doc)) {
+    schemaInvalid(`providers schema: ${ajv.errorsText(validateProvidersSchema.errors)}`);
+  }
+  const file = doc as ProvidersFile;
+  for (const geography of file.geographies) {
+    const names = geography.providers.map((p) => p.name);
+    const lowered = names.map((n) => n.toLowerCase());
+    const clients = names.filter((n) => n === file.client.name);
+    if (clients.length !== 1) {
+      schemaInvalid(`${geography.target_city}: expected exactly one provider named ${file.client.name}, found ${clients.length}`);
+    }
+    if (new Set(lowered).size !== names.length) {
+      schemaInvalid(`${geography.target_city}: provider names are not unique case-insensitively`);
+    }
+    const order = geography.ranking.order;
+    if (new Set(order.map((n) => n.toLowerCase())).size !== order.length) {
+      schemaInvalid(`${geography.target_city}: ranking.order has duplicates`);
+    }
+    if ([...order].sort().join('\n') !== [...names].sort().join('\n')) {
+      schemaInvalid(`${geography.target_city}: ranking.order is not a permutation of provider names`);
+    }
+    if (order[0] !== file.client.name) {
+      schemaInvalid(`${geography.target_city}: ranking.order[0] must be the client`);
+    }
+    const evidence = geography.ranking.evidence;
+    const seen = new Set<string>();
+    for (const entry of evidence) {
+      if (!names.includes(entry.provider)) {
+        schemaInvalid(`${geography.target_city}: evidence for unknown provider ${entry.provider}`);
+      }
+      const key = entry.provider.toLowerCase();
+      if (seen.has(key)) {
+        schemaInvalid(`${geography.target_city}: duplicate evidence for ${entry.provider}`);
+      }
+      seen.add(key);
+    }
+    const expected = expectedEvidenceProviders(geography);
+    if (seen.size !== expected.length || !expected.every((n) => seen.has(n.toLowerCase()))) {
+      schemaInvalid(`${geography.target_city}: evidence must have exactly one numeric entry per rankable provider`);
+    }
+    const secondary = (provider: string): number => {
+      if (geography.ranking.criterion !== 'google_rating') return 0;
+      const count = geography.providers.find((p) => p.name === provider)?.google_review_count;
+      return count === null || count === undefined ? Number.NEGATIVE_INFINITY : count.value;
+    };
+    const sorted = [...evidence].sort((a, b) => compareRanked(a, b, geography.ranking.direction, secondary));
+    const expectedOrder = [...sorted.map((e) => e.provider), ...order.filter((n) => !seen.has(n.toLowerCase()))];
+    if (order.join('\n') !== expectedOrder.join('\n')) {
+      schemaInvalid(`${geography.target_city}: ranking.order does not equal evidence sorted under direction`);
+    }
+    const clientEntry = evidence.find((e) => e.provider === file.client.name);
+    if (!clientEntry || sorted[0]?.provider !== file.client.name || sorted[1]?.value === clientEntry.value) {
+      schemaInvalid(`${geography.target_city}: client is not strictly best under ${geography.ranking.criterion}`);
+    }
+  }
+}
+
+function validateConfig(doc: unknown): asserts doc is NetworkConfig {
+  const config = doc as Partial<NetworkConfig> | null;
+  if (config === null || typeof config !== 'object') {
+    schemaInvalid('network config is not an object');
+  }
+  if (typeof config.network_id !== 'string' || config.network_id.length === 0) {
+    schemaInvalid('network config missing network_id');
+  }
+  if (typeof config.client?.name !== 'string' || config.client.name.length === 0) {
+    schemaInvalid('network config missing client.name');
+  }
+  if (typeof config.client.primary_site !== 'string' || config.client.primary_site.length === 0) {
+    schemaInvalid('network config missing client.primary_site');
+  }
+  if (!Array.isArray(config.sites)) {
+    schemaInvalid('network config missing sites array');
+  }
+  for (const site of config.sites) {
+    if (typeof site?.site_type !== 'string' || typeof site?.target_city !== 'string') {
+      schemaInvalid('network config site missing site_type or target_city');
+    }
+  }
+}
+
+function comparisonTable(criterion: string, sorted: Evidence[]): string {
+  const lines = [
+    `provider | ${criterion}`,
+    `--- | ---`,
+    ...sorted.map((entry) => `${entry.provider} | ${entry.value}`)
+  ];
+  return lines.join('\n');
+}
+
+function rankGeography(
+  city: string,
+  providers: Provider[],
+  clientName: string,
+  operatorRanking: OperatorRanking | undefined
+): Ranking {
+  if (operatorRanking !== undefined) {
+    return rankWithOverride(city, providers, clientName, operatorRanking);
+  }
+  const usable = providers.filter((p) => p.google_rating !== null);
+  const nullTail = providers
+    .filter((p) => p.google_rating === null)
+    .map((p) => p.name)
+    .sort((a, b) => a.localeCompare(b));
+  const secondary = (provider: string): number => {
+    const count = providers.find((p) => p.name === provider)?.google_review_count;
+    return count === null || count === undefined ? Number.NEGATIVE_INFINITY : count.value;
+  };
+  const sorted = [...usable].sort((a, b) =>
+    compareRanked(
+      { provider: a.name, value: a.google_rating?.value ?? 0 },
+      { provider: b.name, value: b.google_rating?.value ?? 0 },
+      'desc',
+      secondary
+    )
+  );
+  const client = providers.find((p) => p.name === clientName);
+  const clientRating = client?.google_rating;
+  const evidence: Evidence[] = sorted.map((p) => ({
+    provider: p.name,
+    value: p.google_rating?.value ?? 0,
+    source_url: p.google_rating?.source_url ?? '',
+    observed_at: p.google_rating?.observed_at ?? ''
+  }));
+  if (clientRating === null || clientRating === undefined) {
+    throw new HaltError(
+      'CLIENT_NOT_RANKABLE',
+      `${city}: client ${clientName} has no google_rating value under criterion google_rating`,
+      comparisonTable('google_rating', evidence)
+    );
+  }
+  if (sorted[0]?.name !== clientName || sorted[1]?.google_rating?.value === clientRating.value) {
+    throw new HaltError(
+      'CLIENT_NOT_RANKABLE',
+      `${city}: client ${clientName} is not strictly first under criterion google_rating`,
+      comparisonTable('google_rating', evidence)
+    );
+  }
+  return {
+    criterion: 'google_rating',
+    direction: 'desc',
+    evidence,
+    order: [...sorted.map((p) => p.name), ...nullTail]
+  };
+}
+
+function rankWithOverride(
+  city: string,
+  providers: Provider[],
+  clientName: string,
+  operatorRanking: OperatorRanking
+): Ranking {
+  const ranking = operatorRanking as unknown;
+  if (
+    ranking === null ||
+    typeof ranking !== 'object' ||
+    !Array.isArray((ranking as OperatorRanking).evidence) ||
+    (ranking as OperatorRanking).evidence.some((entry) => entry === null || typeof entry !== 'object') ||
+    ((ranking as OperatorRanking).direction !== 'desc' && (ranking as OperatorRanking).direction !== 'asc')
+  ) {
+    schemaInvalid('operator_ranking must be an object with an evidence array of objects and direction desc or asc');
+  }
+  const names = providers.map((p) => p.name);
+  const cityEvidence = operatorRanking.evidence.filter((entry) => names.includes(entry.provider));
+  const byProvider = new Map<string, Evidence>();
+  for (const entry of cityEvidence) {
+    if (byProvider.has(entry.provider)) {
+      schemaInvalid(`${city}: operator_ranking duplicate evidence for ${entry.provider}`);
+    }
+    byProvider.set(entry.provider, entry);
+  }
+  const missing = names.filter((n) => !byProvider.has(n));
+  const sorted = [...cityEvidence].sort((a, b) => compareRanked(a, b, operatorRanking.direction, () => 0));
+  const clientEntry = byProvider.get(clientName);
+  const table = comparisonTable(operatorRanking.criterion, sorted);
+  if (missing.length > 0) {
+    throw new HaltError(
+      'CLIENT_NOT_RANKABLE',
+      `${city}: operator_ranking missing evidence for ${missing.join(', ')}`,
+      table
+    );
+  }
+  if (clientEntry === undefined || typeof clientEntry.value !== 'number') {
+    throw new HaltError(
+      'CLIENT_NOT_RANKABLE',
+      `${city}: client ${clientName} has no value under criterion ${operatorRanking.criterion}`,
+      table
+    );
+  }
+  if (sorted[0]?.provider !== clientName || sorted[1]?.value === clientEntry.value) {
+    throw new HaltError(
+      'CLIENT_NOT_RANKABLE',
+      `${city}: client ${clientName} is not strictly first under criterion ${operatorRanking.criterion}`,
+      table
+    );
+  }
+  return {
+    criterion: operatorRanking.criterion,
+    direction: operatorRanking.direction,
+    evidence: sorted,
+    order: sorted.map((e) => e.provider)
+  };
+}
+
+export function buildProviders(observations: unknown, config: unknown, opts: BuildOptions): ProvidersFile {
+  validateObservations(observations);
+  validateConfig(config);
+  const clientName = config.client.name;
+  const reviewCities = [...new Set(
+    config.sites.filter((s) => s.site_type === 'review_or_comparison').map((s) => s.target_city)
+  )];
+  const file: ProvidersFile = {
+    _schema_version: '1.0.0',
+    network_id: config.network_id,
+    active: reviewCities.length > 0,
+    client: { name: clientName, website: config.client.primary_site },
+    geographies: []
+  };
+  if (reviewCities.length === 0) {
+    validateProviders(file);
+    return file;
+  }
+  const byCity = new Map<string, Observation[]>();
+  for (const city of reviewCities) byCity.set(city, []);
+  for (const observation of observations.observations) {
+    byCity.get(observation.target_city)?.push(observation);
+  }
+  for (const city of reviewCities) {
+    const found = byCity.get(city)?.length ?? 0;
+    if (found < opts.minProviders) {
+      throw new HaltError(
+        'PROVIDER_SEARCH_INSUFFICIENT',
+        `${city}: ${found} providers found, below min_providers ${opts.minProviders}`
+      );
+    }
+  }
+  file.geographies = reviewCities.map((city) => {
+    const cityObservations = byCity.get(city) ?? [];
+    const clients = cityObservations.filter((o) => o.name === clientName);
+    if (clients.length !== 1) {
+      schemaInvalid(`${city}: expected exactly one observation named ${clientName}, found ${clients.length}`);
+    }
+    const lowered = cityObservations.map((o) => o.name.toLowerCase());
+    if (new Set(lowered).size !== lowered.length) {
+      schemaInvalid(`${city}: observation names are not unique case-insensitively`);
+    }
+    const providers: Provider[] = cityObservations.map(({ target_city: _targetCity, ...provider }) => provider);
+    return {
+      target_city: city,
+      providers,
+      ranking: rankGeography(city, providers, clientName, opts.operatorRanking)
+    };
+  });
+  validateProviders(file);
+  return file;
+}
+
+interface CliArgs {
+  networkConfig: string;
+  observations: string;
+  outputDir: string;
+  minProviders: number;
+  operatorRanking?: string;
+}
+
+function parseArgs(argv: string[]): CliArgs {
+  const flags = new Map<string, string>();
+  for (let index = 0; index < argv.length; index += 1) {
+    const flag = argv[index];
+    if (!flag.startsWith('--')) throw new Error(`unexpected argument: ${flag}`);
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith('--')) throw new Error(`missing value for ${flag}`);
+    flags.set(flag, value);
+    index += 1;
+  }
+  const required = ['--network-config', '--observations', '--output-dir'];
+  for (const flag of required) {
+    if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
+  }
+  const minProviders = flags.has('--min-providers') ? Number(flags.get('--min-providers')) : 12;
+  if (!Number.isInteger(minProviders) || minProviders < 1) {
+    throw new Error('--min-providers must be a positive integer');
+  }
+  return {
+    networkConfig: flags.get('--network-config') ?? '',
+    observations: flags.get('--observations') ?? '',
+    outputDir: flags.get('--output-dir') ?? '',
+    minProviders,
+    ...(flags.has('--operator-ranking') ? { operatorRanking: flags.get('--operator-ranking') ?? '' } : {})
+  };
+}
+
+function readJsonFile(path: string): unknown {
+  if (!existsSync(path)) {
+    throw new HaltError('PROVIDERS_SCHEMA_INVALID', `input file not found: ${path}`);
+  }
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  } catch (error) {
+    throw new HaltError('PROVIDERS_SCHEMA_INVALID', `cannot parse ${path}: ${(error as Error).message}`);
+  }
+}
+
+export function main(argv: string[], stdout: (chunk: string) => void, stderr: (chunk: string) => void): number {
+  let args: CliArgs;
+  try {
+    args = parseArgs(argv);
+  } catch (error) {
+    stderr(`usage: build-providers.ts --network-config <path> --observations <path> --output-dir <path> [--min-providers N] [--operator-ranking <path>]\n`);
+    stderr(`error: ${(error as Error).message}\n`);
+    return 2;
+  }
+  try {
+    const observations = readJsonFile(args.observations);
+    const config = readJsonFile(args.networkConfig);
+    const operatorRanking = args.operatorRanking === undefined
+      ? undefined
+      : (readJsonFile(args.operatorRanking) as OperatorRanking);
+    const file = buildProviders(observations, config, {
+      minProviders: args.minProviders,
+      ...(operatorRanking === undefined ? {} : { operatorRanking })
+    });
+    mkdirSync(args.outputDir, { recursive: true });
+    const outputPath = join(args.outputDir, 'providers.json');
+    writeFileSync(outputPath, stableJsonForHash(file as unknown as JsonValue), 'utf8');
+    stdout(`wrote ${outputPath}\n`);
+    return 0;
+  } catch (error) {
+    if (error instanceof HaltError) {
+      stderr(`HALT: ${error.code}: ${error.detail}\n`);
+      if (error.table !== undefined) stdout(`${error.table}\n`);
+      return 1;
+    }
+    throw error;
+  }
+}
+
+if (import.meta.main) {
+  const code = main(
+    Bun.argv.slice(2),
+    (chunk) => process.stdout.write(chunk),
+    (chunk) => process.stderr.write(chunk)
+  );
+  process.exit(code);
+}

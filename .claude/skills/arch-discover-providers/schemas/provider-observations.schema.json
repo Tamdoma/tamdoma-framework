@@ -1,0 +1,171 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/skills/arch-discover-providers/provider-observations.schema.json",
+  "title": "Provider Observations File",
+  "description": "Raw provider observations written by the search step; input to build-providers.ts. Shape per provider-dossier design.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "network_id",
+    "observations"
+  ],
+  "properties": {
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/observation"
+      }
+    }
+  },
+  "$defs": {
+    "sourcedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "sourcedNumber": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "number"
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "sourcedInteger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "integer"
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "claim",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "claim": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 1
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "observation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "target_city",
+        "name",
+        "website",
+        "city",
+        "google_rating",
+        "google_review_count",
+        "facts"
+      ],
+      "properties": {
+        "target_city": {
+          "type": "string",
+          "minLength": 1
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "website": {
+          "$ref": "#/$defs/sourcedString"
+        },
+        "city": {
+          "$ref": "#/$defs/sourcedString"
+        },
+        "google_rating": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sourcedNumber"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "google_review_count": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/sourcedInteger"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "facts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        }
+      }
+    }
+  }
+}

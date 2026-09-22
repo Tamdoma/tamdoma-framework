@@ -1526,6 +1526,7 @@ describe('input-manifest-vocabulary', () => {
     'arch-discover-page-schema:client',
     'arch-discover-page-schema:entity_intake',
     'arch-discover-page-schema:geography',
+    'arch-discover-providers:operator_ranking',
     'design-create-design-system:brand_colors',
     'design-create-design-system:discovery_answers',
     'design-create-mockup/build/page-builder:asset_map',

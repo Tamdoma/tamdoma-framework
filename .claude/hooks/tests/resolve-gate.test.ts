@@ -82,7 +82,7 @@ workspace: seo
 mode: blueprint
 blueprint: satellite-network
 phase: network-human-gate
-current_phase_index: 14
+current_phase_index: 15
 active_skill:
 ---
 
@@ -123,7 +123,7 @@ test('approve clears gate and advances to domain purchase', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
@@ -136,7 +136,7 @@ test('pending gate blocks domain purchase spawn', () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
@@ -148,7 +148,7 @@ test('invalid extension selection blocks before checkpoint warning demotion', ()
 mode: blueprint
 blueprint: satellite-network
 phase: network-human-gate
-current_phase_index: 14
+current_phase_index: 15
 selected_extension_ids:
   - missing-extension
 ---
@@ -158,7 +158,7 @@ selected_extension_ids:
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
 
@@ -172,7 +172,7 @@ test('reject all leaves stopped gate active', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await rejectSatelliteGate(networkId, [], 'operator rejected network');

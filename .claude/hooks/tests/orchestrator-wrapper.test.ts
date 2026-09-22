@@ -9,7 +9,7 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 import { parse as parseDotenv } from 'dotenv';
 import { appendPhaseLog, readNetworkLedger, type NetworkLedger, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildContentWeaveHandoffInputs, buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, phaseInputPaths, resolveContentWeaveHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, SatelliteNetworkOrchestratorWrapper, type ContentWeaveHandoffInputs } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { buildContentWeaveHandoffInputs, buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, phaseInputPaths, resolveContentWeaveHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, resolvePhaseInputPath, SatelliteNetworkOrchestratorWrapper, type ContentWeaveHandoffInputs } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('orchestrator-wrapper-');
@@ -413,6 +413,15 @@ test('content weave handoff inputs resolve the two shipped ban lists', async () 
     expect(existsSync(inputPath), `handoff path should exist on disk: ${inputPath}`).toBe(true);
   }
 }, { timeout: 30000 });
+
+test('resolvePhaseInputPath maps 00-network inputs to the network artifact root across site roots', () => {
+  const siteOne = siteArtifactRoot(networkId, 'site-1');
+  const siteTwo = siteArtifactRoot(networkId, 'site-2');
+  const expected = join(networkArtifactRoot(networkId), '00-network/providers.json');
+  expect(resolvePhaseInputPath(networkId, siteOne, '00-network/providers.json') === expected, 'site-1 root should resolve the 00-network input under the network artifact root').toBe(true);
+  expect(resolvePhaseInputPath(networkId, siteTwo, '00-network/providers.json') === expected, 'site-2 root should resolve the same 00-network input to the same network path').toBe(true);
+  expect(resolvePhaseInputPath(networkId, siteOne, '04-content/pages') === join(siteOne, '04-content/pages'), 'a plain relative input should still resolve under its own site root').toBe(true);
+});
 
 afterAll(() => {
   rmSync(controlRoot, { recursive: true, force: true });
