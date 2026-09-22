@@ -8,8 +8,8 @@ import { rootSpecDir } from '../infrastructure/paths';
 import { createTempProjectRoot } from './harness/temp-project-root';
 import { satelliteConfigFixture } from './harness/satellite-config-fixture';
 import { parse as parseDotenv } from 'dotenv';
-import { appendPhaseLog, readNetworkLedger, type NetworkLedger, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { buildContentWeaveHandoffInputs, buildDevBuildAstroHandoffInputs, buildImageBootstrapHandoffInputs, phaseInputPaths, resolveContentWeaveHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveImageBootstrapHandoffInputs, resolvePhaseInputPath, SatelliteNetworkOrchestratorWrapper, type ContentWeaveHandoffInputs } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
+import { appendPhaseLog, readNetworkLedger, readSatelliteConfig, type NetworkLedger, type SatelliteNetworkConfig } from '../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { buildContentWeaveHandoffInputs, buildDevBuildAstroHandoffInputs, buildIaHandoffInputs, buildImageBootstrapHandoffInputs, decidePhaseRun, phaseInputPaths, resolveContentWeaveHandoffInputs, resolveDevBuildAstroHandoffInputs, resolveIaHandoffInputs, resolveImageBootstrapHandoffInputs, resolvePhaseInputPath, SatelliteNetworkOrchestratorWrapper, type ContentWeaveHandoffInputs } from '../../workspaces/seo/satellite-network/scripts/orchestrator-wrapper';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('orchestrator-wrapper-');
@@ -247,6 +247,72 @@ test('image bootstrap handoff inputs compose, dispatch, and deliver the exact fi
   expect(existsSync(networkLedgerPath(networkId)), 'fixture ledger should remain available through assertions').toBe(true);
 }, { timeout: 30000 });
 
+test('ia handoff inputs compose, dispatch, and deliver the exact six fields', async () => {
+  writeFixture();
+  const siteRoot = siteArtifactRoot(networkId, 'site-1');
+  const config = satelliteConfigFixture({ network_id: networkId });
+  const iaInputs = buildIaHandoffInputs(config, 'site-1', siteRoot, networkId);
+  expect(iaInputs.site_type === 'partner_business', 'ia handoff should carry site_type verbatim').toBe(true);
+  expect(iaInputs.niche === 'hvac', 'ia handoff should lowercase client.industry into niche').toBe(true);
+  expect(iaInputs.geography.city === 'Chicago', 'ia handoff should preserve target_city verbatim').toBe(true);
+  expect(iaInputs.geography.region === 'Illinois', 'ia handoff should source region from config geography').toBe(true);
+  expect(iaInputs.geography.country === 'US', 'ia handoff should source country from config geography').toBe(true);
+  expect(iaInputs.seed === 'chicago-hvac-2026-q2', 'ia handoff should prefer picker_seed as the seed').toBe(true);
+  expect(iaInputs.persona_path === join(siteRoot, '01-persona', 'persona.json'), 'ia handoff should use the canonical persona path').toBe(true);
+  expect(iaInputs.providers_path === join(artifactRoot, '00-network', 'providers.json'), 'ia handoff should resolve providers.json against the network root').toBe(true);
+  const seedless = buildIaHandoffInputs({ ...config, picker_seed: undefined }, 'site-1', siteRoot, networkId);
+  expect(seedless.seed === networkId, 'ia handoff should fall back to network_id when picker_seed is absent').toBe(true);
+
+  const resolved = await resolveIaHandoffInputs(networkId, 'site-1', siteRoot);
+  const writtenConfig = await readSatelliteConfig(networkId);
+  expect(JSON.stringify(resolved) === JSON.stringify(buildIaHandoffInputs(writtenConfig, 'site-1', siteRoot, networkId)), 'runtime ia resolution should read network config and compose the exact six fields').toBe(true);
+  expect(resolved.site_type === 'info_or_blog' && resolved.geography.city === 'Phoenix, AZ', 'runtime ia resolution should reflect the written fixture site').toBe(true);
+
+  const cliResult = spawnSync(process.execPath, [
+    '.claude/workspaces/seo/satellite-network/scripts/orchestrator-wrapper.ts',
+    'ia-handoff-inputs',
+    networkId,
+    'site-1'
+  ], { encoding: 'utf8', env: { ...process.env, TAMDOMA_TEST_SPEC_ROOT: rootSpecDir() } });
+  expect(cliResult.status === 0, `runtime ia handoff command should succeed: ${cliResult.stderr}`).toBe(true);
+  expect(JSON.stringify(JSON.parse(cliResult.stdout)) === JSON.stringify(resolved), 'runtime ia handoff command should emit the exact six dispatch inputs').toBe(true);
+
+  const missingSiteError = captureThrownMessage(() => buildIaHandoffInputs(config, 'site-9', siteRoot, networkId));
+  expect(missingSiteError === 'HALT: SATELLITE_SITE_NOT_FOUND: [site-9]', 'ia handoff should fail with the named missing-site error').toBe(true);
+}, { timeout: 30000 });
+
+test('decidePhaseRun hashes per-site-ia inputs from the site root and the network root', async () => {
+  writeFixture();
+  const siteRoot = siteArtifactRoot(networkId, 'site-1');
+  writeJson(join(siteRoot, '01-persona', 'persona.json'), { persona: 'fixture' });
+  writeJson(join(artifactRoot, '00-network', 'providers.json'), { providers: ['one'] });
+
+  const first = await decidePhaseRun(networkId, 'site-1', 'per-site-ia', siteRoot);
+  expect(first.shouldRun, 'first per-site-ia run should execute when no completed input hash exists').toBe(true);
+  await appendPhaseLog(networkId, {
+    phase: 'per-site-ia',
+    site_id: 'site-1',
+    started_at: '2026-05-11T00:00:00.000Z',
+    completed_at: '2026-05-11T00:00:01.000Z',
+    status: 'completed',
+    input_hash: first.inputHash,
+    output_hash: 'out',
+    deliverables: [],
+    error: null
+  });
+
+  const second = await decidePhaseRun(networkId, 'site-1', 'per-site-ia', siteRoot);
+  expect(!second.shouldRun && second.inputHash === first.inputHash, 'unchanged per-site-ia inputs should skip').toBe(true);
+
+  writeJson(join(siteRoot, '00-network', 'providers.json'), { providers: ['decoy'] });
+  const siteShadowed = await decidePhaseRun(networkId, 'site-1', 'per-site-ia', siteRoot);
+  expect(!siteShadowed.shouldRun && siteShadowed.inputHash === first.inputHash, 'a site-root 00-network/providers.json must not feed the per-site-ia hash').toBe(true);
+
+  writeJson(join(artifactRoot, '00-network', 'providers.json'), { providers: ['two'] });
+  const networkChanged = await decidePhaseRun(networkId, 'site-1', 'per-site-ia', siteRoot);
+  expect(networkChanged.shouldRun, 'a network-root providers.json change should re-trigger per-site-ia').toBe(true);
+});
+
 test('a blocking contract row registers the design-system to image-bootstrap token edge', () => {
   const row = phaseContractRows().find(
     (line) => line.includes('per-site-design-system') && line.includes('per-site-image-bootstrap')
@@ -264,6 +330,9 @@ test('the consumer declarations are unchanged by this leaf', () => {
   );
   expect(map['per-site-build'], 'build inputs must stay as declared').toEqual(
     ['04-content/pages', '05-design-system/tokens.yaml', '06-images']
+  );
+  expect(map['per-site-ia'], 'ia inputs must stay as declared').toEqual(
+    ['01-persona/persona.json', '00-network/providers.json']
   );
   expect(
     !JSON.stringify(map).includes('design-scratch'),

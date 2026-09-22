@@ -54,12 +54,21 @@ export interface DeployReadiness {
 export interface SatelliteNetworkConfig {
   _schema_version: string;
   network_id: string;
+  client: {
+    industry: string;
+  };
+  geography: {
+    region: string;
+    country: string;
+  };
+  picker_seed?: string;
   strategy: {
     audit_evidence_ttl_days: number;
     [key: string]: string | number | boolean | null | object;
   };
   sites: Array<{
     site_id: string;
+    site_type: string;
     target_city: string;
   }>;
   network_concurrency_cap?: number;

@@ -20,7 +20,7 @@ phases:
     parallelizable: true
     parallel-with: per-site-ia
   - name: per-site-ia
-    skill: arch-create-ia
+    skill: arch-differentiate-satellite-anatomy
     checkpoint: false
     parallelizable: true
   - name: per-site-design-system

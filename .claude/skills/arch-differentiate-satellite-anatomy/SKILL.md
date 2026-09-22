@@ -33,6 +33,9 @@ inputs:
     - key: persona_path
       type: path
       description: "Path to the persona JSON containing id and brand_archetype."
+    - key: providers_path
+      type: path
+      description: "Path to the providers JSON containing client, geographies, and ranking."
   optional: []
 kit:
   quickref: kit/quickref.md
@@ -55,9 +58,9 @@ This skill has no subroutines; it always executes the whole-skill path documente
 
 ## Input
 
-This skill receives all inputs via a handoff JSON file passed as $ARGUMENTS. The orchestrator resolves all paths before spawn; the skill reads persona_path and writes outputs.sitemap_path.
+This skill receives all inputs via a handoff JSON file passed as $ARGUMENTS. The orchestrator resolves all paths before spawn; the skill reads persona_path and providers_path and writes outputs.sitemap_path.
 
-Required inputs are site_type, niche, geography, seed, and persona_path. Optional inputs are intentionally empty for v1.
+Required inputs are site_type, niche, geography, seed, persona_path, and providers_path. Optional inputs are intentionally empty for v1.
 
 ## Process
 
@@ -75,6 +78,7 @@ Required inputs are site_type, niche, geography, seed, and persona_path. Optiona
 2. Confirm niche resolves to a data folder under data/slug-pools/.
 3. Confirm geography carries city, region, and country.
 4. Read persona_path and confirm persona.id plus persona.brand_archetype are present.
+5. Confirm providers_path is present; the providers file itself loads in Step 5.
 
 ### Step 2: Seed the PRNG
 
@@ -90,7 +94,7 @@ For each page kind, read its route. Route default reads data/slug-pools/<niche>/
 
 ### Step 5: Build Pages
 
-Draw slugs without replacement, derive provider_review slugs from provider names, derive service_city slugs from neighborhoods, wire parent_url_path from data/parent-child-rules.json, compute url_path from the parent chain, and enforce reserved-slug exclusion.
+For review_or_comparison, load the providers file at providers_path (shape per data/providers.schema.json), select the geography where target_city equals geography.city, and draw provider_review names as ranking.order.slice(0, count) in order with client.name first; provider_review skips the slug-pool draw and topn_list pages carry the full ranking.order in providers. For other page kinds draw slugs without replacement, derive service_city slugs from neighborhoods, wire parent_url_path from data/parent-child-rules.json, compute url_path from the parent chain, and enforce reserved-slug exclusion.
 
 ### Step 6: Validate and Write
 
@@ -103,11 +107,11 @@ Write one JSON sitemap to handoff.outputs.sitemap_path. The sitemap uses url_pat
 ## Validation Checklist
 
 - [ ] Handoff was read before any data files.
-- [ ] All five required inputs were present.
+- [ ] All six required inputs were present.
 - [ ] Every legacy sitemap has at least 10 pages; local_qa sitemaps have 26-51 pages with at least 20 question_detail pages.
 - [ ] Every url_path is unique inside the sitemap.
 - [ ] Every non-home parent_url_path resolves to another page.
-- [ ] provider_review pages include provider_name, service_city pages include city, question_detail pages include question_text, topic_cluster pages include topic_slug, and geo_cluster pages include geo_scope.
+- [ ] provider_review pages include provider_name drawn from ranking.order in order with client.name first, topn_list pages carry the full order in providers, service_city pages include city, question_detail pages include question_text, topic_cluster pages include topic_slug, and geo_cluster pages include geo_scope.
 - [ ] Missing archetype pools halt with SLUG_POOL_MISSING instead of falling back to default.
 - [ ] Production Jaccard threshold lookup reads the Leaf 9 contract and halts with JACCARD_THRESHOLD_UNAVAILABLE if that contract is absent.
 

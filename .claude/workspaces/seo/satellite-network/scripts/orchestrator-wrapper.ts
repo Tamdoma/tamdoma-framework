@@ -40,6 +40,15 @@ export interface ContentWeaveHandoffInputs {
   providers_path: string;
 }
 
+export interface IaHandoffInputs {
+  site_type: string;
+  niche: string;
+  geography: { city: string; region: string; country: string };
+  seed: string;
+  persona_path: string;
+  providers_path: string;
+}
+
 export type StatusReportRunner = (networkId: string) => Promise<void>;
 
 const PHASE_COMPLETION_SITE_STATE: Record<string, SiteState> = {
@@ -177,6 +186,36 @@ export async function resolveContentWeaveHandoffInputs(
   return buildContentWeaveHandoffInputs(networkId, siteId, siteRoot);
 }
 
+export function buildIaHandoffInputs(
+  config: SatelliteNetworkConfig,
+  siteId: string,
+  siteRoot: string,
+  networkId: string,
+): IaHandoffInputs {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+  return {
+    site_type: site.site_type,
+    niche: config.client.industry.toLowerCase(),
+    geography: {
+      city: site.target_city,
+      region: config.geography.region,
+      country: config.geography.country
+    },
+    seed: config.picker_seed ?? config.network_id,
+    persona_path: join(siteRoot, '01-persona', 'persona.json'),
+    providers_path: join(networkArtifactRoot(networkId), '00-network', 'providers.json')
+  };
+}
+
+export async function resolveIaHandoffInputs(
+  networkId: string,
+  siteId: string,
+  siteRoot: string,
+): Promise<IaHandoffInputs> {
+  return buildIaHandoffInputs(await readSatelliteConfig(networkId), siteId, siteRoot, networkId);
+}
+
 export class SatelliteNetworkOrchestratorWrapper {
   constructor(
     private readonly statusReportRunner: StatusReportRunner,
@@ -253,14 +292,15 @@ export async function readNetworkConcurrencyCap(networkId: string): Promise<numb
 const handoffInputResolvers: Record<string, (networkId: string, siteId: string, siteRoot: string) => Promise<unknown>> = {
   'image-bootstrap-handoff-inputs': resolveImageBootstrapHandoffInputs,
   'dev-build-astro-handoff-inputs': resolveDevBuildAstroHandoffInputs,
-  'content-weave-handoff-inputs': resolveContentWeaveHandoffInputs
+  'content-weave-handoff-inputs': resolveContentWeaveHandoffInputs,
+  'ia-handoff-inputs': resolveIaHandoffInputs
 };
 
 async function main(): Promise<void> {
   const [command, networkId, siteId] = process.argv.slice(2);
   const resolver = handoffInputResolvers[command];
   if (!resolver || !networkId || !siteId) {
-    throw new Error('Usage: orchestrator-wrapper.ts <image-bootstrap-handoff-inputs|dev-build-astro-handoff-inputs|content-weave-handoff-inputs> <network-id> <site-id>');
+    throw new Error('Usage: orchestrator-wrapper.ts <image-bootstrap-handoff-inputs|dev-build-astro-handoff-inputs|content-weave-handoff-inputs|ia-handoff-inputs> <network-id> <site-id>');
   }
   process.stdout.write(`${JSON.stringify(await resolver(networkId, siteId, siteArtifactRoot(networkId, siteId)))}\n`);
 }

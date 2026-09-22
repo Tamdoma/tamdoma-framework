@@ -22,6 +22,7 @@ interface SitemapLike {
     display_title: string;
     depth: number;
     provider_name?: string;
+    providers?: string[];
     city?: string;
     question_text?: string;
     topic_slug?: string;
@@ -32,8 +33,22 @@ interface SitemapLike {
 interface PoolFile {
   slugs?: string[];
   topics?: string[];
-  providers?: string[];
   neighborhoods?: string[];
+}
+
+interface ProvidersFileLike {
+  active: boolean;
+  client: { name: string; website: string };
+  geographies: Array<{
+    target_city: string;
+    providers: Array<{ name: string }>;
+    ranking: {
+      criterion: string;
+      direction: 'desc' | 'asc';
+      evidence: Array<{ provider: string; value: number; source_url: string; observed_at: string }>;
+      order: string[];
+    };
+  }>;
 }
 
 interface BanFile {
@@ -95,6 +110,14 @@ function missingProviderName(sitemap: SitemapLike): SitemapLike {
   return { ...sitemap, pages: sitemap.pages.map((page) => page.page_kind === 'provider_review' ? { ...page, provider_name: undefined } : page) };
 }
 
+function missingProviders(sitemap: SitemapLike): SitemapLike {
+  return { ...sitemap, pages: sitemap.pages.map((page) => page.page_kind === 'topn_list' ? { ...page, providers: undefined } : page) };
+}
+
+function unexpectedProviders(sitemap: SitemapLike): SitemapLike {
+  return { ...sitemap, pages: sitemap.pages.map((page) => page.page_kind === 'provider_review' ? { ...page, providers: ['Copper Air'] } : page) };
+}
+
 function missingCity(sitemap: SitemapLike): SitemapLike {
   return { ...sitemap, pages: sitemap.pages.map((page) => page.page_kind === 'service_city' ? { ...page, city: undefined } : page) };
 }
@@ -105,7 +128,7 @@ function validateExamples(): void {
   }
   const fakeBusiness = readJson<SitemapLike>(path.join(skillRoot, 'examples', 'partner-business.example.json'));
   const review = readJson<SitemapLike>(path.join(skillRoot, 'examples', 'review-or-comparison.example.json'));
-  for (const mutant of [withoutHome(fakeBusiness), orphanParent(fakeBusiness), overDeep(fakeBusiness), crossTypeKind(fakeBusiness), missingCity(fakeBusiness), missingProviderName(review)]) {
+  for (const mutant of [withoutHome(fakeBusiness), orphanParent(fakeBusiness), overDeep(fakeBusiness), crossTypeKind(fakeBusiness), missingCity(fakeBusiness), missingProviderName(review), missingProviders(review), unexpectedProviders(review)]) {
     const error = capturedSitemapError(() => validateSitemap(mutant));
     assert(error.code === 'SCHEMA_VALIDATION_FAILED', `unexpected mutation code ${error.code}`);
   }
@@ -118,19 +141,17 @@ function validatePoolFloors(): void {
   }
   assert(readJson<PoolFile>(path.join(skillRoot, 'data', 'neighborhoods', 'phoenix-az.json')).neighborhoods!.length >= 20, 'neighborhood pool below floor');
   assert(readJson<PoolFile>(path.join(skillRoot, 'data', 'topic-pools', 'hvac.json')).topics!.length >= 50, 'topic pool below floor');
-  assert(readJson<PoolFile>(path.join(skillRoot, 'data', 'provider-pools', 'phoenix-az.json')).providers!.length >= 100, 'provider pool below floor');
 }
 
 function validatePoolSmells(): void {
   const bans = readJson<BanFile>(path.join(skillRoot, 'data', 'llm-tic-bans.json'));
   const poolFiles = [
     ...findFiles(path.join(skillRoot, 'data', 'slug-pools'), '.json'),
-    ...findFiles(path.join(skillRoot, 'data', 'topic-pools'), '.json'),
-    ...findFiles(path.join(skillRoot, 'data', 'provider-pools'), '.json')
+    ...findFiles(path.join(skillRoot, 'data', 'topic-pools'), '.json')
   ];
   for (const filePath of poolFiles) {
     const pool = readJson<PoolFile>(filePath);
-    const values = pool.slugs ?? pool.topics ?? pool.providers ?? [];
+    const values = pool.slugs ?? pool.topics ?? [];
     validatePoolValues(values, bans, filePath);
   }
   assertPoolSmellFailure(['clean phrase one repeated stem a', 'clean phrase one repeated stem b'], bans, 'phrase repetition above threshold');
@@ -170,7 +191,8 @@ function validateRuntimeContracts(): void {
     niche: 'hvac',
     geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
     seed: '0x01',
-    persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'persona-01.json')
+    persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'persona-01.json'),
+    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json')
   };
   const sitemap = generateSitemap(input);
   assert(sitemap.pages.length >= 10, 'generated sitemap below page floor');
@@ -199,25 +221,31 @@ function validateCanonicalHandoffPathFields(input: {
   geography: { city: string; region: string; country: string };
   seed: string;
   persona_path: string;
+  providers_path: string;
 }): void {
-  const tempRoot = path.join('.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
+  const repoRootDir = path.resolve(skillRoot, '..', '..', '..');
+  const tempRoot = path.join(repoRootDir, '.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
   fs.rmSync(tempRoot, { recursive: true, force: true });
   fs.mkdirSync(tempRoot, { recursive: true });
   const personaPath = path.join(tempRoot, 'persona.json');
+  const providersPath = path.join(tempRoot, 'providers.json');
   const handoffPath = path.join(tempRoot, 'handoff.json');
   const sitemapPath = path.join(tempRoot, 'sitemap.json');
   fs.copyFileSync(input.persona_path, personaPath);
+  fs.copyFileSync(input.providers_path, providersPath);
+  const handoffRelative = (filePath: string): string => `/${path.relative(repoRootDir, filePath).replace(/\\/g, '/')}`;
   fs.writeFileSync(handoffPath, `${JSON.stringify({
     $schema: 'handoff-v1',
     inputs: {
       ...input,
-      persona_path: `/${personaPath.replace(/\\/g, '/')}`
+      persona_path: handoffRelative(personaPath),
+      providers_path: handoffRelative(providersPath)
     },
     outputs: {
-      sitemap_path: `/${sitemapPath.replace(/\\/g, '/')}`
+      sitemap_path: handoffRelative(sitemapPath)
     }
   }, null, 2)}\n`, 'utf8');
-  const result = Bun.spawnSync([process.execPath, '.claude/skills/arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts', handoffPath]);
+  const result = Bun.spawnSync([process.execPath, path.join(skillRoot, 'scripts', 'generate-sitemap.ts'), handoffPath]);
   assert(result.exitCode === 0, `canonical sitemap handoff failed: ${result.stderr.toString()}`);
   validateSitemap(readJson<SitemapLike>(sitemapPath));
 }
@@ -229,7 +257,8 @@ function validateJaccardPass(): void {
     niche: 'hvac',
     geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
     seed: `0x${String(index + 1).padStart(2, '0')}`,
-    persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', `persona-${String(index + 1).padStart(2, '0')}.json`)
+    persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', `persona-${String(index + 1).padStart(2, '0')}.json`),
+    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json')
   }));
   for (let left = 0; left < sitemaps.length; left += 1) {
     for (let right = left + 1; right < sitemaps.length; right += 1) {
@@ -250,9 +279,79 @@ function jaccard(leftValues: string[], rightValues: string[]): number {
   return intersection / union;
 }
 
+function validateProviderPipeline(): void {
+  const fixtureDir = path.join(skillRoot, 'test', 'fixtures');
+  const providersPath = path.join(fixtureDir, 'providers.json');
+  const providersFile = readJson<ProvidersFileLike>(providersPath);
+  const phoenix = providersFile.geographies.find((entry) => entry.target_city === 'Phoenix')!;
+  const order = phoenix.ranking.order;
+  const clientName = providersFile.client.name;
+  const slugifyProvider = (name: string): string => name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+  assert(new Set(order.map(slugifyProvider)).size === order.length, 'fixture provider names do not slugify uniquely');
+  const reviewInput = {
+    site_type: 'review_or_comparison' as const,
+    niche: 'hvac',
+    geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
+    seed: '0x01',
+    persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
+    providers_path: providersPath
+  };
+  const sitemap = generateSitemap(reviewInput);
+  const providerReviews = sitemap.pages.filter((page) => page.page_kind === 'provider_review');
+  assert(providerReviews.length >= 5 && providerReviews.length <= 8, `provider_review count out of range: ${providerReviews.length}`);
+  assert(providerReviews.every((page, index) => page.provider_name === order[index]), 'provider_review pages do not follow ranking.order');
+  assert(providerReviews[0].provider_name === clientName, 'client is not the first provider_review');
+  assert(providerReviews.every((page) => page.slug === slugifyProvider(page.provider_name!)), 'provider_review slug is not slugify(provider_name)');
+  const topnPages = sitemap.pages.filter((page) => page.page_kind === 'topn_list');
+  assert(topnPages.length > 0, 'no topn_list pages generated');
+  assert(topnPages.every((page) => JSON.stringify(page.providers) === JSON.stringify(order)), 'topn_list.providers is not the full ranking.order');
+  const scottsdaleOnly = providersFile.geographies.find((entry) => entry.target_city === 'Scottsdale')!.providers.map((provider) => provider.name).filter((name) => !order.includes(name));
+  assert(scottsdaleOnly.length > 0, 'fixture second geography shares every name with Phoenix');
+  assert(providerReviews.every((page) => !scottsdaleOnly.includes(page.provider_name!)), 'non-matching geography provider leaked into Phoenix run');
+  const punctuated = order.find((name) => /[^a-zA-Z0-9 ]/.test(name))!;
+  assert(/^[a-z0-9-]+$/.test(slugifyProvider(punctuated)), 'punctuated provider name does not slugify cleanly');
+  assert(providerReviews.some((page) => page.provider_name === punctuated && page.slug === slugifyProvider(punctuated)), 'punctuated provider missing from provider_review pages');
+  assert(JSON.stringify(sitemap) === JSON.stringify(generateSitemap(reviewInput)), 'review sitemap is not byte-identical across runs');
+
+  const undersized = capturedSitemapError(() => generateSitemap({ ...reviewInput, providers_path: path.join(fixtureDir, 'providers-undersized.json') }));
+  assert(undersized.code === 'PROVIDER_POOL_TOO_SMALL', `unexpected undersized code ${undersized.code}`);
+  const inactive = capturedSitemapError(() => generateSitemap({ ...reviewInput, providers_path: path.join(fixtureDir, 'providers-inactive.json') }));
+  assert(inactive.code === 'PROVIDER_GEOGRAPHY_MISSING' && inactive.details.city === 'Phoenix', `unexpected inactive code ${inactive.code}`);
+  const tucson = capturedSitemapError(() => generateSitemap({ ...reviewInput, geography: { city: 'Tucson', region: 'AZ', country: 'US' } }));
+  assert(tucson.code === 'PROVIDER_GEOGRAPHY_MISSING' && tucson.details.city === 'Tucson', `unexpected missing-geography code ${tucson.code}`);
+
+  const mutantDir = path.join(path.resolve(skillRoot, '..', '..', '..'), '.temp', 'arch-differentiate-satellite-anatomy', 'provider-mutants');
+  fs.rmSync(mutantDir, { recursive: true, force: true });
+  fs.mkdirSync(mutantDir, { recursive: true });
+  const writeMutant = (name: string, mutate: (file: ProvidersFileLike) => void): string => {
+    const file = readJson<ProvidersFileLike>(providersPath);
+    mutate(file);
+    const mutantPath = path.join(mutantDir, `${name}.json`);
+    fs.writeFileSync(mutantPath, `${JSON.stringify(file, null, 2)}\n`, 'utf8');
+    return mutantPath;
+  };
+  const duplicate = capturedSitemapError(() => generateSitemap({ ...reviewInput, providers_path: writeMutant('duplicate-name', (file) => {
+    file.geographies[0].providers[2].name = file.geographies[0].providers[1].name;
+  }) }));
+  assert(duplicate.code === 'PROVIDERS_SCHEMA_INVALID', `unexpected duplicate-name code ${duplicate.code}`);
+  const dangling = capturedSitemapError(() => generateSitemap({ ...reviewInput, providers_path: writeMutant('dangling-order', (file) => {
+    file.geographies[0].ranking.order[1] = 'Nonexistent Provider Co';
+  }) }));
+  assert(dangling.code === 'PROVIDERS_SCHEMA_INVALID', `unexpected dangling-order code ${dangling.code}`);
+  const colliding = capturedSitemapError(() => generateSitemap({ ...reviewInput, providers_path: writeMutant('colliding-slugs', (file) => {
+    const renames = new Map([[file.geographies[0].providers[1].name, 'Aaa Air'], [file.geographies[0].providers[2].name, 'AAA-Air']]);
+    file.geographies[0].providers[1].name = 'Aaa Air';
+    file.geographies[0].providers[2].name = 'AAA-Air';
+    file.geographies[0].ranking.order = file.geographies[0].ranking.order.map((name) => renames.get(name) ?? name);
+    file.geographies[0].ranking.evidence = file.geographies[0].ranking.evidence.map((entry) => ({ ...entry, provider: renames.get(entry.provider) ?? entry.provider }));
+  }) }));
+  assert(colliding.code === 'PROVIDER_SLUG_COLLISION', `unexpected colliding-slugs code ${colliding.code}`);
+}
+
 validateExamples();
 validatePoolFloors();
 validatePoolSmells();
 validateRuntimeContracts();
+validateProviderPipeline();
 
-console.log('arch-differentiate-satellite-anatomy acceptance passed with v1 archetype pools and production Jaccard threshold contract.');
+console.log('arch-differentiate-satellite-anatomy acceptance passed with v1 archetype pools, provider file pipeline, and production Jaccard threshold contract.');
