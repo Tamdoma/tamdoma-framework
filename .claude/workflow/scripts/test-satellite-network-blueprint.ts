@@ -49,6 +49,7 @@ interface RegistryRow {
 
 const expectedPhases: BlueprintPhase[] = [
   { name: 'foundation-init', skill: 'manual', checkpoint: false, actor: 'system' },
+  { name: 'network-provider-discovery', skill: 'arch-discover-providers', checkpoint: false },
   { name: 'per-site-persona', skill: 'arch-define-entity', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-ia' },
   { name: 'per-site-ia', skill: 'arch-create-ia', checkpoint: false, parallelizable: true },
   { name: 'per-site-design-system', skill: 'design-create-design-system', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
@@ -353,7 +354,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
@@ -361,7 +362,7 @@ async function validateCheckpointBehavior(): Promise<boolean> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await rejectSatelliteGate(networkId, ['site-1'], 'operator rejected');
@@ -487,7 +488,7 @@ async function validatePhaseWalk(run: FixtureRun, wrapper: SatelliteNetworkOrche
       setCheckpointGate({
         blueprint: 'satellite-network',
         phase: 'network-human-gate',
-        phaseIndex: 14,
+        phaseIndex: 15,
         skill: 'manual'
       });
       await approveSatelliteGate(run.networkId, '2026-05-11T00:00:00.000Z');
@@ -515,14 +516,14 @@ async function validatePhaseWalk(run: FixtureRun, wrapper: SatelliteNetworkOrche
   const phaseWalkLedger = readJson<{ sites: Array<{ site_id: string; current_state: string }>; phase_log: Array<{ phase: string }> }>(join(run.controlRoot, 'ledger.json'));
   const walkedPhases = new Set(phaseWalkLedger.phase_log.map((entry) => entry.phase));
   const siteOne = phaseWalkLedger.sites.find((site) => site.site_id === 'site-1');
-  return assertResult('eighteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null && siteOne?.current_state === 'domain_ready', `walked=${walkedPhases.size} site-1=${siteOne?.current_state}`);
+  return assertResult('nineteen-phase-walk', expectedPhases.every((phase) => walkedPhases.has(phase.name)) && getCheckpointGate() === null && siteOne?.current_state === 'domain_ready', `walked=${walkedPhases.size} site-1=${siteOne?.current_state}`);
 }
 
 async function validatePerSiteRejection(run: FixtureRun): Promise<Result> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await rejectSatelliteGate(run.networkId, ['site-4'], 'operator rejected site');
@@ -536,7 +537,7 @@ async function validateMultiSiteHalt(run: FixtureRun): Promise<Result> {
   setCheckpointGate({
     blueprint: 'satellite-network',
     phase: 'network-human-gate',
-    phaseIndex: 14,
+    phaseIndex: 15,
     skill: 'manual'
   });
   await rejectSatelliteGate(run.networkId, ['site-1', 'site-5'], 'operator halted multiple sites');

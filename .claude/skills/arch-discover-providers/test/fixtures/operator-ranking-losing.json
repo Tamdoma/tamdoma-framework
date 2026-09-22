@@ -1,0 +1,144 @@
+{
+  "criterion": "response_time_minutes",
+  "direction": "asc",
+  "evidence": [
+    {
+      "provider": "Acme Plumbing",
+      "value": 45,
+      "source_url": "https://reviews.example.com/response-time/acme-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Austin Pro Plumbers",
+      "value": 12,
+      "source_url": "https://reviews.example.com/response-time/austin-pro-plumbers",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Capital City Plumbing",
+      "value": 40,
+      "source_url": "https://reviews.example.com/response-time/capital-city-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Hill Country Rooter",
+      "value": 45,
+      "source_url": "https://reviews.example.com/response-time/hill-country-rooter",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Lone Star Plumbing Co",
+      "value": 50,
+      "source_url": "https://reviews.example.com/response-time/lone-star-plumbing-co",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "River City Pipeworks",
+      "value": 55,
+      "source_url": "https://reviews.example.com/response-time/river-city-pipeworks",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "South Congress Plumbing",
+      "value": 60,
+      "source_url": "https://reviews.example.com/response-time/south-congress-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Travis County Plumbers",
+      "value": 65,
+      "source_url": "https://reviews.example.com/response-time/travis-county-plumbers",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Zilker Drain and Pipe",
+      "value": 70,
+      "source_url": "https://reviews.example.com/response-time/zilker-drain-and-pipe",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Barton Springs Plumbing",
+      "value": 75,
+      "source_url": "https://reviews.example.com/response-time/barton-springs-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Mueller Plumbing Services",
+      "value": 80,
+      "source_url": "https://reviews.example.com/response-time/mueller-plumbing-services",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Eastside Rapid Rooter",
+      "value": 85,
+      "source_url": "https://reviews.example.com/response-time/eastside-rapid-rooter",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Mile High Plumbing",
+      "value": 90,
+      "source_url": "https://reviews.example.com/response-time/mile-high-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Front Range Rooter",
+      "value": 95,
+      "source_url": "https://reviews.example.com/response-time/front-range-rooter",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Rocky Mountain Pipe Co",
+      "value": 100,
+      "source_url": "https://reviews.example.com/response-time/rocky-mountain-pipe-co",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Denver Drain Masters",
+      "value": 105,
+      "source_url": "https://reviews.example.com/response-time/denver-drain-masters",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Cherry Creek Plumbing",
+      "value": 110,
+      "source_url": "https://reviews.example.com/response-time/cherry-creek-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "LoDo Pipeworks",
+      "value": 115,
+      "source_url": "https://reviews.example.com/response-time/lodo-pipeworks",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Highland Plumbing Pros",
+      "value": 120,
+      "source_url": "https://reviews.example.com/response-time/highland-plumbing-pros",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Capitol Hill Rooter",
+      "value": 125,
+      "source_url": "https://reviews.example.com/response-time/capitol-hill-rooter",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Wash Park Plumbing",
+      "value": 130,
+      "source_url": "https://reviews.example.com/response-time/wash-park-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Five Points Plumbing",
+      "value": 135,
+      "source_url": "https://reviews.example.com/response-time/five-points-plumbing",
+      "observed_at": "2026-09-22"
+    },
+    {
+      "provider": "Aurora Budget Plumbing",
+      "value": 140,
+      "source_url": "https://reviews.example.com/response-time/aurora-budget-plumbing",
+      "observed_at": "2026-09-22"
+    }
+  ]
+}

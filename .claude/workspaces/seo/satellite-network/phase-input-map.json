@@ -1,4 +1,7 @@
 {
+  "network-provider-discovery": [
+    "satellite-network-config.json"
+  ],
   "per-site-persona": [
     "satellite-network-config.json",
     "00-network/persona-seeds.json"

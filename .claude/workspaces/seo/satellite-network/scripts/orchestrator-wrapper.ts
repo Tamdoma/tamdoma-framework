@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-precondition';
 import { repoRoot } from '../../../../hooks/infrastructure/paths';
 import { appendPhaseLog, readLatestLedgerPhaseHash, readNetworkLedger, readSatelliteConfig, writeSiteState, type NetworkLedger, type SatelliteNetworkConfig } from './satellite-ledger';
-import { networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
+import { networkArtifactRoot, networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
 import type { SiteState } from '../lib/site-state';
 
 interface PhaseInputMap {
@@ -83,15 +83,21 @@ function loadPhaseInputMap(): Promise<PhaseInputMap> {
   return phaseInputMapCache;
 }
 
-export async function phaseInputPaths(networkId: string, phase: string, siteRoot: string): Promise<string[]> {
-  const inputMap = await loadPhaseInputMap();
-  return inputMap[phase].map((input) => input.startsWith('.claude/')
+<<<<export function resolvePhaseInputPath(networkId: string, siteRoot: string, input: string): string {
+  return input.startsWith('.claude/')
     ? join(repoRoot(), input)
     : input === 'satellite-network-config.json'
       ? networkConfigPath(networkId)
       : input === 'ledger.json'
         ? networkLedgerPath(networkId)
-        : join(siteRoot, input));
+        : input.startsWith('00-network/')
+          ? join(networkArtifactRoot(networkId), input)
+          : join(siteRoot, input);
+}
+
+export async function phaseInputPaths(networkId: string, phase: string, siteRoot: string): Promise<string[]> {
+  const inputMap = await loadPhaseInputMap();
+  return inputMap[phase].map((input) => resolvePhaseInputPath(networkId, siteRoot, input));
 }
 
 export async function decidePhaseRun(networkId: string, siteId: string, phase: string, siteRoot: string): Promise<PhaseDecision> {
