@@ -114,7 +114,6 @@ assertTest("frontmatter schema kind enum matches canonical page kinds and valida
     title: "Why Short Cycling Happens",
     meta_description: "Why short cycling happens and how to fix it.",
     schema_payload_path: "03-schema/why-short-cycling.json",
-    layout_plan_path: "07-design/layout-plan.json",
     _weaver_seed: "seed",
     _weaver_skill_version: "0.1.0",
     _weave_run_id: "run-1"
@@ -392,7 +391,6 @@ assertTest("front matter read and write are deterministic and keep placed_links 
     title: "Service",
     meta_description: "Service description",
     schema_payload_path: "03-schema/service.json",
-    layout_plan_path: "07-design/layout-plan.json",
     _weaver_seed: "seed",
     _weaver_skill_version: "0.1.0",
     _weave_run_id: "run-1"
@@ -497,7 +495,6 @@ assertTest("resume byte equality holds for deterministic serialization", () => {
     title: "Article",
     meta_description: "Article description",
     schema_payload_path: "03-schema/article.json",
-    layout_plan_path: "07-design/layout-plan.json",
     _weaver_seed: "seed",
     _weaver_skill_version: "0.1.0",
     _weave_run_id: "run-1"
@@ -612,7 +609,6 @@ await assertAsyncTest("per-site dispatch fixture uses replay provider and writes
         title: "Home",
         meta_description: "Home description",
         schema_payload_path: "03-schema/home.json",
-        layout_plan_path: "07-design/layout-plan.json",
         _weaver_seed: "dispatch-seed",
         _weaver_skill_version: "0.1.0",
         _weave_run_id: "run-1"
@@ -679,7 +675,6 @@ await assertAsyncTest("per-site dispatch resolves canonical output_dir under rep
         title: "Home",
         meta_description: "Home description",
         schema_payload_path: "03-schema/home.json",
-        layout_plan_path: "07-design/layout-plan.json",
         _weaver_seed: "dispatch-canonical-seed",
         _weaver_skill_version: "0.1.0",
         _weave_run_id: "run-canonical"

@@ -15,9 +15,6 @@ inputs:
   - key: dilutors_path
     type: path
     description: Path to 04-content/dilutors.json.
-  - key: layout_plan_path
-    type: path
-    description: Path to the design-system layout plan.
   - key: output_dir
     type: path
     path_class: workspace-artifact-root

@@ -1,0 +1,14 @@
+{
+  "_schema_version": "0.5.0",
+  "network_id": "fixture-network-01",
+  "client": {
+    "name": "Fixture Client",
+    "industry": "HVAC",
+    "primary_site": "https://www.fixture-client.example"
+  },
+  "cross_link_mode": "off",
+  "body_link_target_unsatisfied_policy": "halt",
+  "dilutor_count_range": { "min": 1, "max": 2 },
+  "dilutor_placeholder_token": "[[DILUTOR_PLACEHOLDER_<N>]]",
+  "network_dilutor_ledger_path": ".claude/skills/write-satellite-content/test/fixtures/writer-handoff-no-layout-key/network-dilutor-ledger.json"
+}

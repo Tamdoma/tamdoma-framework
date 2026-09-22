@@ -1,5 +1,5 @@
 {
-  "_generated": "2026-09-19T09:24:11.788Z",
+  "_generated": "2026-09-22T00:04:47.296Z",
   "_version": "1.0.0",
   "files": {
     "index.ts": "65823d11ee4a2ff1b947ba54e94e0a0a4d34ca9818209a8e8bed651514462312",
@@ -182,7 +182,7 @@
     "tests/userprompt-controls.test.ts": "6da4c8c9445911e653f9bb1c58c46ecdeb2919c0d9c9c755db84e762ed50bbd6",
     "tests/validate-deploy-accounts.test.ts": "05bf4059ea8a0fd476441c5a9906f49dd8dca2f2495d686ce4675c5d6ea9c306",
     "tests/validate-handoff-fixtures.test.ts": "f8a2620527a84ceb75e208fe173c7329aba3e9096d098e6a9684ab78d3e43059",
-    "tests/validate-handoff-schema.test.ts": "776eee7a193e6cc8a3986933508b69c7f4718bae67c9f7a9286ceaa34d199a82",
+    "tests/validate-handoff-schema.test.ts": "65e8bc6f54e67718acc020b5501b4af8beae715bce6cf20ff596f1cc7f1643b1",
     "tests/validate-log-route.test.ts": "c816093c818f464fee38c9069c21bcdd0754ae7b913a81ff492c595a3b229174",
     "tests/validate-orchestrator-work.test.ts": "c2b0209b711e00a25a46b7e94e536f1217ac588fce73281b3932650123c23dd7",
     "tests/validate-paragraph-rhythm.test.ts": "32fdfb14654e7734c524878d4ce276c7f5a3dbbc050ff08615dc5a1faf1f401e",
@@ -193,7 +193,7 @@
     "tests/validation-profile.test.ts": "9456b3f84bffae8f2819032bc54a5c78ead9e241ecc0ae24d793cbecc9b89b40",
     "tests/verification-gates.test.ts": "ccf699c67af9de6a33159174382572215f8ac2fffa05b8c6d6c582105faa5453",
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
-    "tests/write-lane-reachability.test.ts": "596112d72d30a35187ecf658081e2ad36dd3b3ff3b488ab25c968a2e8665987a",
+    "tests/write-lane-reachability.test.ts": "18b33d58191fdfe2d3d194230a3589ec8caae0dbb73a1e8c01fa1c55acb91e24",
     "types/contracts.ts": "ef221029e5c4bade885633c091fc52e5a7503e7a057470a63699b7742b5e2454",
     "types/index.ts": "e70cdebc6faf9a86f799e9d8f852d0aa4bfc274c288f81c12726b92befb047fd",
     "userprompt/userprompt-controls.ts": "76072ab74fc8779ebdee732ba02c744c1e3ac07d83ef3242757cbe6833531322",

@@ -1,23 +1,22 @@
 import { expect, test } from "bun:test";
 import { canonicalJson, BootstrapHalt } from "../libraries/admin-bootstrap-operator-ds-core";
 
-test("canonicalJson matches design-pick-from-pool representative outputs", async () => {
-  const peer = await import("../../design-pick-from-pool/scripts/canonical-json.mjs") as { canonicalJson(value: unknown): string };
-  const cases: unknown[] = [
-    { b: 2, a: 1 },
-    { nested: { z: "last", a: "first" }, list: [3, 2, 1] },
-    [["b", "a"], ["a", "b"]],
-    { escaped: "quote\"slash\\newline\n" },
-    { "Å": 1, "A": 2, "a": 3 },
-    {},
-    [],
-    null,
-    true,
-    false,
-    42.5,
+test("canonicalJson matches golden representative outputs", () => {
+  const cases: Array<{ input: unknown; output: string }> = [
+    { input: { b: 2, a: 1 }, output: "{\"a\":1,\"b\":2}" },
+    { input: { nested: { z: "last", a: "first" }, list: [3, 2, 1] }, output: "{\"list\":[3,2,1],\"nested\":{\"a\":\"first\",\"z\":\"last\"}}" },
+    { input: [["b", "a"], ["a", "b"]], output: "[[\"b\",\"a\"],[\"a\",\"b\"]]" },
+    { input: { escaped: "quote\"slash\\newline\n" }, output: "{\"escaped\":\"quote\\\"slash\\\\newline\\n\"}" },
+    { input: { "Å": 1, "A": 2, "a": 3 }, output: "{\"A\":2,\"a\":3,\"Å\":1}" },
+    { input: {}, output: "{}" },
+    { input: [], output: "[]" },
+    { input: null, output: "null" },
+    { input: true, output: "true" },
+    { input: false, output: "false" },
+    { input: 42.5, output: "42.5" },
   ];
-  for (const value of cases) {
-    expect(canonicalJson(value)).toBe(peer.canonicalJson(value));
+  for (const { input, output } of cases) {
+    expect(canonicalJson(input)).toBe(output);
   }
 });
 
