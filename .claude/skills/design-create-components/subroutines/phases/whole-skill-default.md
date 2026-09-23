@@ -134,7 +134,7 @@ If ANY required input is MISSING:
 
 ### Step 2: Read Chosen Variant
 
-Read the chosen variant HTML file and extract the complete aesthetic direction, all section structures and HTML markup, Tailwind config, animation patterns, font choices, and typography treatment.
+Read the chosen variant HTML file and extract the complete aesthetic direction, all section structures and HTML markup, the variant's CSS and scripts (inline `<style>`/`<script>` blocks and local `assets/*` files), animation patterns, font choices, and typography treatment.
 
 ### Step 3: Read Design Tokens
 
@@ -373,14 +373,14 @@ Include Content Specimen section demonstrating all HTML elements that `md()` can
 
 Run through validation checklist before completing.
 
-**Tailwind Utility Gate (BLOCKING):**
-Scan the generated `_component-library.html` for Tailwind utility class usage. Components must use Tailwind utility classes for styling -- not scoped CSS.
+**Styling Gate (BLOCKING):**
+Scan the generated `_component-library.html` for styling. Components must be styled by Tailwind utility classes or by the variant's carried CSS -- not scoped CSS.
 
 1. Count Tailwind utility patterns in the library HTML (e.g., `class="..."` attributes containing utility-like tokens: `bg-`, `text-`, `p-`, `m-`, `flex`, `grid`, `gap-`, `font-`, `rounded-`, `border`, `shadow`, `hover:`, `md:`, `max-w-`, `min-h-`, `w-`, `h-`, `z-`, `transition`, `duration`, `opacity`, `translate`, `overflow`).
-2. If utility count is **zero**: `HALT: TAILWIND_GATE_FAILED -- component library contains no Tailwind utility classes. Components must express visual properties as Tailwind utilities, not scoped CSS.`
-3. If utility count is **low** (< 3 per component on average): WARN and flag for manual review.
+2. If utility count is **zero** and `_variant-code/` carries no styles: `HALT: STYLING_UNRESOLVED -- component library has neither Tailwind utilities nor carried variant CSS.`
+3. If utility count is **low** (< 3 per component on average) and carried CSS is not the styling source: WARN and flag for manual review.
 
-This gate prevents non-Tailwind component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
+This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
 ### Final Step: Write Execution Log
 

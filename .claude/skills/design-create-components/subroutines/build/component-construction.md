@@ -43,7 +43,7 @@ inputs:
 
 ## Purpose
 
-Build components as HTML/Tailwind from the chosen variant's aesthetic, producing the component library HTML and component map JSON.
+Build components as HTML from the chosen variant's aesthetic — Tailwind utilities when the variant uses Tailwind, the variant's own carried CSS otherwise — producing the component library HTML, component map JSON, carried variant code, and motion record.
 
 ## When to Use
 
@@ -61,15 +61,17 @@ Phase 3 of the design-create-components process. Runs after gap-analysis (Round 
 
 ## Process
 
-### Step 1: Map Tokens to Tailwind
+### Step 1: Map Tokens to Tailwind (Tailwind variants only)
 
-Read `tokens.yaml` and create Tailwind CDN config:
+When the chosen variant uses Tailwind, read `tokens.yaml` and create Tailwind CDN config:
 - Always load the pinned Tailwind v3 preview CDN with typography plugin: `<script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>` — required for Content Specimen (always present) and all `prose` utility classes
 - Map ALL token values into Tailwind custom config
 - Brand colors (full 50-950 scales)
 - Surface colors, typography colors, semantic colors
 - Font families from the chosen variant's `<script type="application/json" id="font-delivery">` note in its `<head>`
 - Font delivery: copy the note's local font files into `_font-assets/` beside `_component-map.json`, write the note as `_font-delivery.json` beside `_component-map.json` with `assets_root: "_font-assets"` and unchanged `files[].path` values, and load fonts in `_component-library.html` from that note
+
+When the variant does not use Tailwind, skip the config entirely: styling comes from the variant's carried CSS in `_variant-code/` (Step 5).
 
 ### Step 2: Build Components by Priority
 
@@ -88,8 +90,8 @@ For each component in the gap table (priority order):
 3. **Build semantic HTML** preserving the variant's aesthetic choices
    - **Section padding normalization:** Utilities representing section edge rhythm (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) must live on the `<section>` wrapper element. Preserve all other hierarchy/attributes/class strings verbatim, including `data-animate` and `data-delay`. If the variant places edge padding on a child element, hoist it to the `<section>`. Child elements carry only internal spacing (gaps between siblings, content width).
    - **Dual-variant construction (image-eligible components):** When a component is `imageEligible: true`, build both base (e.g., `comp-section-{root}`) and image (e.g., `comp-section-{root}-image`) as structurally different layouts per the Independence Test defined in SKILL.md Step 5.5. The base variant must be a self-contained design using typography, color, patterns, or spatial composition — no image-shaped wells or gradient placeholders. The image variant must have the photograph as structurally integral. Decide and document the base variant's visual weight strategy in `_component-notes.md` BEFORE writing its HTML.
-4. **Apply Tailwind classes** using design system tokens
-5. **Add interaction states** (hover, focus, transitions) — Tailwind-first (Tier 1). Escalate to GSAP (Tier 2) for scroll pinning/timelines or Motion.js (Tier 3) for spring/stagger. Only ONE JS library per page.
+4. **Apply styling** using design system tokens — Tailwind classes when the variant uses Tailwind, the carried CSS selectors otherwise
+5. **Add interaction states** (hover, focus, transitions) matching the variant's approach. Motion comes from the variant's carried code — never inline a component-level reveal observer.
 6. **Use real content** read from `content_path` files (never lorem ipsum)
 7. **Paragraph census:** Count paragraphs in the source content for this section. After building the component HTML, verify at least as many `<p>` elements appear (rendered count >= source count). If any paragraphs are missing, adjust the component layout to accommodate all content — do not drop paragraphs.
 
@@ -107,8 +109,8 @@ These components have no variant HTML to extract from. The content shape provide
    - Apply design system tokens for systematic consistency
    - Follow the same `comp-*` class naming and `data-section` attribute conventions as variant-extracted components
    - Apply section padding normalization (same rule as variant-extracted components)
-5. **Apply Tailwind classes** using design system tokens
-6. **Add interaction states** matching the variant's tier and approach
+5. **Apply styling** using design system tokens — Tailwind classes when the variant uses Tailwind, the carried CSS selectors otherwise
+6. **Add interaction states** matching the variant's approach
 7. **Use real content** read from `content_path` files (never lorem ipsum)
 8. **Document in `_component-notes.md`:** Note that this component is content-originated and the structural decisions made
 9. **Paragraph census:** Count paragraphs in the source content for this section. After building the component HTML, verify at least as many `<p>` elements appear (rendered count >= source count). If any paragraphs are missing, adjust the component layout to accommodate all content — do not drop paragraphs.
@@ -130,7 +132,7 @@ These components are required by the IA navigation specification (dropdown/mega-
    - **Mobile navigation:** Accordion pattern using `<details>/<summary>` for expandable sub-items. All dropdown/mega-menu groups must appear as expandable sections
    - Apply design system tokens for color, typography, and spacing consistency
    - Follow the standalone principle: these are independent `comp-*` entries, not embedded inside `comp-header`
-5. **Apply Tailwind classes** using design system tokens — no `<style>` blocks for Tailwind-expressible properties
+5. **Apply styling** using design system tokens — Tailwind classes when the variant uses Tailwind, the carried CSS selectors otherwise; no `<style>` blocks for properties the active styling path already expresses
 6. **Add interaction states:** hover reveals for desktop, touch-friendly expand/collapse for mobile
 7. **Document in `_component-notes.md`:** Note that this component is IA navigation-originated, the hierarchy depth it supports, and which IA nav groups it covers
 
@@ -167,7 +169,18 @@ For each component built:
 
 The `markdownFields` field is optional but required for any component that renders writer-content prose props, regardless of `contentArea` presence. Populate it on block components that render paragraph text, descriptions, answers, statements, or similar writer-authored prose. Omit it on container components that only arrange child blocks and render no markdown-bearing props of their own. The `contentArea` field is also optional — include it only on section-level components whose canonical HTML contains a prose content region (body paragraphs, long-form descriptions, or any area where the dev skill will render writer-provided markdown). The `overflow` sub-object is optional; include it when the component's content may overflow into a subsection. See contracts.md for full schema details.
 
-### Step 5: Apply Layout Variety Rules
+### Step 5: Write _variant-code/ and _motion-record.json
+
+Copy the variant's extracted code (Step 1 of section-extraction) beside `_component-map.json`, verbatim — code is copied, never rewritten:
+
+- `_variant-code/manifest.json` — schema `variant-code-v1` (see contracts.md): `variant`, `styles[]` (`file`, `order`, `selectors`), `scripts[]` (`file`, `kind`, `order`, `init`, `cleanup`, `selectors`), `dependencies[]` (`url`, `kind`, `before`), `rebased_urls[]` (`from`, `to`)
+- `_variant-code/styles/` — the carried stylesheets
+- `_variant-code/scripts/` — the carried scripts
+- `_motion-record.json` — schema `motion-record-v1` (see contracts.md): per-section `description` and `scenarios`; a section with no motion has no entry
+
+Components keep `data-animate` and `data-delay` and never inline a component-level reveal observer — the shared observer and the carried code own motion.
+
+### Step 6: Apply Layout Variety Rules
 
 Verify the component library follows layout variety rules:
 - No same layout pattern twice in a row
@@ -175,15 +188,15 @@ Verify the component library follows layout variety rules:
 - At least one dark section per page
 - 3+ distinct layout types per page
 
-### Step 6: Tailwind Utility Gate (BLOCKING)
+### Step 7: Styling Gate (BLOCKING)
 
-Scan the generated `_component-library.html` for Tailwind utility class usage. Components must use Tailwind utility classes for styling -- not scoped CSS.
+Scan the generated `_component-library.html` for styling. Components must be styled by Tailwind utility classes or by the variant's carried CSS -- not scoped CSS.
 
 1. Count Tailwind utility patterns in the library HTML (e.g., `class="..."` attributes containing utility-like tokens: `bg-`, `text-`, `p-`, `m-`, `flex`, `grid`, `gap-`, `font-`, `rounded-`, `border`, `shadow`, `hover:`, `md:`, `max-w-`, `min-h-`, `w-`, `h-`, `z-`, `transition`, `duration`, `opacity`, `translate`, `overflow`).
-2. If utility count is **zero**: `HALT: TAILWIND_GATE_FAILED -- component library contains no Tailwind utility classes. Components must express visual properties as Tailwind utilities, not scoped CSS.`
-3. If utility count is **low** (< 3 per component on average): WARN and flag for manual review.
+2. If utility count is **zero** and `_variant-code/` carries no styles: `HALT: STYLING_UNRESOLVED -- component library has neither Tailwind utilities nor carried variant CSS.`
+3. If utility count is **low** (< 3 per component on average) and carried CSS is not the styling source: WARN and flag for manual review.
 
-This gate prevents non-Tailwind component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
+This gate prevents unstyled component libraries from passing into the dev-build-astro pipeline where they would create dual-source-of-truth drift.
 
 ## Output
 
@@ -191,6 +204,10 @@ This gate prevents non-Tailwind component libraries from passing into the dev-bu
 |------|-------------|
 | `_component-library.html` | Isolated component definitions with `comp-*` IDs |
 | `_component-map.json` | Component mapping with status and categories |
+| `_variant-code/manifest.json` | Carried-code manifest (`variant-code-v1`) |
+| `_variant-code/styles/` | Variant stylesheets, copied verbatim |
+| `_variant-code/scripts/` | Variant scripts, copied verbatim |
+| `_motion-record.json` | Per-section motion record (`motion-record-v1`) |
 
 ## Validation
 
@@ -203,10 +220,13 @@ This gate prevents non-Tailwind component libraries from passing into the dev-bu
 - [ ] Design tokens applied consistently
 - [ ] Interaction states present on all interactive elements
 - [ ] Variant's aesthetic faithfully preserved in all components (both variant-extracted and content-originated)
-- [ ] Content-originated components (`source: content`) pass the same quality bar as variant-extracted components: Tailwind utility usage, design token application, interaction states, real content
+- [ ] Content-originated components (`source: content`) pass the same quality bar as variant-extracted components: Tailwind utility or carried-CSS usage, design token application, interaction states, real content
 - [ ] Content-originated components documented in `_component-notes.md` with structural decisions
 - [ ] IA navigation-originated components (`source: ia`) are standalone `comp-*` entries with `category: navigation`, not embedded in `comp-header`
 - [ ] IA navigation-originated components documented in `_component-notes.md` with hierarchy depth and covered nav groups
 - [ ] Image-eligible components have both base and image variants with structurally different HTML (Independence Test — different grid/flex arrangement, different visual weight distribution; same layout with image swapped for gradient = FAIL)
 - [ ] Base variants look intentionally complete without imagery — no image-shaped wells or gradient placeholders
-- [ ] Tailwind Utility Gate passed
+- [ ] `_variant-code/` files copied verbatim and `manifest.json` matches `variant-code-v1`
+- [ ] `_motion-record.json` matches `motion-record-v1`; sections with no motion have no entry
+- [ ] Components keep `data-animate`/`data-delay`; no component-level reveal observer inlined
+- [ ] Styling Gate passed (Tailwind utilities or carried CSS present)

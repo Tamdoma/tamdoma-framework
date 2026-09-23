@@ -12,13 +12,13 @@ Allowed values:
 
 | Value | Meaning |
 |---|---|
-| `fade-up` | Fade in while moving up by `motion.reveal_distance` |
+| `fade-up` | Fade in while moving up by `--motion-reveal-distance` |
 | `fade-in` | Fade in without translation |
 | `slide-left` | Fade in while moving from right to left |
 | `slide-right` | Fade in while moving from left to right |
 | `scale-in` | Fade in while scaling from a smaller state |
 
-Use `data-delay` for stagger offsets. The value is a CSS time such as `100ms` or a seconds value such as `0.1`. When absent, the runtime uses the `motion.stagger_step` token.
+Use `data-delay` for stagger offsets. The value is a CSS time such as `100ms` or a seconds value such as `0.1`. When absent, the runtime uses the `--motion-stagger-step` CSS variable.
 
 ## Constraints
 
@@ -36,7 +36,7 @@ Framework-owned:
 - The `data-animate` namespace.
 - The allowed effect values.
 - The `data-delay` stagger convention.
-- The `motion:` primitive token names: `duration_scale`, `easing`, `reveal_distance`, `stagger_step`, `enabled_by_default`.
+- The runtime CSS variable names: `--motion-duration-fast`, `--motion-duration-base`, `--motion-duration-slow`, `--motion-ease-out`, `--motion-ease-in-out`, `--motion-spring`, `--motion-reveal-distance`, `--motion-stagger-step`.
 - The reduced-motion short-circuit.
 
 Mockup-owned:

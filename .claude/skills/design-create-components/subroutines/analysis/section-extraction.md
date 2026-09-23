@@ -67,6 +67,11 @@ Parse the variant HTML file to extract:
 - HTML structure patterns (layout, nesting, class usage)
 - The aesthetic decisions embedded in the variant (spacing, shadows, animations)
 - Framework motion attributes (`data-animate`, `data-delay`) so the build phase can preserve reveal behavior
+- Inline `<style>` and `<script>` blocks
+- Local `assets/*.css`, `assets/*.js`, and `assets/*.mjs` files the variant references
+- External dependencies (`<link>`/`<script src>` pointing outside the variant directory)
+
+For each extracted stylesheet record `file`, `order` (document order), and `selectors` (the selectors it defines that sections depend on). For each extracted script record `file`, `kind` (`classic` or `module`), `order` (document order), `deps` (external dependencies that must load before it), `selectors` (the DOM selectors it queries or mutates), `init` (entry point, run on page load and `pageshow` restore), and `cleanup` (teardown, run on `pagehide`). Rebase every relative URL in carried code to its carried location under `_variant-code/` and list each rewrite in the manifest's `rebased_urls` (`{from, to}`); external dependencies go in `dependencies` (`{url, kind, before: [file]}`).
 
 ### Step 2: Extract Section Inventory
 
@@ -80,6 +85,8 @@ For each section found, create a section record:
 | `position` | Order index within the page |
 | `html_pattern` | Summary of the HTML structure (tag hierarchy, key classes) |
 | `motion_attributes` | `data-animate` and `data-delay` values found in this section |
+| `code` | Selectors from the variant's carried CSS and scripts that this section depends on |
+| `motion` | This section's `_motion-record.json` entry (`description` + `scenarios`); absent when the section has no motion |
 | `content_requirements` | What content this section needs (text, images, data, etc.) |
 | `inner_blocks` | Array of sub-block structures within this section (from repeating content unit elements in variant HTML). Each block has `heading`, `html_pattern`, and `content_type`. Sections with multiple content units produce multiple inner blocks. |
 | `background` | Background class for this section (from variant HTML parent/adjacent elements) |

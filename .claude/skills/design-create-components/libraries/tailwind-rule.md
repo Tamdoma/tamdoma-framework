@@ -1,5 +1,7 @@
 # Tailwind-Only Rule
 
+This rule applies only when the chosen variant uses Tailwind. When the variant's styling arrives as carried CSS under `_variant-code/`, that carried code is the styling source and this rule does not apply.
+
 All visual properties must be expressed as Tailwind utility classes in HTML `class` attributes. Components must not use `<style>` blocks for properties that Tailwind can express.
 
 **Allowed in `<style>` blocks (only these):**
@@ -26,4 +28,4 @@ All visual properties must be expressed as Tailwind utility classes in HTML `cla
 
 **Required Tailwind Plugins:** Always load the pinned Tailwind v3 preview script tag `https://cdn.tailwindcss.com/3.4.17?plugins=typography` (preview/prototyping only -- production uses pinned local dependencies). The Content Specimen section is always present and requires `prose` styling. All `contentArea.proseClasses` specifications also depend on this plugin.
 
-The blocking Tailwind Utility Gate is owned by `subroutines/build/component-construction.md`; this library defines the rule vocabulary only.
+The blocking Styling Gate is owned by `subroutines/build/component-construction.md`; this library defines the rule vocabulary only.

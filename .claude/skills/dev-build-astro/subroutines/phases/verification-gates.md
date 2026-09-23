@@ -138,7 +138,7 @@ bun .claude/skills/dev-build-astro/scripts/verify-mockup-fidelity.js . --mockup-
 - [ ] Authority: library definition takes precedence over `mockup_path` when they disagree
 - [ ] `_component-map.json` status values are accurate (no `needs-creation` items remaining)
 - [ ] `_component-map.json` source values are valid (`variant`, `content`, or `ia`) for all entries
-- [ ] No styling-mechanism drift: Tailwind-expressible properties (spacing, typography, colors, layout, sizing, borders, transitions) are in HTML `class` attributes, not moved to scoped `<style>` blocks. When the component library defines styling via Tailwind utility classes, Astro components must preserve that approach.
+- [ ] No styling-mechanism drift: styling stays in the mechanism the component library uses. When the library defines styling via Tailwind utility classes, Tailwind-expressible properties (spacing, typography, colors, layout, sizing, borders, transitions) stay in HTML `class` attributes, not moved to scoped `<style>` blocks. When the library styles through carried CSS (`_variant-code/`), its selectors and markup stay unchanged and the carried stylesheets mount through `src/styles/variant.css`, not converted to Tailwind utilities or scoped `<style>` blocks.
 
 **Composition map parity** (when `composition_maps_path` provided — automated Check 16):
 - [ ] All CUSTOM pages have corresponding composition files in `custom/`
@@ -225,6 +225,7 @@ Runs before the skill reports completion.
    - `BaseLayout.astro` imports `../styles/app.css` in frontmatter and does not load `../styles/` from a `<style>` tag
    - `BaseLayout.astro` preserves `<slot name="head" />` for page-specific robots/preload/meta tags
    - Motion observer is mounted at layout level, `motion.css` is imported once through `app.css`, reduced-motion CSS is present, and component files do not create duplicate reveal observers
+   - Variant parity (when the component library carries `_variant-code/`): run `bun .claude/skills/dev-build-astro/scripts/verify-variant-parity.ts --variant <chosen_variant_path> --dist <dist-dir> --code <_variant-code/manifest.json> --record <_motion-record.json> --out <report-dir>` on the real build; a non-zero exit BLOCKS completion
    - Check 24 Inline URL Synthesis Detector blocks `.replace()` href derivation, template-literal sibling-slug href construction, and local href/url/route variables derived from sibling slugs. Fixture coverage lives in `scripts/verify-route-source-fixtures.js` and the seven cases under `test/route-source-fixtures/`.
    - Check 26 proves `astro.config.mjs` imports and invokes the sibling sitemap finalizer exactly once and that `sitemap-finalizer.cjs` is byte-equal to the framework kit contract.
    - Check 27 proves `astro.config.mjs` resolves `site:` through `resolveSiteUrl` and that `site-url.cjs` is byte-equal to the framework kit contract; an unresolved site URL halts the build with `SITE_URL_MISSING`.
@@ -423,7 +424,7 @@ The `composition-coverage` gate covers both JSON and TypeScript composition path
 | Gate | Failure | Action |
 |------|---------|--------|
 | Fidelity | Markup drift | Return to Phase 7, fix components |
-| Fidelity | Styling-mechanism drift | Return to Phase 7, move scoped CSS properties to Tailwind utility classes |
+| Fidelity | Styling-mechanism drift | Return to Phase 7, restore the library's styling mechanism: move scoped CSS properties to Tailwind utility classes, or keep carried-CSS selectors and markup unchanged |
 | Pre-page | Missing data files | Return to Phase 4, extract content |
 | Pre-page | Few components | Return to Phase 7, create components |
 | Post-build | Centralized bundles | Split into per-page modules |

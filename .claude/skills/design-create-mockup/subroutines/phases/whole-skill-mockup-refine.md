@@ -158,6 +158,8 @@ Classify each remaining annotation from its internal record:
 
 Apply each `design` annotation to a working copy of the base HTML. Never edit the base variant file itself.
 
+Keep every base variant `<style>` and `<script>` block and the local files they reference (e.g., `assets/*.css`, `assets/*.js`, `assets/*.mjs`) in the working copy unless a `design` annotation targets them.
+
 **PROHIBITED: layout redesign.** The refined page must keep the same section inventory in the same order as its base. Design edits adjust presentation within that fixed structure; media swaps replace the asset in place.
 
 ### Step 6.1: Sync The Font-Delivery Note

@@ -1,0 +1,327 @@
+#!/usr/bin/env bun
+/**
+ * verify-variant-parity.ts — Playwright parity check: variant HTML vs built dist (plan D10).
+ *
+ * Usage:
+ *   bun verify-variant-parity.ts --variant <html> --dist <dir> --code <manifest.json> --record <json> --out <dir>
+ *   bun verify-variant-parity.ts --self-test [--fixtures <dir>]
+ *
+ * Every check runs twice: native, and with CSS.supports forced false for
+ * animation-timeline / view-timeline (the Firefox fallback path).
+ *
+ * Checks per run:
+ *   layout-<w>      boundingBox of every [data-section] at 360px and 1440px wide,
+ *                   variant vs dist; each edge must match within 1px (sub-pixel
+ *                   rounding only — carried code must reproduce layout exactly).
+ *   code-selectors  every selector in the variant-code manifest resolves in dist.
+ *   scenario:<s>/<id>  automated scenarios run their actions, then each observed
+ *                   property must match the recorded start/end within tolerance.
+ *   reduced-motion-visibility / js-off-visibility
+ *                   every [data-section] and [data-animate] element is visible.
+ *
+ * reviewer-approved scenarios count as pass with a note; untested scenarios are
+ * listed as untested and never counted as passed.
+ * Writes parity-report.json, parity.log and one Playwright trace per context
+ * under --out. Headless Chromium, trace on, no video. Exit 1 on any failure.
+ */
+import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+const { chromium } = await import('@playwright/test');
+type Browser = Awaited<ReturnType<typeof chromium.launch>>;
+type Page = Awaited<ReturnType<Browser['newPage']>>;
+
+const WIDTHS = [360, 1440];
+const BOX_TOLERANCE_PX = 1;
+const VIEWPORT = { width: 1440, height: 900 };
+const MIME: Record<string, string> = {
+  '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8', '.svg': 'image/svg+xml',
+  '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2',
+};
+
+interface Options { variant: string; dist: string; code: string; record: string; out: string; }
+interface Manifest { styles?: { selectors?: string[] }[]; scripts?: { selectors?: string[] }[]; }
+interface Scenario {
+  id: string; target: string; status: string; tolerance: string;
+  actions: { type: string; args: Record<string, unknown> }[];
+  observe: { property: string; start: string; end: string }[];
+}
+interface MotionRecord { sections: Record<string, { scenarios: Scenario[] }>; }
+interface Check { name: string; status: 'pass' | 'fail' | 'note'; detail: string; }
+interface Report {
+  variant: string; dist: string; status: 'pass' | 'fail';
+  runs: Record<string, { checks: Check[] }>;
+  untested: { section: string; scenario: string }[];
+  failures: string[];
+}
+interface Box { name: string; x: number; y: number; width: number; height: number; }
+
+function serve(rootDir: string): Promise<{ server: http.Server; url: string }> {
+  const root = path.resolve(rootDir);
+  const server = http.createServer((req, res) => {
+    let pathname = decodeURIComponent(new URL(req.url || '/', 'http://127.0.0.1').pathname);
+    if (pathname === '/') pathname = '/index.html';
+    else if (!path.extname(pathname)) pathname += '.html';
+    const file = path.join(root, pathname.replace(/^\/+/, ''));
+    if (!file.startsWith(root + path.sep) || !existsSync(file)) {
+      res.writeHead(404).end('Not found');
+      return;
+    }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file).toLowerCase()] || 'application/octet-stream' })
+      .end(readFileSync(file));
+  });
+  return new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', () => {
+      const addr = server.address();
+      resolve({ server, url: 'http://127.0.0.1:' + (typeof addr === 'object' && addr ? addr.port : 0) });
+    });
+  });
+}
+
+// Forces the M4-A fallback path: variant code must behave as if scroll-timeline
+// support were absent (Firefox stable lacks animation-timeline).
+function forceNoTimeline(): void {
+  const orig = CSS.supports.bind(CSS);
+  const blocked = (prop: string) => /^(animation|view)-timeline$/.test(prop.trim());
+  CSS.supports = (a: string, b?: string) => {
+    if (b !== undefined) return blocked(a) ? false : orig(a, b);
+    const m = /^([^:]+):/.exec(a);
+    return (blocked(a) || (m ? blocked(m[1]) : false)) ? false : orig(a);
+  };
+}
+
+async function sectionBoxes(page: Page, url: string, width: number): Promise<Box[]> {
+  await page.setViewportSize({ width, height: VIEWPORT.height });
+  await page.goto(url, { waitUntil: 'load' });
+  await page.waitForTimeout(200);
+  return page.$$eval('[data-section]', (els) => els.map((el) => {
+    const r = el.getBoundingClientRect();
+    return { name: el.getAttribute('data-section') || '?', x: r.x, y: r.y, width: r.width, height: r.height };
+  }));
+}
+
+function diffBoxes(variant: Box[], dist: Box[]): string[] {
+  const diffs: string[] = [];
+  const byName = new Map(dist.map((b) => [b.name, b]));
+  for (const v of variant) {
+    const d = byName.get(v.name);
+    if (!d) { diffs.push('missing [data-section="' + v.name + '"] in dist'); continue; }
+    for (const k of ['x', 'y', 'width', 'height'] as const) {
+      if (Math.abs(v[k] - d[k]) > BOX_TOLERANCE_PX) {
+        diffs.push(v.name + '.' + k + ': variant=' + v[k] + ' dist=' + d[k]);
+      }
+    }
+  }
+  for (const d of dist) if (!variant.some((v) => v.name === d.name)) diffs.push('extra [data-section="' + d.name + '"] in dist');
+  return diffs;
+}
+
+function within(observed: string, expected: string, tol: number): boolean {
+  const o = Number.parseFloat(observed);
+  const e = Number.parseFloat(expected);
+  if (Number.isNaN(o) || Number.isNaN(e)) return observed.trim() === expected.trim();
+  return Math.abs(o - e) <= tol;
+}
+
+async function readProp(page: Page, target: string, prop: string): Promise<string> {
+  return page.locator(target).first().evaluate((el, p) => getComputedStyle(el).getPropertyValue(p), prop);
+}
+
+async function runScenario(page: Page, sc: Scenario): Promise<string | null> {
+  if ((await page.locator(sc.target).count()) === 0) return 'target "' + sc.target + '" not found';
+  const tol = Number.parseFloat(sc.tolerance);
+  const startObserved: string[] = [];
+  for (const o of sc.observe) startObserved.push(await readProp(page, sc.target, o.property));
+  for (const a of sc.actions) {
+    const sel = typeof a.args.selector === 'string' ? a.args.selector : sc.target;
+    const loc = page.locator(sel).first();
+    if (a.type === 'scroll') {
+      if (typeof a.args.y === 'number') await page.evaluate((y) => window.scrollTo(0, y), a.args.y);
+      else await loc.scrollIntoViewIfNeeded();
+    } else if (a.type === 'hover') await loc.hover();
+    else if (a.type === 'click') await loc.click();
+    else if (a.type === 'focus') await loc.focus();
+    else if (a.type === 'touch') await loc.tap();
+    else if (a.type === 'wait') await page.waitForTimeout(Number(a.args.ms ?? 0));
+    else return 'unknown action type "' + a.type + '"';
+  }
+  const bad: string[] = [];
+  for (let i = 0; i < sc.observe.length; i += 1) {
+    const o = sc.observe[i];
+    const end = await readProp(page, sc.target, o.property);
+    if (!within(startObserved[i], o.start, tol)) bad.push(o.property + ' start: expected ' + o.start + ', got ' + startObserved[i]);
+    if (!within(end, o.end, tol)) bad.push(o.property + ' end: expected ' + o.end + ', got ' + end);
+  }
+  return bad.length ? bad.join('; ') : null;
+}
+
+async function hiddenContent(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const bad: string[] = [];
+    document.querySelectorAll('[data-section], [data-animate]').forEach((el) => {
+      const cs = getComputedStyle(el);
+      const r = el.getBoundingClientRect();
+      if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0' || r.width === 0 || r.height === 0) {
+        bad.push(el.getAttribute('data-section') || el.getAttribute('data-animate') || el.tagName);
+      }
+    });
+    return bad;
+  });
+}
+
+async function runParity(opts: Options): Promise<{ code: number; report: Report }> {
+  mkdirSync(opts.out, { recursive: true });
+  const logPath = path.join(opts.out, 'parity.log');
+  writeFileSync(logPath, '');
+  const log = (line: string): void => { console.log(line); appendFileSync(logPath, line + '\n'); };
+
+  const manifest = JSON.parse(readFileSync(opts.code, 'utf8')) as Manifest;
+  const record = JSON.parse(readFileSync(opts.record, 'utf8')) as MotionRecord;
+  const selectors = [...(manifest.styles ?? []), ...(manifest.scripts ?? [])].flatMap((e) => e.selectors ?? []);
+
+  const variantServer = await serve(path.dirname(path.resolve(opts.variant)));
+  const distServer = await serve(opts.dist);
+  const variantUrl = variantServer.url + '/' + path.basename(opts.variant);
+  const distUrl = distServer.url + '/';
+
+  const report: Report = { variant: opts.variant, dist: opts.dist, status: 'pass', runs: {}, untested: [], failures: [] };
+  for (const [section, entry] of Object.entries(record.sections)) {
+    for (const sc of entry.scenarios) if (sc.status === 'untested') report.untested.push({ section, scenario: sc.id });
+  }
+
+  const browser: Browser = await chromium.launch({ channel: 'chromium', headless: true });
+  try {
+    for (const mode of ['native', 'forced-fallback'] as const) {
+      const checks: Check[] = [];
+      const push = (name: string, bad: string[], okDetail: string): void => {
+        checks.push(bad.length ? { name, status: 'fail', detail: bad.join('; ') } : { name, status: 'pass', detail: okDetail });
+        log('[' + (bad.length ? 'FAIL' : 'PASS') + '] ' + mode + ':' + name + (bad.length ? ' — ' + bad.join('; ') : ''));
+      };
+
+      const ctx = await browser.newContext({ viewport: VIEWPORT, hasTouch: true });
+      if (mode === 'forced-fallback') await ctx.addInitScript(forceNoTimeline);
+      await ctx.tracing.start({ screenshots: true, snapshots: true });
+      const page = await ctx.newPage();
+      for (const w of WIDTHS) {
+        const v = await sectionBoxes(page, variantUrl, w);
+        const d = await sectionBoxes(page, distUrl, w);
+        push('layout-' + w, diffBoxes(v, d), d.length + ' sections match within ' + BOX_TOLERANCE_PX + 'px');
+      }
+      await page.goto(distUrl, { waitUntil: 'load' });
+      const missing: string[] = [];
+      for (const sel of selectors) if ((await page.locator(sel).count()) === 0) missing.push(sel);
+      push('code-selectors', missing.map((s) => 'selector "' + s + '" resolves to nothing in dist'), selectors.length + ' selectors resolve');
+
+      for (const [section, entry] of Object.entries(record.sections)) {
+        for (const sc of entry.scenarios) {
+          const name = 'scenario:' + section + '/' + sc.id;
+          if (sc.status === 'untested' || sc.status === 'reviewer-approved') {
+            checks.push({ name, status: 'note', detail: sc.status });
+            log('[NOTE] ' + mode + ':' + name + ' — ' + sc.status);
+            continue;
+          }
+          if (sc.status !== 'automated') {
+            push(name, ['unknown status "' + sc.status + '"'], '');
+            continue;
+          }
+          await page.goto(distUrl, { waitUntil: 'load' });
+          await page.waitForTimeout(200);
+          const err = await runScenario(page, sc);
+          push(name, err ? [err] : [], 'start/end within tolerance ' + sc.tolerance);
+        }
+      }
+      await ctx.tracing.stop({ path: path.join(opts.out, mode + '-main-trace.zip') });
+      await ctx.close();
+
+      for (const [kind, ctxOpts] of [
+        ['reduced-motion', { reducedMotion: 'reduce' as const }],
+        ['js-off', { javaScriptEnabled: false }],
+      ]) {
+        const c = await browser.newContext({ viewport: VIEWPORT, ...ctxOpts });
+        if (mode === 'forced-fallback' && kind === 'reduced-motion') await c.addInitScript(forceNoTimeline);
+        await c.tracing.start({ screenshots: true, snapshots: true });
+        const p = await c.newPage();
+        await p.goto(distUrl, { waitUntil: 'load' });
+        await p.waitForTimeout(200);
+        const hidden = await hiddenContent(p);
+        push(kind + '-visibility', hidden.map((h) => '"' + h + '" not visible'), 'all content visible');
+        await c.tracing.stop({ path: path.join(opts.out, mode + '-' + kind + '-trace.zip') });
+        await c.close();
+      }
+      report.runs[mode] = { checks };
+      for (const c of checks) if (c.status === 'fail') report.failures.push(mode + ':' + c.name);
+    }
+  } finally {
+    await browser.close();
+    variantServer.server.close();
+    distServer.server.close();
+  }
+
+  if (report.failures.length) report.status = 'fail';
+  for (const u of report.untested) log('[UNTESTED] ' + u.section + '/' + u.scenario);
+  log('parity: ' + report.status.toUpperCase() + ' — report: ' + path.join(opts.out, 'parity-report.json'));
+  writeFileSync(path.join(opts.out, 'parity-report.json'), JSON.stringify(report, null, 2));
+  return { code: report.failures.length ? 1 : 0, report };
+}
+
+async function selfTest(fixturesDir: string): Promise<number> {
+  const repoRoot = path.resolve(import.meta.dir, '..', '..', '..', '..');
+  const outRoot = path.join(repoRoot, '.temp', 'homepage-variant-process', 'variant-code-carry', 'variant-parity-selftest');
+  const names = readdirSync(fixturesDir, { withFileTypes: true }).filter((e) => e.isDirectory()).map((e) => e.name).sort();
+  if (!names.length) { console.error('no fixtures under ' + fixturesDir); return 1; }
+  let failures = 0;
+  for (const name of names) {
+    const dir = path.join(fixturesDir, name);
+    const expectFile = path.join(dir, 'expect.json');
+    const exp = (existsSync(expectFile) ? JSON.parse(readFileSync(expectFile, 'utf8')) : { expect: 'pass' }) as { expect: string; field?: string };
+    const { code, report } = await runParity({
+      variant: path.join(dir, 'variant.html'), dist: path.join(dir, 'dist'),
+      code: path.join(dir, 'manifest.json'), record: path.join(dir, 'record.json'),
+      out: path.join(outRoot, name),
+    });
+    if (exp.expect === 'pass') {
+      if (code === 0) console.log('[PASS] fixture ' + name);
+      else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
+    } else if (code === 0) {
+      console.error('[FAIL] fixture ' + name + ': expected failure, got pass'); failures += 1;
+    } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
+      console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
+    } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
+  }
+  console.log('self-test artifacts: ' + outRoot);
+  return failures ? 1 : 0;
+}
+
+function usage(): never {
+  console.error('usage: verify-variant-parity.ts --variant <html> --dist <dir> --code <manifest.json> --record <json> --out <dir>');
+  console.error('       verify-variant-parity.ts --self-test [--fixtures <dir>]');
+  process.exit(2);
+}
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2);
+  const opts: Record<string, string> = {};
+  let self = false;
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === '--self-test') self = true;
+    else if (argv[i] === '--help' || argv[i] === '-h') usage();
+    else if (argv[i].startsWith('--')) { opts[argv[i].slice(2)] = argv[i + 1] ?? ''; i += 1; }
+    else usage();
+  }
+  if (self) {
+    const fixtures = opts.fixtures || path.join(import.meta.dir, '..', 'test', 'variant-parity-fixtures');
+    process.exit(await selfTest(fixtures));
+  }
+  for (const k of ['variant', 'dist', 'code', 'record', 'out']) if (!opts[k]) usage();
+  for (const k of ['variant', 'code', 'record']) {
+    if (!existsSync(opts[k])) { console.error('--' + k + ' not found: ' + opts[k]); process.exit(2); }
+  }
+  if (!existsSync(opts.dist)) { console.error('--dist not found: ' + opts.dist); process.exit(2); }
+  const { code } = await runParity({ variant: opts.variant, dist: opts.dist, code: opts.code, record: opts.record, out: opts.out });
+  process.exit(code);
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

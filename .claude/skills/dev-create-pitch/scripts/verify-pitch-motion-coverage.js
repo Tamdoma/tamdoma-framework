@@ -11,6 +11,7 @@ const {
   collectAstroSourceRecords,
   extractObserverContract
 } = require('../../_shared/libraries/motion-vocabulary');
+const { runMotionRuntimeFixtures } = require('../../dev-build-astro/scripts/motion-runtime-fixtures');
 
 function verifyProject(projectPath) {
   const srcPath = path.join(projectPath, 'src');
@@ -47,7 +48,7 @@ function verifyProject(projectPath) {
   return 0;
 }
 
-function selfTest() {
+async function selfTest() {
   const fixtureRoot = path.join(__dirname, 'fixtures', 'pitch-motion-coverage');
   if (verifyProject(path.join(fixtureRoot, 'pass')) !== 0) return 1;
   if (verifyProject(path.join(fixtureRoot, 'fail')) === 0) {
@@ -55,8 +56,16 @@ function selfTest() {
     return 1;
   }
   console.log('[PASS] pitch motion coverage integration fixtures verified');
+  if (await runMotionRuntimeFixtures(path.join(__dirname, '..', 'kit')) !== 0) return 1;
+  console.log('[PASS] pitch motion-runtime browser fixtures verified');
   return 0;
 }
 
 const args = process.argv.slice(2);
-process.exit(args.includes('--self-test') ? selfTest() : verifyProject(path.resolve(args[0] || '.')));
+if (args.includes('--self-test')) {
+  selfTest()
+    .then((code) => { process.exitCode = code; })
+    .catch((error) => { console.error(error); process.exitCode = 1; });
+} else {
+  process.exit(verifyProject(path.resolve(args[0] || '.')));
+}

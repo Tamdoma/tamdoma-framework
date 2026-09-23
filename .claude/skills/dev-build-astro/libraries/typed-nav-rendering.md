@@ -43,7 +43,7 @@ Panels are static Astro HTML styled with design-system tokens:
 - Position the panel absolutely below the top row, either container-bound or full-width according to the approved component library.
 - Use surface, border, text, and text-muted color tokens from the active design system.
 - Use spacing tokens for panel padding and group/category gaps.
-- Use `motion.duration_scale.fast` and `motion.easing.ease-out` from `.claude/skills/design-create-design-system/kit/pattern-tokens-template.yaml` for panel opacity/translate transitions.
+- Use `--motion-duration-fast` and `--motion-ease-out` from `.claude/skills/dev-build-astro/kit/pattern-motion-styles.css` for panel opacity/translate transitions.
 - Include `@media (prefers-reduced-motion: reduce)` and set duration to `motion_accessibility.reduced_motion.duration` with transforms disabled.
 
 The layout-level motion mount remains governed by `.claude/skills/dev-build-astro/libraries/motion-mount-guide.md`; panel hover/focus transitions do not create their own reveal observer.

@@ -230,6 +230,82 @@ In strict mode (`--strict` flag on verification scripts):
 - `matched` with empty `astroComponent` -> **FAIL** (must reference the built component)
 - `inline` -> OK (embedded in parent, no separate file needed)
 
+## _variant-code/manifest.json Schema
+
+Written beside `_component-map.json` by component-construction. Records the variant's carried code: styles, scripts, external dependencies, and every rebased relative URL.
+
+```json
+{
+  "schema": "variant-code-v1",
+  "variant": "<chosen variant file>",
+  "styles": [
+    { "file": "styles/base.css", "order": 1, "selectors": [".hero", ".card"] }
+  ],
+  "scripts": [
+    { "file": "scripts/nav.js", "kind": "classic", "order": 1, "init": "initNav", "cleanup": "destroyNav", "selectors": ["#nav", ".nav-toggle"] }
+  ],
+  "dependencies": [
+    { "url": "https://cdn.example.com/lib.js", "kind": "script", "before": ["scripts/nav.js"] }
+  ],
+  "rebased_urls": [
+    { "from": "assets/base.css", "to": "_variant-code/styles/base.css" }
+  ]
+}
+```
+
+### Field Definitions
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `schema` | string | Yes | Must be `"variant-code-v1"` |
+| `variant` | string | Yes | The chosen variant HTML file |
+| `styles` | array | Yes | Carried stylesheets: `{file, order, selectors}` -- `file` is the path under `_variant-code/`, `order` is document order, `selectors` are the selectors it defines that sections depend on |
+| `scripts` | array | Yes | Carried scripts: `{file, kind, order, init, cleanup, selectors}` -- `kind` is `classic` or `module`, `init` runs on page load and `pageshow` restore, `cleanup` runs on `pagehide` |
+| `dependencies` | array | Yes | External dependencies: `{url, kind, before: [file]}` -- `before` lists the carried files that must load after this dependency |
+| `rebased_urls` | array | Yes | Every relative URL rewritten to its carried location: `{from, to}` |
+
+## _motion-record.json Schema
+
+Written beside `_component-map.json` by component-construction. Per-section record of what moves and the scenarios that verify it. A section with no motion has no entry.
+
+```json
+{
+  "schema": "motion-record-v1",
+  "variant": "<chosen variant file>",
+  "sections": {
+    "<section_id>": {
+      "description": "What moves, trigger, start and end states, dependencies, reduced-motion and touch behaviour",
+      "scenarios": [
+        {
+          "id": "hero-reveal",
+          "target": ".hero-title",
+          "actions": [{ "type": "scroll", "args": {} }],
+          "observe": [{ "property": "opacity", "start": "0", "end": "1" }],
+          "tolerance": "0.05",
+          "status": "automated"
+        }
+      ]
+    }
+  }
+}
+```
+
+### Field Definitions
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `schema` | string | Yes | Must be `"motion-record-v1"` |
+| `variant` | string | Yes | The chosen variant HTML file |
+| `sections` | object | Yes | Map of `section_id` to motion entries; a section with no motion has no entry |
+| `sections.<id>.description` | string | Yes | What moves, trigger, start and end states, dependencies, reduced-motion and touch behaviour |
+| `sections.<id>.scenarios` | array | Yes | Verification scenarios for this section's motion |
+| `scenarios[].id` | string | Yes | Scenario identifier |
+| `scenarios[].target` | string | Yes | CSS selector of the element under test |
+| `scenarios[].actions` | array | Yes | Ordered actions: `{type, args}` where `type` is one of `scroll`, `hover`, `click`, `focus`, `touch`, `wait` |
+| `scenarios[].observe` | array | Yes | Observed properties: `{property, start, end}` |
+| `scenarios[].tolerance` | string | Yes | Allowed deviation between expected and observed end state |
+| `scenarios[].status` | enum | Yes | `automated`, `reviewer-approved`, or `untested` |
+
 ## Validation Criteria
 
 ### What Passes
