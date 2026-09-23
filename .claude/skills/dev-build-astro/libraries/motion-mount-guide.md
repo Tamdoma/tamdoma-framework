@@ -49,6 +49,7 @@ When the component library carries variant code (`_variant-code/manifest.json`, 
 - `BaseLayout.astro` loads each carried script in manifest `scripts[].order` with a `<script>` tag that keeps the entry's `kind` (`type="module"` for `module`, a plain tag for `classic`). Manifest `dependencies[]` load before every file in their `before` list.
 - Each script's `init` runs on `DOMContentLoaded` and on `pageshow` restore (`event.persisted`); its `cleanup` runs on `pagehide`, so persisted navigation never initialises twice.
 - An empty manifest (no styles, no scripts) generates no variant files and no mount.
+- The architecture check reads `_variant-code/manifest.json` from the project root; when it is absent, verification falls back to reference-only checks on the mounted files.
 
 ## Vocabulary
 

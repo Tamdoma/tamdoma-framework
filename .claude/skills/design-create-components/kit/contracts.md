@@ -259,7 +259,7 @@ Written beside `_component-map.json` by component-construction. Records the vari
 |-------|------|----------|-------------|
 | `schema` | string | Yes | Must be `"variant-code-v1"` |
 | `variant` | string | Yes | The chosen variant HTML file |
-| `styles` | array | Yes | Carried stylesheets: `{file, order, selectors}` -- `file` is the path under `_variant-code/styles/`, `order` is document order, `selectors` are the selectors it defines that sections depend on |
+| `styles` | array | Yes | Carried stylesheets: `{file, order, selectors}` -- `file` is the path under `_variant-code/`, `order` is document order, `selectors` are the selectors it defines that sections depend on |
 | `scripts` | array | Yes | Carried scripts: `{file, kind, order, init, cleanup, selectors}` -- `kind` is `classic` or `module`, `init` runs on page load and `pageshow` restore, `cleanup` runs on `pagehide` |
 | `dependencies` | array | Yes | External dependencies: `{url, kind, before: [file]}` -- `before` lists the carried files that must load after this dependency |
 | `rebased_urls` | array | Yes | Every relative URL rewritten to its carried location: `{from, to}` |

@@ -311,6 +311,24 @@ function runMotionMountSelfTest() {
     console.error('[FAIL] motion mount both-mounts fixture should pass: ' + bothMounts.message);
     return 1;
   }
+  const scriptsOnlyLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script src="../scripts/variant/nav.js"></script>\n</body></html>\n';
+  const scriptsOnly = checkMotionMount(writeProject('scripts-only', scriptsOnlyLayout, {
+    scripts: ['nav.js'],
+    manifest: {
+      schema: 'variant-code-v1',
+      variant: 'variant.html',
+      styles: [],
+      scripts: [
+        { file: 'scripts/nav.js', kind: 'classic', order: 1, init: 'initNav', cleanup: 'destroyNav', selectors: ['#nav'] },
+      ],
+      dependencies: [],
+      rebased_urls: [],
+    },
+  }));
+  if (!scriptsOnly.ok) {
+    console.error('[FAIL] motion mount scripts-only fixture should pass: ' + scriptsOnly.message);
+    return 1;
+  }
   const doubleImport = checkMotionMount(writeProject('double-import', bothMountsLayout, {
     appCss: variantAppCss + '@import "./variant.css" layer(components);\n',
     variantCss: true,

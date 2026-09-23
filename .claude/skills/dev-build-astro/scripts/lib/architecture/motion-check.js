@@ -117,7 +117,7 @@ function checkMotionMount(projectPath) {
       .map(match => ({ src: match[1], tag: match[0] }));
     const normalizeSrc = src => src.replace(/^\.{1,2}\//, '');
 
-    if (fs.existsSync(appCssPath)) {
+    if (fs.existsSync(appCssPath) && (manifestStyles.length > 0 || fs.existsSync(variantCssPath))) {
       const appCss = fs.readFileSync(appCssPath, 'utf-8');
       const variantImports = appCss.match(/@import\s+['"]\.\/variant\.css['"](?:\s+layer\(\s*components\s*\))?\s*;?/g) || [];
       if (variantImports.length !== 1) {

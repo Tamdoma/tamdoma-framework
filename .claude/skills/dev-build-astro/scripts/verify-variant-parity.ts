@@ -223,6 +223,10 @@ async function runParity(opts: Options): Promise<{ code: number; report: Report 
             log('[NOTE] ' + mode + ':' + name + ' — ' + sc.status);
             continue;
           }
+          if (sc.status !== 'automated') {
+            push(name, ['unknown status "' + sc.status + '"'], '');
+            continue;
+          }
           await page.goto(distUrl, { waitUntil: 'load' });
           await page.waitForTimeout(200);
           const err = await runScenario(page, sc);
@@ -283,7 +287,7 @@ async function selfTest(fixturesDir: string): Promise<number> {
       else { console.error('[FAIL] fixture ' + name + ': expected pass, failures: ' + report.failures.join(', ')); failures += 1; }
     } else if (code === 0) {
       console.error('[FAIL] fixture ' + name + ': expected failure, got pass'); failures += 1;
-    } else if (exp.field && !report.failures.some((f) => f.includes(exp.field as string))) {
+    } else if (exp.field && !report.failures.every((f) => f.includes(exp.field as string))) {
       console.error('[FAIL] fixture ' + name + ': expected failure on "' + exp.field + '", got: ' + report.failures.join(', ')); failures += 1;
     } else console.log('[PASS] fixture ' + name + ' (expected failure' + (exp.field ? ' on ' + exp.field : '') + ')');
   }

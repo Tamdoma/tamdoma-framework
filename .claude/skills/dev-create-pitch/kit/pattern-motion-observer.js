@@ -64,6 +64,10 @@ export function initMotion() {
 }
 
 export function teardownMotion() {
+  document.querySelectorAll(motionSelector).forEach((element) => {
+    element.removeAttribute(armedAttribute);
+    element.style.removeProperty('--motion-delay');
+  });
   if (activeObserver) {
     activeObserver.disconnect();
     activeObserver = null;
