@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Halden Skin Studio (fictional demo)</title>
+  <meta name="description" content="Injectables and laser treatments, planned with you in an unhurried consultation. Fictional demo clinic.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="main.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <p class="demo-note">Fictional demo clinic. Not a real business.</p>
+
+  <header class="site-header" id="top">
+    <div class="wrap header-inner">
+      <a class="brand" href="#top"><img src="logo-light.svg" alt="Halden Skin Studio" width="240" height="56"></a>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          <li><a href="#injectables" data-tone="inj"><span class="swatch" aria-hidden="true"></span>Injectables</a></li>
+          <li><a href="#lasers" data-tone="las"><span class="swatch" aria-hidden="true"></span>Lasers</a></li>
+          <li><a href="#first-visit">Your first visit</a></li>
+          <li><a href="#faq">FAQ</a></li>
+          <li><a href="#visit">Visit us</a></li>
+          <li class="nav-cta"><a class="btn btn-primary btn-sm" href="#book">Book a consultation</a></li>
+        </ul>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-beam" aria-hidden="true"></div>
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="label">Medical aesthetics clinic</p>
+          <h1 id="hero-title">Considered care for your skin.</h1>
+          <p class="lede">Injectables and laser treatments, planned with you in an unhurried consultation.</p>
+          <div class="actions">
+            <a class="btn btn-primary" href="#book">Book a consultation</a>
+            <a class="btn btn-ghost" href="#treatments">See treatments</a>
+          </div>
+        </div>
+        <figure class="hero-figure">
+          <div class="dg-frame hero-frame">
+            <svg class="dg" viewBox="0 0 400 300" role="img" aria-label="Diagram of three skin layers, with an injectable needle on the left and a laser beam on the right.">
+              <rect class="dg-l1" x="0" y="120" width="400" height="28"/>
+              <rect class="dg-l2" x="0" y="148" width="400" height="72"/>
+              <rect class="dg-l3" x="0" y="220" width="400" height="80"/>
+              <path class="dg-edge" d="M0 148H400M0 220H400"/>
+              <path class="dg-surface" d="M0 120H400"/>
+              <g data-tone="inj">
+                <path class="dg-hub" d="M72 26L80 50"/>
+                <path class="dg-hot" d="M72 26L124 186"/>
+                <circle class="dg-soft" cx="126" cy="190" r="18"/>
+                <circle class="dg-hot-fill" cx="126" cy="190" r="4"/>
+              </g>
+              <g data-tone="las">
+                <polygon class="dg-soft" points="222,0 254,0 244,156 232,156"/>
+                <path class="dg-hot" d="M238 0V156"/>
+                <ellipse class="dg-hot" cx="238" cy="158" rx="16" ry="5"/>
+              </g>
+              <text class="dg-t" x="388" y="139" text-anchor="end">Epidermis</text>
+              <text class="dg-t" x="388" y="190" text-anchor="end">Dermis</text>
+              <text class="dg-t" x="388" y="266" text-anchor="end">Subcutis</text>
+            </svg>
+            <div class="hero-scan" aria-hidden="true"><span></span></div>
+          </div>
+          <figcaption class="legend">
+            <span data-tone="inj"><i class="swatch" aria-hidden="true"></i>Injectables</span>
+            <span data-tone="las"><i class="swatch" aria-hidden="true"></i>Lasers</span>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="explorer" id="treatments" aria-labelledby="treatments-title" data-explorer>
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="label">Treatments</p>
+            <h2 id="treatments-title">Two families. Six treatments.</h2>
+          </div>
+        </div>
+
+        <div class="family-switch" data-family-switch aria-label="Treatment family" hidden>
+          <button type="button" id="tab-injectables" data-tone="inj">
+            <span class="swatch" aria-hidden="true"></span>
+            <span class="fs-name">Injectables</span>
+            <span class="fs-meta meta">Small, planned adjustments</span>
+          </button>
+          <button type="button" id="tab-lasers" data-tone="las">
+            <span class="swatch" aria-hidden="true"></span>
+            <span class="fs-name">Lasers</span>
+            <span class="fs-meta meta">Light-based treatments</span>
+          </button>
+        </div>
+
+        <div class="explorer-body" data-explorer-body>
+          <div class="sweep" aria-hidden="true"><span></span></div>
+
+          <!-- Injectables -->
+          <div class="family" id="injectables" data-family data-tone="inj">
+            <div class="family-side">
+              <h3 class="family-title"><span class="swatch" aria-hidden="true"></span>Injectables</h3>
+              <p class="family-intro">Small, planned adjustments. Every injectable treatment starts with a conversation about what you want and what is realistic.</p>
+              <div class="t-list" data-t-list aria-label="Injectable treatments" hidden>
+                <button type="button" id="tab-relaxers" data-panel="t-relaxers"><span class="swatch" aria-hidden="true"></span><span class="t-name">Wrinkle relaxers</span><span class="t-tag meta">Expression lines</span></button>
+                <button type="button" id="tab-fillers" data-panel="t-fillers"><span class="swatch" aria-hidden="true"></span><span class="t-name">Dermal fillers</span><span class="t-tag meta">Volume</span></button>
+                <button type="button" id="tab-boosters" data-panel="t-boosters"><span class="swatch" aria-hidden="true"></span><span class="t-name">Skin boosters</span><span class="t-tag meta">Texture</span></button>
+              </div>
+            </div>
+            <div class="stage" data-stage>
+              <div class="sweep" aria-hidden="true"><span></span></div>
+
+              <article class="t-panel" id="t-relaxers">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: a crease in the skin surface above a muscle layer, fine injections into the muscle, and a dashed line showing a softer surface.">
+                    <path class="dg-l1" d="M0 112H168C182 112 190 136 200 136C210 136 218 112 232 112H400V138H232C218 138 210 160 200 160C190 160 182 138 168 138H0Z"/>
+                    <path class="dg-l2" d="M0 138H168C182 138 190 160 200 160C210 160 218 138 232 138H400V206H0Z"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 206H400"/>
+                    <path class="dg-fibre" d="M32 222H368M32 234H368M32 246H368M32 258H368"/>
+                    <path class="dg-surface" d="M0 112H168C182 112 190 136 200 136C210 136 218 112 232 112H400"/>
+                    <path class="dg-hot dg-dash" d="M150 112H250"/>
+                    <path class="dg-hub" d="M300 28L290 51"/>
+                    <path class="dg-hot" d="M300 28L212 230"/>
+                    <circle class="dg-soft" cx="206" cy="238" r="20"/>
+                    <circle class="dg-hot-fill" cx="206" cy="236" r="4"/>
+                    <circle class="dg-hot-fill" cx="192" cy="244" r="3"/>
+                    <circle class="dg-hot-fill" cx="220" cy="244" r="3"/>
+                    <text class="dg-t" x="24" y="58">Expression line</text>
+                    <path class="dg-lead" d="M24 66H140L186 124"/>
+                    <text class="dg-t dg-t-hot" x="376" y="190" text-anchor="end">Relaxer</text>
+                    <path class="dg-lead" d="M324 198L230 236"/>
+                    <text class="dg-t" x="376" y="274" text-anchor="end">Muscle</text>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Injectables</p>
+                  <h4>Wrinkle relaxers</h4>
+                  <p class="t-desc">Softens expression lines on the forehead, between the brows and around the eyes.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Expression lines</dd></div>
+                    <div><dt>Area</dt><dd>Forehead, between the brows, around the eyes</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+
+              <article class="t-panel" id="t-fillers">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: hyaluronic acid filler placed beneath the skin lifts a sunken surface, shown dashed, back to a fuller contour.">
+                    <path class="dg-l1" d="M0 112H110C150 112 160 88 200 88C240 88 250 112 290 112H400V138H290C250 138 240 114 200 114C160 114 150 138 110 138H0Z"/>
+                    <path class="dg-l2" d="M0 138H110C150 138 160 114 200 114C240 114 250 138 290 138H400V206H0Z"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 206H400"/>
+                    <path class="dg-line dg-dash" d="M110 112C150 112 160 126 200 126C240 126 250 112 290 112"/>
+                    <path class="dg-surface" d="M0 112H110C150 112 160 88 200 88C240 88 250 112 290 112H400"/>
+                    <ellipse class="dg-soft" cx="200" cy="164" rx="72" ry="30"/>
+                    <ellipse class="dg-hot" cx="200" cy="164" rx="72" ry="30"/>
+                    <path class="dg-hot" d="M200 150V104M193 112L200 104L207 112"/>
+                    <text class="dg-t" x="24" y="44">Restored contour</text>
+                    <path class="dg-lead" d="M24 52H130L166 94"/>
+                    <text class="dg-t" x="376" y="44" text-anchor="end">Before</text>
+                    <path class="dg-lead" d="M376 52H310L262 118"/>
+                    <text class="dg-t dg-t-hot" x="376" y="264" text-anchor="end">Hyaluronic acid filler</text>
+                    <path class="dg-lead" d="M300 248L262 182"/>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Injectables</p>
+                  <h4>Dermal fillers</h4>
+                  <p class="t-desc">Restores volume in the cheeks, lips and jawline with hyaluronic acid fillers.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Volume</dd></div>
+                    <div><dt>Area</dt><dd>Cheeks, lips, jawline</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+
+              <article class="t-panel" id="t-boosters">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: a row of fine injections placing hydrating hyaluronic acid evenly through the skin.">
+                    <rect class="dg-l1" x="0" y="112" width="400" height="26"/>
+                    <rect class="dg-l2" x="0" y="138" width="400" height="68"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 138H400M0 206H400"/>
+                    <path class="dg-surface" d="M0 112H400"/>
+                    <path class="dg-hot dg-dot" d="M64 112V164M109 112V164M154 112V164M200 112V164M291 112V164M336 112V164"/>
+                    <circle class="dg-soft" cx="64" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="109" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="154" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="200" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="246" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="291" cy="172" r="15"/>
+                    <circle class="dg-soft" cx="336" cy="172" r="15"/>
+                    <circle class="dg-hot-fill" cx="64" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="109" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="154" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="200" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="246" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="291" cy="172" r="3.5"/>
+                    <circle class="dg-hot-fill" cx="336" cy="172" r="3.5"/>
+                    <path class="dg-hub" d="M300 30L292 51"/>
+                    <path class="dg-hot" d="M300 30L249 164"/>
+                    <text class="dg-t" x="24" y="44">Fine injections</text>
+                    <path class="dg-lead" d="M24 52H88L106 106"/>
+                    <text class="dg-t dg-t-hot" x="24" y="264">Hydrating hyaluronic acid</text>
+                    <path class="dg-lead" d="M150 248L154 190"/>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Injectables</p>
+                  <h4>Skin boosters</h4>
+                  <p class="t-desc">Fine injections of hydrating hyaluronic acid to improve skin texture.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Skin texture</dd></div>
+                    <div><dt>Method</dt><dd>Fine injections</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Lasers -->
+          <div class="family" id="lasers" data-family data-tone="las">
+            <div class="family-side">
+              <h3 class="family-title"><span class="swatch" aria-hidden="true"></span>Lasers</h3>
+              <p class="family-intro">Light-based treatments for hair, tone and texture, with settings matched to your skin type.</p>
+              <div class="t-list" data-t-list aria-label="Laser treatments" hidden>
+                <button type="button" id="tab-hair" data-panel="t-hair"><span class="swatch" aria-hidden="true"></span><span class="t-name">Laser hair removal</span><span class="t-tag meta">Unwanted hair</span></button>
+                <button type="button" id="tab-ipl" data-panel="t-ipl"><span class="swatch" aria-hidden="true"></span><span class="t-name">IPL photofacial</span><span class="t-tag meta">Tone</span></button>
+                <button type="button" id="tab-resurfacing" data-panel="t-resurfacing"><span class="swatch" aria-hidden="true"></span><span class="t-name">Laser resurfacing</span><span class="t-tag meta">Texture</span></button>
+              </div>
+            </div>
+            <div class="stage" data-stage>
+              <div class="sweep" aria-hidden="true"><span></span></div>
+
+              <article class="t-panel" id="t-hair">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: a narrow laser beam passes through the skin surface to the root of one hair follicle among several.">
+                    <rect class="dg-l1" x="0" y="112" width="400" height="26"/>
+                    <rect class="dg-l2" x="0" y="138" width="400" height="68"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 138H400M0 206H400"/>
+                    <polygon class="dg-soft" points="224,0 256,0 246,184 234,184"/>
+                    <path class="dg-line" d="M80 186L96 70M160 186L176 70M240 186L256 70M320 186L336 70"/>
+                    <path class="dg-surface" d="M0 112H400"/>
+                    <ellipse class="dg-mute" cx="80" cy="196" rx="8" ry="12"/>
+                    <ellipse class="dg-mute" cx="160" cy="196" rx="8" ry="12"/>
+                    <ellipse class="dg-mute" cx="320" cy="196" rx="8" ry="12"/>
+                    <path class="dg-hot dg-thin" d="M240 0V184"/>
+                    <ellipse class="dg-soft" cx="240" cy="196" rx="8" ry="12"/>
+                    <ellipse class="dg-hot" cx="240" cy="196" rx="8" ry="12"/>
+                    <circle class="dg-hot dg-dash" cx="240" cy="196" r="22"/>
+                    <text class="dg-t dg-t-hot" x="376" y="40" text-anchor="end">Laser light</text>
+                    <path class="dg-lead" d="M300 48L256 62"/>
+                    <text class="dg-t" x="24" y="264">Hair follicle</text>
+                    <path class="dg-lead" d="M60 248L76 212"/>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Lasers</p>
+                  <h4>Laser hair removal</h4>
+                  <p class="t-desc">A course of sessions to reduce unwanted hair on face or body.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Unwanted hair</dd></div>
+                    <div><dt>Area</dt><dd>Face or body</dd></div>
+                    <div><dt>Format</dt><dd>A course of sessions</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+
+              <article class="t-panel" id="t-ipl">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: a broad band of light reaches sun spots near the surface and small vessels that cause redness.">
+                    <rect class="dg-l1" x="0" y="112" width="400" height="26"/>
+                    <rect class="dg-l2" x="0" y="138" width="400" height="68"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 138H400M0 206H400"/>
+                    <polygon class="dg-soft" points="140,0 260,0 300,112 100,112"/>
+                    <polygon class="dg-soft-lo" points="100,112 300,112 284,200 116,200"/>
+                    <path class="dg-hot dg-thin" d="M160 0L128 112M185 0L171 112M215 0L229 112M240 0L272 112"/>
+                    <path class="dg-surface" d="M0 112H400"/>
+                    <ellipse class="dg-pig" cx="148" cy="125" rx="14" ry="5"/>
+                    <ellipse class="dg-pig" cx="236" cy="126" rx="10" ry="4.5"/>
+                    <ellipse class="dg-pig" cx="352" cy="125" rx="12" ry="5"/>
+                    <ellipse class="dg-hot" cx="148" cy="125" rx="20" ry="9"/>
+                    <ellipse class="dg-hot" cx="236" cy="126" rx="16" ry="8.5"/>
+                    <path class="dg-hot" d="M150 176c12-8 24-8 36 0s24 8 36 0 24-8 36 0"/>
+                    <path class="dg-line" d="M16 186c12-8 24-8 36 0s24 8 36 0"/>
+                    <path class="dg-line" d="M312 180c12-8 24-8 36 0s24 8 36 0"/>
+                    <text class="dg-t" x="24" y="44">Sun spots</text>
+                    <path class="dg-lead" d="M24 52H80L134 118"/>
+                    <text class="dg-t dg-t-hot" x="376" y="44" text-anchor="end">Light</text>
+                    <path class="dg-lead" d="M340 52L284 66"/>
+                    <text class="dg-t" x="376" y="264" text-anchor="end">Redness</text>
+                    <path class="dg-lead" d="M318 248L262 184"/>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Lasers</p>
+                  <h4>IPL photofacial</h4>
+                  <p class="t-desc">Targets redness and sun spots to even out skin tone.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Redness, sun spots</dd></div>
+                    <div><dt>Aim</dt><dd>Even skin tone</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+
+              <article class="t-panel" id="t-resurfacing">
+                <div class="dg-frame">
+                  <svg class="dg" viewBox="0 0 400 280" role="img" aria-label="Diagram: a row of fine laser beams reaches into the upper skin, marking a zone of renewal next to an uneven surface.">
+                    <rect class="dg-l1" x="0" y="112" width="400" height="26"/>
+                    <rect class="dg-l2" x="0" y="138" width="400" height="68"/>
+                    <rect class="dg-l3" x="0" y="206" width="400" height="74"/>
+                    <path class="dg-edge" d="M0 138H400M0 206H400"/>
+                    <rect class="dg-soft-lo" x="112" y="112" width="232" height="72"/>
+                    <path class="dg-hot dg-thin" d="M128 0V112M168 0V112M208 0V112M248 0V112M288 0V112M328 0V112"/>
+                    <path class="dg-surface" d="M0 112L8 107L16 114L24 108L32 113L40 106L48 112L56 107L64 113L72 108L80 114L88 107L96 112H400"/>
+                    <rect class="dg-col" x="125" y="112" width="6" height="58"/>
+                    <rect class="dg-col" x="165" y="112" width="6" height="58"/>
+                    <rect class="dg-col" x="205" y="112" width="6" height="58"/>
+                    <rect class="dg-col" x="245" y="112" width="6" height="58"/>
+                    <rect class="dg-col" x="285" y="112" width="6" height="58"/>
+                    <rect class="dg-col" x="325" y="112" width="6" height="58"/>
+                    <text class="dg-t" x="24" y="44">Texture</text>
+                    <path class="dg-lead" d="M24 52H40L52 102"/>
+                    <text class="dg-t dg-t-hot" x="376" y="264" text-anchor="end">Renewal</text>
+                    <path class="dg-lead" d="M330 248L300 190"/>
+                  </svg>
+                </div>
+                <div class="t-copy">
+                  <p class="label label-fam">Lasers</p>
+                  <h4>Laser resurfacing</h4>
+                  <p class="t-desc">Stimulates renewal to improve texture, fine lines and scarring.</p>
+                  <dl class="spec">
+                    <div><dt>Focus</dt><dd>Texture, fine lines, scarring</dd></div>
+                  </dl>
+                  <a class="text-link" href="#book">Book a consultation</a>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="why" aria-labelledby="why-title">
+      <div class="wrap why-inner">
+        <div>
+          <p class="label">Approach</p>
+          <h2 id="why-title" class="h2">Why Halden</h2>
+        </div>
+        <ul class="why-list">
+          <li>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><circle class="ic-dim" cx="20" cy="20" r="16"/><path class="ic" d="M20 4A16 16 0 1 1 4 20"/><path class="ic" d="M20 20V11"/></svg>
+            <h3>Unhurried appointments</h3>
+            <p>Consultations are booked for 45 minutes.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><path class="ic" d="M9 4H31V36H9Z"/><path class="ic-dim" d="M14 12H26M14 18H26M14 24H22"/><path class="ic" d="M14 30H26"/></svg>
+            <h3>Clear pricing</h3>
+            <p>Costs are written into your plan before anything starts.</p>
+          </li>
+          <li>
+            <svg viewBox="0 0 40 40" aria-hidden="true"><rect class="ic-fam" data-tone="inj" x="4" y="10" width="18" height="18"/><rect class="ic-fam" data-tone="las" x="18" y="14" width="18" height="18" opacity=".9"/><path class="ic" d="M4 36H36"/></svg>
+            <h3>One plan across treatments</h3>
+            <p>Injectables and lasers planned together, not sold separately.</p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="steps-sec" id="first-visit" aria-labelledby="first-visit-title">
+      <div class="wrap">
+        <div class="section-head">
+          <div>
+            <p class="label">How it starts</p>
+            <h2 id="first-visit-title">Your first visit</h2>
+          </div>
+        </div>
+        <ol class="steps">
+          <li>
+            <h3>Consultation</h3>
+            <p>We talk through your goals, medical history and options. No treatment on the day unless you want it.</p>
+          </li>
+          <li>
+            <h3>Your plan</h3>
+            <p>You get a written plan with treatment options and costs to take home.</p>
+          </li>
+          <li>
+            <h3>Treatment and follow-up</h3>
+            <p>Treatment when you're ready, and a check-in afterwards.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <div class="duo-sec">
+      <div class="wrap duo">
+        <section id="faq" aria-labelledby="faq-title">
+          <p class="label">Questions</p>
+          <h2 id="faq-title" class="h2">FAQ</h2>
+          <div class="faq">
+            <details>
+              <summary><span class="q">Does a consultation commit me to treatment?</span></summary>
+              <p>No. Many people go home and decide later.</p>
+            </details>
+            <details data-tone="las">
+              <summary><span class="swatch" aria-hidden="true"></span><span class="q">Is laser treatment suitable for all skin types?</span></summary>
+              <p>Suitability depends on your skin and the laser. We check this at your consultation, and some treatments may not be right for you.</p>
+            </details>
+            <details data-tone="inj">
+              <summary><span class="swatch" aria-hidden="true"></span><span class="q">How long do injectable results last?</span></summary>
+              <p>It varies by product and person. We explain typical ranges for your plan at the consultation.</p>
+            </details>
+            <details>
+              <summary><span class="q">What should I avoid before an appointment?</span></summary>
+              <p>We send preparation notes when you book.</p>
+            </details>
+          </div>
+        </section>
+
+        <section class="visit" id="visit" aria-labelledby="visit-title">
+          <p class="label">Location</p>
+          <h2 id="visit-title" class="h2">Visit us</h2>
+          <address>Halden Skin Studio<br>14 Example Row, Demo City<br><span class="dim">(fictional address)</span></address>
+          <dl class="spec">
+            <div><dt>Hours</dt><dd>Tue–Fri 10:00–19:00<br>Sat 9:00–15:00</dd></div>
+            <div><dt>Phone</dt><dd>000 000 0000 (demo)</dd></div>
+          </dl>
+          <div class="book" id="book">
+            <a class="btn btn-primary" href="#book">Book a consultation</a>
+            <p class="fine">Demo only. This button links nowhere real.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap footer-inner">
+      <img src="logo-light.svg" alt="Halden Skin Studio" width="240" height="56">
+      <p>Fictional demo clinic. Not a real business. Treatments carry risks and are subject to consultation.</p>
+      <p>© Halden Skin Studio (demo)</p>
+    </div>
+  </footer>
+</body>
+</html>

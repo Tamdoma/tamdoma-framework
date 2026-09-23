@@ -1,0 +1,355 @@
+/* Scroll-driven values. Initial values are the finished state, so the page is complete
+   without JavaScript, without scroll timelines, and under reduced motion. */
+@property --enter { syntax: "<number>"; inherits: true; initial-value: 1; }
+@property --drift { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --settle { syntax: "<number>"; inherits: true; initial-value: 1; }
+
+:root {
+  --teal: #12343B;
+  --sea: #9CC5BE;
+  --coral: #E4705A;
+  --mist: #EEF3F2;
+  --graphite: #232826;
+  --peach: color-mix(in oklab, var(--coral) 55%, var(--mist));
+
+  --font: "Nunito", ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  --ease: cubic-bezier(.19, 1, .22, 1);
+  --gutter: clamp(1rem, 5vw, 5.5rem);
+  --band: clamp(4rem, 14vh, 9rem);
+  --tide: clamp(6rem, 22vh, 13rem);
+  --step: clamp(.75rem, 9vw - 1rem, 9rem);
+  --name: clamp(2.6rem, 7.2vw, 6.75rem);
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+/* Colour fields. Each sets its own background, text and light colours. */
+.f-ink { --bg: var(--teal); --fg: var(--mist); --btn-bg: var(--coral); --btn-fg: var(--graphite); --c1: var(--sea); --c2: var(--peach); --ga: 30%; }
+.f-sea { --bg: var(--sea); --fg: var(--teal); --btn-bg: var(--teal); --btn-fg: var(--mist); --c1: var(--mist); --c2: var(--peach); --ga: 45%; }
+.f-coral { --bg: var(--coral); --fg: var(--graphite); --btn-bg: var(--graphite); --btn-fg: var(--mist); --c1: var(--mist); --c2: var(--peach); --ga: 45%; }
+.f-graphite { --bg: var(--graphite); --fg: var(--mist); --btn-bg: var(--coral); --btn-fg: var(--graphite); --c1: var(--coral); --c2: var(--teal); --ga: 28%; }
+.from-ink { --prev: var(--teal); }
+.from-sea { --prev: var(--sea); }
+.from-coral { --prev: var(--coral); }
+.from-graphite { --prev: var(--graphite); }
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--teal);
+  color: var(--mist);
+  font-family: var(--font);
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { display: block; max-width: 100%; height: auto; }
+p, h1, h2, h3, ul, ol { margin: 0; }
+ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: .08em; }
+
+:focus-visible {
+  outline: 3px solid var(--fg, var(--mist));
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.skip {
+  position: absolute;
+  left: 1rem;
+  top: -4rem;
+  z-index: 10;
+  padding: .7rem 1rem;
+  background: var(--mist);
+  color: var(--teal);
+  font-weight: 800;
+  border-radius: 6px;
+}
+.skip:focus { top: 1rem; outline-color: var(--coral); }
+
+/* Buttons: soft rectangles, not pills. */
+.btn {
+  display: inline-block;
+  padding: .95em 1.4em;
+  border-radius: 8px;
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font-weight: 800;
+  line-height: 1.1;
+  text-decoration: none;
+  transition: background-color .3s var(--ease), transform .3s var(--ease);
+}
+.btn:hover { background: color-mix(in oklab, var(--btn-bg) 86%, var(--mist)); }
+.btn:active { transform: translateY(1px); }
+.btn--sm { padding: .7em 1.05em; font-size: .95rem; }
+.btn--lg { font-size: clamp(1.1rem, 1.6vw, 1.35rem); padding: 1.05em 1.6em; }
+
+.text-link { font-weight: 800; padding-block: .6em; }
+.text-link::after { content: " \2192"; }
+
+/* Header */
+.site-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem 1.5rem;
+  padding: 1.1rem var(--gutter);
+  background: var(--bg);
+  color: var(--fg);
+}
+.brand img { width: clamp(8.25rem, 20vw, 11.9rem); }
+.nav { order: 3; flex-basis: 100%; }
+.nav ul { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.nav a { display: inline-block; padding: .35rem 0; font-weight: 600; text-decoration: none; }
+.nav a:hover { text-decoration: underline; }
+.site-head .btn { margin-left: auto; }
+
+@media (min-width: 64em) {
+  .nav { order: 0; flex-basis: auto; margin-left: auto; }
+  .site-head .btn { margin-left: .5rem; }
+}
+
+/* Chapters */
+.ch {
+  position: relative;
+  z-index: 0;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: calc(var(--band) + 1rem) var(--gutter) calc(var(--tide) + 1.5rem);
+  overflow-x: clip;
+  color: var(--fg);
+  background-color: var(--bg);
+  --edge: color-mix(in oklab, var(--prev, var(--bg)), var(--bg) calc(var(--enter) * 100%));
+  background-image: var(--noise), linear-gradient(to bottom, var(--edge), var(--bg) var(--band));
+}
+
+/* The tide: the next field's colour swells up into the end of the previous one.
+   It only ever covers the previous chapter's empty bottom padding. */
+[class*="from-"]::before {
+  content: "";
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  bottom: calc(100% - 1px);
+  height: var(--tide);
+  pointer-events: none;
+  background: var(--noise), var(--edge);
+  mask-image:
+    radial-gradient(38% 95% at 26% 100%, #000 0 32%, transparent 72%),
+    radial-gradient(30% 80% at 72% 100%, #000 0 28%, transparent 70%),
+    linear-gradient(to top, #000 0, rgb(0 0 0 / .55) 45%, transparent);
+  transform-origin: 50% 100%;
+  transform: translateX(calc((var(--drift) - .5) * 10%)) scaleY(var(--enter));
+}
+
+.inner { position: relative; z-index: 1; width: 100%; max-width: 90rem; margin-inline: auto; }
+
+/* Light shapes */
+.glows {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: clip;
+  pointer-events: none;
+  mask-image: linear-gradient(to bottom, transparent, #000 var(--band), #000 calc(100% - var(--tide)), transparent);
+}
+.glow {
+  position: absolute;
+  width: var(--s);
+  aspect-ratio: 1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--c) var(--ga), transparent), color-mix(in oklab, var(--c) calc(var(--ga) * .45), transparent) 45%, transparent);
+  opacity: calc(.35 + var(--enter) * .65);
+  transform:
+    translate3d(0, calc((var(--drift) - .5) * var(--speed)), 0)
+    rotate(calc(var(--drift) * var(--turn)))
+    scale(calc(.75 + var(--enter) * .25));
+  will-change: transform;
+}
+.g1 { --c: var(--c1); --s: clamp(22rem, 70vmax, 70rem); --speed: -28vh; --turn: 60deg; top: -10%; right: -22%; }
+.g2 { --c: var(--c2); --s: clamp(18rem, 52vmax, 52rem); --speed: 22vh; --turn: -40deg; bottom: -8%; left: -18%; }
+
+.skin {
+  position: absolute;
+  top: 50%;
+  right: -14%;
+  width: clamp(26rem, 64vw, 60rem);
+  opacity: .16;
+  transform: translate3d(0, calc(-50% + (var(--drift) - .5) * -16vh), 0) rotate(calc(var(--drift) * 24deg));
+}
+.skin--low { opacity: .1; top: auto; bottom: -30%; right: -20%; transform: rotate(calc(var(--drift) * -24deg)); }
+
+/* Type settles into place as it arrives. Chapter headings (.lead) follow their chapter's
+   arrival. Stacked names and details follow their own .settle wrapper's entry into view;
+   only the children move, so the measured wrapper stays put. */
+.settle > *, .lead {
+  translate: 0 calc((1 - var(--p)) * 3.25rem);
+  opacity: calc(.08 + var(--p) * .92);
+}
+.settle > * { --p: var(--settle); }
+.settle > .desc { --p: clamp(0, var(--settle) * 1.5 - .5, 1); }
+.lead { --p: clamp(0, (var(--enter) - .1) * 2.2, 1); }
+
+/* Hero */
+.hero {
+  min-height: calc(100svh - 5.5rem);
+  padding-top: clamp(2.5rem, 8vh, 5rem);
+  padding-bottom: calc(var(--tide) + 1rem);
+}
+.hero-title {
+  font-size: clamp(3rem, 16.5vw, 12rem);
+  font-weight: 800;
+  line-height: .88;
+  letter-spacing: -.045em;
+}
+.hero-title .ln { display: block; }
+.hero-title .ln:nth-child(2) { padding-left: .9em; }
+.hero-title .ln:nth-child(3) { padding-left: .3em; }
+.hero-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.5rem 3rem;
+  margin-top: clamp(2rem, 6vh, 4rem);
+  padding-left: clamp(0rem, 40vw - 10rem, 26rem);
+}
+.lede { max-width: 26ch; font-size: clamp(1.15rem, 1.7vw, 1.45rem); line-height: 1.4; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.6rem; }
+.demo-note { margin-top: clamp(2rem, 6vh, 4rem); font-size: .95rem; font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-title .ln { animation: rise 1.5s var(--ease) both; animation-delay: calc(120ms + var(--n) * 130ms); }
+  .hero-foot, .demo-note { animation: fade 1.2s var(--ease) .55s both; }
+  html { scroll-behavior: smooth; }
+}
+@keyframes rise { from { opacity: 0; translate: 0 .32em; } }
+@keyframes fade { from { opacity: 0; } }
+
+/* Chapter type */
+.ch-title {
+  font-size: clamp(1.75rem, 3.4vw, 3rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+.intro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1rem 2.5rem;
+}
+.col { max-width: 32ch; font-size: clamp(1.05rem, 1.3vw, 1.2rem); }
+
+.poster { margin-top: clamp(2.5rem, 7vh, 5rem); display: grid; gap: clamp(2.25rem, 6vh, 4rem); }
+.poster > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: .9rem 2.25rem;
+  width: fit-content;
+  max-width: 100%;
+  margin-left: calc(var(--i) * var(--step));
+}
+.name {
+  width: fit-content;
+  max-width: 100%;
+  font-size: var(--name);
+  font-weight: 800;
+  line-height: .9;
+  letter-spacing: -.04em;
+}
+.name span { display: block; }
+.desc { max-width: 24ch; padding-bottom: .35em; font-size: clamp(1.05rem, 1.35vw, 1.25rem); line-height: 1.4; }
+
+@media (min-width: 56em) {
+  .poster--mirror > li,
+  .poster--zig > li:nth-child(2) {
+    flex-direction: row-reverse;
+    text-align: right;
+    margin-left: auto;
+    margin-right: calc(var(--i) * var(--step));
+  }
+  .intro--mirror { flex-direction: row-reverse; text-align: right; }
+}
+
+/* Closing: questions and the visit, one field */
+.closing { padding-bottom: clamp(3rem, 8vh, 5rem); }
+.faq { margin-top: clamp(2rem, 5vh, 3.5rem); display: grid; gap: clamp(1.5rem, 3.5vh, 2.5rem); }
+.faq summary {
+  display: flex;
+  gap: .45em;
+  width: fit-content;
+  max-width: 22ch;
+  cursor: pointer;
+  list-style: none;
+  font-size: clamp(1.6rem, 4vw, 3.6rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+.faq summary::-webkit-details-marker { display: none; }
+.faq summary::before {
+  content: "";
+  flex: none;
+  width: .42em;
+  height: .42em;
+  margin-top: .32em;
+  border: .08em solid currentColor;
+  border-radius: 50%;
+  transition: background-color .3s var(--ease);
+}
+.faq details[open] > summary::before { background: currentColor; }
+.faq details > p { max-width: 32ch; margin: .9rem 0 .4rem clamp(1.25rem, 3.4vw, 3.1rem); font-size: clamp(1.1rem, 1.5vw, 1.35rem); line-height: 1.4; }
+
+.visit { margin-top: clamp(4.5rem, 14vh, 9rem); scroll-margin-top: 1rem; }
+.visit-poster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 1.25rem 3rem;
+  margin-top: clamp(1.75rem, 4vh, 3rem);
+}
+.addr { font-size: var(--name); font-weight: 800; line-height: .92; letter-spacing: -.04em; }
+.addr span { display: block; }
+.addr span + span { padding-left: .8em; }
+.nowrap { white-space: nowrap; }
+.visit-info { max-width: 32ch; font-size: clamp(1.05rem, 1.3vw, 1.2rem); display: grid; gap: .35rem; padding-bottom: .3em; }
+.book { margin-top: clamp(2rem, 5vh, 3rem); }
+
+/* Footer, part of the closing field */
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem 2.5rem;
+  padding: 2rem var(--gutter) 2.5rem;
+  background: var(--noise), var(--bg);
+  color: var(--fg);
+  font-size: .95rem;
+}
+.foot p { max-width: 60ch; }
+
+/* Scroll-driven motion: native timelines where supported, motion.js otherwise. */
+@keyframes enter { from { --enter: 0; } to { --enter: 1; } }
+@keyframes drift { from { --drift: 0; } to { --drift: 1; } }
+@keyframes settle { from { --settle: 0; } to { --settle: 1; } }
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .ch {
+      animation: enter linear both, drift linear both;
+      animation-timeline: view(), view();
+      animation-range: entry 0% entry 100%, cover 0% cover 100%;
+    }
+    .settle {
+      animation: settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}

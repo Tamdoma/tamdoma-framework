@@ -1,0 +1,11 @@
+## D1 · K5 incorrectly equates gray-on-color with a proven contrast failure
+
+The recommendation keeps `gray-on-color` blocking “because it is a contrast failure” (`context-trim-merged.md:34`). The actual rule describes a color-choice heuristic and explicitly permits a token proven to meet contrast requirements. It defines no contrast threshold (`.claude/skills/_shared/libraries/impeccable-design-contract/rules/gray-on-color.md:8–16`). Its fixture detector matches gray-family text classes followed by colored-background classes, without calculating contrast (`.claude/skills/test-audit-design-impeccable/test/run-fixtures.ts:126`). That fixture is not a production contrast measurement, either.
+
+**Correction:** Keep actual contrast failures blocking under the existing accessibility requirements. Make gray-on-color advisory unless the audit establishes a contrast failure for the rendered foreground/background pair and applicable text requirement. Do not block a compliant combination merely because it uses gray. Update the rule metadata and audit expectations as well as the principles prose so the effective enforcement matches this distinction.
+
+## D2 · K5's function-only rewrite must preserve selected-design fidelity
+
+K5 lists accessibility, brand fidelity, readable content and working interactions as the remaining principles (`context-trim-merged.md:34`). That omits the current extraction contract: preserve the approved artifact's structure, classes, attributes and styles, subject to documented component normalization (`.claude/skills/_principles/principles-design.md:27–28`). Brand fidelity alone does not preserve variant-authored layout or motion. The locked motion decision explicitly requires the variant's own code to carry through refinement, components and build (`issues/chart/design-homepage-variants/forks/motion-design.md:24`).
+
+**Correction:** Explicitly retain selected-artifact fidelity for extraction and downstream implementation. Remove taste prescriptions from exploration without treating the client's selected design as freely reinterpretable during component extraction. This preserves the existing lock and does not impose a shared aesthetic on the three variants.

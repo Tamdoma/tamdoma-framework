@@ -1,0 +1,14 @@
+# G1 · Operator guidance into the three briefs
+
+**F1:** The planner consumes `client_direction` but only makes variant-01 follow it, then pushes the others away (`.claude/skills/design-create-mockup/subroutines/prep/variant-planner.md:142-149`). This can turn a shared requirement into an optional aesthetic.
+**F2:** The field has no declared input in the skill or planner (`design-create-mockup/SKILL.md:17-69`; planner `:9-24`). A search across `.claude` finds only three mentions: planner consumption, assignment output (`:193`), and builder consumption (`subroutines/build/variant-builder.md:101-107`). No blueprint or handoff producer explicitly gathers it.
+**F3:** The transport from planner to builder already exists: each worker reads its own assignment and optional direction (`variant-builder.md:99-109`). The missing piece is operator intake before planning, plus preserving shared requirements in every brief.
+**F4:** Locked Q1-A makes references binding only for an explicitly designated re-skin. Locked Q3-A requires three distinct short briefs, not fixed style categories (`issues/chart/design-homepage-variants/forks/exploration-freedom.md`, Taken).
+
+**Research:** operator correction 2026-09-23 plus inspected repository code. This is a local handoff gap, not a reason to introduce a design taxonomy.
+
+- **A (recommended): one operator guidance step before planner dispatch.** Reuse guidance already given in conversation or supplied material. If absent, ask once for desired direction, things to avoid and optional references, allowing an explicit “explore freely.” Declare and populate `handoff.inputs.client_direction` in the skill/planner contract and the relevant blueprint handoff instructions. Preserve the operator's wording and source references. No extra guidance file or mandatory style questionnaire.
+- **B:** keep guidance optional and gather it only when the operator volunteers it. Fewer interruptions, but reproduces the reported failure: the planner can run before the operator has contributed direction.
+
+**How A shapes the briefs:** the planner distinguishes explicit requirements/avoids from preferences and inspiration. Every brief carries the shared requirements and explains its own interpretation of the softer direction through structure, typography, color usage, imagery and motion. All three explore within the operator's boundaries. Give a brief a special direction only when requested; do not reserve compliance for variant-01 or force a baseline/adjacent/unconventional trio.
+**Pitfalls:** a reference URL alone must not imply re-skin. Clarify genuinely conflicting requirements before planning; do not silently weaken them. Missing guidance is not the same as an explicit free-exploration choice. Existing guidance should not trigger a repeat interview or an automatic brief-approval checkpoint.
