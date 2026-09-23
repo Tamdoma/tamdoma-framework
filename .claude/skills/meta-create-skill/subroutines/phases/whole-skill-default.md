@@ -125,7 +125,7 @@ _schema_version: "3.0.1"
 description: |
   [Semantic description clear and discoverable. 40-80 words, 2-4 sentences.
   Include specific domain examples users would search for.]
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep
 output-type: artifact  # artifact|log

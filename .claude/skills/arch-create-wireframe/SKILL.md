@@ -5,8 +5,8 @@ description: |
   Creates simplified wireframes defining section names and order for each page template type. Produces a lightweight section-list artifact that serves as the single structural authority for content writing, design, and development. No element contracts, no paragraph mandates - just section identity and sequence.
 version: "3.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-4-8
-effort: medium
+model: claude-opus-5-5
+effort: high
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact
 workspace: architecture

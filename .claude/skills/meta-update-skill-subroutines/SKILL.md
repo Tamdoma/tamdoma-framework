@@ -1,6 +1,6 @@
 ---
 name: meta-update-skill-subroutines
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 version: 1.1.0
 _schema_version: "3.0.1"

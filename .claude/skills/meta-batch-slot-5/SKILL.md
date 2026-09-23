@@ -4,6 +4,8 @@ description: Pooled batch slot 5 of 5. Renders the worker named in the handoff v
 context: fork
 agent: general-purpose
 background: true
+model: claude-opus-5-5
+effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff

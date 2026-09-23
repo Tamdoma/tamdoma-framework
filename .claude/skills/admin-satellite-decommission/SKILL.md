@@ -8,7 +8,7 @@ description: |
   Starts stage 1 graceful teardown for a live satellite network. Requires the network ledger state to be live plus an explicit --confirm flag, writes current_state tearing_down, invokes admin-satellite-network-decommission with the stage_1 action to snapshot evidence and remove client links, and regenerates STATUS.html after the stage transition. Never bypasses the underlying teardown skill and never runs without explicit confirmation.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Bash
 output-type: artifact

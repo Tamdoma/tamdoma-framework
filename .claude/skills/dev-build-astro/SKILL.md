@@ -4,7 +4,7 @@ version: "2.3.0"
 _schema_version: "3.0.1"
 description: |
   Builds production-ready Astro websites with component-first architecture. Converts HTML/Tailwind mockups into Astro components by analyzing sections, extracting content to JSON, and building presentation-only components. Uses Svelte for islands (interactive components). Implements Content Collections, View Transitions, and modern security patterns (CSP, middleware auth). Includes BLOCKING checkpoint gates and post-execution verification to enforce architecture compliance.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: log

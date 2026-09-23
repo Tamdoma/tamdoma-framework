@@ -4,7 +4,7 @@ description: |
   Generates multi-phase workflow blueprints with skill sufficiency analysis. Creates project templates defining phase responsibilities, skill sequences, deliverable dependencies, and identifies skill gaps. Analyzes whether existing framework skills can execute the workflow and suggests new skills to create with reasoning. Use it when a reusable multi-phase workflow needs a pure blueprint manifest.
 version: 2.1.0
 _schema_version: "3.0.1"
-model: claude-fable-5-1
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

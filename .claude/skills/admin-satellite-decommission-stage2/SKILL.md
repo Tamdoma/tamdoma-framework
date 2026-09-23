@@ -8,7 +8,7 @@ description: |
   Completes stage 2 teardown for a satellite network after the cooldown has elapsed. Requires network state cooldown, verifies cooldown timing through the teardown skill preflight, invokes admin-satellite-network-decommission with the stage_2 action to retire domains and hosting, records the terminal archived state from the teardown output, and regenerates STATUS.html. Never retires domains before the cooldown window ends.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Bash
 output-type: artifact

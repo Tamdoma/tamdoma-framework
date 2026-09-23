@@ -4,7 +4,7 @@ description: |
   Builds new skills with complete folder structures and SKILL.md definitions. Generates validation checklists, numbered process steps, input specifications, and quality criteria. Scaffolds template directories and reference guides following framework robustness patterns. Use it whenever the framework needs a new skill folder rather than an edit to an existing skill.
 version: 1.1.0
 _schema_version: "3.0.1"
-model: claude-fable-5-1
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

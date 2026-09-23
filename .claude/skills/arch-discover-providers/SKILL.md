@@ -3,7 +3,7 @@ name: arch-discover-providers
 description: Builds the frozen provider dossier for a satellite network's review_or_comparison sites. WebSearch gathers local providers per target city with Google rating, review count, website, and source-cited facts, then build-providers.ts ranks each geography with the client strictly first or halts. Writes provider-observations.json and providers.json under 00-network.
 version: "0.1.0"
 _schema_version: "3.0.1"
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Bash, WebSearch
 output-type: artifact

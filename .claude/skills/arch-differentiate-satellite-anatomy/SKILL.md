@@ -6,8 +6,8 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Generates per-site 03-ia/sitemap.json artifacts for satellite-network sites using deterministic page counts, page-kind mixes, slug pools, and parent-child rules. Produces partner_business, review_or_comparison, info_or_blog, and local_qa sitemaps for client satellite properties. Uses persona.brand_archetype routing, curated HVAC and Phoenix-AZ pools, and url_path identity so downstream schema, content, image, and link phases share one stable IA contract.
-model: claude-opus-4-8
-effort: medium
+model: claude-opus-5-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: arch

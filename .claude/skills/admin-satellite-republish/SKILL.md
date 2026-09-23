@@ -6,7 +6,7 @@ description: |
   Republishes a live satellite-network site by returning it to the built state so the deploy lane can run again. Requires current_state live and --confirm; calls scripts/republish.ts, which refuses non-live sites, writes the live -> built transition, and appends a republish phase-log entry. Regenerates STATUS.html.
 version: "1.0.0"
 _schema_version: "3.0.1"
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Bash
 output-type: log
