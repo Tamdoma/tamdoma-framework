@@ -23,7 +23,7 @@ import {
   type RefusalReason
 } from "./content-weaver-contract";
 import { generateReplay } from "./llm/replay";
-import type { GenerationRequest } from "./llm/provider";
+import type { GenerationEvidence, GenerationRequest } from "./llm/provider";
 
 export type PerSiteDispatchHandoff = {
   mode: "per-site";
@@ -107,6 +107,7 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
   const manifestPages: Array<{
     slug: string;
     kind: string;
+    generation: GenerationEvidence;
     links: Array<{ kind: "client" | "dilutor"; anchor_text: string; anchor_type: string; target_url: string; position: "footer" | "body" | "dilutor" }>;
   }> = [];
   const placedDilutorUrls: Array<{ site_id: string; page_slug: string; url: string; iso_timestamp: string }> = [];
@@ -137,6 +138,7 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     manifestPages.push({
       slug: page.slug,
       kind: page.page_kind,
+      generation: generation.evidence,
       links: [
         ...(linked.refusal === null ? [{
           kind: "client" as const,

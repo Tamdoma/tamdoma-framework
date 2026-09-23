@@ -118,17 +118,16 @@ function stageDispatch(
       prompt: `dispatch:${page.slug}`,
       system: 'system:review-page-contracts',
       seed: `seed:${page.slug}`,
-      temperature: 0,
       max_tokens: 512,
-      banned_tokens: [],
-      logit_bias: {}
+      banned_tokens: []
     };
     generation_requests_by_slug[page.slug] = request;
     writeReplayResponse(cachePath, request, {
       text: bodies[page.slug],
       model_id: 'replay',
       model_version_snapshot: 'fixture',
-      wall_clock_seconds: 0
+      wall_clock_seconds: 0,
+      evidence: { source: 'replay-fixture' }
     });
   }
   const handoffPath = join(dir, 'handoff.json');

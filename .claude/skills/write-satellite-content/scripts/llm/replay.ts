@@ -2,13 +2,14 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 import { canonicalJson, sha256 } from "../content-weaver-contract";
 import { generateAnthropic } from "./anthropic";
-import type { GenerationRequest, GenerationResult } from "./provider";
+import type { GenerationEvidence, GenerationRequest, GenerationResult } from "./provider";
 
 type ReplayEntry = {
   text: string;
   model_id: string;
   model_version_snapshot: string;
   wall_clock_seconds: number;
+  evidence: GenerationEvidence;
 };
 
 type ReplayCache = Record<string, ReplayEntry>;
@@ -18,7 +19,6 @@ export function replayKey(request: GenerationRequest): string {
     prompt: request.prompt,
     system: request.system,
     seed: request.seed,
-    temperature: request.temperature,
     max_tokens: request.max_tokens,
     banned_tokens: request.banned_tokens
   }));

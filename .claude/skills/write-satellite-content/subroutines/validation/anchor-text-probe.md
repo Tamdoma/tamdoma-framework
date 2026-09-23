@@ -7,7 +7,7 @@ Run the deterministic YES/NO compatibility probe for a planned body anchor and t
 ## Procedure
 
 1. Seed the probe with `sha256(<page-seed>:link-injection-probe:<anchor-text>)`.
-2. Run at temperature 0 through the selected provider.
+2. Run through `claude-opus-5-5` at low effort.
 3. Require a response with `YES` or `NO` plus a short rationale.
 4. Cache responses per `(page_slug, anchor_text)` during the run.
 5. On `NO`, return refusal reason `anchor_text_mismatch`.
