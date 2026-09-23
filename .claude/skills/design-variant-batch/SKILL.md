@@ -40,13 +40,13 @@ Handoff path: $ARGUMENTS
 
 ## Work
 
-Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, one `## Unit brief:` section with this unit's own brief, and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items` and the on-demand reads listed below. Every request re-sends your whole context, so use exactly two turns:
+Everything you need is above. The injected context carries the parent's quickref, contracts, libraries, one `## Unit brief:` section with this unit's own brief (create units only; a repair unit gets none), and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items` and the on-demand reads listed below. Every request re-sends your whole context, so use exactly two turns:
 
-**Turn 1.** Read every path named by the `batch.reads.create` keys for the one assigned unit in one message (one Read call per path, all in parallel). Read string fields and every entry of list fields, skipping `null`. The unit's brief is already injected as `## Unit brief:`; never Read `spec_path` again.
+**Turn 1.** Read every path named by the `batch.reads` keys for the assigned unit's mode in one message (one Read call per path, all in parallel): `batch.reads.repair` when the unit carries a `repair` field, else `batch.reads.create`. Read string fields and every entry of list fields, skipping `null`. `path` is read only for repair units; for a create unit it is the future output, not an input. A create unit's brief is already injected as `## Unit brief:`; never Read `spec_path` again. A repair unit reads its revised `spec_path` instead.
 
-**Turn 2.** In one message, Write the output to `output_path` and Write the log to `outputs.log_path` verbatim. Build the unit per its injected subroutine and brief. No verification re-read.
+**Turn 2.** In one message, Write the output to `output_path` and Write the log to `outputs.log_path` verbatim. Build the unit per its injected subroutine and brief. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
 
-On demand, the unit may also read its own `asset_paths` entries, its own `reference_path`, and `.claude/skills/design-create-mockup/libraries/motion-reference.md`. Never read another unit's `spec_path` or `path`. Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+On demand, the unit may also read its own `asset_paths` entries, its own `reference_path`, and `.claude/skills/design-create-mockup/libraries/motion-reference.md`. Never read another unit's `spec_path` or `path`. Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field or the on-demand reads above name them. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 
 Log format:
 

@@ -73,6 +73,7 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] Content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
 - [ ] Lens-safe references: relative, protocol-relative, or scheme-qualified only; no root-absolute refs; no custom cursor, scroll lock, or preloader
 - [ ] `assets/` files use allowed extensions only and stay under 10 MiB; the builder staged no binaries
+- [ ] Content-first asset use (when the brief stages assets): sections reference their staged `asset_paths`, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
 - [ ] Font delivery note in `<head>`; every `font-family` used is declared; variant-chosen fonts only from `google`, `system`, or licensed local/hosted-kit sources the brief lists as available; needed-but-unavailable fonts recorded `access.status: missing` with owner
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from `content` (no paraphrasing)

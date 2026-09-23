@@ -214,7 +214,10 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
         if (typeof value !== 'string' || value.trim() === '') {
           fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path <missing>`);
         }
-        const file = resolveRepoPathWithOps(repoPathOps(), value);
+        const file =
+          value.startsWith('/') && !value.startsWith(`${root}/`) && !existsSync(value)
+            ? join(root, value.slice(1))
+            : resolveRepoPathWithOps(repoPathOps(), value);
         if (!existsSync(file)) fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path ${value}`);
         sections.push(`## Unit brief: ${item.unit_id ?? '<unknown>'}\n\n${readFileSync(file, 'utf8').trim()}\n`);
       }

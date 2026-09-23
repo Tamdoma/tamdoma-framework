@@ -1,3 +1,4 @@
+# blueprint value is intentionally unresolvable; only key presence is exercised
 blueprint: .claude/skills/design-create-mockup/test/batch-fixtures/blueprint.yaml
 output_dir: /.claude/skills/design-create-mockup/test/batch-fixtures/mockups
 skill: design-create-mockup
