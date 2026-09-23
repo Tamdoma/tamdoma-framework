@@ -20,7 +20,7 @@ export interface ManifestVariant {
 }
 
 export interface OneOfGroup {
-  mode: 'any_of' | 'exactly_one';
+  mode: 'any_of' | 'exactly_one' | 'at_most_one';
   keys: string[];
   description?: string;
   when_mode?: string[];

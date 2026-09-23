@@ -28,6 +28,9 @@ inputs:
     - key: design_system_path
       type: path
       description: "Path to design system with tokens.yaml"
+    - key: client_direction
+      type: string
+      description: "Operator direction for this job; hard requirements plus softer guidance. 'explore freely' is valid."
   optional:
     - key: ia_path
       type: path
@@ -41,10 +44,9 @@ inputs:
     - key: media_path
       type: path
       description: "Path to user-provided photos directory. When present, variants use real photos and photo treatment decisions are documented in _photo-treatments.yaml."
-    - key: variant_styles
-      type: array
-      items_type: string
-      description: "Specific DNA named styles to explore"
+    - key: reskin
+      type: boolean
+      description: "True only when the job re-skins the reference; reference binds only then."
     - key: component_library_path
       type: path
       description: "Path to component library directory (page-mockups mode)"
@@ -64,16 +66,14 @@ inputs:
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
   one_of:
-    - mode: exactly_one
+    - mode: at_most_one
       keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+      description: "Accept at most one reference site source: reference_site_path OR reference_url (or none)"
 
 kit:
   quickref: kit/quickref.md
 libraries:
   required:
-    - path: libraries/design-dna.md
-      purpose: Multi-dimensional design classification system for variant generation
     - path: libraries/motion-patterns.md
       purpose: Motion.js animation patterns reference (Tier 3)
     - path: libraries/gsap-patterns.md
@@ -87,7 +87,6 @@ context_loading:
   targets:
     full:
       libraries:
-        - libraries/design-dna.md
         - libraries/motion-patterns.md
         - libraries/gsap-patterns.md
         - libraries/animation-strategy.md
@@ -110,19 +109,16 @@ context_loading:
           - libraries/animation-strategy.md
       phases/whole-skill-homepage-variants:
         libraries:
-          - libraries/design-dna.md
           - libraries/motion-patterns.md
           - libraries/gsap-patterns.md
           - libraries/animation-strategy.md
       phases/whole-skill-mockup-refine:
         libraries:
-          - libraries/design-dna.md
           - libraries/motion-patterns.md
           - libraries/gsap-patterns.md
           - libraries/animation-strategy.md
       phases/whole-skill-page-mockups:
         libraries:
-          - libraries/design-dna.md
           - libraries/motion-patterns.md
           - libraries/gsap-patterns.md
           - libraries/animation-strategy.md
@@ -130,13 +126,9 @@ context_loading:
         libraries:
           - libraries/animation-strategy.md
       prep/variant-planner:
-        libraries:
-          - libraries/design-dna.md
-      research/industry-trends:
         libraries: []
       targeted/apply-change:
         libraries:
-          - libraries/design-dna.md
           - libraries/motion-patterns.md
           - libraries/gsap-patterns.md
           - libraries/animation-strategy.md
@@ -167,12 +159,11 @@ shared_inputs:
   - reference_site_path
   - reference_url
 unique_inputs:
-  - variant_style
-  - variant_dna_dimensions
+  - brief_path
+  - section_ids
 parallel_notes: |
-  Each variant is an independent HTML file with its own aesthetic direction.
-  Multiple variants can be created concurrently after tokens are loaded.
-  Recommended: 5 variants per wave for optimal performance.
+  The planner writes 3 briefs; each brief drives one independent variant HTML file.
+  One worker per variant; all 3 variants build concurrently after tokens are loaded.
 routes:
   default:
     - phases/whole-skill-page-mockups
@@ -214,8 +205,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes | chosen_variant_path, annotations_path, content_path, output_path, design_system_path | `final.html`, `_applied-annotations.json`, execution log |
 | `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes | chosen_variant_path, composition_maps_path, component_library_path, content_path, output_path, design_system_path, pages | page HTML files, notes, execution log |
 | `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
-| `prep/variant-planner` | Loads handoff, tokens, industry research, and DNA choices, then writes variant assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
-| `research/industry-trends` | Performs industry trend research for visual direction choices. | A variant planning pass needs current industry examples. | yes | business_type | trend notes |
+| `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes 3 variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing mockup artifact edits. | A bounded mockup HTML or notes change is requested without rerunning planners or assemblers. | yes | mockup_path | affected_files |
 | `validation/above-the-fold` | Validates first-viewport composition and fold behavior. | Above-the-fold quality needs browser validation. | yes | mockup_path | validation notes |
 | `validation/mobile-first` | Validates mobile-first responsive behavior. | Mobile layout quality needs browser validation. | yes | mockup_path | validation notes |
@@ -243,14 +233,14 @@ execution_log_entry:
 | rule | invariant | executable owner |
 |---|---|---|
 | Bold aesthetic direction | Commit to a clear conceptual direction and execute it with precision. | `libraries/aesthetic-doctrine.md`, `build/variant-builder` |
-| Design DNA ownership | Read `business_type`, consult the Design DNA library, and select diverse industry-weighted variants. | `prep/variant-planner`, `libraries/design-dna.md` |
+| Brief ownership | Read `client_direction`, research the industry frame, and write 3 briefs that each own one variant's direction and section order. | `prep/variant-planner` |
 | All-token injection | Inject all tokens from `tokens.yaml`, not only colors. | `build/variant-builder`, `build/page-builder` |
 | Content completeness | Use real content verbatim and pass paragraph census before completion. | `test-verify/verify/mockup-content-coverage` |
 | Photo path containment | Compute photo paths relative to output files and verify they resolve under `media_path`. | `build/variant-builder`, `build/page-builder`, `finalize/variant-assembler` |
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
 | Refine shared-string parity | Every applied content edit writes one shared replacement string into both the HTML and the paired writer deliverable in the same step. | `phases/whole-skill-mockup-refine` |
-| Reference site is a constraint | The reference site's section inventory and order bind the mockup; it is not inspiration — only `handoff.objective` may authorize deviations. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-homepage-variants`, `phases/whole-skill-page-mockups` |
+| Reference site binds only on reskin | The reference site's section inventory and order bind the mockup only when `reskin: true`; otherwise the reference is inspiration or absent. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-homepage-variants`, `phases/whole-skill-page-mockups` |
 
 ## Prohibited Operations
 

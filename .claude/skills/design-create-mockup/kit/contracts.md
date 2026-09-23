@@ -9,24 +9,13 @@ Schemas and validation criteria for design-create-mockup handoff artifacts.
 | Column | Required | Description |
 |--------|----------|-------------|
 | Variant | Yes | Variant number (01-03) |
-| DNA Style | Yes | Named style from Design DNA (e.g., "Neo-Brutalism") |
-| Layout | Yes | DNA Dimension 1 choice |
-| Depth | Yes | DNA Dimension 2 choice |
-| Color | Yes | DNA Dimension 3 choice |
-| Tone | Yes | DNA Dimension 4 choice |
-| Typography | Yes | DNA Dimension 8 choice |
-| Fit Category | Yes | `industry-recommended`, `adjacent`, or `unconventional` |
-| Rationale | Yes | Why this combination for this business type |
-
-## Variant Distribution Contract
-
-| Category | Count | Criteria |
-|----------|-------|----------|
-| Industry-recommended | 1 | High fit score from DNA Industry Fit Guide |
-| Adjacent/unexpected | 1 | Moderate fit, creative risk |
-| Unconventional | 1 | Low fit but bold — the "what if?" option |
-
-**Diversity constraint:** No two variants may share the same Layout + Depth + Typography combination.
+| Brief | Yes | Path to the variant's brief (`brief_path` from assignments) |
+| Section order | Yes | The variant's `section_ids[]` in page order |
+| Type | Yes | Type hierarchy and scale approach from the brief |
+| Colour | Yes | Colour usage approach from the brief |
+| Imagery | Yes | Image treatment and placement approach from the brief |
+| Motion | Yes | What moves, why, and the driver from the brief |
+| Rationale | Yes | Why this brief for this business type and client direction |
 
 ## Required Token Categories
 
@@ -58,7 +47,9 @@ Each variant HTML file must:
 
 ## Reference Section Mapping
 
-Every handoff carries exactly one reference site source (`reference_site_path` or `reference_url`, enforced by `one_of`).
+Every handoff carries at most one reference site source (`reference_site_path` or `reference_url`, enforced by `one_of` mode `at_most_one`). The reference binds only when the handoff sets `reskin: true`; otherwise it is inspiration only, or absent.
+
+When `reskin: true` and a reference binds:
 
 - **Source resolution:** `reference_site_path` resolves to the built site — `src/components` plus `dist` or rendered output. `reference_url` resolves to the fetched live page. Never use a static mockup when a built site exists.
 - Enumerate the reference site's sections in document order.
@@ -91,8 +82,9 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 ## Variant Metadata
 
 Each variant's metadata (in `_variant-notes.md`) must include:
-- `variant_style`: The named DNA style or custom combination
-- `variant_dna_dimensions`: All 9 dimension choices
+- `brief_path`: Path to the variant's brief
+- `section_ids`: The variant's section ids in page order
+- `requirement_ids`: Every declared hard requirement id
 - These enable traceability for QA audit
 
 ## Page Mockup Validation Checklist
@@ -152,7 +144,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 
 `_mockup-notes.md` must include these sections:
 1. **Design Source** — tokens.yaml path, confirmation all tokens consumed
-2. **Trends Applied** — table with Trend | Source | How Applied columns
+2. **Research Findings** — table with Finding | Source | How Applied columns
 3. **Deployment** — Cloudflare Pages instructions + local preview
 4. **Handoff Notes** — Instructions for variant selection
 5. **Animation Tier** — Per-variant: `animation_tier: 1|2|3` and `tier_reason:` (required when Tier 2 or 3 is used; omit `tier_reason` for Tier 1)

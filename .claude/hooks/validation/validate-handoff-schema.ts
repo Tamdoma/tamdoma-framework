@@ -108,7 +108,7 @@ function createHandoffValidationContext(
 // ============================================================================
 
 /** Allowed one_of modes */
-const ALLOWED_ONE_OF_MODES: string[] = ['any_of', 'exactly_one'];
+const ALLOWED_ONE_OF_MODES: string[] = ['any_of', 'exactly_one', 'at_most_one'];
 
 const NO_FILL_VALUE_PATTERNS: RegExp[] = [
   /^\s*tbd\s*$/i,
@@ -677,6 +677,10 @@ function validateOneOfGroups(handoff: HandoffObject, manifest: InputManifest): s
     } else if (mode === 'exactly_one') {
       if (presentCount !== 1) {
         errors.push(`Invalid one_of group (exactly_one): expected exactly one of [${keys.join(', ')}], got ${presentCount}${desc}`);
+      }
+    } else if (mode === 'at_most_one') {
+      if (presentCount > 1) {
+        errors.push(`Invalid one_of group (at_most_one): expected at most one of [${keys.join(', ')}], got ${presentCount}${desc}`);
       }
     }
   }

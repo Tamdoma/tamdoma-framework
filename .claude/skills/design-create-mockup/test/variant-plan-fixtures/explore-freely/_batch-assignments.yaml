@@ -1,0 +1,10 @@
+total_units: 3
+total_batches: 3
+units_per_batch: 1
+batches:
+  - batch_id: 1
+    unit_ids: ["variant-01"]
+  - batch_id: 2
+    unit_ids: ["variant-02"]
+  - batch_id: 3
+    unit_ids: ["variant-03"]
