@@ -91,7 +91,7 @@ inputs:
       description: "Path to brand assets directory"
     - key: media_path
       type: path
-      description: "Path to user-provided photos directory. When present, design system generates photo treatment tokens (overlay, filter, aspect ratio, object-fit defaults) alongside color and typography tokens."
+      description: "Path to user-provided photos directory. When present, design system records client-supplied photo treatment rules alongside color and typography tokens."
   one_of:
     - mode: any_of
       keys: [brief_path, discovery_answers]
@@ -112,44 +112,13 @@ routes:
 
 # Create Design System
 
-This skill guides creation of distinctive, production-grade brand identity token systems that avoid generic "AI slop" aesthetics. Produce production-grade tokens with exceptional attention to aesthetic details and creative choices.
+This skill records client-supplied brand facts as production-grade tokens: brand colors with full scales, client-supplied fonts, accessibility values, and client-supplied photo treatment rules. It invents no aesthetic direction; every recorded value names its source.
 
 The user provides brand identity requirements: a brand identity and token system to define. They may include context about the purpose, audience, or technical constraints.
 
-## Design Thinking
-
-Before defining tokens, understand the context and commit to a BOLD aesthetic direction:
-- **Purpose**: What problem does this brand identity solve? Who uses it?
-- **Tone**: Pick an extreme: brutally minimal, maximalist chaos, retro-futuristic, organic/natural, luxury/refined, playful/toy-like, editorial/magazine, brutalist/raw, art deco/geometric, soft/pastel, industrial/utilitarian, etc. There are so many flavors to choose from. Use these for inspiration but design one that is true to the aesthetic direction.
-- **Constraints**: Technical requirements (framework, performance, accessibility).
-- **Differentiation**: What makes this UNFORGETTABLE? What's the one thing someone will remember?
-
-Choose a clear conceptual direction and execute it with precision. Bold maximalism and refined minimalism both work - the key is intentionality, not intensity.
-
-Then produce production-grade tokens (YAML + markdown) that are:
-- Production-grade and functional
-- Visually striking and memorable
-- Cohesive with a clear aesthetic point-of-view
-- Meticulously refined in every detail
-
-## Frontend Aesthetics Guidelines
-
-Focus on:
-- **Typography**: Choose fonts that are beautiful, unique, and interesting. Avoid generic fonts like Arial and Inter; opt instead for distinctive choices that elevate the frontend's aesthetics; unexpected, characterful font choices. Pair a distinctive display font with a refined body font.
-- **Color & Theme**: Commit to a cohesive aesthetic. Use CSS variables for consistency. Dominant colors with sharp accents outperform timid, evenly-distributed palettes.
-- **Motion**: Use the tiered animation strategy: Tailwind CSS transitions (Tier 1, default), GSAP (Tier 2, for scroll pinning/timelines), or Motion.js (Tier 3, for spring physics). Only one JS library per page. Focus on high-impact moments: one well-orchestrated page load with staggered reveals creates more delight than scattered micro-interactions.
-- **Spatial Composition**: Unexpected layouts. Asymmetry. Overlap. Diagonal flow. Grid-breaking elements. Generous negative space OR controlled density.
-- **Backgrounds & Visual Details**: Create atmosphere and depth rather than defaulting to solid colors. Add contextual effects and textures that match the overall aesthetic. Apply creative forms like gradient meshes, noise textures, geometric patterns, layered transparencies, dramatic shadows, decorative borders, custom cursors, and grain overlays.
-
-Do not use generic AI-generated aesthetics like overused font families (Inter, Roboto, Arial, system fonts), cliched color schemes (particularly purple gradients on white backgrounds), predictable layouts and component patterns, and cookie-cutter design that lacks context-specific character.
-
-Interpret creatively and make unexpected choices that feel genuinely designed for the context. No design should be the same. Vary between light and dark themes, different fonts, different aesthetics. Do not converge on common choices (Space Grotesk, for example) across generations.
-
-Match implementation complexity to the aesthetic vision. Maximalist designs need elaborate code with extensive animations and effects. Minimalist or refined designs need restraint, precision, and careful attention to spacing, typography, and subtle details. Elegance comes from executing the vision well.
-
 ## Purpose
 
-Defines brand identity guardrails: colors, typography, and accessibility. Produces both human-readable specification documents and machine-readable token files. This skill covers only brand identity. It does not make aesthetic or industry decisions (those belong to the mockup skill's Design DNA library) and does not define spacing, shadows, border radius, or component specs (those are creative decisions made per-variant by the mockup skill).
+Defines brand identity guardrails: colors, typography, and accessibility. Produces both human-readable specification documents and machine-readable token files. This skill covers only brand identity. It does not define spacing, shadows, border radius, or component specs (those are creative decisions made per-variant by the mockup skill).
 
 ## When This Skill Is Used
 
@@ -190,7 +159,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 - `reference_websites`: Array of URLs for design inspiration
 - `existing_brand_guidelines`: Path to existing brand guidelines file
 - `brand_assets_path`: Path to brand assets directory
-- `media_path`: Path to user-provided photos directory (when present, generates photo treatment tokens)
+- `media_path`: Path to user-provided photos directory (when present, records client-supplied photo treatment rules)
 
 **Note:** This skill receives resolved inputs. It does NOT:
 - Detect operating mode (blueprint vs direct)
@@ -204,7 +173,7 @@ This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
 | `finalize/satellite-tokens` | Write the final design-system deliverables into the satellite site's `05-design-system/` directory. | Invoke as the finalize surface for the `per-site-design-system` phase. | yes | output_path, deliverable_dir | Returns the satellite design-system directory written to disk. |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing design-system token edits. | A bounded token or design-system documentation change is requested without rerunning the brand identity process. | yes | design_system_path | affected_files |
 | `tokens/color-system` | Define complete color palette with surfaces, typography, brand, and semantic colors. Verify WCAG AA contras... | Invoke during Step 3 of design-create-design-system. | yes | brand_colors, theme_mode | Returns complete color token structure for both tokens.yaml and design-system.md. |
-| `tokens/typography-scale` | Establish font families with Google Fonts enforcement. | Invoke during Step 4 of design-create-design-system. | yes | see subroutine file | Returns typography token structure with Google Fonts import URL. |
+| `tokens/typography-scale` | Record client-supplied fonts as delivery facts, from any source. | Invoke during Step 4 of design-create-design-system. | yes | see subroutine file | Returns typography token structure: font_family roles plus client_fonts entries. |
 
 > **BLOCKING PREREQUISITE:** Before dispatching or local-planning, complete startup and handoff validation. Skipping causes silent data loss because handoff inputs and output paths will not be loaded.
 
@@ -278,50 +247,34 @@ Load design brief (from `brief_path` or `discovery_answers`) and establish:
 
 Complete palette: brand colors (primary, secondary, accent with full 50-950 scales), neutral scale, semantic colors (success, warning, error, info), surface colors (base, card, elevated), typography colors (primary, secondary, muted, inverse), border colors. Verify WCAG AA contrast.
 
-### Step 4: Establish Typography
+### Step 4: Record Client Fonts
 
-Google Fonts only.
-- Primary font: Must be a Google Font
-- Secondary font: Must be a Google Font
-- Include Google Fonts import URL in output
+Record the fonts the client supplies via `existing_brand_guidelines` and `brand_assets_path`, per the `tokens/typography-scale` subroutine. Any `source` literal is valid (`local`, `provider-embed`, `google`, `system`); there is no preferred provider and no rejected-family list. When the client supplies no fonts, record `fonts: []` and leave `font_family.heading`/`body` empty.
 
-**Only exception:** if `discovery_answers.typography_class` is exactly `"system-fonts-operator-tooling"`, use system font stacks for operator UI and set `google_fonts_url: null`. Do not emit a Google Fonts import URL for that exception.
+**Only exception:** if `discovery_answers.typography_class` is exactly `"system-fonts-operator-tooling"`, record the single system entry with the system font stacks defined in the subroutine.
 
-**REJECTED fonts (system fonts):**
-- system-ui, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif (as primary)
+Emit a font `@import` only for a recorded entry with a non-null `embed_url`.
 
-This rejection still applies to every non-operator-tooling mode.
+### Step 4.5: Photo Treatment Rules (when `media_path` provided)
 
-Font families (heading, body, mono), Google Fonts import URL.
-
-### Step 4.5: Photo Treatment Tokens (when `media_path` provided)
-
-When `media_path` is provided and contains image files, define brand-level photo treatment defaults that ensure consistent photo presentation across all downstream skills:
+When `media_path` is provided and contains image files:
 
 1. **Inventory awareness:** Glob `media_path` for image files to understand what photography exists (hero shots, team portraits, location photos, etc.)
-2. **Define photo treatment tokens** as defaults that downstream skills may override per-variant for creative effect:
-   - `photo.overlay_color`: Brand-derived overlay color + opacity (e.g., `rgba(primary-900, 0.3)`)
-   - `photo.filter_default`: CSS filter string (e.g., `contrast(1.05) saturate(0.9)`) — subtle brand-tone adjustment
-   - `photo.aspect_hero`: Recommended hero image aspect ratio (e.g., `16/9`)
-   - `photo.aspect_portrait`: Recommended portrait aspect ratio (e.g., `3/4`)
-   - `photo.object_fit_default`: Default object-fit for photos (`cover` or `contain`)
-   - `photo.border_radius`: Image border radius token (e.g., `0.5rem` or `0`)
-3. **Add `photo_treatment` section to `tokens.yaml`** after the accessibility section
-4. **Document in `design-system.md`** under a "Photo Treatment" section
+2. **Record client-supplied image rules only.** Write a `photo_treatment` section in `tokens.yaml` (after the accessibility section) and document it in `design-system.md` under "Photo Treatment" only when the client supplies image rules. Each recorded rule names its source. This skill defines no overlay, filter, aspect-ratio, object-fit, or radius defaults.
 
-When `media_path` is absent or empty, skip this step entirely. Photo treatment tokens are optional — their absence is non-blocking for all downstream skills.
+When `media_path` is absent or empty, or the client supplies no image rules, skip this step entirely. The `photo_treatment` section is optional — its absence is non-blocking for all downstream skills.
 
 ### Step 5: Generate Dual Output
 
 Write both files using templates:
 - `design-system.md`: Brand identity + colors + typography + accessibility documentation
-- `tokens.yaml`: Slim token file (meta, colors, typography, accessibility, motion)
+- `tokens.yaml`: Slim token file (meta, colors, typography, accessibility)
 
 Ensure consistency between markdown spec and YAML tokens.
 
 This skill declares shared output scope (`output_scope: shared`). Design tokens auto-promote to shared scope after QA. The `finalize/brand-tokens` subroutine remains available for explicit orchestrator dispatch as the strongest shared-contract path.
 
-**Not in tokens (creative decisions for mockup skill):** spacing, shadows, border radius, z-index, blur, animation choreography, scroll effects, font size scale, component specs. These are intentionally omitted — the mockup skill makes these creative decisions per-variant using the Design DNA library. Motion primitives and accessibility defaults are the bounded exception: duration scale, easing names, reveal distance, stagger step, and reduced-motion values belong in `tokens.yaml` and `design-system.md`.
+**Not in tokens (creative decisions for mockup skill):** spacing, shadows, border radius, z-index, blur, animation choreography, scroll effects, font size scale, component specs. These are intentionally omitted — the mockup skill makes these creative decisions per-variant.
 
 ### Final Step: Write Execution Log
 
@@ -399,16 +352,16 @@ Before completing, verify:
 - [ ] `business_type` included in tokens.yaml metadata (for mockup skill industry research)
 
 ### Typography Font Validation
-- [ ] Primary font is a Google Font unless `typography_class: "system-fonts-operator-tooling"`
-- [ ] Secondary font is a Google Font unless `typography_class: "system-fonts-operator-tooling"`
-- [ ] Google Fonts import URL included in design-system.md unless `typography_class: "system-fonts-operator-tooling"`
-- [ ] NO rejected system fonts used as primary fonts outside the operator-tooling exception
+- [ ] Every client-supplied family is recorded with all 10 fields and a valid `source`
+- [ ] `font_family.heading`/`body` are filled only for client-supplied roles
+- [ ] Operator-tooling mode records the system entry with `access.status: not-needed` and `embed_url: null`
+- [ ] `@import` emitted only for entries with a non-null `embed_url`
 - [ ] Font families documented in both design-system.md and tokens.yaml
 
 ### Photo Treatment (when `media_path` provided)
-- [ ] Photo treatment tokens defined in `tokens.yaml` under `photo_treatment` section
-- [ ] Overlay color derived from brand palette (not arbitrary)
-- [ ] Tokens documented in `design-system.md`
+- [ ] `photo_treatment` section present only when the client supplied image rules
+- [ ] Every recorded rule names its source
+- [ ] Rules documented in `design-system.md`
 
 ### Accessibility
 - [ ] Focus states have visible indicators (ring or outline)
@@ -429,4 +382,4 @@ Before completing, verify:
 - Colors defined without contrast checking
 - Missing focus states or reduced-motion support
 - Over-specified (spacing, shadows, component specs belong in mockup variants)
-- Using rejected system fonts as primary outside the operator-tooling exception
+- Fonts recorded without a valid `source` or access status

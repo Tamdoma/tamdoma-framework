@@ -1,4 +1,4 @@
 {
-  "blocking": true,
+  "blocking": false,
   "rule_ids": ["overused-font"]
 }

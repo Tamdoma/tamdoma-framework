@@ -8,11 +8,11 @@ This contract adapts the deterministic anti-pattern vocabulary from `pbakaus/imp
 
 | rule_id | category | severity | pass | upstream_band | file |
 |---|---|---|---|---|---|
-| side-tab | slop-border | hard-fail | 1 | P0 | rules/side-tab.md |
-| gradient-text | slop-color | hard-fail | 1 | P0 | rules/gradient-text.md |
-| ai-color-palette | slop-color | hard-fail | 1 | P1 | rules/ai-color-palette.md |
-| overused-font | slop-typography | hard-fail | 1 | P1 | rules/overused-font.md |
-| gray-on-color | quality-color | hard-fail | 1 | P1 | rules/gray-on-color.md |
+| side-tab | slop-border | advisory | 1 | P0 | rules/side-tab.md |
+| gradient-text | slop-color | advisory | 1 | P0 | rules/gradient-text.md |
+| ai-color-palette | slop-color | advisory | 1 | P1 | rules/ai-color-palette.md |
+| overused-font | slop-typography | advisory | 1 | P1 | rules/overused-font.md |
+| gray-on-color | quality-color | advisory | 1 | P1 | rules/gray-on-color.md |
 | nested-cards | slop-layout | density-capped | 1 | P1 | rules/nested-cards.md |
 | monotonous-spacing | slop-layout | density-capped | 1 | P2 | rules/monotonous-spacing.md |
 | icon-tile-stack | slop-component | density-capped | 1 | P2 | rules/icon-tile-stack.md |
@@ -29,7 +29,7 @@ source:
 rules:
   - rule_id: side-tab
     category: slop-border
-    severity: hard-fail
+    severity: advisory
     upstream_band: P0
     provenance: pbakaus/impeccable
     binds_to_pass: 1
@@ -37,10 +37,10 @@ rules:
     threshold:
       state: not_applicable
     failure_output:
-      blocks_phase: true
+      blocks_phase: false
   - rule_id: gradient-text
     category: slop-color
-    severity: hard-fail
+    severity: advisory
     upstream_band: P0
     provenance: pbakaus/impeccable
     binds_to_pass: 1
@@ -48,10 +48,10 @@ rules:
     threshold:
       state: not_applicable
     failure_output:
-      blocks_phase: true
+      blocks_phase: false
   - rule_id: ai-color-palette
     category: slop-color
-    severity: hard-fail
+    severity: advisory
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
@@ -59,10 +59,10 @@ rules:
     threshold:
       state: not_applicable
     failure_output:
-      blocks_phase: true
+      blocks_phase: false
   - rule_id: overused-font
     category: slop-typography
-    severity: hard-fail
+    severity: advisory
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
@@ -70,10 +70,10 @@ rules:
     threshold:
       state: not_applicable
     failure_output:
-      blocks_phase: true
+      blocks_phase: false
   - rule_id: gray-on-color
     category: quality-color
-    severity: hard-fail
+    severity: advisory
     upstream_band: P1
     provenance: pbakaus/impeccable
     binds_to_pass: 1
@@ -81,7 +81,7 @@ rules:
     threshold:
       state: not_applicable
     failure_output:
-      blocks_phase: true
+      blocks_phase: false
   - rule_id: nested-cards
     category: slop-layout
     severity: density-capped
@@ -123,6 +123,8 @@ rules:
 ## Severity Contract
 
 `hard-fail` rules block pass 1 on any unwaived match. They use `threshold.state: not_applicable` and require no calibration values.
+
+`advisory` rules are loaded and reported in pass 1 and never block. They are named-avoid hints with `failure_output.blocks_phase: false`.
 
 `density-capped` rules emit calibration findings while `threshold.state: requires-calibration`. They do not block phase advancement until a later calibration issue replaces `requires-calibration` with a calibrated threshold state.
 

@@ -92,7 +92,7 @@ Compare rendered output against design system rules:
 
 | Check | What to Verify |
 |-------|---------------|
-| Typography | Correct fonts loaded (Google Fonts), heading/body distinction |
+| Typography | Correct fonts loaded (design-system client fonts), heading/body distinction |
 | Colors | Brand colors match tokens, sufficient contrast |
 | Spacing | Consistent use of spacing scale |
 | Interactions | Hover states visible, transitions smooth |

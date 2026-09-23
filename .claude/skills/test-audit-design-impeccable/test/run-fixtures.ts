@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
 
-type Severity = 'hard-fail' | 'density-capped';
+type Severity = 'hard-fail' | 'density-capped' | 'advisory';
 type ThresholdState = 'not_applicable' | 'requires-calibration';
 
 interface ContractRule {
@@ -117,7 +117,7 @@ function firstIndex(source: string, pattern: RegExp): number {
   return match?.index ?? -1;
 }
 
-function detect(source: string, rules: ContractRule[]): Finding[] {
+function detect(source: string, rules: ContractRule[], exemptFonts: string[]): Finding[] {
   const findings: Finding[] = [];
   const checks: Array<{ id: string; pattern: RegExp; snippet: string }> = [
     { id: 'gradient-text', pattern: /(?=[^"\n]*\bbg-clip-text\b)[^"\n]*\bbg-gradient-to-|background-clip\s*:\s*text[^}\n]*gradient/i, snippet: 'gradient text' },
@@ -131,7 +131,12 @@ function detect(source: string, rules: ContractRule[]): Finding[] {
   ];
   for (const check of checks) {
     const index = firstIndex(source, check.pattern);
-    if (index >= 0) findings.push(findingFor(source, rules, check.id, index, check.snippet));
+    if (index < 0) continue;
+    if (check.id === 'overused-font') {
+      const family = source.slice(index).match(/font-family\s*:\s*([^;\n]+)/i)?.[1]?.toLowerCase() ?? '';
+      if (exemptFonts.some((exempt) => family.includes(exempt))) continue;
+    }
+    findings.push(findingFor(source, rules, check.id, index, check.snippet));
   }
   return findings;
 }
@@ -143,6 +148,13 @@ function waiverIds(caseDir: string): string[] {
     .split('\n')
     .map((line) => line.match(/^\|\s*([a-z0-9-]+)\s*\|/)?.[1])
     .filter((ruleId): ruleId is string => Boolean(ruleId) && ruleId !== 'rule_id');
+}
+
+function clientFontFamilies(caseDir: string): string[] {
+  const path = join(caseDir, 'client-fonts.json');
+  if (!existsSync(path)) return [];
+  const parsed = JSON.parse(readFileSync(path, 'utf8')) as { families: string[] };
+  return parsed.families.map((family) => family.toLowerCase());
 }
 
 function readInput(caseDir: string): { path: string; source: string } {
@@ -158,7 +170,7 @@ function runCase(caseName: string, rules: ContractRule[]): CaseResult {
   const expected = JSON.parse(readFileSync(join(caseDir, 'expected.json'), 'utf8')) as Expected;
   const input = readInput(caseDir);
   const waivedIds = waiverIds(caseDir);
-  const findings = detect(input.source, rules).map((finding) => ({
+  const findings = detect(input.source, rules, clientFontFamilies(caseDir)).map((finding) => ({
     ...finding,
     waived: waivedIds.includes(finding.rule_id)
   }));
@@ -182,14 +194,16 @@ function readBlueprintPhases(path: string): BlueprintPhase[] {
   return (load(yamlBlock) as BlueprintDocument).phases;
 }
 
-function hardFailBlocks(rules: ContractRule[]): boolean {
-  const caseDir = join(fixtureRoot, '02-hard-fail-gradient-text');
-  const input = readInput(caseDir);
-  return detect(input.source, rules).some((finding) => finding.rule_id === 'gradient-text' && finding.blocking);
+function schemaDriftBlocks(rules: ContractRule[]): boolean {
+  try {
+    validateRuleShape({ ...rules[0], severity: 'hard-fail' });
+    return false;
+  } catch (error) {
+    return error instanceof Error && error.message.includes('RULE_SCHEMA_MISMATCH');
+  }
 }
 
-function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseResult {
-  const phases = readBlueprintPhases(smoke.path);
+function blueprintAdjacency(phases: BlueprintPhase[]): boolean {
   const isDesign = (phase: BlueprintPhase | undefined): boolean =>
     phase !== undefined && phase.skill.startsWith('design-');
   // The mockup-refine route runs verify/mockup-content-coverage as an internal
@@ -207,12 +221,12 @@ function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseRe
     units.push({ start: index, end, stem });
     index = end;
   }
-  const adjacency = units.every(({ start, end, stem }) => {
+  return units.every(({ start, end, stem }) => {
     const unitIsMockup = phases[start].skill === 'design-create-mockup';
     const auditIndex = unitIsMockup ? end + 2 : end + 1;
     const contentVerify = phases[end + 1];
     const mockupCoverage = !unitIsMockup
-      || (contentVerify?.name === `${phases[start].name}-content-verify`
+      || (contentVerify?.name === `${stem}-content-verify`
         && contentVerify.skill === 'test-verify'
         && contentVerify.route === 'mockup-content');
     const audit = phases[auditIndex];
@@ -220,8 +234,24 @@ function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseRe
       && audit.skill === 'test-audit-design-impeccable'
       && mockupCoverage;
   });
-  const status = adjacency && hardFailBlocks(rules) ? 'pass' : 'fail';
-  return { name: `smoke-${smoke.family}-hard-fail-audit`, status };
+}
+
+function runBlueprintSmoke(smoke: BlueprintSmoke, rules: ContractRule[]): CaseResult {
+  const phases = readBlueprintPhases(smoke.path);
+  const status = blueprintAdjacency(phases) && schemaDriftBlocks(rules) ? 'pass' : 'fail';
+  return { name: `smoke-${smoke.family}-audit`, status };
+}
+
+function misnamedContentVerifyCase(): CaseResult {
+  const name = 'smoke-phase-triple-misnamed-content-verify';
+  const phases: BlueprintPhase[] = [
+    { name: 'mockups-prep', skill: 'design-create-mockup' },
+    { name: 'mockups', skill: 'design-compose-batch' },
+    { name: 'mockups-finalize', skill: 'design-create-mockup' },
+    { name: 'mockups-prep-content-verify', skill: 'test-verify', route: 'mockup-content' },
+    { name: 'mockups-impeccable-audit', skill: 'test-audit-design-impeccable' }
+  ];
+  return { name, status: blueprintAdjacency(phases) ? 'fail' : 'pass' };
 }
 
 function runPitchNonApplicableSmoke(): CaseResult {
@@ -242,9 +272,11 @@ function run(): CaseResult[] {
   const blueprintSmokes = [
     { family: 'website', path: '.claude/workspaces/website/blueprints/local-business-website.md' },
     { family: 'landing-pages', path: '.claude/workspaces/landing-pages/blueprints/advertising-landing-page.md' },
-    { family: 'seo', path: '.claude/workspaces/seo/blueprints/satellite-network.md' }
+    { family: 'seo', path: '.claude/workspaces/seo/blueprints/satellite-network.md' },
+    { family: 'single-phase', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/single-phase.md' },
+    { family: 'phase-triple', path: '.claude/skills/test-audit-design-impeccable/test/blueprint-fixtures/phase-triple.md' }
   ].map((smoke) => runBlueprintSmoke(smoke, pass1Rules));
-  return [...fixtureResults, ...blueprintSmokes, runPitchNonApplicableSmoke()];
+  return [...fixtureResults, ...blueprintSmokes, misnamedContentVerifyCase(), runPitchNonApplicableSmoke()];
 }
 
 const allocateScript = join(import.meta.dir, '..', 'scripts', 'allocate-run-dir.ts');

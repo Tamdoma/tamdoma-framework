@@ -163,6 +163,62 @@ accessibility:
     body_text: "4.5:1"
 `;
 
+const operatorToolingYaml = `meta:
+  theme_mode: "light"
+primitive:
+  colors:
+    neutral:
+      50: "#ffffff"
+      900: "#111111"
+  typography:
+    font_family:
+      heading: "system-ui, sans-serif"
+      body: "system-ui, sans-serif"
+      mono: "ui-monospace, monospace"
+    client_fonts:
+      assets_root: "fonts"
+      fonts:
+        - family: "Inter"
+          roles: ["heading", "body"]
+          faces:
+            - weight_min: 400
+              weight_max: 700
+              style: "normal"
+          variable_axes: []
+          language_coverage: ["latin"]
+          source: "system"
+          files: []
+          embed_url: null
+          license_evidence: ""
+          access:
+            status: "not-needed"
+            evidence: ""
+            owner: "operator"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#ffffff"
+        card: "#f5f5f5"
+        elevated: "#eeeeee"
+      text:
+        primary: "#111111"
+        secondary: "#222222"
+        muted: "#444444"
+        inverse: "#111111"
+      brand:
+        accent: "#005577"
+        accentHover: "#003344"
+        onAccent: "#ffffff"
+      surface_foreground:
+        base: ${foregroundRoles}
+        card: ${foregroundRoles}
+        elevated: ${foregroundRoles}
+accessibility:
+  contrast:
+    body_text: "4.5:1"
+`;
+
 function selfTest(): number {
   const root = join('.temp', 'token-contrast');
   rmSync(root, { recursive: true, force: true });
@@ -173,6 +229,12 @@ function selfTest(): number {
 
   const missingRolePath = join(root, 'missing-role-tokens.yaml');
   writeFileSync(missingRolePath, validTokensYaml.replace(`        elevated: ${foregroundRoles}\n`, ''));
+
+  const failingPairPath = join(root, 'failing-pair-tokens.yaml');
+  writeFileSync(failingPairPath, validTokensYaml.replace('primary: "#111111"', 'primary: "#ffffff"'));
+
+  const operatorToolingPath = join(root, 'operator-tooling-tokens.yaml');
+  writeFileSync(operatorToolingPath, operatorToolingYaml);
 
   const stalePath = join(root, 'stale-tokens.yaml');
   writeFileSync(stalePath, validTokensYaml);
@@ -190,7 +252,11 @@ function selfTest(): number {
     ['palette-edited-after-stamp', () => verifyFile(stalePath), 1, 'HALT: CONTRAST_VERIFIED_STALE:'],
     ['stamp-refuses-broken', () => stampFile(missingRolePath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
     ['stamp-edited', () => stampFile(stalePath), 0],
-    ['verify-restamped', () => verifyFile(stalePath), 0]
+    ['verify-restamped', () => verifyFile(stalePath), 0],
+    ['verify-refuses-failing-pair', () => verifyFile(failingPairPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
+    ['stamp-refuses-failing-pair', () => stampFile(failingPairPath), 1, 'HALT: CONTRAST_SURFACE_FOREGROUND:'],
+    ['stamp-operator-tooling', () => stampFile(operatorToolingPath), 0],
+    ['verify-operator-tooling', () => verifyFile(operatorToolingPath), 0]
   ];
 
   for (const [name, run, expectedStatus, expectedHalt] of cases) {
