@@ -16,14 +16,14 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Check:** Compare token categories between files
 - **Severity:** High if mismatch
 
-### Google Fonts Only
-- **Rule:** Primary and secondary fonts must be Google Fonts
-- **Check:** Verify no system-ui, -apple-system, BlinkMacSystemFont, Segoe UI as primary
-- **Severity:** Critical if rejected fonts used
+### Client Fonts Recorded
+- **Rule:** Primary and secondary fonts must be recorded in the design system `client_fonts`, from any source
+- **Check:** Verify each used font family appears in `client_fonts`
+- **Severity:** Critical if fonts used are not recorded
 
-### Google Fonts Import
-- **Rule:** design-system.md must include Google Fonts import URL
-- **Check:** Search for `fonts.googleapis.com` URL
+### Font Delivery
+- **Rule:** design-system.md must include a delivery URL or embed reference for each recorded client font that requires one
+- **Check:** Verify each `client_fonts` entry with a remote source has an embed URL
 - **Severity:** High if missing
 
 ### WCAG Contrast
@@ -70,9 +70,9 @@ Rules are organized by target skill. Apply only rules matching the `target_skill
 - **Check:** Count HTML files vs requested pages
 - **Severity:** Critical if pages missing
 
-### Google Fonts in HTML
-- **Rule:** Each HTML file must include Google Fonts import in `<head>`
-- **Check:** Search for fonts.googleapis.com link in HTML
+### Delivered Fonts in HTML
+- **Rule:** Each HTML file must load the delivered client fonts in `<head>`
+- **Check:** Verify the HTML loads the embed URL recorded for each client font
 - **Severity:** High if missing
 
 ### Tailwind Config Present

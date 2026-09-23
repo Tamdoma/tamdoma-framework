@@ -77,7 +77,7 @@ Severity tracks the contract verbatim:
 |---|---|
 | `hard-fail` | Any unwaived match blocks. |
 | `density-capped` | `requires-calibration` emits non-blocking calibration findings until thresholds are calibrated. |
-| `advisory` | Not loaded. |
+| `advisory` | Loaded and reported; never blocks. |
 
 The loader validates that each loaded rule exposes `rule_id`, `category`, `severity`, `upstream_band`, `provenance`, `binds_to_pass`, `threshold`, and `failure_output`. Schema drift blocks the phase with `RULE_SCHEMA_MISMATCH`; do not silently skip changed rules.
 

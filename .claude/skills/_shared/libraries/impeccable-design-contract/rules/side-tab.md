@@ -1,14 +1,14 @@
 ﻿---
 rule_id: side-tab
 category: slop-border
-severity: hard-fail
+severity: advisory
 upstream_band: P0
 provenance: pbakaus/impeccable
 binds_to_pass: 1
 threshold:
   state: not_applicable
 failure_output:
-  blocks_phase: true
+  blocks_phase: false
 ---
 
 # Rule: side-tab

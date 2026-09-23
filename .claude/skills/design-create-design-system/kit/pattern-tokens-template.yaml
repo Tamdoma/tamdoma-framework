@@ -107,10 +107,28 @@ primitive:
   # ---------------------------------------------------------------------------
   typography:
     font_family:
-      heading: ""  # REQUIRED: Google Font (e.g., "Playfair Display", "Manrope")
-      body: ""  # REQUIRED: Google Font (e.g., "Lato", "Source Sans Pro")
-      mono: ""  # e.g., "JetBrains Mono"
-    google_fonts_url: ""  # REQUIRED: Full Google Fonts import URL; null only for typography_class: "system-fonts-operator-tooling"
+      heading: ""  # Family name only when the client supplies the heading role, else empty
+      body: ""  # Family name only when the client supplies the body role, else empty
+      mono: ""  # Optional free-form family name
+    # Client-supplied fonts recorded as facts, from any source.
+    # assets_root is relative to the directory holding this tokens file.
+    client_fonts:
+      assets_root: ""
+      fonts: []
+      # Each fonts entry has exactly these fields:
+      #   - family: ""              # string
+      #     roles: []               # string[] — roles this family covers (heading, body, mono)
+      #     faces: []               # {weight_min: int, weight_max: int, style: normal|italic|oblique}[]
+      #     variable_axes: []       # {tag: string, min: number, max: number}[]
+      #     language_coverage: []   # string[] — subset names such as latin, latin-ext
+      #     source: ""              # local | provider-embed | google | system
+      #     files: []               # {path: string (relative to assets_root), weight_min: int, weight_max: int, style: normal|italic|oblique}[]
+      #     embed_url: null         # string | null — exact embed URL or null
+      #     license_evidence: ""    # string
+      #     access:                 # status: granted | missing | not-needed; owner: client | operator
+      #       status: ""
+      #       evidence: ""
+      #       owner: ""
 
 # =============================================================================
 # SEMANTIC TOKENS - Contextual meaning, references primitives
@@ -187,32 +205,16 @@ accessibility:
 
 
 # =============================================================================
-# MOTION PRIMITIVES
+# PHOTO TREATMENT (Optional — only from client-supplied image rules)
 # =============================================================================
-motion:
-  duration_scale:
-    fast: "150ms"
-    base: "300ms"
-    slow: "600ms"
-  easing:
-    ease-out: "cubic-bezier(0.22, 1, 0.36, 1)"
-    ease-in-out: "cubic-bezier(0.4, 0, 0.2, 1)"
-    spring: "cubic-bezier(0.34, 1.56, 0.64, 1)"
-  reveal_distance: "30px"
-  stagger_step: "100ms"
-  enabled_by_default: true
-
-# =============================================================================
-# PHOTO TREATMENT (Optional — only when media_path provided)
-# =============================================================================
-# These tokens define brand-level photo treatment defaults. Downstream skills
-# (mockup, component, dev) use these as defaults but may override per-variant.
-# Omit this entire section when the project has no client photography.
+# This block records image treatment rules the client supplied (brand
+# guidelines, asset briefs, art direction). It invents nothing: with no client
+# rules there is no photo_treatment block. Treatment decisions for variants
+# belong to the mockup skill.
+# Each rule carries the client-supplied value plus the source it came from.
 #
 # photo_treatment:
-#   overlay_color: ""  # Brand-derived overlay (e.g., "rgba(26, 26, 46, 0.3)")
-#   filter_default: ""  # CSS filter string (e.g., "contrast(1.05) saturate(0.9)")
-#   aspect_hero: ""  # Hero image aspect ratio (e.g., "16/9")
-#   aspect_portrait: ""  # Portrait aspect ratio (e.g., "3/4")
-#   object_fit_default: ""  # Default object-fit: "cover" or "contain"
-#   border_radius: ""  # Image border radius (e.g., "0.5rem" or "0")
+#   rules:
+#     - name: ""      # Rule name as the client stated it
+#       value: ""     # Client-supplied value, recorded verbatim
+#       source: ""    # Document or message the rule came from

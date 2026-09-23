@@ -101,7 +101,7 @@ Compare rendered output against design system rules:
 
 | Check | What to Verify |
 |-------|---------------|
-| Typography | Correct fonts loaded (Google Fonts), heading/body distinction |
+| Typography | Correct fonts loaded (design-system client fonts), heading/body distinction |
 | Colors | Brand colors match tokens, sufficient contrast |
 | Spacing | Consistent use of spacing scale |
 | Section Padding | Section `<section>` elements own edge `py-*`/`px-*`; child components carry only internal spacing. Top/bottom padding is symmetric (or intentionally asymmetric per design). Flag sections where padding comes from child components rather than the section wrapper. |
