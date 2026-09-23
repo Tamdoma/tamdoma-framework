@@ -160,58 +160,121 @@ function checkExternalFontImports(projectPath) {
   };
 }
 
-// Check 21: Font delivery evidence in built output (BLOCKING when @theme declares --font-heading)
+// Check 21: Font delivery evidence in built output (BLOCKING)
+// The font-delivery.json note is the authority: every declared face of a local
+// or Fontsource google entry needs a covering @font-face in dist whose src
+// resolves to a file in dist; provider-embed and link-path google entries need
+// a built HTML <link href> exactly equal to embed_url; system needs nothing.
 function checkFontDeliveryEvidence(projectPath) {
-  const appCssPath = path.join(projectPath, 'src', 'styles', 'app.css');
-  if (!fs.existsSync(appCssPath)) {
-    return { ok: true, files: [], message: 'No src/styles/app.css found' };
+  const notePath = path.join(projectPath, 'font-delivery.json');
+  if (!fs.existsSync(notePath)) {
+    return { ok: false, files: [], message: 'Missing note: font-delivery.json not found at project root' };
   }
 
-  const appCss = fs.readFileSync(appCssPath, 'utf-8');
-  const requiresFontDelivery = /@theme\b[\s\S]*?--font-heading\s*:/m.test(appCss);
-  if (!requiresFontDelivery) {
-    return { ok: true, files: [], message: 'No --font-heading declaration in @theme (skipped)' };
+  let note;
+  try {
+    note = JSON.parse(fs.readFileSync(notePath, 'utf-8'));
+  } catch (_) {
+    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — cannot parse' };
+  }
+  if (!note || !Array.isArray(note.fonts)) {
+    return { ok: false, files: [notePath], message: 'Invalid font-delivery.json — needs fonts[]' };
   }
 
   const distDir = path.join(projectPath, 'dist');
-  if (!fs.existsSync(distDir)) {
-    return { ok: true, files: [], message: 'No dist directory found (skipped until build output exists)' };
-  }
 
-  const evidence = [];
-  const builtCssDir = path.join(distDir, '_astro');
-  const builtCssFiles = walkFiles(builtCssDir, '.css');
-  for (const file of builtCssFiles) {
+  // Collect @font-face rules from every dist stylesheet
+  const fontFaces = [];
+  for (const file of walkFiles(distDir, '.css')) {
     const content = fs.readFileSync(file, 'utf-8');
-    if (/@font-face\b/.test(content)) {
-      evidence.push({
-        file: path.relative(projectPath, file),
-        kind: '@font-face'
-      });
-      break;
+    for (const match of content.matchAll(/@font-face\s*\{([^}]*)\}/gi)) {
+      const body = match[1];
+      const familyMatch = /font-family\s*:\s*([^;]+)/i.exec(body);
+      if (!familyMatch) continue;
+      const family = familyMatch[1].trim().replace(/^['"]+|['"]+$/g, '');
+      const weightMatch = /font-weight\s*:\s*([^;]+)/i.exec(body);
+      const weightParts = weightMatch ? weightMatch[1].trim().split(/\s+/) : [];
+      const weightMin = weightParts.length > 0 ? parseInt(weightParts[0], 10) : 400;
+      const weightMax = weightParts.length > 1 ? parseInt(weightParts[1], 10) : weightMin;
+      const styleMatch = /font-style\s*:\s*([^;]+)/i.exec(body);
+      const style = styleMatch ? styleMatch[1].trim().toLowerCase() : 'normal';
+      const srcUrls = [...body.matchAll(/url\(\s*['"]?([^'")]+)['"]?\s*\)/gi)].map(m => m[1]);
+      fontFaces.push({ family, weightMin, weightMax, style, srcUrls, file });
     }
   }
 
-  if (evidence.length === 0) {
-    const htmlFiles = walkFiles(distDir, '.html');
-    for (const file of htmlFiles) {
-      const content = fs.readFileSync(file, 'utf-8');
-      if (/href\s*=\s*["'][^"']*fonts\.googleapis\.com/i.test(content)) {
-        evidence.push({
-          file: path.relative(projectPath, file),
-          kind: '<link> stylesheet'
-        });
-        break;
+  // Collect <link href> values from every dist HTML file
+  const linkHrefs = new Map();
+  for (const file of walkFiles(distDir, '.html')) {
+    const content = fs.readFileSync(file, 'utf-8');
+    for (const match of content.matchAll(/<link\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)) {
+      if (!linkHrefs.has(match[1])) linkHrefs.set(match[1], file);
+    }
+  }
+
+  const srcFileExists = (url, cssFile) => {
+    if (/^(?:https?:|data:|blob:)/i.test(url)) return false;
+    const resolved = url.startsWith('/')
+      ? path.join(distDir, url.slice(1))
+      : path.resolve(path.dirname(cssFile), url);
+    return resolved.startsWith(distDir + path.sep) && fs.existsSync(resolved);
+  };
+
+  const violations = [];
+  const evidence = [];
+
+  for (const font of note.fonts) {
+    if (font.source === 'system') continue;
+
+    const familyFaces = fontFaces.filter(
+      f => f.family.toLowerCase() === String(font.family).toLowerCase()
+    );
+
+    // A google entry with embed_url and no matching @font-face in dist is the
+    // link path; provider-embed is always the link path. Everything else is
+    // judged by the @font-face rule.
+    if (font.source === 'provider-embed' || (font.source === 'google' && font.embed_url && familyFaces.length === 0)) {
+      if (linkHrefs.has(font.embed_url)) {
+        evidence.push({ file: path.relative(projectPath, linkHrefs.get(font.embed_url)), kind: '<link> stylesheet' });
+      } else {
+        violations.push({ detail: 'No built HTML <link href> equals embed_url "' + font.embed_url + '" for "' + font.family + '" — wrong kit or missing embed' });
+      }
+      continue;
+    }
+
+    for (const face of font.faces || []) {
+      const covering = familyFaces.filter(
+        f => f.style === face.style && f.weightMin <= face.weight_min && f.weightMax >= face.weight_max
+      );
+      if (covering.length === 0) {
+        violations.push({ detail: 'No @font-face in dist covers "' + font.family + '" weight ' + face.weight_min + ' ' + face.weight_max + ' style ' + face.style });
+        continue;
+      }
+      const withFile = covering.find(f => f.srcUrls.some(url => srcFileExists(url, f.file)));
+      if (!withFile) {
+        violations.push({ detail: '@font-face for "' + font.family + '" weight ' + face.weight_min + ' ' + face.weight_max + ' style ' + face.style + ' has no src file present in dist' });
+      } else {
+        evidence.push({ file: path.relative(projectPath, withFile.file), kind: '@font-face' });
       }
     }
   }
 
+  const declaredFamilies = new Set(note.fonts.map(f => String(f.family).toLowerCase()));
+  const seenUndeclared = new Set();
+  for (const f of fontFaces) {
+    const key = f.family.toLowerCase();
+    if (!declaredFamilies.has(key) && !seenUndeclared.has(key)) {
+      seenUndeclared.add(key);
+      violations.push({ detail: 'dist @font-face family "' + f.family + '" is undeclared in font-delivery.json' });
+    }
+  }
+
   return {
-    ok: evidence.length > 0,
-    files: evidence,
-    message: evidence.length > 0
-      ? 'Font delivery evidence found in built output'
-      : 'No font delivery mechanism found in built output - fonts declared in @theme but never loaded. Run font-setup subroutine.'
+    ok: violations.length === 0,
+    files: violations.length > 0 ? violations : evidence,
+    message: violations.length > 0
+      ? 'Font delivery evidence failed: ' + violations.map(v => v.detail).join('; ')
+      : 'Font delivery evidence found in built output'
   };
 }
 

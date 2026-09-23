@@ -68,8 +68,8 @@ Read `tokens.yaml` and create Tailwind CDN config:
 - Map ALL token values into Tailwind custom config
 - Brand colors (full 50-950 scales)
 - Surface colors, typography colors, semantic colors
-- Font families from tokens
-- Google Fonts import URL
+- Font families from the chosen variant's `<script type="application/json" id="font-delivery">` note in its `<head>`
+- Font delivery: copy the note's local font files into `_font-assets/` beside `_component-map.json`, write the note as `_font-delivery.json` beside `_component-map.json` with `assets_root: "_font-assets"` and unchanged `files[].path` values, and load fonts in `_component-library.html` from that note
 
 ### Step 2: Build Components by Priority
 

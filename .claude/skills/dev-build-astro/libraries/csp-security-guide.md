@@ -20,7 +20,7 @@ export default defineConfig({
       directives: [
         "default-src 'self'",
         "img-src 'self' data: https:",
-        "font-src 'self'",
+        "font-src 'self'", // local, Fontsource, and system sources; a google <link> adds https://fonts.gstatic.com, provider-embed adds its origins
         "connect-src 'self'",
         "frame-ancestors 'none'",
       ],
@@ -69,7 +69,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
       "script-src 'self'",
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https:",
-      "font-src 'self'",
+      "font-src 'self'", // local, Fontsource, and system sources; a google <link> adds https://fonts.gstatic.com, provider-embed adds its origins
       "connect-src 'self'",
       "frame-ancestors 'none'",
     ].join('; ')
@@ -122,7 +122,7 @@ export const onRequest = defineMiddleware(async (context, next) => {
 | `script-src` | JavaScript sources | `'self' 'unsafe-inline'` |
 | `style-src` | CSS sources | `'self' 'unsafe-inline'` |
 | `img-src` | Image sources | `'self' data: https:` |
-| `font-src` | Font sources | `'self'` |
+| `font-src` | Font sources | `'self'` for local, Fontsource, and system; add `https://fonts.gstatic.com` for a google `<link>` (with `https://fonts.googleapis.com` in `style-src`); add provider origins for provider-embed |
 | `connect-src` | Fetch/XHR sources | `'self' https://api.example.com` |
 | `frame-src` | iframe sources | `'none'` |
 | `frame-ancestors` | Who can embed this page | `'none'` |
@@ -156,9 +156,9 @@ Derived from the analytics phase's `security.csp_hints`; edit that source, then 
 Content-Security-Policy:
   default-src 'self';
   script-src 'self' https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai;
-  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.googletagmanager.com;
+  style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://www.googletagmanager.com; # fonts.googleapis.com only for a google <link> source
   img-src 'self' data: https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com *.workers.dev;
-  font-src 'self' https://fonts.gstatic.com;
+  font-src 'self' https://fonts.gstatic.com; # gstatic only for a google <link> source; provider-embed adds its own origins
   connect-src 'self' https://www.google-analytics.com https://analytics.google.com https://region1.google-analytics.com https://www.googletagmanager.com https://www.clarity.ms https://*.clarity.ms https://c.bing.com https://lens.tamdoma.ai *.pages.dev *.workers.dev;
   frame-src 'self' https://www.googletagmanager.com;
 ```

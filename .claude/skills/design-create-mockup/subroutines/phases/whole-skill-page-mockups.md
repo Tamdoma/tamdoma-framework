@@ -147,7 +147,7 @@ Read `tokens.yaml` from `design_system_path` and inject ALL tokens into the Tail
 - Typography colors (primary, secondary, muted, inverse)
 - Border colors (default, subtle)
 - Font families (heading, body, mono)
-- Google Fonts URL
+- Font loading from `_font-delivery.json` beside `_component-map.json`
 - Accessibility settings (contrast, focus, touch target, reduced motion)
 
 ### Step 6: Write _page-assignments.yaml
@@ -193,7 +193,7 @@ For each page entry:
    - For template types: `composition_maps_path/templates/[type].json`
 6. Compose the page from components in the mapped section order
 7. Apply the locked aesthetic from `chosen_variant_path`
-8. Inject the full Tailwind config and Google Fonts from tokens
+8. Inject the full Tailwind config and load fonts from `_font-delivery.json`
 9. Preserve component classes and component internal structure from the library
 10. Write `[page-type].html` to `output_path`
 

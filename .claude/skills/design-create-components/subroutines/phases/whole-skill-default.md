@@ -138,7 +138,7 @@ Read the chosen variant HTML file and extract the complete aesthetic direction, 
 
 ### Step 3: Read Design Tokens
 
-Read `tokens.yaml` from `design_system_path` and load all brand colors, surface colors, typography colors, semantic colors, font families, Google Fonts URL, and accessibility settings.
+Read `tokens.yaml` from `design_system_path` and load all brand colors, surface colors, typography colors, semantic colors, and accessibility settings. Read font families and loading from the chosen variant's `<script type="application/json" id="font-delivery">` note: copy its local font files into `_font-assets/` beside `_component-map.json` and write the note as `_font-delivery.json` with `assets_root: "_font-assets"` and unchanged `files[].path` values.
 
 ### Step 4: Content-Driven Section Inventory
 

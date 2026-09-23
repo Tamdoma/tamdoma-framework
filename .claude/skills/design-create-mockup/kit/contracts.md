@@ -112,7 +112,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Responsive layout (375px, 768px, 1024px, 1440px or Tailwind sm:/md:/lg:/xl:)
 - [ ] `prefers-reduced-motion` media query present
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
-- [ ] Google Fonts import from tokens
+- [ ] Fonts loaded from `_font-delivery.json`
 - [ ] Real content from writer deliverables (verbatim, not paraphrased)
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` uses a correct relative path that resolves from the HTML file's directory to a file under `media_path`; no external stock/placeholder URLs (`unsplash.com`, `pexels.com`, `placeholder.com`, etc.); no over-traversal past the common prefix shared by `output_path` and `media_path`

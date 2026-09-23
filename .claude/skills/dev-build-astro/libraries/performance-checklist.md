@@ -757,7 +757,8 @@ If an external origin is truly required (analytics, CDN-hosted libraries):
    ## External Origins (project-name)
    | Origin | Purpose | Justification |
    |--------|---------|---------------|
-   | fonts.googleapis.com | Google Fonts | Legacy integration (prefer Fontsource) |
+   | fonts.googleapis.com / fonts.gstatic.com | Google Fonts | Only for a google <link> source (prefer Fontsource) |
+   | provider kit origin | Provider-embed font kit | Required by the font license |
    | cdn.example.com | Widget SDK | No self-host option available |
    ```
 

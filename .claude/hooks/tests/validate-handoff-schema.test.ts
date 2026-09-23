@@ -1591,7 +1591,6 @@ describe('input-manifest-vocabulary', () => {
     'design-create-mockup/phases/whole-skill-page-mockups:component_library_path',
     'design-create-mockup/phases/whole-skill-page-mockups:composition_maps_path',
     'dev-build-astro/phases/component-build:design_system_path',
-    'dev-build-astro/phases/font-setup:design_system_path',
     'dev-build-astro/phases/page-assembly:design_system_path',
     'dev-build-astro/phases/whole-skill-default:site_url',
     'dev-build-redirects/phases/emit-map:approved_redirect_map_path',

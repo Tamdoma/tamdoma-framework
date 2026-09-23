@@ -102,7 +102,7 @@ For each page HTML, verify locked aesthetic values are applied consistently:
 | Token injection | `tailwind.config` | Brand color keys + font families present |
 | Responsive | `sm:\|md:\|lg:\|xl:` | At least 3 breakpoint references |
 | Reduced-motion | `prefers-reduced-motion` | At least one match |
-| Google Fonts | `fonts.googleapis.com` | At least one match |
+| Font delivery | `@font-face\|<link` | Loading matches `_font-delivery.json` (`system` source needs no markup) |
 | data-section | `data-section=` | All section elements have attribute |
 | Paragraph census (advisory) | Count `<p>` per `data-section` vs source content paragraph count for early detection. | Logged for early detection only; authoritative check is `test-verify/verify/mockup-content-coverage`. |
 | Photo sources (when `media_context` present) | `<img.*src=` | Image `src` attributes reference local relative paths (from `media_path`), not external URLs |

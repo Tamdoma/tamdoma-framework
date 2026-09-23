@@ -3,22 +3,22 @@ name: phases/font-setup
 parent_skill: dev-build-astro
 version: "1.0.0"
 description: |
-  Bridge design system font data to working browser font delivery.
-  Reads tokens.yaml typography fields and installs Fontsource packages
-  or falls back to HTML <link> tags.
+  Bridge font delivery note data to working browser font delivery.
+  Reads _font-delivery.json and loads each family per its recorded
+  source: Fontsource, local @font-face, provider <link>, or system.
 inputs:
   required:
-    - key: design_system_path
+    - key: font_delivery_path
       type: path
-      description: "Path to design system deliverables containing tokens.yaml"
+      description: "Path to the components-stage _font-delivery.json note"
     - key: project_path
       type: path
       path_class: workspace-artifact-root
       description: "Path to Astro project root"
 outputs:
   - key: delivery_method
-    type: string
-    description: "'fontsource' or 'link-tags'"
+    type: object
+    description: "Map of family to delivery path: 'fontsource', 'link-tags', 'local-files', 'provider-embed', or 'system'"
   - key: preload_imports
     type: array
     description: "Fontsource ?url import lines for BaseLayout.astro frontmatter"
@@ -31,7 +31,7 @@ outputs:
 
 ## Purpose
 
-Bridge design system font data to working browser font delivery.
+Bridge font delivery note data to working browser font delivery.
 
 ## When to Use
 
@@ -41,94 +41,97 @@ Invoke from Phase 5 (Tailwind Setup) after `@theme {}` token configuration.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `design_system_path` | string | Yes | Path to design system deliverables containing `tokens.yaml` |
+| `font_delivery_path` | string | Yes | Path to the components-stage `_font-delivery.json` note |
 | `project_path` | string | Yes | Path to Astro project root |
 
 ## Process
 
-This subroutine makes one delivery decision per project and writes one active path:
-1. Try Fontsource install -> success -> write Fontsource path and stop
-2. Try Fontsource install -> failure -> write `<link>` fallback path and stop
-3. If post-build check 21 later fails after a successful Fontsource install -> apply the inline `@font-face` recovery path
+This subroutine loads each family per the `source` recorded in the note. The note is the source of truth: never hardcode weights, subsets, or package names. A family keeps exactly one delivery path.
 
-It does not keep multiple delivery mechanisms active in the same project.
+### Step 1: Read the font delivery note
 
-### Step 1: Read font data
+Read `font_delivery_path` (`_font-delivery.json`). The container is `{assets_root, fonts[]}`; each entry carries `family`, `faces[{weight_min, weight_max, style}]`, `language_coverage[]`, `source`, `files[{path}]`, `embed_url`, `license_evidence`, `access`, `chosen_by`. `assets_root` is relative to the directory holding the note; `files[].path` is relative to `assets_root`.
 
-Read `design_system_path/tokens.yaml` and extract:
-- `typography.font_family.heading`
-- `typography.font_family.body`
-- `typography.font_fallbacks.heading`
-- `typography.font_fallbacks.body`
-- `typography.google_fonts_url`
+### Step 2: Copy local files and write the project note
 
-### Step 2: Derive Fontsource package names
+For every entry with `source: "local"`, copy each `files[].path` from `<note_dir>/<assets_root>/` into `project_path/public/fonts/`, preserving the path values unchanged.
 
-Transform each font family name into a Fontsource package slug:
-- `fontFamily.toLowerCase().replace(/ /g, '-')`
-- Package pattern: `@fontsource/{slug}`
+Write `project_path/font-delivery.json` as a copy of the note with `assets_root` set to `"public/fonts"` and every other field identical.
 
-### Step 3: Install Fontsource packages
+### Step 3: Load `google` families via Fontsource
 
-Run:
-
-```bash
-npm install @fontsource/{heading-slug} @fontsource/{body-slug}
-```
-
-If install fails because the package does not exist, proceed to Step 3F.
-
-### Step 4: Add CSS weight imports
-
-Add Fontsource CSS imports to `src/styles/app.css` immediately before the `@import "tailwindcss"` line:
+For each entry with `source: "google"`, derive the package slug as `family.toLowerCase().replace(/ /g, '-')` and install `@fontsource/{slug}`. Then add one CSS import per recorded face and per recorded `language_coverage` subset to `src/styles/app.css` immediately before the `@import "tailwindcss"` line:
 
 ```css
-@import "@fontsource/{heading-slug}/400.css";
-@import "@fontsource/{heading-slug}/700.css";
-@import "@fontsource/{body-slug}/400.css";
-@import "@fontsource/{body-slug}/500.css";
-@import "@fontsource/{body-slug}/700.css";
+@import "@fontsource/{slug}/{subset}-{weight}-normal.css";
+@import "@fontsource/{slug}/{subset}-{weight}-italic.css";
 ```
 
-These are local module imports resolved by Vite's bundler, not external URL fetches.
+Emit one import for each `{weight_min..weight_max, style}` face and each subset in `language_coverage`. These are local module imports resolved by Vite's bundler, not external URL fetches.
 
-### Step 5: Verify `@theme {}` variables
+### Step 3F: Fallback - `<link>` to `embed_url`
 
-Confirm the generated `@theme {}` block uses the exact family names that the chosen delivery path loads:
-- `--font-heading` matches the heading font family name
-- `--font-sans` matches the body font family name
+Only use this path when the Fontsource package for a `google` family does not exist.
 
-### Step 6: Record preload data for Phase 8
+Record these tags for `BaseLayout.astro`, using the entry's recorded `embed_url`:
 
-Record the Fontsource `?url` imports needed in `BaseLayout.astro` frontmatter:
+```html
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="{embed_url}" rel="stylesheet" />
+```
+
+Also:
+- Document the external origin in the project's architecture notes (README or `app.css` comment block)
+- Note CSP relaxation requirements: `font-src 'self' https://fonts.gstatic.com; style-src ... https://fonts.googleapis.com`
+
+### Step 4: Load `local` families via `@font-face`
+
+For each entry with `source: "local"`, write one `@font-face` per recorded face in `app.css` after `@import "tailwindcss"`, pointing at the file copied in Step 2:
+
+```css
+@font-face {
+  font-family: '{family}';
+  src: url('/fonts/{files[].path}') format('woff2');
+  font-weight: {weight_min} {weight_max};
+  font-style: {style};
+  font-display: swap;
+}
+```
+
+Use a single `font-weight` value when `weight_min` equals `weight_max`. Write rules for the recorded faces only.
+
+### Step 5: Load `provider-embed` and `system` families
+
+For each entry with `source: "provider-embed"`, add a stylesheet `<link>` to `BaseLayout.astro` whose `href` is exactly the recorded `embed_url`. Note the provider origins in the project's CSP.
+
+For each entry with `source: "system"`, load nothing: no files, no imports, no tags.
+
+### Step 6: Verify `@theme {}` and record preload data
+
+Confirm the generated `@theme {}` block uses the exact family names that the note loads:
+- `--font-heading` matches the heading-role family name
+- `--font-sans` matches the body-role family name
+
+For each Fontsource-loaded family, record the `?url` imports needed in `BaseLayout.astro` frontmatter, one per critical face and subset from the note:
 
 ```astro
-import headingFont from '@fontsource/{heading-slug}/files/{heading-slug}-latin-400-normal.woff2?url';
-import bodyFont from '@fontsource/{body-slug}/files/{body-slug}-latin-400-normal.woff2?url';
+import headingFont from '@fontsource/{slug}/files/{slug}-{subset}-{weight}-normal.woff2?url';
 ```
 
 Record the matching preload links for the layout `<head>`:
 
 ```astro
 <link rel="preload" href={headingFont} as="font" type="font/woff2" crossorigin />
-<link rel="preload" href={bodyFont} as="font" type="font/woff2" crossorigin />
 ```
 
-### Step 3F: Fallback - `<link>` tags
+For `local` families, record preload links pointing at the public path:
 
-Only use this path when Fontsource install fails.
-
-Use `google_fonts_url` from `tokens.yaml` and record these tags for `BaseLayout.astro`:
-
-```html
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="{google_fonts_url}" rel="stylesheet" />
+```astro
+<link rel="preload" href="/fonts/{files[].path}" as="font" type="font/woff2" crossorigin />
 ```
 
-Also:
-- Document the external origin in the project's architecture notes (README or `app.css` comment block)
-- Note CSP relaxation requirements: `font-src 'self' https://fonts.gstatic.com; style-src ... https://fonts.googleapis.com`
+`provider-embed` and `system` families record no preload data.
 
 ### Step 7: Inline `@font-face` recovery
 
@@ -144,7 +147,7 @@ Reference: `libraries/tailwind-integration.md` section `External Font Stylesheet
 
 ## Verification
 
-Run `verify-astro-architecture.js` checks 20-21 after font setup.
+Run `verify-astro-architecture.js` checks 20-21 after font setup. Check 21 reads `project_path/font-delivery.json` and fails when the note is missing.
 
 ## Output
 

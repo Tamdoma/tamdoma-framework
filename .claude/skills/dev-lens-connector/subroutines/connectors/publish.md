@@ -52,6 +52,16 @@ When the handoff carries `gallery_presentation`, serialize it to `<deliverable_d
 
 The generator is fixture-tested and deterministic: it links every variant HTML file with relative hrefs sorted by filename, carries the resolved round number in the review hub, and emits zero artifact injection signatures (no `<script>` tags, no CSP meta tags, and no `lens.tamdoma.ai/widget.js` reference). The Mockups Worker injects the Lens widget at serve time, and CSP for mockup-host serving is the Lens origin's own concern. Use `gallery_presentation.preview: "static"` when iframe previews cannot be served in the review environment. Never hand-edit the generated index.
 
+### Step 2.9: Font Delivery Gate (BLOCKING)
+
+Run the font-delivery check on the staged `<publish_dir>` before the Step 3 upload:
+
+```bash
+bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<publish_dir>"
+```
+
+On nonzero exit, end with the HALT literal matching the script's finding code — `HALT: FONT_INPUT_MISSING` or `HALT: FONT_NOTE_STALE` — plus the full script output. No font is ever swapped silently.
+
 ### Step 3: Upload Composition Point
 
 Upload the gallery plus variant files (round 1) or the refined canon (loop rounds) into `/<client_slug>/` on the mockup host through the upload command:
