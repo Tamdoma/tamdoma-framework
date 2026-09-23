@@ -1,0 +1,36 @@
+# blueprint value is intentionally unresolvable; only key presence is exercised
+blueprint: .claude/skills/design-create-mockup/test/batch-fixtures/blueprint.yaml
+output_dir: /.claude/skills/design-create-mockup/test/batch-fixtures/mockups
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-warm-grid.html
+    spec_path: .claude/skills/design-create-mockup/test/batch-fixtures/variant-01-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/batch-fixtures/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/batch-fixtures/content/homepage.md]
+    ia_path: .claude/skills/design-create-mockup/test/batch-fixtures/ia.yaml
+    asset_paths: [.claude/skills/design-create-mockup/test/batch-fixtures/assets/logo.svg]
+    reference_path: .claude/skills/design-create-mockup/test/batch-fixtures/reference/reference-home.html
+    status: pending
+  - unit_id: variant-02
+    unit_type: variant
+    path: variant-02-photo-led.html
+    spec_path: .claude/skills/design-create-mockup/test/batch-fixtures/variant-02-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/batch-fixtures/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/batch-fixtures/content/homepage.md]
+    ia_path: .claude/skills/design-create-mockup/test/batch-fixtures/ia.yaml
+    asset_paths: [.claude/skills/design-create-mockup/test/batch-fixtures/assets/logo.svg]
+    reference_path: .claude/skills/design-create-mockup/test/batch-fixtures/reference/reference-home.html
+    status: pending
+  - unit_id: variant-03
+    unit_type: variant
+    path: variant-03-minimal-type.html
+    spec_path: .claude/skills/design-create-mockup/test/batch-fixtures/variant-03-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/batch-fixtures/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/batch-fixtures/content/homepage.md]
+    ia_path: .claude/skills/design-create-mockup/test/batch-fixtures/ia.yaml
+    asset_paths: [.claude/skills/design-create-mockup/test/batch-fixtures/assets/logo.svg]
+    reference_path: .claude/skills/design-create-mockup/test/batch-fixtures/reference/reference-home.html
+    status: pending

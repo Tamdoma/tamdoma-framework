@@ -27,6 +27,7 @@ type Frontmatter = {
   batch?: {
     parent: string;
     libraries?: string[];
+    inject?: { create?: string[] };
     units?: Record<string, string>;
     repairs?: Record<string, string>;
   };
@@ -41,13 +42,21 @@ type Frontmatter = {
 
 type BlueprintPhase = { name?: string; scope?: string; skill?: string; route?: string };
 
+type HandoffItem = {
+  unit_id?: string;
+  unit_type?: string;
+  review_only?: boolean;
+  repair?: { kind?: string } | null;
+  [key: string]: unknown;
+};
+
 type HandoffData = {
   skill?: string;
   blueprint?: string | null;
   phase?: string | null;
   scope?: string | null;
   route?: string | null;
-  work?: { items?: { unit_type?: string; repair?: { kind?: string } }[] };
+  work?: { items?: HandoffItem[] };
 };
 
 const parseFrontmatter = (source: string): Record<string, unknown> => {
@@ -60,17 +69,16 @@ const stripFrontmatter = (source: string): string => {
   return m ? source.slice(m[0].length) : source;
 };
 
+const repoPathOps = () => ({
+  operations: nodePath,
+  repositoryRoot: root,
+  specRoot: process.env[TEST_SPEC_ROOT_ENV]
+    ? resolve(process.env[TEST_SPEC_ROOT_ENV] as string)
+    : join(root, '.spec'),
+});
+
 const resolveHandoffPath = (handoffArg: string): string => {
-  return resolveRepoPathWithOps(
-    {
-      operations: nodePath,
-      repositoryRoot: root,
-      specRoot: process.env[TEST_SPEC_ROOT_ENV]
-        ? resolve(process.env[TEST_SPEC_ROOT_ENV] as string)
-        : join(root, '.spec'),
-    },
-    handoffArg,
-  );
+  return resolveRepoPathWithOps(repoPathOps(), handoffArg);
 };
 
 const loadHandoff = (handoffPath: string): { text: string; data: HandoffData } => {
@@ -195,6 +203,25 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
       })
       .join('\n');
     sections.push(`## Docs declarations\n\n${yamlList}\n`);
+  }
+
+  if (batch?.inject?.create) {
+    for (const item of handoff.work?.items ?? []) {
+      if (item.repair !== undefined && item.repair !== null) continue;
+      if (item.review_only === true) continue;
+      for (const key of batch.inject.create) {
+        const value = item[key];
+        if (typeof value !== 'string' || value.trim() === '') {
+          fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path <missing>`);
+        }
+        const file =
+          value.startsWith('/') && !value.startsWith(`${root}/`) && !existsSync(value)
+            ? join(root, value.slice(1))
+            : resolveRepoPathWithOps(repoPathOps(), value);
+        if (!existsSync(file)) fail(`unit ${item.unit_id ?? '<unknown>'} key ${key} path ${value}`);
+        sections.push(`## Unit brief: ${item.unit_id ?? '<unknown>'}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+      }
+    }
   }
 
   const subroutineFile = (entry: string): string => {

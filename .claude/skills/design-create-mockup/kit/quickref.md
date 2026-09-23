@@ -2,9 +2,7 @@
 version: "3.0.0"
 skill: design-create-mockup
 bindings:
-  - path: libraries/animation-strategy.md
-  - path: libraries/gsap-patterns.md
-  - path: libraries/motion-patterns.md
+  - path: libraries/motion-reference.md
 ---
 
 # design-create-mockup Quick Reference
@@ -56,9 +54,7 @@ Generates 3 diverse homepage variant mockups for client choice.
 - NO component library output (that's design-create-components)
 
 ## When To Load Full Libraries
-Load `libraries/animation-strategy.md` to determine the animation tier for each variant's briefed motion direction.
-Load `libraries/gsap-patterns.md` when implementing Tier 2 (GSAP) animations.
-Load `libraries/motion-patterns.md` when implementing Tier 3 (Motion.js) animations.
+Load `libraries/motion-reference.md` on demand only, when a brief's motion direction calls for a technique you want a concrete starting point for. It is never default-loaded.
 
 ---
 

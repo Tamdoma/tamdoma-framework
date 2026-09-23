@@ -205,7 +205,7 @@ This uses the deterministic mapping from page-planner — no fuzzy matching. It 
 - [ ] Photo path correctness (when `media_context` present): every `<img src>` resolves from the HTML directory to a file under `media_path`; no external stock/placeholder URLs; no over-traversal past shared prefix
 - [ ] Paragraph census (advisory): for early detection only, aggregate rendered paragraph count >= source paragraph count. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] Mockup coverage gate passed: `run-coverage.ts --handoff <master_handoff_path>` exited 0 (Step 6.5)
-- [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
+- [ ] Motion reuse: pages reuse the chosen variant's own motion code; when that code loads an engine from a CDN, its resilience guard is preserved verbatim (`typeof` guard, reveal fallback, timeout, `onerror`, try/catch). Commented-out snippets do NOT satisfy this check.
 
 ## Return
 

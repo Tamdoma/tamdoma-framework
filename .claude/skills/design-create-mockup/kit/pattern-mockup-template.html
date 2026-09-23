@@ -1,3 +1,6 @@
+<!-- Optional example only. Nothing requires this file: the functional contract in
+     kit/contracts.md governs output, and each variant's brief drives the design.
+     Use it as a starting skeleton when helpful; ignore it otherwise. -->
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -5,10 +8,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>[Page Title] | [Business Name] — Variant [N]: [Style Name]</title>
 
-  <!-- Google Fonts (from tokens.yaml google_fonts_url) -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="[GOOGLE_FONTS_URL_FROM_TOKENS]" rel="stylesheet">
+  <!-- Fonts: declared by the font delivery note below; no single provider is assumed.
+       See kit/contracts.md "Variant HTML Requirements" for the note schema. -->
+  <script type="application/json" id="font-delivery">{"assets_root":"assets","fonts":[]}</script>
 
   <!-- Tailwind CSS Play CDN (preview/prototyping only — production must use pinned local dependencies) -->
   <script src="https://cdn.tailwindcss.com/3.4.17?plugins=typography"></script>
@@ -86,7 +88,7 @@
     }
   </script>
 
-  <!-- Animation Library (choose ONE per tier — see animation-strategy.md) -->
+  <!-- Animation Library (at most one JS engine — see libraries/motion-reference.md) -->
   <!-- Version policy: URLs use floating majors for prototyping; pin exact versions for production SRI -->
   <!-- SRI policy: for production, pin exact version and generate integrity hashes via srihash.org; omit integrity rather than using placeholders -->
   <!-- Tier 1: No JS needed — Tailwind transitions + CSS keyframes + IntersectionObserver -->
@@ -189,7 +191,7 @@
 
       // ── Tier 2/3: CDN Resilience Contract — Step 3: Guarded init ──
       // (Steps 1-2 are in <head>: fallback definition + CDN scripts with onerror)
-      // See animation-strategy.md for the full canonical three-block pattern.
+      // See libraries/motion-reference.md for the full canonical three-block pattern.
       //
       // var _cdnFallbackTimer = setTimeout(revealAllAnimatedElements, 3000);
 

@@ -20,7 +20,7 @@ Admin skills are intentionally excluded. They are orchestrator tools, not specia
 | Domain | Owning Skill(s) | Qualifying Work Signals | Discriminator |
 |--------|------------------|-------------------------|---------------|
 | Design system definition | `design-create-design-system` | brand palette, typography, semantic tokens, visual identity foundation | Use for brand and token definition |
-| Mockup exploration | `design-create-mockup` | homepage variants, visual directions, HTML prototypes, responsive design exploration | Use for exploratory visual mockups before a direction is chosen |
+| Mockup exploration | `design-create-mockup` (`route: variant-planner`) → three `design-variant-batch` slot dispatches → `design-create-mockup` (`route: variant-finalize`) → `test-audit-design-impeccable` (`route: rendered-variants`) | homepage variants, visual directions, HTML prototypes, responsive design exploration | Use for exploratory visual mockups before a direction is chosen; a homepage variant request runs the four listed stages |
 | Design component extraction | `design-create-components` | `comp-*` library creation, component maps, Atomic Design taxonomy, reusable design blocks | Use after a mockup direction exists and reusable component definitions are needed |
 | Page composition mapping | `design-create-compositions` | per-page composition JSON, content-to-component mapping, page-specific component order | Use to bridge approved design components into development-ready page compositions |
 
