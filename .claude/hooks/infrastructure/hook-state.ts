@@ -42,7 +42,11 @@
 export { CACHE_TTL_MS, readHookState, writeHookState, mutateHookStateStrict, updateToolCallCount, resetState, invalidateCache, shouldEmitNotice, getNoticeStats } from './hook-state-core';
 export type {
   DeclaredOutputWindow,
+  DeferredProgression,
+  EffortFailure,
+  ExpectedPin,
   HookStateData,
+  PendingInlineCompletion,
   PendingSkillStop,
   SkillDispatch
 } from './hook-state-core';
@@ -91,6 +95,13 @@ export {
   pendingSkillStopKey,
   holdPendingStop,
   drainPendingStop,
+  openPendingInlineCompletion,
+  takePendingInlineCompletion,
+  setEffortFailure,
+  clearEffortFailure,
+  listEffortFailures,
+  putDeferredProgression,
+  takeDeferredProgression,
   SLOT_SKILL_PATTERN,
   isSlotSkillName,
   claimSlotDispatch,

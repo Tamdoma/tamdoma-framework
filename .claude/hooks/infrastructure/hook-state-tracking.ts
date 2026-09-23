@@ -12,7 +12,10 @@ import { emit } from './hook-logger';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
+  DeferredProgression,
+  EffortFailure,
   HookStateData,
+  PendingInlineCompletion,
   PendingLogReadState,
   CohortTracker,
   PendingSkillStop,
@@ -270,6 +273,7 @@ export function holdPendingStop(
   sessionId: string,
   agentId: string,
   lastAssistantMessage?: string,
+  fields?: Pick<PendingSkillStop, 'agent_transcript_path' | 'effort_level'>,
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
@@ -282,6 +286,12 @@ export function holdPendingStop(
     };
     if (lastAssistantMessage !== undefined) {
       stop.last_assistant_message = lastAssistantMessage;
+    }
+    if (fields?.agent_transcript_path !== undefined) {
+      stop.agent_transcript_path = fields.agent_transcript_path;
+    }
+    if (fields?.effort_level !== undefined) {
+      stop.effort_level = fields.effort_level;
     }
     state.pending_skill_stops[pendingSkillStopKey(sessionId, agentId)] = stop;
   });
@@ -303,6 +313,71 @@ export function drainPendingStop(
       }
     }
     return stop;
+  });
+}
+
+// ============================================================================
+// EFFORT DISPATCH STATE (inline completions, failures, deferred progressions)
+// ============================================================================
+
+export function openPendingInlineCompletion(dispatchId: string, entry: PendingInlineCompletion): void {
+  mutateHookStateStrict((state) => {
+    state.pending_inline_completions = state.pending_inline_completions || {};
+    state.pending_inline_completions[dispatchId] = entry;
+  });
+}
+
+export function takePendingInlineCompletion(dispatchId: string): PendingInlineCompletion | null {
+  return mutateHookStateStrict((state) => {
+    const entry = state.pending_inline_completions?.[dispatchId] ?? null;
+    if (entry && state.pending_inline_completions) {
+      delete state.pending_inline_completions[dispatchId];
+      if (Object.keys(state.pending_inline_completions).length === 0) {
+        delete state.pending_inline_completions;
+      }
+    }
+    return entry;
+  });
+}
+
+export function setEffortFailure(dispatchId: string, failure: EffortFailure): void {
+  mutateHookStateStrict((state) => {
+    state.effort_failures = state.effort_failures || {};
+    state.effort_failures[dispatchId] = failure;
+  });
+}
+
+export function clearEffortFailure(dispatchId: string): void {
+  mutateHookStateStrict((state) => {
+    if (!state.effort_failures) return;
+    delete state.effort_failures[dispatchId];
+    if (Object.keys(state.effort_failures).length === 0) {
+      delete state.effort_failures;
+    }
+  });
+}
+
+export function listEffortFailures(): Record<string, EffortFailure> {
+  return readHookState(true).effort_failures ?? {};
+}
+
+export function putDeferredProgression(dispatchId: string, progression: DeferredProgression): void {
+  mutateHookStateStrict((state) => {
+    state.deferred_progressions = state.deferred_progressions || {};
+    state.deferred_progressions[dispatchId] = progression;
+  });
+}
+
+export function takeDeferredProgression(dispatchId: string): DeferredProgression | null {
+  return mutateHookStateStrict((state) => {
+    const progression = state.deferred_progressions?.[dispatchId] ?? null;
+    if (progression && state.deferred_progressions) {
+      delete state.deferred_progressions[dispatchId];
+      if (Object.keys(state.deferred_progressions).length === 0) {
+        delete state.deferred_progressions;
+      }
+    }
+    return progression;
   });
 }
 

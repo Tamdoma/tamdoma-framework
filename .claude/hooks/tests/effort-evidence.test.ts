@@ -1,0 +1,544 @@
+/**
+ * effort-evidence Test
+ *
+ * Fixture JSONL coverage for the evidence builder plus hook-state round-trips:
+ * - fork completeness: verified, multi-block final, mismatch, missing,
+ *   lagging tool_use ending, zero entries, unattributed entries
+ * - inline interval: multi round trip, operator-prompt boundary, tool_result
+ *   records never close, zero-entry no-model-request, never-closed pending
+ * - appendEvidence JSONL append
+ * - state: expected_pin, held pending-stop fields, pending inline completions,
+ *   effort failures, deferred progressions, ordinary gate unchanged
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import {
+  appendEvidence,
+  buildForkEvidence,
+  buildInlineEvidence,
+  findInlineInterval,
+} from '../infrastructure/effort-evidence';
+import type { EvidenceMeta } from '../infrastructure/effort-evidence';
+import {
+  clearEffortFailure,
+  drainPendingStop,
+  getPendingVerificationGate,
+  holdPendingStop,
+  listEffortFailures,
+  mutateHookStateStrict,
+  openPendingInlineCompletion,
+  putDeferredProgression,
+  readHookState,
+  resolveVerificationGate,
+  setEffortFailure,
+  setPendingVerificationGate,
+  takeDeferredProgression,
+  takePendingInlineCompletion,
+} from '../infrastructure/hook-state';
+
+const SESSION = 'sess-1';
+const AGENT = 'agent-abc';
+const START_TOOL_USE = 'toolu_start';
+const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
+
+let project: TempProjectRoot;
+const cleanupPaths: string[] = [];
+
+beforeAll(() => {
+  project = createTempProjectRoot('effort-evidence-');
+  resetWorkspaceCache();
+});
+
+afterAll(() => {
+  project.cleanup();
+  resetWorkspaceCache();
+  for (const cleanupPath of cleanupPaths) {
+    fs.rmSync(cleanupPath, { recursive: true, force: true });
+  }
+});
+
+beforeEach(() => {
+  resetHookState();
+});
+
+function meta(overrides: Partial<EvidenceMeta> = {}): EvidenceMeta {
+  return {
+    session_id: SESSION,
+    skill: 'dev-test',
+    worker: null,
+    handoff_path: '.spec/handoffs/x.md',
+    tool_use_id: START_TOOL_USE,
+    agent_id: AGENT,
+    source: 'subagentstop',
+    supersedes: null,
+    ...overrides,
+  };
+}
+
+function assistantEntry(opts: {
+  sessionId?: string;
+  agentId?: string;
+  model?: string;
+  effort?: string;
+  version?: string;
+  stopReason?: string;
+  content?: unknown[];
+  isSidechain?: boolean;
+} = {}): Record<string, unknown> {
+  return {
+    type: 'assistant',
+    sessionId: opts.sessionId ?? SESSION,
+    ...(opts.agentId !== undefined ? { agentId: opts.agentId } : {}),
+    version: opts.version ?? '2.1.280',
+    effort: opts.effort ?? 'medium',
+    isSidechain: opts.isSidechain ?? false,
+    message: {
+      role: 'assistant',
+      model: opts.model ?? 'claude-opus-5-5',
+      stop_reason: opts.stopReason ?? 'end_turn',
+      content: opts.content ?? [{ type: 'text', text: 'done' }],
+    },
+  };
+}
+
+function forkAssistant(opts: Parameters<typeof assistantEntry>[0] = {}): Record<string, unknown> {
+  return assistantEntry({ agentId: AGENT, ...opts });
+}
+
+function toolResultEntry(toolUseId: string): Record<string, unknown> {
+  return {
+    type: 'user',
+    sessionId: SESSION,
+    isSidechain: false,
+    uuid: 'u-' + toolUseId,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'ok' }] },
+  };
+}
+
+function operatorPrompt(uuid: string): Record<string, unknown> {
+  return {
+    type: 'user',
+    sessionId: SESSION,
+    isSidechain: false,
+    uuid,
+    message: { role: 'user', content: 'next please' },
+  };
+}
+
+function skillCallEntry(toolUseId: string): Record<string, unknown> {
+  return assistantEntry({
+    stopReason: 'tool_use',
+    content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }],
+  });
+}
+
+function writeTranscript(entries: Record<string, unknown>[]): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'effort-evidence-'));
+  cleanupPaths.push(dir);
+  const filePath = path.join(dir, 'transcript.jsonl');
+  fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return filePath;
+}
+
+function forkInput(transcriptPath: string | null, overrides: Record<string, unknown> = {}) {
+  return {
+    kind: 'fork' as const,
+    transcriptPath,
+    agentId: AGENT,
+    sessionId: SESSION,
+    hookEffortLevel: 'medium' as string | null,
+    ...overrides,
+  };
+}
+
+function inlineInput(transcriptPath: string, overrides: Record<string, unknown> = {}) {
+  return {
+    kind: 'inline' as const,
+    transcriptPath,
+    startToolUseId: START_TOOL_USE,
+    endToolUseId: null as string | null,
+    operatorPromptUuid: null as string | null,
+    ...overrides,
+  };
+}
+
+describe('buildForkEvidence', () => {
+  test('complete matching transcript verifies with full record shape', () => {
+    const transcriptPath = writeTranscript([
+      { type: 'user', agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: 'go' } },
+      forkAssistant(),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.schema).toBe('effort-evidence/v1');
+    expect(typeof record.record_id).toBe('string');
+    expect(record.dispatch_id).toBe(SESSION + ':' + START_TOOL_USE);
+    expect(record.dispatch_kind).toBe('fork');
+    expect(record.transcript_path).toBe(transcriptPath);
+    expect(record.interval).toBeNull();
+    expect(record.expected).toEqual(EXPECTED);
+    expect(record.observed).toEqual({
+      models: ['claude-opus-5-5'],
+      efforts: ['medium'],
+      hook_effort_level: 'medium',
+      host_versions: ['2.1.280'],
+      assistant_messages: 1,
+    });
+    expect(record.status).toBe('verified');
+    expect(record.reason).toBeNull();
+    expect(record.source).toBe('subagentstop');
+    expect(record.supersedes).toBeNull();
+  });
+
+  test('multi-entry final response with several text blocks verifies', () => {
+    const transcriptPath = writeTranscript([
+      forkAssistant({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+      forkAssistant({ content: [{ type: 'text', text: 'part one' }, { type: 'text', text: 'part two' }] }),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('verified');
+    expect(record.observed.assistant_messages).toBe(2);
+  });
+
+  test('effort disagreement on complete evidence is mismatch', () => {
+    const transcriptPath = writeTranscript([forkAssistant({ effort: 'high' })]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('effort-mismatch');
+  });
+
+  test('model disagreement is mismatch', () => {
+    const transcriptPath = writeTranscript([forkAssistant({ model: 'claude-sonnet-4-5' })]);
+    expect(buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta()).status).toBe('mismatch');
+  });
+
+  test('below-floor host version is mismatch', () => {
+    const transcriptPath = writeTranscript([forkAssistant({ version: '2.1.279' })]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+    expect(record.reason).toBe('host-version-below-floor');
+  });
+
+  test('hook effort level disagreement is mismatch', () => {
+    const transcriptPath = writeTranscript([forkAssistant()]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath, { hookEffortLevel: 'low' }), meta());
+    expect(record.status).toBe('mismatch');
+  });
+
+  test('null hook effort level still verifies', () => {
+    const transcriptPath = writeTranscript([forkAssistant()]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath, { hookEffortLevel: null }), meta());
+    expect(record.status).toBe('verified');
+  });
+
+  test('null transcript path is unverified missing-transcript', () => {
+    const record = buildForkEvidence(EXPECTED, forkInput(null), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('missing-transcript');
+    expect(record.transcript_path).toBeNull();
+  });
+
+  test('nonexistent transcript file is unverified missing-transcript', () => {
+    const record = buildForkEvidence(EXPECTED, forkInput('/nonexistent/agent.jsonl'), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('missing-transcript');
+  });
+
+  test('transcript still ending on tool_use is unverified', () => {
+    const transcriptPath = writeTranscript([
+      forkAssistant({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('incomplete-transcript');
+  });
+
+  test('fork with zero assistant entries is unverified, not no-model-request', () => {
+    const transcriptPath = writeTranscript([
+      { type: 'user', agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: 'go' } },
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('no-assistant-entries');
+  });
+
+  test('assistant entry from another agent makes the fork unverified', () => {
+    const transcriptPath = writeTranscript([
+      forkAssistant(),
+      forkAssistant({ agentId: 'agent-other' }),
+    ]);
+    const record = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('unattributed-entries');
+  });
+
+  test('assistant entry missing effort is mismatch', () => {
+    const entry = forkAssistant();
+    delete (entry as { effort?: unknown }).effort;
+    const transcriptPath = writeTranscript([entry]);
+    expect(buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta()).status).toBe('mismatch');
+  });
+});
+
+describe('findInlineInterval', () => {
+  test('collects assistant entries until the next Skill tool_use', () => {
+    const transcriptPath = writeTranscript([
+      skillCallEntry(START_TOOL_USE),
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.entries.length).toBe(2);
+    expect(interval.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+  });
+
+  test('operator prompt closes the interval with its uuid', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      operatorPrompt('uuid-op-1'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.entries.length).toBe(1);
+    expect(interval.end).toEqual({ kind: 'operator_prompt', uuid: 'uuid-op-1' });
+  });
+
+  test('user tool_result records never close the interval', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+      toolResultEntry('toolu_other'),
+      operatorPrompt('uuid-op-2'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.end).toEqual({ kind: 'operator_prompt', uuid: 'uuid-op-2' });
+  });
+
+  test('meta and compact-summary user records do not close the interval', () => {
+    const metaUser = {
+      type: 'user', sessionId: SESSION, isSidechain: false, isMeta: true, uuid: 'u-meta',
+      message: { role: 'user', content: 'Caveat: local' },
+    };
+    const compactUser = {
+      type: 'user', sessionId: SESSION, isSidechain: false, isCompactSummary: true, uuid: 'u-compact',
+      message: { role: 'user', content: 'summary' },
+    };
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      metaUser,
+      compactUser,
+      operatorPrompt('uuid-op-3'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.end).toEqual({ kind: 'operator_prompt', uuid: 'uuid-op-3' });
+  });
+
+  test('sidechain assistant entries are excluded from the interval', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ isSidechain: true, agentId: 'agent-nested' }),
+      assistantEntry(),
+      operatorPrompt('uuid-op-4'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.entries.length).toBe(1);
+  });
+
+  test('never-closed interval returns null end', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+    ]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.entries.length).toBe(1);
+    expect(interval.end).toBeNull();
+  });
+
+  test('missing start tool_result yields empty open interval', () => {
+    const transcriptPath = writeTranscript([assistantEntry(), operatorPrompt('uuid-op-5')]);
+    const interval = findInlineInterval(transcriptPath, START_TOOL_USE);
+    expect(interval.entries).toEqual([]);
+    expect(interval.end).toBeNull();
+  });
+});
+
+describe('buildInlineEvidence', () => {
+  test('multi round trip interval verifies once closed by operator prompt', () => {
+    const transcriptPath = writeTranscript([
+      skillCallEntry(START_TOOL_USE),
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+      assistantEntry(),
+      operatorPrompt('uuid-op-6'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta({ source: 'inline-reconcile' }));
+    expect(record.status).toBe('verified');
+    expect(record.dispatch_kind).toBe('inline');
+    expect(record.interval).toEqual({
+      start_tool_use_id: START_TOOL_USE,
+      end: { kind: 'operator_prompt', uuid: 'uuid-op-6' },
+    });
+    expect(record.observed.assistant_messages).toBe(2);
+  });
+
+  test('closed interval with zero assistant entries is no-model-request', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      skillCallEntry('toolu_next'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('no-model-request');
+    expect(record.dispatch_kind).toBe('no-model-request');
+    expect(record.interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+  });
+
+  test('closed interval with assistant entries is never no-model-request', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+      skillCallEntry('toolu_next'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('verified');
+    expect(record.dispatch_kind).toBe('inline');
+  });
+
+  test('never-closed interval stays unverified with null end', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta({ source: 'cli-reconcile' }));
+    expect(record.status).toBe('unverified');
+    expect(record.reason).toBe('interval-open');
+    expect(record.interval).toEqual({ start_tool_use_id: START_TOOL_USE, end: null });
+  });
+
+  test('caller-supplied end is recorded but does not close the interval', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry(),
+    ]);
+    const record = buildInlineEvidence(
+      EXPECTED,
+      inlineInput(transcriptPath, { endToolUseId: 'toolu_next' }),
+      meta(),
+    );
+    expect(record.interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+    expect(record.status).toBe('unverified');
+  });
+
+  test('effort mismatch inside a closed interval is mismatch', () => {
+    const transcriptPath = writeTranscript([
+      toolResultEntry(START_TOOL_USE),
+      assistantEntry({ effort: 'high' }),
+      operatorPrompt('uuid-op-7'),
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('mismatch');
+  });
+});
+
+describe('appendEvidence', () => {
+  test('appends one JSON line per record to effort-evidence.jsonl', () => {
+    const transcriptPath = writeTranscript([assistantEntry()]);
+    const first = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta());
+    const second = buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta({ source: 'cli-reconcile', supersedes: first.record_id }));
+    appendEvidence(first);
+    appendEvidence(second);
+    const filePath = specPath('orchestrator', 'effort-evidence.jsonl');
+    const lines = fs.readFileSync(filePath, 'utf8').trim().split('\n');
+    expect(lines.length).toBe(2);
+    const parsed = lines.map((line) => JSON.parse(line) as { record_id: string; supersedes: string | null });
+    expect(parsed[0].record_id).toBe(first.record_id);
+    expect(parsed[1].supersedes).toBe(first.record_id);
+  });
+});
+
+describe('effort state helpers', () => {
+  test('SkillDispatch expected_pin round-trips through state', () => {
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = {
+        '.spec/handoffs/x.md': {
+          session_id: SESSION,
+          skill: 'dev-test',
+          handoff_path: '.spec/handoffs/x.md',
+          log_path: '.spec/logs/x.md',
+          window_key: '.spec/handoffs/x.md',
+          expected_pin: EXPECTED,
+          opened_at: Date.now(),
+        },
+      };
+    });
+    const dispatch = readHookState(true).skill_dispatches?.['.spec/handoffs/x.md'];
+    expect(dispatch?.expected_pin).toEqual(EXPECTED);
+  });
+
+  test('holdPendingStop carries transcript path and effort level to drainPendingStop', () => {
+    holdPendingStop(SESSION, AGENT, 'last message', {
+      agent_transcript_path: '/tmp/agent-abc.jsonl',
+      effort_level: 'medium',
+    });
+    const held = drainPendingStop(SESSION, AGENT);
+    expect(held?.last_assistant_message).toBe('last message');
+    expect(held?.agent_transcript_path).toBe('/tmp/agent-abc.jsonl');
+    expect(held?.effort_level).toBe('medium');
+    expect(drainPendingStop(SESSION, AGENT)).toBeNull();
+  });
+
+  test('openPendingInlineCompletion then takePendingInlineCompletion removes atomically', () => {
+    const entry = {
+      session_id: SESSION,
+      skill: 'dev-test',
+      start_tool_use_id: START_TOOL_USE,
+      transcript_path: '/tmp/main.jsonl',
+      expected: EXPECTED,
+      ctx: { skillName: 'dev-test', argsPath: '.spec/handoffs/x.md', toolOutput: 'out' },
+    };
+    openPendingInlineCompletion(SESSION + ':' + START_TOOL_USE, entry);
+    const taken = takePendingInlineCompletion(SESSION + ':' + START_TOOL_USE);
+    expect(taken).toEqual(entry);
+    expect(takePendingInlineCompletion(SESSION + ':' + START_TOOL_USE)).toBeNull();
+  });
+
+  test('effort failures coexist per dispatch_id and clear individually', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
+    const failures = listEffortFailures();
+    expect(Object.keys(failures).sort()).toEqual(['sess-1:t1', 'sess-1:t2']);
+    expect(failures['sess-1:t2'].status).toBe('unverified');
+    clearEffortFailure('sess-1:t1');
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t2']);
+    clearEffortFailure('sess-1:t2');
+    expect(listEffortFailures()).toEqual({});
+  });
+
+  test('putDeferredProgression then takeDeferredProgression removes atomically', () => {
+    const progression = { skillName: 'dev-test', logPath: '.spec/logs/x.md', handoff_path: '.spec/handoffs/x.md' };
+    putDeferredProgression(SESSION + ':' + START_TOOL_USE, progression);
+    expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toEqual(progression);
+    expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toBeNull();
+  });
+
+  test('ordinary verification gate is unchanged and separate', () => {
+    setPendingVerificationGate({ skill: 'dev-test', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: null, status: 'mismatch', record_id: 'r1' });
+    resolveVerificationGate();
+    expect(getPendingVerificationGate()).toBeNull();
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
+  });
+});

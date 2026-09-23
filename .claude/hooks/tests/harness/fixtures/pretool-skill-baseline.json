@@ -129,10 +129,13 @@
           "skill": "meta-batch-slot-1",
           "args": "/.spec/orchestrator/handoffs/slot-allowed.json"
         },
-        "session_id": "sess-slot-allowed"
+        "session_id": "sess-slot-allowed",
+        "tool_use_id": "tu-slot-allowed",
+        "transcript_path": ".spec/orchestrator/transcripts/sess-slot-allowed.jsonl"
       },
       "setup": {
         "repo_files": {
+          "/.spec/orchestrator/transcripts/sess-slot-allowed.jsonl": "{\"type\":\"assistant\",\"sessionId\":\"sess-slot-allowed\",\"version\":\"2.1.280\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu-slot-allowed\",\"name\":\"Skill\",\"input\":{}}]}}\n",
           "/.spec/orchestrator/handoffs/slot-allowed.json": {
             "$schema": "handoff-v1",
             "id": "fixture-slot-allowed",
@@ -177,10 +180,13 @@
           "skill": "meta-batch-slot-1",
           "args": "/.spec/orchestrator/handoffs/slot-occupied.json"
         },
-        "session_id": "sess-slot-occupied"
+        "session_id": "sess-slot-occupied",
+        "tool_use_id": "tu-slot-occupied",
+        "transcript_path": ".spec/orchestrator/transcripts/sess-slot-occupied.jsonl"
       },
       "setup": {
         "repo_files": {
+          "/.spec/orchestrator/transcripts/sess-slot-occupied.jsonl": "{\"type\":\"assistant\",\"sessionId\":\"sess-slot-occupied\",\"version\":\"2.1.280\",\"message\":{\"role\":\"assistant\",\"content\":[{\"type\":\"tool_use\",\"id\":\"tu-slot-occupied\",\"name\":\"Skill\",\"input\":{}}]}}\n",
           "/.spec/orchestrator/handoffs/slot-occupied.json": {
             "$schema": "handoff-v1",
             "id": "fixture-slot-occupied",

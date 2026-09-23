@@ -23,7 +23,7 @@ import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
+import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -118,13 +118,47 @@ async function main(): Promise<void> {
           skillName,
           argsPath,
           handoff,
-          terminalEvidence: held.last_assistant_message
+          terminalEvidence: held.last_assistant_message,
+          effortEvidence: {
+            kind: 'fork',
+            transcriptPath: held.agent_transcript_path ?? null,
+            agentId: forkedReceipt.agentId,
+            sessionId: sessionId ?? '',
+            hookEffortLevel: held.effort_level ?? null
+          },
+          evidenceSource: 'early-stop'
         });
       }
       drainAndExitAllow();
     }
 
-    completeDispatch(argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null, {
+    const dispatch = argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null;
+    const toolUseId = typeof hookData.raw.tool_use_id === 'string' && hookData.raw.tool_use_id !== ''
+      ? hookData.raw.tool_use_id
+      : null;
+    const transcriptPath = typeof hookData.raw.transcript_path === 'string' && hookData.raw.transcript_path !== ''
+      ? hookData.raw.transcript_path
+      : null;
+    // Inline pinned dispatches defer completion until the transcript interval
+    // closes; the next Skill PreToolUse or the reconcile CLI completes them.
+    if (dispatch && dispatch.expected_pin && hookData.sessionId && toolUseId && transcriptPath) {
+      const deferSession = hookData.sessionId;
+      openPendingInlineCompletion(deferSession + ':' + toolUseId, {
+        session_id: deferSession,
+        skill: dispatch.skill || skillName,
+        start_tool_use_id: toolUseId,
+        transcript_path: transcriptPath,
+        expected: dispatch.expected_pin,
+        ctx: {
+          skillName,
+          argsPath,
+          toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
+        }
+      });
+      drainAndExitAllow();
+    }
+
+    completeDispatch(dispatch, {
       skillName,
       argsPath,
       handoff,

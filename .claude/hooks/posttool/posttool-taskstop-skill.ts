@@ -11,6 +11,7 @@
  * Always exits 0: a stop hook never blocks the pipeline.
  */
 
+import * as path from 'path';
 import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
@@ -89,6 +90,22 @@ function isBareId(text: string): boolean {
   return trimmed !== '' && /^[A-Za-z0-9._-]{8,}$/.test(trimmed) && !/\s/.test(trimmed);
 }
 
+function effortLevelOf(raw: Record<string, unknown>): string | null {
+  const effort = raw.effort;
+  if (typeof effort !== 'object' || effort === null || Array.isArray(effort)) {
+    return null;
+  }
+  const level = (effort as Record<string, unknown>).level;
+  return typeof level === 'string' && level !== '' ? level : null;
+}
+
+// The worker transcript lives under the main transcript's directory:
+// <dirname(transcript_path)>/<session_id>/subagents/agent-<agent_id>.jsonl
+function deriveAgentTranscriptPath(transcriptPath: string | null, sessionId: string, agentId: string): string | null {
+  if (transcriptPath === null) return null;
+  return path.join(path.dirname(transcriptPath), sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
+}
+
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow();
@@ -96,6 +113,8 @@ async function main(): Promise<void> {
   const raw: Record<string, unknown> = hookData.raw;
   captureHookStdin('taskstop', raw);
   const sessionId: string | null = firstNonEmptyString([raw.session_id, raw.sessionId]);
+  const transcriptPath: string | null = firstNonEmptyString([raw.transcript_path, raw.transcriptPath]);
+  const effortLevel: string | null = effortLevelOf(raw);
   const candidates: string[] = [];
   const pushCandidate = (id: string | null | undefined): void => {
     if (id && !candidates.includes(id)) {
@@ -144,12 +163,24 @@ async function main(): Promise<void> {
       continue;
     }
     const parsed = dispatch.handoff_path ? parseHandoffFile(dispatch.handoff_path) : null;
+    const agentId = dispatch.agent_id ?? candidate;
+    const dispatchSession = dispatch.session_id !== '' ? dispatch.session_id : sessionId;
     try {
       completeDispatch(dispatch, {
         skillName: dispatch.skill,
         argsPath: dispatch.handoff_path,
         handoff: parsed ? parsed.handoff : null,
-        terminalEvidence: 'stopped by TaskStop'
+        terminalEvidence: 'stopped by TaskStop',
+        effortEvidence: {
+          kind: 'fork',
+          transcriptPath: dispatchSession !== null
+            ? deriveAgentTranscriptPath(transcriptPath, dispatchSession, agentId)
+            : null,
+          agentId,
+          sessionId: dispatchSession ?? '',
+          hookEffortLevel: effortLevel
+        },
+        evidenceSource: 'taskstop'
       });
     } catch (error) {
       console.log(`[posttool-taskstop-skill] Completion warning: ${(error as Error).message}`);
