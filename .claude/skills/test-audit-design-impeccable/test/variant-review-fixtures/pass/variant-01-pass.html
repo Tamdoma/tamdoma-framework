@@ -1,0 +1,15 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Pass fixture</title>
+<style>
+  body { margin: 0; font-family: sans-serif; color: #1a1a1a; background: #ffffff; }
+  section { padding: 24px; }
+  .hero { display: flex; flex-direction: column; }
+  .services { display: grid; grid-template-columns: 1fr 1fr; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .hero h1 { animation: fadein 0.5s ease; }
+</style></head>
+<body>
+  <section class="hero" data-section="hero"><h1>Fixture Pass</h1><a href="#contact">Contact</a></section>
+  <section class="services" data-section="services"><p>Services text</p><img src="assets/icon.svg" alt="icon" width="16" height="16"></section>
+  <section data-section="contact" id="contact"><p>contact@example.com</p><button>Call</button></section>
+</body></html>

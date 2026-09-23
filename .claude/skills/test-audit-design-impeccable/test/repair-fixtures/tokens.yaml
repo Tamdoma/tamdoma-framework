@@ -1,0 +1,7 @@
+colors:
+  ink: "#101418"
+  paper: "#f7f5f0"
+  accent: "#1d4ed8"
+fonts:
+  display: "Fraunces"
+  body: "Source Sans 3"

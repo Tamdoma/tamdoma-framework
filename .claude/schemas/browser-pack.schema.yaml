@@ -128,6 +128,9 @@ fields:
           - set_viewport
           - set_user_agent
           - emulate_device
+          - emulate_media
+          - set_script_enabled
+          - wheel
           - block_request
           - intercept_request
         description: "One of the declared browser-pack ops, including reserved request-interception contract ops that remain validator-rejected until the follow-on activation issue ships."

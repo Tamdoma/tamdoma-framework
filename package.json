@@ -18,6 +18,7 @@
     "browser-core:test": "cd .claude/browser-core && npm test",
     "browser-core:test-render": "cd .claude/browser-core && npm run test:integration",
     "test:audit-design-impeccable": "bun .claude/skills/test-audit-design-impeccable/test/run-fixtures.ts",
+    "test:variant-review": "bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --self-test",
     "test:audit-satellite-network": "bun .claude/skills/test-audit-satellite-network/test/run-fixtures.ts",
     "test:consent-jurisdiction": "bun .claude/skills/arch-create-analytics-config/test/run-fixtures.ts",
     "test:content-quality": "bun .claude/skills/test-content-quality/test/run-fixtures.ts",

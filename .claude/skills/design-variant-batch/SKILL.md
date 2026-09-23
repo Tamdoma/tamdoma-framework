@@ -18,6 +18,11 @@ batch:
     - libraries/animation-strategy.md
   units:
     variant: build/variant-builder
+  repairs:
+    functional: build/variant-builder
+    distinctness: build/variant-builder
+  reads:
+    repair: [path, spec_path, tokens_path, content_files, ia_path]
 ---
 
 # Design Variant Batch (forked)
@@ -39,7 +44,7 @@ Everything you need is above. The injected context carries the parent's quickref
 
 **Turn 1.** Read every `work.items[].spec_path` and `work.items[].path` in one message (one Read call per path, all in parallel).
 
-**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. No verification re-read.
+**Turn 2.** In one message, Write every output to its `output_path` and Write the log to `outputs.log_path` verbatim. Compose each unit per its injected subroutine and the libraries. For a `repair` unit, read the existing artifact at `path`, change only what `repair.items` flags, and write the result to `output_path`. A repair reads only its own previous file and brief, and may read its own `asset_paths` and `reference_path`, never sibling variants. No verification re-read.
 
 Never read or write the manifest, batch assignments, business folder, IA, directives or library files. Never use Bash. If a Write is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
 

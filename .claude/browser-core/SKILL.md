@@ -13,7 +13,7 @@ Shared browser-automation capability used by Claude Code and Codex from the repo
 
 **Phase C landed.** Internal CDP render path (`scripts/render.mjs`): synthetic HTML/CSS rendering at exact viewport dimensions (`renderHtml`), creative-sized screenshot capture to disk (`captureCreative`), PDF printing through `Page.printToPDF` (`renderPdf`), and an isolated managed headless Chrome lifecycle owned by the render module. `CHROME_PATH` can override discovery. `render.start` / `render.ok` NDJSON lines emit on stderr alongside the CDP observable log.
 
-**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (30 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
+**Phase D landed.** Unified adapter entrypoint (`scripts/browser-core.mjs`): one CLI surface used by both Claude Code and Codex, with canonical operation names that match the framework contract (33 operations — see the table below). Render and control stay internal to the adapter — callers never pick an engine. The framework connector subroutine is rewritten against this surface.
 
 **Phase E landed.** The old relay stack (`.claude/services/browser-automation/` — ~3,800 LOC of Hono server + `tamdoma-relay` Chrome extension + token auth + test suite) is deleted. The root `browser:verify` npm script, the MCP `infrastructure.browser-automation` registry entry, and the `.claude/docs/browser-automation.md` relay docs file are gone. Downstream validation subroutines (`above-the-fold`, `mobile-first`, `form-integration`, `page-speed`, `build-check`, both `visual-validation` files, and `page-section-intelligence`) migrate to canonical `browser-core` operations. `BROWSER_AUTOMATION_*` env vars, `x-browser-automation-token` headers, and the `localhost:9222` relay endpoint no longer exist anywhere outside historical `issues/` notes.
 
@@ -59,8 +59,11 @@ Call these through the unified adapter. Engine selection is internal.
 | `set_viewport`     | `<target> <width> <height> [dpr] [mobile]` | CDP | Override viewport/device metrics until `stop` or daemon teardown |
 | `set_user_agent`   | `<target> <user-agent-string>`           | CDP     | Override `navigator.userAgent` and client hints until `stop` or teardown |
 | `emulate_device`   | `<target> <device-spec>`                 | CDP     | Apply a JSON device spec across metrics, user agent, and touch surfaces |
+| `emulate_media`    | `<target> <reduced-motion\|none>`        | CDP     | Override `prefers-reduced-motion` until `stop` or daemon teardown (`none` clears) |
+| `set_script_enabled` | `<target> <true\|false>`               | CDP     | Toggle script execution until `stop` or daemon teardown |
 | `press_key`        | `<target> <key> [modifiers]`             | CDP     | Press a key on the currently focused element |
 | `scroll`           | `<target> <selector\|x,y>`               | CDP     | Scroll an element into view or scroll the page by delta |
+| `wheel`            | `<target> <dx> <dy>`                     | CDP     | Dispatch a mouse wheel event with the given deltas |
 | `select_option`    | `<target> <selector> <value\|label>`     | CDP     | Choose an option in a select element by value or visible label |
 | `wait_for_selector`| `<target> <selector> [state] [timeout_ms]` | CDP   | Wait for a selector to become present or absent |
 | `upload_file`      | `<target> <selector> <path>`             | CDP     | Set a file input from a workspace-relative path |

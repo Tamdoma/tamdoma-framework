@@ -18,6 +18,11 @@ context_loading:
   targets:
     full:
       libraries: []
+    subroutines:
+      phases/whole-skill-default:
+        libraries: []
+      phases/rendered-variant-review:
+        libraries: []
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
@@ -36,12 +41,24 @@ libraries:
   required:
     - path: ../_shared/libraries/impeccable-design-contract/INDEX.md
       purpose: "Rule index and severity contract for the design audit."
+routes:
+  default:
+    - phases/whole-skill-default
+  rendered-variants:
+    - phases/rendered-variant-review
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" test-audit-design-impeccable "$ARGUMENTS"`
 
 
 # Audit Design Impeccable
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `phases/whole-skill-default` | Runs the existing impeccable design audit unchanged for non-variant callers. | `default` route, no `route:` on the phase | no | phase_handoff_path, previous_phase_handoff_path | impeccable-audit.json, impeccable-audit.md, log |
+| `phases/rendered-variant-review` | Rendered P1 functional + P2 distinctness review of the 3 homepage variants with repairs and summary. | `rendered-variants` route on `mockups-impeccable-audit` | no | variants_dir, plan, briefs_dir | variant-NN.json, repairs.json, summary.json |
 
 ## Purpose
 
@@ -58,7 +75,7 @@ Validate design outputs against the shared Impeccable-derived contract before th
 
 ## Execution
 
-This skill runs whole-skill: it has no `subroutines/` directory and no `routes:` map. Execute the procedure below directly; do not dispatch or local-plan subroutine targets. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: whole-skill`.
+This skill resolves a route through `inject-context.ts` and executes the injected subroutine document for that route: `default` runs `phases/whole-skill-default` (the Process below), `rendered-variants` runs `phases/rendered-variant-review`. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: <resolved-route>`.
 
 ## Required Inputs
 
@@ -104,12 +121,12 @@ interface AntiAiDesignSmellFailure {
 3. Load all pass-1 rule files and validate their shape.
 4. Load the phase handoff and resolve artifact paths from declared outputs.
 5. Run pass 1 over each artifact.
-6. Capture 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory.
+6. Route evidence capture by route: `default` captures 1440px desktop and 390px mobile evidence through `connectors/browser-automation`, or through an existing `browser_packs:` recipe when the blueprint already references one, for audit artifacts written under the run directory; `rendered-variants` captures per-variant rendered evidence through `kit/scripts/review-variants.mjs` per `phases/rendered-variant-review`.
 7. Write `<run_dir>/impeccable-audit.json` and `<run_dir>/impeccable-audit.md`. A blocked artifact write ends `VALIDATION_BLOCKED: anti-ai-design-smell: <reason>` and is never `VALIDATION_OK` with JSON embedded in the log.
 8. Apply waivers from `.spec/workspaces/<name>/impeccable-exceptions.md` after findings are produced so waived findings remain visible under `waivers`. Then consult the sanctions register for each remaining hard-fail finding: run `node .claude/skills/_shared/libraries/sanctions-register/index.js check --rule-id <impeccable-rule-id> --scope <artifact-path>`; a matched finding downgrades to WARN and is recorded under a `sanctions` array in `impeccable-audit.json` beside `waivers`, staying visible in both JSON and Markdown. `RULE_SCHEMA_MISMATCH` and `MISSING_INPUT` are hard contract errors and are never downgraded. A malformed register (exit 2) halts `VALIDATION_BLOCKED: anti-ai-design-smell: sanctions register invalid`.
 9. HALT `VALIDATION_FAIL: anti-ai-design-smell` when any unwaived, unsanctioned blocking pass-1 finding exists.
 10. Emit `VALIDATION_OK: anti-ai-design-smell` when no unwaived blocking finding exists.
-11. Write the execution log at `handoff.outputs.log_path` with `Route: whole-skill` and a `Run directory: <path>` line.
+11. Write the execution log at `handoff.outputs.log_path` with `Route: <resolved-route>` and a `Run directory: <path>` line.
 12. Return only:
 
 ```text
