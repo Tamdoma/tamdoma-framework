@@ -62,13 +62,13 @@ non-DSL constraint: each entry has exactly two keys, `op:` and
 forbids DSL escape hatches - `if:`, `when:`, `loop:`, `retry:`, `wait:`,
 `assert:` - and the validator rejects any op entry that contains them.
 
-- `op:` is an enum constrained to the canonical set (29
+- `op:` is an enum constrained to the canonical set (32
   browser-core operations): `list_tabs`, `open_tab`, `navigate`, `click`, `click_xy`,
   `type`, `eval`, `snapshot`, `screenshot`, `html`, `network`, `stop`,
   `set_geolocation`, `set_locale`, `set_timezone`, `press_key`, `scroll`,
   `select_option`, `wait_for_selector`, `upload_file`, `back`, `reload`,
   `render_html`, `extract_text_style_evidence`, `capture_creative`, `render_pdf`, `set_viewport`,
-  `set_user_agent`, `emulate_device`.
+  `set_user_agent`, `emulate_device`, `emulate_media`, `set_script_enabled`, `wheel`.
 - `with:` is a YAML mapping of per-op arguments. Values may reference
   caller inputs by literal substitution. Template strings are not
   allowed.
@@ -412,6 +412,89 @@ ops:
 Scope constraints: use `reload` when you really want a page refresh. For "wait
 until the SPA finishes updating", prefer `wait_for_selector` or another
 structured DOM-state check.
+
+### `emulate_media`
+
+Purpose: override `prefers-reduced-motion` for the current page.
+
+`with:` shape:
+
+```yaml
+with:
+  value: "reduced-motion"   # or "none" to clear
+```
+
+Semantics: adapter signature `emulate_media <target> <reduced-motion|none>`.
+The override holds until `stop` or daemon teardown; `none` clears it.
+
+Worked example:
+
+```yaml
+ops:
+  - op: emulate_media
+    with:
+      value: "reduced-motion"
+```
+
+Scope constraints: use it for motion-preference checks only. Other media
+features are not part of this op's surface.
+
+### `set_script_enabled`
+
+Purpose: toggle JavaScript execution on the current page.
+
+`with:` shape:
+
+```yaml
+with:
+  enabled: "false"   # or "true" to re-enable
+```
+
+Semantics: adapter signature `set_script_enabled <target> <true|false>`.
+The toggle holds until `stop` or daemon teardown; pair it with `reload` when
+the page must re-render without scripts.
+
+Worked example:
+
+```yaml
+ops:
+  - op: set_script_enabled
+    with:
+      enabled: "false"
+  - op: reload
+```
+
+Scope constraints: use it for no-JS visibility checks only. It is not a
+script-blocking or CSP mechanism.
+
+### `wheel`
+
+Purpose: dispatch a mouse wheel event with bounded deltas.
+
+`with:` shape:
+
+```yaml
+with:
+  dx: 0
+  dy: 600
+```
+
+Semantics: adapter signature `wheel <target> <dx> <dy>`. Positive deltas
+scroll down/right; the op scrolls via a synthesized wheel gesture
+(`Input.synthesizeScrollGesture`).
+
+Worked example:
+
+```yaml
+ops:
+  - op: wheel
+    with:
+      dx: 0
+      dy: 600
+```
+
+Scope constraints: use it when wheel-event semantics matter (lazy loaders,
+scroll listeners). For plain viewport movement, `scroll` is the simpler op.
 
 ## When to use eval
 

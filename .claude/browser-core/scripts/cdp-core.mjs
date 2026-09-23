@@ -1496,12 +1496,15 @@ export function normalizeWheel(raw) {
 
 /** @param {CDP} cdp @param {string} sid @param {{ dx: number, dy: number }} wheelArgs */
 async function wheelStr(cdp, sid, wheelArgs) {
-  await cdp.send('Input.dispatchMouseEvent', {
-    type: 'mouseWheel',
+  // Input.dispatchMouseEvent type=mouseWheel never resolves in headless
+  // Chromium 153 (cdp_timeout); synthesizeScrollGesture is the working sender.
+  // CDP distance signs are gesture-relative: positive yDistance scrolls up,
+  // so wheel-positive deltas (down/right) negate.
+  await cdp.send('Input.synthesizeScrollGesture', {
     x: 0,
     y: 0,
-    deltaX: wheelArgs.dx,
-    deltaY: wheelArgs.dy,
+    xDistance: -wheelArgs.dx,
+    yDistance: -wheelArgs.dy,
   }, sid);
   return `Wheel scrolled by (${wheelArgs.dx}, ${wheelArgs.dy})`;
 }

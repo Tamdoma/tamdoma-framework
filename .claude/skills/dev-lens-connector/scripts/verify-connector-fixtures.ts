@@ -865,6 +865,15 @@ function recordStagingAndEvidenceCases(record: RecordCase): void {
   } finally {
     rmSync(noVariant.dir, { recursive: true, force: true });
   }
+
+  const noVariantNoSummary = createPublishFixture();
+  try {
+    mkdirSync(noVariantNoSummary.outDir, { recursive: true });
+    copyFileSync(join(noVariantNoSummary.dir, 'index.html'), join(noVariantNoSummary.outDir, 'index.html'));
+    record('publish-evidence-missing-summary-empty-set', expectHaltProcess(evidence(noVariantNoSummary, 1), 'REVIEW_EVIDENCE_MISSING', ['summary']));
+  } finally {
+    rmSync(noVariantNoSummary.dir, { recursive: true, force: true });
+  }
 }
 
 function recordReviewStateCase(record: RecordCase): void {

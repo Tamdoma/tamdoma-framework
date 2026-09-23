@@ -87,9 +87,6 @@ if (import.meta.main) {
     process.exit(0);
   }
 
-  if (!staged.some((path) => /^variant-.*\.html$/i.test(path))) {
-    halt('REVIEW_EVIDENCE_STALE', 'staged set contains no variant HTML');
-  }
   if (!existsSync(summaryPath)) {
     halt('REVIEW_EVIDENCE_MISSING', 'summary ' + summaryPath + ' does not exist; run phases/rendered-variant-review first');
   }
@@ -98,6 +95,9 @@ if (import.meta.main) {
     summary = JSON.parse(readFileSync(summaryPath, 'utf8')) as { accepted?: unknown; variants?: unknown };
   } catch (error) {
     halt('REVIEW_EVIDENCE_MISSING', 'summary ' + summaryPath + ' is unreadable: ' + (error instanceof Error ? error.message : String(error)));
+  }
+  if (!staged.some((path) => /^variant-.*\.html$/i.test(path))) {
+    halt('REVIEW_EVIDENCE_STALE', 'staged set contains no variant HTML');
   }
   if (summary.accepted !== true) {
     halt('REVIEW_EVIDENCE_STALE', 'summary ' + summaryPath + ' is not accepted; publish requires an accepted variant review');

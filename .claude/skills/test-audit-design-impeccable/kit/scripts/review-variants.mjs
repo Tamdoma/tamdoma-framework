@@ -404,6 +404,7 @@ async function reviewVariant(runtimeDir, cdpPort, serverPort, requests, variants
   const target = opened.match(/Opened new tab: (\S+)/)[1];
   await activateTab(cdpPort, target);
   try {
+    const requestBase = requests.length;
     await bcOk(runtimeDir, ['navigate', target, url]);
     const viewports = {};
     for (const width of VIEWPORTS) {
@@ -436,6 +437,7 @@ async function reviewVariant(runtimeDir, cdpPort, serverPort, requests, variants
     await bcOk(runtimeDir, ['set_script_enabled', target, 'true']);
 
     const serverFailed = requests
+      .slice(requestBase)
       .filter((r) => r.status >= 400 && r.path !== '/')
       .map((r) => 'http://127.0.0.1:' + serverPort + r.path);
     const failedRequests = [...new Set([...pageData.failed, ...pageData.probe_failed, ...serverFailed])];
@@ -535,6 +537,24 @@ const SELF_TEST_CASES = [
   { name: 'otf-asset', check: (j) => (j.disallowed_files.some((f) => f.endsWith('font.otf')) ? [] : ['disallowed_files missing font.otf']) },
   { name: 'low-contrast', check: (j) => (j.contrast_pairs.some((p) => typeof p.ratio === 'number' && p.ratio < 3) ? [] : ['no low-ratio contrast pair']) },
   { name: 'no-motion', check: (j) => (Array.isArray(j.motion_observed) && j.motion_observed.length === 0 ? [] : ['motion_observed not empty']) },
+  {
+    name: 'two-variants',
+    setup() {
+      const dir = mkdtempSync(join(tmpdir(), 'rv-two-variants-'));
+      writeFileSync(join(dir, 'variant-01.html'),
+        '<!doctype html><html><head><title>v1</title></head><body><img src="missing-asset.png"><p>variant one</p></body></html>');
+      writeFileSync(join(dir, 'variant-02.html'),
+        '<!doctype html><html><head><title>v2</title></head><body><p>variant two clean</p></body></html>');
+      return dir;
+    },
+    check(json, outDir) {
+      const errs = [];
+      if (!json.failed_requests.some((u) => u.endsWith('/missing-asset.png'))) errs.push('variant-01 failed_requests missing the 404');
+      const second = JSON.parse(readFileSync(join(outDir, 'variant-02.json'), 'utf8'));
+      if (second.failed_requests.length !== 0) errs.push('variant-02 failed_requests not empty: ' + JSON.stringify(second.failed_requests));
+      return errs;
+    },
+  },
 ];
 
 async function selfTest() {
@@ -544,21 +564,25 @@ async function selfTest() {
   mkdirSync(SELF_TEST_OUT, { recursive: true });
 
   for (const c of SELF_TEST_CASES) {
-    const caseDir = join(FIXTURES_DIR, c.name);
+    const caseDir = c.setup ? c.setup() : join(FIXTURES_DIR, c.name);
     const outDir = join(SELF_TEST_OUT, c.name);
     rmSync(outDir, { recursive: true, force: true });
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-      '--variants-dir', caseDir, '--plan', plan, '--out', outDir], { encoding: 'utf8', timeout: 120000 });
-    const errs = [];
-    if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
-    const jsonPath = join(outDir, 'variant-01.json');
-    if (errs.length === 0 && !existsSync(jsonPath)) errs.push('variant-01.json missing');
-    if (errs.length === 0) {
-      const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
-      errs.push(...c.check(json, outDir));
+    try {
+      const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
+        '--variants-dir', caseDir, '--plan', plan, '--out', outDir], { encoding: 'utf8', timeout: 120000 });
+      const errs = [];
+      if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
+      const jsonPath = join(outDir, 'variant-01.json');
+      if (errs.length === 0 && !existsSync(jsonPath)) errs.push('variant-01.json missing');
+      if (errs.length === 0) {
+        const json = JSON.parse(readFileSync(jsonPath, 'utf8'));
+        errs.push(...c.check(json, outDir));
+      }
+      results.push({ name: c.name, errs });
+      log.push('=== ' + c.name + ' ===\n' + (r.stderr || '').trim() + '\n' + errs.join('\n'));
+    } finally {
+      if (c.setup) rmSync(caseDir, { recursive: true, force: true });
     }
-    results.push({ name: c.name, errs });
-    log.push('=== ' + c.name + ' ===\n' + (r.stderr || '').trim() + '\n' + errs.join('\n'));
   }
 
   // Missing-browser case: explicit nonexistent binary must yield BROWSER_UNAVAILABLE and no files.

@@ -59,7 +59,7 @@ One contract, two engines, routed internally. Every operation is invoked through
 | `set_script_enabled` | `<target> <true\|false>` | Toggles script execution via `Emulation.setScriptExecutionDisabled`; clears on `stop` / daemon teardown. |
 | `press_key`  | `<target> <key> [modifiers]`     | Presses a key on the currently focused element; modifiers are `alt`, `ctrl`, `meta`, and/or `shift`. |
 | `scroll`     | `<target> <selector\|x,y>`       | Scrolls an element into view by selector, or scrolls the page by CSS-pixel delta. |
-| `wheel`      | `<target> <dx> <dy>`             | Dispatches a `mouseWheel` input event with the given deltas. |
+| `wheel`      | `<target> <dx> <dy>`             | Scrolls via a synthesized wheel gesture with the given deltas. |
 | `select_option` | `<target> <selector> <value\|label>` | Selects an option in a `<select>` by value or visible label. |
 | `wait_for_selector` | `<target> <selector> [state] [timeout_ms]` | Waits for a selector to become `present` or `absent`. |
 | `upload_file` | `<target> <selector> <path>`    | Sets a file input from a workspace-relative path; absolute and escape paths are rejected. |
