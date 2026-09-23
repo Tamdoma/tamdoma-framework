@@ -1,0 +1,35 @@
+blueprint: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/blueprint.yaml
+output_dir: /.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/mockups
+skill: design-create-mockup
+status: in_progress
+units:
+  - unit_id: variant-01
+    unit_type: variant
+    path: variant-01-warm-grid.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/briefs/variant-01-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/content.md]
+    ia_path: null
+    asset_paths: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/logo.svg, .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/font.woff2]
+    reference_path: null
+    status: pending
+  - unit_id: variant-02
+    unit_type: variant
+    path: variant-02-photo-led.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/briefs/variant-02-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/content.md]
+    ia_path: null
+    asset_paths: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/logo.svg, .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/font.woff2]
+    reference_path: null
+    status: pending
+  - unit_id: variant-03
+    unit_type: variant
+    path: variant-03-minimal-type.html
+    spec_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/briefs/variant-03-brief.md
+    tokens_path: .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/tokens.yaml
+    content_files: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/content.md]
+    ia_path: null
+    asset_paths: [.claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/logo.svg, .claude/skills/design-create-mockup/test/variant-plan-fixtures/fail-landing-empty-field/assets/font.woff2]
+    reference_path: null
+    status: pending

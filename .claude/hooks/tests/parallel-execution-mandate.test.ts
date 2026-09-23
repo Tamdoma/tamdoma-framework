@@ -65,7 +65,8 @@ const BLUEPRINT_PHASE_NAMES: Record<string, string[]> = {
   'website/ecommerce-website': WEBSITE_UNIT_EXECUTION_PHASE_NAMES,
   'website/national-brand-website': WEBSITE_UNIT_EXECUTION_PHASE_NAMES,
   'landing-pages/advertising-landing-page': [
-    'mockups',
+    'mockups-prep',
+    'mockups-finalize',
     'mockups-refine',
     'design-components',
     'composition-maps'
@@ -458,8 +459,7 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
     skillName: 'design-create-mockup',
     handoffSubroutines: [
       'prep/variant-planner',
-      'validation/above-the-fold',
-      'validation/mobile-first'
+      'validation/visual-validation'
     ],
     handoffInputs: {}
   });
@@ -485,17 +485,17 @@ test('ordered non-batch targets pass without evidence and mixed fired dispatches
   expect(unitsMixedWithDirect.code, 'units mixed mandate code').toBe(PARALLEL_EXECUTION_MANDATE_CODE);
 });
 
-test('shipped unit-execution catalog remains 7 skills and 90 lane-shaped entries', () => {
+test('shipped unit-execution catalog remains 7 skills and 88 lane-shaped entries', () => {
   const catalog = discoverUnitExecutionCatalog();
   expect(catalog.skills, 'unit_execution skill set').toEqual(UNIT_EXECUTION_SKILLS);
 
   const batchEntries = catalog.entries.filter((entry) => entry.partition === 'batch');
   const unitEntries = catalog.entries.filter((entry) => entry.partition === 'units');
   const nonUnitEntries = catalog.entries.filter((entry) => entry.partition !== 'units');
-  expect(catalog.entries.length, 'catalog entry count').toBe(90);
+  expect(catalog.entries.length, 'catalog entry count').toBe(88);
   expect(batchEntries.length, 'batch partition is deleted').toBe(0);
   expect(unitEntries.length, 'units entry count').toBe(16);
-  expect(nonUnitEntries.length, 'non-units entry count').toBe(74);
+  expect(nonUnitEntries.length, 'non-units entry count').toBe(72);
 
   let laneShapedAdmits = 0;
   for (const entry of catalog.entries) {
@@ -513,7 +513,7 @@ test('shipped unit-execution catalog remains 7 skills and 90 lane-shaped entries
     expect(result.allowed, `lane-shaped dispatch ${entry.skill}/${entry.target}`).toBe(true);
     laneShapedAdmits++;
   }
-  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(90);
+  expect(laneShapedAdmits, 'lane-shaped catalog admits').toBe(88);
 
   let noEvidenceAdmits = 0;
   for (const entry of nonUnitEntries) {
@@ -527,7 +527,7 @@ test('shipped unit-execution catalog remains 7 skills and 90 lane-shaped entries
     expect(result.allowed, `no-evidence dispatch ${entry.skill}/${entry.target}`).toBe(true);
     noEvidenceAdmits++;
   }
-  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(74);
+  expect(noEvidenceAdmits, 'no-evidence non-units admits').toBe(72);
 
   const nonUnitPartitions = [...new Set(nonUnitEntries.map((entry) => entry.partition))].sort();
   const representativeByPartition = new Map<string, CatalogEntry>();

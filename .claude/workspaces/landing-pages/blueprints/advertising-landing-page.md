@@ -37,10 +37,21 @@ phases:
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-  - name: mockups
+  - name: mockups-prep
     skill: design-create-mockup
     checkpoint: false
-    route: landing-variants
+    scope: prep
+    route: variant-planner
+  - name: mockups
+    skill: design-variant-batch
+    checkpoint: false
+    scope: execution
+    parallelizable: true
+  - name: mockups-finalize
+    skill: design-create-mockup
+    checkpoint: false
+    scope: finalize
+    route: variant-finalize
   - name: mockups-content-verify
     skill: test-verify
     checkpoint: false
@@ -48,6 +59,8 @@ phases:
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    route: rendered-variants
+    repairs_with: design-variant-batch
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true
@@ -293,32 +306,34 @@ Every skill phase receives deterministic deliverable verification before the orc
 | 4 | `copy-verify` | test-verify | verification | No | No |
 | 5 | `design-system` | design-create-design-system | skill | No | No |
 | 6 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 7 | `mockups` | design-create-mockup | skill | No | No |
-| 8 | `mockups-content-verify` | test-verify | verification | No | No |
-| 9 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 10 | `lens-client-review` | dev-lens-connector | skill | Yes | No |
-| 11 | `mockups-refine` | design-create-mockup | skill | Yes | No |
-| 12 | `design-components` | design-create-components | skill | No | No |
-| 13 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 14 | `composition-maps` | design-create-compositions | skill | No | No |
-| 15 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
-| 16 | `analytics-config` | arch-create-analytics-config | plan | No | No |
-| 17 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No | No |
-| 18 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
-| 19 | `development-component-build` | dev-build-astro | component-build | No | Yes |
-| 20 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
-| 21 | `development-foundation-verify` | test-verify | verification | No | No |
-| 22 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
-| 23 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
-| 24 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
-| 25 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
-| 26 | `development-render-verify` | test-verify | verification | No | No |
-| 27 | `pre-deploy-validation` | internal | system | Yes | No |
-| 28 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
-| 29 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
-| 30 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
-| 31 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
-| 32 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
+| 7 | `mockups-prep` | design-create-mockup | prep | No | No |
+| 8 | `mockups` | design-variant-batch | execution | No | Yes |
+| 9 | `mockups-finalize` | design-create-mockup | finalize | No | No |
+| 10 | `mockups-content-verify` | test-verify | verification | No | No |
+| 11 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 12 | `lens-client-review` | dev-lens-connector | skill | Yes | No |
+| 13 | `mockups-refine` | design-create-mockup | skill | Yes | No |
+| 14 | `design-components` | design-create-components | skill | No | No |
+| 15 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 16 | `composition-maps` | design-create-compositions | skill | No | No |
+| 17 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No | No |
+| 18 | `analytics-config` | arch-create-analytics-config | plan | No | No |
+| 19 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No | No |
+| 20 | `development-data-extraction` | dev-extract-batch | data-extraction | No | Yes |
+| 21 | `development-component-build` | dev-build-astro | component-build | No | Yes |
+| 22 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No | No |
+| 23 | `development-foundation-verify` | test-verify | verification | No | No |
+| 24 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No | No |
+| 25 | `development-page-assembly` | dev-assemble-batch | page-assembly | No | Yes |
+| 26 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No | No |
+| 27 | `development-forms-declaration` | dev-build-astro | forms-declaration | No | No |
+| 28 | `development-render-verify` | test-verify | verification | No | No |
+| 29 | `pre-deploy-validation` | internal | system | Yes | No |
+| 30 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes | No |
+| 31 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No | No |
+| 32 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No | No |
+| 33 | `analytics-apply-execute` | arch-create-analytics-config | execute | No | No |
+| 34 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No | No |
 
 ### Phase 0: Project Init
 - **Skill:** Manual
@@ -477,40 +492,38 @@ Landing pages do not use a separate wireframing phase. Copy prep produces the se
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
 
 **Actions:**
-1. Build the color, typography, spacing, form, and button token system.
+1. Build the color and typography token system.
 2. Keep the design tuned for fast-scanning ad traffic rather than deep multi-page browsing.
 3. Record the completed token system and continue to mockups.
 
-#### Phase 3b: Mockups
-- **Skill:** design-create-mockup
+#### Phase 3b: Mockups (3 sub-phases)
+- **Skill:** design-create-mockup (prep/finalize) + design-variant-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Generate mockup variants for the landing page using the design system and copy, then validate the hero and mobile experience before Lens client review.
+- **Purpose:** Generate 3 diverse landing-page variant mockups for client choice
+
+**Sub-phases:** `mockups-prep` (route `variant-planner`, variant brief planner) → `mockups` (design-variant-batch, parallelizable, one worker per variant) → `mockups-finalize` (route `variant-finalize`, variant assembler).
 
 **Input:**
 - `/.spec/workspaces/[workspace]/deliverables/design/systems/[project]/tokens.yaml`
 - `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page.md`
-- `/.spec/workspaces/[workspace]/deliverables/writing/landing-page-copy/[project]/landing-page-variants.md`
 - `/.spec/shared/business/brand/assets/`
 
 **Output:**
-- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-01-[style].html` through `variant-07-[style].html`
+- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/variant-01-[style].html` through `variant-03-[style].html`
 - `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_variant-notes.md`
 - `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_mockup-notes.md`
-- `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/_preview-links.md`
 
 **Subroutines:**
 - `/.claude/skills/design-create-mockup/subroutines/prep/variant-planner.md`
-- `/.claude/skills/design-create-mockup/subroutines/validation/above-the-fold.md`
-- `/.claude/skills/design-create-mockup/subroutines/validation/mobile-first.md`
 
 **Actions:**
-1. Produce 7-10 layout variants for the main landing page.
-2. Validate every variant for above-the-fold clarity, single-primary CTA focus, and mobile-first readability.
-3. Record the audited review set in `_preview-links.md`; client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens) — variants are not deployed separately for preview.
-4. Continue the audited variant set to Lens client review, where the operator relays the client's choice.
+1. The `mockups-prep` handoff passes `landing: true`, `client_direction`, and `landing-page.md` as the content file; `landing-page-variants.md` is never passed to variant workers.
+2. `mockups` builds the 3 variants in parallel, one design-variant-batch worker per variant.
+3. `mockups-finalize` assembles the variant set and notes; client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens) — variants are not deployed separately for preview.
+4. Continue the variant set to Lens client review, where the operator relays the client's choice.
 
-**Re-run note:** `design-create-mockup` now appears in two phases of this blueprint (`mockups`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase: mockups` discriminator in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
+**Re-run note:** `design-create-mockup` now appears in three phases of this blueprint (`mockups-prep`, `mockups-finalize`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase` + `scope` discriminator (`mockups-prep`/`mockups-finalize`) in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
 
 #### Phase 3b-v: Mockup Content Verify
 - **Skill:** test-verify
@@ -779,18 +792,17 @@ Phase group with fork/join parallelism. Data extraction and page assembly are ea
 
 **Checks:**
 - `/.claude/skills/_shared/subroutines/validation/message-match.md`
-- `/.claude/skills/_shared/subroutines/validation/no-navigation.md`
 - `/.claude/skills/_shared/subroutines/validation/page-speed.md`
 - `/.claude/skills/_shared/subroutines/validation/form-integration.md`
 - `/.claude/skills/_shared/subroutines/validation/build-check.md`
 
 **Actions:**
 1. Verify the ad promise and the landing-page promise still match.
-2. Verify no navigation distracts from the primary landing conversion path.
+2. Verify the build keeps the approved mockup navigation and its single conversion intent.
 3. Verify the build succeeds, the required routes exist, and assets are present.
 4. Verify form configuration, field mapping, required environment setup, the `forms.yaml` provenance chain back to operator intake, and — with per-run operator consent — live delivery evidence (`validation/form-integration` PASSes only on recorded delivery evidence; declined or unavailable probes report a delivery-unverified WARN).
 5. Verify page-speed readiness and variant drift against `variant-manifest.json`.
-6. Block deployment until all validation checks pass or are resolved.
+6. Block deployment until the remaining validation checks pass or are resolved.
 
 ### Phase 6-prep: Deployment Prep
 - **Skill:** dev-cf-workers-deploy
@@ -985,13 +997,12 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 **Context to pass:**
 - `variants_dir`: audited variants directory from Phase 3b
 - `deliverable_dir`: the mockups deliverable directory
-- Variant notes and preview links
-- Above-the-fold and mobile-first validation results
+- Variant notes
+- Rendered-variant review evidence from the `rendered-variants` audit
 
 **Validation criteria:**
 - At least one variant HTML exists
 - Audited variant set exists for Lens client review
-- Mockup validation subroutines passed
 - Mockup content coverage passed
 - Mockup impeccable audit passed
 - Partner identity exists at `.spec/shared/infrastructure/partner.yaml`
@@ -1169,8 +1180,6 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 |---|---|---|
 | `prep/trust-signal-planner` | 2a | Trust placement changes conversion performance materially. |
 | `prep/section-sequence-planner` | 2a | Section order replaces wireframing in this blueprint. |
-| `validation/above-the-fold` | 3b | The hero must communicate offer, audience, and action immediately. |
-| `validation/mobile-first` | 3b | Most paid traffic lands on mobile devices first. |
 
 ### Tier 3
 
@@ -1193,8 +1202,8 @@ These two phases are a continuous post-build handoff. Preflight validates the li
 | `landing-copy-execution-verify-handoff` | copy-execution | copy-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-004 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-copy-verify-design-system-handoff` | copy-verify | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-005 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-006 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-007 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `landing-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `landing-mockups-content-verify-handoff` | mockups-finalize | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-mockup-audit-components-handoff` | mockups-impeccable-audit | lens-client-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-010 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `landing-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-LAND-028 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1243,6 +1252,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 | phase | reason_no_blocking_contract |
 |---|---|
+| mockups | Batch exec phase; its contract boundaries are carried by mockups-prep (consumes) and mockups-finalize (produces) |
 | development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
 ## User Checkpoints
@@ -1310,7 +1320,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 |---|---|---|
 | `write-draft-landing-copy` | Exists | repeated across `copy-prep` and `copy-execution` |
 | `design-create-design-system` | Exists | design-system generation |
-| `design-create-mockup` | Exists | mockup generation plus validation subroutines; repeated across `mockups` and `mockups-refine` |
+| `design-create-mockup` | Exists | mockup generation; repeated across `mockups-prep`, `mockups-finalize`, and `mockups-refine` |
 | `dev-lens-connector` | Exists | Lens client review publish/pull/resolve |
 | `design-create-components` | Exists | component library extraction |
 | `design-create-compositions` | Exists | composition mapping |
@@ -1341,7 +1351,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 
 1. Landing workflows are conversion-first, so section sequence and message match matter more than wireframe completeness or SEO breadth.
 2. Copy prep replaces wireframing by producing section order, trust placement, and copy mode before design begins.
-3. The mockup phase must validate above-the-fold clarity and mobile readiness before variant selection.
+3. The mockup variant set is judged by the `rendered-variants` review before variant selection.
 4. The component library is authoritative for component internals; composition maps are authoritative for page-level layout and variant-bearing surfaces.
 5. `ad-pixel-config.md` is an upstream input, not a late deployment note. Its event expectations flow into analytics planning and then into Astro implementation.
 6. Development is a fork/join flow: data extraction and component build happen in parallel, but page assembly waits for both.

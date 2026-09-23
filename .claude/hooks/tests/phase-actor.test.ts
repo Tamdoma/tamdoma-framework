@@ -278,7 +278,7 @@ test('parses advertising-landing-page blueprint', () => {
   expect(phases, 'Should parse real blueprint').not.toBeNull();
   if (!phases) throw new Error('unreachable');
 
-  expect(phases.length, 'Phase count').toBe(33);
+  expect(phases.length, 'Phase count').toBe(35);
 
   const deploymentPrep = phases.find(p => p.name === 'deployment-prep');
   expect(deploymentPrep, 'Deployment prep phase exists').not.toBeNull();

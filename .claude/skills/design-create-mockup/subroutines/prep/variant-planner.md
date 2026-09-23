@@ -25,6 +25,9 @@ inputs:
     - key: reference_url
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
+    - key: landing
+      type: boolean
+      description: "True for landing jobs; planner writes meta.landing and the landing data block."
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]
@@ -76,6 +79,7 @@ The prep agent reads expensive shared context once. Each build agent reads only 
 | `master_handoff_path` | string | Yes | Path to the master handoff JSON (`$ARGUMENTS`). All other inputs are extracted from the handoff at runtime. |
 | `client_direction` | string | Yes | Operator direction for this job; hard requirements plus softer guidance. "explore freely" is valid. |
 | `reskin` | boolean | No | True only when the job re-skins the reference; reference binds only then. |
+| `landing` | boolean | No | True for landing jobs; planner writes meta.landing and the landing data block. |
 
 ## Process
 
@@ -175,6 +179,8 @@ Each brief is free Markdown (no fixed headings) covering all of:
 
 Every brief keeps the hard requirements and the avoids, follows the industry frame, and reads the softer direction its own way.
 
+When `landing` is true, each brief also covers the five landing facts (audience, offer, conversion action, approved copy path, form intent) in free prose with no fixed headings. All 3 variants use the same approved primary copy and CTA wording from `approved_copy_path`; copy is never rewritten per variant. The copy-prep recommended section order may be used for one variant; the other two commit to different orders.
+
 ### Step 9: Self-Check the Briefs
 
 Before writing the assignments, compare the 3 briefs:
@@ -185,6 +191,7 @@ Before writing the assignments, compare the 3 briefs:
 Also verify:
 
 - [ ] Each brief covers structure, type, colour, imagery, motion (what moves, why, driver, distinctness), fonts, avoids, hard requirements, and industry frame
+- [ ] Landing jobs: each brief covers the five landing facts and all 3 variants use the same approved primary copy and CTA wording
 - [ ] Every declared requirement id appears in every variant's `requirement_ids[]`
 - [ ] Each variant's `section_ids[]` is non-empty and in page order
 
@@ -211,6 +218,7 @@ meta:
   business_type: "[extracted business_type]"
   created: "[YYYY-MM-DD]"
   total_variants: 3
+  landing: [true|false]
 
 client_direction: "[verbatim client direction text]"
 
@@ -228,6 +236,13 @@ industry_frame:
 research:  # present only when Step 5 ran
   - finding: "[what was learned]"
     source: "[URL]"
+
+landing:  # present only when meta.landing is true
+  audience: "[who the page converts]"
+  offer: "[the single offer]"
+  conversion_action: "[the one conversion action]"
+  approved_copy_path: "[repo-relative path to the approved landing-page.md]"
+  form_intent: "[what the form collects and why]"
 
 variants:
   - id: variant-01
@@ -249,6 +264,8 @@ variants:
     section_ids: ["[section id]", "[section id]"]
     requirement_ids: ["req-1"]
 ```
+
+**Landing jobs:** copy the handoff `landing` input into `meta.landing` (`false` when absent). When true, resolve the five landing facts from the approved copy package: `approved_copy_path` is the one repo-relative `landing-page.md` every variant shares; `audience`, `offer`, `conversion_action`, and `form_intent` come from the approved copy and its prep packet (awareness-and-offer mode, section sequence, field mapping). All five values must be non-empty; if any cannot be resolved: `HALT: MISSING_INPUT: [landing.<key>]`. Write the top-level `landing` block only when `meta.landing` is true.
 
 **Immutability:** This file is written once by prep and read-only during build. Build agents must not modify it.
 
@@ -363,6 +380,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] Self-check passed (no same-structure-in-new-words repeats; hard-requirement sharing allowed)
 - [ ] Logo and client fonts copied to `[output_path]/assets/`; `.otf` halted for a `.woff2`/`.ttf` build
 - [ ] `reskin: true` without a reference halted; reference without reskin left `reference_path: null`
+- [ ] `landing` copied to `meta.landing`; when true, the `landing` block carries all five non-empty keys and one shared repo-relative `approved_copy_path`
 - [ ] `_variant-assignments.yaml` written to unit-specs path
 - [ ] `manifest.yaml` written with all 10 unit keys and `reference_path` per reskin rule
 - [ ] `_batch-assignments.yaml` written with `units_per_batch: 1` and 3 one-unit batches

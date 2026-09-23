@@ -65,6 +65,9 @@ inputs:
     - key: reference_url
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
+    - key: landing
+      type: boolean
+      description: "True for landing jobs; planner writes meta.landing and the landing data block."
   one_of:
     - mode: at_most_one
       keys: [reference_site_path, reference_url]
@@ -99,10 +102,6 @@ context_loading:
         libraries: []
       targeted/apply-change:
         libraries: []
-      validation/above-the-fold:
-        libraries: []
-      validation/mobile-first:
-        libraries: []
       validation/visual-validation:
         libraries: []
 parallelizable: true
@@ -135,10 +134,6 @@ routes:
     - phases/whole-skill-page-mockups
   mockup-refine:
     - phases/whole-skill-mockup-refine
-  landing-variants:
-    - prep/variant-planner
-    - validation/above-the-fold
-    - validation/mobile-first
   variant-planner:
     - prep/variant-planner
   variant-finalize:
@@ -172,8 +167,6 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
 | `prep/variant-planner` | Loads handoff, tokens, and client direction, then writes 3 variant briefs and assignments. | Homepage Variant Exploration needs prep before variant builds. | yes | master_handoff_path | `_variant-assignments.yaml`, `_batch-assignments.yaml`, execution log |
 | `targeted/apply-change` | Thin wrapper over the shared focused-change skeleton for existing mockup artifact edits. | A bounded mockup HTML or notes change is requested without rerunning planners or assemblers. | yes | mockup_path | affected_files |
-| `validation/above-the-fold` | Validates first-viewport composition and fold behavior. | Above-the-fold quality needs browser validation. | yes | mockup_path | validation notes |
-| `validation/mobile-first` | Validates mobile-first responsive behavior. | Mobile layout quality needs browser validation. | yes | mockup_path | validation notes |
 | `validation/visual-validation` | Runs browser-based validation of mockup outputs. | Visual QA is requested for generated mockups. | yes | mockup_path | validation notes |
 
 ## Dispatch and Local Planning
