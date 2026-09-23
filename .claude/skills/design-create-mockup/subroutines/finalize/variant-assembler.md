@@ -91,8 +91,6 @@ If any variant is missing, document the gap in the execution log.
 
 Read the **first 20 lines** of each variant HTML file to extract metadata:
 - Title tag (contains variant number and style name)
-- Google Fonts URL
-- Animation library CDN (Tier 1/2/3)
 
 This initial read is for notes assembly (Steps 4-5) only. **Do NOT read full HTML into context here** -- that would recreate the context pollution problem. Step 6 uses targeted Grep searches for validation instead.
 
@@ -137,12 +135,9 @@ The CLI must exit 0 for every variant. Record its pass/fail and emitted finding 
 | Check | Grep Pattern | Pass Criteria |
 |-------|-------------|---------------|
 | Token injection | `tailwind.config` in variant file | Tailwind config block contains brand color keys + font families |
-| Bold aesthetic | Title tag from Step 3 metadata | Style name is not generic (not "default", "basic", "standard") |
 | Responsive layout | `@media.*375\|@media.*768\|@media.*1024\|@media.*1440\|sm:\|md:\|lg:\|xl:` | At least 3 breakpoint references found |
-| Animations | `@keyframes\|gsap\|Motion\|IntersectionObserver` | At least one animation mechanism present; this is a pre-signal only, not driver-coverage proof |
 | No placeholder text | `Lorem ipsum\|dolor sit amet\|\[TODO\]\|\[PLACEHOLDER\]\|\[TBD\]` | Zero matches |
 | data-section attrs | `<header\|<section\|<footer` without `data-section` | All section elements have `data-section` |
-| Google Fonts | `fonts.googleapis.com` | At least one match |
 | Reduced-motion | `prefers-reduced-motion` | At least one match |
 | Content coverage | `data-section=` | Count of `data-section` attributes >= number of content sections from `content_path` |
 | Paragraph census (advisory) | Count `<p>` per `data-section` vs source content paragraph count for early detection. | Logged for early detection only; authoritative check is `test-verify/verify/mockup-content-coverage`. |
@@ -151,7 +146,6 @@ The CLI must exit 0 for every variant. Record its pass/fail and emitted finding 
 | Photo path correctness (when `media_path` present) | `<img.*src=` | For each `<img src>` with a relative path: (1) resolve the path from the HTML file's directory to get an absolute project path, (2) verify the resolved path falls under `media_path` (starts with `media_path` after normalization), (3) verify the path does not re-enter a shared prefix after traversing past it (e.g., `../../../../../../.spec/...` when both paths share `.spec/` is WRONG — this indicates over-traversal). Record resolved paths and pass/fail per image in the execution log. |
 | No stock URLs | `unsplash\.com\|pexels\.com\|placeholder\.com\|placehold\.co\|picsum\.photos` | Zero matches — no external stock/placeholder image services |
 | No gradient-only heroes (when `media_path` provides hero image) | `data-section="hero"` section content | Hero section contains an `<img>` tag with a local photo source, not only a CSS gradient background |
-| CDN resilience (Tier 2/3 only) | `revealAllAnimatedElements\|typeof gsap\|typeof Motion\|_cdnFallbackDone\|clearTimeout\|onerror` | **Executable** (non-commented) guard pattern present: (1) `revealAllAnimatedElements` function definition on a non-comment line, (2) `typeof` guard on a non-comment line, (3) `clearTimeout` on a non-comment line, (4) `onerror` attribute on CDN script tags. Commented-out snippets do NOT satisfy this check. |
 
 For each variant, Grep each legacy pattern against the file, run the motion coverage CLI, and record pass/fail. Document results per variant in the execution log with the specific evidence found (line numbers, match counts, or motion finding codes).
 
@@ -221,7 +215,6 @@ Write execution log to `outputs.log_path` with:
 - [ ] No placeholder text detected across any variant
 - [ ] Section count per variant >= content section count from `content_path` (dense sections split, no content dropped)
 - [ ] Content-first asset conformance (when `asset_map` present): `prominence: "primary"` assets referenced, portrait assets in portrait containers, proof screenshots shown as authentic images
-- [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
 - [ ] Execution log written with validation results
 
 ## Return

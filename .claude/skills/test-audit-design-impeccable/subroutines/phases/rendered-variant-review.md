@@ -1,0 +1,183 @@
+---
+name: phases/rendered-variant-review
+parent_skill: test-audit-design-impeccable
+version: "1.0.0"
+description: |
+  Rendered review of the homepage variant set when the resolved route is
+  `rendered-variants`. Runs kit/scripts/review-variants.mjs for measured
+  evidence, judges P1 functional and P2 distinctness, and writes repairs,
+  revised briefs, and summary.json under [output_path]/_variant-review/.
+inputs:
+  required:
+    - key: phase_handoff_path
+      type: path
+      description: "Current phase handoff JSON whose declared outputs identify the variants directory and the variant assignments plan."
+  optional:
+    - key: previous_phase_handoff_path
+      type: path
+      description: "Previous phase handoff JSON, required only when upstream comparison is needed."
+outputs:
+  - key: variant_review
+    type: path
+    description: "[output_path]/_variant-review/ evidence, repairs.json, and summary.json"
+  - key: execution_log
+    type: path
+    description: "Execution log written to handoff.outputs.log_path"
+---
+
+# Subroutine: phases/rendered-variant-review
+
+## Purpose
+
+Review the rendered homepage variants instead of source greps. The kit script measures each variant at 360px and 1440px in a real browser; this phase judges the measured evidence, compares the three variants for distinctness, and writes the verdict artifacts. It blocks only on P1 functional failures and P2 convergence; taste rules are advisory.
+
+## Startup Contract
+
+1. Read the handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema: handoff-v1`.
+3. Resolve `handoff.inputs.phase_handoff_path` and optional `handoff.inputs.previous_phase_handoff_path`.
+4. Resolve `handoff.outputs.deliverable_dir`, `handoff.outputs.log_path`, and top-level `handoff.phase`.
+5. HALT `MISSING_INPUT: <key>` when a required input is absent (a null/absent top-level `phase` halts `MISSING_INPUT: phase`).
+6. Run `bun .claude/skills/test-audit-design-impeccable/scripts/allocate-run-dir.ts <deliverable_dir> <phase>` to mint the run directory before writing audit artifacts.
+
+## Inputs Resolved From the Phase Handoff
+
+| Input | Resolution |
+|---|---|
+| `variants_dir` | The mockups phase's declared variants output directory holding `variant-*.html` and `assets/`. |
+| `assignments_path` | `_variant-assignments.yaml` in the unit-specs directory declared by the mockups phase handoff. |
+| `output_path` | `variants_dir`; review artifacts write to `[output_path]/_variant-review/`. |
+| `briefs_dir` | The unit-specs directory holding `variant-NN-brief.md` beside `_variant-assignments.yaml`. |
+
+HALT `MISSING_INPUT: variants_dir` or `MISSING_INPUT: assignments_path` when the phase handoff does not identify them.
+
+## Process
+
+### Step 1: Measure
+
+Run:
+
+```bash
+bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs --variants-dir <variants_dir> --plan <assignments_path> --out [output_path]/_variant-review/
+```
+
+The script writes `variant-NN.json` plus `variant-NN-360.png` and `variant-NN-1440.png` per top-level `variant-*.html`. The JSON holds measured fields only; this phase owns every verdict.
+
+When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE`. Missing browser evidence is never a pass.
+
+### Step 2: Judge P1 (functional, per variant)
+
+Judge each variant from its `variant-NN.json` at both viewports. Inspect the screenshots and the variant HTML source when the measured fields are not enough for a judgment.
+
+P1 fails a variant on any of:
+
+- `viewports.360.overflow_x_px` or `viewports.1440.overflow_x_px` greater than 0 (unreadable layout).
+- `console_errors` non-empty.
+- `failed_requests` non-empty (assets not loaded).
+- `fonts_rendered` entries stuck non-loaded, or `disallowed_files` non-empty.
+- `contrast_pairs` entries whose `ratio` fails readable contrast for the text they carry.
+- `focus_order` empty or not reaching the CTAs (keyboard/touch broken).
+- `js_off_visibility.text_chars_delta` showing content lost with JS off.
+- `reduced_motion_visibility.newly_hidden` showing content hidden under reduced motion.
+- `root_absolute_refs` non-empty (paths that break under the Lens prefix).
+- `structure_signature.section_order` missing a `section_ids` entry the plan requires, or a `hard_requirements` entry visibly unmet in the rendered page.
+- `motion_observed` empty when the variant's brief promises signature motion.
+
+### Step 3: Judge P2 (distinctness across the 3 variants)
+
+Compare the three rendered pages and their briefs on structure, type, color use, imagery, and motion. Name concrete overlaps (for example: identical `section_order`, same hero layout shape, same type pairing, same motion pattern).
+
+Never a repair target: shared `hard_requirements`, `industry_frame` conventions, client colors, client fonts, and re-skin structure. A variant is `p2: converged` only when an overlap outside that shared set is concrete enough to name in `items`.
+
+### Step 4: Report taste rules (advisory only)
+
+Report the contract's five hard-fail rules (`side-tab`, `gradient-text`, `ai-color-palette`, `overused-font`, `gray-on-color`) as advisory findings in the execution log. They never block on this route and produce no repairs entries.
+
+### Step 5: Write repairs and revised briefs
+
+On a P1 failure, write `[output_path]/_variant-review/repairs.json`:
+
+```json
+{
+  "blueprint": "<handoff.blueprint>",
+  "output_dir": "/<repo-relative variants_dir>",
+  "units_per_batch": 1,
+  "repairs": [
+    {
+      "unit_id": "variant-NN",
+      "kind": "functional",
+      "items": ["<concrete P1 failures>"],
+      "path": "variant-NN-<slug>.html",
+      "spec_path": "<repo-relative variant-NN-brief.md>",
+      "tokens_path": "<shared_context.tokens_path>",
+      "content_files": ["<shared_context.content_path>"],
+      "ia_path": "<shared_context.ia_path>",
+      "asset_paths": ["<variant's local assets>"],
+      "reference_path": "<shared_context.reference_mockup>"
+    }
+  ]
+}
+```
+
+`output_dir` is repo-absolute with a leading `/`; `path` is relative to it; every other path is repo-relative. Resolve `tokens_path`, `content_files`, `ia_path`, and `reference_path` from the plan's `shared_context`.
+
+On a P2 overlap, write a revised brief `variant-NN-brief-r1.md` beside the original in the unit-specs directory naming the concrete overlap and the required divergence, and add a repairs entry with `kind: distinctness` whose `spec_path` is that revised brief. One repair per variant, tracked by the summary `repair` state.
+
+### Step 6: Write summary.json
+
+Write `[output_path]/_variant-review/summary.json`:
+
+```json
+{
+  "schema": "variant-review-summary-v1",
+  "accepted": false,
+  "variants": [
+    {
+      "id": "variant-NN",
+      "file": "variant-NN-<slug>.html",
+      "files": [{ "path": "...", "sha256": "..." }],
+      "p1": "pass|fail",
+      "p2": "distinct|converged",
+      "repair": "none|pending|repaired|halted",
+      "evidence": "[output_path]/_variant-review/variant-NN.json"
+    }
+  ],
+  "recheck": { "repaired": null, "p1": [], "p2": [] }
+}
+```
+
+`files` copies the variant's measured `files[]` verbatim so publish can hash-check the exact reviewed bytes. `accepted` is true only when every variant has `p1: pass` and `p2: distinct`. A variant awaiting repair is `repair: pending`.
+
+Validate the written summary with `bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --summary [output_path]/_variant-review/summary.json`; a non-zero exit means the summary violates the state rules and must be corrected before the verdict stands.
+
+### Step 7: Recheck after repair
+
+When the phase handoff follows a repair round, rerun the Step 1 script over the variants directory (it rewrites evidence for every variant), judge P1 only on the repaired variant, and re-judge P2 across all 3 variants. Record both in `summary.recheck`: `repaired` names the repaired variant id, `p1` holds its new P1 verdict, `p2` holds the cross-variant verdicts. Set the variant's `repair: repaired`.
+
+A variant that still converges after `repair: repaired` ends `HALT: VARIANTS_CONVERGED` for the operator: set its `repair: halted` and run no second repair.
+
+### Step 8: Verdict and log
+
+- `VALIDATION_OK: anti-ai-design-smell` when `accepted` is true.
+- `HALT: VALIDATION_FAIL: anti-ai-design-smell` when any variant has a P1 failure or P2 convergence with a pending repair.
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` when the script cannot launch a browser.
+- `HALT: VARIANTS_CONVERGED` on a second convergence.
+
+Write the execution log at `handoff.outputs.log_path` with `Route: rendered-variants`, a `Run directory: <path>` line, the P1/P2 verdicts per variant, the advisory taste findings, and the paths of `repairs.json`, revised briefs, and `summary.json`.
+
+Return only:
+
+```text
+DONE
+Log: [handoff.outputs.log_path]
+Run directory: [run_dir]
+```
+
+## HALT Conditions
+
+- `HALT: MISSING_INPUT: <key>`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE`
+- `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: <reason>`
+- `HALT: VALIDATION_FAIL: anti-ai-design-smell`
+- `HALT: VARIANTS_CONVERGED`
+- `VALIDATION_OK: anti-ai-design-smell`

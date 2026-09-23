@@ -14,8 +14,9 @@
  *     list_tabs, open_tab, navigate, click, click_xy, type, eval,
  *     snapshot, screenshot, html, network, stop, set_geolocation,
  *     set_locale, set_timezone, set_viewport, set_user_agent,
- *     emulate_device, press_key, scroll, select_option,
- *     wait_for_selector, upload_file, back, reload
+ *     emulate_device, emulate_media, set_script_enabled, press_key,
+ *     scroll, wheel, select_option, wait_for_selector, upload_file,
+ *     back, reload
  *
  *   Render (managed CDP)           → scripts/render.mjs
  *     render_html, extract_text_style_evidence, capture_creative, render_pdf
@@ -167,6 +168,18 @@ export const COMMAND_MAP = {
     signature: '<target> <device-spec>',
     summary: 'Apply a JSON device spec across metrics, user agent, and touch surfaces',
   },
+  emulate_media: {
+    engine: 'cdp',
+    internal: 'emulate_media',
+    signature: '<target> <reduced-motion|none>',
+    summary: 'Override prefers-reduced-motion until stop or daemon teardown (none clears)',
+  },
+  set_script_enabled: {
+    engine: 'cdp',
+    internal: 'set_script_enabled',
+    signature: '<target> <true|false>',
+    summary: 'Toggle script execution until stop or daemon teardown',
+  },
   press_key: {
     engine: 'cdp',
     internal: 'key',
@@ -178,6 +191,12 @@ export const COMMAND_MAP = {
     internal: 'scroll',
     signature: '<target> <selector|x,y>',
     summary: 'Scroll an element into view or scroll the page by delta',
+  },
+  wheel: {
+    engine: 'cdp',
+    internal: 'wheel',
+    signature: '<target> <dx> <dy>',
+    summary: 'Dispatch a mouse wheel event with the given deltas',
   },
   select_option: {
     engine: 'cdp',

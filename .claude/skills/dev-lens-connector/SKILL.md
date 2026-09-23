@@ -171,6 +171,8 @@ The inventory lives in `scripts/libraries/connector-halt-codes.ts`; prose and co
 | `MISSING_APPLIED_ANNOTATIONS` | `applied_annotations_path` is absent or unreadable. | Run the refine round first (design-create-mockup `phases/whole-skill-mockup-refine`). |
 | `RESOLVE_CONFIRMATION_REQUIRED` | No explicit operator confirmation covering the enumerated id set. | Review the enumerated ids and re-invoke with `resolve_confirmed: true`. |
 | `LENS_RUNNER_COMMAND_FAILED` | A dispatched runner command failed (env precondition, HTTP error, partial batch failure). | Follow the propagated error context; partial resolve retries revalidate every id and keep every non-2xx as a typed failure until one exact already-resolved response code is live-verified and fixture-covered. |
+| `REVIEW_EVIDENCE_MISSING` | Round-1 publish has no variant-review summary, or the staged set holds no variant HTML. | Run the rendered-variants review and re-publish from the reviewed set. |
+| `REVIEW_EVIDENCE_STALE` | The staged publish set differs from the accepted summary `files[]` hashes, or the summary is not accepted. | Re-stage from the reviewed variants and re-run the evidence check. |
 
 ## Review State
 

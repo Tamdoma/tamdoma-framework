@@ -71,6 +71,8 @@ phases:
   - name: mockups-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
+    route: rendered-variants
+    repairs_with: design-variant-batch
   - name: lens-client-review
     skill: dev-lens-connector
     checkpoint: true

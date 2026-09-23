@@ -1479,6 +1479,35 @@ async function scrollStr(cdp, sid, scrollArgs) {
 
 /**
  * @param {unknown} raw
+ * @returns {{ dx: number, dy: number }}
+ */
+export function normalizeWheel(raw) {
+  const record = commandRecord(raw, 'wheel');
+  const dx = typeof record.dx === 'number' ? record.dx : Number(record.dx);
+  if (!Number.isFinite(dx)) {
+    throw new ActionFailedError({ action: 'wheel', underlying: 'dx must be a finite number' });
+  }
+  const dy = typeof record.dy === 'number' ? record.dy : Number(record.dy);
+  if (!Number.isFinite(dy)) {
+    throw new ActionFailedError({ action: 'wheel', underlying: 'dy must be a finite number' });
+  }
+  return { dx, dy };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ dx: number, dy: number }} wheelArgs */
+async function wheelStr(cdp, sid, wheelArgs) {
+  await cdp.send('Input.dispatchMouseEvent', {
+    type: 'mouseWheel',
+    x: 0,
+    y: 0,
+    deltaX: wheelArgs.dx,
+    deltaY: wheelArgs.dy,
+  }, sid);
+  return `Wheel scrolled by (${wheelArgs.dx}, ${wheelArgs.dy})`;
+}
+
+/**
+ * @param {unknown} raw
  * @returns {{ selector: string, matchBy: 'value' | 'label', needle: string }}
  */
 export function normalizeSelectOption(raw) {
@@ -1841,6 +1870,50 @@ async function setViewportStr(cdp, sid, viewportArgs) {
 
 /**
  * @param {unknown} raw
+ * @returns {{ value: 'reduced-motion' | 'none' }}
+ */
+export function normalizeEmulateMedia(raw) {
+  const record = commandRecord(raw, 'emulate_media');
+  const value = requiredString(record, 'value', 'emulate_media', 'value');
+  if (value !== 'reduced-motion' && value !== 'none') {
+    throw new ActionFailedError({
+      action: 'emulate_media',
+      underlying: 'value must be reduced-motion or none',
+    });
+  }
+  return { value };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ value: 'reduced-motion' | 'none' }} mediaArgs */
+async function emulateMediaStr(cdp, sid, mediaArgs) {
+  const features = mediaArgs.value === 'reduced-motion'
+    ? [{ name: 'prefers-reduced-motion', value: 'reduce' }]
+    : [];
+  await cdp.send('Emulation.setEmulatedMedia', { features }, sid);
+  return mediaArgs.value === 'reduced-motion'
+    ? 'Emulated prefers-reduced-motion: reduce'
+    : 'Cleared emulated media features';
+}
+
+/**
+ * @param {unknown} raw
+ * @returns {{ enabled: boolean }}
+ */
+export function normalizeSetScriptEnabled(raw) {
+  const record = commandRecord(raw, 'set_script_enabled');
+  return { enabled: parseBooleanLike(record.enabled, 'set_script_enabled', 'enabled') };
+}
+
+/** @param {CDP} cdp @param {string} sid @param {{ enabled: boolean }} scriptArgs */
+async function setScriptEnabledStr(cdp, sid, scriptArgs) {
+  await cdp.send('Emulation.setScriptExecutionDisabled', { value: !scriptArgs.enabled }, sid);
+  return scriptArgs.enabled
+    ? 'Script execution enabled'
+    : 'Script execution disabled';
+}
+
+/**
+ * @param {unknown} raw
  * @returns {{ userAgent: string, userAgentMetadata?: UserAgentMetadata }}
  */
 export function normalizeSetUserAgent(raw) {
@@ -2128,6 +2201,11 @@ async function runDaemon(targetId) {
           result = await scrollStr(cdp, /** @type {string} */ (sessionId), scrollArgs);
           break;
         }
+        case 'wheel': {
+          const wheelArgs = normalizeWheel({ dx: args[0], dy: args[1] });
+          result = await wheelStr(cdp, /** @type {string} */ (sessionId), wheelArgs);
+          break;
+        }
         case 'select': case 'select_option': {
           const selectArgs = normalizeSelectOption(args[0]);
           result = await selectOptionStr(cdp, /** @type {string} */ (sessionId), selectArgs);
@@ -2198,6 +2276,26 @@ async function runDaemon(targetId) {
             'device_metrics',
             'set_viewport',
             () => cdp.send('Emulation.clearDeviceMetricsOverride', {}, /** @type {string} */ (sessionId))
+          );
+          break;
+        }
+        case 'emulate_media': {
+          const mediaArgs = normalizeEmulateMedia({ value: args[0] });
+          result = await emulateMediaStr(cdp, /** @type {string} */ (sessionId), mediaArgs);
+          registerCleanup(
+            'emulated_media',
+            'emulate_media',
+            () => cdp.send('Emulation.setEmulatedMedia', { features: [] }, /** @type {string} */ (sessionId))
+          );
+          break;
+        }
+        case 'set_script_enabled': {
+          const scriptArgs = normalizeSetScriptEnabled({ enabled: args[0] });
+          result = await setScriptEnabledStr(cdp, /** @type {string} */ (sessionId), scriptArgs);
+          registerCleanup(
+            'script_execution',
+            'set_script_enabled',
+            () => cdp.send('Emulation.setScriptExecutionDisabled', { value: false }, /** @type {string} */ (sessionId))
           );
           break;
         }
@@ -2490,6 +2588,7 @@ Usage: cdp-core <command> [args]
   key     <target> <key> [mods]     Press key; mods are comma-separated alt,ctrl,meta,shift
   scroll  <target> <selector>       Scroll element into view
   scroll  <target> <x> <y>          Scroll by CSS-pixel delta
+  wheel   <target> <dx> <dy>        Dispatch a mouse wheel event with the given deltas
   select  <target> <selector> <value>
                                      Select option by value (or use --label <label>)
   wait    <target> <selector> [state] [timeout_ms]
@@ -2510,6 +2609,10 @@ Usage: cdp-core <command> [args]
                                      Override navigator.userAgent and client hints until teardown
   emulate_device <target> <device-spec>
                                      Apply JSON device spec (width/height/dpr/mobile/userAgent/touch)
+  emulate_media <target> <reduced-motion|none>
+                                     Override prefers-reduced-motion until teardown (none clears)
+  set_script_enabled <target> <true|false>
+                                     Toggle script execution until teardown
   stop  [target]                    Stop daemon(s)
 
 <target> is a unique targetId prefix from "list". If ambiguous, use more chars.
@@ -2523,7 +2626,7 @@ const NEEDS_TARGET = new Set([
   'net','network','click','clickxy','type','key','press_key','scroll',
   'select','select_option','wait','wait_for_selector','upload','upload_file',
   'back','reload','set_geolocation','set_locale','set_timezone','set_viewport',
-  'set_user_agent','emulate_device',
+  'set_user_agent','emulate_device','emulate_media','set_script_enabled','wheel',
 ]);
 
 // Commands that may run under --port: every target-bound command plus the

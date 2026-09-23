@@ -55,8 +55,11 @@ One contract, two engines, routed internally. Every operation is invoked through
 | `set_viewport` | `<target> <width> <height> [dpr] [mobile]` | Overrides viewport/device metrics until `stop` / daemon teardown. |
 | `set_user_agent` | `<target> <user-agent-string>` | Overrides `navigator.userAgent` and client hints until `stop` / daemon teardown. |
 | `emulate_device` | `<target> <device-spec>`       | Applies a JSON device spec across metrics, user agent, and touch surfaces. |
+| `emulate_media` | `<target> <reduced-motion\|none>` | Overrides `prefers-reduced-motion` via `Emulation.setEmulatedMedia` (`none` clears); clears on `stop` / daemon teardown. |
+| `set_script_enabled` | `<target> <true\|false>` | Toggles script execution via `Emulation.setScriptExecutionDisabled`; clears on `stop` / daemon teardown. |
 | `press_key`  | `<target> <key> [modifiers]`     | Presses a key on the currently focused element; modifiers are `alt`, `ctrl`, `meta`, and/or `shift`. |
 | `scroll`     | `<target> <selector\|x,y>`       | Scrolls an element into view by selector, or scrolls the page by CSS-pixel delta. |
+| `wheel`      | `<target> <dx> <dy>`             | Dispatches a `mouseWheel` input event with the given deltas. |
 | `select_option` | `<target> <selector> <value\|label>` | Selects an option in a `<select>` by value or visible label. |
 | `wait_for_selector` | `<target> <selector> [state] [timeout_ms]` | Waits for a selector to become `present` or `absent`. |
 | `upload_file` | `<target> <selector> <path>`    | Sets a file input from a workspace-relative path; absolute and escape paths are rejected. |

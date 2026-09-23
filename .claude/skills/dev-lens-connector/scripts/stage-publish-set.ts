@@ -1,0 +1,130 @@
+#!/usr/bin/env bun
+/**
+ * Publish-set stager for connectors/publish Step 2.5.
+ *
+ * Copies the generated gallery index, the intended HTML for the round
+ * (round 1: variant-*.html; loop rounds: final.html), and only the local
+ * assets that HTML references into <deliverable_dir>/_lens-publish/round-NNN/.
+ * Plans, briefs, _variant-review/, _lens-review/, Markdown, and YAML are
+ * never staged. The staged directory is the Step 3 <publish_dir>.
+ */
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
+import { dirname, extname, join, resolve, sep } from 'node:path';
+import { listVariantFiles } from './generate-gallery';
+
+const NEVER_STAGED_EXTENSIONS = new Set(['.md', '.yaml', '.yml']);
+const NEVER_STAGED_DIRS = new Set(['_variant-review', '_lens-review']);
+
+export function intendedHtmlFiles(variantsDir: string, round: number): string[] {
+  if (round === 1) {
+    return listVariantFiles(variantsDir).filter((name) => name.startsWith('variant-'));
+  }
+  return existsSync(join(variantsDir, 'final.html')) ? ['final.html'] : [];
+}
+
+function isNeverStaged(relPath: string): boolean {
+  return NEVER_STAGED_DIRS.has(relPath.split(sep)[0]) || NEVER_STAGED_EXTENSIONS.has(extname(relPath).toLowerCase());
+}
+
+/**
+ * Local referenced files under root. Mirrors review-variants.mjs localFiles()
+ * so the staged set equals the reviewed summary files[] set, except
+ * root-absolute refs which staging skips outright.
+ */
+export function localAssetRefs(html: string, htmlDir: string, root: string): { staged: string[]; skipped: string[] } {
+  const refs = new Set<string>();
+  for (const match of html.matchAll(/(?:src|href|poster|action)\s*=\s*["']([^"']+)["']/gi)) refs.add(match[1]);
+  for (const match of html.matchAll(/srcset\s*=\s*["']([^"']+)["']/gi)) {
+    for (const part of match[1].split(',')) refs.add(part.trim().split(/\s+/)[0]);
+  }
+  for (const match of html.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) refs.add(match[1]);
+  const staged: string[] = [];
+  const skipped: string[] = [];
+  const seen = new Set<string>();
+  for (const ref of refs) {
+    if (!ref || /^(https?:|data:|mailto:|tel:|#|\/\/)/i.test(ref)) continue;
+    const clean = ref.split(/[?#]/)[0];
+    if (!clean) continue;
+    if (clean.startsWith('/')) {
+      skipped.push(ref);
+      continue;
+    }
+    const abs = resolve(htmlDir, clean);
+    if (!(abs === root || abs.startsWith(root + sep)) || !existsSync(abs) || !statSync(abs).isFile() || seen.has(abs)) continue;
+    seen.add(abs);
+    const rel = abs.slice(root.length + 1);
+    if (isNeverStaged(rel)) {
+      skipped.push(rel);
+      continue;
+    }
+    staged.push(rel);
+  }
+  return { staged: staged.sort(), skipped };
+}
+
+function parseArgs(argv: string[]): Record<string, string> {
+  const args: Record<string, string> = {};
+  for (let index = 0; index < argv.length; index += 2) {
+    const key = argv[index];
+    const value = argv[index + 1];
+    if (!key.startsWith('--') || value === undefined) {
+      throw new Error(`Invalid argument pair: ${key} ${value ?? ''}`);
+    }
+    args[key.slice(2)] = value;
+  }
+  return args;
+}
+
+const USAGE = 'Usage: bun stage-publish-set.ts --variants-dir <dir> --round <n> --out <deliverable_dir>/_lens-publish/round-NNN/';
+
+if (import.meta.main) {
+  let args: Record<string, string>;
+  try {
+    args = parseArgs(process.argv.slice(2));
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : String(error));
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const variantsDir = args['variants-dir'] ? resolve(args['variants-dir']) : undefined;
+  const out = args.out;
+  const roundText = args.round ?? '';
+  const round = /^\d+$/.test(roundText) ? Number.parseInt(roundText, 10) : NaN;
+  if (!variantsDir || !existsSync(variantsDir) || !out || !Number.isInteger(round) || round < 1) {
+    console.error(USAGE);
+    process.exit(2);
+  }
+  const htmlFiles = intendedHtmlFiles(variantsDir, round);
+  if (htmlFiles.length === 0) {
+    console.error(round === 1 ? `No variant-*.html files found in ${variantsDir}` : `final.html not found in ${variantsDir}`);
+    process.exit(1);
+  }
+  if (!existsSync(join(variantsDir, 'index.html'))) {
+    console.error(`Gallery index.html missing in ${variantsDir}; run generate-gallery.ts first`);
+    process.exit(1);
+  }
+  const staged = new Set<string>(['index.html', ...htmlFiles]);
+  const skipped: string[] = [];
+  for (const file of ['index.html', ...htmlFiles]) {
+    const refs = localAssetRefs(readFileSync(join(variantsDir, file), 'utf8'), variantsDir, variantsDir);
+    // The gallery's HTML refs are variant links already covered by intent;
+    // only its non-HTML assets (e.g. a presentation logo) are staged.
+    const stagedRefs = file === 'index.html' ? refs.staged.filter((rel) => !rel.toLowerCase().endsWith('.html')) : refs.staged;
+    for (const rel of stagedRefs) staged.add(rel);
+    skipped.push(...refs.skipped);
+  }
+  mkdirSync(dirname(out), { recursive: true });
+  const temp = mkdtempSync(join(dirname(out), '.stage-'));
+  try {
+    for (const rel of staged) {
+      const target = join(temp, rel);
+      mkdirSync(dirname(target), { recursive: true });
+      copyFileSync(join(variantsDir, rel), target);
+    }
+    rmSync(out, { recursive: true, force: true });
+    renameSync(temp, out);
+  } finally {
+    rmSync(temp, { recursive: true, force: true });
+  }
+  console.log(JSON.stringify({ ok: true, out, staged: [...staged].sort(), skipped }, null, 2));
+}

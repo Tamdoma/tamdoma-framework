@@ -1,0 +1,1 @@
+Repair the flagged homepage variants in isolation: fix each variant's listed functional failures or named distinctness overlaps against its own brief, changing only what the repair items flag and leaving sibling variants untouched.

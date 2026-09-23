@@ -14,6 +14,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
@@ -677,6 +678,195 @@ function recordGalleryMaterializationCase(record: RecordCase, variantFiles: stri
   }
 }
 
+// --- Publish-set staging + review-evidence cases (connectors/publish Steps 2.5/2.6) ---
+
+interface PublishFixture {
+  dir: string;
+  outDir: string;
+  summaryPath: string;
+  variantFiles: string[];
+}
+
+function sha256Hex(path: string): string {
+  return createHash('sha256').update(readFileSync(path)).digest('hex');
+}
+
+function createPublishFixture(): PublishFixture {
+  const dir = mkdtempSync(join(tmpdir(), 'lens-publish-'));
+  const variantFiles = ['variant-01-alpha.html', 'variant-02-beta.html'];
+  mkdirSync(join(dir, 'assets'), { recursive: true });
+  mkdirSync(join(dir, '_variant-review'), { recursive: true });
+  writeFileSync(join(dir, 'assets', 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  writeFileSync(join(dir, 'assets', 'style.css'), 'body{margin:0}');
+  for (const file of variantFiles) {
+    writeFileSync(join(dir, file),
+      '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head>' +
+      '<body><img src="assets/logo.svg"><p>' + file + '</p></body></html>');
+  }
+  writeFileSync(join(dir, 'index.html'), generateGalleryHtml(variantFiles, 'Fixture Gallery', 1));
+  writeFileSync(join(dir, 'variant-01-brief.md'), '# brief');
+  writeFileSync(join(dir, '_variant-assignments.yaml'), 'variants: []');
+  writeFileSync(join(dir, '_variant-review', 'variant-01.json'), '{}');
+  return { dir, outDir: join(dir, 'out'), summaryPath: join(dir, '_variant-review', 'summary.json'), variantFiles };
+}
+
+function writeSummary(fixture: PublishFixture, accepted: boolean): void {
+  const sharedAssets = ['assets/logo.svg', 'assets/style.css'].map((path) => ({ path, sha256: sha256Hex(join(fixture.dir, path)) }));
+  writeFileSync(fixture.summaryPath, JSON.stringify({
+    schema: 'variant-review-summary-v1',
+    accepted,
+    variants: fixture.variantFiles.map((file, index) => ({
+      id: 'variant-0' + (index + 1),
+      file,
+      files: [{ path: file, sha256: sha256Hex(join(fixture.dir, file)) }, ...sharedAssets],
+      p1: 'pass',
+      p2: 'distinct',
+      repair: 'none',
+      evidence: '_variant-review/variant-0' + (index + 1) + '.json'
+    })),
+    recheck: { repaired: null, p1: [], p2: [] }
+  }));
+}
+
+function runConnectorScript(script: string, args: string[]): { status: number | null; stdout: string; stderr: string } {
+  return spawnSync(process.execPath, [join(skillRoot, 'scripts', script), ...args], { encoding: 'utf8' });
+}
+
+function stage(fixture: PublishFixture, round: number): { status: number | null; stdout: string; stderr: string } {
+  return runConnectorScript('stage-publish-set.ts', ['--variants-dir', fixture.dir, '--round', String(round), '--out', fixture.outDir]);
+}
+
+function evidence(fixture: PublishFixture, round: number): { status: number | null; stdout: string; stderr: string } {
+  return runConnectorScript('check-review-evidence.ts', ['--publish-dir', fixture.outDir, '--summary', fixture.summaryPath, '--round', String(round)]);
+}
+
+function expectHaltProcess(result: { status: number | null; stderr: string }, code: string, contains: string[]): string[] {
+  const failures: string[] = [];
+  if (result.status === 0 || result.status === null) failures.push('expected non-zero exit, got ' + String(result.status));
+  if (!result.stderr.includes('HALT: ' + code)) failures.push('stderr missing HALT: ' + code + ': ' + result.stderr);
+  for (const needle of contains) {
+    if (!result.stderr.includes(needle)) failures.push('stderr missing "' + needle + '": ' + result.stderr);
+  }
+  return failures;
+}
+
+function recordStagingAndEvidenceCases(record: RecordCase): void {
+  const clean = createPublishFixture();
+  try {
+    writeSummary(clean, true);
+    const staged = stage(clean, 1);
+    const stagedNames = existsSync(clean.outDir) ? readdirSync(clean.outDir, { recursive: true }).map(String) : [];
+    const checked = evidence(clean, 1);
+    let checkedJson: { files?: Array<{ path: string; sha256: string }>; review?: string } | null = null;
+    try {
+      checkedJson = JSON.parse(checked.stdout) as { files?: Array<{ path: string; sha256: string }>; review?: string };
+    } catch {
+      checkedJson = null;
+    }
+    record('publish-staging-clean-set', [
+      ...failureIf(staged.status !== 0, 'staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...failureIf(!stagedNames.includes('index.html'), 'staged set missing index.html'),
+      ...clean.variantFiles.filter((file) => !stagedNames.includes(file)).map((file) => 'staged set missing ' + file),
+      ...['assets/logo.svg', 'assets/style.css'].filter((file) => !stagedNames.includes(file)).map((file) => 'staged set missing ' + file),
+      ...stagedNames.filter((name) => /\.(md|ya?ml|json)$/i.test(name) || String(name).startsWith('_variant-review')).map((name) => 'staged set contains excluded file ' + name)
+    ]);
+    record('publish-evidence-clean-set', [
+      ...failureIf(checked.status !== 0, 'evidence check exited ' + String(checked.status) + ': ' + checked.stderr),
+      ...failureIf(checkedJson === null, 'evidence check did not print JSON: ' + checked.stdout),
+      ...failureIf(checkedJson?.review !== 'accepted', 'evidence check did not record review accepted'),
+      ...failureIf(checkedJson?.files?.find((file) => file.path === 'index.html')?.sha256 !== sha256Hex(join(clean.outDir, 'index.html')), 'checked hash list missing index.html sha256')
+    ]);
+  } finally {
+    rmSync(clean.dir, { recursive: true, force: true });
+  }
+
+  const changedAsset = createPublishFixture();
+  try {
+    writeSummary(changedAsset, true);
+    stage(changedAsset, 1);
+    writeFileSync(join(changedAsset.outDir, 'assets', 'logo.svg'), '<svg xmlns="http://www.w3.org/2000/svg">changed</svg>');
+    record('publish-evidence-changed-asset', expectHaltProcess(evidence(changedAsset, 1), 'REVIEW_EVIDENCE_STALE', ['assets/logo.svg']));
+  } finally {
+    rmSync(changedAsset.dir, { recursive: true, force: true });
+  }
+
+  const missingSummary = createPublishFixture();
+  try {
+    stage(missingSummary, 1);
+    record('publish-evidence-missing-summary', expectHaltProcess(evidence(missingSummary, 1), 'REVIEW_EVIDENCE_MISSING', ['summary']));
+  } finally {
+    rmSync(missingSummary.dir, { recursive: true, force: true });
+  }
+
+  const failedReview = createPublishFixture();
+  try {
+    writeSummary(failedReview, false);
+    stage(failedReview, 1);
+    record('publish-evidence-failed-review', expectHaltProcess(evidence(failedReview, 1), 'REVIEW_EVIDENCE_STALE', ['not accepted']));
+  } finally {
+    rmSync(failedReview.dir, { recursive: true, force: true });
+  }
+
+  const staleHtml = createPublishFixture();
+  try {
+    writeSummary(staleHtml, true);
+    stage(staleHtml, 1);
+    writeFileSync(join(staleHtml.outDir, 'variant-01-alpha.html'), '<!doctype html><html><body>edited after review</body></html>');
+    record('publish-evidence-stale-html', expectHaltProcess(evidence(staleHtml, 1), 'REVIEW_EVIDENCE_STALE', ['variant-01-alpha.html']));
+  } finally {
+    rmSync(staleHtml.dir, { recursive: true, force: true });
+  }
+
+  const emptyGlob = createPublishFixture();
+  try {
+    for (const file of emptyGlob.variantFiles) rmSync(join(emptyGlob.dir, file));
+    const staged = stage(emptyGlob, 1);
+    record('publish-staging-empty-glob', [
+      ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
+      ...failureIf(!staged.stderr.includes('variant-*.html'), 'stderr missing variant-*.html: ' + staged.stderr)
+    ]);
+  } finally {
+    rmSync(emptyGlob.dir, { recursive: true, force: true });
+  }
+
+  const refine = createPublishFixture();
+  try {
+    writeFileSync(join(refine.dir, 'final.html'), '<!doctype html><html><head><link href="assets/style.css" rel="stylesheet"></head><body>final</body></html>');
+    const staged = stage(refine, 2);
+    const checked = evidence(refine, 2);
+    record('publish-evidence-refine-round', [
+      ...failureIf(staged.status !== 0, 'refine staging exited ' + String(staged.status) + ': ' + staged.stderr),
+      ...failureIf(!existsSync(join(refine.outDir, 'final.html')), 'refine staged set missing final.html'),
+      ...failureIf(existsSync(join(refine.outDir, 'variant-01-alpha.html')), 'refine staged set contains a round-1 variant'),
+      ...failureIf(checked.status !== 0, 'refine evidence check exited ' + String(checked.status) + ': ' + checked.stderr),
+      ...failureIf(!checked.stdout.includes('none (refine round)'), 'refine evidence check did not record review: none (refine round)')
+    ]);
+  } finally {
+    rmSync(refine.dir, { recursive: true, force: true });
+  }
+
+  const refineMissing = createPublishFixture();
+  try {
+    const staged = stage(refineMissing, 2);
+    record('publish-staging-refine-missing-final', [
+      ...failureIf(staged.status === 0 || staged.status === null, 'expected non-zero exit, got ' + String(staged.status)),
+      ...failureIf(!staged.stderr.includes('final.html'), 'stderr missing final.html: ' + staged.stderr)
+    ]);
+  } finally {
+    rmSync(refineMissing.dir, { recursive: true, force: true });
+  }
+
+  const noVariant = createPublishFixture();
+  try {
+    mkdirSync(noVariant.outDir, { recursive: true });
+    copyFileSync(join(noVariant.dir, 'index.html'), join(noVariant.outDir, 'index.html'));
+    writeSummary(noVariant, true);
+    record('publish-evidence-no-variant-html', expectHaltProcess(evidence(noVariant, 1), 'REVIEW_EVIDENCE_STALE', ['no variant HTML']));
+  } finally {
+    rmSync(noVariant.dir, { recursive: true, force: true });
+  }
+}
+
 function recordReviewStateCase(record: RecordCase): void {
   const tempDir = mkdtempSync(join(tmpdir(), 'lens-review-state-'));
   try {
@@ -787,6 +977,7 @@ async function run(): Promise<void> {
   recordGalleryPresentationCases(record, outputs);
   recordGalleryCliCases(record);
   recordGalleryMaterializationCase(record, gallery.variantFiles);
+  recordStagingAndEvidenceCases(record);
   recordReviewStateCase(record);
   recordHaltInventoryCase(record);
   reportResults(results);
