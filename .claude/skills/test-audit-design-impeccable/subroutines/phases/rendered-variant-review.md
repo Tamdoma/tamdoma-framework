@@ -83,6 +83,17 @@ P1 fails a variant on any of:
 - `structure_signature.section_order` missing a `section_ids` entry the plan requires, or a `hard_requirements` entry visibly unmet in the rendered page.
 - `motion_observed` empty when the variant's brief promises signature motion.
 
+### Step 2b: Judge landing (only when the plan has `meta.landing: true`)
+
+When the loaded plan has `meta.landing: true`, each `variant-NN.json` also carries `first_screen` (per viewport: visible `text` snippets and `controls`) and `conversion_actions` (distinct destinations with element counts). Judge from these measured fields:
+
+- The first screen at 360 and at 1440 shows the offer, the audience, and a conversion action (`first_screen.360` and `first_screen.1440` text and controls).
+- Exactly one distinct conversion destination exists (`conversion_actions` has one entry).
+- The form works at 360: its fields and submit control appear in `first_screen.360.controls` without scrolling.
+- Approved navigation (nav links to page sections) is not a failure by itself; nav links are already excluded from `conversion_actions`.
+
+Any landing failure becomes a `functional` repair entry in Step 5.
+
 ### Step 3: Judge P2 (distinctness across the 3 variants)
 
 Compare the three rendered pages and their briefs on structure, type, color use, imagery, and motion. Name concrete overlaps (for example: identical `section_order`, same hero layout shape, same type pairing, same motion pattern).

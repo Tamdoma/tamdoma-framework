@@ -2,7 +2,8 @@
 // Purpose: gate a variant plan directory (_variant-assignments.yaml + manifest.yaml) on the locked function-only contract.
 // Halt codes: VARIANT_PLAN_COUNT, VARIANT_PLAN_UNIT_KEY, VARIANT_PLAN_MISSING_BRIEF, VARIANT_PLAN_EMPTY_BRIEF,
 //   VARIANT_PLAN_DANGLING_PATH, VARIANT_PLAN_EMPTY_SECTIONS, VARIANT_PLAN_UNKNOWN_REQUIREMENT,
-//   VARIANT_PLAN_MISSING_REQUIREMENT, VARIANT_PLAN_IO.
+//   VARIANT_PLAN_MISSING_REQUIREMENT, VARIANT_PLAN_LANDING_FIELD, VARIANT_PLAN_LANDING_COPY,
+//   VARIANT_PLAN_LANDING_CONTENT, VARIANT_PLAN_LANDING_FORBIDDEN, VARIANT_PLAN_IO.
 // Fixtures: --self-test runs the pass/fail table under ../test/variant-plan-fixtures/.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
@@ -169,6 +170,30 @@ function verifyPlan(dir: string): number {
       }
     }
   }
+
+  if (child(child(assignments, 'meta'), 'landing') === true) {
+    const landing: unknown = child(assignments, 'landing');
+    for (const key of ['audience', 'offer', 'conversion_action', 'approved_copy_path', 'form_intent']) {
+      const value: unknown = child(landing, key);
+      if (typeof value !== 'string' || value.trim() === '') {
+        return halt('VARIANT_PLAN_LANDING_FIELD', `landing.${key}: missing or empty`);
+      }
+    }
+    const copyPath: string = child(landing, 'approved_copy_path') as string;
+    if (!isReadableFile(resolveRepoPath(copyPath))) {
+      return halt('VARIANT_PLAN_LANDING_COPY', `landing.approved_copy_path: not readable: ${copyPath}`);
+    }
+    for (const unit of units) {
+      const id: string = String(child(unit, 'unit_id') ?? '<unknown>');
+      const files: unknown[] = child(unit, 'content_files') as unknown[];
+      if (files.some((entry) => typeof entry === 'string' && (entry === 'landing-page-variants.md' || entry.endsWith('/landing-page-variants.md')))) {
+        return halt('VARIANT_PLAN_LANDING_FORBIDDEN', `${id}.content_files: names landing-page-variants.md`);
+      }
+      if (!files.includes(copyPath)) {
+        return halt('VARIANT_PLAN_LANDING_CONTENT', `${id}.content_files: lacks ${copyPath}`);
+      }
+    }
+  }
   return 0;
 }
 
@@ -206,14 +231,19 @@ function selfTest(): number {
     ['fail-unit-missing-key', 1, 'VARIANT_PLAN_UNIT_KEY'],
     ['fail-dangling-spec', 1, 'VARIANT_PLAN_DANGLING_PATH'],
     ['fail-undeclared-requirement', 1, 'VARIANT_PLAN_UNKNOWN_REQUIREMENT'],
-    ['fail-missing-requirement', 1, 'VARIANT_PLAN_MISSING_REQUIREMENT']
+    ['fail-missing-requirement', 1, 'VARIANT_PLAN_MISSING_REQUIREMENT'],
+    ['landing-pass', 0],
+    ['fail-landing-empty-field', 1, 'VARIANT_PLAN_LANDING_FIELD'],
+    ['fail-landing-unreadable-copy', 1, 'VARIANT_PLAN_LANDING_COPY'],
+    ['fail-landing-missing-copy', 1, 'VARIANT_PLAN_LANDING_CONTENT'],
+    ['fail-landing-forbidden-variants', 1, 'VARIANT_PLAN_LANDING_FORBIDDEN']
   ];
   for (const [name, expectedStatus, expectedPrefix] of cases) {
     const dir: string = join(fixturesDir, name);
     if (expectStatus(name, () => verifyPlan(dir), expectedStatus, expectedPrefix) !== 0) return 1;
     console.log(`${name}: ${expectedStatus === 0 ? 'pass' : expectedPrefix}`);
   }
-  console.log('[PASS] variant-plan fixtures verified (4 pass, 7 fail)');
+  console.log('[PASS] variant-plan fixtures verified (5 pass, 11 fail)');
   return 0;
 }
 

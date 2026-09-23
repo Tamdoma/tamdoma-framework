@@ -31,11 +31,13 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as loadYaml } from 'js-yaml';
+import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..', '..');
 const BROWSER_CORE = join(REPO_ROOT, '.claude', 'browser-core', 'scripts', 'browser-core.mjs');
 const FIXTURES_DIR = join(REPO_ROOT, '.claude', 'skills', 'test-audit-design-impeccable', 'test', 'variant-review-fixtures');
+const LANDING_PLAN = join(FIXTURES_DIR, '_variant-assignments-landing.yaml');
 const SELF_TEST_OUT = join(REPO_ROOT, '.temp', 'homepage-variant-process', 'rendered-variant-review');
 const VIEWPORTS = [360, 1440];
 const DISALLOWED_ASSET_EXT = new Set(['.otf', '.ttf', '.eot']);
@@ -406,7 +408,9 @@ async function reviewVariant(runtimeDir, cdpPort, serverPort, requests, variants
   try {
     const requestBase = requests.length;
     await bcOk(runtimeDir, ['navigate', target, url]);
+    const landing = plan?.meta?.landing === true;
     const viewports = {};
+    const firstScreen = {};
     for (const width of VIEWPORTS) {
       await bcOk(runtimeDir, ['set_viewport', target, String(width), '800']);
       const screenshot = stem + '-' + width + '.png';
@@ -415,7 +419,9 @@ async function reviewVariant(runtimeDir, cdpPort, serverPort, requests, variants
         overflow_x_px: await evalJson(runtimeDir, target, EXPR_OVERFLOW),
         screenshot,
       };
+      if (landing) firstScreen[String(width)] = await evalJson(runtimeDir, target, EXPR_FIRST_SCREEN);
     }
+    const conversionActions = landing ? await evalJson(runtimeDir, target, EXPR_CONVERSION_ACTIONS) : null;
     const pageData = await evalJson(runtimeDir, target, EXPR_PAGE_DATA);
     const fonts = await evalJson(runtimeDir, target, EXPR_FONTS);
     const focusOrder = await measureFocusOrder(runtimeDir, target);
@@ -462,6 +468,7 @@ async function reviewVariant(runtimeDir, cdpPort, serverPort, requests, variants
       root_absolute_refs: rootAbsRefs,
       disallowed_files: disallowedFiles(variantsDir),
       structure_signature: structure,
+      ...(landing ? { first_screen: firstScreen, conversion_actions: conversionActions } : {}),
       ...planFields(plan, Number(num)),
     };
   } finally {
@@ -538,6 +545,26 @@ const SELF_TEST_CASES = [
   { name: 'low-contrast', check: (j) => (j.contrast_pairs.some((p) => typeof p.ratio === 'number' && p.ratio < 3) ? [] : ['no low-ratio contrast pair']) },
   { name: 'no-motion', check: (j) => (Array.isArray(j.motion_observed) && j.motion_observed.length === 0 ? [] : ['motion_observed not empty']) },
   {
+    name: 'approved-nav',
+    plan: LANDING_PLAN,
+    check(json) {
+      const errs = [];
+      if (!Array.isArray(json.conversion_actions) || json.conversion_actions.length !== 1) {
+        errs.push('conversion_actions length=' + (json.conversion_actions ? json.conversion_actions.length : 'missing'));
+      } else if (json.conversion_actions[0].destination !== '#signup') {
+        errs.push('destination=' + json.conversion_actions[0].destination);
+      }
+      if (!json.first_screen || !json.first_screen['360'] || !json.first_screen['1440']) errs.push('first_screen missing a viewport');
+      return errs;
+    },
+  },
+  {
+    name: 'two-actions',
+    plan: LANDING_PLAN,
+    check: (j) => (Array.isArray(j.conversion_actions) && j.conversion_actions.length === 2
+      ? [] : ['conversion_actions length=' + (j.conversion_actions ? j.conversion_actions.length : 'missing')]),
+  },
+  {
     name: 'two-variants',
     setup() {
       const dir = mkdtempSync(join(tmpdir(), 'rv-two-variants-'));
@@ -569,7 +596,7 @@ async function selfTest() {
     rmSync(outDir, { recursive: true, force: true });
     try {
       const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url),
-        '--variants-dir', caseDir, '--plan', plan, '--out', outDir], { encoding: 'utf8', timeout: 120000 });
+        '--variants-dir', caseDir, '--plan', c.plan ?? plan, '--out', outDir], { encoding: 'utf8', timeout: 120000 });
       const errs = [];
       if (r.status !== 0) errs.push('exit ' + r.status + ': ' + (r.stderr || '').trim().slice(0, 200));
       const jsonPath = join(outDir, 'variant-01.json');

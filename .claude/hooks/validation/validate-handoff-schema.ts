@@ -740,7 +740,7 @@ function activeVariantInputs(handoff: HandoffObject, manifest: InputManifest, wa
 function manifestInputsToValidate(handoff: HandoffObject, manifest: InputManifest, warningsOut?: string[]): ManifestEntry[] {
   const inputs = handoff.inputs || {};
   const providedOptionalTypedInputs = (manifest.optional || []).filter((input) =>
-    (input.type === 'integer' || input.path_class !== undefined) &&
+    (input.type === 'integer' || input.type === 'boolean' || input.path_class !== undefined) &&
     inputs[input.key] !== undefined && inputs[input.key] !== null
   );
   return [
