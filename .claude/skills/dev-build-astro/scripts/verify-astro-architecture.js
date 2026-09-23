@@ -225,6 +225,24 @@ function runFontDeliverySelfTest() {
 function runMotionMountSelfTest() {
   const appCss = '@import "./motion.css" layer(components);\n';
   const motionCss = '@media (prefers-reduced-motion: reduce) {\n  .motion { animation: none; }\n}\n';
+  const variantAppCss = appCss + '@import "./variant.css" layer(components);\n';
+  const variantCss = '.variant { color: red; }\n';
+  const variantManifest = {
+    schema: 'variant-code-v1',
+    variant: 'variant.html',
+    styles: [{ file: 'styles/base.css', order: 1, selectors: ['.variant'] }],
+    scripts: [
+      { file: 'scripts/nav.js', kind: 'classic', order: 1, init: 'initNav', cleanup: 'destroyNav', selectors: ['#nav'] },
+      { file: 'scripts/gallery.js', kind: 'module', order: 2, init: 'initGallery', cleanup: 'destroyGallery', selectors: ['.gallery'] },
+    ],
+    dependencies: [{ url: 'https://cdn.example.com/lib.js', kind: 'script', before: ['scripts/gallery.js'] }],
+    rebased_urls: [],
+  };
+  const variantScriptTags = [
+    '<script src="../scripts/variant/nav.js"></script>',
+    '<script src="https://cdn.example.com/lib.js"></script>',
+    '<script type="module" src="../scripts/variant/gallery.js"></script>',
+  ].join('\n');
   const mpaScript = [
     '<script>',
     "import { initMotion, teardownMotion } from '../scripts/motion-observer.js';",
@@ -234,32 +252,92 @@ function runMotionMountSelfTest() {
     "document.addEventListener('pagehide', teardownMotion);",
     '</script>',
   ].join('\n');
-  function writeProject(name, layoutBody) {
-    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), `motion-mount-check-${name}-`));
+  function writeProject(name, layoutBody, variant) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'motion-mount-check-' + name + '-'));
     fs.mkdirSync(path.join(projectPath, 'src', 'layouts'), { recursive: true });
     fs.mkdirSync(path.join(projectPath, 'src', 'styles'), { recursive: true });
     fs.mkdirSync(path.join(projectPath, 'src', 'components'), { recursive: true });
     fs.writeFileSync(path.join(projectPath, 'src', 'layouts', 'BaseLayout.astro'), layoutBody);
-    fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'app.css'), appCss);
+    fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'app.css'), (variant && variant.appCss) || appCss);
     fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'motion.css'), motionCss);
+    if (variant && variant.variantCss) {
+      fs.writeFileSync(path.join(projectPath, 'src', 'styles', 'variant.css'), variantCss);
+    }
+    if (variant && variant.scripts) {
+      const scriptsDir = path.join(projectPath, 'src', 'scripts', 'variant');
+      fs.mkdirSync(scriptsDir, { recursive: true });
+      for (const file of variant.scripts) {
+        fs.writeFileSync(path.join(scriptsDir, file), '// ' + file + '\n');
+      }
+    }
+    if (variant && variant.manifest) {
+      const manifestDir = path.join(projectPath, '_variant-code');
+      fs.mkdirSync(manifestDir, { recursive: true });
+      fs.writeFileSync(path.join(manifestDir, 'manifest.json'), JSON.stringify(variant.manifest, null, 2));
+    }
     return projectPath;
   }
-  const passLayout = `---\n---\n<html><head></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const passLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const pass = checkMotionMount(writeProject('pass', passLayout));
   if (!pass.ok) {
-    console.error(`[FAIL] motion mount MPA fixture should pass: ${pass.message}`);
+    console.error('[FAIL] motion mount MPA fixture should pass: ' + pass.message);
     return 1;
   }
-  const routerLayout = `---\nimport { ViewTransitions } from 'astro:transitions';\n---\n<html><head><ViewTransitions /></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const routerLayout = '---\nimport { ViewTransitions } from \'astro:transitions\';\n---\n<html><head><ViewTransitions /></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const routerFail = checkMotionMount(writeProject('router-fail', routerLayout));
   if (routerFail.ok) {
     console.error('[FAIL] motion mount router fixture should fail');
     return 1;
   }
-  const helperLayout = `---\nimport { fade } from 'astro:transitions';\n---\n<html><head></head><body><slot />\n${mpaScript}\n</body></html>\n`;
+  const helperLayout = '---\nimport { fade } from \'astro:transitions\';\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n</body></html>\n';
   const helperPass = checkMotionMount(writeProject('helper-pass', helperLayout));
   if (!helperPass.ok) {
-    console.error(`[FAIL] motion mount helper-import fixture should pass: ${helperPass.message}`);
+    console.error('[FAIL] motion mount helper-import fixture should pass: ' + helperPass.message);
+    return 1;
+  }
+  const noVariant = checkMotionMount(writeProject('no-variant-code', passLayout));
+  if (!noVariant.ok) {
+    console.error('[FAIL] motion mount no-variant-code fixture should pass: ' + noVariant.message);
+    return 1;
+  }
+  const bothMountsLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n' + variantScriptTags + '\n</body></html>\n';
+  const bothMounts = checkMotionMount(writeProject('both-mounts', bothMountsLayout, {
+    appCss: variantAppCss,
+    variantCss: true,
+    scripts: ['nav.js', 'gallery.js'],
+    manifest: variantManifest,
+  }));
+  if (!bothMounts.ok) {
+    console.error('[FAIL] motion mount both-mounts fixture should pass: ' + bothMounts.message);
+    return 1;
+  }
+  const doubleImport = checkMotionMount(writeProject('double-import', bothMountsLayout, {
+    appCss: variantAppCss + '@import "./variant.css" layer(components);\n',
+    variantCss: true,
+    scripts: ['nav.js', 'gallery.js'],
+    manifest: variantManifest,
+  }));
+  if (doubleImport.ok) {
+    console.error('[FAIL] motion mount double variant.css import fixture should fail');
+    return 1;
+  }
+  const unmounted = checkMotionMount(writeProject('unmounted-variant', passLayout, {
+    variantCss: true,
+    scripts: ['nav.js'],
+  }));
+  if (unmounted.ok) {
+    console.error('[FAIL] motion mount unmounted variant files fixture should fail');
+    return 1;
+  }
+  const orderLayout = '---\n---\n<html><head></head><body><slot />\n' + mpaScript + '\n<script type="module" src="../scripts/variant/gallery.js"></script>\n<script src="../scripts/variant/nav.js"></script>\n<script src="https://cdn.example.com/lib.js"></script>\n</body></html>\n';
+  const orderMismatch = checkMotionMount(writeProject('order-mismatch', orderLayout, {
+    appCss: variantAppCss,
+    variantCss: true,
+    scripts: ['nav.js', 'gallery.js'],
+    manifest: variantManifest,
+  }));
+  if (orderMismatch.ok) {
+    console.error('[FAIL] motion mount manifest order mismatch fixture should fail');
     return 1;
   }
   console.log('[PASS] motion mount fixtures verified');

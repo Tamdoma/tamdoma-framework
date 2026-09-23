@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interaction-triggered parity fixture</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  section { padding: 48px 24px; }
+  .faq { max-width: 640px; margin: 0 auto; }
+  .faq-toggle { padding: 12px 16px; }
+  .faq-panel { opacity: 0; transition: opacity 250ms ease; }
+  .faq-panel.open { opacity: 1; }
+</style>
+</head>
+<body>
+<section class="faq" data-section="faq">
+  <button class="faq-toggle" type="button">Details</button>
+  <div class="faq-panel">Panel copy revealed on click.</div>
+</section>
+<script>
+  document.querySelector('.faq-toggle').addEventListener('click', function () {
+    document.querySelector('.faq-panel').classList.toggle('open');
+  });
+</script>
+</body>
+</html>

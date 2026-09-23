@@ -10,7 +10,7 @@
     --motion-stagger-step: 100ms;
   }
 
-  [data-animate] {
+  [data-animate][data-motion-armed] {
     opacity: 0;
     transition-duration: var(--motion-duration-slow);
     transition-property: opacity, transform;

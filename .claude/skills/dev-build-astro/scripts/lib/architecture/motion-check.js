@@ -97,6 +97,91 @@ function checkMotionMount(projectPath) {
     }
   }
 
+  const variantCssPath = path.join(projectPath, 'src', 'styles', 'variant.css');
+  const variantScriptsDir = path.join(projectPath, 'src', 'scripts', 'variant');
+  const manifestPath = path.join(projectPath, '_variant-code', 'manifest.json');
+  const manifest = fs.existsSync(manifestPath)
+    ? JSON.parse(fs.readFileSync(manifestPath, 'utf-8'))
+    : null;
+  const manifestStyles = manifest ? (manifest.styles || []) : [];
+  const manifestScripts = manifest ? (manifest.scripts || []).slice().sort((a, b) => a.order - b.order) : [];
+  const variantScriptFiles = fs.existsSync(variantScriptsDir)
+    ? walkFiles(variantScriptsDir).map(file => path.relative(variantScriptsDir, file))
+    : [];
+  const hasVariantCode = fs.existsSync(variantCssPath) || variantScriptFiles.length > 0
+    || manifestStyles.length > 0 || manifestScripts.length > 0;
+
+  if (hasVariantCode) {
+    const layoutContent = fs.existsSync(baseLayoutPath) ? fs.readFileSync(baseLayoutPath, 'utf-8') : '';
+    const scriptSrcs = [...layoutContent.matchAll(/<script\b[^>]*?\bsrc=["']([^"']+)["'][^>]*>/g)]
+      .map(match => ({ src: match[1], tag: match[0] }));
+    const normalizeSrc = src => src.replace(/^\.{1,2}\//, '');
+
+    if (fs.existsSync(appCssPath)) {
+      const appCss = fs.readFileSync(appCssPath, 'utf-8');
+      const variantImports = appCss.match(/@import\s+['"]\.\/variant\.css['"](?:\s+layer\(\s*components\s*\))?\s*;?/g) || [];
+      if (variantImports.length !== 1) {
+        violations.push({
+          file: 'src/styles/app.css',
+          line: 1,
+          detail: 'Expected exactly one @import "./variant.css" layer(components); found ' + variantImports.length
+        });
+      }
+    }
+    if (manifestStyles.length > 0 && !fs.existsSync(variantCssPath)) {
+      violations.push({
+        file: 'src/styles/variant.css',
+        line: 1,
+        detail: 'Manifest declares carried styles but src/styles/variant.css is missing'
+      });
+    }
+
+    const mountedVariantSrcs = scriptSrcs
+      .map(entry => entry.src.match(/scripts\/variant\/(.+)$/))
+      .filter(Boolean)
+      .map(match => match[1]);
+    for (const file of variantScriptFiles) {
+      if (!mountedVariantSrcs.includes(file)) {
+        violations.push({
+          file: 'src/scripts/variant/' + file,
+          line: 1,
+          detail: 'Variant script exists but is not mounted by a <script> tag in BaseLayout.astro'
+        });
+      }
+    }
+
+    if (manifestScripts.length > 0) {
+      const expectedSrcs = [];
+      for (const script of manifestScripts) {
+        for (const dep of (manifest.dependencies || []).filter(d => (d.before || []).includes(script.file))) {
+          expectedSrcs.push(dep.url);
+        }
+        expectedSrcs.push(script.file.replace(/^scripts\//, 'scripts/variant/'));
+      }
+      const actualSrcs = scriptSrcs
+        .map(entry => normalizeSrc(entry.src))
+        .filter(src => expectedSrcs.includes(src) || src.startsWith('scripts/variant/'));
+      if (JSON.stringify(actualSrcs) !== JSON.stringify(expectedSrcs)) {
+        violations.push({
+          file: 'src/layouts/BaseLayout.astro',
+          line: 1,
+          detail: 'Variant scripts load out of manifest order; expected [' + expectedSrcs.join(', ') + '] but found [' + actualSrcs.join(', ') + ']'
+        });
+      }
+      for (const script of manifestScripts) {
+        const mountedPath = script.file.replace(/^scripts\//, 'scripts/variant/');
+        const tag = scriptSrcs.find(entry => normalizeSrc(entry.src) === mountedPath);
+        if (tag && script.kind === 'module' && !/\btype=["']module["']/.test(tag.tag)) {
+          violations.push({
+            file: 'src/layouts/BaseLayout.astro',
+            line: 1,
+            detail: 'Variant script ' + script.file + ' is kind "module" but its <script> tag lacks type="module"'
+          });
+        }
+      }
+    }
+  }
+
   const componentObserverCalls = walkFiles(componentsDir, '.astro')
     .map(file => ({ file, content: fs.readFileSync(file, 'utf-8') }))
     .filter(item => /\bnew\s+IntersectionObserver\s*\(/.test(item.content) || /\bIntersectionObserver\s*\(/.test(item.content))

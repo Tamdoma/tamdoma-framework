@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parity smoke fixture</title>
+<style>
+  :root { --reveal-distance: 24px; }
+  body { margin: 0; font-family: system-ui, sans-serif; }
+  section { padding: 48px 24px; }
+  .hero { min-height: 150vh; background: #123; color: #fff; }
+  .cards { display: grid; gap: 16px; }
+  .card { border: 1px solid #ccc; padding: 16px; }
+  [data-animate] { transition: opacity 300ms ease, transform 300ms ease; }
+  [data-animate][data-armed] { opacity: 0; transform: translateY(var(--reveal-distance)); }
+  [data-animate][data-armed].revealed { opacity: 1; transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    [data-animate][data-armed] { opacity: 1; transform: none; }
+  }
+</style>
+</head>
+<body>
+<section class="hero" data-section="hero">
+  <h1>Hero</h1>
+  <p>Static hero copy.</p>
+</section>
+<section class="cards" data-section="cards">
+  <div class="card" data-animate>Card one</div>
+  <div class="card">Card two</div>
+</section>
+<script>
+  (function () {
+    var els = document.querySelectorAll('[data-animate]');
+    els.forEach(function (el) { el.setAttribute('data-armed', ''); });
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target); }
+      });
+    });
+    els.forEach(function (el) { io.observe(el); });
+  })();
+</script>
+</body>
+</html>

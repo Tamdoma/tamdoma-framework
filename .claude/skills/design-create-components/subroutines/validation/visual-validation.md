@@ -126,9 +126,9 @@ Produce a report summarizing:
 | `components-full.png` | Full-page component library screenshot |
 | Validation report | Summary of visual checks (included in execution log) |
 
-### Step 5: Tailwind Utility Gate Evidence
+### Step 5: Styling Gate Evidence
 
-Confirm the blocking Tailwind Utility Gate owned by `subroutines/build/component-construction.md` passed before browser validation. Record the gate result in the validation report.
+Confirm the blocking Styling Gate owned by `subroutines/build/component-construction.md` passed before browser validation. Record the gate result in the validation report.
 
 ### Step 6: Record Impeccable Design Gate Routing
 

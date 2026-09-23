@@ -753,12 +753,14 @@ Configure Tailwind CSS v4:
 2. Create `src/styles/app.css` with:
    - `@import "tailwindcss"`
    - `@import "./motion.css" layer(components)` exactly once, copied from `kit/pattern-motion-styles.css`
+   - `@import "./variant.css" layer(components)` exactly once when the component library carries variant styles (`_variant-code/styles/` concatenated into `src/styles/variant.css` in manifest order -- see `../../libraries/motion-mount-guide.md` Variant Mount)
    - `@layer base { html { scrollbar-gutter: stable; } }` to prevent layout shifts when scrollbars appear/disappear
    - All global element selectors MUST be inside `@layer base { }` -- see `../../libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
 5. Install and configure font loading from the font delivery note (`_font-delivery.json`)
 6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `DOMContentLoaded` init, `pageshow`-persisted re-run, and `pagehide` teardown.
+7. When the component library carries variant scripts, copy `_variant-code/scripts/` to `src/scripts/variant/` and mount them from `src/layouts/BaseLayout.astro` in manifest order with each script's `kind` kept, dependencies before the scripts that use them, `init` on load and `pageshow` restore, and `cleanup` on `pagehide` -- see `../../libraries/motion-mount-guide.md` Variant Mount. An empty manifest generates no variant files.
 
    **Load:** `font-setup.md`
 
@@ -804,6 +806,7 @@ const { headline, subheadline, cta } = Astro.props;
 - No inline content - all from props
 - Tailwind utility classes from mockup HTML `class` attributes preserved verbatim in Astro component markup -- **exception:** section-edge padding utilities (`py-*`, `pt-*`, `pb-*`, `px-*`, `pl-*`, `pr-*`) may be hoisted to the `<section>` wrapper per Principle 5
 - When the component library uses Tailwind markup classes for styling (not `<style>` blocks), preserve those Tailwind classes in the Astro components -- do not move them into scoped `<style>` blocks
+- When the component library styles through carried CSS (`_variant-code/`), keep the library's selectors and markup unchanged -- do not convert them to Tailwind utilities or scoped `<style>` blocks; the carried stylesheets mount through `src/styles/variant.css` per `../../libraries/motion-mount-guide.md` Variant Mount
 - **Value-level fidelity:** Tailwind class tokens from the library must be preserved exactly in the component, including arbitrary value arguments. Do not substitute, round, or "improve" values. If the library says `min-h-[80vh]`, the component must say `min-h-[80vh]` -- not `min-h-screen`. Prohibited substitutions: `min-h-[80vh]` -> `min-h-screen`, `max-w-[580px]` -> `max-w-xl`, `tracking-[0.18em]` -> `tracking-widest`, `p-[2.5rem]` -> `p-10`. Only deviate if the library's exact token does not compile, and document the deviation.
 - Preserve full mockup markup (element hierarchy + attributes), not just classes
 - Avoid abstraction drift: shared components must be render-identical to mockup snippets

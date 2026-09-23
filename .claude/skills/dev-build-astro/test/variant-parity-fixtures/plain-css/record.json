@@ -1,0 +1,55 @@
+{
+  "schema": "motion-record-v1",
+  "variant": "variant.html",
+  "sections": {
+    "cards": {
+      "description": "Card one fades up on scroll into view; reduced motion and JS-off leave it visible.",
+      "scenarios": [
+        {
+          "id": "card-reveal",
+          "target": ".card[data-animate]",
+          "actions": [
+            {
+              "type": "scroll",
+              "args": {}
+            },
+            {
+              "type": "wait",
+              "args": {
+                "ms": 600
+              }
+            }
+          ],
+          "observe": [
+            {
+              "property": "opacity",
+              "start": "0",
+              "end": "1"
+            }
+          ],
+          "tolerance": "0.05",
+          "status": "automated"
+        },
+        {
+          "id": "card-tilt",
+          "target": ".card[data-animate]",
+          "actions": [
+            {
+              "type": "hover",
+              "args": {}
+            }
+          ],
+          "observe": [
+            {
+              "property": "transform",
+              "start": "none",
+              "end": "none"
+            }
+          ],
+          "tolerance": "0",
+          "status": "untested"
+        }
+      ]
+    }
+  }
+}

@@ -150,7 +150,7 @@ routes:
 
 ## Purpose
 
-Extract reusable design components from a chosen mockup variant and produce `_component-library.html`, `_component-map.json`, and `_component-notes.md`. The skill keeps Direct Mode usable by planning from the advertised catalog when the resolved route carries no entries.
+Extract reusable design components from a chosen mockup variant and produce `_component-library.html`, `_component-map.json`, `_component-notes.md`, `_variant-code/` (carried variant styles and scripts with `manifest.json`), and `_motion-record.json`. The skill keeps Direct Mode usable by planning from the advertised catalog when the resolved route carries no entries.
 
 ## Startup Contract
 
@@ -163,7 +163,7 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | `analysis/gap-analysis` | Cross-references section inventory, content shapes, and navigation needs into a prioritized build table. | Component build needs coverage decisions. | yes | section_inventory, content_only_sections, pages | gap table |
 | `analysis/section-extraction` | Parses the chosen variant HTML into reusable section inventory. | Variant sections need extraction. | yes | chosen_variant_path | section inventory |
 | `analysis/shape-merge` | Deduplicates content shapes across pages and merges them with variant sections. | Content-derived components need consolidation. | yes | content_path, pages | merged shape inventory |
-| `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes | gap_table, chosen_variant_path, design_system_path | component library, map, notes |
+| `build/component-construction` | Builds `_component-library.html`, `_component-map.json`, carried `_variant-code/`, `_motion-record.json`, and component notes from the gap table. | Gap analysis is complete and deliverables should be written. | yes | gap_table, chosen_variant_path, design_system_path | component library, map, notes, `_variant-code/`, `_motion-record.json` |
 | `phases/whole-skill-default` | Executes the full component extraction sequence for omitted-target Direct Mode. | Full design component library extraction or omitted-target whole-skill default path. | yes | output_path, chosen_variant_path, design_system_path, content_path | component library, map, notes, execution log |
 | `prep/compute-batch-assignments` | Partitions pages into content-shape extraction batches. | Preparation is needed before batch extraction. | yes | output_path, pages, content_path | `_batch-assignments.yaml`, manifest |
 | `prep/content-shape-extraction` | Extracts semantic content shapes from writer pages. | Page content needs component shape analysis. | yes | content_path, pages | content shape inventory |
@@ -196,7 +196,7 @@ execution_log_entry:
 | Component map authority | `_component-map.json` maps every `comp-*` ID to source, status, category, and optional image/content metadata. | `build/component-construction`, `kit/contracts.md` |
 | Markdown field coverage | Writer-authored prose props are declared in component-map `markdownFields` and consumed by dev-build-astro as markdown-typed fields. | `build/component-construction`, `validation/markdown-field-coverage`, `kit/contracts.md` |
 | Component notes handoff | `_component-notes.md` records decisions, taxonomy, and developer handoff notes. | `build/component-construction` |
-| Tailwind-only styling | Tailwind-expressible visual properties live in utility classes, not scoped CSS. | `libraries/tailwind-rule.md`, `validation/visual-validation` |
+| Styling source | Styling comes from Tailwind utility classes or the variant's carried CSS (`_variant-code/`); scoped CSS is prohibited. | `libraries/tailwind-rule.md`, `build/component-construction`, `validation/visual-validation` |
 | Taxonomy | Every component belongs to exactly one of the 10 standard categories. | `libraries/component-taxonomy.md`, `analysis/gap-analysis` |
 | Naming convention | Design IDs, Astro filenames, and `data-section` values derive from the same root. | `libraries/naming-convention.md`, `build/component-construction` |
 | Content shape coverage | Every semantic content shape becomes a component or causes a blocking halt, including pageType-derived e-commerce shapes and local-business canonical sections per `kit/contracts.md` coverage contracts. | `analysis/gap-analysis`, `build/component-construction` |
@@ -208,14 +208,14 @@ execution_log_entry:
 | prohibition | rationale | enforcement owner |
 |---|---|---|
 | Placeholder or lorem ipsum content | The component library must preserve real writer content. | `build/component-construction` |
-| Scoped CSS for Tailwind-expressible styles | Creates a second visual source of truth. | `libraries/tailwind-rule.md`, `validation/visual-validation` |
+| Scoped CSS for Tailwind-expressible styles (applies only when the variant uses Tailwind; carried variant CSS is allowed) | Creates a second visual source of truth. | `libraries/tailwind-rule.md`, `validation/visual-validation` |
 | Dropping content shapes | Silent omissions break page assembly. | `analysis/gap-analysis` |
 | Embedding dropdown or mega-menu requirements only inside a flat header | Downstream dev needs standalone navigation components. | `analysis/gap-analysis` |
 | Sibling dispatch from leaf subroutines | Subroutines are execution procedures, not miniature orchestrators. | all subroutines |
 
 ## Final Verification
 
-Before completing, run visual validation for `_component-library.html`, confirm `_component-map.json` covers every `comp-*` ID, confirm `_component-notes.md` exists, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
+Before completing, run visual validation for `_component-library.html`, confirm `_component-map.json` covers every `comp-*` ID, confirm `_component-notes.md` exists, confirm `_variant-code/manifest.json` matches `variant-code-v1` and `_motion-record.json` matches `motion-record-v1`, and record `DONE` plus `Log: [handoff.outputs.log_path]`. The framework migration also requires `bun run skills:scan --json`, `bun run hooks:typecheck`, and `bun run framework:verify` from the framework repository.
 
 ## Sources
 
