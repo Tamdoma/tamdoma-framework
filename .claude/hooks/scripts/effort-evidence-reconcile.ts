@@ -175,9 +175,9 @@ function reconcilePendingEntry(dispatchId: string, entry: PendingInlineCompletio
   if (taken === null) return 'already-taken';
 
   const dispatch = resolveDispatchByWindowKey(normalizeRepoRelative(taken.ctx.argsPath));
-  if (dispatch === null) {
-    // Dispatch record pruned: persist the evidence directly and apply the
-    // completion effects only when the evidence clears.
+  if (dispatch === null || dispatch.claimed_at !== undefined) {
+    // Dispatch record pruned or already claimed: persist the evidence directly
+    // and apply the completion effects only when the evidence clears.
     appendEvidence(probe);
     if (probe.status === 'verified' || probe.status === 'no-model-request') {
       clearEffortFailure(dispatchId);
@@ -235,11 +235,6 @@ function main(): void {
       if (next.status === 'verified' || next.status === 'no-model-request') {
         clearEffortFailure(dispatchId);
         applyDeferredProgression(dispatchId);
-        const pendingInline = takePendingInlineCompletion(dispatchId);
-        if (pendingInline !== null) {
-          const dispatch = resolveDispatchByWindowKey(normalizeRepoRelative(pendingInline.ctx.argsPath));
-          completeDispatch(dispatch, { ...pendingInline.ctx, handoff: parseHandoff(pendingInline.ctx.argsPath) });
-        }
       } else {
         writeFailure(dispatchId, latest.skill, latest.handoff_path, next);
       }

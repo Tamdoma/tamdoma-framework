@@ -13,7 +13,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
 import { classifyBrowserSkillName } from '../infrastructure/browser-policy';
-import { getSkillByName } from '../infrastructure/skill-registry';
+import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
 import { normalizeRepoRelative, repoRoot, resolveRepoPathField, specPath } from '../infrastructure/paths';
 import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontmatter-utils';
 import { captureHookStdin } from '../posttool/dispatch-costs';
@@ -46,24 +46,6 @@ const INLINE_RECONCILE_POLL_MS = 50;
 
 function sleepSync(ms: number): void {
   Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
-function effortPinFromFrontmatter(skillPath: string | undefined): EffortPin | null {
-  if (!skillPath) return null;
-  let content: string;
-  try {
-    content = fs.readFileSync(path.isAbsolute(skillPath) ? skillPath : path.join(repoRoot(), skillPath), 'utf8');
-  } catch {
-    return null;
-  }
-  const frontmatter = extractFrontmatter(content);
-  if (frontmatter === null || isFrontmatterError(frontmatter)) return null;
-  const model = frontmatter.model;
-  const effort = frontmatter.effort;
-  if (typeof model !== 'string' || model === '' || typeof effort !== 'string' || effort === '') {
-    return null;
-  }
-  return { model, effort };
 }
 
 interface GuardDecisionRecord {
@@ -141,8 +123,9 @@ function reconcileOneInline(
     operatorPromptUuid: null
   };
   const dispatch = resolveDispatchByWindowKey(normalizeRepoRelative(taken.ctx.argsPath));
-  if (dispatch === null) {
-    // Dispatch record pruned: persist the evidence directly so it is not lost.
+  if (dispatch === null || dispatch.claimed_at !== undefined) {
+    // Dispatch record pruned or already claimed: persist the evidence directly
+    // so it is not lost and no second completion claims the record.
     const meta: EvidenceMeta = {
       session_id: taken.session_id,
       skill: taken.skill,
@@ -195,7 +178,6 @@ function buildGuardContext(
   raw: Record<string, unknown>,
   sessionId: string | null,
   skillName: string,
-  skillPath: string | undefined,
   invocation: NormalizedInvocation
 ): GuardContext | null {
   const toolUseId = typeof raw.tool_use_id === 'string' && raw.tool_use_id !== '' ? raw.tool_use_id : null;
@@ -203,14 +185,14 @@ function buildGuardContext(
   if (sessionId === null || toolUseId === null || transcriptPath === null) {
     return null;
   }
-  const slotPin = effortPinFromFrontmatter(skillPath);
+  const slotPin = getSkillEffortPin(skillName);
   let workerName: string | null = null;
   let expectedPin = slotPin;
   if (isSlotSkillName(skillName) && invocation.handoff) {
     workerName = typeof invocation.handoff.skill === 'string' && invocation.handoff.skill !== ''
       ? invocation.handoff.skill
       : null;
-    expectedPin = workerName !== null ? effortPinFromFrontmatter(getSkillByName(workerName)?.path) : null;
+    expectedPin = workerName !== null ? getSkillEffortPin(workerName) : null;
   }
   return { sessionId, toolUseId, transcriptPath, workerName, expectedPin, slotPin };
 }
@@ -265,7 +247,7 @@ async function main(): Promise<void> {
 
     // Effort dispatch guard: runs before slot claim and enforcement so a
     // block leaves no slot record. Skipped when the call is unattributable.
-    const guard = skill === null ? null : buildGuardContext(stdinResult.data.raw, sessionId, skillName, skill.path, invocation);
+    const guard = skill === null ? null : buildGuardContext(stdinResult.data.raw, sessionId, skillName, invocation);
     if (guard !== null) {
       const settings = readEffortSettings(repoRoot());
       const runningVersion = findRunningVersion(guard.transcriptPath, guard.sessionId, guard.toolUseId);

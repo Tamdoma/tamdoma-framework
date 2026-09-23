@@ -82,7 +82,8 @@ function isEffortFailureRerun(invocation: NormalizedInvocation, failure: EffortF
     return false;
   }
   if (failure.handoff_path !== null
-    && normalizeRepoRelative(invocation.handoffPath ?? '') !== failure.handoff_path) {
+    && invocation.handoffPath !== null
+    && normalizeRepoRelative(invocation.handoffPath) !== normalizeRepoRelative(failure.handoff_path)) {
     return false;
   }
   return true;

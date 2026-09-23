@@ -22,6 +22,9 @@ const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof i
 const { peekGitQueue } = require('../infrastructure/git-signals') as typeof import('../infrastructure/git-signals');
 
 const SKILL_NAME = 'test-pending-log';
+const POSITIONAL_SKILL = 'test-positional-pin';
+const POSITIONAL_ARGS = 'status --all';
+const POSITIONAL_LOG_REL = '.spec/testing/logs/test-positional-pin/run.md';
 const HANDOFF_REL = '.spec/orchestrator/handoffs/skill-run.json';
 const LOG_REL = '.spec/testing/logs/test-pending-log/run.md';
 
@@ -57,6 +60,18 @@ output-type: log
 ---
 
 # ${SKILL_NAME}
+`);
+  writeFile(`.claude/skills/${POSITIONAL_SKILL}/SKILL.md`, `---
+name: ${POSITIONAL_SKILL}
+version: "1.0.0"
+description: "Fixture positional skill for effort pin tests"
+model: claude-opus-5-5
+effort: medium
+argument-kind: positional
+output-type: log
+---
+
+# ${POSITIONAL_SKILL}
 `);
   fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
   fs.copyFileSync(
@@ -415,6 +430,66 @@ test('inline deferral reconciles to verified on the next Skill dispatch with one
   expect(reconcileSummary(repeat.stdout).reconciled, 'repeat reconcile has no targets').toBe(0);
   expect(readEvidenceRecords().length, 'repeat reconcile appends nothing').toBe(1);
   expect(dispatchRecord()?.completed_at, 'repeat reconcile does not re-complete').toBe(completedAt);
+});
+
+test('inline positional dispatch defers on the frontmatter pin and reconciles to verified', () => {
+  const sessionId = 'sess-positional-inline';
+  const toolUseId = 'tu-positional-inline';
+  const toolUseId2 = 'tu-positional-next';
+  const transcript = writeTranscript('positional-inline', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    skillCallEntry(sessionId, toolUseId2)
+  ]);
+
+  const deferred = runHook({ skill: POSITIONAL_SKILL, args: POSITIONAL_ARGS }, {
+    tool_output: 'DONE\nLog: /' + POSITIONAL_LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `positional deferral exit: ${deferred.stderr}`).toBe(0);
+  const pending = pendingInline();
+  expect(Object.keys(pending), 'positional dispatch defers into pending_inline_completions').toEqual([sessionId + ':' + toolUseId]);
+  expect(pending[sessionId + ':' + toolUseId].expected, 'pin read from skill frontmatter').toEqual(EXPECTED_PIN);
+  expect(pending[sessionId + ':' + toolUseId].skill).toBe(POSITIONAL_SKILL);
+  expect(readEvidenceRecords(), 'deferred positional dispatch records no evidence yet').toEqual([]);
+
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  writeFile(POSITIONAL_LOG_REL, `---
+skill: ${POSITIONAL_SKILL}
+status: success
+---
+
+# Execution Log
+
+## Summary
+
+Did the thing.
+
+Coverage: complete
+`);
+
+  const next = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(next.status, `next dispatch exit: ${next.stderr}`).toBe(0);
+
+  expect(pendingInline(), 'reconcile consumed the positional pending entry').toEqual({});
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record for the positional dispatch').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].dispatch_kind).toBe('inline');
+  expect(records[0].skill).toBe(POSITIONAL_SKILL);
+  expect(records[0].expected).toEqual(EXPECTED_PIN);
+  expect(records[0].interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: toolUseId2 });
+  expect(effortFailures(), 'verified positional reconcile writes no failure').toEqual({});
 });
 
 test('operator prompt boundary closes the interval and the CLI completes it', () => {

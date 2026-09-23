@@ -428,7 +428,7 @@ describe('buildInlineEvidence', () => {
     expect(record.interval).toEqual({ start_tool_use_id: START_TOOL_USE, end: null });
   });
 
-  test('caller-supplied end is recorded but does not close the interval', () => {
+  test('caller-supplied end does not close the interval and records null end', () => {
     const transcriptPath = writeTranscript([
       toolResultEntry(START_TOOL_USE),
       assistantEntry(),
@@ -438,8 +438,20 @@ describe('buildInlineEvidence', () => {
       inlineInput(transcriptPath, { endToolUseId: 'toolu_next' }),
       meta(),
     );
-    expect(record.interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: 'toolu_next' });
+    expect(record.interval?.end).toBeNull();
     expect(record.status).toBe('unverified');
+  });
+
+  test('lane: script entries still count as assistant entries, never no-model-request', () => {
+    const transcriptPath = writeTranscript([
+      { ...toolResultEntry(START_TOOL_USE), lane: 'script' },
+      { ...assistantEntry(), lane: 'script' },
+      { ...skillCallEntry('toolu_next'), lane: 'script' },
+    ]);
+    const record = buildInlineEvidence(EXPECTED, inlineInput(transcriptPath), meta());
+    expect(record.status).toBe('verified');
+    expect(record.dispatch_kind).toBe('inline');
+    expect(record.observed.assistant_messages).toBe(1);
   });
 
   test('effort mismatch inside a closed interval is mismatch', () => {

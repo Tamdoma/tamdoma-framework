@@ -58,6 +58,7 @@ const {
 const {
   normalizeRepoRelative
 } = require('../infrastructure/paths') as typeof import('../infrastructure/paths');
+const effortFailureRule = require('../infrastructure/enforcement/rules/verification-gate-failure').default as typeof import('../infrastructure/enforcement/rules/verification-gate-failure').default;
 
 function clearStateArtifacts(): void {
   for (const filePath of [LOCK_PATH, TEMP_PATH, STATE_PATH, BACKUP_PATH, EVIDENCE_PATH, DECISIONS_PATH]) {
@@ -967,6 +968,16 @@ const EFFORT_SLOT = 'meta-batch-slot-9';
 const EFFORT_WORKER = 'test-effort-worker';
 const EFFORT_GATED_WORKER = 'test-effort-gated';
 
+const POSITIONAL_SKILL = 'test-positional-pin';
+const POSITIONAL_ARGS = 'status --all';
+
+function ensurePositionalSkill(): void {
+  writeFile(
+    path.join(TEMP_ROOT, '.claude', 'skills', POSITIONAL_SKILL, 'SKILL.md'),
+    '---\nname: ' + POSITIONAL_SKILL + '\nversion: "1.0.0"\ndescription: "Positional pinned fixture"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: positional\noutput-type: log\n---\n\n# ' + POSITIONAL_SKILL + '\n'
+  );
+}
+
 function ensureEffortSkill(skillName: string): void {
   writeFile(
     path.join(TEMP_ROOT, '.claude', 'skills', skillName, 'SKILL.md'),
@@ -1344,6 +1355,151 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified TaskStop defers progression').toBe(run.log);
   expectSlotReleased(run);
   expect(gitQueueLength(), 'unverified TaskStop does not progress').toBe(queueBefore);
+}, { timeout: 120000 });
+
+test('effort-k: forked positional dispatch records guarded verified evidence', () => {
+  clearStateArtifacts();
+  ensurePositionalSkill();
+  const sessionId = 'sess-pos-fork';
+  const agentId = 'a9posfork1';
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
+  writeVerifiedForkTranscript(forkTranscript, agentId, sessionId);
+
+  const receipt = runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-fork' });
+  expect(receipt.status, 'positional receipt exit: ' + receipt.stderr).toBe(0);
+  const dispatch = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
+  expect(dispatch?.expected_pin, 'forked positional record carries the launch pin').toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
+
+  const stop = runSubagentStop({
+    session_id: sessionId,
+    agent_id: agentId,
+    last_assistant_message: 'DONE',
+    agent_transcript_path: forkTranscript,
+    effort: { level: 'medium' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const records = readEvidenceRecords();
+  expect(records.length, 'one guarded evidence record').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].dispatch_kind).toBe('fork');
+  expect(records[0].expected).toEqual({ model: 'claude-opus-5-5', effort: 'medium' });
+  expect(records[0].agent_id).toBe(agentId);
+  expect(getEffortFailures(), 'verified positional fork writes no failure').toEqual({});
+}, { timeout: 120000 });
+
+test('effort-l: forked positional dispatch with wrong effort records mismatch and a failure', () => {
+  clearStateArtifacts();
+  ensurePositionalSkill();
+  const sessionId = 'sess-pos-mismatch';
+  const agentId = 'a9posmismatch1';
+  const forkTranscript = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentId + '.jsonl');
+  writeForkTranscript(forkTranscript, agentId, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
+
+  const receipt = runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-mismatch' });
+  expect(receipt.status, 'positional receipt exit: ' + receipt.stderr).toBe(0);
+
+  const stop = runSubagentStop({
+    session_id: sessionId,
+    agent_id: agentId,
+    last_assistant_message: 'DONE',
+    agent_transcript_path: forkTranscript,
+    effort: { level: 'medium' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const records = readEvidenceRecords();
+  expect(records.length, 'one guarded evidence record').toBe(1);
+  expect(records[0].status).toBe('mismatch');
+  expect(records[0].reason).toBe('effort-mismatch');
+  const dispatchId = sessionId + ':tu-pos-mismatch';
+  expect(records[0].dispatch_id).toBe(dispatchId);
+  expect(getEffortFailures()[dispatchId]?.status, 'mismatch writes an effort failure').toBe('mismatch');
+}, { timeout: 120000 });
+
+test('effort-m: sequential forked positional dispatches with identical args each record evidence', () => {
+  clearStateArtifacts();
+  ensurePositionalSkill();
+  const sessionId = 'sess-pos-seq';
+  const agentOne = 'a9posseq1';
+  const agentTwo = 'a9posseq2';
+  const transcriptOne = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentOne + '.jsonl');
+  const transcriptTwo = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentTwo + '.jsonl');
+  writeVerifiedForkTranscript(transcriptOne, agentOne, sessionId);
+  writeVerifiedForkTranscript(transcriptTwo, agentTwo, sessionId);
+
+  expect(runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId: agentOne, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-seq-1' }).status, 'first receipt').toBe(0);
+  expect(runSubagentStop({ session_id: sessionId, agent_id: agentOne, last_assistant_message: 'DONE', agent_transcript_path: transcriptOne, effort: { level: 'medium' } }).status, 'first stop').toBe(0);
+  const first = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
+  expect(first?.claimed_at !== undefined, 'first dispatch claimed').toBe(true);
+  expect(first?.completed_at !== undefined, 'first dispatch completed').toBe(true);
+
+  expect(runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId: agentTwo, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-seq-2' }).status, 'second receipt').toBe(0);
+  const rebound = getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)];
+  expect(rebound?.agent_id, 'second dispatch rebinds the window key').toBe(agentTwo);
+  expect(rebound?.claimed_at, 'second dispatch record is fresh').toBe(undefined);
+
+  expect(runSubagentStop({ session_id: sessionId, agent_id: agentTwo, last_assistant_message: 'DONE', agent_transcript_path: transcriptTwo, effort: { level: 'medium' } }).status, 'second stop').toBe(0);
+
+  const records = readEvidenceRecords();
+  expect(records.length, 'both sequential dispatches record evidence').toBe(2);
+  expect(records[0].agent_id).toBe(agentOne);
+  expect(records[1].agent_id).toBe(agentTwo);
+  expect(records[1].status).toBe('verified');
+  expect(records[0].dispatch_id, 'first dispatch ids by its tool_use_id').toBe(sessionId + ':tu-pos-seq-1');
+  expect(records[1].dispatch_id, 'second dispatch ids by its tool_use_id').toBe(sessionId + ':tu-pos-seq-2');
+  expect(getDispatches()[normalizeRepoRelative(POSITIONAL_ARGS)]?.completed_at !== undefined, 'second dispatch completed').toBe(true);
+}, { timeout: 120000 });
+
+test('effort-n: positional fork mismatch records the skill name and a re-run is allowed', () => {
+  clearStateArtifacts();
+  ensurePositionalSkill();
+  const sessionId = 'sess-pos-rerun';
+  const agentOne = 'a9posrerun1';
+  const agentTwo = 'a9posrerun2';
+  const transcriptOne = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentOne + '.jsonl');
+  const transcriptTwo = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId, 'subagents', 'agent-' + agentTwo + '.jsonl');
+  writeForkTranscript(transcriptOne, agentOne, sessionId, [{ effort: 'high', stop_reason: 'end_turn' }]);
+  writeVerifiedForkTranscript(transcriptTwo, agentTwo, sessionId);
+
+  expect(runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId: agentOne, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-rerun-1' }).status, 'first receipt').toBe(0);
+  expect(runSubagentStop({ session_id: sessionId, agent_id: agentOne, last_assistant_message: 'DONE', agent_transcript_path: transcriptOne, effort: { level: 'medium' } }).status, 'first stop').toBe(0);
+
+  const firstDispatchId = sessionId + ':tu-pos-rerun-1';
+  const failure = getEffortFailures()[firstDispatchId];
+  expect(failure?.status, 'positional fork mismatch writes an effort failure').toBe('mismatch');
+  expect(failure?.skill, 'failure records the real skill name').toBe(POSITIONAL_SKILL);
+  expect(failure?.phase, 'failure records the phase').toBe('direct-mode');
+  expect(failure?.handoff_path, 'failure records the handoff path').toBe(normalizeRepoRelative(POSITIONAL_ARGS));
+
+  const rerun: import('../types').NormalizedInvocation = {
+    tool: 'Skill',
+    skillName: POSITIONAL_SKILL,
+    skillNameFromText: null,
+    subagentType: 'skill',
+    taskPrompt: null,
+    handoffPath: POSITIONAL_ARGS,
+    handoff: null,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {}
+  };
+  const rerunResult = effortFailureRule.run(rerun, { phase: 'pre', sessionId });
+  expect(rerunResult.blocks.length, 're-run of the same skill, phase and handoff path is allowed').toBe(0);
+
+  expect(runPosttoolReceipt(POSITIONAL_SKILL, POSITIONAL_ARGS, { status: 'forked', agentId: agentTwo, background: true }, { session_id: sessionId, tool_use_id: 'tu-pos-rerun-2' }).status, 're-run receipt').toBe(0);
+  expect(runSubagentStop({ session_id: sessionId, agent_id: agentTwo, last_assistant_message: 'DONE', agent_transcript_path: transcriptTwo, effort: { level: 'medium' } }).status, 're-run stop').toBe(0);
+
+  const records = readEvidenceRecords();
+  expect(records.length, 'mismatch and verified re-run each record evidence').toBe(2);
+  expect(records[0].status).toBe('mismatch');
+  expect(records[0].skill).toBe(POSITIONAL_SKILL);
+  expect(records[1].status).toBe('verified');
+  expect(records[1].dispatch_id).toBe(sessionId + ':tu-pos-rerun-2');
+  expect(getEffortFailures(), 'verified re-run clears the mismatch failure').toEqual({});
 }, { timeout: 120000 });
 
 afterAll(() => {

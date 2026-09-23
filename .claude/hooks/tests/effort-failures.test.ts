@@ -225,6 +225,20 @@ describe('verification-gate-failure effort failures', () => {
     expect(result.blocks.length).toBe(0);
   });
 
+  test('re-run with leading-slash handoff form on both sides is allowed', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '/.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '/.spec/h/a.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('positional re-run with no handoff path matches a failure storing raw args', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a'), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
   test('re-run with a different phase is blocked', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 

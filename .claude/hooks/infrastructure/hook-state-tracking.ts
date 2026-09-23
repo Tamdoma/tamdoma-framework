@@ -14,6 +14,7 @@ import type {
   DeclaredOutputWindow,
   DeferredProgression,
   EffortFailure,
+  ExpectedPin,
   HookStateData,
   PendingInlineCompletion,
   PendingLogReadState,
@@ -155,13 +156,38 @@ export function resolveDispatchIdentity(sessionId: string | null, invokedSkill: 
 
 export function bindDispatchAgent(
   windowKey: string,
-  binding: { agent_id: string; task_id?: string; session_id?: string },
+  binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
   now: number = Date.now()
 ): void {
   mutateHookStateStrict((state) => {
     pruneSkillDispatches(state, now);
     state.skill_dispatches = state.skill_dispatches || {};
     const existing = state.skill_dispatches[windowKey];
+    if (existing && existing.claimed_at !== undefined) {
+      // The prior dispatch on this window already completed; a same-args
+      // re-dispatch gets a fresh record so its stop is not swallowed.
+      const replacement: SkillDispatch = {
+        session_id: binding.session_id !== undefined && binding.session_id !== '' ? binding.session_id : existing.session_id,
+        skill: binding.skill ?? existing.skill,
+        handoff_path: existing.handoff_path,
+        log_path: existing.log_path,
+        window_key: existing.window_key,
+        agent_id: binding.agent_id,
+        opened_at: now
+      };
+      if (binding.task_id !== undefined) {
+        replacement.task_id = binding.task_id;
+      }
+      if (binding.tool_use_id !== undefined) {
+        replacement.tool_use_id = binding.tool_use_id;
+      }
+      const pin = binding.expected_pin ?? existing.expected_pin;
+      if (pin !== undefined) {
+        replacement.expected_pin = pin;
+      }
+      state.skill_dispatches[windowKey] = replacement;
+      return;
+    }
     if (existing) {
       existing.agent_id = binding.agent_id;
       if (binding.task_id !== undefined) {
@@ -170,11 +196,20 @@ export function bindDispatchAgent(
       if (binding.session_id !== undefined && binding.session_id !== '') {
         existing.session_id = binding.session_id;
       }
+      if (binding.skill !== undefined) {
+        existing.skill = binding.skill;
+      }
+      if (binding.tool_use_id !== undefined) {
+        existing.tool_use_id = binding.tool_use_id;
+      }
+      if (binding.expected_pin !== undefined) {
+        existing.expected_pin = binding.expected_pin;
+      }
       return;
     }
     const created: SkillDispatch = {
       session_id: binding.session_id ?? '',
-      skill: '',
+      skill: binding.skill ?? '',
       handoff_path: windowKey,
       log_path: '',
       window_key: windowKey,
@@ -183,6 +218,12 @@ export function bindDispatchAgent(
     };
     if (binding.task_id !== undefined) {
       created.task_id = binding.task_id;
+    }
+    if (binding.tool_use_id !== undefined) {
+      created.tool_use_id = binding.tool_use_id;
+    }
+    if (binding.expected_pin !== undefined) {
+      created.expected_pin = binding.expected_pin;
     }
     state.skill_dispatches[windowKey] = created;
   });

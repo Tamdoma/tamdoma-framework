@@ -344,13 +344,8 @@ export function buildInlineEvidence(
   meta: EvidenceMeta,
 ): EffortEvidenceRecord {
   const scanned = findInlineInterval(input.transcriptPath, input.startToolUseId);
-  const callerEnd: IntervalEnd | null = input.endToolUseId !== null
-    ? { kind: 'skill_tool_use', tool_use_id: input.endToolUseId }
-    : input.operatorPromptUuid !== null
-      ? { kind: 'operator_prompt', uuid: input.operatorPromptUuid }
-      : null;
-  // The transcript scan decides completeness; the caller-supplied boundary is
-  // recorded for context but never closes an interval the scan left open.
+  // The transcript scan decides completeness; a caller-supplied boundary never
+  // closes an interval the scan left open, so the record keeps end: null.
   const complete = scanned.end !== null;
   const observed = collectObserved(scanned.entries, null, complete);
   const status = classifyEvidence(expected, observed);
@@ -362,7 +357,7 @@ export function buildInlineEvidence(
   return buildRecord(expected, meta, {
     dispatch_kind: status === 'no-model-request' ? 'no-model-request' : 'inline',
     transcript_path: input.transcriptPath,
-    interval: { start_tool_use_id: input.startToolUseId, end: scanned.end ?? callerEnd },
+    interval: { start_tool_use_id: input.startToolUseId, end: scanned.end },
     observed,
     status,
     reason,
