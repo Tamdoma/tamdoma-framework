@@ -26,11 +26,11 @@ function writeFile(filePath: string, content: string): void {
 
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', SLOT, 'SKILL.md'),
-  '---\nname: ' + SLOT + '\nversion: "1.0.0"\ndescription: "Fixture slot"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SLOT + '\n'
+  '---\nname: ' + SLOT + '\nversion: "1.0.0"\ndescription: "Fixture slot"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SLOT + '\n'
 );
 writeFile(
   path.join(TEMP_ROOT, '.claude', 'skills', WORKER, 'SKILL.md'),
-  '---\nname: ' + WORKER + '\nversion: "1.0.0"\ndescription: "Fixture worker"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + WORKER + '\n'
+  '---\nname: ' + WORKER + '\nversion: "1.0.0"\ndescription: "Fixture worker"\nmodel: claude-opus-5-5\neffort: medium\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + WORKER + '\n'
 );
 fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
 fs.copyFileSync(
@@ -105,7 +105,26 @@ function removeLog(logPath: string): void {
   fs.rmSync(path.join(TEMP_ROOT, logPath.replace(/^\/+/, '')), { force: true });
 }
 
-function runPretool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string } = {}): ReturnType<typeof spawnSync> {
+// The effort guard attributes each dispatch through the assistant transcript
+// entry holding this tool_use_id; spawn cases carry a real fixture transcript
+// at the running-version floor so the guard allows and the slot claim runs.
+function writeTranscript(sessionId: string, toolUseIds: string[]): string {
+  const filePath = path.join(TEMP_ROOT, '.temp', 'transcripts', sessionId + '.jsonl');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  const lines = toolUseIds.map((toolUseId) => JSON.stringify({
+    type: 'assistant',
+    sessionId,
+    version: '2.1.280',
+    message: {
+      role: 'assistant',
+      content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }]
+    }
+  }));
+  fs.writeFileSync(filePath, lines.join('\n') + '\n', 'utf8');
+  return filePath;
+}
+
+function runPretool(skillName: string, args: string, opts: { session_id?: string; tool_use_id?: string; transcript_path?: string } = {}): ReturnType<typeof spawnSync> {
   const stdin: Record<string, unknown> = {
     tool_name: 'Skill',
     tool_input: { skill: skillName, args: args }
@@ -115,6 +134,9 @@ function runPretool(skillName: string, args: string, opts: { session_id?: string
   }
   if (opts.tool_use_id !== undefined) {
     stdin.tool_use_id = opts.tool_use_id;
+  }
+  if (opts.transcript_path !== undefined) {
+    stdin.transcript_path = opts.transcript_path;
   }
   return spawnSync('bun', [path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-skill.ts')], {
     cwd: TEMP_ROOT,
@@ -200,7 +222,8 @@ test('spawn slot dispatch allowed writes record', () => {
   const p = pathsFor('allowed');
   writeHandoff(p.handoff, p.log, p.deliverable, 'slot-allowed');
   removeLog(p.log);
-  const pre = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-allowed', tool_use_id: 'tu-allowed' });
+  const transcript = writeTranscript('sess-spawn-allowed', ['tu-allowed']);
+  const pre = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-allowed', tool_use_id: 'tu-allowed', transcript_path: transcript });
   expect(pre.status, 'pretool exits 0: ' + pre.stderr).toBe(0);
   const dispatches = getSlotDispatches();
   const record = dispatches['sess-spawn-allowed:' + SLOT];
@@ -213,10 +236,11 @@ test('spawn second dispatch same slot session blocked naming slot', () => {
   const p = pathsFor('occupied');
   writeHandoff(p.handoff, p.log, p.deliverable, 'slot-occupied');
   removeLog(p.log);
-  const first = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-occupied', tool_use_id: 'tu-occ-1' });
+  const transcript = writeTranscript('sess-spawn-occupied', ['tu-occ-1', 'tu-occ-2']);
+  const first = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-occupied', tool_use_id: 'tu-occ-1', transcript_path: transcript });
   expect(first.status, 'first dispatch allowed: ' + first.stderr).toBe(0);
   removeLog(p.log);
-  const second = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-occupied', tool_use_id: 'tu-occ-2' });
+  const second = runPretool(SLOT, p.handoff, { session_id: 'sess-spawn-occupied', tool_use_id: 'tu-occ-2', transcript_path: transcript });
   expect(second.status, 'second dispatch blocked').toBe(2);
   const combined = (second.stderr || '') + (second.stdout || '');
   expect(combined.includes(SLOT), 'block names slot: ' + combined).toBe(true);

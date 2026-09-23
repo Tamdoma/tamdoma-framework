@@ -22,8 +22,8 @@
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
-import { getSkillByName } from '../infrastructure/skill-registry';
-import { bindDispatchAgent, drainPendingStop, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
+import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
+import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -103,13 +103,19 @@ async function main(): Promise<void> {
 
     const handoff = skill.argumentKind === 'handoff' ? parseHandoff(argsPath) : null;
 
+    const toolUseId = typeof hookData.raw.tool_use_id === 'string' && hookData.raw.tool_use_id !== ''
+      ? hookData.raw.tool_use_id
+      : null;
     const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {
       const windowKey = normalizeRepoRelative(argsPath);
       bindDispatchAgent(windowKey, {
         agent_id: forkedReceipt.agentId,
         task_id: receiptTaskId(forkedReceipt),
-        session_id: hookData.sessionId ?? undefined
+        session_id: hookData.sessionId ?? undefined,
+        skill: skillName,
+        tool_use_id: toolUseId ?? undefined,
+        expected_pin: getSkillEffortPin(skillName) ?? undefined
       });
       const sessionId = hookData.sessionId ?? resolveDispatchByWindowKey(windowKey)?.session_id ?? null;
       const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
@@ -118,13 +124,47 @@ async function main(): Promise<void> {
           skillName,
           argsPath,
           handoff,
-          terminalEvidence: held.last_assistant_message
+          terminalEvidence: held.last_assistant_message,
+          effortEvidence: {
+            kind: 'fork',
+            transcriptPath: held.agent_transcript_path ?? null,
+            agentId: forkedReceipt.agentId,
+            sessionId: sessionId ?? '',
+            hookEffortLevel: held.effort_level ?? null
+          },
+          evidenceSource: 'early-stop'
         });
       }
       drainAndExitAllow();
     }
 
-    completeDispatch(argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null, {
+    const dispatch = argsPath ? resolveDispatchByWindowKey(normalizeRepoRelative(argsPath)) : null;
+    const transcriptPath = typeof hookData.raw.transcript_path === 'string' && hookData.raw.transcript_path !== ''
+      ? hookData.raw.transcript_path
+      : null;
+    // Inline pinned dispatches defer completion until the transcript interval
+    // closes; the next Skill PreToolUse or the reconcile CLI completes them.
+    // Positional skills have no dispatch record, so the pin falls back to the
+    // skill's own frontmatter.
+    const expected = dispatch?.expected_pin ?? (skillName !== '' ? getSkillEffortPin(skillName) : null);
+    if (expected !== null && hookData.sessionId && toolUseId && transcriptPath) {
+      const deferSession = hookData.sessionId;
+      openPendingInlineCompletion(deferSession + ':' + toolUseId, {
+        session_id: deferSession,
+        skill: dispatch?.skill || skillName,
+        start_tool_use_id: toolUseId,
+        transcript_path: transcriptPath,
+        expected,
+        ctx: {
+          skillName,
+          argsPath,
+          toolOutput: typeof toolOutput === 'string' ? toolOutput : undefined
+        }
+      });
+      drainAndExitAllow();
+    }
+
+    completeDispatch(dispatch, {
       skillName,
       argsPath,
       handoff,

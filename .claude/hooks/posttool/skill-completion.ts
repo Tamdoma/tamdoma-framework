@@ -14,6 +14,7 @@
  * a queued operator notice for background (agent-bound) completions.
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { spawnSync } from 'child_process';
@@ -23,20 +24,35 @@ import { getSkillByName } from '../infrastructure/skill-registry';
 import { readEffectivePhaseSnapshot } from '../infrastructure/phase-actor';
 import {
   claimDispatch,
+  clearEffortFailure,
   clearPendingLogRead,
   closeDeclaredOutputWindow,
   finalizeDispatch,
   getPendingVerificationGate,
   isSlotSkillName,
+  listEffortFailures,
+  putDeferredProgression,
   releaseSlotDispatch,
   resolveDispatchIdentity,
   resolveVerificationGate,
+  setEffortFailure,
   setPendingHalt,
   setPendingLogReadUnlessAcknowledged,
   setPendingVerificationGate,
   shouldEmitNotice
 } from '../infrastructure/hook-state';
-import type { SkillDispatch } from '../infrastructure/hook-state';
+import type { EffortFailure, SkillDispatch } from '../infrastructure/hook-state';
+import {
+  appendEvidence,
+  buildForkEvidence,
+  buildInlineEvidence
+} from '../infrastructure/effort-evidence';
+import type {
+  EffortEvidenceRecord,
+  EffortObservationInput,
+  EvidenceSource
+} from '../infrastructure/effort-evidence';
+import type { EvidenceStatus } from '../infrastructure/effort-guard';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
 import { logHasResidueCoverage } from '../infrastructure/log-coverage';
 import type { ParsedHandoff } from '../types';
@@ -47,6 +63,16 @@ export interface CompleteDispatchContext {
   handoff: ParsedHandoff | null;
   toolOutput?: string;
   terminalEvidence?: string;
+  effortEvidence?: EffortObservationInput;
+  expectedPin?: { model: string; effort: string };
+  evidenceSource?: EvidenceSource;
+}
+
+interface EffortCompletionEvidence {
+  status: EvidenceStatus;
+  dispatchId: string;
+  handoffPath: string | null;
+  guarded: boolean;
 }
 
 export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext): void {
@@ -60,6 +86,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   skillName = resolveDispatchIdentity(dispatch?.session_id ?? null, dispatch?.skill || skillName);
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
+  const effort = dispatch ? recordEffortEvidence(dispatch, ctx, skillName) : null;
 
   const skill = getSkillByName(skillName);
   const isHandoffSkill = skill?.argumentKind === 'handoff';
@@ -88,13 +115,117 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
     ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
     : false;
 
+  if (effort && effort.guarded && effort.status === 'unverified' && logPath) {
+    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath });
+  }
+  const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
+
   if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {
-    processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });
+    if (effortEligible) {
+      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });
+    }
   }
 
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
   finalizeDispatchRecord(dispatch, logPath, skillName);
+}
+
+// A verified record clears the failure for its own dispatch_id plus any
+// failure whose skill, phase and handoff path this completion re-ran.
+function clearMatchingEffortFailures(dispatchId: string, skill: string, phase: string, handoffPath: string | null): void {
+  for (const [id, failure] of Object.entries(listEffortFailures())) {
+    if (id === dispatchId || effortFailureRerunMatch(failure, skill, phase, handoffPath)) {
+      clearEffortFailure(id);
+    }
+  }
+}
+
+function effortFailureRerunMatch(failure: EffortFailure, skill: string, phase: string, handoffPath: string | null): boolean {
+  if (failure.skill.toLowerCase() !== skill.toLowerCase()) return false;
+  if (failure.phase !== phase) return false;
+  if (failure.handoff_path !== null && failure.handoff_path !== handoffPath) return false;
+  return true;
+}
+
+function buildUnclassifiableRecord(
+  dispatch: SkillDispatch,
+  ctx: CompleteDispatchContext,
+  skillName: string,
+  dispatchId: string,
+  input: EffortObservationInput | undefined
+): EffortEvidenceRecord {
+  return {
+    schema: 'effort-evidence/v1',
+    record_id: crypto.randomUUID(),
+    dispatch_id: dispatchId,
+    session_id: dispatch.session_id,
+    dispatch_kind: input?.kind ?? (dispatch.agent_id ? 'fork' : 'inline'),
+    skill: dispatch.skill || skillName,
+    worker: isSlotSkillName(dispatch.skill) ? skillName : null,
+    handoff_path: dispatch.handoff_path !== '' ? dispatch.handoff_path : null,
+    tool_use_id: dispatch.tool_use_id ?? null,
+    agent_id: dispatch.agent_id ?? null,
+    transcript_path: input?.transcriptPath ?? null,
+    interval: input?.kind === 'inline' ? { start_tool_use_id: input.startToolUseId, end: null } : null,
+    expected: { model: '', effort: '' },
+    observed: { models: [], efforts: [], hook_effort_level: null, host_versions: [], assistant_messages: 0 },
+    status: 'unverified',
+    reason: input === undefined ? 'missing-evidence-input' : 'missing-expected-pin',
+    source: ctx.evidenceSource ?? (input?.kind === 'inline' ? 'inline-reconcile' : 'subagentstop'),
+    supersedes: null,
+    recorded_at: new Date().toISOString()
+  };
+}
+
+/**
+ * Classify and persist the effort evidence record for a claimed dispatch.
+ * Runs before every terminal branch so a missing log still leaves a record.
+ * Enforcement (failure write, deferral, progression gate) applies only when a
+ * launch-time expected pin exists; pin-less dispatches still persist an
+ * unverified record for observability.
+ */
+function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchContext, skillName: string): EffortCompletionEvidence {
+  const dispatchId = dispatch.session_id + ':' + (dispatch.tool_use_id ?? dispatch.window_key);
+  const expected = dispatch.expected_pin ?? ctx.expectedPin ?? null;
+  const input = ctx.effortEvidence;
+  const phase = typeof ctx.handoff?.phase === 'string' ? ctx.handoff.phase : 'direct-mode';
+  const handoffPath = dispatch.handoff_path !== '' ? dispatch.handoff_path : null;
+
+  let record: EffortEvidenceRecord;
+  if (expected !== null && input !== undefined) {
+    const meta = {
+      session_id: dispatch.session_id,
+      skill: dispatch.skill || skillName,
+      worker: isSlotSkillName(dispatch.skill) ? skillName : null,
+      handoff_path: handoffPath,
+      tool_use_id: dispatch.tool_use_id ?? null,
+      agent_id: dispatch.agent_id ?? null,
+      source: ctx.evidenceSource ?? (input.kind === 'inline' ? 'inline-reconcile' : 'subagentstop'),
+      supersedes: null
+    };
+    record = input.kind === 'fork'
+      ? buildForkEvidence(expected, input, meta)
+      : buildInlineEvidence(expected, input, meta);
+    record.dispatch_id = dispatchId;
+  } else {
+    record = buildUnclassifiableRecord(dispatch, ctx, skillName, dispatchId, input);
+  }
+  appendEvidence(record);
+
+  const guarded = expected !== null;
+  if (guarded && (record.status === 'mismatch' || record.status === 'unverified')) {
+    setEffortFailure(dispatchId, {
+      skill: dispatch.skill || skillName,
+      phase,
+      handoff_path: handoffPath,
+      status: record.status,
+      record_id: record.record_id
+    });
+  } else if (guarded && record.status === 'verified') {
+    clearMatchingEffortFailures(dispatchId, dispatch.skill || skillName, phase, handoffPath);
+  }
+  return { status: record.status, dispatchId, handoffPath, guarded };
 }
 
 function finalizeDispatchRecord(dispatch: SkillDispatch | null, logPath: string | null, skillName: string): void {

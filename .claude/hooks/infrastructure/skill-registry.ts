@@ -442,6 +442,17 @@ function readLibrarySet(value: unknown): string[] {
     : [];
 }
 
+export function getSkillEffortPin(skillName: string): { model: string; effort: string } | null {
+  const skillFrontmatter = readSkillFrontmatter(skillName);
+  if (!skillFrontmatter) return null;
+  const model = skillFrontmatter.frontmatter.model;
+  const effort = skillFrontmatter.frontmatter.effort;
+  if (typeof model !== 'string' || model === '' || typeof effort !== 'string' || effort === '') {
+    return null;
+  }
+  return { model, effort };
+}
+
 export function getSkillContextLoadingContract(skillName: string): SkillContextLoadingContract | null {
   const skillFrontmatter = readSkillFrontmatter(skillName);
   if (!skillFrontmatter) return null;

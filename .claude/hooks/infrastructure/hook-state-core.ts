@@ -94,6 +94,34 @@ export interface DeclaredOutputWindow {
   expires_at: number;
 }
 
+export interface ExpectedPin {
+  model: string;
+  effort: string;
+}
+
+export interface PendingInlineCompletion {
+  session_id: string;
+  skill: string;
+  start_tool_use_id: string;
+  transcript_path: string;
+  expected: ExpectedPin;
+  ctx: { skillName: string; argsPath: string; toolOutput?: string };
+}
+
+export interface EffortFailure {
+  skill: string;
+  phase: string;
+  handoff_path: string | null;
+  status: 'mismatch' | 'unverified';
+  record_id: string;
+}
+
+export interface DeferredProgression {
+  skillName: string;
+  logPath: string;
+  handoff_path: string | null;
+}
+
 export interface SkillDispatch {
   session_id: string;
   tool_use_id?: string;
@@ -103,6 +131,7 @@ export interface SkillDispatch {
   window_key: string;
   agent_id?: string;
   task_id?: string;
+  expected_pin?: ExpectedPin;
   opened_at: number;
   claimed_at?: number;
   completed_at?: number;
@@ -117,6 +146,8 @@ export interface PendingSkillStop {
   agent_id: string;
   received_at: number;
   last_assistant_message?: string;
+  agent_transcript_path?: string;
+  effort_level?: string;
 }
 
 export interface SlotDispatch {
@@ -141,6 +172,9 @@ export interface HookStateData {
   skill_dispatches?: Record<string, SkillDispatch>;
   slot_dispatches?: Record<string, SlotDispatch>;
   pending_skill_stops?: Record<string, PendingSkillStop>;
+  pending_inline_completions?: Record<string, PendingInlineCompletion>;
+  effort_failures?: Record<string, EffortFailure>;
+  deferred_progressions?: Record<string, DeferredProgression>;
   pending_verification_gate?: PendingVerificationGateState;
   read_acknowledgments?: Record<string, string>;
   last_fulfilled_skill?: string;
@@ -395,6 +429,21 @@ function preserveStrictOwnedState(
     mergedState.pending_skill_stops = currentState.pending_skill_stops;
   } else {
     delete mergedState.pending_skill_stops;
+  }
+  if (currentState.pending_inline_completions !== undefined) {
+    mergedState.pending_inline_completions = currentState.pending_inline_completions;
+  } else {
+    delete mergedState.pending_inline_completions;
+  }
+  if (currentState.effort_failures !== undefined) {
+    mergedState.effort_failures = currentState.effort_failures;
+  } else {
+    delete mergedState.effort_failures;
+  }
+  if (currentState.deferred_progressions !== undefined) {
+    mergedState.deferred_progressions = currentState.deferred_progressions;
+  } else {
+    delete mergedState.deferred_progressions;
   }
   return mergedState;
 }

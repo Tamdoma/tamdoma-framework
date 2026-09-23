@@ -13,6 +13,7 @@ const HOOK_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'posttool', 'postto
 const {
   getAllPendingLogReads,
   invalidateCache,
+  mutateHookStateStrict,
   openDeclaredOutputWindow,
   readHookState,
   setPendingLogRead
@@ -21,6 +22,9 @@ const { normalizeRepoRelative } = require('../infrastructure/paths') as typeof i
 const { peekGitQueue } = require('../infrastructure/git-signals') as typeof import('../infrastructure/git-signals');
 
 const SKILL_NAME = 'test-pending-log';
+const POSITIONAL_SKILL = 'test-positional-pin';
+const POSITIONAL_ARGS = 'status --all';
+const POSITIONAL_LOG_REL = '.spec/testing/logs/test-positional-pin/run.md';
 const HANDOFF_REL = '.spec/orchestrator/handoffs/skill-run.json';
 const LOG_REL = '.spec/testing/logs/test-pending-log/run.md';
 
@@ -49,12 +53,36 @@ function resetFixture(): void {
 name: ${SKILL_NAME}
 version: "1.0.0"
 description: "Fixture skill for pending-log semantics"
+model: claude-opus-5-5
+effort: medium
 argument-kind: handoff
 output-type: log
 ---
 
 # ${SKILL_NAME}
 `);
+  writeFile(`.claude/skills/${POSITIONAL_SKILL}/SKILL.md`, `---
+name: ${POSITIONAL_SKILL}
+version: "1.0.0"
+description: "Fixture positional skill for effort pin tests"
+model: claude-opus-5-5
+effort: medium
+argument-kind: positional
+output-type: log
+---
+
+# ${POSITIONAL_SKILL}
+`);
+  fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml'),
+    path.join(TEMP_ROOT, '.claude', 'schemas', 'operator-invariant.schema.yaml')
+  );
+  fs.mkdirSync(path.join(TEMP_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data'), { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json'),
+    path.join(TEMP_ROOT, '.claude', 'skills', 'dev-lens-connector', 'data', 'lens-connector-handoff.schema.json')
+  );
   writeFile(HANDOFF_REL, `${JSON.stringify({
     $schema: 'handoff-v1',
     id: 'skill-run',
@@ -80,6 +108,153 @@ function openWindow(): void {
     handoff_path: HANDOFF_REL,
     exact_paths: [LOG_REL],
     directory_roots: []
+  });
+}
+
+const EXPECTED_PIN = { model: 'claude-opus-5-5', effort: 'medium' };
+const EVIDENCE_PATH = path.join(TEMP_ROOT, '.spec', 'orchestrator', 'effort-evidence.jsonl');
+const PRETOOL_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'pretool', 'pretool-skill.ts');
+const RECONCILE_PATH = path.join(SOURCE_ROOT, '.claude', 'hooks', 'scripts', 'effort-evidence-reconcile.ts');
+const HANDOFF2_REL = '.spec/orchestrator/handoffs/skill-run-2.json';
+const LOG2_REL = '.spec/testing/logs/test-pending-log/run-2.md';
+
+// Seeds the dispatch record the pretool hook writes for a pinned dispatch:
+// declared-output window plus skill_dispatches entry carrying expected_pin.
+function openPinnedWindow(sessionId: string, toolUseId: string, handoffRel: string = HANDOFF_REL, logRel: string = LOG_REL): void {
+  openDeclaredOutputWindow(normalizeRepoRelative(handoffRel), {
+    handoff_path: handoffRel,
+    exact_paths: [logRel],
+    directory_roots: []
+  }, Date.now(), {
+    session_id: sessionId,
+    skill: SKILL_NAME,
+    log_path: '/' + logRel,
+    tool_use_id: toolUseId
+  });
+  mutateHookStateStrict((state) => {
+    const dispatch = state.skill_dispatches?.[normalizeRepoRelative(handoffRel)];
+    if (dispatch) {
+      dispatch.expected_pin = EXPECTED_PIN;
+    }
+  });
+}
+
+function toolResultEntry(sessionId: string, toolUseId: string): Record<string, unknown> {
+  return {
+    type: 'user',
+    sessionId,
+    isSidechain: false,
+    message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: toolUseId, content: 'ok' }] }
+  };
+}
+
+function assistantEntry(sessionId: string, overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    type: 'assistant',
+    sessionId,
+    version: '2.1.280',
+    effort: 'medium',
+    isSidechain: false,
+    message: {
+      role: 'assistant',
+      model: 'claude-opus-5-5',
+      stop_reason: 'end_turn',
+      content: [{ type: 'text', text: 'note' }]
+    },
+    ...overrides
+  };
+}
+
+// An assistant entry whose Skill tool_use closes the inline interval.
+function skillCallEntry(sessionId: string, toolUseId: string): Record<string, unknown> {
+  return assistantEntry(sessionId, {
+    message: {
+      role: 'assistant',
+      model: 'claude-opus-5-5',
+      stop_reason: 'tool_use',
+      content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }]
+    }
+  });
+}
+
+function operatorPromptEntry(sessionId: string, uuid: string): Record<string, unknown> {
+  return {
+    type: 'user',
+    sessionId,
+    uuid,
+    isSidechain: false,
+    message: { role: 'user', content: 'next instruction' }
+  };
+}
+
+function writeTranscript(name: string, entries: Array<Record<string, unknown>>): string {
+  const filePath = path.join(TEMP_ROOT, '.temp', 'transcripts', name + '.jsonl');
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
+  fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n', 'utf8');
+  return filePath;
+}
+
+function readEvidenceRecords(): Array<Record<string, any>> {
+  if (!fs.existsSync(EVIDENCE_PATH)) return [];
+  return fs.readFileSync(EVIDENCE_PATH, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as Record<string, any>);
+}
+
+function pendingInline(): Record<string, any> {
+  invalidateCache();
+  return (readHookState(true) as Record<string, any>).pending_inline_completions || {};
+}
+
+function dispatchRecord(handoffRel: string = HANDOFF_REL): Record<string, any> | undefined {
+  invalidateCache();
+  return (readHookState(true) as Record<string, any>).skill_dispatches?.[normalizeRepoRelative(handoffRel)];
+}
+
+function effortFailures(): Record<string, any> {
+  invalidateCache();
+  return (readHookState(true) as Record<string, any>).effort_failures || {};
+}
+
+function runPretoolHook(sessionId: string, toolUseId: string, transcriptPath: string, handoffRel: string): SpawnSyncReturns<string> {
+  return spawnSync('bun', [PRETOOL_PATH], {
+    cwd: TEMP_ROOT,
+    input: JSON.stringify({
+      tool_name: 'Skill',
+      tool_input: { skill: SKILL_NAME, args: handoffRel },
+      session_id: sessionId,
+      tool_use_id: toolUseId,
+      transcript_path: transcriptPath
+    }),
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
+  });
+}
+
+function reconcileSummary(stdout: string): { reconciled: number; results: Record<string, string> } {
+  const start = stdout.search(/^\{/m);
+  expect(start >= 0, 'reconcile prints a JSON summary: ' + stdout).toBe(true);
+  return JSON.parse(stdout.slice(start)) as { reconciled: number; results: Record<string, string> };
+}
+
+function runReconcile(): SpawnSyncReturns<string> {
+  return spawnSync('bun', [RECONCILE_PATH], {
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 15000,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: TEMP_ROOT,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(TEMP_ROOT, '.spec'),
+      TAMDOMA_TEST_MODE: 'true'
+    }
   });
 }
 
@@ -172,6 +347,250 @@ Coverage: residue: header checks
   expect(windowOpen(), 'residue completion must close the declared-output window').toBe(false);
   invalidateCache();
   expect(peekGitQueue(), 'residue completion must not enqueue git signals').toEqual([]);
+});
+
+test('inline pinned dispatch defers completion into pending_inline_completions', () => {
+  const sessionId = 'sess-inline-defer';
+  const toolUseId = 'tu-inline-defer';
+  const transcript = writeTranscript('inline-defer', [toolResultEntry(sessionId, toolUseId)]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const result = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+
+  expect(result.status, `deferred completion exit: ${result.stderr}`).toBe(0);
+  const pending = pendingInline();
+  expect(Object.keys(pending), 'one pending inline completion').toEqual([sessionId + ':' + toolUseId]);
+  expect(pending[sessionId + ':' + toolUseId].expected).toEqual(EXPECTED_PIN);
+  expect(pending[sessionId + ':' + toolUseId].start_tool_use_id).toBe(toolUseId);
+  const dispatch = dispatchRecord();
+  expect(dispatch?.claimed_at, 'deferred dispatch unclaimed').toBe(undefined);
+  expect(dispatch?.completed_at, 'deferred dispatch not completed').toBe(undefined);
+  expect(windowOpen(), 'deferred dispatch keeps window open').toBe(true);
+  expect(readEvidenceRecords(), 'deferred dispatch records no evidence yet').toEqual([]);
+  invalidateCache();
+  expect(peekGitQueue(), 'deferred dispatch enqueues nothing').toEqual([]);
+});
+
+test('inline deferral reconciles to verified on the next Skill dispatch with one completion', () => {
+  const sessionId = 'sess-inline-multi';
+  const toolUseId = 'tu-inline-multi-1';
+  const toolUseId2 = 'tu-inline-multi-2';
+  const transcript = writeTranscript('inline-multi', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    skillCallEntry(sessionId, toolUseId2)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  expect(Object.keys(pendingInline()), 'pending entry stored').toEqual([sessionId + ':' + toolUseId]);
+
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+
+  const next = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(next.status, `next dispatch exit: ${next.stderr}`).toBe(0);
+
+  expect(pendingInline(), 'reconcile consumed the pending entry').toEqual({});
+  const dispatch = dispatchRecord();
+  expect(dispatch?.claimed_at !== undefined, 'reconciled dispatch claimed once').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'reconciled dispatch completed once').toBe(true);
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record for the reconciled dispatch').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].dispatch_kind).toBe('inline');
+  expect(records[0].source).toBe('inline-reconcile');
+  expect(records[0].dispatch_id).toBe(sessionId + ':' + toolUseId);
+  expect(records[0].interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: toolUseId2 });
+  expect(records[0].observed.assistant_messages).toBe(1);
+  expect(effortFailures(), 'verified reconcile writes no failure').toEqual({});
+
+  const completedAt = dispatchRecord()?.completed_at;
+  const repeat = runReconcile();
+  expect(repeat.status, `repeat reconcile exit: ${repeat.stderr}`).toBe(0);
+  expect(reconcileSummary(repeat.stdout).reconciled, 'repeat reconcile has no targets').toBe(0);
+  expect(readEvidenceRecords().length, 'repeat reconcile appends nothing').toBe(1);
+  expect(dispatchRecord()?.completed_at, 'repeat reconcile does not re-complete').toBe(completedAt);
+});
+
+test('inline positional dispatch defers on the frontmatter pin and reconciles to verified', () => {
+  const sessionId = 'sess-positional-inline';
+  const toolUseId = 'tu-positional-inline';
+  const toolUseId2 = 'tu-positional-next';
+  const transcript = writeTranscript('positional-inline', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    skillCallEntry(sessionId, toolUseId2)
+  ]);
+
+  const deferred = runHook({ skill: POSITIONAL_SKILL, args: POSITIONAL_ARGS }, {
+    tool_output: 'DONE\nLog: /' + POSITIONAL_LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `positional deferral exit: ${deferred.stderr}`).toBe(0);
+  const pending = pendingInline();
+  expect(Object.keys(pending), 'positional dispatch defers into pending_inline_completions').toEqual([sessionId + ':' + toolUseId]);
+  expect(pending[sessionId + ':' + toolUseId].expected, 'pin read from skill frontmatter').toEqual(EXPECTED_PIN);
+  expect(pending[sessionId + ':' + toolUseId].skill).toBe(POSITIONAL_SKILL);
+  expect(readEvidenceRecords(), 'deferred positional dispatch records no evidence yet').toEqual([]);
+
+  writeFile(HANDOFF2_REL, `${JSON.stringify({
+    $schema: 'handoff-v1',
+    id: 'skill-run-2',
+    mode: 'direct',
+    skill: SKILL_NAME,
+    inputs: {},
+    outputs: { log_path: LOG2_REL },
+    user_confirmation: { proceed: true }
+  }, null, 2)}\n`);
+  writeFile(POSITIONAL_LOG_REL, `---
+skill: ${POSITIONAL_SKILL}
+status: success
+---
+
+# Execution Log
+
+## Summary
+
+Did the thing.
+
+Coverage: complete
+`);
+
+  const next = runPretoolHook(sessionId, toolUseId2, transcript, HANDOFF2_REL);
+  expect(next.status, `next dispatch exit: ${next.stderr}`).toBe(0);
+
+  expect(pendingInline(), 'reconcile consumed the positional pending entry').toEqual({});
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record for the positional dispatch').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].dispatch_kind).toBe('inline');
+  expect(records[0].skill).toBe(POSITIONAL_SKILL);
+  expect(records[0].expected).toEqual(EXPECTED_PIN);
+  expect(records[0].interval?.end).toEqual({ kind: 'skill_tool_use', tool_use_id: toolUseId2 });
+  expect(effortFailures(), 'verified positional reconcile writes no failure').toEqual({});
+});
+
+test('operator prompt boundary closes the interval and the CLI completes it', () => {
+  const sessionId = 'sess-inline-operator';
+  const toolUseId = 'tu-inline-operator';
+  const transcript = writeTranscript('inline-operator', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId),
+    operatorPromptEntry(sessionId, 'uuid-operator-1')
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+
+  const reconcile = runReconcile();
+  expect(reconcile.status, `reconcile exit: ${reconcile.stderr}`).toBe(0);
+  expect(reconcileSummary(reconcile.stdout).results[sessionId + ':' + toolUseId]).toBe('verified');
+
+  expect(pendingInline(), 'operator-closed entry consumed').toEqual({});
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record').toBe(1);
+  expect(records[0].status).toBe('verified');
+  expect(records[0].source).toBe('cli-reconcile');
+  expect(records[0].interval?.end).toEqual({ kind: 'operator_prompt', uuid: 'uuid-operator-1' });
+  const dispatch = dispatchRecord();
+  expect(dispatch?.claimed_at !== undefined, 'operator-closed dispatch claimed').toBe(true);
+  expect(dispatch?.completed_at !== undefined, 'operator-closed dispatch completed').toBe(true);
+});
+
+test('closed interval with zero assistant entries completes as no-model-request', () => {
+  const sessionId = 'sess-inline-zero';
+  const toolUseId = 'tu-inline-zero';
+  const transcript = writeTranscript('inline-zero', [
+    toolResultEntry(sessionId, toolUseId),
+    operatorPromptEntry(sessionId, 'uuid-zero-1')
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+  writeLog(LOG_REL, '# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n');
+
+  const reconcile = runReconcile();
+  expect(reconcile.status, `reconcile exit: ${reconcile.stderr}`).toBe(0);
+  expect(reconcileSummary(reconcile.stdout).results[sessionId + ':' + toolUseId]).toBe('no-model-request');
+
+  const records = readEvidenceRecords();
+  expect(records.length, 'one evidence record').toBe(1);
+  expect(records[0].status).toBe('no-model-request');
+  expect(records[0].dispatch_kind).toBe('no-model-request');
+  expect(records[0].observed.assistant_messages).toBe(0);
+  expect(pendingInline(), 'no-model-request entry consumed').toEqual({});
+  expect(dispatchRecord()?.completed_at !== undefined, 'no-model-request dispatch completed').toBe(true);
+  expect(effortFailures(), 'no-model-request writes no failure').toEqual({});
+});
+
+test('never-closed interval stays pending and the CLI records unverified with null end', () => {
+  const sessionId = 'sess-inline-open';
+  const toolUseId = 'tu-inline-open';
+  const transcript = writeTranscript('inline-open', [
+    toolResultEntry(sessionId, toolUseId),
+    assistantEntry(sessionId)
+  ]);
+  openPinnedWindow(sessionId, toolUseId);
+
+  const deferred = runHook({}, {
+    tool_output: 'DONE\nLog: /' + LOG_REL + '\nCoverage: complete',
+    session_id: sessionId,
+    tool_use_id: toolUseId,
+    transcript_path: transcript
+  });
+  expect(deferred.status, `deferral exit: ${deferred.stderr}`).toBe(0);
+
+  const reconcile = runReconcile();
+  expect(reconcile.status, `reconcile exit: ${reconcile.stderr}`).toBe(0);
+  expect(reconcileSummary(reconcile.stdout).results[sessionId + ':' + toolUseId]).toBe('still-unverified');
+
+  const pending = pendingInline();
+  expect(Object.keys(pending), 'never-closed entry stays pending').toEqual([sessionId + ':' + toolUseId]);
+  const records = readEvidenceRecords();
+  expect(records.length, 'one unverified record').toBe(1);
+  expect(records[0].status).toBe('unverified');
+  expect(records[0].reason).toBe('interval-open');
+  expect(records[0].interval?.end, 'never-closed interval records null end').toBe(null);
+  expect(records[0].source).toBe('cli-reconcile');
+  expect(effortFailures()[sessionId + ':' + toolUseId]?.status, 'never-closed records an unverified failure').toBe('unverified');
+  const dispatch = dispatchRecord();
+  expect(dispatch?.claimed_at, 'never-closed dispatch unclaimed').toBe(undefined);
+  expect(dispatch?.completed_at, 'never-closed dispatch not completed').toBe(undefined);
 });
 
 afterAll(() => {

@@ -46,11 +46,37 @@ describe('pretool-skill-resume-gate', () => {
 name: test-resume-gate
 version: "1.0.0"
 description: "Fixture skill for resume gate tests"
+model: claude-opus-5-5
+effort: medium
 argument-kind: handoff
 output-type: log
 ---
 
 # test-resume-gate
+`);
+    writeFile('.claude/skills/meta-batch-slot-9/SKILL.md', `---
+name: meta-batch-slot-9
+version: "1.0.0"
+description: "Fixture slot for effort guard tests"
+model: claude-opus-5-5
+effort: medium
+argument-kind: handoff
+output-type: log
+---
+
+# meta-batch-slot-9
+`);
+    writeFile('.claude/skills/test-worker-low/SKILL.md', `---
+name: test-worker-low
+version: "1.0.0"
+description: "Fixture worker pinned low for slot mismatch tests"
+model: claude-opus-5-5
+effort: low
+argument-kind: handoff
+output-type: log
+---
+
+# test-worker-low
 `);
     const adminSkillDir = path.join(tempRoot, '.claude', 'skills', 'admin-create-resume-state');
     fs.mkdirSync(adminSkillDir, { recursive: true });
@@ -335,6 +361,101 @@ mini_blueprints_completed: []${decisionsRegister}${archiveField}
     expect(result.stderr).toContain(`predicate=${predicate}`);
   }
 
+  const SLOT_SKILL = 'meta-batch-slot-9';
+  const LOW_WORKER = 'test-worker-low';
+  const SLOT_HANDOFF_REL = '.spec/workspaces/website/orchestrator/handoffs/slot-effort.json';
+  const WORKSPACE_STATE_DIR = '.spec/workspaces/website/orchestrator';
+
+  // The guard attributes the call through the assistant transcript entry that
+  // holds this tool_use_id; the entry's version is the running host version.
+  function writeTranscriptFixture(relativePath: string, sessionId: string, toolUseId: string, version: string): void {
+    writeFile(relativePath, JSON.stringify({
+      type: 'assistant',
+      sessionId,
+      version,
+      message: {
+        role: 'assistant',
+        content: [{ type: 'tool_use', id: toolUseId, name: 'Skill', input: {} }]
+      }
+    }) + '\n');
+  }
+
+  function writeSlotHandoff(worker: string): void {
+    writeFile(SLOT_HANDOFF_REL, `${JSON.stringify({
+      $schema: 'handoff-v1',
+      id: 'slot-effort',
+      mode: 'direct',
+      skill: worker,
+      inputs: {},
+      outputs: {
+        log_path: '.spec/workspaces/website/logs/testing/slot-effort/run.md',
+        deliverable_dir: '.spec/workspaces/website/deliverables/testing/slot-effort'
+      },
+      work: { items: [{ unit_id: 'u1', unit_type: 'service-page' }] },
+      user_confirmation: { proceed: true }
+    }, null, 2)}\n`);
+  }
+
+  function runGuardedSkill(
+    skill: string,
+    handoffPath: string,
+    opts: { sessionId?: string; toolUseId?: string; transcriptPath?: string; env?: Record<string, string> } = {}
+  ): SpawnSyncReturns<string> {
+    const sessionId = opts.sessionId ?? 'sess-guard';
+    const toolUseId = opts.toolUseId ?? 'tu-guard';
+    const transcriptPath = opts.transcriptPath ?? path.join(tempRoot, '.temp', 'transcripts', sessionId + '-' + toolUseId + '.jsonl');
+    return spawnSync('bun', [pretoolSkillPath], {
+      cwd: tempRoot,
+      input: JSON.stringify({
+        tool_name: 'Skill',
+        tool_input: { skill, args: handoffPath },
+        session_id: sessionId,
+        tool_use_id: toolUseId,
+        transcript_path: transcriptPath
+      }),
+      encoding: 'utf8',
+      timeout: 15000,
+      env: {
+        ...process.env,
+        CLAUDE_PROJECT_DIR: tempRoot,
+        TAMDOMA_TEST_SPEC_ROOT: path.join(tempRoot, '.spec'),
+        TAMDOMA_TEST_MODE: 'true',
+        ...opts.env
+      }
+    });
+  }
+
+  function readGuardDecisions(): Array<Record<string, unknown>> {
+    const filePath = path.join(tempRoot, WORKSPACE_STATE_DIR, 'effort-guard-decisions.jsonl');
+    if (!fs.existsSync(filePath)) return [];
+    return fs.readFileSync(filePath, 'utf8')
+      .split('\n')
+      .filter((line) => line.trim() !== '')
+      .map((line) => JSON.parse(line) as Record<string, unknown>);
+  }
+
+  function readSlotDispatches(): Record<string, unknown> {
+    const statePath = path.join(tempRoot, WORKSPACE_STATE_DIR, '.hook-state.json');
+    if (!fs.existsSync(statePath)) return {};
+    const state = JSON.parse(fs.readFileSync(statePath, 'utf8')) as Record<string, unknown>;
+    return (state.slot_dispatches ?? {}) as Record<string, unknown>;
+  }
+
+  function expectGuardBlock(result: SpawnSyncReturns<string>, reason: string, sessionId: string, toolUseId: string): void {
+    expect(result.status, `expected exit 2, got ${result.status} stderr=${result.stderr}`).toBe(2);
+    expect(result.stderr).toContain(`[tamdoma][BLOCK][${reason}]`);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record per blocked dispatch').toBe(1);
+    const record = decisions[0];
+    expect(record.schema).toBe('effort-guard-decision/v1');
+    expect(record.decision).toBe('block');
+    expect(record.reason).toBe(reason);
+    expect(record.session_id).toBe(sessionId);
+    expect(record.tool_use_id).toBe(toolUseId);
+    expect(record.slot_claimed).toBe(false);
+    expect(Object.keys(readSlotDispatches()), 'blocked dispatch leaves no SlotDispatch').toEqual([]);
+  }
+
   test('blocks Skill dispatch when the resume-state artifact is missing', () => {
     fs.rmSync(path.join(tempRoot, RESUME_STATE_REL), { force: true });
     const result = runSkill('test-resume-gate', HANDOFF_REL);
@@ -609,6 +730,136 @@ result: FAILED
     });
     const wrong = runSkill('test-resume-gate', HANDOFF_REL);
     expectResumeBlock(wrong, 'archive_digest');
+  });
+
+  test('effort guard blocks env override mismatch and records the decision', () => {
+    const sessionId = 'sess-guard-env';
+    const toolUseId = 'tu-guard-env';
+    const transcript = '.temp/transcripts/guard-env.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript),
+      env: { CLAUDE_CODE_EFFORT_LEVEL: 'high' }
+    });
+    expectGuardBlock(result, 'effort-override-mismatch', sessionId, toolUseId);
+    expect(result.stderr).toContain('CLAUDE_CODE_EFFORT_LEVEL=high');
+    expect(result.stderr).toContain('unset CLAUDE_CODE_EFFORT_LEVEL or match the pinned effort');
+  });
+
+  test('effort guard blocks when a settings cap sits below the pin', () => {
+    const sessionId = 'sess-guard-cap';
+    const toolUseId = 'tu-guard-cap';
+    const transcript = '.temp/transcripts/guard-cap.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeFile('.claude/settings.local.json', JSON.stringify({ maxEffortLevel: 'low' }) + '\n');
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'effort-cap-below-pin', sessionId, toolUseId);
+    expect(result.stderr).toContain('caps effort at low');
+  });
+
+  test('effort guard blocks a below-floor transcript entry with the restart fix', () => {
+    const sessionId = 'sess-guard-floor';
+    const toolUseId = 'tu-guard-floor';
+    const transcript = '.temp/transcripts/guard-floor.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.276');
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'host-version-below-floor', sessionId, toolUseId);
+    expect(result.stderr).toContain('restart the Claude Code session');
+  });
+
+  test('effort guard blocks when no transcript entry attributes the call', () => {
+    const sessionId = 'sess-guard-unknown';
+    const toolUseId = 'tu-guard-unknown';
+    const transcript = '.temp/transcripts/guard-unknown.jsonl';
+    writeTranscriptFixture(transcript, sessionId, 'tu-other-call', '2.1.280');
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'host-version-unknown', sessionId, toolUseId);
+    expect(result.stderr).toContain('restart the Claude Code session');
+  });
+
+  test('effort guard blocks a slot dispatch whose worker pin differs from the slot pin', () => {
+    const sessionId = 'sess-guard-slot';
+    const toolUseId = 'tu-guard-slot';
+    const transcript = '.temp/transcripts/guard-slot.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeSlotHandoff(LOW_WORKER);
+    const result = runGuardedSkill(SLOT_SKILL, SLOT_HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expectGuardBlock(result, 'slot-worker-pin-mismatch', sessionId, toolUseId);
+    expect(result.stderr).toContain('claude-opus-5-5/low');
+    expect(result.stderr).toContain('claude-opus-5-5/medium');
+    const decisions = readGuardDecisions();
+    expect(decisions[0].skill).toBe(SLOT_SKILL);
+    expect(decisions[0].worker).toBe(LOW_WORKER);
+  });
+
+  test('effort guard allows a matching pinned dispatch and records the allow', () => {
+    const sessionId = 'sess-guard-allow';
+    const toolUseId = 'tu-guard-allow';
+    const transcript = '.temp/transcripts/guard-allow.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    const result = runGuardedSkill('test-resume-gate', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record per allowed dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].reason).toBe(null);
+    expect(decisions[0].detail).toBe('claude-opus-5-5/medium');
+    expect(decisions[0].slot_claimed).toBe(false);
+  });
+
+  test('effort guard allows a slot dispatch when worker and slot pins match', () => {
+    const sessionId = 'sess-guard-slot-ok';
+    const toolUseId = 'tu-guard-slot-ok';
+    const transcript = '.temp/transcripts/guard-slot-ok.jsonl';
+    writeTranscriptFixture(transcript, sessionId, toolUseId, '2.1.280');
+    writeSlotHandoff('test-resume-gate');
+    const result = runGuardedSkill(SLOT_SKILL, SLOT_HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, transcript)
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    const decisions = readGuardDecisions();
+    expect(decisions.length, 'one decision record for the allowed slot dispatch').toBe(1);
+    expect(decisions[0].decision).toBe('allow');
+    expect(decisions[0].worker).toBe('test-resume-gate');
+    expect(decisions[0].slot_claimed).toBe(true);
+    const slots = readSlotDispatches();
+    expect(slots[sessionId + ':' + SLOT_SKILL] !== undefined, 'slot record written').toBe(true);
+  });
+
+  test('effort guard does not run for non-framework skills', () => {
+    const sessionId = 'sess-guard-foreign';
+    const toolUseId = 'tu-guard-foreign';
+    const result = runGuardedSkill('some-other-skill', HANDOFF_REL, {
+      sessionId,
+      toolUseId,
+      transcriptPath: path.join(tempRoot, '.temp', 'transcripts', 'nonexistent.jsonl')
+    });
+    expect(result.status, `expected exit 0, got ${result.status} stderr=${result.stderr}`).toBe(0);
+    expect(readGuardDecisions(), 'no decision record for non-framework skill').toEqual([]);
   });
 
   afterAll(() => {

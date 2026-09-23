@@ -1,0 +1,486 @@
+/**
+ * effort-failures Test
+ *
+ * Covers the effort-dispatch guard completion plus enforcement unit:
+ * - verification-gate-failure rule: concurrent failures listed, re-run of the
+ *   same skill/phase/handoff allowed, unrelated spawns blocked
+ * - completeDispatch: evidence persisted after claim (including the
+ *   killed-worker branch), mismatch/unverified write effort_failures,
+ *   unverified defers progression, verified/no-model-request progress,
+ *   verified re-run clears only the matching failure, ordinary gate
+ *   resolution cannot clear an effort failure, slot released on every branch
+ */
+
+import * as fs from 'fs';
+import * as os from 'os';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import {
+  getPendingVerificationGate,
+  listEffortFailures,
+  mutateHookStateStrict,
+  readHookState,
+  resolveVerificationGate,
+  setEffortFailure,
+  setPendingVerificationGate,
+} from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch } from '../posttool/skill-completion';
+import rule from '../infrastructure/enforcement/rules/verification-gate-failure';
+import type { NormalizedInvocation, ParsedHandoff } from '../types';
+import type { EffortEvidenceRecord } from '../infrastructure/effort-evidence';
+
+const SESSION = 'sess-effort';
+const AGENT = 'agent-effort-1';
+const SKILL = 'test-effort-worker';
+const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
+
+let project: TempProjectRoot;
+const cleanupPaths: string[] = [];
+
+beforeAll(() => {
+  project = createTempProjectRoot('effort-failures-');
+  resetWorkspaceCache();
+  const skillDir = path.join(project.root, '.claude', 'skills', SKILL);
+  fs.mkdirSync(skillDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(skillDir, 'SKILL.md'),
+    '---\nname: ' + SKILL + '\nversion: "1.0.0"\ndescription: "Fixture skill for effort failure tests"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + SKILL + '\n'
+  );
+});
+
+afterAll(() => {
+  project.cleanup();
+  resetWorkspaceCache();
+  for (const cleanupPath of cleanupPaths) {
+    fs.rmSync(cleanupPath, { recursive: true, force: true });
+  }
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'effort-evidence.jsonl'), { force: true });
+});
+
+// --------------------------------------------------------------------------
+// Helpers
+// --------------------------------------------------------------------------
+
+function evidenceRecords(): EffortEvidenceRecord[] {
+  const filePath = specPath('orchestrator', 'effort-evidence.jsonl');
+  if (!fs.existsSync(filePath)) return [];
+  return fs.readFileSync(filePath, 'utf8')
+    .split('\n')
+    .filter((line) => line.trim() !== '')
+    .map((line) => JSON.parse(line) as EffortEvidenceRecord);
+}
+
+function gitQueueLength(): number {
+  return (readHookState(true).git_queue || []).length;
+}
+
+function handoffFor(logPath: string, phase?: string): ParsedHandoff {
+  return {
+    id: 'handoff-' + logPath,
+    skill: SKILL,
+    mode: 'direct',
+    ...(phase !== undefined ? { phase } : {}),
+    inputs: {},
+    outputs: { log_path: logPath },
+  };
+}
+
+function writeLog(logPath: string): void {
+  const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(
+    absolute,
+    '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: complete\n'
+  );
+}
+
+function seedDispatch(label: string, overrides: Partial<SkillDispatch> = {}): SkillDispatch {
+  const handoffPath = '.spec/orchestrator/handoffs/effort-' + label + '.json';
+  const logPath = '.spec/testing/logs/' + SKILL + '/effort-' + label + '.md';
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label,
+    skill: SKILL,
+    handoff_path: handoffPath,
+    log_path: logPath,
+    window_key: handoffPath,
+    expected_pin: EXPECTED,
+    opened_at: Date.now(),
+    ...overrides,
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function assistantEntry(opts: { model?: string; effort?: string; version?: string; stopReason?: string } = {}): Record<string, unknown> {
+  return {
+    type: 'assistant',
+    sessionId: SESSION,
+    agentId: AGENT,
+    version: opts.version ?? '2.1.280',
+    effort: opts.effort ?? 'medium',
+    isSidechain: false,
+    message: {
+      role: 'assistant',
+      model: opts.model ?? 'claude-opus-5-5',
+      stop_reason: opts.stopReason ?? 'end_turn',
+      content: [{ type: 'text', text: 'done' }],
+    },
+  };
+}
+
+function writeTranscript(entries: Record<string, unknown>[]): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'effort-failures-'));
+  cleanupPaths.push(dir);
+  const filePath = path.join(dir, 'transcript.jsonl');
+  fs.writeFileSync(filePath, entries.map((entry) => JSON.stringify(entry)).join('\n') + '\n');
+  return filePath;
+}
+
+function forkEvidence(transcriptPath: string | null) {
+  return {
+    kind: 'fork' as const,
+    transcriptPath,
+    agentId: AGENT,
+    sessionId: SESSION,
+    hookEffortLevel: 'medium' as string | null,
+  };
+}
+
+function completeFor(dispatch: SkillDispatch, logPath: string, effortEvidence?: Parameters<typeof completeDispatch>[1]['effortEvidence']): void {
+  completeDispatch(dispatch, {
+    skillName: dispatch.skill,
+    argsPath: dispatch.handoff_path,
+    handoff: handoffFor(logPath),
+    effortEvidence,
+  });
+}
+
+function skillInvocation(skillName: string | null, opts: { phase?: string; handoffPath?: string | null } = {}): NormalizedInvocation {
+  const handoff: ParsedHandoff | null = opts.handoffPath || opts.phase !== undefined
+    ? {
+        id: 'inv-handoff',
+        skill: skillName ?? '',
+        mode: opts.phase !== undefined ? 'blueprint' : 'direct',
+        ...(opts.phase !== undefined ? { phase: opts.phase } : {}),
+        inputs: {},
+        outputs: { log_path: '.spec/testing/logs/x.md' },
+      }
+    : null;
+  return {
+    tool: 'Skill',
+    skillName,
+    skillNameFromText: null,
+    subagentType: 'skill',
+    taskPrompt: null,
+    handoffPath: opts.handoffPath ?? null,
+    handoff,
+    skillPath: null,
+    filePath: null,
+    content: null,
+    model: null,
+    command: null,
+    raw: {},
+  };
+}
+
+const PRE_CTX = { phase: 'pre' as const, sessionId: SESSION };
+
+// --------------------------------------------------------------------------
+// Rule: verification-gate-failure effort failure blocking
+// --------------------------------------------------------------------------
+
+describe('verification-gate-failure effort failures', () => {
+  test('two concurrent failures block an unrelated spawn and list both', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    const message = result.blocks[0].message;
+    expect(message).toContain('sess-1:t1');
+    expect(message).toContain('sess-1:t2');
+    expect(message).toContain('dev-a');
+    expect(message).toContain('dev-b');
+    expect(message).toContain('mismatch');
+    expect(message).toContain('unverified');
+    expect(message).toContain('Re-run skill "dev-a" phase "build" to clear.');
+  });
+
+  test('re-run of the same skill, phase and handoff path is allowed', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('re-run with leading-slash handoff form on both sides is allowed', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '/.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '/.spec/h/a.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('positional re-run with no handoff path matches a failure storing raw args', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '--partner acme', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a'), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('re-run with a different phase is blocked', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'test', handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+  });
+
+  test('re-run with a different handoff path is blocked', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build', handoffPath: '.spec/h/other.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+  });
+
+  test('re-run skill match is case-insensitive', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: null, status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('DEV-A', { phase: 'build' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('direct-mode re-run matches a failure stored without a phase', () => {
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'unverified', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-a', { handoffPath: '.spec/h/a.md' }), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+
+  test('ordinary gate block runs first and still reports the gate', () => {
+    setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
+    setEffortFailure('sess-1:t1', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r1' });
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    expect(result.blocks[0].message).toContain('Verification gate "g1" failed');
+  });
+
+  test('ordinary gate re-run is still blocked by an outstanding effort failure', () => {
+    setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
+    setEffortFailure('sess-1:t9', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r9' });
+
+    const result = rule.run(skillInvocation('dev-a', { phase: 'build' }), PRE_CTX);
+    expect(result.blocks.length).toBe(1);
+    expect(result.blocks[0].message).toContain('dev-b');
+  });
+
+  test('no failures and no gate allows the spawn', () => {
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
+  });
+});
+
+// --------------------------------------------------------------------------
+// completeDispatch: evidence persistence, failures, deferral, progression
+// --------------------------------------------------------------------------
+
+describe('completeDispatch effort evidence', () => {
+  test('verified fork evidence progresses and writes no failure', () => {
+    const dispatch = seedDispatch('verified');
+    writeLog(dispatch.log_path);
+    const transcriptPath = writeTranscript([assistantEntry()]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('verified');
+    expect(records[0].dispatch_id).toBe(SESSION + ':tu-verified');
+    expect(listEffortFailures()).toEqual({});
+    expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('mismatch writes an effort failure and blocks progression', () => {
+    const dispatch = seedDispatch('mismatch');
+    writeLog(dispatch.log_path);
+    const transcriptPath = writeTranscript([assistantEntry({ effort: 'high' })]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('mismatch');
+    const dispatchId = SESSION + ':tu-mismatch';
+    const failures = listEffortFailures();
+    expect(Object.keys(failures)).toEqual([dispatchId]);
+    expect(failures[dispatchId].status).toBe('mismatch');
+    expect(failures[dispatchId].skill).toBe(SKILL);
+    expect(failures[dispatchId].phase).toBe('direct-mode');
+    expect(failures[dispatchId].record_id).toBe(records[0].record_id);
+    expect(readHookState(true).deferred_progressions).toBeUndefined();
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('unverified defers progression and writes an effort failure', () => {
+    const dispatch = seedDispatch('unverified');
+    writeLog(dispatch.log_path);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(null));
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('unverified');
+    expect(records[0].reason).toBe('missing-transcript');
+    const dispatchId = SESSION + ':tu-unverified';
+    const failures = listEffortFailures();
+    expect(Object.keys(failures)).toEqual([dispatchId]);
+    expect(failures[dispatchId].status).toBe('unverified');
+    const deferred = readHookState(true).deferred_progressions ?? {};
+    expect(deferred[dispatchId]).toEqual({
+      skillName: SKILL,
+      logPath: dispatch.log_path,
+      handoff_path: dispatch.handoff_path,
+    });
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('killed worker still persists the evidence record and failure', () => {
+    const dispatch = seedDispatch('killed', { tool_use_id: undefined });
+    delete dispatch.tool_use_id;
+    // No log on disk: the killed-worker branch returns before progression.
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(null));
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('unverified');
+    expect(records[0].dispatch_id).toBe(SESSION + ':' + dispatch.window_key);
+    const failures = listEffortFailures();
+    expect(Object.keys(failures)).toEqual([SESSION + ':' + dispatch.window_key]);
+    const stored = readHookState(true).skill_dispatches?.[dispatch.window_key];
+    expect(stored?.completed_at).not.toBeUndefined();
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('no-model-request progresses without a failure', () => {
+    const dispatch = seedDispatch('nomodel');
+    writeLog(dispatch.log_path);
+    const startToolUse = 'tu-nomodel';
+    const transcriptPath = writeTranscript([
+      {
+        type: 'user',
+        sessionId: SESSION,
+        isSidechain: false,
+        uuid: 'u-result',
+        message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: startToolUse, content: 'ok' }] },
+      },
+      assistantEntry({
+        stopReason: 'tool_use',
+      }),
+    ]);
+    // Replace content with a Skill tool_use closing the interval.
+    const entries = fs.readFileSync(transcriptPath, 'utf8').trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
+    (entries[1].message as { content: unknown[] }).content = [{ type: 'tool_use', id: 'tu-next', name: 'Skill', input: {} }];
+    fs.writeFileSync(transcriptPath, entries.map((e) => JSON.stringify(e)).join('\n') + '\n');
+
+    completeFor(dispatch, dispatch.log_path, {
+      kind: 'inline',
+      transcriptPath,
+      startToolUseId: startToolUse,
+      endToolUseId: 'tu-next',
+      operatorPromptUuid: null,
+    });
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('no-model-request');
+    expect(listEffortFailures()).toEqual({});
+    expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('verified re-run clears only the matching failure entries', () => {
+    const dispatch = seedDispatch('rerun');
+    writeLog(dispatch.log_path);
+    const dispatchId = SESSION + ':tu-rerun';
+    setEffortFailure(dispatchId, { skill: SKILL, phase: 'direct-mode', handoff_path: dispatch.handoff_path, status: 'mismatch', record_id: 'old' });
+    setEffortFailure('sess-1:other', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
+    const transcriptPath = writeTranscript([assistantEntry()]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(evidenceRecords()[0].status).toBe('verified');
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:other']);
+  });
+
+  test('verified re-run under a new dispatch id clears the prior failure for the same skill and handoff', () => {
+    const dispatch = seedDispatch('retry', { tool_use_id: 'tu-retry-new' });
+    writeLog(dispatch.log_path);
+    setEffortFailure(SESSION + ':tu-retry-old', { skill: SKILL, phase: 'direct-mode', handoff_path: dispatch.handoff_path, status: 'mismatch', record_id: 'old' });
+    const transcriptPath = writeTranscript([assistantEntry()]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(evidenceRecords()[0].status).toBe('verified');
+    expect(listEffortFailures()).toEqual({});
+  });
+
+  test('ordinary gate resolution cannot clear an effort failure', () => {
+    setPendingVerificationGate({ skill: SKILL, gateId: 'g1', script: 's.sh', phase: 'direct-mode', output: 'failed' });
+    setEffortFailure('sess-1:t1', { skill: SKILL, phase: 'direct-mode', handoff_path: null, status: 'mismatch', record_id: 'r1' });
+
+    resolveVerificationGate();
+
+    expect(getPendingVerificationGate()).toBeNull();
+    expect(Object.keys(listEffortFailures())).toEqual(['sess-1:t1']);
+  });
+
+  test('dispatch without an expected pin still records unverified but progresses', () => {
+    const dispatch = seedDispatch('unpinned', { expected_pin: undefined });
+    delete dispatch.expected_pin;
+    writeLog(dispatch.log_path);
+
+    completeFor(dispatch, dispatch.log_path);
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('unverified');
+    expect(records[0].reason).toBe('missing-evidence-input');
+    expect(listEffortFailures()).toEqual({});
+    expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('slot dispatch releases the slot on a mismatch branch', () => {
+    const dispatch = seedDispatch('slot', { skill: 'meta-batch-slot-7' });
+    writeLog(dispatch.log_path);
+    mutateHookStateStrict((state) => {
+      state.slot_dispatches = state.slot_dispatches || {};
+      state.slot_dispatches[SESSION + ':meta-batch-slot-7'] = {
+        session_id: SESSION,
+        slot: 'meta-batch-slot-7',
+        worker: SKILL,
+        handoff_path: dispatch.handoff_path,
+        claimed_at: Date.now(),
+      };
+    });
+    const transcriptPath = writeTranscript([assistantEntry({ effort: 'high' })]);
+
+    completeFor(dispatch, dispatch.log_path, forkEvidence(transcriptPath));
+
+    expect(readHookState(true).slot_dispatches).toBeUndefined();
+    const failures = listEffortFailures();
+    expect(Object.keys(failures)).toEqual([SESSION + ':tu-slot']);
+    expect(failures[SESSION + ':tu-slot'].skill).toBe('meta-batch-slot-7');
+    expect(gitQueueLength()).toBe(0);
+  });
+});
