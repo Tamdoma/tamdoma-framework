@@ -184,7 +184,7 @@ The handoff carries exactly one of `reference_site_path` or `reference_url` (enf
 Build the full page HTML using the locked aesthetic:
 
 1. **Tailwind config:** Inject ALL brand tokens (identical to variant-builder)
-2. **Google Fonts:** Import from tokens URL
+2. **Fonts:** Load from `_font-delivery.json` beside `_component-map.json`
 3. **Section order:** Follow composition JSON exactly — each section maps to one or more `comp-*` components
 4. **Component usage:** Use `comp-*` classes verbatim from the library
 5. **Content:** Insert real content from writer deliverables into component slots

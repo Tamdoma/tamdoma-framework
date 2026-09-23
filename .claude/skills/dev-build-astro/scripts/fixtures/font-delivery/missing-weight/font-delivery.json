@@ -1,0 +1,22 @@
+{
+  "assets_root": "public/fonts",
+  "fonts": [{
+    "family": "Brand Sans",
+    "roles": ["heading"],
+    "faces": [
+      {"weight_min": 400, "weight_max": 400, "style": "normal"},
+      {"weight_min": 700, "weight_max": 700, "style": "normal"}
+    ],
+    "variable_axes": [],
+    "language_coverage": ["latin"],
+    "source": "local",
+    "files": [
+      {"path": "brand-sans-400.woff2", "weight_min": 400, "weight_max": 400, "style": "normal"},
+      {"path": "brand-sans-700.woff2", "weight_min": 700, "weight_max": 700, "style": "normal"}
+    ],
+    "embed_url": null,
+    "license_evidence": "OFL 1.1, https://example.com/brand-sans-license",
+    "access": {"status": "not-needed", "evidence": "", "owner": "operator"},
+    "chosen_by": "client"
+  }]
+}

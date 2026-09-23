@@ -148,21 +148,37 @@ Put `html`, `body`, `a`, `img`, `h1`-`h6`, lists, blockquotes, focus selectors, 
 
 Never place an external `@import url()` after Tailwind. LightningCSS expands Tailwind first, making the later import invalid and silently dropping the font.
 
-Preferred local path:
+The delivery path comes from the font delivery note (`_font-delivery.json`); each family's recorded `source` picks one of four paths.
+
+`google` source -> Fontsource imports, one per recorded face and `language_coverage` subset:
 
 ```css
-@import "@fontsource/cormorant-garamond/400.css";
-@import "@fontsource/cormorant-garamond/700.css";
+@import "@fontsource/cormorant-garamond/latin-400.css";
+@import "@fontsource/cormorant-garamond/latin-700.css";
 @import "tailwindcss";
 ```
 
-Fallback layout-head path:
+`local` source -> `@font-face` rules for the recorded faces only, pointing at files copied to `public/fonts/`:
+
+```css
+@font-face {
+  font-family: 'Client Serif';
+  src: url('/fonts/client-serif-400.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+```
+
+`provider-embed` source, or `google` when the Fontsource package is missing -> layout-head `<link>` to the recorded `embed_url` (preconnect to that provider's origins):
 
 ```html
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond&display=swap" rel="stylesheet" />
 ```
+
+`system` source loads nothing.
 
 The architecture verifier blocks external font `@import url()` usage.
 

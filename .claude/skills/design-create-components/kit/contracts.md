@@ -400,3 +400,7 @@ Components use a three-prefix convention. The root name is the shape type from c
 | Block | `comp-block-{root}` | `Block{PascalRoot}.astro` | `{root}` |
 
 The `comp-section-`, `comp-block-`, or `comp-` prefix is stripped (in that specificity order) to derive `data-section`. This convention is enforced by `verify-mockup-fidelity.js`.
+
+## _font-delivery.json
+
+`_font-delivery.json` sits beside `_component-map.json` and carries the font note copied from the chosen variant's `<script type="application/json" id="font-delivery">` element. Its `assets_root` is `"_font-assets"`, a directory beside the note holding the copied local font files. `files[].path` values stay unchanged from the variant note and resolve relative to `assets_root`. The component library and every downstream consumer load fonts from this note, never from a `tokens.yaml` font URL.

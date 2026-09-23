@@ -160,6 +160,10 @@ Apply each `design` annotation to a working copy of the base HTML. Never edit th
 
 **PROHIBITED: layout redesign.** The refined page must keep the same section inventory in the same order as its base. Design edits adjust presentation within that fixed structure; media swaps replace the asset in place.
 
+### Step 6.1: Sync The Font-Delivery Note
+
+When a design edit changes a font family, face, source, or loading tag, update the working copy's `<script id="font-delivery">` note (families, faces, sources, files, embed URLs) to match before writing `final.html`. Downstream gates run `bun .claude/skills/_shared/scripts/check-font-delivery.ts --dir "<dir>"`; a stale note halts publish with `HALT: FONT_NOTE_STALE`.
+
 ### Step 7: Apply Content Edits (Dual Write-Back)
 
 For each `content` annotation:

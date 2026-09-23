@@ -1,0 +1,16 @@
+{
+  "assets_root": "public/fonts",
+  "fonts": [{
+    "family": "Inter",
+    "roles": ["body", "heading"],
+    "faces": [{"weight_min": 100, "weight_max": 900, "style": "normal"}],
+    "variable_axes": [{"tag": "wght", "min": 100, "max": 900}],
+    "language_coverage": ["latin"],
+    "source": "google",
+    "files": [],
+    "embed_url": null,
+    "license_evidence": "",
+    "access": {"status": "not-needed", "evidence": "", "owner": "operator"},
+    "chosen_by": "variant"
+  }]
+}

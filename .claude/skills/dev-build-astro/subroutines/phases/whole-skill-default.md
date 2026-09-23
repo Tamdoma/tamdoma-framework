@@ -757,7 +757,7 @@ Configure Tailwind CSS v4:
    - All global element selectors MUST be inside `@layer base { }` -- see `../../libraries/tailwind-integration.md` Section CSS Cascade Layer Discipline
 3. Configure design tokens via `@theme { }` in CSS (Tailwind v4 CSS-first config)
 4. Add `@tailwindcss/vite` plugin to `astro.config.mjs`
-5. Install and configure font loading from design system tokens
+5. Install and configure font loading from the font delivery note (`_font-delivery.json`)
 6. Copy `kit/pattern-motion-observer.js` to `src/scripts/motion-observer.js` and mount it from `src/layouts/BaseLayout.astro` with `DOMContentLoaded` init, `pageshow`-persisted re-run, and `pagehide` teardown.
 
    **Load:** `font-setup.md`
@@ -1032,7 +1032,7 @@ const { title, description } = Astro.props;
 
 When generating `Header.astro` for website blueprint flows with `src/data/shared/navigation.json`, instantiate `../../kit/typed-header-template.astro` inside the layout-owned `slot="nav"` surface. The generated header statically imports any matching `comp-dropdown-*` and `comp-mega-menu-*` Astro components, builds the `components` prop map, and passes both `nav` and `components` to the canonical template. Generate `MobileNav.astro` from `../../kit/typed-mobile-nav-template.astro` against the same navigation data; do not create a separate mobile data source. See `../../libraries/typed-nav-rendering.md`.
 
-When creating `BaseLayout.astro`, consume the font preload data produced by the Phase 5 font-setup sub-step. Add the recorded `?url` imports to the layout frontmatter and the `<link rel="preload">` tags to `<head>`. If the `<link>` fallback path was used, add preconnect + stylesheet tags instead.
+When creating `BaseLayout.astro`, consume the per-source font preload data produced by the Phase 5 font-setup sub-step. Add the recorded `?url` imports to the layout frontmatter and the `<link rel="preload">` tags to `<head>`. For `provider-embed` entries and `google` entries on the `<link>` fallback path, add the recorded stylesheet `<link>` (plus preconnect tags for the Google origins) instead.
 
 ### Phase 9: Islands (Svelte Only)
 

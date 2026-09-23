@@ -32,7 +32,7 @@
  * BLOCKING (always fail, Tailwind v4 projects only):
  * 19. No unlayered first-party CSS selectors in stylesheets (cascade layer discipline)
  * 20. No @import url() for external font stylesheets in source CSS (silent Tailwind v4 failure)
- * 21. Font delivery evidence in built output: @font-face in built CSS or <link> font stylesheet in built HTML (when @theme declares --font-heading)
+ * 21. Font delivery evidence in built output: dist satisfies font-delivery.json (@font-face coverage or exact <link> embed_url)
  *
  * WARNING only:
  *  6. No suspicious/unknown tags (svg, iframe, etc.) in pages
@@ -190,6 +190,38 @@ function runSiteUrlSelfTest() {
   return 0;
 }
 
+function runFontDeliverySelfTest() {
+  const fixtureRoot = path.join(__dirname, 'fixtures', 'font-delivery');
+  const cases = [
+    ['google', true, ''],
+    ['licensed-local', true, ''],
+    ['hosted-kit', true, ''],
+    ['system', true, ''],
+    ['nested-local', true, ''],
+    ['wrong-kit-same-host', false, 'wrong kit'],
+    ['missing-weight', false, 'weight'],
+    ['missing-file', false, 'file'],
+    ['undeclared-family', false, 'undeclared'],
+    ['missing-note', false, 'missing note'],
+  ];
+  let failures = 0;
+  for (const [name, expectedOk, expect] of cases) {
+    const projectPath = fs.mkdtempSync(path.join(os.tmpdir(), 'font-delivery-check-' + name + '-'));
+    fs.cpSync(path.join(fixtureRoot, name), projectPath, { recursive: true });
+    const result = checkFontDeliveryEvidence(projectPath);
+    const pass = result.ok === expectedOk &&
+      (expect === '' || result.message.toLowerCase().includes(expect));
+    if (!pass) failures++;
+    console.log((pass ? '[PASS] ' : '[FAIL] ') + name + (pass ? '' : ' got: ' + result.message));
+  }
+  if (failures > 0) {
+    console.error('font delivery: ' + failures + ' self-test case(s) failed');
+    return 1;
+  }
+  console.log('[PASS] font delivery fixtures verified');
+  return 0;
+}
+
 function runMotionMountSelfTest() {
   const appCss = '@import "./motion.css" layer(components);\n';
   const motionCss = '@media (prefers-reduced-motion: reduce) {\n  .motion { animation: none; }\n}\n';
@@ -240,6 +272,7 @@ function runArchitectureSelfTest(args) {
     ['--self-test-layout-head-slot', runLayoutHeadSlotSelfTest],
     ['--self-test-sitemap-finalizer', runSitemapFinalizerSelfTest],
     ['--self-test-site-url', runSiteUrlSelfTest],
+    ['--self-test-font-delivery', runFontDeliverySelfTest],
     ['--self-test-motion-mount', runMotionMountSelfTest],
   ].find(([flag]) => args.includes(flag));
   return selfTest === undefined ? null : selfTest[1]();
@@ -655,7 +688,7 @@ function main() {
   }
   console.log('');
 
-  // Check 21: Font delivery evidence in built output (BLOCKING when @theme declares --font-heading)
+  // Check 21: Font delivery evidence in built output (BLOCKING)
   console.log('--- Check 21: Font Delivery Evidence in Built Output ---');
   const fontDeliveryCheck = checkFontDeliveryEvidence(projectPath);
   if (!fontDeliveryCheck.ok) {
@@ -760,7 +793,7 @@ function main() {
     if (!customFileCheck.ok) console.log('   - CUSTOM page file strategy violations (CUSTOM pages served by dynamic routes instead of dedicated files)');
     if (!layerCheck.ok) console.log('   - Unlayered CSS selectors in Tailwind v4 stylesheet (cascade layer discipline violation)');
     if (!externalFontImportCheck.ok) console.log('   - External font stylesheet @import url() found in source CSS');
-    if (!fontDeliveryCheck.ok) console.log('   - No font delivery evidence found in built output for declared heading fonts');
+    if (!fontDeliveryCheck.ok) console.log('   - Font delivery evidence missing or mismatched in built output');
     if (!globalCssImportCheck.ok) console.log('   - BaseLayout.astro imports global CSS incorrectly');
     if (!motionMountCheck.ok) console.log('   - Motion observer mount contract violation');
     if (!inlineUrlSynthesisCheck.ok) console.log('   - Inline URL synthesis found in components or pages');
