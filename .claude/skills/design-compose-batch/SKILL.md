@@ -4,7 +4,7 @@ description: Forked batch writer for design-create-compositions. Builds every co
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

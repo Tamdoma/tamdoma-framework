@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Verifies phase outputs against upstream artifacts with narrow, handoff-driven cross-reference checks. It confirms extracted data coverage, writer section coverage, mockup content coverage, component file coverage, rendered HTML body and meta slices, image-slot resolution, proper-noun consistency, and targeted remediation evidence, then reports explicit PASS or FAIL outcomes for blueprint QA sub-phases.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Glob, Grep, Bash
 output-type: log

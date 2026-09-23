@@ -1,7 +1,7 @@
 ---
 name: admin-factory-update
-model: sonnet
-effort: medium
+model: claude-opus-5-5
+effort: low
 description: |
   Single entry for framework updates. Runs the snapshot updater from the pull-only tamdomasource remote. Use --check for a read-only preview. A stopped run lists local edits; send the diff with /seed-issue, then rerun with --overwrite.
 lane: script

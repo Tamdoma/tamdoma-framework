@@ -22,7 +22,7 @@ description: |
   PREFER: Dense prose with action verbs + specific outputs + domain examples + methods
 
   See: /.claude/skills/meta-create-skill/libraries/semantic-description-guide.md]
-model: claude-opus-4-8               # pinned default model
+model: claude-opus-5-5               # pinned default model
 effort: medium                       # pinned default effort
 tools: Read, Write, Glob, Grep       # Tools available when executing this skill
 output-type: [artifact|log]          # artifact = deliverable IS the work

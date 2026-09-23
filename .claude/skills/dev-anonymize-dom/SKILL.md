@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Post-build sanitizer for satellite-network sites. Strips Astro generator fingerprints, hashes Tailwind class names per site, renames asset directories, and re-salts inner content hashes from post-mutation bytes. Emits audit-readable summaries, forensic reports, and distinct failure artifacts while preserving deterministic per-site output.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact

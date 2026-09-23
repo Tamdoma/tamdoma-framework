@@ -5,8 +5,8 @@ aliases:
 version: "0.1.0"
 _schema_version: "3.0.1"
 description: Per-site client satellite content weaver that consumes persona, sitemap, link-plan, outbound-authority citations and banned-token inputs, generates deterministic Markdown page bodies for every canonical page_kind, injects planned primary-client and authority links through sentinels only, records refusals, writes audit manifests, and supports dry-run feasibility checks without prose generation. Never invents business identity.
-model: claude-fable-5-1
-effort: medium
+model: claude-opus-5-5
+effort: low
 tools: Read, Write, Glob, Grep, Bash
 output-type: artifact
 workspace: writing

@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Prepares Cloudflare Workers deploy accounts for beginner-friendly framework use. It verifies env-bound account credentials, repairs non-secret account registry fields, checks GitHub and Cloudflare prerequisites, generates guarded smoke handoffs, emits production provision handoffs, and routes dashboard-only setup through explicit operator actions without storing secrets.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash, AskUserQuestion
 output-type: artifact

@@ -4,7 +4,7 @@ description: Forked batch writer for write-content. Writes every unit named in a
 context: fork
 agent: general-purpose
 background: true
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 allowed-tools: [Read, Write, Bash]
 argument-hint: "[handoff-json-path]"

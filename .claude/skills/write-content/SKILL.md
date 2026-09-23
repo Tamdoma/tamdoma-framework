@@ -3,7 +3,7 @@ name: write-content
 version: "4.0.0"
 _schema_version: "3.0.1"
 description: Writes website copy for any business scope — local (PLB/SAB), national (B2B/B2C), and e-commerce. Creates service pages, location pages, solution pages, industry pages, product pages, category pages, buying guides, comparison pages, and all standard pages (homepage, about, contact, legal). Does NOT create website structure, URL hierarchy, or information architecture — only writes text content.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash, WebSearch
 output-type: artifact

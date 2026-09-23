@@ -2,7 +2,7 @@
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind } from '../../workflow/scripts/contracts-verify';
+import { toExitCode, verifyContracts, type ContractsReport, type CoverageFindingKind, type Effort, type ExpectedAssignment } from '../../workflow/scripts/contracts-verify';
 import { afterAll, expect, test } from 'bun:test';
 
 interface FixtureTree {
@@ -137,7 +137,7 @@ function parallelTree(body: string): FixtureTree {
 
 function run(tree: FixtureTree): ContractsReport {
   const { root } = setupFixture(tree);
-  return verifyContracts(root);
+  return verifyContracts(root, { effortOracle: {}, operatorList: {} });
 }
 
 function reportFor(body: string, phases: string[] = ['alpha', 'beta']): ContractsReport {
@@ -366,6 +366,182 @@ test('T29 non-test-verify logical artifact gate lock fires', () => {
   assertFinding(contracts([
     '| `non-test-logical-consumer` | alpha | beta | .claude/hooks/validation/validate-handoff-schema.ts | runtime:image-coverage-report | handoff-schema | hook | validate-handoff-schema | PCC-TST-030 | .claude/hooks/validation/validate-handoff-schema.ts |'
   ]), 'unresolved-consumer-artifact');
+});
+
+function skillFile(name: string, model?: string, effort?: string, extraLines: string[] = []): string {
+  const lines = ['---', `name: ${name}`];
+  if (model !== undefined) lines.push(`model: ${model}`);
+  if (effort !== undefined) lines.push(`effort: ${effort}`);
+  lines.push(...extraLines, '---', '', `# ${name}`);
+  return lines.join('\n');
+}
+
+function operatorEntry(effort: Effort, decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice'): ExpectedAssignment {
+  return { effort, basis: { kind: 'operator-2026-09-23', decision } };
+}
+
+function effortFixture(
+  skills: Record<string, string>,
+  oracle: Record<string, ExpectedAssignment>,
+  operatorList: Record<string, Effort>,
+  extra: FixtureTree = {}
+): ContractsReport {
+  const tree: FixtureTree = { ...baseTree(contracts([validBlocking])) };
+  for (const [name, content] of Object.entries(skills)) {
+    tree[`.claude/skills/${name}/SKILL.md`] = content;
+  }
+  Object.assign(tree, extra);
+  const { root } = setupFixture(tree);
+  return verifyContracts(root, { effortOracle: oracle, operatorList });
+}
+
+function expectSkillFinding(report: ContractsReport, named: string): void {
+  expect(toExitCode(report) === 1, `Expected exit 1 for ${named}`).toBe(true);
+  expect(
+    report.skillFrontmatter.some((finding) => finding.endsWith(`: ${named}`)),
+    `Expected ${named} in skillFrontmatter, got ${JSON.stringify(report.skillFrontmatter)}`
+  ).toBe(true);
+}
+
+test('T30 high skill pinned low fires effort-mismatch', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': operatorEntry('high', 'W3/H-A') },
+    { 'fix-skill': 'high' }
+  );
+  expectSkillFinding(report, 'effort-mismatch');
+});
+
+test('T31 medium skill pinned high fires effort-mismatch', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'high') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'effort-mismatch');
+});
+
+test('T32 skill with no effort fires missing-effort', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'missing-effort');
+});
+
+test('T33 skill with no model fires missing-model', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', undefined, 'medium') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'missing-model');
+});
+
+test('T34 skill on claude-opus-4-8 fires model-mismatch', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-4-8', 'medium') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'model-mismatch');
+});
+
+test('T35 slot with no pins fires missing-model', () => {
+  const report = effortFixture(
+    { 'meta-batch-slot-1': skillFile('meta-batch-slot-1') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'missing-model');
+});
+
+test('T36 worker pin differing from slot pin fires slot-worker-pin-mismatch', () => {
+  const report = effortFixture(
+    {
+      'meta-batch-slot-1': skillFile('meta-batch-slot-1', 'claude-opus-5-5', 'medium'),
+      'fix-batch': skillFile('fix-batch', 'claude-opus-5-5', 'low', ['batch:', '  parent: fix-parent'])
+    },
+    { 'fix-batch': operatorEntry('low', 'W2-A') },
+    { 'fix-batch': 'low' }
+  );
+  expectSkillFinding(report, 'slot-worker-pin-mismatch');
+});
+
+test('T37 template on claude-opus-4-8 fires template-pin-mismatch', () => {
+  const report = effortFixture(
+    {},
+    {},
+    {},
+    { '.claude/skills/_template/SKILL.md': skillFile('tpl', 'claude-opus-4-8', 'medium') }
+  );
+  expectSkillFinding(report, 'template-pin-mismatch');
+});
+
+test('T38 oracle key for a missing skill dir fires stale-oracle-entry', () => {
+  const report = effortFixture(
+    {},
+    { 'ghost-skill': operatorEntry('low', 'W2-A') },
+    { 'ghost-skill': 'low' }
+  );
+  expectSkillFinding(report, 'stale-oracle-entry');
+});
+
+test('T39 operator-basis entry not in the frozen list fires unknown-operator-basis', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': operatorEntry('low', 'W2-A') },
+    {}
+  );
+  expectSkillFinding(report, 'unknown-operator-basis');
+});
+
+test('T40 paired_check record path missing fires paired-check-record-missing', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    {}
+  );
+  expectSkillFinding(report, 'paired-check-record-missing');
+});
+
+test('T41 paired_check record file empty fires paired-check-record-empty', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    {},
+    { '.spec/paired/fix-skill.md': '   \n' }
+  );
+  expectSkillFinding(report, 'paired-check-record-empty');
+});
+
+test('T42 new skill not in the oracle pinned low fires non-medium-without-basis', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    {},
+    {}
+  );
+  expectSkillFinding(report, 'non-medium-without-basis');
+});
+
+test('T43 new skill not in the oracle pinned medium exits 0', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'medium') },
+    {},
+    {}
+  );
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
+});
+
+test('T44 paired_check entry with a non-empty record exits 0', () => {
+  const report = effortFixture(
+    { 'fix-skill': skillFile('fix-skill', 'claude-opus-5-5', 'low') },
+    { 'fix-skill': { effort: 'low', basis: { kind: 'paired_check', record: '.spec/paired/fix-skill.md' } } },
+    {},
+    { '.spec/paired/fix-skill.md': 'Paired check record: fix-skill low effort accepted.\n' }
+  );
+  expect(toExitCode(report) === 0, `Expected exit 0, got ${JSON.stringify(report.skillFrontmatter)}`).toBe(true);
 });
 
 

@@ -329,6 +329,148 @@ function collectSkillFrontmatterFindings(root: string): string[] {
   return findings.sort((a, b) => a.localeCompare(b));
 }
 
+export type Effort = 'low' | 'medium' | 'high';
+
+export type AssignmentBasis =
+  | { kind: 'operator-2026-09-23'; decision: 'W2-A' | 'W3/H-A' | 'S-A' | 'W1-A retired notice' }
+  | { kind: 'paired_check'; record: string };
+
+export type ExpectedAssignment = { effort: Effort; basis: AssignmentBasis };
+
+export const EXPECTED_MODEL = 'claude-opus-5-5';
+export const DEFAULT_EFFORT: Effort = 'medium';
+
+export const EFFORT_ORACLE: Readonly<Record<string, ExpectedAssignment>> = {
+  'admin-design-mini-blueprint': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-ia': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'arch-create-wireframe': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-journey-strategy': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'test-audit-technical-seo': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'write-draft-landing-copy': { effort: 'high', basis: { kind: 'operator-2026-09-23', decision: 'W3/H-A' } },
+  'admin-satellite-help': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'admin-project-status': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'admin-factory-update': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'arch-define-entity': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'test-content-quality': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W2-A' } },
+  'write-satellite-content': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
+  'arch-differentiate-satellite-anatomy': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
+  'write-satellite-publish-cadence': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'S-A' } },
+  'admin-apply-framework-update': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W1-A retired notice' } },
+  'admin-schema-sync': { effort: 'low', basis: { kind: 'operator-2026-09-23', decision: 'W1-A retired notice' } }
+};
+
+export const OPERATOR_2026_09_23: Readonly<Record<string, Effort>> = {
+  'admin-design-mini-blueprint': 'high',
+  'arch-create-ia': 'high',
+  'arch-create-wireframe': 'high',
+  'test-audit-journey-strategy': 'high',
+  'test-audit-technical-seo': 'high',
+  'write-draft-landing-copy': 'high',
+  'admin-satellite-help': 'low',
+  'admin-project-status': 'low',
+  'admin-factory-update': 'low',
+  'arch-define-entity': 'low',
+  'test-content-quality': 'low',
+  'write-satellite-content': 'low',
+  'arch-differentiate-satellite-anatomy': 'low',
+  'write-satellite-publish-cadence': 'low',
+  'admin-apply-framework-update': 'low',
+  'admin-schema-sync': 'low'
+};
+
+export function isSlotSkillName(name: string): boolean {
+  return /^meta-batch-slot-\d+$/.test(name);
+}
+
+export function collectEffortOracleFindings(
+  root: string,
+  oracle: Record<string, ExpectedAssignment> = EFFORT_ORACLE,
+  operatorList: Record<string, Effort> = OPERATOR_2026_09_23
+): string[] {
+  const findings: string[] = [];
+  const skillsDir = path.join(root, '.claude', 'skills');
+  const skills: { name: string; model: unknown; effort: unknown; worker: boolean; slot: boolean }[] = [];
+
+  if (fs.existsSync(skillsDir)) {
+    for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+      if (!entry.isDirectory() || entry.name === '_template') continue;
+      const skillPath = path.join(skillsDir, entry.name, 'SKILL.md');
+      if (!fs.existsSync(skillPath)) continue;
+      const parsed = extractFrontmatter(fs.readFileSync(skillPath, 'utf8'));
+      const fm: Record<string, unknown> = parsed && !isFrontmatterError(parsed) ? parsed : {};
+      skills.push({
+        name: entry.name,
+        model: fm['model'],
+        effort: fm['effort'],
+        worker: fm['batch'] !== undefined,
+        slot: isSlotSkillName(entry.name)
+      });
+    }
+  }
+
+  for (const skill of skills) {
+    const rel = `.claude/skills/${skill.name}/SKILL.md`;
+    if (skill.model === undefined) {
+      findings.push(`${rel}: missing-model`);
+    } else if (skill.model !== EXPECTED_MODEL) {
+      findings.push(`${rel}: model-mismatch`);
+    }
+    const expected = oracle[skill.name]?.effort ?? DEFAULT_EFFORT;
+    if (skill.effort === undefined) {
+      findings.push(`${rel}: missing-effort`);
+    } else {
+      if (skill.effort !== expected) {
+        findings.push(`${rel}: effort-mismatch`);
+      }
+      if (oracle[skill.name] === undefined && skill.effort !== DEFAULT_EFFORT) {
+        findings.push(`${rel}: non-medium-without-basis`);
+      }
+    }
+  }
+
+  const slots = skills.filter((skill) => skill.slot);
+  for (const worker of skills.filter((skill) => skill.worker)) {
+    if (slots.some((slot) => worker.model !== slot.model || worker.effort !== slot.effort)) {
+      findings.push(`.claude/skills/${worker.name}/SKILL.md: slot-worker-pin-mismatch`);
+    }
+  }
+
+  const templatePath = path.join(skillsDir, '_template', 'SKILL.md');
+  if (fs.existsSync(templatePath)) {
+    const pins: Record<string, string | undefined> = {};
+    for (const line of fs.readFileSync(templatePath, 'utf8').split('\n')) {
+      const match = line.match(/^(model|effort):\s*(\S+)/);
+      if (match && pins[match[1]] === undefined) {
+        pins[match[1]] = match[2].split('#')[0].trim();
+      }
+    }
+    if (pins.model !== EXPECTED_MODEL || pins.effort !== DEFAULT_EFFORT) {
+      findings.push('.claude/skills/_template/SKILL.md: template-pin-mismatch');
+    }
+  }
+
+  for (const [name, assignment] of Object.entries(oracle)) {
+    const rel = `.claude/skills/${name}/SKILL.md`;
+    if (!fs.existsSync(path.join(root, rel))) {
+      findings.push(`${rel}: stale-oracle-entry`);
+    }
+    if (assignment.basis.kind === 'operator-2026-09-23') {
+      if (operatorList[name] !== assignment.effort) {
+        findings.push(`${rel}: unknown-operator-basis`);
+      }
+    } else {
+      const recordPath = path.join(root, assignment.basis.record);
+      if (!fs.existsSync(recordPath)) {
+        findings.push(`${rel}: paired-check-record-missing`);
+      } else if (fs.readFileSync(recordPath, 'utf8').trim() === '') {
+        findings.push(`${rel}: paired-check-record-empty`);
+      }
+    }
+  }
+
+  return findings.sort((a, b) => a.localeCompare(b));
+}
+
 function collectLiveSingularSubroutineReferences(root: string): string[] {
   const claudeDir = path.join(root, '.claude');
   const selectedObjectPattern = new RegExp('(^|[^A-Za-z0-9_])' + 'handoff\\.' + 'subroutine' + '([^A-Za-z0-9_]|$)');
@@ -634,17 +776,24 @@ export function runBlueprintCoverageChecks(repoRoot: string = defaultRoot()): Co
   ));
 }
 
-export function verifyContracts(repoRoot: string = defaultRoot()): ContractsReport {
+export function verifyContracts(
+  repoRoot: string = defaultRoot(),
+  overrides?: { effortOracle?: Record<string, ExpectedAssignment>; operatorList?: Record<string, Effort> }
+): ContractsReport {
   const root = path.resolve(repoRoot);
   const depsPath = path.join(root, '.claude', 'workflow', 'skill-dependencies.yaml');
   const coverageFindings = runBlueprintCoverageChecks(root);
+  const skillFrontmatter = [
+    ...collectSkillFrontmatterFindings(root),
+    ...collectEffortOracleFindings(root, overrides?.effortOracle, overrides?.operatorList)
+  ];
 
   if (!fs.existsSync(depsPath)) {
     return {
       skillDependencies: { skipped: true, stale: false, firstDiffLine: null },
       subroutineWarnings: [],
       singularReferenceHits: [],
-      skillFrontmatter: collectSkillFrontmatterFindings(root),
+      skillFrontmatter,
       coverageFindings
     };
   }
@@ -665,7 +814,7 @@ export function verifyContracts(repoRoot: string = defaultRoot()): ContractsRepo
     },
     subroutineWarnings: collectSubroutineConformanceWarnings(root),
     singularReferenceHits: collectLiveSingularSubroutineReferences(root),
-    skillFrontmatter: collectSkillFrontmatterFindings(root),
+    skillFrontmatter,
     coverageFindings
   };
 }

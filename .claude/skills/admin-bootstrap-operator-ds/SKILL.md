@@ -4,7 +4,7 @@ version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
   Bootstraps the shared Tamdoma operator-tooling design system once per framework install. Validates a fixed operator persona, acquires a concurrency lock, short-circuits when the existing `_operator` deliverable is valid, and coordinates with `design-create-design-system` through the operator-tooling system-font mode. Later default invocations return a clean no-op without writing files.
-model: claude-opus-4-8
+model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Grep, Bash, Agent
 output-type: artifact
