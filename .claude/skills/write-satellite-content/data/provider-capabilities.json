@@ -1,7 +1,7 @@
 {
   "_schema_version": "1.0.0",
   "providers": {
-    "claude-opus-4-7": {
+    "claude-opus-5-5": {
       "native_logit_bias": false,
       "first_token_penalty": false,
       "notes": "Banned-token correctness comes from deterministic post-generation scanning."
