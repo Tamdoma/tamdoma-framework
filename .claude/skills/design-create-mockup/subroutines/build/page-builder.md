@@ -195,7 +195,7 @@ Build the full page HTML using the locked aesthetic:
 8. **Border radius:** Apply locked `border_radius` from assignments
 9. **Background banding:** Apply locked `background_banding` pattern from assignments
 10. **Typography:** Apply locked `typography_scale` from assignments
-11. **Animations:** Use the locked `animation_tier` and `animation_library` — same tier as chosen variant. For Tier 2/3, apply the CDN Resilience Contract from `animation-strategy.md` (typeof guard + 3s fallback timer + try/catch)
+11. **Animations:** Reuse the chosen variant's own motion code carried through the locked aesthetic — same `animation_tier` and `animation_library` as the chosen variant. When that code loads an engine from a CDN, keep its resilience guard verbatim (typeof guard + fallback timer + try/catch)
 12. **Navigation:** From IA structure, consistent across all pages
 13. **Responsive:** Apply breakpoints (375px, 768px, 1024px, 1440px)
 14. **Reduced-motion:** CSS `prefers-reduced-motion` media query (mandatory)
@@ -239,7 +239,7 @@ Run the **Page Mockup Validation Checklist** from `kit/contracts.md` as a self-c
 - [ ] Section order matches composition JSON exactly
 - [ ] No lorem ipsum or placeholder text (`Lorem ipsum|dolor sit amet|[TODO]|[PLACEHOLDER]|[TBD]`)
 - [ ] Locked aesthetic applied: animation tier matches assignments
-- [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
+- [ ] Motion reuse: the page reuses the chosen variant's own motion code; when that code loads an engine from a CDN, its resilience guard is preserved verbatim (`typeof` guard, reveal fallback, timeout, `onerror`, try/catch). Commented-out snippets do NOT satisfy this check.
 - [ ] Locked aesthetic applied: spacing rhythm matches assignments
 - [ ] Locked aesthetic applied: shadow approach matches assignments
 - [ ] Locked aesthetic applied: border radius matches assignments

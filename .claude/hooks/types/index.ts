@@ -75,6 +75,7 @@ export interface Rule {
 export interface EnforcementContext {
   phase: 'pre' | 'post';
   sessionId: string | null;
+  agentId?: string;
   state?: HookState;
 }
 

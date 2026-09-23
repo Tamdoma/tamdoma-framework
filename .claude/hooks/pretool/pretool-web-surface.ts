@@ -26,7 +26,8 @@ async function main(): Promise<void> {
   try {
     const result: EnforcementResult = await runEnforcement(invocation, {
       phase: 'pre',
-      sessionId: hookData.sessionId
+      sessionId: hookData.sessionId,
+      agentId: hookData.agentId ?? undefined
     });
     if (!result.allowed) {
       exitBlock(formatResult(result));

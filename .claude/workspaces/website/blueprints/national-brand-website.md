@@ -59,10 +59,21 @@ phases:
   - name: design-system-impeccable-audit
     skill: test-audit-design-impeccable
     checkpoint: false
-  - name: mockups
+  - name: mockups-prep
     skill: design-create-mockup
     checkpoint: false
+    scope: prep
     route: variant-planner
+  - name: mockups
+    skill: design-variant-batch
+    checkpoint: false
+    scope: execution
+    parallelizable: true
+  - name: mockups-finalize
+    skill: design-create-mockup
+    checkpoint: false
+    scope: finalize
+    route: variant-finalize
   - name: mockups-content-verify
     skill: test-verify
     checkpoint: false
@@ -468,38 +479,40 @@ content-writing (no checkpoint)
 | 9 | `content-quality-check` | test-content-quality | verification | No |
 | 10 | `design-system` | design-create-design-system | skill | No |
 | 11 | `design-system-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 12 | `mockups` | design-create-mockup | skill | No |
-| 13 | `mockups-content-verify` | test-verify | verification | No |
-| 14 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 15 | `lens-client-review` | dev-lens-connector | skill | Yes |
-| 16 | `mockups-refine` | design-create-mockup | skill | Yes |
-| 17 | `design-components` | design-create-components | skill | No |
-| 18 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 19 | `composition-maps-prep` | design-create-compositions | prep | No |
-| 20 | `composition-maps` | design-compose-batch | execution | No |
-| 21 | `composition-maps-finalize` | design-create-compositions | finalize | No |
-| 22 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
-| 23 | `analytics-config` | arch-create-analytics-config | plan | No |
-| 24 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
-| 25 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
-| 26 | `development-component-build` | dev-build-astro | component-build | No |
-| 27 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
-| 28 | `development-foundation-verify` | test-verify | verification | No |
-| 29 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
-| 30 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
-| 31 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
-| 32 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
-| 33 | `development-render-verify` | test-verify | verification | No |
-| 34 | `seo-validation` | test-audit-technical-seo | validation | No |
-| 35 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
-| 36 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
-| 37 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
-| 38 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
-| 39 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
-| 40 | `seo-audit-offer` | manual | user | Yes |
-| 41 | `seo-audit-call` | manual | system | No |
-| 42 | `seo-fix-call` | manual | system | Yes |
-| 43 | `url-indexing` | dev-index-urls | skill | Yes |
+| 12 | `mockups-prep` | design-create-mockup | prep | No |
+| 13 | `mockups` | design-variant-batch | execution | No |
+| 14 | `mockups-finalize` | design-create-mockup | finalize | No |
+| 15 | `mockups-content-verify` | test-verify | verification | No |
+| 16 | `mockups-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 17 | `lens-client-review` | dev-lens-connector | skill | Yes |
+| 18 | `mockups-refine` | design-create-mockup | skill | Yes |
+| 19 | `design-components` | design-create-components | skill | No |
+| 20 | `design-components-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 21 | `composition-maps-prep` | design-create-compositions | prep | No |
+| 22 | `composition-maps` | design-compose-batch | execution | No |
+| 23 | `composition-maps-finalize` | design-create-compositions | finalize | No |
+| 24 | `composition-maps-impeccable-audit` | test-audit-design-impeccable | verification | No |
+| 25 | `analytics-config` | arch-create-analytics-config | plan | No |
+| 26 | `development-data-extraction-prep` | dev-build-astro | data-extraction-prep | No |
+| 27 | `development-data-extraction` | dev-extract-batch | data-extraction | No |
+| 28 | `development-component-build` | dev-build-astro | component-build | No |
+| 29 | `development-data-extraction-finalize` | dev-build-astro | data-extraction-finalize | No |
+| 30 | `development-foundation-verify` | test-verify | verification | No |
+| 31 | `development-page-assembly-prep` | dev-build-astro | page-assembly-prep | No |
+| 32 | `development-page-assembly` | dev-assemble-batch | page-assembly | No |
+| 33 | `development-page-assembly-finalize` | dev-build-astro | page-assembly-finalize | No |
+| 34 | `development-forms-declaration` | dev-build-astro | forms-declaration | No |
+| 35 | `development-render-verify` | test-verify | verification | No |
+| 36 | `seo-validation` | test-audit-technical-seo | validation | No |
+| 37 | `deployment-prep` | dev-cf-workers-deploy | prep | Yes |
+| 38 | `deployment-bringup` | dev-cf-workers-deploy | bring_up | No |
+| 39 | `analytics-apply-preflight` | arch-create-analytics-config | preflight | No |
+| 40 | `analytics-apply-execute` | arch-create-analytics-config | execute | No |
+| 41 | `deployment-go-live` | dev-cf-workers-deploy | go_live | No |
+| 42 | `seo-audit-offer` | manual | user | Yes |
+| 43 | `seo-audit-call` | manual | system | No |
+| 44 | `seo-fix-call` | manual | system | Yes |
+| 45 | `url-indexing` | dev-index-urls | skill | Yes |
 
 **Extension point.** `journey-strategy-buildout` may attach after `info-gathering`. When the operator selects it, the full gated Journey Strategy audit (six operator gates) plus a distill phase run between `info-gathering` and `information-architecture`, making phase 1→2 a multi-gate, potentially multi-day pause. When it is not selected, the sequence above is unchanged.
 
@@ -749,11 +762,13 @@ All skill phases still receive deterministic deliverable verification in the hoo
 
 ---
 
-### Phase 4b: Mockups
-- **Skill:** design-create-mockup
+### Phase 4b: Mockups (3 sub-phases)
+- **Skill:** design-create-mockup (prep/finalize) + design-variant-batch (execution)
 - **Type:** artifact
 - **Checkpoint:** No
 - **Purpose:** Generate 3 diverse homepage variant mockups for client choice
+
+**Sub-phases:** `mockups-prep` (route `variant-planner`, variant brief planner) → `mockups` (design-variant-batch, parallelizable, one worker per variant) → `mockups-finalize` (route `variant-finalize`, variant assembler).
 
 **Input:**
 - Design system tokens
@@ -772,7 +787,7 @@ All skill phases still receive deterministic deliverable verification in the hoo
 **Deployment:**
 - Client preview and annotation happen in the `lens-client-review` phase via the partner mockup host (Lens); variants are not deployed separately for preview
 
-**Re-run note:** `design-create-mockup` now appears in two phases of this blueprint (`mockups`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase: mockups` discriminator in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
+**Re-run note:** `design-create-mockup` now appears in three phases of this blueprint (`mockups-prep`, `mockups-finalize`, `mockups-refine`). Any re-run of this phase while a checkpoint gate is pending (for example after a variant-set rejection) must carry an explicit `phase` + `scope` discriminator (`mockups-prep`/`mockups-finalize`) in the handoff — a duplicate-skill spawn without a `phase` (or `scope`) discriminator is blocked with `checkpoint-ambiguous`.
 
 ---
 
@@ -1457,8 +1472,8 @@ All skill phases still receive deterministic deliverable verification in the hoo
 | `national-brand-content-verify-quality-handoff` | content-writing-verify | content-quality-check | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-008 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-quality-design-system-handoff` | content-quality-check | design-system | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-009 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-design-system-audit-handoff` | design-system | design-system-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-010 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
-| `national-brand-mockups-content-verify-handoff` | mockups | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-design-audit-mockups-handoff` | design-system-impeccable-audit | mockups-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `national-brand-mockups-content-verify-handoff` | mockups-finalize | mockups-content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-012 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-mockups-audit-handoff` | mockups-content-verify | mockups-impeccable-audit | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-013 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-mockup-audit-components-handoff` | mockups-impeccable-audit | lens-client-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-014 | .claude/hooks/validation/validate-handoff-schema.ts |
 | `national-brand-lens-review-refine-handoff` | lens-client-review | mockups-refine | - | - | handoff-schema | hook | validate-handoff-schema | PCC-NBW-039 | .claude/hooks/validation/validate-handoff-schema.ts |
@@ -1516,6 +1531,7 @@ Upkeep owner for the markdown piping row: `meta-update-skill-subroutines`.
 | phase | reason_no_blocking_contract |
 |---|---|
 | composition-maps | Batch exec phase; its contract boundaries are carried by composition-maps-prep (consumes) and composition-maps-finalize (produces) |
+| mockups | Batch exec phase; its contract boundaries are carried by mockups-prep (consumes) and mockups-finalize (produces) |
 | development-page-assembly | Batch exec phase; its contract boundaries are carried by development-page-assembly-prep (consumes) and development-page-assembly-finalize (produces) |
 
 ## User Checkpoints

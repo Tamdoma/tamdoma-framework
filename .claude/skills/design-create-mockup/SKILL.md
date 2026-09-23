@@ -1,7 +1,7 @@
 ---
 name: design-create-mockup
 description: |
-  Creates multiple homepage mockup variants in different visual styles so the client can choose a direction. Produces interactive, responsive HTML prototypes for browser preview, built with Tailwind and tiered animations (CSS/GSAP/Motion.js), exploring diverse aesthetic directions such as brutalist, luxury, minimal, and editorial.
+  Creates multiple homepage mockup variants in different visual styles so the client can choose a direction. Produces interactive, responsive HTML prototypes for browser preview, built with Tailwind and inline motion (CSS and JS), exploring diverse aesthetic directions such as brutalist, luxury, minimal, and editorial.
 version: "3.1.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -72,73 +72,39 @@ inputs:
 
 kit:
   quickref: kit/quickref.md
-libraries:
-  required:
-    - path: libraries/motion-patterns.md
-      purpose: Motion.js animation patterns reference (Tier 3)
-    - path: libraries/gsap-patterns.md
-      purpose: GSAP animation patterns reference (Tier 2)
-    - path: libraries/animation-strategy.md
-      purpose: Tiered animation library selection strategy
+  contracts: kit/contracts.md
 context_loading:
   mode: conditional
   always:
     libraries: []
   targets:
     full:
-      libraries:
-        - libraries/motion-patterns.md
-        - libraries/gsap-patterns.md
-        - libraries/animation-strategy.md
+      libraries: []
     subroutines:
       build/page-builder:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       build/variant-builder:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       finalize/page-assembler:
-        libraries:
-          - libraries/animation-strategy.md
+        libraries: []
       finalize/variant-assembler:
-        libraries:
-          - libraries/animation-strategy.md
-      phases/whole-skill-homepage-variants:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       phases/whole-skill-mockup-refine:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       phases/whole-skill-page-mockups:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       prep/page-planner:
-        libraries:
-          - libraries/animation-strategy.md
+        libraries: []
       prep/variant-planner:
         libraries: []
       targeted/apply-change:
-        libraries:
-          - libraries/motion-patterns.md
-          - libraries/gsap-patterns.md
-          - libraries/animation-strategy.md
+        libraries: []
       validation/above-the-fold:
         libraries: []
       validation/mobile-first:
         libraries: []
       validation/visual-validation:
-        libraries:
-          - libraries/animation-strategy.md
+        libraries: []
 parallelizable: true
 parallel_dimension: variants
 parallel_max: 5
@@ -148,7 +114,7 @@ unit_execution:
   batch_assignments_pattern: "[output_path]/_batch-assignments.yaml"
   subroutine_path: "design-variant-batch"
   batching:
-    units_per_agent_per_round: 8
+    units_per_agent_per_round: 1
   allowed_prep:
     - "prep/variant-planner"
     - "prep/page-planner"
@@ -167,8 +133,6 @@ parallel_notes: |
 routes:
   default:
     - phases/whole-skill-page-mockups
-  homepage-variants:
-    - phases/whole-skill-homepage-variants
   mockup-refine:
     - phases/whole-skill-mockup-refine
   landing-variants:
@@ -177,6 +141,8 @@ routes:
     - validation/mobile-first
   variant-planner:
     - prep/variant-planner
+  variant-finalize:
+    - finalize/variant-assembler
   targeted:
     - targeted/apply-change
 ---
@@ -198,10 +164,9 @@ Before dispatching or local-planning, read the handoff JSON from `$ARGUMENTS`, v
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `build/page-builder` | Builds one definitive page mockup from a locked aesthetic and component library. | Page Mockups Mode needs one page HTML file. | yes | page_type, assignments_path, master_handoff_path | `[page-type].html`, execution log |
-| `build/variant-builder` | Builds one complete homepage variant HTML mockup from a DNA assignment. | Homepage Variant Exploration needs one variant. | yes | variant_number, assignments_path, master_handoff_path | `variant-NN-[style-name].html`, execution log |
+| `build/variant-builder` | Builds one complete homepage variant HTML mockup from its injected unit brief. | Homepage Variant Exploration needs one variant. | yes | unit_id, spec_path, tokens_path, content_files, ia_path | `variant-NN-[slug].html`, execution log |
 | `finalize/page-assembler` | Validates page mockup outputs, writes notes, and records final execution. | Page Mockups Mode build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_page-mockup-notes.md`, execution log |
 | `finalize/variant-assembler` | Validates variant outputs, writes notes, and records final execution. | Homepage Variant Exploration build agents have completed. | yes | assignments_path, output_path, master_handoff_path | `_variant-notes.md`, `_mockup-notes.md`, `_photo-treatments.yaml` |
-| `phases/whole-skill-homepage-variants` | Executes the full homepage variant exploration path when Direct Mode selects the variant flow. | Homepage variant exploration when `chosen_variant_path` and `composition_maps_path` are both absent. | yes | pages, content_path, output_path, design_system_path | variant HTML files, notes, execution log |
 | `phases/whole-skill-mockup-refine` | Executes the full annotation-driven refine path when Direct Mode selects the refine flow. | Mockup refine when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. | yes | chosen_variant_path, annotations_path, content_path, output_path, design_system_path | `final.html`, `_applied-annotations.json`, execution log |
 | `phases/whole-skill-page-mockups` | Executes the full page mockup composition path when Direct Mode selects the page flow. | Page mockups composition when `chosen_variant_path` and `composition_maps_path` are both present. | yes | chosen_variant_path, composition_maps_path, component_library_path, content_path, output_path, design_system_path, pages | page HTML files, notes, execution log |
 | `prep/page-planner` | Reads IA, component library, chosen variant, and composition maps, then writes page assignments. | Page Mockups Mode needs prep before page builds. | yes | master_handoff_path, composition_maps_path | `_page-assignments.yaml`, execution log |
@@ -218,7 +183,7 @@ See: `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contrac
 
 When the resolved route carries entries, execute the listed targets in array order with no substitution. Run startup first, then read each `subroutines/<partition>/<name>.md` file and execute it inline. Do not reorder, skip, replace, or fall back to a whole-skill path.
 
-When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-mockup-refine` when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Choose `phases/whole-skill-homepage-variants` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
+When the resolved route carries no entries, local-plan from `handoff.objective` plus resolved inputs. Choose `phases/whole-skill-page-mockups` when both `chosen_variant_path` and `composition_maps_path` are present. Choose `phases/whole-skill-mockup-refine` when `chosen_variant_path` and `annotations_path` are both present and `composition_maps_path` is absent. Choose `prep/variant-planner` when both are absent. Halt with `NEEDS_CLARIFICATION` only when the objective and inputs do not identify a safe advertised route.
 
 Record local planning with this shape:
 
@@ -240,7 +205,7 @@ execution_log_entry:
 | Page mode lock | Page Mockups Mode preserves the chosen variant aesthetic and component classes. | `prep/page-planner`, `build/page-builder`, `finalize/page-assembler` |
 | Output contracts | Preserve variant HTML, notes, and photo treatment deliverables. | `finalize/variant-assembler`, `finalize/page-assembler` |
 | Refine shared-string parity | Every applied content edit writes one shared replacement string into both the HTML and the paired writer deliverable in the same step. | `phases/whole-skill-mockup-refine` |
-| Reference site binds only on reskin | The reference site's section inventory and order bind the mockup only when `reskin: true`; otherwise the reference is inspiration or absent. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-homepage-variants`, `phases/whole-skill-page-mockups` |
+| Reference site binds only on reskin | The reference site's section inventory and order bind the mockup only when `reskin: true`; otherwise the reference is inspiration or absent. | `build/variant-builder`, `build/page-builder`, `phases/whole-skill-page-mockups` |
 
 ## Prohibited Operations
 
@@ -269,4 +234,3 @@ Use `<!-- mockup-skip: <reason> -->` immediately above a writer paragraph only w
 - `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 - `/.claude/skills/_shared/common-boilerplate.md#subroutine-execution-contract`
 - `libraries/aesthetic-doctrine.md`
-- `libraries/variant-html-template.md`

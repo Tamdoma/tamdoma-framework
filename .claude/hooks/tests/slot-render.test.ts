@@ -41,6 +41,8 @@ function firstUnitType(worker: string): string {
 
 function writeHandoff(worker: string, skill: string): string {
   fs.mkdirSync(fixtureRoot, { recursive: true });
+  const spec = path.join(fixtureRoot, 'spec-' + worker + '.md');
+  fs.writeFileSync(spec, '# spec\n');
   const file = path.join(fixtureRoot, 'handoff-' + worker + '.json');
   const body = {
     $schema: 'handoff-v1',
@@ -49,7 +51,7 @@ function writeHandoff(worker: string, skill: string): string {
     mode: 'direct',
     inputs: {},
     outputs: { log_path: '/.spec/x/log.md' },
-    work: { items: [{ unit_id: 'u1', unit_type: firstUnitType(worker) }] },
+    work: { items: [{ unit_id: 'u1', unit_type: firstUnitType(worker), spec_path: spec }] },
   };
   fs.writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
   return file;

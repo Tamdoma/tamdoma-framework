@@ -99,7 +99,7 @@ function assertSiteReviewPlacement(phases: ParsedPhase[]): void {
 }
 
 function assertLocalBusinessOpening(phases: ParsedPhase[]): void {
-  expect(phases.length, 'Phase count').toBe(46);
+  expect(phases.length, 'Phase count').toBe(48);
   expect(phases[0].name, 'Phase 0 name').toBe('project-init');
   expect(phases[0].skill, 'Phase 0 skill').toBe('manual');
   expect(phases[0].checkpoint, 'Phase 0 checkpoint').toBe(false);
@@ -220,10 +220,24 @@ test('parses local-business-website blueprint', () => {
   expect(phases[1].checkpoint, 'Phase 1 checkpoint').toBe(true);
   expect(phases[1].actor, 'Phase 1 explicit actor').toBe('user');
 
+  const mockupsPrep = phases.find(p => p.name === 'mockups-prep');
+  expect(mockupsPrep, 'Mockups-prep phase exists').not.toBeNull();
+  if (!mockupsPrep) throw new Error('unreachable');
+  expect(mockupsPrep.route, 'Mockups-prep phase route').toBe('variant-planner');
+  expect(mockupsPrep.skill, 'Mockups-prep phase skill').toBe('design-create-mockup');
+  expect(mockupsPrep.scope, 'Mockups-prep phase scope').toBe('prep');
+
   const mockups = phases.find(p => p.name === 'mockups');
   expect(mockups, 'Mockups phase exists').not.toBeNull();
   if (!mockups) throw new Error('unreachable');
-  expect(mockups.route, 'Mockups phase route').toBe('variant-planner');
+  expect(mockups.skill, 'Mockups phase skill').toBe('design-variant-batch');
+  expect(mockups.scope, 'Mockups phase scope').toBe('execution');
+
+  const mockupsFinalize = phases.find(p => p.name === 'mockups-finalize');
+  expect(mockupsFinalize, 'Mockups-finalize phase exists').not.toBeNull();
+  if (!mockupsFinalize) throw new Error('unreachable');
+  expect(mockupsFinalize.route, 'Mockups-finalize phase route').toBe('variant-finalize');
+  expect(mockupsFinalize.scope, 'Mockups-finalize phase scope').toBe('finalize');
 
   const dataExtraction = phases.find(p => p.name === 'development-data-extraction');
   expect(dataExtraction, 'data-extraction sub-phase exists').not.toBeNull();

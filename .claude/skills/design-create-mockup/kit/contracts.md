@@ -30,7 +30,7 @@ Every agent that loads `tokens.yaml` (prep for analysis, build for injection) mu
 | Typography colors | primary, secondary, muted, inverse |
 | Border colors | default, subtle |
 | Font families | heading, body, mono |
-| Google Fonts URL | single URL for all font imports |
+| Client fonts | `primitive.typography.client_fonts` — supplied families, roles, and delivery details |
 | Accessibility | contrast, focus, touch target, reduced motion |
 
 Inject every received token into the Tailwind config. Do not hardcode a subset.
@@ -39,9 +39,13 @@ Inject every received token into the Tailwind config. Do not hardcode a subset.
 
 Each variant HTML file must:
 - Include ALL tokens from tokens.yaml in Tailwind config
-- Include `data-section` attributes on all top-level sections
-- Include Google Fonts import from tokens
-- Include reduced-motion CSS
+- Include `data-section` attributes on every `<header>`, `<section>`, and `<footer>`
+- Use only relative, protocol-relative, or scheme-qualified references — never root-absolute (Lens-safe)
+- Reference shared binaries from the sibling `assets/` folder; allowed extensions `.css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`, each under 10 MiB
+- Carry no custom cursor, scroll lock, or preloader overlay
+- Keep all motion CSS and JS inline; a capability check picks the native path with a JS path otherwise
+- Leave all content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
+- Embed the font delivery note `<script type="application/json" id="font-delivery">` in `<head>`; every `font-family` used is declared in it
 - Include responsive breakpoints (375px, 768px, 1024px, 1440px)
 - Use real content from `content` object (never lorem ipsum)
 
@@ -65,18 +69,18 @@ Canonical checklist used by `build/variant-builder` (self-check) and `finalize/v
 - [ ] Bold aesthetic direction committed to (not generic)
 - [ ] Creative decisions documented (spacing, shadows, radius, animations)
 - [ ] Responsive layout (test at 375px, 768px, 1024px, 1440px)
-- [ ] Animations (per tier): hero fade-in, scroll reveals, hover states
-- [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
+- [ ] Motion is inline CSS/JS; a capability check picks the native path with a JS path otherwise; at most one JS engine, and a CDN-loaded engine keeps its reveal guard (fallback defined before the CDN tags, `onerror` on each tag, `typeof` check plus timeout and try/catch at init)
+- [ ] Content visible with JS off and under `prefers-reduced-motion: reduce` — nothing hidden unless JS ran
+- [ ] Lens-safe references: relative, protocol-relative, or scheme-qualified only; no root-absolute refs; no custom cursor, scroll lock, or preloader
+- [ ] `assets/` files use allowed extensions only and stay under 10 MiB; the builder staged no binaries
+- [ ] Font delivery note in `<head>`; every `font-family` used is declared; variant-chosen fonts only from `google`, `system`, or licensed local/hosted-kit sources the brief lists as available; needed-but-unavailable fonts recorded `access.status: missing` with owner
 - [ ] Real content used (no lorem ipsum)
 - [ ] Copy is verbatim from `content` (no paraphrasing)
 - [ ] Paragraph census (advisory): for early detection only, count source paragraphs and rendered text blocks per `data-section`, including split groups whose `data-section` names start with the source section name plus a hyphen. Authoritative content-completeness enforcement is `test-verify/verify/mockup-content-coverage`.
 - [ ] No visual section is overloaded (dense content split into sub-sections with shared background banding; one focal point per section)
 - [ ] Every `<header>`, `<section>`, `<footer>` has `data-section` attribute
-- [ ] Google Fonts import from tokens
-- [ ] Reduced-motion CSS from accessibility tokens
 - [ ] Mobile navigation (hamburger) works
 - [ ] Touch targets minimum 44px
-- [ ] Content-first layout when `asset_map` present: sections reference their mapped assets, `prominence: "primary"` assets have dominant placement, portrait assets in portrait containers, proof screenshots shown as authentic images
 - [ ] Reference section mapping complete: every reference section mapped to a `data-section` or recorded as `UNMAPPED_REFERENCE_SECTION` before writing
 
 ## Variant Metadata
@@ -96,7 +100,7 @@ Canonical checklist used by `build/page-builder` (self-check) and `finalize/page
 - [ ] Section order matches composition JSON exactly (no reordering, omission, or insertion)
 - [ ] No lorem ipsum or placeholder text (`Lorem ipsum|dolor sit amet|[TODO]|[PLACEHOLDER]|[TBD]`)
 - [ ] Locked aesthetic applied: animation tier matches `_page-assignments.yaml`
-- [ ] CDN resilience (Tier 2/3 only): executable `typeof` guard, `revealAllAnimatedElements` fallback definition, 3s timeout, `clearTimeout` on successful init, `onerror` on CDN script tags, try/catch — per CDN Resilience Contract in `animation-strategy.md`. Commented-out snippets do NOT satisfy this check.
+- [ ] Motion reuse: the page reuses the chosen variant's own motion code; when that code loads an engine from a CDN, its resilience guard is preserved verbatim (`typeof` guard, reveal fallback, timeout, `onerror`, try/catch). Commented-out snippets do NOT satisfy this check.
 - [ ] Locked aesthetic applied: spacing rhythm matches assignments
 - [ ] Locked aesthetic applied: shadow approach matches assignments
 - [ ] Locked aesthetic applied: border radius matches assignments

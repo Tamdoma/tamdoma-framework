@@ -141,7 +141,7 @@ async function main(): Promise<void> {
     const { normalizeInvocation, runEnforcement, formatResult } = require('../infrastructure/enforcement');
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
     try {
-      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
+      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId, agentId: stdinResult.data.agentId ?? undefined });
       if (!result.allowed) {
         exitBlock(formatResult(result));
       }

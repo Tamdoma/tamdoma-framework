@@ -80,10 +80,10 @@ Read `_variant-assignments.yaml` from `assignments_path`. Extract:
 
 ### Step 2: Verify Variant File Count
 
-Glob `output_path/variant-*.html` and confirm:
+Glob `output_path/variant-*.html` at the top level only — do not recurse; the sibling `assets/` folder and any other subdirectory are ignored — and confirm:
 - File count matches `meta.total_variants`
 - Each expected variant number (01 through N) has a corresponding file
-- Filenames follow the `variant-NN-[style-name].html` pattern
+- Filenames follow the `variant-NN-[slug].html` pattern
 
 If any variant is missing, document the gap in the execution log.
 
