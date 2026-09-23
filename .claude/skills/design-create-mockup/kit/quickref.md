@@ -2,7 +2,6 @@
 version: "3.0.0"
 skill: design-create-mockup
 bindings:
-  - path: libraries/design-dna.md
   - path: libraries/animation-strategy.md
   - path: libraries/gsap-patterns.md
   - path: libraries/motion-patterns.md
@@ -24,9 +23,10 @@ Generates 3 diverse homepage variant mockups for client choice.
 | `brand_assets_path` | path | No |
 | `navigation` | object | No |
 | `media_path` | path | No |
-| `variant_styles` | array | No |
-| `reference_site_path` | path | Exactly one of path/url |
-| `reference_url` | string | Exactly one of path/url |
+| `client_direction` | string | Yes |
+| `reskin` | boolean | No |
+| `reference_site_path` | path | At most one of path/url |
+| `reference_url` | string | At most one of path/url |
 
 ## Output
 ```
@@ -38,28 +38,25 @@ Generates 3 diverse homepage variant mockups for client choice.
 
 ## Process
 1. **Load Tokens** — Read ALL tokens from design_system_path, extract business_type
-2. **Research Trends** — WebSearch for industry-specific design trends
-3. **DNA Selection** — Industry-first variant selection from Design DNA library
-4. **Build Variants** — 3 diverse homepage HTMLs, each with unique aesthetic
+2. **Industry Frame** — WebSearch what visitors of this industry expect; record frame + sources
+3. **Write Briefs** — One design brief per variant inside the industry frame
+4. **Build Variants** — 3 diverse homepage HTMLs, each built from its own brief
 5. **Document** — Variant notes + mockup notes
 
-## Variant Distribution
-- 1 industry-recommended (high fit)
-- 1 adjacent/unexpected (moderate fit)
-- 1 unconventional (low fit, bold)
-
-**Diversity constraint:** No two variants share Layout + Depth + Typography combination.
+## Variant Briefs
+- The planner writes 3 briefs, one per variant, inside the researched industry frame
+- Each brief commits to a different section order, type, colour, imagery and motion
+- Every brief keeps the hard requirements and reads the softer client direction its own way
 
 ## Key Rules
 - ALL tokens injected into Tailwind config (not just colors)
-- Design DNA library is the creative engine for variant selection
+- Each variant builds from its own brief inside the industry frame
 - Real content only — never lorem ipsum
 - Reduced-motion CSS required
 - NO component library output (that's design-create-components)
 
 ## When To Load Full Libraries
-Load `libraries/design-dna.md` at start for variant selection.
-Load `libraries/animation-strategy.md` to determine the animation tier for each variant's DNA motion sub-type.
+Load `libraries/animation-strategy.md` to determine the animation tier for each variant's briefed motion direction.
 Load `libraries/gsap-patterns.md` when implementing Tier 2 (GSAP) animations.
 Load `libraries/motion-patterns.md` when implementing Tier 3 (Motion.js) animations.
 

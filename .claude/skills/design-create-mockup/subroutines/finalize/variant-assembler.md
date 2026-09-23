@@ -28,16 +28,16 @@ inputs:
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
   one_of:
-    - mode: exactly_one
+    - mode: at_most_one
       keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+      description: "Accept at most one reference site source: reference_site_path OR reference_url (or none)"
 outputs:
   - key: variant_notes
     type: path
-    description: "_variant-notes.md — comparison table: variant x DNA x rationale"
+    description: "_variant-notes.md — comparison table: variant x brief x rationale"
   - key: mockup_notes
     type: path
-    description: "_mockup-notes.md — design source, trends applied, deployment notes"
+    description: "_mockup-notes.md — design source, research findings, deployment notes"
   - key: photo_treatments
     type: path
     description: "_photo-treatments.yaml — per-section photo treatment decisions (when media_path present)"
@@ -50,7 +50,7 @@ outputs:
 
 ## Purpose
 
-Assemble deliverable notes, validate all variant outputs, and write the execution log after all parallel build agents complete. Creates `_variant-notes.md` (comparison table) and `_mockup-notes.md` (design source, trends, deployment) per the schemas in `kit/contracts.md`.
+Assemble deliverable notes, validate all variant outputs, and write the execution log after all parallel build agents complete. Creates `_variant-notes.md` (comparison table) and `_mockup-notes.md` (design source, research findings, deployment) per the schemas in `kit/contracts.md`.
 
 ## When to Use
 
@@ -72,9 +72,11 @@ Invoke as the final phase of the three-phase parallel flow, after ALL build agen
 Read `_variant-assignments.yaml` from `assignments_path`. Extract:
 - `meta.total_variants` -- expected variant count
 - `meta.business_type` -- for notes documentation
-- `shared_context` -- tokens path, content_path, reference paths
-- `industry_research.trends` -- for inclusion in `_mockup-notes.md`
-- All variant entries with DNA dimensions, rationale, and category
+- `client_direction` -- the operator direction the briefs were written from
+- `hard_requirements[]` -- declared requirement ids and text
+- `industry_frame` -- summary and sources, for the execution log
+- `research[]` -- findings and sources, for inclusion in `_mockup-notes.md` (present only when gap research ran)
+- All variant entries with `brief_path`, `section_ids[]`, and `requirement_ids[]`
 
 ### Step 2: Verify Variant File Count
 
@@ -101,25 +103,24 @@ Write `_variant-notes.md` to `output_path` following the schema in `kit/contract
 ```markdown
 ## Variant Comparison
 
-| Variant | DNA Style | Layout | Depth | Color | Tone | Typography | Fit Category | Rationale |
-|---------|-----------|--------|-------|-------|------|------------|--------------|-----------|
-| 01 | [style] | [layout] | [depth] | [color] | [tone] | [typography] | [category] | [rationale] |
-| 02 | [style] | [layout] | [depth] | [color] | [tone] | [typography] | [category] | [rationale] |
+| Variant | Brief | Section order | Type | Colour | Imagery | Motion | Rationale |
+|---------|-------|---------------|------|--------|---------|--------|-----------|
+| 01 | [brief_path] | [section_ids in page order] | [type approach] | [colour approach] | [imagery approach] | [motion approach] | [rationale] |
+| 02 | [brief_path] | [section_ids in page order] | [type approach] | [colour approach] | [imagery approach] | [motion approach] | [rationale] |
 ...
 ```
 
 Include for each variant:
-- DNA dimension choices across all 9 dimensions
-- Industry fit category (baseline / industry-recommended / adjacent / unconventional)
-- Key creative decisions (from the variant assignment rationale)
-- `variant_style` and `variant_dna_dimensions` metadata for QA traceability
+- The brief's committed choices: section order, type, colour, imagery, motion
+- Key creative decisions (from the variant's brief)
+- `brief_path`, `section_ids`, and `requirement_ids` metadata for QA traceability
 
 ### Step 5: Write Mockup Notes
 
 Write `_mockup-notes.md` to `output_path` following the schema in `kit/contracts.md`:
 
 1. **Design Source** -- `tokens.yaml` path, confirmation all tokens consumed
-2. **Trends Applied** -- table with Trend | Source | How Applied columns (from `industry_research.trends` in assignments)
+2. **Research Findings** -- table with Finding | Source | How Applied columns (from `research[]` in assignments)
 3. **Deployment** -- Cloudflare Pages instructions + local preview
 4. **Handoff Notes** -- Instructions for client variant selection
 
@@ -195,15 +196,15 @@ Write execution log to `outputs.log_path` with:
 - **Summary:** Variant count, business type, design source
 - **Deliverables Created:** Paths to all variant HTML files
 - **Validation Results:** Per-variant pass/fail checklist summary
-- **Decisions:** DNA selection rationale (from assignments), industry research applied
+- **Decisions:** Brief rationale per variant (from assignments), industry frame applied
 - **Handoff Notes:** Instructions for client variant selection
 
 ## Output
 
 | File | Location | Description |
 |------|----------|-------------|
-| `_variant-notes.md` | `output_path` | Comparison table: variant x DNA x rationale |
-| `_mockup-notes.md` | `output_path` | Design source, trends applied, deployment notes |
+| `_variant-notes.md` | `output_path` | Comparison table: variant x brief x rationale |
+| `_mockup-notes.md` | `output_path` | Design source, research findings, deployment notes |
 | `_photo-treatments.yaml` | `output_path` | Per-section photo treatment decisions (when `media_path` present) |
 | Execution log | `outputs.log_path` | Full execution summary with validation results |
 

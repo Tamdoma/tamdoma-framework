@@ -3,15 +3,22 @@ name: prep/variant-planner
 parent_skill: design-create-mockup
 version: "1.0.0"
 description: |
-  Execute shared preparation work (handoff validation, token loading, industry research,
-  DNA selection) once before parallel variant builds. Writes _variant-assignments.yaml
-  and _batch-assignments.yaml for downstream build agents.
+  Execute shared preparation work (handoff validation, token loading, industry-frame
+  research, brief writing) once before parallel variant builds. Writes 3 variant
+  briefs, _variant-assignments.yaml, manifest.yaml, and _batch-assignments.yaml
+  for downstream build agents.
 inputs:
   required:
     - key: master_handoff_path
       type: string
       description: "Path to the master handoff JSON ($ARGUMENTS). All other inputs are extracted from the handoff at runtime."
+    - key: client_direction
+      type: string
+      description: "Operator direction for this job; hard requirements plus softer guidance. 'explore freely' is valid."
   optional:
+    - key: reskin
+      type: boolean
+      description: "True only when the job re-skins the reference; reference binds only then."
     - key: reference_site_path
       type: path
       description: "Path to the built reference site (src/components plus dist or rendered output); never a static mockup when a built site exists"
@@ -19,13 +26,19 @@ inputs:
       type: string
       description: "Live URL of the reference site; alternative to reference_site_path"
   one_of:
-    - mode: exactly_one
+    - mode: at_most_one
       keys: [reference_site_path, reference_url]
-      description: "Provide exactly one reference site source: reference_site_path OR reference_url"
+      description: "Accept at most one reference site source: reference_site_path OR reference_url (or none)"
 outputs:
+  - key: variant_briefs
+    type: path
+    description: "variant-NN-brief.md — one design brief per variant, written to the unit-specs path"
   - key: variant_assignments
     type: path
-    description: "_variant-assignments.yaml — DNA assignments for all variants, written to unit-specs path"
+    description: "_variant-assignments.yaml — brief assignments for all variants, written to unit-specs path"
+  - key: manifest
+    type: path
+    description: "manifest.yaml — unit manifest for make-batch-handoffs.sh, written to output_path"
   - key: batch_assignments
     type: path
     description: "_batch-assignments.yaml — standard batch contract for design-variant-batch, written to output_path"
@@ -38,7 +51,7 @@ outputs:
 
 ## Purpose
 
-Execute the shared preparation work (SKILL.md Steps 0-4) once before parallel variant builds. Loads handoff, validates inputs, reads all design tokens, researches industry trends, performs DNA selection, and writes a `_variant-assignments.yaml` file that each build agent reads independently. This eliminates context pollution from sequential variant building.
+Execute the shared preparation work once before parallel variant builds. Loads the handoff, validates inputs, reads all design tokens, researches the client's industry frame, writes one design brief per variant, copies shared assets, and writes the assignments, manifest, and batch files that each build agent reads independently. This eliminates context pollution from sequential variant building.
 
 ## When to Use
 
@@ -46,22 +59,23 @@ Invoke as the first phase of the three-phase parallel flow. The orchestrator spa
 
 ## Token Efficiency
 
-The prep agent reads expensive shared context once. Each build agent reads only its slim assignment.
+The prep agent reads expensive shared context once. Each build agent reads only its own brief and assignment entry.
 
 | Resource | Prep Agent (reads once) | Build Agent (reads per-variant) |
 |----------|------------------------|-------------------------------|
 | `tokens.yaml` | ~8 KB | ~8 KB (must inject into Tailwind) |
-| `design-dna.md` (~1800 lines) | ~25 KB | 0 (DNA selection already done) |
-| WebSearch results (2+ queries) | ~15 KB/query | 0 (trends in assignments) |
-| Industry Fit Guide analysis | ~5 KB | 0 (fit scores in assignments) |
+| WebSearch results (industry frame + gaps) | ~15 KB/query | 0 (frame and findings in briefs) |
+| Variant briefs | Writes 3 | ~1-2 KB (reads own brief only) |
 | `_variant-assignments.yaml` | Writes | ~1-2 KB (reads own entry only) |
-| **Total shared context saved per build agent** | | **~45-60 KB** |
+| **Total shared context saved per build agent** | | **~30-45 KB** |
 
 ## Input
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `master_handoff_path` | string | Yes | Path to the master handoff JSON (`$ARGUMENTS`). All other inputs are extracted from the handoff at runtime. |
+| `client_direction` | string | Yes | Operator direction for this job; hard requirements plus softer guidance. "explore freely" is valid. |
+| `reskin` | boolean | No | True only when the job re-skins the reference; reference binds only then. |
 
 ## Process
 
@@ -92,63 +106,102 @@ Capture every token. Build agents inject these into their Tailwind configs.
 
 Extract `business_type` from `meta.business_type` in `tokens.yaml`.
 
-This value drives industry research (Step 4) and DNA selection (Steps 5-7).
+This value drives the industry-frame research in Step 4.
 
-### Step 4: WebSearch Industry Trends
+### Step 4: Research the Industry Frame
 
-**Mandatory WebSearch** using extracted `business_type`:
+**Mandatory web research, every job.** Research the client's industry (`business_type` from Step 3) and write a short industry frame covering what visitors of this industry expect:
 
-- **Query 1:** `"[business_type] website design trends [current_year]"`
-  - Extract: Layout patterns, hero section styles, navigation patterns
-  - Note: Modern conventions for this industry
+- Tone and trust signals
+- Key sections visitors look for
+- Booking/contact/conversion patterns
+- Layout types that do not fit this industry (for example agency or portfolio-style experimental layouts for a medical clinic)
 
-- **Query 2:** `"[business_type] website examples modern"`
-  - Extract: Color usage, imagery style, interaction patterns
-  - Note: What top competitors are doing
+Record the frame in the assignments file under `industry_frame`:
 
-Document 3-5 applicable trends with source URLs. These are recorded in the assignments file under `industry_research.trends` for the finalize agent to include in `_mockup-notes.md`.
+- `summary`: the frame text
+- `sources[]`: the URLs the frame is grounded in
 
-### Step 5: Read Design DNA Library
+Every brief follows the frame. Free exploration, including "explore freely", stays inside it; variety happens inside the frame, never outside it.
 
-Read `libraries/design-dna.md` for the full DNA classification system:
-- All 9 dimension definitions (Layout, Depth, Color, Tone, Era, Motion, Touch, Typography, Imagery)
-- Named styles and their dimension combinations
-- Compatibility Matrix for internal coherence
-- Industry Fit Guide (12-industry table)
-- Styles to Avoid table
+### Step 5: Optional Named-Gap Research
 
-### Step 6: Consult Industry Fit Guide
+A separate, optional step. When the client direction or the handoff names a real gap (an unfamiliar audience, business model, or reference), run targeted web research to fill only that gap. Record each result in the assignments file under `research[]`:
 
-Using the Industry Fit Guide from `design-dna.md`:
+- `finding`: what was learned
+- `source`: the URL
 
-1. Look up `business_type` in the 12-industry table
-2. Identify recommended aesthetics (high fit score)
-3. Identify adjacent aesthetics (moderate fit, creative risk)
-4. Identify unconventional aesthetics (low fit but bold)
-5. Check the "Styles to Avoid" table to filter out bad combinations
+No fixed queries, no quota. Skip this step when no gap is named. Step 4 is never treated as gap-only: it runs on every job.
 
-### Step 7: Select DNA Combinations
+### Step 6: Parse Client Direction
 
-Select 3 diverse DNA dimension combinations, weighted by industry fit:
+Read `client_direction` from the handoff inputs.
 
-- **1 variant:** Industry-recommended aesthetic (high fit score)
-- **1 variant:** Adjacent/unexpected aesthetic (moderate fit, creative risk)
-- **1 variant:** Deliberately unconventional (low fit but bold -- the "what if?" option)
+- Absent or empty: `HALT: MISSING_INPUT: [client_direction]`
+- `"explore freely"` is a valid value and never halts
 
-**Diversity constraint:** No two variants share the same Layout + Depth + Typography combination.
+Split the direction into:
 
-Use the Compatibility Matrix for internal coherence within each combination.
+- **Hard requirements**: non-negotiable statements (must, keep, never, always, explicit client demands). Give each an `id` (`req-1`, `req-2`, ...) and record `id` + `text` in `hard_requirements[]`.
+- **Softer guidance**: preferences and direction each brief reads its own way.
 
-### Step 8: Apply Client Direction
+**Conflict check:** if two hard requirements contradict each other, do not plan. End `HALT: MISSING_INPUT: [client_direction]` with a reason naming both conflicting requirements. No plan, briefs, or assignments are written.
 
-If `client_direction` is present in the handoff:
-- Assign variant-01 as the baseline that most closely matches the client direction
-- Set its category to `baseline`
-- Adjust remaining selections to ensure diversity away from the baseline
+### Step 7: Resolve Reference and Reskin
 
-If no client direction, variant-01 is the strongest industry-recommended combination.
+- `reskin: true` with no reference key: `HALT: MISSING_INPUT: [reference_site_path|reference_url]`
+- `reskin: true` with a reference: the reference binds; the manifest `reference_path` carries it
+- Reference provided without `reskin: true`: inspiration only; the manifest `reference_path` is `null`
+- No reference and no reskin: `reference_path` is `null`
 
-### Step 9: Write Variant Assignments
+### Step 8: Write the 3 Variant Briefs
+
+Write exactly 3 briefs, one per variant, at:
+
+`.spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-NN-brief.md`
+
+Each brief is free Markdown (no fixed headings) covering all of:
+
+- **Structure**: the section order for the page. Each variant gets a different section order, recorded as `section_ids[]` in page order in the assignments file. Name the layouts to avoid.
+- **Type**: the type hierarchy and scale approach.
+- **Colour**: how brand, neutral, and semantic colors are used.
+- **Imagery**: image treatment and placement approach.
+- **Motion**: what moves, why it moves, what drives it, and what makes it distinct from the other variants.
+- **Fonts**: client families from `primitive.typography.client_fonts.fonts` are fixed. Also list fonts available to the variant: licensed local files already in `asset_paths` and hosted kits whose `access.status` is `granted`. Other roles are left to the variant.
+- **Avoids**: a short named-avoid list from the impeccable rules and observed repeats.
+- **Hard requirements**: every requirement in `hard_requirements[]`.
+- **Industry frame**: the Step 4 frame, restated as it applies to this variant.
+- **Research**: the Step 5 findings, when a gap was researched.
+
+Every brief keeps the hard requirements and the avoids, follows the industry frame, and reads the softer direction its own way.
+
+### Step 9: Self-Check the Briefs
+
+Before writing the assignments, compare the 3 briefs:
+
+- **Same structure in new words must change.** If two briefs describe the same structure in different words, that is a repeat: rewrite one brief so its structure genuinely differs.
+- **Shared structure required by a hard requirement is allowed.** When a hard requirement forces the same structure across all three, sharing it is not a repeat that needs repair. The same applies to conventions the industry frame shares.
+
+Also verify:
+
+- [ ] Each brief covers structure, type, colour, imagery, motion (what moves, why, driver, distinctness), fonts, avoids, hard requirements, and industry frame
+- [ ] Every declared requirement id appears in every variant's `requirement_ids[]`
+- [ ] Each variant's `section_ids[]` is non-empty and in page order
+
+### Step 10: Copy Shared Assets
+
+Create `[output_path]/assets/` and copy into it:
+
+- The client logo (from `brand_assets_path` or the tokens asset reference)
+- Client font files
+
+The manifest `asset_paths` lists only these copies. A copied client font file keeps its path under the tokens `assets_root`, so the variant note can use `assets_root: "assets"` with the same `files[].path`.
+
+Allowed asset types: `.css .js .mjs .json .svg .png .jpg .jpeg .webp .gif .ico .woff .woff2 .ttf`.
+
+A client font delivered as `.otf` cannot be used: end `HALT: MISSING_INPUT` naming a `.woff2` or `.ttf` build of that font, with the client as owner.
+
+### Step 11: Write Variant Assignments
 
 Write `_variant-assignments.yaml` to `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/`:
 
@@ -157,95 +210,110 @@ meta:
   project: "[project_name]"
   business_type: "[extracted business_type]"
   created: "[YYYY-MM-DD]"
-  total_variants: [count]
+  total_variants: 3
 
-shared_context:
-  tokens_path: "[design_system_path]/tokens.yaml"
-  content_path: "[master_handoff_path]"
-  asset_map_present: "[true if asset_map in handoff inputs, false otherwise]"
-  composition_maps_path: "[composition_maps_path or null]"
-  ia_path: "[ia_path or null]"
-  brand_assets_path: "[brand_assets_path or null]"
-  reference_mockup: "[reference path or null]"
-  template_path: ".claude/skills/design-create-mockup/kit/pattern-mockup-template.html"
+client_direction: "[verbatim client direction text]"
 
-industry_research:
-  trends:
-    - trend: "[trend description]"
-      source: "[URL]"
-      application: "[how to apply across variants]"
+hard_requirements:
+  - id: "req-1"
+    text: "[requirement text]"
+  # ... one entry per hard requirement; omit the key when none
+
+industry_frame:
+  summary: "[what visitors of this industry expect: tone, key sections, trust and booking patterns, layout types that do not fit]"
+  sources:
+    - "[URL]"
+    # ... one per source
+
+research:  # present only when Step 5 ran
+  - finding: "[what was learned]"
+    source: "[URL]"
 
 variants:
-  - variant_number: 1
-    style_name: "[kebab-case-name]"
-    category: "[baseline|industry-recommended|adjacent|unconventional]"
-    dna_dimensions:
-      layout: "[choice]"
-      depth: "[choice]"
-      color: "[choice]"
-      tone: "[choice]"
-      era: "[choice]"
-      motion: "[choice]"
-      touch: "[choice]"
-      typography: "[choice]"
-      imagery: "[choice]"
-    rationale: "[why this combination for this business type]"
-    client_direction: "[optional: specific guidance for this variant]"
-  # ... through variant N
+  - id: variant-01
+    slug: "[kebab-case-name]"
+    brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-01-brief.md"
+    path: "variant-01-[slug].html"
+    section_ids: ["[section id]", "[section id]"]  # page order
+    requirement_ids: ["req-1"]  # every declared hard requirement id
+  - id: variant-02
+    slug: "[kebab-case-name]"
+    brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-02-brief.md"
+    path: "variant-02-[slug].html"
+    section_ids: ["[section id]", "[section id]"]
+    requirement_ids: ["req-1"]
+  - id: variant-03
+    slug: "[kebab-case-name]"
+    brief_path: ".spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-03-brief.md"
+    path: "variant-03-[slug].html"
+    section_ids: ["[section id]", "[section id]"]
+    requirement_ids: ["req-1"]
 ```
 
 **Immutability:** This file is written once by prep and read-only during build. Build agents must not modify it.
 
-### Step 9.5: Write Batch Assignments
+### Step 12: Write Manifest
 
-After writing `_variant-assignments.yaml`, also write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
-
-```yaml
-total_units: N           # Total variant count
-total_batches: M
-units_per_batch: 8       # From unit_execution.batching.units_per_agent_per_round
-batches:
-  - batch_id: 1
-    unit_ids: ["variant-01", "variant-02", "variant-03"]
-    variant_count: 3
-```
-
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`.
-
-**Derivation:** Transform `variants[]` from `_variant-assignments.yaml` into the standard `batches[]` format. Each variant's `unit_id` is `"variant-{variant_number:02d}"`. Group into batches of `units_per_agent_per_round`.
-
-### Step 9.6: Write Manifest
-
-Also write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
 
 ```yaml
-blueprint: [blueprint name from handoff.blueprint]
+blueprint: [repo-relative blueprint path from handoff.blueprint]
+output_dir: [output_path, repo-absolute with a leading /]
 skill: design-create-mockup
 status: in_progress
 units:
   - unit_id: variant-01
     unit_type: variant
-    path: variant-01-[style-name].html
+    path: variant-01-[slug].html
+    spec_path: .spec/workspaces/[workspace]/context/design/[project]/unit-specs/variant-01-brief.md
+    tokens_path: [design_system_path]/tokens.yaml
+    content_files: [repo-relative content files for the pages]
+    ia_path: [ia_path or null]
+    asset_paths: [copies under output_path/assets/]
+    reference_path: [reference path or URL when reskin: true, else null]
     status: pending
-  # ... one unit per variant
+  # ... one unit per variant, all 10 keys each
 ```
 
-`unit_type` must equal `design-variant-batch`'s `batch.units` key: `variant`. `path` is the variant HTML file relative to `output_path` (`variant-NN-[style-name].html` per `build/variant-builder`).
+`unit_type` must equal `design-variant-batch`'s `batch.units` key: `variant`. `path` is the variant HTML file relative to `output_dir` (`variant-NN-[slug].html`) and is the only key the generator rebases. All other paths are repo-relative. `reference_path` is `null` unless `reskin: true`.
 
-### Step 10: Write Execution Log
+### Step 13: Write Batch Assignments
+
+Write `_batch-assignments.yaml` to `output_path` in the standard batch contract format consumed by `design-variant-batch` workers:
+
+```yaml
+total_units: 3
+total_batches: 3
+units_per_batch: 1
+batches:
+  - batch_id: 1
+    unit_ids: ["variant-01"]
+  - batch_id: 2
+    unit_ids: ["variant-02"]
+  - batch_id: 3
+    unit_ids: ["variant-03"]
+```
+
+`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. One variant per batch: each variant builds in its own worker.
+
+### Step 14: Write Execution Log
 
 Write prep execution log to `outputs.log_path` with:
-- **Summary:** Business type, variant count, DNA selections
+- **Summary:** Business type, variant count, brief slugs
 - **Assignments path:** Full path to `_variant-assignments.yaml` (orchestrator reads this to create per-variant handoffs)
-- **Industry research:** Trends discovered and applicability assessment
-- **Decisions:** DNA selection rationale, diversity constraint verification
+- **Industry frame:** Summary and sources
+- **Research:** Gap findings and sources, when Step 5 ran
+- **Decisions:** Brief differentiation rationale, self-check result, asset copies, reference/reskin resolution
 
 ## Output
 
 | File | Location | Description |
 |------|----------|-------------|
-| `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | DNA assignments for all variants |
+| `variant-NN-brief.md` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | One design brief per variant (3 total) |
+| `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | Brief assignments for all variants |
+| `manifest.yaml` | `output_path` | Unit manifest for `make-batch-handoffs.sh` |
 | `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch` |
+| `assets/` | `output_path/assets/` | Copied logo and client font files |
 | Execution log | `outputs.log_path` | Prep summary with assignments path |
 
 ### Prep Handoff Contract
@@ -262,6 +330,7 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
   "inputs": {
     "subroutines": ["prep/variant-planner"],
     "pages": ["homepage"],
+    "client_direction": "[operator direction or 'explore freely']",
     "content_path": ".spec/workspaces/[workspace]/deliverables/writing/pages/[project]/",
     "output_path": ".spec/workspaces/[workspace]/deliverables/design/mockups/[project]/",
     "design_system_path": ".spec/workspaces/[workspace]/deliverables/design/systems/[project]/",
@@ -285,16 +354,18 @@ The orchestrator must include `outputs.deliverable_path` in the prep handoff —
 - [ ] All required inputs present (design_system_path, pages, content_path, output_path)
 - [ ] ALL tokens loaded from tokens.yaml (not a subset)
 - [ ] `business_type` extracted from meta
-- [ ] WebSearch performed for industry trends (minimum 2 queries)
-- [ ] WebSearch performed for industry examples
-- [ ] 3-5 applicable trends documented with source URLs
-- [ ] `design-dna.md` read for DNA classification
-- [ ] Industry Fit Guide consulted for `business_type`
-- [ ] 3 DNA combinations selected
-- [ ] No two variants share Layout + Depth + Typography combination
-- [ ] Distribution: 1 industry-recommended, 1 adjacent, 1 unconventional
-- [ ] Client direction applied (if present in handoff)
+- [ ] `client_direction` present and non-empty ("explore freely" accepted)
+- [ ] Hard requirements extracted with ids; conflicting requirements halted naming both
+- [ ] Industry frame researched this job with sources recorded
+- [ ] Named-gap research recorded under `research[]` when a gap was named
+- [ ] 3 briefs written, each covering structure, type, colour, imagery, motion, fonts, avoids, hard requirements, industry frame
+- [ ] Each variant has a different section order; layouts to avoid named
+- [ ] Self-check passed (no same-structure-in-new-words repeats; hard-requirement sharing allowed)
+- [ ] Logo and client fonts copied to `[output_path]/assets/`; `.otf` halted for a `.woff2`/`.ttf` build
+- [ ] `reskin: true` without a reference halted; reference without reskin left `reference_path: null`
 - [ ] `_variant-assignments.yaml` written to unit-specs path
+- [ ] `manifest.yaml` written with all 10 unit keys and `reference_path` per reskin rule
+- [ ] `_batch-assignments.yaml` written with `units_per_batch: 1` and 3 one-unit batches
 - [ ] Execution log includes assignments path for orchestrator
 
 ## Return

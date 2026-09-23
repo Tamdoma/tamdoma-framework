@@ -325,7 +325,7 @@ End-to-end workflow for creating an e-commerce website: online stores, product c
 ┌─────────────────────────────────────────────────────────────────┐
 │                     PHASE 4d: MOCKUPS                            │
 │  • Skill: design-create-mockup                                   │
-│  • Creates 7-10 homepage variant mockups for client choice       │
+│  • Creates 3 homepage variant mockups for client choice          │
 │  • Client preview and annotation happen in lens-client-review    │
 │    via the partner mockup host (Lens); no separate deploy        │
 │  • Continues to audited client review                            │
@@ -734,16 +734,17 @@ All skill phases still receive deterministic deliverable verification in the hoo
 - **Skill:** design-create-mockup
 - **Type:** artifact
 - **Checkpoint:** No
-- **Purpose:** Generate 7-10 diverse homepage variant mockups for client choice
+- **Purpose:** Generate 3 diverse homepage variant mockups for client choice
 
 **Input:**
 - Design system tokens
 - Written content from Phase 4
 - Brand assets (logo, product photography)
+- Client direction (`client_direction`, hard requirements plus softer guidance; "explore freely" is valid)
 
 **Output:**
 - `/.spec/workspaces/[workspace]/deliverables/design/mockups/[project]/`
-  - `variant-01-[style].html` through `variant-07-[style].html`
+  - `variant-01-[style].html` through `variant-03-[style].html`
   - `_variant-notes.md` (comparison table)
   - `_mockup-notes.md`
 
