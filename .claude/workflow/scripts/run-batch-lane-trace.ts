@@ -564,22 +564,29 @@ async function main(): Promise<void> {
     return { batch_id: batchId, handoff_path: absPath, handoff_rel: repoRel(consumer, absPath), unit_ids: unitIds, slot: '' };
   });
 
-  // --- Session 2: execution (5 parallel write-batch dispatches) -------------
+  // --- Sessions 2-6: execution (5 concurrent single-slot sessions) --------
+  // claude -p serializes in-session Skill calls (each forked receipt resolves
+  // after the worker finishes), so genuine overlap needs one process per slot.
   seedHookState(consumer);
-  const execPrompt = 'Invoke the Skill tool five times in one message: ' +
-    batches.map((b, i) => 'call ' + (i + 1) + ' uses skill "meta-batch-slot-' + (i + 1) + '" and args "' + b.handoff_rel + '"').join('; ') +
-    '. Issue all five calls together, not sequentially. Then stop.';
-  const execution = await launchSkillSession({ consumer, prompt: execPrompt, model: MODEL, effort: EFFORT });
-  sessions.push(execution);
+  const slotSessions = await Promise.all(batches.map((batch, i) =>
+    launchSkillSession({
+      consumer,
+      prompt: 'Invoke the Skill tool with skill "meta-batch-slot-' + (i + 1) + '" and args "' + batch.handoff_rel + '". Then stop.',
+      model: MODEL,
+      effort: EFFORT,
+    })
+  ));
+  sessions.push(...slotSessions);
 
   const slotEvents = batches.map((batch, i) => {
-    const d = findDispatch(execution, (e) => e.skill === 'meta-batch-slot-' + (i + 1) && e.handoff_path === batch.handoff_rel, 'slot-' + (i + 1));
+    const session = slotSessions[i];
+    if (session.dispatches.length !== 1) {
+      fail('slot-' + (i + 1) + ' session captured ' + session.dispatches.length + ' dispatches, expected 1');
+    }
+    const d = findDispatch(session, (e) => e.skill === 'meta-batch-slot-' + (i + 1) && e.handoff_path === batch.handoff_rel, 'slot-' + (i + 1));
     batch.slot = String(i + 1);
     return { slot: String(i + 1), session_id: d.session_id, agent_id: d.agent_id, dispatched_at: d.dispatched_at, stopped_at: d.stopped_at };
   });
-  if (execution.dispatches.length !== 5) {
-    fail('execution session captured ' + execution.dispatches.length + ' dispatches, expected 5');
-  }
   const overlap = computeOverlap(slotEvents);
 
   // --- Session 3: finalize (sync-manifest) ----------------------------------
