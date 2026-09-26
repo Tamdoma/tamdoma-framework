@@ -23,6 +23,7 @@ import {
   buildForkEvidence,
   buildInlineEvidence,
   findInlineInterval,
+  waitForForkComplete,
 } from '../infrastructure/effort-evidence';
 import type { EvidenceMeta } from '../infrastructure/effort-evidence';
 import {
@@ -284,6 +285,52 @@ describe('buildForkEvidence', () => {
     delete (entry as { effort?: unknown }).effort;
     const transcriptPath = writeTranscript([entry]);
     expect(buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta()).status).toBe('mismatch');
+  });
+});
+
+describe('waitForForkComplete', () => {
+  // Regression for the PostToolUse early-stop drain: a SubagentStop arrives
+  // before the forked receipt binds the agent, the stop is held, and the drain
+  // completes the dispatch while the child transcript is still mid-flush.
+  // Without the wait the record lands unverified and setEffortFailure blocks
+  // every later Skill call in the session (the pooled-slot poisoning).
+  test('held stop drains verified once the transcript closes with end_turn', () => {
+    const transcriptPath = writeTranscript([
+      { type: 'user', agentId: AGENT, sessionId: SESSION, message: { role: 'user', content: 'go' } },
+      forkAssistant({ stopReason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_read', name: 'Read', input: {} }] }),
+      toolResultEntry('toolu_read'),
+    ]);
+    // Transcript still open: last assistant entry is tool_use, so the probe
+    // starts unverified. A concurrent flush appends end_turn mid-wait.
+    expect(buildForkEvidence(EXPECTED, forkInput(transcriptPath), meta()).status).toBe('unverified');
+
+    // Spawned appender writes the final end_turn entry ~300ms into the wait.
+    // waitForForkComplete blocks via Atomics.wait so the test thread cannot
+    // append mid-wait itself; the spawned process simulates the flush.
+    const closerPath = path.join(path.dirname(transcriptPath), 'closer.js');
+    fs.writeFileSync(closerPath, 'setTimeout(function () { require("fs").appendFileSync(process.argv[2], ' + JSON.stringify(JSON.stringify(forkAssistant())) + ' + String.fromCharCode(10)); }, 300);');
+    Bun.spawn(['bun', closerPath, transcriptPath], { stdout: 'ignore', stderr: 'ignore' });
+
+    holdPendingStop(SESSION, AGENT, 'last message', {
+      agent_transcript_path: transcriptPath,
+      effort_level: 'medium',
+    });
+    const held = drainPendingStop(SESSION, AGENT);
+    expect(held?.agent_transcript_path).toBe(transcriptPath);
+
+    // Mirrors posttool-skill.ts early-stop drain: wait, then build evidence.
+    waitForForkComplete(held!.agent_transcript_path!, AGENT, SESSION);
+    const record = buildForkEvidence(EXPECTED, {
+      kind: 'fork',
+      transcriptPath: held!.agent_transcript_path!,
+      agentId: AGENT,
+      sessionId: SESSION,
+      hookEffortLevel: held!.effort_level ?? null,
+    }, meta({ source: 'early-stop' }));
+
+    expect(record.status).toBe('verified');
+    expect(record.observed.assistant_messages).toBe(2);
+    expect(listEffortFailures()).toEqual({});
   });
 });
 
