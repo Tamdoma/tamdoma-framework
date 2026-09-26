@@ -120,6 +120,9 @@ export interface DeferredProgression {
   skillName: string;
   logPath: string;
   handoff_path: string | null;
+  // Entries written before the checked-progression leaf lack opened_at; no
+  // admission time is invented for them. Such an entry can never pass the
+  // checked completion and must drain (be deleted) before the phase closes.
   opened_at: number;
 }
 

@@ -207,6 +207,41 @@ beforeAll(() => {
     ''
   ].join('\n'));
 
+  writeBlueprint('test-adv-cohort3.md', [
+    'blueprint: test-adv-cohort3',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: m1',
+    '    skill: test-pa-worker',
+    '    parallel-with: m2',
+    '  - name: m2',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    parallel-with: m1',
+    '  - name: after',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
+  writeBlueprint('test-adv-dual.md', [
+    'blueprint: test-adv-dual',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: d1',
+    '    skill: test-pa-worker',
+    '    parallelizable: true',
+    '    repairs_with: test-pa-worker',
+    '  - name: d2',
+    '    skill: test-pa-worker',
+    ''
+  ].join('\n'));
+
   writeBlueprint('test-adv-pin.md', [
     'blueprint: test-adv-pin',
     'workspace_package: global',
@@ -478,10 +513,10 @@ function specRef(absInSpec: string): string {
   return '/.spec/' + path.relative(TEST_SPEC_ROOT, absInSpec).split(path.sep).join('/');
 }
 
-function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[]): void {
+function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[], blueprint = 'test-adv-par'): void {
   fs.mkdirSync(dirAbs, { recursive: true });
   fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
-    blueprint: 'test-adv-par',
+    blueprint,
     output_dir: '',
     units_per_batch: 4,
     gate_handoff_id: gateHandoffId,
@@ -891,6 +926,166 @@ test('refusal: gate close with non-empty repairs list', () => {
   expect(r.stderr).toContain('repair');
 });
 
+test('refusal: dual-flag phase needs both --manifest and --gate-handoff', () => {
+  resetAll();
+  blueprintState('test-adv-dual', 'd1', 0);
+
+  const gateOnly = advance(['--from', 'd1', '--gate-handoff', '/.spec/testing/gates/dual/g.json']);
+  expect(gateOnly.status).toBe(1);
+  expect(gateOnly.stderr).toContain('refused:');
+  expect(gateOnly.stderr).toContain('--manifest');
+
+  const m = writeManifest('m-dual.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  const manifestOnly = advance(['--from', 'd1', '--manifest', specRef(m)]);
+  expect(manifestOnly.status).toBe(1);
+  expect(manifestOnly.stderr).toContain('refused:');
+  expect(manifestOnly.stderr).toContain('--gate-handoff');
+});
+
+test('refusal: dual-flag close needs coverage plus an accepted envelope', () => {
+  resetAll();
+  blueprintState('test-adv-dual', 'd1', 0);
+
+  // Full coverage and no accepted envelope: the close names the missing
+  // repairs.json bound to the latest gate handoff.
+  const m = writeManifest('m-dual-cov.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  completeDispatch('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), units: ['u1'] });
+  const g = phaseHandoff('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual1' });
+  writeHandoff(g.abs, g.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-worker', g.abs, tu);
+  writeLogFor(g.handoff);
+  forkedReceipt(agent, 'test-pa-worker', g.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+
+  const noEnvelope = advance(['--from', 'd1', '--manifest', specRef(m), '--gate-handoff', specRef(g.abs)]);
+  expect(noEnvelope.status).toBe(1);
+  expect(noEnvelope.stderr).toContain('refused:');
+  expect(noEnvelope.stderr).toContain('repairs.json');
+
+  // Accepted envelope and incomplete coverage: u2's file was never written.
+  const g2 = phaseHandoff('test-pa-worker', 'd1', 'test-adv-dual', { manifestPath: specRef(m), reportDir: '/.spec/testing/gates/dual2' });
+  writeHandoff(g2.abs, g2.handoff);
+  const tu2 = nextId('tu');
+  const agent2 = nextId('agent');
+  admit('test-pa-worker', g2.abs, tu2);
+  writeLogFor(g2.handoff);
+  forkedReceipt(agent2, 'test-pa-worker', g2.abs, tu2);
+  expect(stopAgent(agent2).status).toBe(0);
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/dual2'), g2.handoff.id, [], 'test-adv-dual');
+
+  writeManifest('m-dual-cov.json', [
+    { unit_id: 'u1', path: 'u1.txt' },
+    { unit_id: 'u2', path: 'u2-absent.txt' }
+  ], false);
+  const shortCoverage = advance(['--from', 'd1', '--manifest', specRef(m), '--gate-handoff', specRef(g2.abs)]);
+  expect(shortCoverage.status).toBe(1);
+  expect(shortCoverage.stderr).toContain('refused:');
+  expect(shortCoverage.stderr).toContain('coverage incomplete');
+  expect(shortCoverage.stderr).toContain('u2');
+});
+
+test('refusal: pending_verification_gate for the phase blocks the close', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-pvg.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+  setHookField((s) => {
+    s.pending_verification_gate = {
+      skill: 'test-pa-worker',
+      gateId: 'must-say-ok',
+      script: 'evidence',
+      phase: 'units',
+      output: 'Evidence file not found',
+      set_at: Date.now()
+    };
+  });
+  const r = advance(['--from', 'units', '--manifest', specRef(m)]);
+  expect(r.status).toBe(1);
+  expect(r.stderr).toContain('refused:');
+  expect(r.stderr).toContain('pending_verification_gate');
+});
+
+test('refusal: single-dispatch phase advances on the first completion only', () => {
+  resetAll();
+  blueprintState('test-adv-basic', 'a1', 0);
+
+  const d1 = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(d1.abs, d1.handoff);
+  const tu1 = nextId('tu');
+  const agent1 = nextId('agent');
+  admit('test-pa-worker', d1.abs, tu1);
+  const d2 = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(d2.abs, d2.handoff);
+  const tu2 = nextId('tu');
+  const agent2 = nextId('agent');
+  admit('test-pa-worker', d2.abs, tu2);
+  const d3 = phaseHandoff('test-pa-worker', 'a1', 'test-adv-basic');
+  writeHandoff(d3.abs, d3.handoff);
+  const tu3 = nextId('tu');
+  const agent3 = nextId('agent');
+  admit('test-pa-worker', d3.abs, tu3);
+
+  writeLogFor(d1.handoff);
+  forkedReceipt(agent1, 'test-pa-worker', d1.abs, tu1);
+  expect(stopAgent(agent1).status).toBe(0);
+  expect(readState().phase).toBe('a2');
+  expect(readState().currentPhaseIndex).toBe(1);
+
+  // Late stops find no record (advance deleted the phase's records) and
+  // advance nothing.
+  writeLogFor(d2.handoff);
+  writeLogFor(d3.handoff);
+  expect(stopAgent(agent2).status).toBe(0);
+  expect(stopAgent(agent3).status).toBe(0);
+  const st = readState();
+  expect(st.phase).toBe('a2');
+  expect(st.currentPhaseIndex).toBe(1);
+});
+
+test('close: TTL-old completed generation plus superseding repair still closes', () => {
+  resetAll();
+  blueprintState('test-adv-par', 'units', 0);
+  const m = writeManifest('m-ttl.json', [{ unit_id: 'u1', path: 'u1.txt' }]);
+  completeDispatch('test-pa-worker', 'units', 'test-adv-par', { manifestPath: specRef(m), units: ['u1'] });
+
+  // A repair record: inputs.manifest_path parses as a repairs envelope, so it
+  // adds no generation inventory.
+  const repairsDir = path.join(TEST_SPEC_ROOT, 'testing/repairs-ttl');
+  writeRepairs(repairsDir, 'gate-ttl', [
+    { unit_id: 'u1', path: 'u1.txt', kind: 'fix', items: [] }
+  ]);
+  const rep = phaseHandoff('test-pa-worker', 'units', 'test-adv-par', {
+    manifestPath: specRef(path.join(repairsDir, 'repairs.json')),
+    units: ['u1']
+  });
+  writeHandoff(rep.abs, rep.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-worker', rep.abs, tu);
+  writeLogFor(rep.handoff);
+  forkedReceipt(agent, 'test-pa-worker', rep.abs, tu);
+  expect(stopAgent(agent).status).toBe(0);
+
+  // Age both records and phase entry past the dispatch TTL.
+  const old = Date.now() - 90 * 24 * 60 * 60 * 1000;
+  setHookField((s) => {
+    for (const key of Object.keys(s.skill_dispatches ?? {})) {
+      s.skill_dispatches[key].opened_at = old; // eslint-disable-line
+      s.skill_dispatches[key].completed_at = old; // eslint-disable-line
+    }
+    setStateField('phase_entered_at', String(old - 1000));
+  });
+
+  const close = advance(['--from', 'units', '--manifest', specRef(m)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('units -> review');
+  const st = readState();
+  expect(st.phase).toBe('review');
+  expect(st.currentPhaseIndex).toBe(1);
+});
+
 test('refusal: --gate-handoff is not the latest-opened record', () => {
   resetAll();
   blueprintState('test-adv-par', 'review', 1);
@@ -1025,6 +1220,74 @@ test('cohort: hook completion of a non-parallelizable member leaves the tracker'
   const st = readState();
   expect(st.phase).toBe('after');
   expect(st.currentPhaseIndex).toBe(2);
+});
+
+test('cohort: mixed slot, ordinary hook completion first, CLI close advances once', () => {
+  resetAll();
+  blueprintState('test-adv-cohort3', 'm1', 0);
+
+  // Ordinary member records waiting; the parallelizable member's hook
+  // completion records nothing and advances nothing.
+  completeDispatch('test-pa-worker', 'm1', 'test-adv-cohort3');
+  const tracker = hookState().cohort_tracker;
+  expect(tracker).toBeDefined();
+  expect(tracker.completed).toEqual(['m1']);
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  const m = writeManifest('m-mixed-a.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  completeDispatch('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'] });
+  expect(readState().currentPhaseIndex).toBe(0);
+  expect(hookState().cohort_tracker.completed).toEqual(['m1']);
+
+  const close = advance(['--from', 'm2', '--manifest', specRef(m)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('m2 -> after');
+  const st = readState();
+  expect(st.phase).toBe('after');
+  expect(st.currentPhaseIndex).toBe(2);
+  expect(hookState().cohort_tracker).toBeUndefined();
+
+  const again = advance(['--from', 'm2', '--manifest', specRef(m)]);
+  expect(again.status).toBe(0);
+  expect(again.stdout).toContain('already left');
+});
+
+test('cohort: mixed slot, parallelizable hook completion first, CLI close advances once', () => {
+  resetAll();
+  blueprintState('test-adv-cohort3', 'm1', 0);
+
+  const m = writeManifest('m-mixed-b.json', [{ unit_id: 'w1', path: 'w1.txt' }]);
+  const m2h = phaseHandoff('test-pa-worker', 'm2', 'test-adv-cohort3', { manifestPath: specRef(m), units: ['w1'] });
+  writeHandoff(m2h.abs, m2h.handoff);
+  const tu = nextId('tu');
+  const agent = nextId('agent');
+  admit('test-pa-worker', m2h.abs, tu);
+  writeLogFor(m2h.handoff);
+  forkedReceipt(agent, 'test-pa-worker', m2h.abs, tu);
+  const stop = stopAgent(agent);
+  expect(stop.status).toBe(0);
+  expect(stop.stdout).toContain('advance-phase --from m2 --manifest');
+  // The parallelizable member's hook completion writes no tracker.
+  expect(hookState().cohort_tracker).toBeUndefined();
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  completeDispatch('test-pa-worker', 'm1', 'test-adv-cohort3');
+  const tracker = hookState().cohort_tracker;
+  expect(tracker).toBeDefined();
+  expect(tracker.completed).toEqual(['m1']);
+  expect(readState().currentPhaseIndex).toBe(0);
+
+  const close = advance(['--from', 'm2', '--manifest', specRef(m)]);
+  expect(close.status).toBe(0);
+  expect(close.stdout).toContain('m2 -> after');
+  const st = readState();
+  expect(st.phase).toBe('after');
+  expect(st.currentPhaseIndex).toBe(2);
+  expect(hookState().cohort_tracker).toBeUndefined();
+
+  const again = advance(['--from', 'm2', '--manifest', specRef(m)]);
+  expect(again.status).toBe(0);
+  expect(again.stdout).toContain('already left');
 });
 
 // ============================================================================
@@ -1259,6 +1522,8 @@ test('selection: enter-blueprint writes the managed tuple; edits to tuple fields
   expect(st.phase).toBe('p1');
   expect(st.currentPhaseIndex).toBe(0);
   expect(st.phaseEnteredAt).not.toBeNull();
+  expect(fs.readFileSync(statePath(), 'utf8')).toContain('_schema_version: "1.1.1"');
+  expect(fs.readFileSync(statePath(), 'utf8')).toContain('_created_with: "tamdoma-framework/1.0.0"');
 
   // Direct Edit to a tuple field: blocked.
   const tupleEdit = runHook(INDEX_HOOK, {
@@ -1352,6 +1617,14 @@ test('entry phases: --at a declared phase selects its index; undeclared is refus
   const noEntry = enter(['test-adv-plain', '--at', 'p2']);
   expect(noEntry.status).toBe(1);
   expect(noEntry.stderr).toContain('ENTRY_PHASE_NOT_DECLARED');
+});
+
+test('entry phases: --at with no value is a usage error', () => {
+  resetAll();
+  writeState('mode: direct\nworkflow_state: ready\n');
+  const r = enter(['test-adv-bind', '--at']);
+  expect(r.status).toBe(2);
+  expect(r.stderr).toContain('usage:');
 });
 
 test('bind trio: missing binding refuses; provided binding flows into the drafted handoff; re-entry overwrites', () => {

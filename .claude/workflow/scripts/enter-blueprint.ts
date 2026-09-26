@@ -37,7 +37,11 @@ function parseArgs(argv: string[]): BlueprintEntryInput {
       }
       bindings[key] = pair.slice(eq + 1);
     } else if (arg === '--at') {
-      atPhase = argv[++i] ?? null;
+      const value = argv[++i];
+      if (value === undefined) {
+        throw new Error(USAGE + '\n--at takes <phase>');
+      }
+      atPhase = value;
     } else if (!arg.startsWith('-') && blueprint === null) {
       blueprint = arg;
     } else {

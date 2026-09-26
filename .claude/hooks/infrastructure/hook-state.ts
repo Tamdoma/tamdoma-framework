@@ -121,6 +121,7 @@ export {
   advancePhase,
   withProgression,
   advanceFromChecked,
+  missingEntryTimeStop,
   enterBlueprintChecked,
   deleteBlueprintPhaseRecords,
   applyPendingCheckpointToStateContent,

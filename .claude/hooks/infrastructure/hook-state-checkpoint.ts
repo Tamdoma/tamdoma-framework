@@ -472,7 +472,8 @@ export function deleteBlueprintPhaseRecords(
   return deleted;
 }
 
-function missingEntryTimeStop(snapshot: WorkspaceStateSnapshot): CheckedAdvanceResult {
+/** The missing-time stop, shared by every checked progression caller. */
+export function missingEntryTimeStop(snapshot: WorkspaceStateSnapshot): Extract<CheckedAdvanceResult, { status: 'missing-entry-time' }> {
   return {
     status: 'missing-entry-time',
     message: `State file ${snapshot.path} is in blueprint mode without a finite phase_entered_at; run .claude/workflow/scripts/enter-blueprint.ts to re-enter the blueprint`
@@ -605,6 +606,8 @@ export function enterBlueprintChecked(
   const enteredAt = Date.now();
   const bindingsRendered = renderBlueprintBindings(input.bindings);
   const managedFields: Array<[string, string]> = [
+    ['_schema_version', '"1.1.1"'],
+    ['_created_with', '"tamdoma-framework/1.0.0"'],
     ['mode', 'blueprint'],
     ['blueprint', input.blueprint],
     ['workflow_state', 'ready'],

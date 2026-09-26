@@ -1,6 +1,7 @@
 import { emit } from '../infrastructure/hook-logger';
 import {
   advanceFromChecked,
+  missingEntryTimeStop,
   applyPendingCheckpointToStateContent,
   deleteBlueprintPhaseRecords,
   shouldEmitNotice,
@@ -359,9 +360,8 @@ function checkedProgression(
   snapshot: WorkspaceStateSnapshot,
   content: string
 ): ProgressionOutcome<CheckedProgression> {
-  const entryCheck = advanceFromChecked(progression.matchedPhase.name, progression.phases, snapshot, content);
-  if (entryCheck.status === 'missing-entry-time') {
-    return { result: { status: 'stopped', message: entryCheck.message }, write: null };
+  if (snapshot.mode === 'blueprint' && snapshot.phaseEnteredAt === null) {
+    return { result: { status: 'stopped', message: missingEntryTimeStop(snapshot).message }, write: null };
   }
 
   // Check first: refuse before any side effect when the dispatched phase is
@@ -410,6 +410,17 @@ function checkedProgression(
     };
   }
 
+  // A parallelizable phase runs in rounds of unknown count and a repairs_with
+  // phase closes on its gate handoff; the hook cannot know when that work is
+  // done, so the orchestrator advances it via advance-phase.ts. These members
+  // never enter the cohort tracker: their advance-phase close is the record.
+  if (progression.matchedPhase.parallelizable) {
+    return { result: { status: 'parallel' }, write: null };
+  }
+  if (progression.matchedPhase.repairs_with) {
+    return { result: { status: 'repairs' }, write: null };
+  }
+
   const advancement = advanceFromChecked(progression.matchedPhase.name, progression.phases, snapshot, content);
   if (advancement.status !== 'advanced' || !advancement.write) {
     return { result: { status: 'noop' }, write: null };
@@ -436,16 +447,6 @@ function checkedProgression(
       return { result: { status: 'cohort-waiting' }, write: null };
     }
     delete state.cohort_tracker;
-  }
-
-  // A parallelizable phase runs in rounds of unknown count and a repairs_with
-  // phase closes on its gate handoff; the hook cannot know when that work is
-  // done, so the orchestrator advances it via advance-phase.ts.
-  if (progression.matchedPhase.parallelizable) {
-    return { result: { status: 'parallel' }, write: null };
-  }
-  if (progression.matchedPhase.repairs_with) {
-    return { result: { status: 'repairs' }, write: null };
   }
 
   for (const departed of slot.phases) {
@@ -488,7 +489,7 @@ function emitCheckedProgression(ctx: ProgressionContext, progression: ResolvedBl
       emit('WARN', 'cohort-no-tracker', 'No cohort tracker for "' + matchedPhase.name + '" — refusing to auto-advance.');
       return;
     case 'parallel':
-      emit('INFO', 'parallel-worker-done', 'Parallel worker completed for phase ' + matchedPhase.name + '; orchestrator advances the phase when all units are complete');
+      emit('INFO', 'parallel-worker-done', 'Parallel worker completed for phase ' + matchedPhase.name + '; orchestrator closes it via advance-phase --from ' + matchedPhase.name + ' --manifest');
       return;
     case 'repairs':
       emit('INFO', 'repairs-gate-pending', 'Phase ' + matchedPhase.name + ' completed; orchestrator closes it via advance-phase --from ' + matchedPhase.name + ' --gate-handoff', {
