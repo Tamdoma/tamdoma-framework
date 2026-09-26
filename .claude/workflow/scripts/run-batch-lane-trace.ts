@@ -425,32 +425,21 @@ function baseHandoff(over: Record<string, unknown>): Record<string, unknown> {
 
 interface DispatchRecord { skill: string; handoff_path: string }
 
-// Last effort-evidence record supplies the observed tier for pinned_tier;
-// receipt consumers then pin the tier the run actually recorded, not a
-// declared constant.
+// Declared slot skill frontmatter supplies pinned_tier, so the checker compares
+// transcripts against the declared pin rather than hook-observed values.
 function readPinnedTier(consumer: string): { model: string; effort: string; source: string } {
-  const file = path.join(consumer, WS_REL, 'orchestrator/effort-evidence.jsonl');
-  if (!fs.existsSync(file)) fail('no effort-evidence.jsonl in consumer; cannot pin tier');
-  const lines = fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim() !== '');
-  let pinned: { model: string; effort: string } | null = null;
-  for (const line of lines) {
-    const record = JSON.parse(line) as {
-      dispatch_kind?: unknown;
-      status?: unknown;
-      observed?: { models?: unknown; efforts?: unknown };
-    };
-    if (record.dispatch_kind !== 'fork') continue;
-    if (record.status !== 'verified') continue;
-    const models = record.observed?.models;
-    const efforts = record.observed?.efforts;
-    if (Array.isArray(models) && Array.isArray(efforts)
-      && models.length > 0 && efforts.length > 0
-      && new Set(models).size === 1 && new Set(efforts).size === 1) {
-      pinned = { model: String(models[0]), effort: String(efforts[0]) };
-    }
-  }
-  if (!pinned) fail('no verified fork evidence found; cannot pin tier');
-  return { model: pinned.model, effort: pinned.effort, source: 'effort-evidence' };
+  const file = path.join(consumer, '.claude', 'skills', 'meta-batch-slot-1', 'SKILL.md');
+  if (!fs.existsSync(file)) fail('missing slot skill for pinned tier: ' + file);
+  const lines = fs.readFileSync(file, 'utf8').split('\n');
+  const end = lines.findIndex((line, i) => i > 0 && line === '---');
+  const head = lines[0] === '---' && end > 0 ? lines.slice(1, end) : [];
+  const valueOf = (key: string): string => {
+    const line = head.find((l) => l.startsWith(key + ':'));
+    const value = line?.slice(key.length + 1).trim();
+    if (!value) fail('slot frontmatter missing ' + key + ': ' + file);
+    return value;
+  };
+  return { model: valueOf('model'), effort: valueOf('effort'), source: file };
 }
 
 function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => boolean, label: string) {
