@@ -443,7 +443,9 @@ function readPinnedTier(consumer: string): { model: string; effort: string; sour
     if (record.status !== 'verified') continue;
     const models = record.observed?.models;
     const efforts = record.observed?.efforts;
-    if (Array.isArray(models) && Array.isArray(efforts) && models.length === 1 && efforts.length === 1) {
+    if (Array.isArray(models) && Array.isArray(efforts)
+      && models.length > 0 && efforts.length > 0
+      && new Set(models).size === 1 && new Set(efforts).size === 1) {
       pinned = { model: String(models[0]), effort: String(efforts[0]) };
     }
   }
