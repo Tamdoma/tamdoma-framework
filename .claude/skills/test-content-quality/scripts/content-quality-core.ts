@@ -1,21 +1,26 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative } from 'node:path';
+import { load } from 'js-yaml';
 import { validateMarkdownFile } from '../../_shared/libraries/humanizer-validator/scripts/lib/validator-core';
 import { ValidatorHalt, type ValidationReport, type Violation } from '../../_shared/libraries/humanizer-validator/scripts/lib/types';
 import { validateRenderReadyFields } from './render-ready-core';
 import { buildProperNounAllowlist, requiresProperNounEvidence, validateProperNounSources } from './proper-noun-core';
-import { buildSpecIndex, validateContentDepth, type Advisory } from './content-depth-core';
+import { buildSpecIndex, normalizeRelpath, validateContentDepth, type Advisory } from './content-depth-core';
 import { validateMetaDescription } from './meta-description-core';
 import { validateMetaJargon } from './meta-jargon-core';
+import { repoRoot } from '../../_shared/libraries/repo-paths';
+import { mapFindings, UnmappableFinding } from '../../_shared/scripts/gate-repairs';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
 export interface ContentQualityHandoff {
   $schema: 'handoff-v1';
+  id?: string;
   inputs: {
     content_root?: string;
     output_path?: string;
     proper_noun_evidence_path?: string;
     unit_specs_path: string;
+    manifest_path: string;
   };
   outputs: {
     log_path: string;
@@ -48,6 +53,7 @@ export function readHandoff(path: string): ContentQualityHandoff {
   if (handoff.$schema !== 'handoff-v1') throw new ValidatorHalt('INVALID_HANDOFF', 'Expected $schema: handoff-v1');
   if (!handoff.outputs?.log_path) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing outputs.log_path');
   if (!handoff.inputs?.unit_specs_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing unit_specs_path');
+  if (!handoff.inputs?.manifest_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing manifest_path');
   resolveContentRoot(handoff);
   return handoff;
 }
@@ -69,6 +75,8 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   const markdownFiles = walkMarkdown(contentRoot);
   const unitSpecsPath = resolveRepoPathField(handoff.inputs.unit_specs_path);
   const specIndex = buildSpecIndex(unitSpecsPath);
+  const manifestPath = resolveManifestPath(handoff);
+  const manifest = loadManifest(manifestPath);
   const properNounEvidenceRequired = requiresProperNounEvidence(markdownFiles, contentRoot, specIndex);
   const properNounEvidencePath = resolveProperNounEvidencePath(handoff, properNounEvidenceRequired);
   const properNounAllowlist = properNounEvidencePath === null ? [] : buildProperNounAllowlist(properNounEvidencePath);
@@ -93,6 +101,7 @@ export function runContentQuality(handoff: ContentQualityHandoff): ContentQualit
   writeFileSync(reportJsonPath, `${JSON.stringify(run, null, 2)}\n`);
   writeFileSync(reportMdPath, renderMarkdownReport(run));
   writeFileSync(logPath, `${JSON.stringify({ status, report_json_path: reportJsonPath, report_md_path: reportMdPath, violation_count: violations.length, advisory_count: advisories.length }, null, 2)}\n`);
+  writeRepairs(handoff, run, manifest, dirname(manifestPath));
   return run;
 }
 
@@ -113,6 +122,94 @@ function resolveProperNounEvidencePath(handoff: ContentQualityHandoff, required:
   if (!required) return null;
   if (!handoff.inputs.proper_noun_evidence_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing proper_noun_evidence_path');
   return resolveRepoPathField(handoff.inputs.proper_noun_evidence_path);
+}
+
+interface ContentManifest {
+  blueprint: unknown;
+  output_dir: unknown;
+  units: ManifestUnit[];
+}
+
+type ManifestUnit = Record<string, unknown>;
+
+function resolveManifestPath(handoff: ContentQualityHandoff): string {
+  if (!handoff.inputs.manifest_path) throw new ValidatorHalt('MISSING_INPUT', 'Missing manifest_path');
+  return resolveRepoPathField(handoff.inputs.manifest_path);
+}
+
+function loadManifest(manifestPath: string): ContentManifest {
+  if (!existsSync(manifestPath)) throw new ValidatorHalt('MISSING_INPUT', `Manifest not found: ${manifestPath}`);
+  let parsed: unknown;
+  try {
+    parsed = load(readFileSync(manifestPath, 'utf8'));
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new ValidatorHalt('INVALID_MANIFEST', `Failed to parse manifest YAML: ${manifestPath}: ${message}`);
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new ValidatorHalt('INVALID_MANIFEST', `Manifest must be an object: ${manifestPath}`);
+  }
+  const manifest = parsed as { blueprint?: unknown; output_dir?: unknown; units?: unknown };
+  const units = manifest.units ?? [];
+  if (!Array.isArray(units)) throw new ValidatorHalt('INVALID_MANIFEST', `Manifest units must be an array: ${manifestPath}`);
+  return { blueprint: manifest.blueprint, output_dir: manifest.output_dir, units: units as ManifestUnit[] };
+}
+
+// Manifest output_dir is the unit-path base: '/'-rooted resolves against the
+// repo root (batch-lane resolveOutdir), anything else is relative to the
+// manifest file's directory.
+function resolveManifestOutputDir(outputDir: unknown, manifestDir: string): { abs: string; rooted: string } {
+  const repositoryRoot = normalizeRelpath(repoRoot());
+  const abs = typeof outputDir !== 'string' || outputDir === ''
+    ? manifestDir
+    : normalizeRelpath(outputDir) === repositoryRoot || outputDir.startsWith(`${repositoryRoot}/`)
+      ? outputDir
+      : outputDir.startsWith('/')
+        ? join(repositoryRoot, normalizeRelpath(outputDir).replace(/^\/+/, ''))
+        : join(manifestDir, outputDir);
+  const normalizedAbs = normalizeRelpath(abs);
+  const normalizedRoot = normalizeRelpath(repositoryRoot);
+  const rooted = normalizedAbs === normalizedRoot
+    ? '/'
+    : normalizedAbs.startsWith(`${normalizedRoot}/`)
+      ? `/${normalizedAbs.slice(normalizedRoot.length + 1)}`
+      : normalizedAbs;
+  return { abs, rooted };
+}
+
+function writeRepairs(handoff: ContentQualityHandoff, run: ContentQualityRun, manifest: ContentManifest, manifestDir: string): void {
+  if (!handoff.id) throw new ValidatorHalt('INVALID_HANDOFF', 'Missing gate handoff id');
+  const outputDir = resolveManifestOutputDir(manifest.output_dir, manifestDir);
+  const unitsByPath = new Map<string, ManifestUnit>();
+  for (const unit of manifest.units) {
+    if (typeof unit.path === 'string' && unit.path !== '') unitsByPath.set(unit.path, unit);
+  }
+  const findings = run.file_reports
+    .filter((report) => report.violations.length > 0)
+    .map((report) => {
+      const outputRelpath = normalizeRelpath(relative(outputDir.abs, report.file));
+      const unit = unitsByPath.get(outputRelpath);
+      const unitId = typeof unit?.unit_id === 'string' && unit.unit_id !== '' ? unit.unit_id : null;
+      if (unitId === null) throw new UnmappableFinding('content-quality-check', outputRelpath, '<unit-unknown>');
+      const specPath = unit?.spec_path;
+      return {
+        unit_id: unitId,
+        kind: 'violations',
+        path: outputRelpath,
+        ...(typeof specPath === 'string' && specPath !== '' ? { spec_path: specPath } : {}),
+        items: report.violations.map((violation) => `${violation.rule}:${violation.line}:${violation.paragraph_excerpt}`)
+      };
+    });
+  const envelope = mapFindings('content-quality-check', {
+    gate_handoff_id: handoff.id,
+    blueprint: manifest.blueprint,
+    route: 'content-quality-check',
+    verdict: run.status,
+    output_dir: outputDir.rooted,
+    units_per_batch: 8,
+    findings
+  });
+  writeFileSync(join(dirname(run.report_json_path), 'repairs.json'), `${JSON.stringify(envelope, null, 2)}\n`);
 }
 
 export function quarantineRunDirectory(handoff: ContentQualityHandoff): QuarantineRunDirectoryResult {

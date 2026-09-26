@@ -19,7 +19,7 @@ inputs:
 outputs:
   - key: variant_review
     type: path
-    description: "[output_path]/_variant-review/ evidence, repairs.json, and summary.json"
+    description: "[output_path]/_variant-review/ evidence, findings.json, repairs.json, and summary.json"
   - key: execution_log
     type: path
     description: "Execution log written to handoff.outputs.log_path"
@@ -63,7 +63,7 @@ bun .claude/skills/test-audit-design-impeccable/kit/scripts/review-variants.mjs 
 
 The script writes `variant-NN.json` plus `variant-NN-360.png` and `variant-NN-1440.png` per top-level `variant-*.html`. The JSON holds measured fields only; this phase owns every verdict.
 
-When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE`. Missing browser evidence is never a pass.
+When the script exits non-zero with `BROWSER_UNAVAILABLE`, end `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` with no findings.json, no emit, and no repairs file written. Missing browser evidence is never a pass.
 
 ### Step 2: Judge P1 (functional, per variant)
 
@@ -92,7 +92,7 @@ When the loaded plan has `meta.landing: true`, each `variant-NN.json` also carri
 - The form works at 360: its fields and submit control appear in `first_screen.360.controls` without scrolling.
 - Approved navigation (nav links to page sections) is not a failure by itself; nav links are already excluded from `conversion_actions`.
 
-Any landing failure becomes a `functional` repair entry in Step 5.
+Any landing failure becomes a `functional` repair entry in Step 7.
 
 ### Step 3: Judge P2 (distinctness across the 3 variants)
 
@@ -104,37 +104,13 @@ Never a repair target: shared `hard_requirements`, `industry_frame` conventions,
 
 Report the contract's five hard-fail rules (`side-tab`, `gradient-text`, `ai-color-palette`, `overused-font`, `gray-on-color`) as advisory findings in the execution log. They never block on this route and produce no repairs entries.
 
-### Step 5: Write repairs and revised briefs
+### Step 5: Recheck after repair
 
-On a P1 failure, write `[output_path]/_variant-review/repairs.json`:
+When the phase handoff follows a repair round, rerun the Step 1 script over the variants directory (it rewrites evidence for every variant), judge P1 only on the repaired variant, and re-judge P2 across all 3 variants. Record both in `summary.recheck`: `repaired` names the repaired variant id, `p1` holds its new P1 verdict, `p2` holds the cross-variant verdicts. Set the variant's `repair: repaired` before Step 6 writes the summary.
 
-```json
-{
-  "blueprint": "<handoff.blueprint>",
-  "output_dir": "/<repo-relative variants_dir>",
-  "units_per_batch": 1,
-  "repairs": [
-    {
-      "unit_id": "variant-NN",
-      "kind": "functional",
-      "items": ["<concrete P1 failures>"],
-      "path": "variant-NN-<slug>.html",
-      "spec_path": "<repo-relative variant-NN-brief.md>",
-      "tokens_path": "<shared_context.tokens_path>",
-      "content_files": ["<shared_context.content_path>"],
-      "ia_path": "<shared_context.ia_path>",
-      "asset_paths": ["<variant's local assets>"],
-      "reference_path": "<shared_context.reference_mockup>"
-    }
-  ]
-}
-```
+A variant that still converges after `repair: repaired` ends `HALT: VARIANTS_CONVERGED` for the operator: write and validate the summary first in Step 6 with its `repair: halted`, then stop. No findings.json, no emit, and no repairs file on this outcome; a second repair is never run.
 
-`output_dir` is repo-absolute with a leading `/`; `path` is relative to it; every other path is repo-relative. Resolve `tokens_path`, `content_files`, `ia_path`, and `reference_path` from the plan's `shared_context`.
-
-On a P2 overlap, write a revised brief `variant-NN-brief-r1.md` beside the original in the unit-specs directory naming the concrete overlap and the required divergence, and add a repairs entry with `kind: distinctness` whose `spec_path` is that revised brief. One repair per variant, tracked by the summary `repair` state.
-
-### Step 6: Write summary.json
+### Step 6: Write and validate summary.json
 
 Write `[output_path]/_variant-review/summary.json`:
 
@@ -161,11 +137,40 @@ Write `[output_path]/_variant-review/summary.json`:
 
 Validate the written summary with `bun .claude/skills/test-audit-design-impeccable/kit/scripts/check-review-summary.ts --summary [output_path]/_variant-review/summary.json`; a non-zero exit means the summary violates the state rules and must be corrected before the verdict stands.
 
-### Step 7: Recheck after repair
+### Step 7: Findings, revised briefs, and repairs emit
 
-When the phase handoff follows a repair round, rerun the Step 1 script over the variants directory (it rewrites evidence for every variant), judge P1 only on the repaired variant, and re-judge P2 across all 3 variants. Record both in `summary.recheck`: `repaired` names the repaired variant id, `p1` holds its new P1 verdict, `p2` holds the cross-variant verdicts. Set the variant's `repair: repaired`.
+Only a validated summary reaches this step. Findings derive from the summary verdicts, one entry per variant:
 
-A variant that still converges after `repair: repaired` ends `HALT: VARIANTS_CONVERGED` for the operator: set its `repair: halted` and run no second repair.
+| summary verdict | finding kind | items | spec_path |
+|---|---|---|---|
+| `p1: fail` | `functional` | the concrete P1 failures | `<repo-relative variant-NN-brief.md>` |
+| `p2: converged` with `repair: pending` | `distinctness` | the named overlap and the required divergence | `<repo-relative variant-NN-brief-r1.md>`, the revised brief written below |
+
+A variant failing both produces one entry of kind `functional` whose `items` carry the P1 failures plus the P2 overlap. For every `distinctness` entry, write a revised brief `variant-NN-brief-r1.md` beside the original in the unit-specs directory naming the concrete overlap and the required divergence; the revised brief is that entry's `spec_path` and must exist before emit runs.
+
+Write `[output_path]/_variant-review/findings.json`:
+
+```json
+{
+  "gate_handoff_id": "<handoff.id of this gate run>",
+  "blueprint": "<handoff.blueprint>",
+  "route": "<handoff.phase>",
+  "output_dir": "/<repo-absolute variants_dir>",
+  "units_per_batch": 1,
+  "verdict": "pass | fail",
+  "findings": []
+}
+```
+
+`verdict` is `fail` when any variant has `p1: fail` or `p2: converged` with `repair: pending`, else `pass`. On `pass`, `findings` is `[]`. On `fail`, each entry carries `unit_id`, `kind`, `items`, and `path` (`variant-NN-<slug>.html`, relative to `output_dir`) plus the envelope passthrough keys resolved from the plan's `shared_context`: `spec_path`, `tokens_path`, `content_files` (from `shared_context.content_path`), `ia_path`, `asset_paths` (the variant's local assets), and `reference_path` (`shared_context.reference_mockup`).
+
+Then run the adapter:
+
+```bash
+bun .claude/skills/_shared/scripts/gate-repairs.ts emit [output_path]/_variant-review/findings.json [output_path]/_variant-review/repairs.json
+```
+
+Exit 0 prints `WRITTEN <path> <unit-count>` and writes the repairs envelope (`repairs: []` on pass). Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 2 is usage. A `halt` outcome (`BROWSER_UNAVAILABLE`, second convergence) never reaches this step: no findings.json, no emit, and any prior repairs file stays untouched.
 
 ### Step 8: Verdict and log
 
@@ -174,7 +179,7 @@ A variant that still converges after `repair: repaired` ends `HALT: VARIANTS_CON
 - `HALT: VALIDATION_BLOCKED: anti-ai-design-smell: BROWSER_UNAVAILABLE` when the script cannot launch a browser.
 - `HALT: VARIANTS_CONVERGED` on a second convergence.
 
-Write the execution log at `handoff.outputs.log_path` with `Route: rendered-variants`, a `Run directory: <path>` line, the P1/P2 verdicts per variant, the advisory taste findings, and the paths of `repairs.json`, revised briefs, and `summary.json`.
+Write the execution log at `handoff.outputs.log_path` with `Route: rendered-variants`, a `Run directory: <path>` line, the P1/P2 verdicts per variant, the advisory taste findings, and the paths of `findings.json`, `repairs.json`, revised briefs, and `summary.json`.
 
 Return only:
 

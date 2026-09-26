@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
 ---
 
 # Image Coverage
@@ -57,3 +61,12 @@ FAIL threshold:
 - FAIL with per-page citations for `EMPTY`, `BROKEN_SRC`, `STAND_IN_SRC`, `UNAPPROVED_SRC`, or `IMAGE_COVERAGE_NO_DIST`.
 
 coverage_basis: scope=census; surface=every rendered HTML page and every literal img src; renditions=built HTML plus image files
+
+Repairs mapping (route `development-render-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| `EMPTY`, `BROKEN_SRC`, `STAND_IN_SRC`, or `UNAPPROVED_SRC` per-page citation | `failing_checks` | the check code, the page, and the cited slot or src |
+| `IMAGE_COVERAGE_NO_DIST` | `unmappable` | the code plus the missing dist path |
+
+Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the cited page or built file). `IMAGE_COVERAGE_NO_DIST` and any per-page citation that names no batch unit are unmappable: record them with `kind: unmappable`; emit exits 1 with the finding named and no repairs file is written.

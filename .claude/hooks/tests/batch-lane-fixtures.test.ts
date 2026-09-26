@@ -66,7 +66,8 @@ function runRepair(repairsRel: string, handoffDirAbs: string, prefix: string, lo
     rel(handoffDirAbs),
     prefix, '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, 'fixture-phase', skill]);
+    logDir, 'fixture-phase', skill,
+    '.temp/batch-lane-fixtures-test/gate-handoff.json']);
 }
 
 function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
@@ -79,6 +80,8 @@ function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
 fs.rmSync(fixtureRoot, { recursive: true, force: true });
 fs.mkdirSync(fixtureRoot, { recursive: true });
 writeFixture('objective.txt', OBJECTIVE);
+writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-fixture-1', outputs: { log_path: '/.temp/batch-lane-fixtures-test/gate-log.md' } }, null, 2) + '\n');
 
 test('write-batch create handoffs cover create and review_only units and validate', () => {
   writeFixture('wb/specs/u1.yaml', 'unit_id: wb1\n');
@@ -126,6 +129,7 @@ test('write-batch repair handoff validates', () => {
   writeFixture('wb/repairs.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-fixture-1
 repairs:
 - unit_id: wbr1
   unit_type: service-page
@@ -190,6 +194,7 @@ test('dev-extract-batch repair handoff validates', () => {
   writeFixture('dx/repairs.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-fixture-1
 repairs:
 - unit_id: dxr1
   unit_type: page
@@ -245,6 +250,7 @@ test('design-variant-batch repair handoff validates', () => {
   writeFixture('dv/repairs.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-fixture-1
 repairs:
 - unit_id: dvr1
   unit_type: variant

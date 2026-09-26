@@ -5,8 +5,8 @@
  * - create emits one VALID handoff per non-empty batch, units carrying
  *   manifest pass-through keys plus output_path, disk-complete units excluded,
  *   objective passed through the environment intact
- * - repair emits handoffs whose repair units carry repair: {kind, items} and
- *   no spec_path, mixed with full pass-through units
+ * - repair emits handoffs whose repair units carry repair: {kind, items}
+ *   plus pass-through keys like spec_path, and rejects a kind-less entry
  * - sync rejects wrong arg counts, marks units complete/pending from disk
  *   truth, and never emits in_progress
  * - the partition rule is fatal: unassigned units, multi-batch membership,
@@ -92,13 +92,16 @@ batches:
   unit_ids: [u3, u4]
 `);
 
+writeFixture('specs/u2.md', '# spec u2\n');
 writeFixture('repairs.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
   unit_type: service-page
+  spec_path: /.temp/batch-scripts-test/specs/u2.md
   kind: violations
   items:
   - rule: no-fluff
@@ -108,13 +111,20 @@ repairs:
   path: terms.md
   status: pending
   route: /terms/
+  kind: violations
+  items:
+  - rule: section-order
 `);
+
+writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
 
 const rel = (p: string): string => path.relative(repoRoot, p);
 const handoffDir = path.join(fixtureRoot, 'handoffs');
 const logDir = '.spec/testing/logs/test-batch-skill';
 const invalidLogDir = '.temp/batch-scripts-test/logs';
 const today = Bun.spawnSync(['date', '+%F'], { cwd: repoRoot }).stdout.toString().trim();
+const gateFixture = rel(path.join(fixtureRoot, 'gate-handoff.json'));
 
 function emittedIn(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -234,13 +244,13 @@ test('objective with newline and quote survives intact', () => {
   expect(b1.objective === OBJECTIVE, `objective mismatch: ${JSON.stringify(b1.objective)}`).toBe(true);
 });
 
-test('repair emits repair units and full units, no spec_path on repair units', () => {
+test('repair emits repair units with extra keys passed through', () => {
   const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs.yaml')),
     rel(handoffDir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, `repair script exited ${r.code}: ${r.stderr}`).toBe(true);
   const file = path.join(handoffDir, 'reppfx-r2-b1.json');
   expect(fs.existsSync(file), `expected reppfx-r2-b1.json, dir holds: ${emittedHandoffs().join(', ')}`).toBe(true);
@@ -253,12 +263,13 @@ test('repair emits repair units and full units, no spec_path on repair units', (
   expect(repairUnit !== undefined, 'missing repair unit u2').toBe(true);
   const repair = repairUnit!.repair as Record<string, unknown>;
   expect(repair && repair.kind === 'violations' && Array.isArray(repair.items) && repair.items.length === 1, `repair shape: ${JSON.stringify(repairUnit)}`).toBe(true);
-  expect(repairUnit!.spec_path === undefined, `repair unit must not carry spec_path: ${JSON.stringify(repairUnit)}`).toBe(true);
+  expect(repairUnit!.spec_path === '/.temp/batch-scripts-test/specs/u2.md', `spec_path rides into work.items: ${JSON.stringify(repairUnit)}`).toBe(true);
   const fullUnit = items.find((u) => u.unit_id === 'u5');
-  expect(fullUnit !== undefined, 'missing pass-through unit u5').toBe(true);
-  expect(fullUnit!.unit_type === 'legal-page' && fullUnit!.route === '/terms/', `full unit pass-through: ${JSON.stringify(fullUnit)}`).toBe(true);
+  expect(fullUnit !== undefined, 'missing kind-carrying unit u5').toBe(true);
+  expect(fullUnit!.unit_type === 'legal-page' && fullUnit!.route === '/terms/', `extra keys pass through: ${JSON.stringify(fullUnit)}`).toBe(true);
   expect(fullUnit!.status === undefined, `status must be stripped: ${JSON.stringify(fullUnit)}`).toBe(true);
-  expect(fullUnit!.repair === undefined, `full unit must not carry repair: ${JSON.stringify(fullUnit)}`).toBe(true);
+  const fullRepair = fullUnit!.repair as Record<string, unknown> | undefined;
+  expect(fullRepair !== undefined && fullRepair.kind === 'violations' && Array.isArray(fullRepair.items), `u5 must carry repair: ${JSON.stringify(fullUnit)}`).toBe(true);
   const batchesFile = path.join(fixtureRoot, 'repairs.yaml.batches.yaml');
   expect(fs.existsSync(batchesFile), 'sibling .batches.yaml not written').toBe(true);
   const batchesContent = fs.readFileSync(batchesFile, 'utf8');
@@ -298,7 +309,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
     rel(dir),
     'REP_PFX', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'repair norm exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'REP_PFX-r3-b1.json', 'names: ' + files.join(', ')).toBe(true);
@@ -327,6 +338,7 @@ test('invalid log dir exits 1 before any handoff file exists (repair)', () => {
   writeFixture('repairs-invalid-log.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
@@ -343,7 +355,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    invalidLogDir, PHASE, SKILL]);
+    invalidLogDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -422,6 +434,7 @@ test('repair entries require unit_id and last-batch failure leaves nothing', () 
   writeFixture('repairs-missing-unit.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 1
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
@@ -443,7 +456,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unit_id'), 'stderr must name unit_id: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -718,6 +731,7 @@ test('repair unit missing spec_path fails in preflight', () => {
   writeFixture('repairs-missing-spec.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: repfail1
   path: index.md
@@ -735,18 +749,19 @@ repairs:
     rel(dir),
     'repmisspec', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('repfail1') && r.stderr.includes('repair') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
   expect(fs.existsSync(sidecar) === false, 'batches.yaml must not be written on failure').toBe(true);
 });
 
-test('repair unit missing path fails in preflight', () => {
+test('repair entry missing path is rejected at the envelope boundary', () => {
   writeFixture('specs/repfail2.md', '# spec repfail2\n');
   writeFixture('repairs-missing-path.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: repfail2
   unit_type: service-page
@@ -764,9 +779,34 @@ repairs:
     rel(dir),
     'repmispath', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('repfail2') && r.stderr.includes('repair') && r.stderr.includes('path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('REPAIRS_ENVELOPE_INVALID:repairs[0].path'), 'stderr must name the field: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  expect(fs.existsSync(sidecar) === false, 'batches.yaml must not be written on failure').toBe(true);
+});
+
+test('repair rejects a kind-less entry at the envelope boundary', () => {
+  writeFixture('repairs-kindless.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+gate_handoff_id: gate-test-1
+repairs:
+- unit_id: u9
+  unit_type: legal-page
+  path: kindless.md
+`);
+  const sidecar = path.join(fixtureRoot, 'repairs-kindless.yaml.batches.yaml');
+  fs.rmSync(sidecar, { force: true });
+  const dir = path.join(fixtureRoot, 'handoffs-kindless');
+  const r = run(['bun', batchLane, 'repair',
+    rel(path.join(fixtureRoot, 'repairs-kindless.yaml')),
+    rel(dir),
+    'repkindless', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL, gateFixture]);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('REPAIRS_ENVELOPE_INVALID:repairs[0].kind'), 'stderr must name repairs[0].kind: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
   expect(fs.existsSync(sidecar) === false, 'batches.yaml must not be written on failure').toBe(true);
 });
@@ -776,6 +816,7 @@ test('repair entry preserves spec_path and extra fields with repo-rooted path', 
   writeFixture('repairs-spec-pass.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: rep1
   path: index.md
@@ -794,7 +835,7 @@ repairs:
     rel(dir),
     'repspecpass', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 0, 'repair spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -1059,6 +1100,7 @@ test('repair chunks entries in file order within each group and never mixes grou
   writeFixture('repairs-grouped.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: rg1
   unit_type: service-page
@@ -1078,13 +1120,22 @@ repairs:
   unit_type: service-page
   path: rg3.md
   group: beta
+  kind: violations
+  items:
+  - rule: no-fluff
 - unit_id: rg4
   unit_type: service-page
   path: rg4.md
   group: beta
+  kind: violations
+  items:
+  - rule: no-fluff
 - unit_id: rg5
   unit_type: service-page
   path: rg5.md
+  kind: violations
+  items:
+  - rule: no-fluff
 `);
   const sidecar = path.join(fixtureRoot, 'repairs-grouped.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
@@ -1094,7 +1145,7 @@ repairs:
     rel(dir),
     'repgroup', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'grouped repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 4, 'expected 4 handoffs, got ' + files.join(', ')).toBe(true);
@@ -1122,6 +1173,7 @@ test('repair still emits a unit whose output file exists on disk', () => {
   writeFixture('repairs-disk-exists.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: de1
   unit_type: service-page
@@ -1136,7 +1188,7 @@ repairs:
     rel(dir),
     'repexist', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'repair over existing file exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);

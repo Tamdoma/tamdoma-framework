@@ -87,7 +87,7 @@
     "tests/activate-before-scaffold.test.ts": "5e4c953843324232b578c4e7f70388e2fe899abe3fc68c9fc996a6f933dab88b",
     "tests/analytics-config-contracts.test.ts": "67104a85c5bb28c6171bc607386ad6cc71c8d5af8e4287aa5da5c6d576f700ca",
     "tests/audit-routes.test.ts": "90c3020b81ccb2db0ad2100473810fde1a78356a26576267d5011a3806e6665f",
-    "tests/batch-scripts.test.ts": "e06a9f6b30d130abbc2ef21782363547f2d8b120f037aeb0458b648644f97b0f",
+    "tests/batch-scripts.test.ts": "fb3edf6413bb1c65d201baa19580cd8e14beab4536c5a427ec22ab06bcdc5328",
     "tests/blueprint-call-refs.test.ts": "6da3a786b9ab9ed7f36099bc54d6e0367ff32afdf7591976792ed6ba98f3e423",
     "tests/blueprint-checkpoint-cadence.test.ts": "6892eaab321e599195e331e478cc44a33bbe87e9974e9a3f43eb2a4e558cfb80",
     "tests/blueprint-pack-refs.test.ts": "aba521eb789c4a375b8c2b2c9470fbf66ea2271374648217028d810053bed435",
@@ -119,6 +119,7 @@
     "tests/fixtures/spec-root-probe.ts": "0192b4b44c7bc55c2182942e5d22fe4a7bd4e22e5d2d39405d109551793d3c16",
     "tests/force-reset.test.ts": "191f385a5efba8a9977f87e7ba94e3f734348f561da96f758c0206b924596c41",
     "tests/frontmatter-fence-closure.test.ts": "02d2e9aa77a5998fcf71778b49f311cfbe54ea966d569459c9da1c80e395a551",
+    "tests/gate-repairs-adapter.test.ts": "27ff597a9e99ef3150aa15d801c6e54a03d77031bc1459888caee6150d707f92",
     "tests/gates.test.ts": "08bfc07cd7cf5f5cb8fc84d516f7cb789e2808eb0926bd0b3cf50ae60eecf1f5",
     "tests/git-executor.test.ts": "7bdafd2e650bb2ce28af07602985f5474dac0a987a628297d559af4fc2691c6a",
     "tests/git-messages.test.ts": "c1848942a0a0e0be438e6a4e67f5a003997ec7519d1320be31d782f26e5a4ffa",
@@ -196,7 +197,7 @@
     "tests/validate-handoff-fixtures.test.ts": "f8a2620527a84ceb75e208fe173c7329aba3e9096d098e6a9684ab78d3e43059",
     "tests/validate-handoff-schema-at-most-one.test.ts": "8869b898f46848b8bd8c25f43d74f2c01d955489ff816f15b689b907663ac4d6",
     "tests/validate-handoff-schema-landing.test.ts": "f07274dbea17f7a8c3481b9ba812d1d53801b9e7de94905e42d6736a195a248f",
-    "tests/validate-handoff-schema.test.ts": "7490926bb43a261afd30f37db6375130295bb17a8912f3905ff90b406a39cc55",
+    "tests/validate-handoff-schema.test.ts": "897350f22a889d86545d69017a56b41862f7a33eb84d359016c2c9dc99ba30c3",
     "tests/validate-log-route.test.ts": "c816093c818f464fee38c9069c21bcdd0754ae7b913a81ff492c595a3b229174",
     "tests/validate-orchestrator-work.test.ts": "c2b0209b711e00a25a46b7e94e536f1217ac588fce73281b3932650123c23dd7",
     "tests/validate-paragraph-rhythm.test.ts": "32fdfb14654e7734c524878d4ce276c7f5a3dbbc050ff08615dc5a1faf1f401e",
@@ -208,7 +209,7 @@
     "tests/variant-builder-no-browser.test.ts": "b340e4d549cfed9d6df56531c50cd2fda5e3269f402104cd24fa7130724bb6ff",
     "tests/verification-gates.test.ts": "ccf699c67af9de6a33159174382572215f8ac2fffa05b8c6d6c582105faa5453",
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
-    "tests/write-lane-reachability.test.ts": "edd6d5ad24304eca3be8d0816996feeab78023f6016127a37efeb721cc4434b7",
+    "tests/write-lane-reachability.test.ts": "34883f4f4b175c2ad769b364d2e3663eda429959aa346e36fb0c65a57a30599d",
     "tests/classify-spec-bash-mutation.test.ts": "beb640d96a7b377e2ad7ca08531251dc4728ae45b7d76fdd5eac34fd26ca96ef",
     "tests/fork-scratch.test.ts": "61ff7c5cb1b2b5ee97ea47b2d3dc8719fd69f09bfb109f2287ee4150ef6cf043",
     "types/contracts.ts": "80a81c5d580e6f9794d204614a743afbba9e1f65e9e897d8e13ea19328c720de",
@@ -239,6 +240,6 @@
     "validation/validate-fork-scratch.ts": "2095bf24c8def05e2218a29e28f0098788b9c835e0c2eca324a42b5d6563c54c",
     "validation/validate-orchestrator-work.ts": "116f850b56e5e03496d9f6b055b2269e5f08041f52b5aec39626fbd62d678f2b",
     "index.ts": "cadfaef9cba8b95fa88382d876b29fd9d3ab68cbf227493664855b8e0c566509",
-    "tests/batch-lane-fixtures.test.ts": "cd1d56cdf5429490b2dfa224c506eb31b674251b1aae14b75d63426d8a6113cd"
+    "tests/batch-lane-fixtures.test.ts": "3672f06cf18c6fc8ed38948bfe52fa685e15624ccd7d3d5c4adf988b41ddc0cf"
   }
 }

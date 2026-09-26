@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
 ---
 
 # Render Coverage
@@ -48,3 +52,13 @@ FAIL threshold:
 - HALT if the runner exits 2. Propagate the halt code: `MISSING_INPUT`, `MISSING_DIST`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, or `MANIFEST_SHAPE_MISMATCH`.
 
 coverage_basis: scope=census; surface=every built HTML route; renditions=extracted data paragraphs plus built HTML
+
+Repairs mapping (route `development-render-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| `RENDER_PARAGRAPH_MISSING:<route>:<count>` | `failing_checks` | the code plus the report's missing paragraph excerpts for that route |
+
+Page-unit derivation (shared by every render-route subroutine): resolve each flagged page to its page-assembly batch unit through the verified phase handoff's manifest/assignments refs: read `inputs.manifest_path` when declared, else derive `<inputs.output_path>/manifest.yaml` (prep/compute-batch-assignments Step 4.5 writes it to `output_path`). Read `inputs.batch_assignments_path` when declared, else the prep output `_batch-assignments.yaml` under `.spec/workspaces/[workspace]/context/development/[project]/unit-specs/`. Derive the page slug from the finding's route (leading/trailing slashes trimmed, segments joined with hyphens) or from a cited data file's `slug` (or filename stem); match the slug on the manifest unit's `unit_id` or on the stem of the unit's `path`. The unit supplies `unit_id` and `path`. When the unit carries no `spec_path`, resolve it as the page's composition map (`<inputs.composition_maps_path>/custom/<slug>.json`, or `templates/<family>.json` for a family page), else the `inputs.component_map` file, first existing winning, mirroring the extraction prep doc's spec resolution order. A route the manifest does not carry (for example the finalize-written 404 page) has no repair unit.
+
+A FAIL finding that names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written. HALT codes (`MISSING_INPUT`, `MISSING_DIST`, `PAIRING_UNMATCHED_FILE`, `PAIRING_AMBIGUOUS_ROUTE`, `MANIFEST_SHAPE_MISMATCH`) stay halt: no findings or repairs file per the epilogue.

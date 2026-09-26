@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: Repairs envelope at the directory of outputs.log_path, written by the test-verify SKILL Step 4 repairs epilogue.
 ---
 
 # Content Writing Coverage
@@ -54,3 +58,14 @@ FAIL threshold:
 - FAIL with `WRITE_TITLE_KEYWORD_MISSING:<route>:<primary_keyword>` if the writer-source title omits the resolved primary keyword.
 
 coverage_basis: scope=census; surface=every required IA/wireframe section plus routes with a resolvable primary keyword; renditions=written content deliverable
+
+Repairs mapping (route `content-writing-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| required section missing, empty, or placeholder | `missing_sections` | the missing or placeholder section ids, one entry each |
+| `WRITE_TITLE_KEYWORD_MISSING:<route>:<primary_keyword>` | `violations` | the code plus the resolved primary keyword and the observed title |
+
+Resolve each failing page to its write-content batch unit through the verified phase handoff's manifest/assignments refs: read `inputs.manifest_path` when declared, else derive `<inputs.output_path>/manifest.yaml` per the write-content `manifest_path_pattern` (the live handoff shape carries no manifest ref on the non-batch path, so this derivation is explicit). Read `inputs.batch_assignments_path` when declared, else `_batch-assignments.yaml` in the directory the unit `spec_path`s share. Match the flagged page on the manifest unit's `path` or `route`; the unit supplies `unit_id`, `path`, and `spec_path`.
+
+A FAIL finding that names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written.

@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
 ---
 
 # Meta Content Coverage
@@ -97,3 +101,23 @@ FAIL threshold:
 - FAIL with the extractor code carried on `meta-plan-summary.js` stderr (for example `MISSING_DIST`) when the rendered slice cannot be produced.
 
 coverage_basis: scope=census; surface=every built HTML route (indexable subset for per-route assertions); renditions=rendered meta slice plus meta-mapping.md
+
+Repairs mapping (route `development-render-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| `META_TITLE_MISSING:<route>` | `failing_checks` | the check code plus the page |
+| `META_TITLE_OVERCAP:<route>:<len>` | `failing_checks` | the check code, the page, and the observed title |
+| `META_DESCRIPTION_MISSING:<route>` | `failing_checks` | the check code plus the page |
+| `META_DESCRIPTION_OVERCAP:<route>:<len>` | `failing_checks` | the check code, the page, and the observed description |
+| `META_TITLE_DUPLICATE:<route-a>,<route-b>` | `failing_checks` | the check code, both routes, and the shared title |
+| `META_DESCRIPTION_DUPLICATE:<route-a>,<route-b>` | `failing_checks` | the check code, both routes, and the shared description |
+| `META_PLAN_MISMATCH:<route>:title` or `:description` | `failing_checks` | the check code, the page, and the rendered versus planned value |
+| `META_H1_EMPTY:<route>` | `failing_checks` | the check code plus the page |
+| `META_H1_DUPLICATE:<route>:<count>` | `failing_checks` | the check code, the page, and the cited H1 texts |
+| `META_ERROR_PAGE_INDEXABLE:<route>` | `failing_checks` | the check code plus the page |
+| extractor code carried on `meta-plan-summary.js` stderr (for example `MISSING_DIST`) | `unmappable` | the extractor code plus the cited path |
+| `META_PLAN_AMBIGUOUS:<count>` | `unmappable` | the check code plus the matched mapping paths |
+| `META_PLAN_UNREADABLE:<path>` | `unmappable` | the check code plus the unreadable path |
+
+Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the finding's route). Duplicate findings resolve either cited route to its unit. `META_PLAN_AMBIGUOUS`, `META_PLAN_UNREADABLE`, and the plan-summary extractor codes (which name no page) are not page units: record them with `kind: unmappable`; emit exits 1 with the finding named, the blocked verdict stands, and no repairs file is written. Any other FAIL finding that names no batch unit (for example the finalize-written 404 page under `META_ERROR_PAGE_INDEXABLE`) is recorded the same way; unmappable findings still carry the finding's identifying token in `unit_id` so emit's `UNMAPPABLE_FINDING` line names it.

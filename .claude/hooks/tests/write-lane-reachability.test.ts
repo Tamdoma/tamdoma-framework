@@ -1190,7 +1190,8 @@ test('batch-lane module commands pass the guard on guarded workspace paths', () 
       ' write-repair 2' +
       ' ' + ws + '/deliverables/writing/pages/objective.txt' +
       ' ' + ws + '/logs/writing/write-batch' +
-      ' content-repair write-batch',
+      ' content-repair write-batch' +
+      ' ' + ws + '/qa/handoffs/gate-content-writing.json',
     lane + ' sync ' + ws + '/deliverables/writing/pages/manifest.yaml'
   ];
   for (const command of commands) {

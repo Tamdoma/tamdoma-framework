@@ -23,6 +23,8 @@ context_loading:
         libraries: []
       phases/rendered-variant-review:
         libraries: []
+      phases/composition-slot-audit:
+        libraries: []
 allowed-tools: [Read, Write, Glob, Grep, Bash]
 argument-hint: "[handoff-json-path]"
 argument-kind: handoff
@@ -59,6 +61,7 @@ routes:
 |---|---|---|---|---|---|
 | `phases/whole-skill-default` | Runs the existing impeccable design audit unchanged for non-variant callers. | `default` route, no `route:` on the phase | no | phase_handoff_path, previous_phase_handoff_path | impeccable-audit.json, impeccable-audit.md, log |
 | `phases/rendered-variant-review` | Rendered P1 functional + P2 distinctness review of the 3 homepage variants with repairs and summary. | `rendered-variants` route on `mockups-impeccable-audit` | no | variants_dir, plan, briefs_dir | variant-NN.json, repairs.json, summary.json |
+| `phases/composition-slot-audit` | Mechanical composition slot checklist with `missing_slots` repairs via the gate-repairs adapter. | `default` route when `handoff.phase` is `composition-maps-impeccable-audit` | no | phase_handoff_path (compositions dir, manifest) | findings.json, repairs.json, log |
 
 ## Purpose
 
@@ -75,7 +78,7 @@ Validate design outputs against the shared Impeccable-derived contract before th
 
 ## Execution
 
-This skill resolves a route through `inject-context.ts` and executes the injected subroutine document for that route: `default` runs `phases/whole-skill-default` (the Process below), `rendered-variants` runs `phases/rendered-variant-review`. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: <resolved-route>`.
+This skill resolves a route through `inject-context.ts` and executes the injected subroutine document for that route: `default` runs `phases/whole-skill-default` (the Process below), `rendered-variants` runs `phases/rendered-variant-review`. On the `default` route, `phases/whole-skill-default` branches to `phases/composition-slot-audit` when `handoff.phase` is `composition-maps-impeccable-audit`. The skill is a leaf executor: it does not spawn sibling skills, infer unrelated workspace state, or edit design artifacts. The execution log records `Route: <resolved-route>`.
 
 ## Required Inputs
 

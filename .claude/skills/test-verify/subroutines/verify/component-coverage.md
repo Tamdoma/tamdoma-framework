@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
 ---
 
 # Component Coverage
@@ -50,3 +54,12 @@ FAIL threshold:
 - Typed nav markers: FAIL if any instantiated nav component source lacks `data-nav-panel-type` or `data-nav-panel-label`; cite the component file missing the marker.
 
 coverage_basis: scope=census; surface=every referenced component identifier; renditions=component files on disk
+
+Repairs mapping (route `development-foundation-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| referenced component file missing or duplicated ambiguously | `unmappable` | the referenced component identifier and the cited component file |
+| instantiated nav component source lacking `data-nav-panel-type` or `data-nav-panel-label` | `unmappable` | the missing marker name and the component file missing it |
+
+Every FAIL finding here is unmappable: component files and nav markers are not extraction-batch units on the foundation route. Record each with `kind: unmappable`; emit exits 1 with the finding named, the blocked verdict stands, and no repairs file is written.

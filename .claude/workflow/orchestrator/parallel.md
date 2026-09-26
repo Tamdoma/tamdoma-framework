@@ -80,7 +80,7 @@ Every parallelizable blueprint phase is three phases:
 
 - **Prep** produces the unit inventory: unit specs, `manifest.yaml`, and `_batch-assignments.yaml` partitioning units into contiguous batches of `units_per_agent_per_round`.
 - **Execution** runs forked batch skills. Each batch skill is `context: fork`, `background: true`, with minimal `allowed-tools`, and works a two-turn task: read all inputs in one message, write all outputs plus the log in one message. Workers never write the manifest.
-- **Finalize** derives per-unit status from files on disk (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context.
+- **Finalize** derives per-unit status from files on disk (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context. Three signals, three sources: file presence is coverage, the worker log is outcome, the gate verdict is acceptance — `complete` in the manifest means the file exists, not that the work is accepted.
 
 ### Batch Size vs Concurrency
 
@@ -92,8 +92,8 @@ Every parallelizable blueprint phase is three phases:
 The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.claude/skills/_shared/scripts/`:
 
 - `bun .claude/skills/_shared/scripts/batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
-- `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — same, from a gate phase's `repairs` block; units carry `repair: {kind, items}` and no spec path. A batch handoff may mix full and repair units.
-- `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` — same, from a gate phase's `repairs.json`; repair units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`, and every repairs entry carries `kind` (kind-less entries are rejected). A batch handoff may mix full and repair units. `<gate-handoff>` is that gate run's own handoff path: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument. File presence is coverage only, never acceptance: the worker log carries outcome and the gate verdict carries acceptance.
 
 ### Round Dispatch Protocol
 
@@ -103,7 +103,7 @@ The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.cla
 4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations; the orchestrator invokes `Skill(skill="meta-batch-slot-<n>", args=<handoff path>)` picking the lowest-numbered slot not recorded `running` in `parallel_execution.batches[].slot`. Record each forked receipt's host task identity in that batch's `task` field. A hook block naming an occupied slot means pick the next slot. `parallel_max` above the pool is a prep error — no overflow, no same-name fallback.
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
 6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round. A PostToolUse hook on TaskStop completes the stopped dispatch through the shared path.
-7. When a batch fails, re-dispatch only its pending units — never re-run completed units.
+7. Track the three signals separately: file presence is coverage, the worker log is outcome, the gate verdict is acceptance. When a batch fails, pending units re-dispatch while failed units go through the gate's `repairs.json` (the repair lane below); never re-run completed units.
 8. After the last batch completes, run the finalize phase.
 
 ### State Block
@@ -173,14 +173,14 @@ The 60-minute declared-output window TTL (`DECLARED_OUTPUT_WINDOW_TTL_MS`) is ne
 }
 ```
 
-A unit may instead carry `repair: {kind, items}` and no spec path — see the repair lane below.
+A unit may instead carry `repair: {kind, items}` plus passthrough keys such as `spec_path` — see the repair lane below.
 
 ### Repair Lane
 
-Gate phases (verify, audit, quality-check) emit a `repairs` block listing failed units. The repair lane re-runs only the flagged parts:
+Gate phases (verify, audit, quality-check) write `repairs.json` in the output directory their handoff contract declares at their terminal verdict (test-verify routes beside the gate log, content-quality in its report directory, variant review in `_variant-review/`, composition audit in its run directory): `repairs: []` only on acceptance, no file on HALT. The repair lane re-runs only the flagged parts. File presence is coverage, the worker log is outcome, the gate verdict is acceptance — a written file is never read as accepted:
 
 1. The gate phase declares `repairs_with: <batch-skill>` naming the batch skill that repairs its findings.
-2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair` writes handoffs whose units carry `repair: {kind, items}`.
+2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` writes handoffs whose units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`. Pass the gate run's own handoff path as `<gate-handoff>`: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs, and a malformed envelope fails `REPAIRS_ENVELOPE_INVALID:<field>` naming the field.
 3. The batch skill's `!` lines inject the parent skill's `targeted/<kind>.md` subroutine only when a unit carries that repair kind. Each `targeted/<kind>.md` reads the existing artifact plus its contract and changes only the flagged parts.
 
 ### Completion Checkpoint
@@ -203,7 +203,7 @@ Failed units: services-hvac (missing inputs.seo.title)
 
 Options:
 A) Approve completed - Accept partial results
-B) Repair failed - Dispatch repair handoffs for failed units
+B) Repair failed - Run batch-lane.ts repair on the gate's repairs.json
 C) Review all - Show batch execution logs
 D) Discard - Remove all results
 ```
@@ -212,8 +212,8 @@ D) Discard - Remove all results
 
 - [ ] All batches completed or failed
 - [ ] Execution logs read for every batch
-- [ ] Failed units identified; repair handoffs dispatched where applicable
-- [ ] Finalize phase ran; manifest status derived from disk
+- [ ] Failed units identified; `batch-lane.ts repair` run against the gate's `repairs.json` where applicable
+- [ ] Finalize phase ran; manifest coverage derived from disk (complete = file exists; acceptance comes from the gate verdict)
 - [ ] `parallel_execution` cleared from state.md
 - [ ] `last_parallel_group` populated for audit trail
 

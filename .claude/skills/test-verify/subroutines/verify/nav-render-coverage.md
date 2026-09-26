@@ -28,6 +28,10 @@ inputs:
   - key: wrangler_config_path
     type: path
     description: Optional Wrangler static-assets config when deployment prep already exists.
+outputs:
+  - key: repairs
+    type: path
+    description: "Repairs envelope at dirname(outputs.log_path)/repairs.json. Emit procedure and findings schema: the test-verify SKILL.md Step 4 Repairs epilogue (every route)."
 ---
 
 # Nav Render Coverage
@@ -50,3 +54,11 @@ FAIL threshold:
 - FAIL if any typed panel item lacks its marker, sampled nested label, or sampled nested href; cite the source item and built file path.
 
 coverage_basis: scope=census of typed panels, sample of nested labels/hrefs; surface=_navigation-spec.json typed items; renditions=built HTML
+
+Repairs mapping (route `development-render-verify`):
+
+| finding | kind | items content |
+|---|---|---|
+| typed panel item missing its `data-nav-panel-type`/`data-nav-panel-label` marker, a sampled nested label, or a sampled nested href in built HTML | `failing_checks` | the missing element (marker name, sampled label, or sampled href), the `_navigation-spec.json` source item, and the cited built page |
+
+Resolve each flagged page to its page-assembly batch unit per the page-unit derivation in `verify/render-coverage.md` (slug from the cited built file). A FAIL finding whose built file names no batch unit is unmappable: record it with `kind: unmappable`, emit exits 1 with the finding named, and no repairs file is written.
