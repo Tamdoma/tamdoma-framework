@@ -3,7 +3,7 @@
  *
  * Fixture coverage for the batch-lane trace checker CLI:
  * - one passing fixture exits 0 with {"pass":true,"failure":null}
- * - 11 negative fixtures each exit non-zero with their named failure
+ * - 12 negative fixtures each exit non-zero with their named failure
  */
 
 import * as crypto from 'crypto';

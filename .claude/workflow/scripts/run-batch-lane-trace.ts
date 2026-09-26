@@ -11,6 +11,7 @@
  * Exits 2 when the framework worktree is dirty (label 'live' must reflect HEAD).
  */
 
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { execFileSync } from 'child_process';
@@ -310,12 +311,11 @@ export function computeOverlap(events: SlotEventLike[]): { overlap_start: string
 }
 
 export function sha256Text(content: string): string {
-  const crypto = require('crypto') as typeof import('crypto');
   return crypto.createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
 export function sha256File(absPath: string): string {
-  return sha256Text(fs.readFileSync(absPath, 'utf8'));
+  return crypto.createHash('sha256').update(fs.readFileSync(absPath)).digest('hex');
 }
 // ---------------------------------------------------------------------------
 // Driver
@@ -345,20 +345,12 @@ function writeText(absPath: string, content: string): void {
   fs.writeFileSync(absPath, content);
 }
 
-function scrubEnv(): NodeJS.ProcessEnv {
-  const env = { ...process.env };
-  delete env.CLAUDE_PROJECT_DIR;
-  delete env.TAMDOMA_TEST_SPEC_ROOT;
-  delete env.CLAUDE_CODE_EFFORT_LEVEL;
-  return env;
-}
-
 function runGit(args: string[], cwd: string): string {
   return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
 }
 
 function runBun(args: string[], cwd: string): string {
-  const result = Bun.spawnSync(['bun', ...args], { cwd, env: scrubEnv(), stdout: 'pipe', stderr: 'pipe' });
+  const result = Bun.spawnSync(['bun', ...args], { cwd, stdout: 'pipe', stderr: 'pipe' });
   if (result.exitCode !== 0) {
     throw new Error('bun ' + args.join(' ') + ' failed (exit ' + result.exitCode + '): ' + result.stderr.toString());
   }
@@ -454,6 +446,11 @@ interface GateRun { status: string; report_json_path: string; report_md_path: st
 interface RepairsEnvelope { repairs?: Array<{ unit_id?: string }> }
 
 async function main(): Promise<void> {
+  // Scrub launcher-affecting vars so every spawned child inherits a clean env.
+  delete process.env.CLAUDE_PROJECT_DIR;
+  delete process.env.TAMDOMA_TEST_SPEC_ROOT;
+  delete process.env.CLAUDE_CODE_EFFORT_LEVEL;
+
   const args = process.argv.slice(2);
   const runRoot = path.resolve(argValue(args, '--out-dir') ?? argValue(args, '--scratch-root') ?? DEFAULT_RUN_ROOT);
 
@@ -479,6 +476,8 @@ async function main(): Promise<void> {
   const logDirWriting = '/' + WS_REL + '/logs/writing';
   const logDirBatch = logDirWriting + '/write-batch';
   const today = nowIso.slice(0, 10);
+  const prepLogRel = logDirWriting + '/write-content/' + today + '-trace-prep.md';
+  const finLogRel = logDirWriting + '/write-content/' + today + '-trace-finalize.md';
 
   // --- Session 1: prep (extract-unit-specs + init-manifest) -----------------
   const prepHandoffRel = '/' + HANDOFF_DIR_REL + '/trace-prep-001.json';
@@ -507,7 +506,7 @@ async function main(): Promise<void> {
     verified_inputs: ['ia_path', 'business_data_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'output_path', 'meta_mapping_path', 'wireframes_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: outputPath,
-      log_path: logDirWriting + '/write-content/' + today + '-trace-prep.md',
+      log_path: prepLogRel,
     },
   }));
 
@@ -545,12 +544,14 @@ async function main(): Promise<void> {
     const json = JSON.parse(fs.readFileSync(absPath, 'utf8')) as {
       inputs?: { batch_id?: unknown };
       work?: { items?: Array<{ unit_id?: unknown }> };
+      outputs?: { log_path?: unknown };
     };
     const rawId = json.inputs?.batch_id;
     const batchId = typeof rawId === 'string' || typeof rawId === 'number' ? String(rawId) : null;
     const unitIds = (json.work?.items ?? []).map((u) => String(u.unit_id));
-    if (!batchId || unitIds.length === 0) fail('batch handoff missing inputs.batch_id/work.items: ' + absPath);
-    return { batch_id: batchId, handoff_path: absPath, handoff_rel: repoRel(consumer, absPath), unit_ids: unitIds, slot: '' };
+    const logPath = typeof json.outputs?.log_path === 'string' ? json.outputs.log_path : null;
+    if (!batchId || unitIds.length === 0 || !logPath) fail('batch handoff missing inputs.batch_id/work.items/outputs.log_path: ' + absPath);
+    return { batch_id: batchId, handoff_path: absPath, handoff_rel: repoRel(consumer, absPath), unit_ids: unitIds, slot: '', log_path: logPath };
   });
 
   // --- Sessions 2-6: execution (5 concurrent single-slot sessions) --------
@@ -578,7 +579,7 @@ async function main(): Promise<void> {
   });
   const overlap = computeOverlap(slotEvents);
 
-  // --- Session 3: finalize (sync-manifest) ----------------------------------
+  // --- Session 7: finalize (sync-manifest) ----------------------------------
   const finHandoffRel = '/' + HANDOFF_DIR_REL + '/trace-finalize-001.json';
   writeJson(path.join(consumer, finHandoffRel.slice(1)), baseHandoff({
     id: 'trace-finalize-001',
@@ -594,7 +595,7 @@ async function main(): Promise<void> {
     verified_inputs: ['manifest_path'],
     outputs: {
       deliverable_dir: outputPath,
-      log_path: logDirWriting + '/write-content/' + today + '-trace-finalize.md',
+      log_path: finLogRel,
     },
   }));
   seedHookState(consumer);
@@ -616,9 +617,10 @@ async function main(): Promise<void> {
     fail('expected ' + seeds.unitIds.length + ' written pages, found ' + writtenPages.length + ': ' + writtenPages.join(', '));
   }
   // --- Gate helper ----------------------------------------------------------
-  const runGate = (id: string, label: string): { run: GateRun; repairsPath: string } => {
+  const runGate = (id: string, label: string): { run: GateRun; repairsPath: string; logPath: string; handoffPath: string } => {
     const reportDirRel = '/' + WS_REL + '/deliverables/testing/content-quality/' + PROJECT + '-' + id;
     const gateHandoffRel = '/' + HANDOFF_DIR_REL + '/' + id + '.json';
+    const gateLogRel = '/' + WS_REL + '/logs/testing/test-content-quality/' + today + '-' + id + '.md';
     writeJson(path.join(consumer, gateHandoffRel.slice(1)), baseHandoff({
       id,
       mode: 'direct',
@@ -633,7 +635,7 @@ async function main(): Promise<void> {
       },
       verified_inputs: ['content_root', 'output_path', 'unit_specs_path', 'manifest_path', 'proper_noun_evidence_path'],
       outputs: {
-        log_path: '/' + WS_REL + '/logs/testing/test-content-quality/' + today + '-' + id + '.md',
+        log_path: gateLogRel,
         report_dir: reportDirRel,
       },
     }));
@@ -650,7 +652,7 @@ async function main(): Promise<void> {
     const run = JSON.parse(lastLine) as GateRun;
     const repairsPath = path.join(path.dirname(run.report_json_path), 'repairs.json');
     if (!fs.existsSync(repairsPath)) fail(label + ' gate wrote no repairs.json under ' + path.dirname(run.report_json_path));
-    return { run, repairsPath };
+    return { run, repairsPath, logPath: path.join(consumer, gateLogRel.slice(1)), handoffPath: path.join(consumer, gateHandoffRel.slice(1)) };
   };
 
   const gateRecord = (id: string, repairsPath: string, accepted: boolean, unitIds: string[]): GateRecord => ({
@@ -713,8 +715,11 @@ async function main(): Promise<void> {
   if (repairFiles.length !== 1) fail('batch-lane repair emitted ' + repairFiles.length + ' handoffs, expected 1:\n' + repairOut);
   const repairHandoffRel = repoRel(consumer, repairFiles[0]);
   const repairHandoffAbs = repairFiles[0];
+  const repairHandoffJson = JSON.parse(fs.readFileSync(repairHandoffAbs, 'utf8')) as { outputs?: { log_path?: unknown } };
+  const repairLogRel = typeof repairHandoffJson.outputs?.log_path === 'string' ? repairHandoffJson.outputs.log_path : null;
+  if (!repairLogRel) fail('repair handoff missing outputs.log_path: ' + repairHandoffAbs);
 
-  // --- Session 4: repair dispatch -------------------------------------------
+  // --- Session 8: repair dispatch -------------------------------------------
   seedHookState(consumer);
   const repairSession = await launchSkillSession({
     consumer,
@@ -732,6 +737,7 @@ async function main(): Promise<void> {
   gates.push(gateRecord('trace-gate-rerun-001', rerun.repairsPath, true, []));
 
   // --- Receipt --------------------------------------------------------------
+  const gateRuns = [clean, mutatedGate, rerun];
   const artifactPaths = [
     manifestPath,
     path.join(consumer, assignmentsRel.slice(1)),
@@ -739,11 +745,20 @@ async function main(): Promise<void> {
     repairFiles[0],
     path.join(consumer, prepHandoffRel.slice(1)),
     path.join(consumer, finHandoffRel.slice(1)),
-    path.join(consumer, mutatedGateHandoffRel.slice(1)),
+    ...gateRuns.map((g) => g.handoffPath),
+    ...batches.map((b) => path.join(consumer, b.log_path.slice(1))),
+    path.join(consumer, repairLogRel.slice(1)),
+    path.join(consumer, prepLogRel.slice(1)),
+    path.join(consumer, finLogRel.slice(1)),
+    ...gateRuns.map((g) => g.logPath),
+    ...gateRuns.flatMap((g) => [g.run.report_json_path, g.run.report_md_path]),
     ...gates.map((g) => g.repairs_path),
     ...sessions.flatMap((s) => s.dispatches.map((d) => d.child_transcript_path)),
     targetAbs,
-  ].filter((p) => fs.existsSync(p));
+  ];
+  for (const p of artifactPaths) {
+    if (!fs.existsSync(p)) fail('bound artifact missing: ' + p);
+  }
   const artifactSha256: Record<string, string> = {};
   for (const p of artifactPaths) artifactSha256[p] = sha256File(p);
 
