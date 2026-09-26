@@ -23,9 +23,8 @@ import {
   assertTreeUnchanged,
   diffInventory,
   gitTry,
-  ownedTops,
+  ownedFiles,
   snapshotInventory,
-  topOf,
   type Inventory,
 } from "./fixture-harness";
 
@@ -292,7 +291,7 @@ const serveRelease = (scratch: string, releaseRepo: string, releaseSha: string):
 // --- Brief-2 criterion 1: protected inventory ---
 
 const isProtectedPath = (rel: string, ownedSet: ReadonlySet<string>): boolean => {
-  if (!ownedSet.has(topOf(rel))) return true;
+  if (!ownedSet.has(rel)) return true;
   if (rel === ".claude/settings.local.json") return true;
   const base = rel.slice(rel.lastIndexOf("/") + 1);
   // .env.example is framework-owned and ships in the release (plan N1), so
@@ -586,7 +585,7 @@ const discoverEdited = (dir: string, owned: readonly string[]): string[] => {
   const raw = git(dir, ["log", "--first-parent", "--since=" + ADOPTION_DATE, "--until=" + ADOPTION_UNTIL, "--name-only", "--pretty=format:", "HEAD"]);
   const found = new Set<string>();
   for (const line of raw.split(NL)) {
-    if (line.length > 0 && ownedSet.has(topOf(line))) found.add(line);
+    if (line.length > 0 && ownedSet.has(line)) found.add(line);
   }
   return [...found].sort();
 };
@@ -836,7 +835,7 @@ const main = (): void => {
   // installed resolves to incoming, so owned is the release top-level set.
   restoreScratch(scratch);
   serveRelease(scratch.dir, release.repo, release.sha);
-  const owned = ownedTops(scratch.dir, release.sha, release.sha);
+  const owned = ownedFiles(scratch.dir, release.sha, release.sha);
   bunInstall(scratch.dir);
   const warmTar = path.join(scratch.tmpRoot, "warm.tar");
   snapshotTo(scratch, warmTar);

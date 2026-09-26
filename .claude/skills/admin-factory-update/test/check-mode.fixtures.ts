@@ -12,7 +12,7 @@ import {
   snapshotInventory,
 } from "./fixture-harness";
 
-// Clean check prints stat plus the local-edit list, exit 0, zero commits.
+// Clean check prints write/local-edit lines, exit 0, zero commits.
 {
   const pair = setupPair({
     frameworkUpdate: { "docs/keep.md": "# Docs\n\nChanged upstream.\n" },
@@ -23,8 +23,8 @@ import {
   if (result.exitCode !== 0) {
     throw new Error("check failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
   }
-  if (!result.stdout.includes("docs/keep.md") || !result.stdout.includes("changed")) {
-    throw new Error("check output missing stat or edit list: " + JSON.stringify(result.stdout.slice(0, 500)));
+  if (!result.stdout.includes("write: docs/keep.md") || !result.stdout.includes("local-edit: docs/keep.md")) {
+    throw new Error("check output missing write or local-edit line: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
   assertTreeUnchanged(pair.consumerDir, before, pair.pre);
   assertCommitDelta(pair.consumerDir, pair.pre, 0);

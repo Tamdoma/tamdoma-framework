@@ -7,7 +7,7 @@ import {
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
   cleanupPair,
-  ownedTops,
+  ownedFiles,
   runRunner,
   setupPair,
   snapshotInventory,
@@ -28,7 +28,7 @@ writeFile(pair.consumerDir, "issues/consumer-note.md", "# Consumer note\n\nEdite
 writeFile(pair.consumerDir, "scratch.txt", "untracked work\n");
 writeFile(pair.consumerDir, "scratch/tmp.dat", "ignored work\n");
 const before = snapshotInventory(pair.consumerDir);
-const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
 const result = runRunner(pair.consumerDir, []);
 if (result.exitCode !== 0) {
   throw new Error("run failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));

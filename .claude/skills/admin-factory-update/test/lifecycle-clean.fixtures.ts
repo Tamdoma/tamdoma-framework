@@ -8,7 +8,7 @@ import {
   assertOwnedMatchesRelease,
   cleanupPair,
   git,
-  ownedTops,
+  ownedFiles,
   runRunner,
   setupPair,
   snapshotInventory,
@@ -20,7 +20,7 @@ const pair = setupPair({
 });
 const release = pair.releaseSha as string;
 const before = snapshotInventory(pair.consumerDir);
-const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
 const result = runRunner(pair.consumerDir, []);
 if (result.exitCode !== 0) {
   throw new Error("clean run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 1000) + " err=" + result.stderr.slice(0, 1000));

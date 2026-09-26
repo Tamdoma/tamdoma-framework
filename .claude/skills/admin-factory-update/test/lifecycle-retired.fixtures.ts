@@ -2,15 +2,12 @@
 // Retired paths: removed, already-deleted-in-HEAD, nested deletion.
 
 import {
-  SEED_LINE,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
-  assertTreeUnchanged,
   cleanupPair,
-  git,
-  ownedTops,
+  ownedFiles,
   runRunner,
   setupPair,
   snapshotInventory,
@@ -26,9 +23,9 @@ import path from "node:path";
   });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
-  if (!owned.includes("legacy")) {
-    throw new Error("legacy not in owned: " + owned.join(","));
+  const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
+  if (!owned.includes("legacy/old.md")) {
+    throw new Error("legacy/old.md not in owned: " + owned.join(","));
   }
   const result = runRunner(pair.consumerDir, []);
   if (result.exitCode !== 0) {
@@ -45,7 +42,8 @@ import path from "node:path";
   process.stdout.write("retired-removed-ok\n");
 }
 
-// B: retired path already deleted in HEAD is skipped and listed as a local edit.
+// B: retired path already deleted in HEAD is nothing (absent HEAD, absent
+// incoming): the run completes exit 0 and only the marker commit lands.
 {
   const pair = setupPair({
     frameworkBase: { "legacy/old.md": "# Legacy\n" },
@@ -54,22 +52,16 @@ import path from "node:path";
   });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
-  const stopped = runRunner(pair.consumerDir, []);
-  if (stopped.exitCode !== 2) {
-    throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
+  const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
+  if (owned.includes("legacy/old.md")) {
+    throw new Error("consumer-deleted path wrongly owned: " + owned.join(","));
   }
-  if (!stopped.stdout.includes("legacy/old.md") || !stopped.stdout.includes(SEED_LINE)) {
-    throw new Error("stop output missing path or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
-  }
-  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
-  const done = runRunner(pair.consumerDir, ["--overwrite"]);
+  const done = runRunner(pair.consumerDir, []);
   if (done.exitCode !== 0) {
-    throw new Error("overwrite run failed: exit=" + String(done.exitCode) + " err=" + done.stderr.slice(0, 500));
+    throw new Error("retired-deleted run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 500));
   }
-  const body = git(pair.consumerDir, ["log", "-1", "--format=%B"]);
-  if (!body.includes("legacy/old.md")) {
-    throw new Error("commit body missing edit list: " + JSON.stringify(body.slice(0, 300)));
+  if (existsSync(path.join(pair.consumerDir, "legacy/old.md"))) {
+    throw new Error("retired file unexpectedly restored");
   }
   assertOutsideOwnedUnchanged(before, snapshotInventory(pair.consumerDir), owned);
   assertOwnedMatchesRelease(pair.consumerDir, release, owned);
@@ -87,7 +79,7 @@ import path from "node:path";
   });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+  const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
   const result = runRunner(pair.consumerDir, []);
   if (result.exitCode !== 0) {
     throw new Error("nested delete run failed: exit=" + String(result.exitCode));

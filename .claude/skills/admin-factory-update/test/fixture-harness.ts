@@ -18,6 +18,7 @@ const NL = String.fromCharCode(10);
 const NUL = String.fromCharCode(0);
 
 export const RUNNER_PATH = new URL("../scripts/run-factory-update.ts", import.meta.url).pathname;
+export const GENESIS_RUNNER_PATH = new URL("./run-with-genesis.ts", import.meta.url).pathname;
 export const WORKTREE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
 
 export const CANONICAL_URL = "https://github.com/Tamdoma/tamdoma-framework.git";
@@ -59,7 +60,7 @@ export const git = (cwd: string, args: readonly string[], env?: NodeJS.ProcessEn
 
 export type RunResult = { exitCode: number; stdout: string; stderr: string };
 
-export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
+const spawnRunner = (script: string, cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
   const env: NodeJS.ProcessEnv = { ...process.env };
   if (opts !== undefined && opts.env !== undefined) {
     for (const key of Object.keys(opts.env)) { env[key] = opts.env[key]; }
@@ -67,15 +68,23 @@ export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: R
   delete env["CLAUDE_PROJECT_DIR"];
   delete env["TAMDOMA_TEST_SPEC_ROOT"];
   delete env["CLAUDE_PATH"];
-  const result = spawnSync("bun", [RUNNER_PATH].concat(args as string[]), { cwd, env, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
+  const result = spawnSync("bun", [script].concat(args as string[]), { cwd, env, encoding: "utf8", timeout: SPAWN_TIMEOUT_MS });
   if (result.error !== undefined) {
-    throw new Error("runRunner spawn failed: " + result.error.message);
+    throw new Error("runner spawn failed for " + script + ": " + result.error.message);
   }
   return {
     exitCode: result.status === null ? 1 : result.status,
     stdout: result.stdout === null || result.stdout === undefined ? "" : String(result.stdout),
     stderr: result.stderr === null || result.stderr === undefined ? "" : String(result.stderr),
   };
+};
+
+export const runRunner = (cwd: string, args: readonly string[], opts?: { env?: Record<string, string> }): RunResult => {
+  return spawnRunner(RUNNER_PATH, cwd, args, opts);
+};
+
+export const runRunnerWithGenesis = (cwd: string, args: readonly string[], genesis: string, opts?: { env?: Record<string, string> }): RunResult => {
+  return spawnRunner(GENESIS_RUNNER_PATH, cwd, ["--genesis", genesis].concat(args as string[]), opts);
 };
 
 export const writeFile = (root: string, rel: string, content: string): void => {
@@ -182,28 +191,27 @@ export const diffInventory = (before: Inventory, after: Inventory): string[] => 
   return diffs;
 };
 
-// Owned set per plan D4: union of installed and incoming top-level names,
-// minus names absent from both HEAD and incoming. unionTops is the
-// unfiltered union feeding the local-edit comparison per plan N1.
-export const unionTops = (dir: string, installed: string, incoming: string): string[] => {
-  const a = git(dir, ["ls-tree", "--name-only", installed]).split(NL).filter((s) => s.length > 0);
-  const b = git(dir, ["ls-tree", "--name-only", incoming]).split(NL).filter((s) => s.length > 0);
-  return [...new Set([...a, ...b])].sort();
-};
-
-export const ownedTops = (dir: string, installed: string, incoming: string): string[] => {
-  const incomingList = git(dir, ["ls-tree", "--name-only", incoming]).split(NL).filter((s) => s.length > 0);
-  const headList = git(dir, ["ls-tree", "--name-only", "HEAD"]).split(NL).filter((s) => s.length > 0);
+// Owned set per plan D1 at file granularity: (installed union incoming)
+// intersect (HEAD union incoming), minus protected paths (the marker, top
+// .spec, top issues). A path in neither HEAD nor incoming never enters a
+// git pathspec.
+export const ownedFiles = (dir: string, installed: string, incoming: string): string[] => {
+  const installedList = git(dir, ["ls-tree", "-r", "--name-only", installed]).split(NL).filter((s) => s.length > 0);
+  const incomingList = git(dir, ["ls-tree", "-r", "--name-only", incoming]).split(NL).filter((s) => s.length > 0);
+  const headList = git(dir, ["ls-tree", "-r", "--name-only", "HEAD"]).split(NL).filter((s) => s.length > 0);
   const incomingSet = new Set(incomingList);
   const headSet = new Set(headList);
-  return unionTops(dir, installed, incoming).filter((name) => headSet.has(name) || incomingSet.has(name));
+  const union = new Set([...installedList, ...incomingList]);
+  return [...union].filter((rel) => (headSet.has(rel) || incomingSet.has(rel)) && rel !== MARKER && topOf(rel) !== ".spec" && topOf(rel) !== "issues").sort();
 };
 
 export const assertOutsideOwnedUnchanged = (before: Inventory, after: Inventory, owned: readonly string[]): void => {
   const ownedSet = new Set(owned);
   const diffs = diffInventory(before, after).filter((d) => {
     const rel = d.slice(d.indexOf(":") + 1);
-    return !ownedSet.has(topOf(rel));
+    // The marker sits outside the owned set but is updater-managed; it is
+    // asserted separately by assertMarker.
+    return rel !== MARKER && !ownedSet.has(rel);
   });
   if (diffs.length > 0) {
     throw new Error("state outside owned set changed (" + String(diffs.length) + "): " + diffs.slice(0, 20).join(", "));
@@ -219,14 +227,14 @@ export const assertOwnedMatchesRelease = (consumerDir: string, releaseSha: strin
   if (!diff.ok) {
     throw new Error("release diff failed: " + diff.stderr.slice(0, 1000));
   }
-  // Status without a pathspec, filtered by top: retired tops no longer
-  // exist, so naming them as a pathspec would error.
+  // Status without a pathspec, filtered by exact path: retired files no
+  // longer exist in the worktree, so naming them as a pathspec would error.
   const dirty = gitTry(consumerDir, ["status", "--porcelain=v1", "-z", "--untracked-files=no"]);
   if (!dirty.ok) {
     throw new Error("status check failed: " + dirty.stderr.slice(0, 1000));
   }
   const ownedSet = new Set(owned);
-  const dirtyOwned = dirty.stdout.split(NUL).filter((s) => s.length > 0).map((s) => s.slice(3)).filter((p) => ownedSet.has(topOf(p)));
+  const dirtyOwned = dirty.stdout.split(NUL).filter((s) => s.length > 0).map((s) => s.slice(3)).filter((p) => ownedSet.has(p));
   if (dirtyOwned.length > 0) {
     throw new Error("owned worktree not clean after run: " + dirtyOwned.slice(0, 10).join(", "));
   }
@@ -379,4 +387,7 @@ export const cleanupPair = (pair: Pair): void => {
 
 if (!existsSync(RUNNER_PATH)) {
   throw new Error("runner not found at " + RUNNER_PATH);
+}
+if (!existsSync(GENESIS_RUNNER_PATH)) {
+  throw new Error("genesis runner not found at " + GENESIS_RUNNER_PATH);
 }
