@@ -671,10 +671,13 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const suffix: string = stagedList === "" ? "" : ": " + stagedList;
     failBoth("Index is not empty" + suffix, 1);
   }
-  // Markerless provenance (D2, R6): one walk over differing paths union
-  // the shared paths whose HEAD and incoming tree entries differ; blob
-  // texts are read once, deduped, and never count the current HEAD or
-  // incoming blob. Identical shared entries need no provenance (R5).
+  // Markerless provenance (D2, R6, R7): one walk over differing paths
+  // union the shared paths whose HEAD and incoming tree entries differ;
+  // every walked tuple blob is read once via the cache and deduped per
+  // path. Identical shared entries need no provenance (R5), and shipped
+  // tuples are the sole filter: a verbatim old-release file at HEAD is a
+  // shipped tuple, so adoption survives while a never-shipped blob has
+  // no tuple and still refuses.
   let shipped: ReadonlySet<string> | null = null;
   const shippedTexts: Map<string, string[]> = new Map<string, string[]>();
   if (installedTree === null) {
@@ -704,9 +707,6 @@ export const runUpdateWithGenesis = (genesis: string): void => {
         const p: string = parts[0] === undefined ? "" : parts[0];
         const blob: string = parts[2] === undefined ? "" : parts[2];
         if (!SHARED_SET.has(p)) {
-          continue;
-        }
-        if (blob === headTree.get(p)?.blob || blob === incomingTree.get(p)?.blob) {
           continue;
         }
         const text: string | undefined = blobCache.get(blob);

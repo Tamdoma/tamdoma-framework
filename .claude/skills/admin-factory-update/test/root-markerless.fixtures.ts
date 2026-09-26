@@ -173,3 +173,43 @@ const genChain = (consumer: Record<string, string | null>): { dir: string; tmpRo
   rmSync(chain.tmpRoot, { recursive: true, force: true });
   process.stdout.write("markerless-key-refused-ok" + NL);
 }
+
+// Verbatim shipped files (F1, R7): a consumer holding a byte-identical
+// copy of an older release's CLAUDE.md (v0) and package.json (v1) is
+// adopted, not refused. Dependency-free manifests keep the run offline.
+const verbatimPkg = (build: string): string =>
+  JSON.stringify({ name: "fixture-framework", private: true, type: "commonjs", engines: { bun: ">=1.3.4" }, scripts: { build } }, null, 2) + NL;
+const VPKG_V0: string = verbatimPkg("b0");
+const VPKG_V1: string = verbatimPkg("b1");
+const VPKG_V2: string = verbatimPkg("b2");
+{
+  const pair = setupPair({
+    marker: "none",
+    frameworkBase: { "CLAUDE.md": CLAUDE_V0, "package.json": VPKG_V0 },
+    frameworkUpdate: { "CLAUDE.md": CLAUDE_V1, "package.json": VPKG_V1 },
+    consumerExtraFiles: { "package.json": VPKG_V1 },
+  });
+  writeFile(pair.frameworkDir, "CLAUDE.md", CLAUDE_V2);
+  writeFile(pair.frameworkDir, "package.json", VPKG_V2);
+  git(pair.frameworkDir, ["add", "-f", "-A"]);
+  git(pair.frameworkDir, ["commit", "-m", "framework v2"]);
+  const releaseSha: string = publishRelease(pair.frameworkDir);
+  git(pair.consumerDir, ["fetch", "-q", "tamdomasource"]);
+  const dir: string = pair.consumerDir;
+  const result = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
+  if (result.exitCode !== 0) {
+    throw new Error("markerless verbatim run failed: exit=" + String(result.exitCode) + " out=" + result.stdout.slice(0, 500) + " err=" + result.stderr.slice(0, 500));
+  }
+  const gotClaude: string = readFileSync(path.join(dir, "CLAUDE.md"), "utf8");
+  if (gotClaude !== CLAUDE_V2) {
+    throw new Error("verbatim block not replaced byte-exact: " + JSON.stringify(gotClaude));
+  }
+  const pkg = JSON.parse(readFileSync(path.join(dir, "package.json"), "utf8")) as { scripts: Record<string, string> };
+  if (pkg.scripts.build !== "b2") {
+    throw new Error("verbatim script did not take incoming: " + JSON.stringify(pkg.scripts));
+  }
+  assertMarker(dir, releaseSha);
+  assertCommitDelta(dir, pair.pre, 1);
+  rmSync(pair.tmpRoot, { recursive: true, force: true });
+  process.stdout.write("markerless-verbatim-ok" + NL);
+}
