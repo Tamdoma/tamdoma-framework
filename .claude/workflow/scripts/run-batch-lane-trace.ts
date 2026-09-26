@@ -371,10 +371,29 @@ function assertCleanTree(): void {
   }
 }
 
+// Copied SKILL.md injectors embed the source-tree toplevel via git rev-parse;
+// rewrite them to the consumer path so inject lines resolve inside the
+// consumer (same rewrite as run-effort-guard-live.ts).
+function rewriteInjectors(consumer: string): void {
+  const skillsDir = path.join(consumer, '.claude', 'skills');
+  const needle = '$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts';
+  const replacement = consumer + '/.claude/skills/_shared/scripts/inject-context.ts';
+  if (!fs.existsSync(skillsDir)) return;
+  for (const entry of fs.readdirSync(skillsDir, { withFileTypes: true })) {
+    if (!entry.isDirectory()) continue;
+    const skillMd = path.join(skillsDir, entry.name, 'SKILL.md');
+    if (!fs.existsSync(skillMd)) continue;
+    const content = fs.readFileSync(skillMd, 'utf8');
+    if (!content.includes(needle)) continue;
+    fs.writeFileSync(skillMd, content.split(needle).join(replacement), 'utf8');
+  }
+}
+
 function buildConsumer(runDir: string, seeds: TraceSeeds): string {
   const consumer = path.join(runDir, 'consumer');
   fs.mkdirSync(consumer, { recursive: true });
   execFileSync('cp', ['-a', '.claude', consumer + '/.claude'], { cwd: ROOT });
+  rewriteInjectors(consumer);
   execFileSync('cp', ['-a', 'integrations', consumer + '/integrations'], { cwd: ROOT });
   for (const [rel, content] of Object.entries(seeds.files)) {
     writeText(path.join(consumer, rel), content);
@@ -402,6 +421,32 @@ function baseHandoff(over: Record<string, unknown>): Record<string, unknown> {
 }
 
 interface DispatchRecord { skill: string; handoff_path: string }
+
+// Last effort-evidence record supplies the observed tier for pinned_tier;
+// receipt consumers then pin the tier the run actually recorded, not a
+// declared constant.
+function readPinnedTier(consumer: string): { model: string; effort: string; source: string } {
+  const file = path.join(consumer, '.spec/orchestrator/effort-evidence.jsonl');
+  if (!fs.existsSync(file)) fail('no effort-evidence.jsonl in consumer; cannot pin tier');
+  const lines = fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim() !== '');
+  let pinned: { model: string; effort: string } | null = null;
+  for (const line of lines) {
+    const record = JSON.parse(line) as {
+      dispatch_kind?: unknown;
+      status?: unknown;
+      observed?: { models?: unknown; efforts?: unknown };
+    };
+    if (record.dispatch_kind !== 'fork') continue;
+    if (record.status !== 'verified') continue;
+    const models = record.observed?.models;
+    const efforts = record.observed?.efforts;
+    if (Array.isArray(models) && Array.isArray(efforts) && models.length === 1 && efforts.length === 1) {
+      pinned = { model: String(models[0]), effort: String(efforts[0]) };
+    }
+  }
+  if (!pinned) fail('no verified fork evidence found; cannot pin tier');
+  return { model: pinned.model, effort: pinned.effort, source: 'effort-evidence' };
+}
 
 function findDispatch(record: SessionRecord, predicate: (d: DispatchRecord) => boolean, label: string) {
   const found = record.dispatches.find(predicate);
@@ -709,7 +754,7 @@ async function main(): Promise<void> {
     batches: batches.map((b) => ({ batch_id: b.batch_id, handoff_path: b.handoff_path, unit_ids: b.unit_ids, slot: b.slot })),
     slot_events: slotEvents,
     overlap,
-    pinned_tier: { model: MODEL, effort: EFFORT, source: 'session_run' },
+    pinned_tier: readPinnedTier(consumer),
     mutation,
     repair_handoff_path: repairHandoffAbs,
     artifact_sha256: artifactSha256,
