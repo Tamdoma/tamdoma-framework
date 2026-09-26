@@ -1,0 +1,344 @@
+{
+  "_schema_version": "0.1.0",
+  "_identity_binding_hash": "761194d4c7a4a6f0978e23faa5f02afe9b42a5db17d7ab3169c9377c2250e1e6",
+  "site_id": "plumbing-tucson-az-0535abea4864ddfe",
+  "site_type": "partner_business",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "tpl-partner_business-home",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "service-disruptor-pick-12": {
+      "page_kind": "service",
+      "template_id": "tpl-partner_business-service",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "service-disruptor-pick-04": {
+      "page_kind": "service",
+      "template_id": "tpl-partner_business-service",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "service-disruptor-pick-07": {
+      "page_kind": "service",
+      "template_id": "tpl-partner_business-service",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "service-disruptor-pick-14": {
+      "page_kind": "service",
+      "template_id": "tpl-partner_business-service",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "service-disruptor-pick-03": {
+      "page_kind": "service",
+      "template_id": "tpl-partner_business-service",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "dunbar-spring": {
+      "page_kind": "service_city",
+      "template_id": "tpl-partner_business-service_city",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "rita-ranch": {
+      "page_kind": "service_city",
+      "template_id": "tpl-partner_business-service_city",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "barrio-viejo": {
+      "page_kind": "service_city",
+      "template_id": "tpl-partner_business-service_city",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "about-default-pick-06": {
+      "page_kind": "about",
+      "template_id": "tpl-partner_business-about",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "contact-default-pick-03": {
+      "page_kind": "contact",
+      "template_id": "tpl-partner_business-contact",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "blog-post-disruptor-pick-02": {
+      "page_kind": "blog_post",
+      "template_id": "tpl-partner_business-blog_post",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "blog-post-disruptor-pick-07": {
+      "page_kind": "blog_post",
+      "template_id": "tpl-partner_business-blog_post",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    },
+    "blog-post-disruptor-pick-03": {
+      "page_kind": "blog_post",
+      "template_id": "tpl-partner_business-blog_post",
+      "entities": [
+        "LocalBusiness"
+      ],
+      "payload": [
+        {
+          "@type": "LocalBusiness",
+          "name": "Tucson Az Flux Crest Desk",
+          "url": "https://valleyrouteplumbing.example",
+          "telephone": "+15205550117",
+          "priceRange": "$$",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "4411 E Speedway Blvd",
+            "addressLocality": "Tucson",
+            "addressRegion": "AZ",
+            "postalCode": "85712",
+            "addressCountry": "US"
+          }
+        }
+      ]
+    }
+  }
+}

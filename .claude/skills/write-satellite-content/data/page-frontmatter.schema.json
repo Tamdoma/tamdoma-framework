@@ -7,9 +7,11 @@
   "required": [
     "slug",
     "kind",
+    "_schema_version",
     "title",
     "meta_description",
     "schema_payload_path",
+    "url_path",
     "_weaver_seed",
     "_weaver_skill_version",
     "_weave_run_id"
@@ -49,6 +51,13 @@
     "schema_payload_path": {
       "type": "string",
       "minLength": 1
+    },
+    "_schema_version": {
+      "const": "2.0.0"
+    },
+    "url_path": {
+      "type": "string",
+      "pattern": "^/$|^/[a-z0-9]+(?:-[a-z0-9]+)*(?:/[a-z0-9]+(?:-[a-z0-9]+)*){0,2}$"
     },
     "_weaver_seed": {
       "type": "string",

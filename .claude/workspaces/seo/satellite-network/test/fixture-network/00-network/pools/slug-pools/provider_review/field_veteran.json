@@ -1,0 +1,18 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "provider_review",
+  "route_key": "field_veteran",
+  "slugs": [
+    "provider-review-field-veteran-pick-01",
+    "provider-review-field-veteran-pick-02",
+    "provider-review-field-veteran-pick-03",
+    "provider-review-field-veteran-pick-04",
+    "provider-review-field-veteran-pick-05",
+    "provider-review-field-veteran-pick-06",
+    "provider-review-field-veteran-pick-07",
+    "provider-review-field-veteran-pick-08",
+    "provider-review-field-veteran-pick-09",
+    "provider-review-field-veteran-pick-10"
+  ]
+}

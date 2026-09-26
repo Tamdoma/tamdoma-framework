@@ -1,64 +1,305 @@
 {
+  "_schema_version": "2.0.0",
   "questions": [
-    "What should homeowners check before calling for HVAC service number 1?",
-    "What should homeowners check before calling for HVAC service number 2?",
-    "What should homeowners check before calling for HVAC service number 3?",
-    "What should homeowners check before calling for HVAC service number 4?",
-    "What should homeowners check before calling for HVAC service number 5?",
-    "What should homeowners check before calling for HVAC service number 6?",
-    "What should homeowners check before calling for HVAC service number 7?",
-    "What should homeowners check before calling for HVAC service number 8?",
-    "What should homeowners check before calling for HVAC service number 9?",
-    "What should homeowners check before calling for HVAC service number 10?",
-    "What should homeowners check before calling for HVAC service number 11?",
-    "What should homeowners check before calling for HVAC service number 12?",
-    "What should homeowners check before calling for HVAC service number 13?",
-    "What should homeowners check before calling for HVAC service number 14?",
-    "What should homeowners check before calling for HVAC service number 15?",
-    "What should homeowners check before calling for HVAC service number 16?",
-    "What should homeowners check before calling for HVAC service number 17?",
-    "What should homeowners check before calling for HVAC service number 18?",
-    "What should homeowners check before calling for HVAC service number 19?",
-    "What should homeowners check before calling for HVAC service number 20?",
-    "What should homeowners check before calling for HVAC service number 21?",
-    "What should homeowners check before calling for HVAC service number 22?",
-    "What should homeowners check before calling for HVAC service number 23?",
-    "What should homeowners check before calling for HVAC service number 24?",
-    "What should homeowners check before calling for HVAC service number 25?",
-    "What should homeowners check before calling for HVAC service number 26?",
-    "What should homeowners check before calling for HVAC service number 27?",
-    "What should homeowners check before calling for HVAC service number 28?",
-    "What should homeowners check before calling for HVAC service number 29?",
-    "What should homeowners check before calling for HVAC service number 30?",
-    "What should homeowners check before calling for HVAC service number 31?",
-    "What should homeowners check before calling for HVAC service number 32?",
-    "What should homeowners check before calling for HVAC service number 33?",
-    "What should homeowners check before calling for HVAC service number 34?",
-    "What should homeowners check before calling for HVAC service number 35?",
-    "What should homeowners check before calling for HVAC service number 36?",
-    "What should homeowners check before calling for HVAC service number 37?",
-    "What should homeowners check before calling for HVAC service number 38?",
-    "What should homeowners check before calling for HVAC service number 39?",
-    "What should homeowners check before calling for HVAC service number 40?",
-    "What should homeowners check before calling for HVAC service number 41?",
-    "What should homeowners check before calling for HVAC service number 42?",
-    "What should homeowners check before calling for HVAC service number 43?",
-    "What should homeowners check before calling for HVAC service number 44?",
-    "What should homeowners check before calling for HVAC service number 45?",
-    "What should homeowners check before calling for HVAC service number 46?",
-    "What should homeowners check before calling for HVAC service number 47?",
-    "What should homeowners check before calling for HVAC service number 48?",
-    "What should homeowners check before calling for HVAC service number 49?",
-    "What should homeowners check before calling for HVAC service number 50?",
-    "What should homeowners check before calling for HVAC service number 51?",
-    "What should homeowners check before calling for HVAC service number 52?",
-    "What should homeowners check before calling for HVAC service number 53?",
-    "What should homeowners check before calling for HVAC service number 54?",
-    "What should homeowners check before calling for HVAC service number 55?",
-    "What should homeowners check before calling for HVAC service number 56?",
-    "What should homeowners check before calling for HVAC service number 57?",
-    "What should homeowners check before calling for HVAC service number 58?",
-    "What should homeowners check before calling for HVAC service number 59?",
-    "What should homeowners check before calling for HVAC service number 60?"
+    {
+      "question": "What should homeowners check before calling for HVAC service number 1?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 01"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 2?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 02"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 3?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 03"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 4?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 04"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 5?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 05"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 6?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 06"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 7?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 07"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 8?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 08"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 9?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 09"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 10?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 10"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 11?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 11"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 12?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 12"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 13?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 13"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 14?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 14"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 15?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 15"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 16?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 16"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 17?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 17"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 18?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 18"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 19?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 19"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 20?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 20"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 21?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 21"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 22?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 22"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 23?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 23"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 24?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 24"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 25?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 25"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 26?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 26"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 27?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 27"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 28?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 28"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 29?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 29"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 30?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 30"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 31?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 31"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 32?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 32"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 33?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 33"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 34?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 34"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 35?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 35"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 36?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 36"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 37?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 37"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 38?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 38"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 39?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 39"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 40?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 40"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 41?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 41"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 42?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 42"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 43?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 43"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 44?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 44"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 45?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 45"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 46?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 46"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 47?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 47"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 48?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 48"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 49?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 49"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 50?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 50"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 51?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 51"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 52?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 52"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 53?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 53"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 54?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 54"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 55?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 55"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 56?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 56"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 57?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 57"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 58?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 58"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 59?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 59"
+    },
+    {
+      "question": "What should homeowners check before calling for HVAC service number 60?",
+      "slug": "what-should-homeowners-check-before-calling-for-hv",
+      "group": "Comfort Topic 60"
+    }
   ]
 }

@@ -1,0 +1,1018 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-4",
+  "mode": "production",
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "dilutor_count_range": {
+    "min": 2,
+    "max": 4
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "dilutors": [
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-1",
+          "title": "Reference note 1 for Home",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-2",
+          "title": "Reference note 2 for Home",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "pipe-materials",
+      "dilutors": [
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-3",
+          "title": "Reference note 3 for Pipe Materials",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-4",
+          "title": "Reference note 4 for Pipe Materials",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-5",
+          "title": "Reference note 5 for Pipe Materials",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "drain-care",
+      "dilutors": [
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-6",
+          "title": "Reference note 6 for Drain Care",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-7",
+          "title": "Reference note 7 for Drain Care",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-8",
+          "title": "Reference note 8 for Drain Care",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-9",
+          "title": "Reference note 9 for Drain Care",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "fixture-repair",
+      "dilutors": [
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-10",
+          "title": "Reference note 10 for Fixture Repair",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-11",
+          "title": "Reference note 11 for Fixture Repair",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "seasonal-preparation",
+      "dilutors": [
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-12",
+          "title": "Reference note 12 for Seasonal Preparation",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+          "title": "Reference note 13 for Seasonal Preparation",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-14",
+          "title": "Reference note 14 for Seasonal Preparation",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "foothills-edge",
+      "dilutors": [
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-15",
+          "title": "Reference note 15 for Foothills Edge",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-16",
+          "title": "Reference note 16 for Foothills Edge",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-17",
+          "title": "Reference note 17 for Foothills Edge",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-18",
+          "title": "Reference note 18 for Foothills Edge",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "about-default-pick-02",
+      "dilutors": [
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-19",
+          "title": "Reference note 19 for About Default Pick 02",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-20",
+          "title": "Reference note 20 for About Default Pick 02",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-05",
+      "dilutors": [
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-21",
+          "title": "Reference note 21 for Question Detail Default Pick 05",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-22",
+          "title": "Reference note 22 for Question Detail Default Pick 05",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+          "title": "Reference note 23 for Question Detail Default Pick 05",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-07",
+      "dilutors": [
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-24",
+          "title": "Reference note 24 for Question Detail Default Pick 07",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-25",
+          "title": "Reference note 25 for Question Detail Default Pick 07",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-26",
+          "title": "Reference note 26 for Question Detail Default Pick 07",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-27",
+          "title": "Reference note 27 for Question Detail Default Pick 07",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-40",
+      "dilutors": [
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-28",
+          "title": "Reference note 28 for Question Detail Default Pick 40",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-29",
+          "title": "Reference note 29 for Question Detail Default Pick 40",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-44",
+      "dilutors": [
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-30",
+          "title": "Reference note 30 for Question Detail Default Pick 44",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-31",
+          "title": "Reference note 31 for Question Detail Default Pick 44",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-32",
+          "title": "Reference note 32 for Question Detail Default Pick 44",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-11",
+      "dilutors": [
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-33",
+          "title": "Reference note 33 for Question Detail Default Pick 11",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-34",
+          "title": "Reference note 34 for Question Detail Default Pick 11",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-35",
+          "title": "Reference note 35 for Question Detail Default Pick 11",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-36",
+          "title": "Reference note 36 for Question Detail Default Pick 11",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-18",
+      "dilutors": [
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-37",
+          "title": "Reference note 37 for Question Detail Default Pick 18",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-38",
+          "title": "Reference note 38 for Question Detail Default Pick 18",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-36",
+      "dilutors": [
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-39",
+          "title": "Reference note 39 for Question Detail Default Pick 36",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-40",
+          "title": "Reference note 40 for Question Detail Default Pick 36",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-41",
+          "title": "Reference note 41 for Question Detail Default Pick 36",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-42",
+      "dilutors": [
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-42",
+          "title": "Reference note 42 for Question Detail Default Pick 42",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-43",
+          "title": "Reference note 43 for Question Detail Default Pick 42",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-44",
+          "title": "Reference note 44 for Question Detail Default Pick 42",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-45",
+          "title": "Reference note 45 for Question Detail Default Pick 42",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-45",
+      "dilutors": [
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-46",
+          "title": "Reference note 46 for Question Detail Default Pick 45",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-47",
+          "title": "Reference note 47 for Question Detail Default Pick 45",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-23",
+      "dilutors": [
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-48",
+          "title": "Reference note 48 for Question Detail Default Pick 23",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-49",
+          "title": "Reference note 49 for Question Detail Default Pick 23",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-50",
+          "title": "Reference note 50 for Question Detail Default Pick 23",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-38",
+      "dilutors": [
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-51",
+          "title": "Reference note 51 for Question Detail Default Pick 38",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-52",
+          "title": "Reference note 52 for Question Detail Default Pick 38",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-53",
+          "title": "Reference note 53 for Question Detail Default Pick 38",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-54",
+          "title": "Reference note 54 for Question Detail Default Pick 38",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-50",
+      "dilutors": [
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-55",
+          "title": "Reference note 55 for Question Detail Default Pick 50",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-56",
+          "title": "Reference note 56 for Question Detail Default Pick 50",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-28",
+      "dilutors": [
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-57",
+          "title": "Reference note 57 for Question Detail Default Pick 28",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-58",
+          "title": "Reference note 58 for Question Detail Default Pick 28",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-59",
+          "title": "Reference note 59 for Question Detail Default Pick 28",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-41",
+      "dilutors": [
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-60",
+          "title": "Reference note 60 for Question Detail Default Pick 41",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-61",
+          "title": "Reference note 61 for Question Detail Default Pick 41",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-62",
+          "title": "Reference note 62 for Question Detail Default Pick 41",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-63",
+          "title": "Reference note 63 for Question Detail Default Pick 41",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-03",
+      "dilutors": [
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-64",
+          "title": "Reference note 64 for Question Detail Default Pick 03",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-65",
+          "title": "Reference note 65 for Question Detail Default Pick 03",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-47",
+      "dilutors": [
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-66",
+          "title": "Reference note 66 for Question Detail Default Pick 47",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-67",
+          "title": "Reference note 67 for Question Detail Default Pick 47",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-68",
+          "title": "Reference note 68 for Question Detail Default Pick 47",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-27",
+      "dilutors": [
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-69",
+          "title": "Reference note 69 for Question Detail Default Pick 27",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-70",
+          "title": "Reference note 70 for Question Detail Default Pick 27",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-71",
+          "title": "Reference note 71 for Question Detail Default Pick 27",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-72",
+          "title": "Reference note 72 for Question Detail Default Pick 27",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-49",
+      "dilutors": [
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-73",
+          "title": "Reference note 73 for Question Detail Default Pick 49",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-74",
+          "title": "Reference note 74 for Question Detail Default Pick 49",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-32",
+      "dilutors": [
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-75",
+          "title": "Reference note 75 for Question Detail Default Pick 32",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-76",
+          "title": "Reference note 76 for Question Detail Default Pick 32",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-77",
+          "title": "Reference note 77 for Question Detail Default Pick 32",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-10",
+      "dilutors": [
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-78",
+          "title": "Reference note 78 for Question Detail Default Pick 10",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-79",
+          "title": "Reference note 79 for Question Detail Default Pick 10",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-80",
+          "title": "Reference note 80 for Question Detail Default Pick 10",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-81",
+          "title": "Reference note 81 for Question Detail Default Pick 10",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-14",
+      "dilutors": [
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-82",
+          "title": "Reference note 82 for Question Detail Default Pick 14",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-83",
+          "title": "Reference note 83 for Question Detail Default Pick 14",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-09",
+      "dilutors": [
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-84",
+          "title": "Reference note 84 for Question Detail Default Pick 09",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-85",
+          "title": "Reference note 85 for Question Detail Default Pick 09",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-86",
+          "title": "Reference note 86 for Question Detail Default Pick 09",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-04",
+      "dilutors": [
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-87",
+          "title": "Reference note 87 for Question Detail Default Pick 04",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-88",
+          "title": "Reference note 88 for Question Detail Default Pick 04",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-89",
+          "title": "Reference note 89 for Question Detail Default Pick 04",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-90",
+          "title": "Reference note 90 for Question Detail Default Pick 04",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-17",
+      "dilutors": [
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-91",
+          "title": "Reference note 91 for Question Detail Default Pick 17",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-92",
+          "title": "Reference note 92 for Question Detail Default Pick 17",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-02",
+      "dilutors": [
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-93",
+          "title": "Reference note 93 for Question Detail Default Pick 02",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-94",
+          "title": "Reference note 94 for Question Detail Default Pick 02",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-95",
+          "title": "Reference note 95 for Question Detail Default Pick 02",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-01",
+      "dilutors": [
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-96",
+          "title": "Reference note 96 for Question Detail Default Pick 01",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-97",
+          "title": "Reference note 97 for Question Detail Default Pick 01",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-98",
+          "title": "Reference note 98 for Question Detail Default Pick 01",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-99",
+          "title": "Reference note 99 for Question Detail Default Pick 01",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-26",
+      "dilutors": [
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-100",
+          "title": "Reference note 100 for Question Detail Default Pick 26",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-101",
+          "title": "Reference note 101 for Question Detail Default Pick 26",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-39",
+      "dilutors": [
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-102",
+          "title": "Reference note 102 for Question Detail Default Pick 39",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-103",
+          "title": "Reference note 103 for Question Detail Default Pick 39",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-104",
+          "title": "Reference note 104 for Question Detail Default Pick 39",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-15",
+      "dilutors": [
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-105",
+          "title": "Reference note 105 for Question Detail Default Pick 15",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-106",
+          "title": "Reference note 106 for Question Detail Default Pick 15",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-107",
+          "title": "Reference note 107 for Question Detail Default Pick 15",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-108",
+          "title": "Reference note 108 for Question Detail Default Pick 15",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-06",
+      "dilutors": [
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-109",
+          "title": "Reference note 109 for Question Detail Default Pick 06",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-110",
+          "title": "Reference note 110 for Question Detail Default Pick 06",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-08",
+      "dilutors": [
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-111",
+          "title": "Reference note 111 for Question Detail Default Pick 08",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-112",
+          "title": "Reference note 112 for Question Detail Default Pick 08",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+          "title": "Reference note 113 for Question Detail Default Pick 08",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-33",
+      "dilutors": [
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-114",
+          "title": "Reference note 114 for Question Detail Default Pick 33",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-115",
+          "title": "Reference note 115 for Question Detail Default Pick 33",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-116",
+          "title": "Reference note 116 for Question Detail Default Pick 33",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-117",
+          "title": "Reference note 117 for Question Detail Default Pick 33",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-12",
+      "dilutors": [
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-118",
+          "title": "Reference note 118 for Question Detail Default Pick 12",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-119",
+          "title": "Reference note 119 for Question Detail Default Pick 12",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-16",
+      "dilutors": [
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-120",
+          "title": "Reference note 120 for Question Detail Default Pick 16",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-121",
+          "title": "Reference note 121 for Question Detail Default Pick 16",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.energy.gov/plumbing-note-site-4-122",
+          "title": "Reference note 122 for Question Detail Default Pick 16",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-21",
+      "dilutors": [
+        {
+          "url": "https://www.cpsc.gov/plumbing-note-site-4-123",
+          "title": "Reference note 123 for Question Detail Default Pick 21",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nachi.org/plumbing-note-site-4-124",
+          "title": "Reference note 124 for Question Detail Default Pick 21",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.ashrae.org/plumbing-note-site-4-125",
+          "title": "Reference note 125 for Question Detail Default Pick 21",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.phccweb.org/plumbing-note-site-4-126",
+          "title": "Reference note 126 for Question Detail Default Pick 21",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-22",
+      "dilutors": [
+        {
+          "url": "https://www.iapmo.org/plumbing-note-site-4-127",
+          "title": "Reference note 127 for Question Detail Default Pick 22",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.nibs.org/plumbing-note-site-4-128",
+          "title": "Reference note 128 for Question Detail Default Pick 22",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-43",
+      "dilutors": [
+        {
+          "url": "https://www.hud.gov/plumbing-note-site-4-129",
+          "title": "Reference note 129 for Question Detail Default Pick 43",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.fema.gov/plumbing-note-site-4-130",
+          "title": "Reference note 130 for Question Detail Default Pick 43",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        },
+        {
+          "url": "https://www.epa.gov/plumbing-note-site-4-131",
+          "title": "Reference note 131 for Question Detail Default Pick 43",
+          "source": "fresh",
+          "verified_at": "2026-05-10T12:00:00.000Z"
+        }
+      ]
+    }
+  ]
+}

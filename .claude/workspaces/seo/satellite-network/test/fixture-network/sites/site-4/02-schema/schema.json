@@ -1,0 +1,1066 @@
+{
+  "_schema_version": "0.1.0",
+  "_identity_binding_hash": "8008538863c74027b3e552d25b1b4944f0fad228a6569c30cd62d49b3c63c59a",
+  "site_id": "plumbing-albuquerque-nm-a14866062ab9a6ff",
+  "site_type": "local_qa",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "tpl-local_qa-home",
+      "entities": [
+        "ItemList"
+      ],
+      "payload": [
+        {
+          "@type": "ItemList",
+          "name": "Careful Water Desk"
+        }
+      ]
+    },
+    "pipe-materials": {
+      "page_kind": "topic_cluster",
+      "template_id": "tpl-local_qa-topic_cluster",
+      "entities": [
+        "CollectionPage"
+      ],
+      "payload": [
+        {
+          "@type": "CollectionPage",
+          "name": "Pipe Materials",
+          "url": "https://abqplumbinganswers.example/pipe-materials"
+        }
+      ]
+    },
+    "drain-care": {
+      "page_kind": "topic_cluster",
+      "template_id": "tpl-local_qa-topic_cluster",
+      "entities": [
+        "CollectionPage"
+      ],
+      "payload": [
+        {
+          "@type": "CollectionPage",
+          "name": "Drain Care",
+          "url": "https://abqplumbinganswers.example/drain-care"
+        }
+      ]
+    },
+    "fixture-repair": {
+      "page_kind": "topic_cluster",
+      "template_id": "tpl-local_qa-topic_cluster",
+      "entities": [
+        "CollectionPage"
+      ],
+      "payload": [
+        {
+          "@type": "CollectionPage",
+          "name": "Fixture Repair",
+          "url": "https://abqplumbinganswers.example/fixture-repair"
+        }
+      ]
+    },
+    "seasonal-preparation": {
+      "page_kind": "topic_cluster",
+      "template_id": "tpl-local_qa-topic_cluster",
+      "entities": [
+        "CollectionPage"
+      ],
+      "payload": [
+        {
+          "@type": "CollectionPage",
+          "name": "Seasonal Preparation",
+          "url": "https://abqplumbinganswers.example/seasonal-preparation"
+        }
+      ]
+    },
+    "foothills-edge": {
+      "page_kind": "geo_cluster",
+      "template_id": "tpl-local_qa-geo_cluster",
+      "entities": [
+        "CollectionPage"
+      ],
+      "payload": [
+        {
+          "@type": "CollectionPage",
+          "name": "Foothills Edge",
+          "url": "https://abqplumbinganswers.example/foothills-edge"
+        }
+      ]
+    },
+    "about-default-pick-02": {
+      "page_kind": "about",
+      "template_id": "tpl-local_qa-about",
+      "entities": [
+        "AboutPage"
+      ],
+      "payload": [
+        {
+          "@type": "AboutPage",
+          "name": "Careful Water Desk"
+        }
+      ]
+    },
+    "question-detail-default-pick-05": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does pipe materials rule 13 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-07": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water heater basics rule 33 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-40": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 38 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-44": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 18 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-11": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water heater basics rule 41 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-18": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does pipe materials rule 37 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-36": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 2 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-42": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does fixture repair rule 36 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-45": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does fixture repair rule 20 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-23": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does fixture repair rule 4 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-38": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does shutoff knowledge rule 24 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-50": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does shutoff knowledge rule 16 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-28": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does drain care rule 19 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-41": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does seasonal preparation rule 39 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-03": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does seasonal preparation rule 23 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-47": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does seasonal preparation rule 7 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-27": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water heater basics rule 1 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-49": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does seasonal preparation rule 31 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-32": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does pipe materials rule 21 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-10": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does pipe materials rule 5 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-14": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water heater basics rule 25 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-09": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 14 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-04": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 26 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-17": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does pipe materials rule 45 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-02": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does shutoff knowledge rule 8 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-01": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 46 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-26": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does fixture repair rule 28 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-39": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water heater basics rule 17 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-15": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does shutoff knowledge rule 48 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-06": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 42 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-08": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 22 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-33": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 10 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-12": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 30 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-16": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does leak detection rule 34 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-21": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does water pressure rule 6 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-22": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does drain care rule 27 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "question-detail-default-pick-43": {
+      "page_kind": "question_detail",
+      "template_id": "tpl-local_qa-question_detail",
+      "entities": [
+        "QAPage"
+      ],
+      "payload": [
+        {
+          "@type": "QAPage",
+          "mainEntity": {
+            "@type": "Question",
+            "name": "How does fixture repair rule 44 apply to an older desert home in Albuquerque?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A field-tested answer follows, scoped to desert plumbing conditions.",
+              "author": {
+                "@type": "Person",
+                "name": "Marta Ruiz",
+                "jobTitle": "Master Plumber and Diagnostics Lead",
+                "url": "https://cottonwood-plumbing.example/"
+              }
+            }
+          }
+        }
+      ]
+    }
+  }
+}

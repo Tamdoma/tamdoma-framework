@@ -1,0 +1,537 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-4",
+  "mode": "production",
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "client_url": "https://cottonwood-plumbing.example/",
+  "total_pages": 44,
+  "anchor_summary": {
+    "branded": 44,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "pipe-materials",
+      "page_kind": "topic_cluster",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "drain-care",
+      "page_kind": "topic_cluster",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "fixture-repair",
+      "page_kind": "topic_cluster",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "seasonal-preparation",
+      "page_kind": "topic_cluster",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "foothills-edge",
+      "page_kind": "geo_cluster",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "about-default-pick-02",
+      "page_kind": "about",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-05",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-07",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-40",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-44",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-11",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-18",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-36",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-42",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-45",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-23",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-38",
+      "page_kind": "question_detail",
+      "qa_client_cta": true,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-50",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-28",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-41",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-03",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-47",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-27",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-49",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-32",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-10",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-14",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-09",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-04",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-17",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-02",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-01",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-26",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-39",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-15",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-06",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-08",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-33",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-12",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-16",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-21",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-22",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "question-detail-default-pick-43",
+      "page_kind": "question_detail",
+      "qa_client_cta": false,
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    }
+  ]
+}

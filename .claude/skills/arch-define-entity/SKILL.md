@@ -31,6 +31,9 @@ inputs:
     - key: archetype_blacklist
       type: array
       description: "Blocked persona cells as {brand_archetype, temperament} objects."
+    - key: pool_paths
+      type: object
+      description: "Pool path set, no default. Fixture runs pass networkPoolPaths; skill routes pass skillPoolPaths."
   optional:
     - key: archetype_override
       type: object
@@ -91,7 +94,7 @@ Log: [handoff.outputs.log_path]
 ## Validation Checklist
 
 - [ ] Handoff JSON was read before any other work.
-- [ ] Required inputs were present: `niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`.
+- [ ] Required inputs were present: `niche`, `geography`, `site_type`, `seed`, `archetype_blacklist`, `pool_paths`.
 - [ ] `persona.json` exists at `handoff.outputs.persona_path`.
 - [ ] The execution log exists at `handoff.outputs.log_path`.
 - [ ] No LLM calls were made by the skill pipeline.

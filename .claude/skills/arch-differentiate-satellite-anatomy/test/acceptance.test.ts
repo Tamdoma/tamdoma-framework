@@ -2,6 +2,7 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { generateSitemap, readProductionJaccardThreshold, SitemapGenerationError, validateSitemap } from '../scripts/generate-sitemap';
+import { skillPoolPaths, type PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 interface SitemapLike {
   _schema_version: '0.1.0';
@@ -192,7 +193,8 @@ function validateRuntimeContracts(): void {
     geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
     seed: '0x01',
     persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'persona-01.json'),
-    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json')
+    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json'),
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
   };
   const sitemap = generateSitemap(input);
   assert(sitemap.pages.length >= 10, 'generated sitemap below page floor');
@@ -206,8 +208,11 @@ function validateRuntimeContracts(): void {
   validateJaccardPass();
 
   const missingInput = { ...input, persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', 'missing-archetype.json') };
-  fs.writeFileSync(missingInput.persona_path, `${JSON.stringify({ id: 'missing-archetype', brand_archetype: 'not_in_pool' }, null, 2)}\n`, 'utf8');
-  const missingPool = capturedSitemapError(() => generateSitemap(missingInput));
+  fs.writeFileSync(missingInput.persona_path, `${JSON.stringify({ persona_id: 'missing-archetype', brand_archetype: 'clinical' }, null, 2)}\n`, 'utf8');
+  const emptySlugDir = path.join(path.resolve(skillRoot, '..', '..', '..'), '.temp', 'arch-differentiate-satellite-anatomy', 'empty-slug-pools');
+  fs.rmSync(emptySlugDir, { recursive: true, force: true });
+  fs.mkdirSync(emptySlugDir, { recursive: true });
+  const missingPool = capturedSitemapError(() => generateSitemap({ ...missingInput, pool_paths: { ...input.pool_paths, slug_pool_dir: emptySlugDir } }));
   fs.unlinkSync(missingInput.persona_path);
   assert(missingPool.code === 'SLUG_POOL_MISSING', `unexpected missing-pool code ${missingPool.code}`);
 
@@ -222,6 +227,7 @@ function validateCanonicalHandoffPathFields(input: {
   seed: string;
   persona_path: string;
   providers_path: string;
+  pool_paths: PoolPaths;
 }): void {
   const repoRootDir = path.resolve(skillRoot, '..', '..', '..');
   const tempRoot = path.join(repoRootDir, '.temp', 'arch-differentiate-satellite-anatomy', 'canonical-handoff');
@@ -258,7 +264,8 @@ function validateJaccardPass(): void {
     geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
     seed: `0x${String(index + 1).padStart(2, '0')}`,
     persona_path: path.join(skillRoot, 'test', 'fixtures', 'personas', `persona-${String(index + 1).padStart(2, '0')}.json`),
-    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json')
+    providers_path: path.join(skillRoot, 'test', 'fixtures', 'providers.json'),
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
   }));
   for (let left = 0; left < sitemaps.length; left += 1) {
     for (let right = left + 1; right < sitemaps.length; right += 1) {
@@ -294,7 +301,8 @@ function validateProviderPipeline(): void {
     geography: { city: 'Phoenix', region: 'AZ', country: 'US' },
     seed: '0x01',
     persona_path: path.join(fixtureDir, 'personas', 'persona-01.json'),
-    providers_path: providersPath
+    providers_path: providersPath,
+    pool_paths: skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' })
   };
   const sitemap = generateSitemap(reviewInput);
   const providerReviews = sitemap.pages.filter((page) => page.page_kind === 'provider_review');

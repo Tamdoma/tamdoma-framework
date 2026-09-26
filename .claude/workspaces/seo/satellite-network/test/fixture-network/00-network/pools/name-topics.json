@@ -1,0 +1,13 @@
+{
+  "_schema_version": "1.0.0",
+  "topics": [
+    "Plumbing",
+    "Drain",
+    "Pipe",
+    "Water",
+    "Fixture",
+    "Valve",
+    "Heater",
+    "Sewer"
+  ]
+}

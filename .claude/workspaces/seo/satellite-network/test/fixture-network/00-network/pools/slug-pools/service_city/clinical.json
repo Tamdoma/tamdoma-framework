@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "clinical",
+  "slugs": [
+    "service-city-clinical-pick-01",
+    "service-city-clinical-pick-02",
+    "service-city-clinical-pick-03",
+    "service-city-clinical-pick-04",
+    "service-city-clinical-pick-05",
+    "service-city-clinical-pick-06",
+    "service-city-clinical-pick-07",
+    "service-city-clinical-pick-08",
+    "service-city-clinical-pick-09",
+    "service-city-clinical-pick-10",
+    "service-city-clinical-pick-11",
+    "service-city-clinical-pick-12",
+    "service-city-clinical-pick-13",
+    "service-city-clinical-pick-14"
+  ]
+}

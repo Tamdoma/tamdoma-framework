@@ -1,0 +1,29 @@
+meta:
+  name: ds-adobeink-03
+  theme_mode: light
+primitive:
+  colors:
+    brand:
+      primary:
+        "500": "#6B3A2A"
+      secondary:
+        "500": "#7A6C5D"
+      accent:
+        "500": "#9A5B2B"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#FBF7F1"
+        card: "#F3ECE2"
+        elevated: "#FFFFFF"
+      ink:
+        body: "#26201A"
+        heading: "#17130E"
+        muted: "#4E463C"
+        link: "#8C3B14"
+        inverse: "#17130E"
+      surface_foreground:
+        base: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        card: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        elevated: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }

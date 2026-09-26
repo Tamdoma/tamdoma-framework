@@ -1,0 +1,9 @@
+{
+  "structural_similarity_threshold": 0.6,
+  "class_hash_length": 8,
+  "asset_dir_prefix_format": "_a-<site-hash>",
+  "reversibility_map_emit": false,
+  "dom_permutation_enabled": false,
+  "network_filename_ledger_path": ".spec/workspaces/seo/satellite-network/fixture-network-2026-q1/network-filename-ledger.json",
+  "idempotency_exclusion_extra": []
+}

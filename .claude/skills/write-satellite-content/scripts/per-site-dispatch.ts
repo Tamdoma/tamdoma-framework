@@ -35,12 +35,25 @@ export type PerSiteDispatchHandoff = {
   generation_requests_by_slug: Record<string, GenerationRequest>;
   dilutors_by_slug: Record<string, Dilutor[]>;
   frontmatter_by_slug: Record<string, {
+    _schema_version: string;
     title: string;
     meta_description: string;
     schema_payload_path: string;
+    url_path: string;
     _weaver_seed: string;
     _weaver_skill_version: string;
     _weave_run_id: string;
+  }>;
+  anchor_judgments_by_slug?: Record<string, {
+    body_sha256: string;
+    judgments: Array<{
+      anchor_text: string;
+      target_url: string;
+      verdict: 'YES' | 'NO';
+      rationale: string;
+      session_id: string;
+      tool_use_id: string;
+    }>;
   }>;
 };
 
@@ -109,6 +122,8 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     kind: string;
     generation: GenerationEvidence;
     links: Array<{ kind: "client" | "dilutor"; anchor_text: string; anchor_type: string; target_url: string; position: "footer" | "body" | "dilutor" }>;
+    anchor_judgments_body_sha256?: string;
+    anchor_judgments?: NonNullable<PerSiteDispatchHandoff["anchor_judgments_by_slug"]>[string]["judgments"];
   }> = [];
   const placedDilutorUrls: Array<{ site_id: string; page_slug: string; url: string; iso_timestamp: string }> = [];
   const isoTimestamp = new Date().toISOString();
@@ -122,12 +137,15 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
     const injected = injectDilutors(linked.body, handoff.dilutors_by_slug[page.slug], page.slug, 0, 10);
     const frontmatter = handoff.frontmatter_by_slug[page.slug];
     const pagePath = path.join(pagesDir, `${page.slug}.md`);
+    const anchorJudgments = handoff.anchor_judgments_by_slug?.[page.slug];
     fs.writeFileSync(pagePath, serializeMarkdownDocument({
       slug: page.slug,
       kind: page.page_kind,
+      _schema_version: frontmatter._schema_version,
       title: frontmatter.title,
       meta_description: frontmatter.meta_description,
       schema_payload_path: frontmatter.schema_payload_path,
+      url_path: frontmatter.url_path,
       _weaver_seed: frontmatter._weaver_seed,
       _weaver_skill_version: frontmatter._weaver_skill_version,
       _weave_run_id: frontmatter._weave_run_id
@@ -139,6 +157,10 @@ export async function runPerSiteDispatch(handoffPath: string): Promise<void> {
       slug: page.slug,
       kind: page.page_kind,
       generation: generation.evidence,
+      ...(anchorJudgments === undefined ? {} : {
+        anchor_judgments_body_sha256: anchorJudgments.body_sha256,
+        anchor_judgments: anchorJudgments.judgments
+      }),
       links: [
         ...(linked.refusal === null ? [{
           kind: "client" as const,

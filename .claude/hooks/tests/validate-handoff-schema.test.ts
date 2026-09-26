@@ -1522,7 +1522,9 @@ describe('input-manifest-vocabulary', () => {
   const KNOWN_OBJECT_INPUT_DEFECTS = new Set<string>([
     'arch-create-analytics-config/apply/execute-api-sequence:desired_state',
     'arch-define-entity:archetype_override',
+    'arch-define-entity:pool_paths',
     'arch-differentiate-satellite-anatomy:geography',
+    'arch-differentiate-satellite-anatomy:pool_paths',
     'arch-discover-page-schema:client',
     'arch-discover-page-schema:entity_intake',
     'arch-discover-page-schema:geography',

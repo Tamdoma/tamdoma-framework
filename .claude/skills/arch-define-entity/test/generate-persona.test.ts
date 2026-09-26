@@ -12,9 +12,10 @@ import {
   type BlacklistCell,
   type BrandArchetype,
   type Persona,
-  type PersonaHandoff,
-  type SiteType
+  type PersonaHandoff
 } from '../scripts/generate-persona';
+import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const skillDir = '.claude/skills/arch-define-entity';
 const tempDir = '.temp/arch-define-entity/tests';
@@ -71,6 +72,7 @@ function baseHandoff(slug: string, overrides: Partial<PersonaHandoff['inputs']> 
       site_type: 'partner_business',
       seed: 'base-seed',
       archetype_blacklist: [],
+      pool_paths: skillPoolPaths('roof repair', { city: 'Denver', region: 'CO', country: 'US' }),
       ...overrides
     },
     outputs: {

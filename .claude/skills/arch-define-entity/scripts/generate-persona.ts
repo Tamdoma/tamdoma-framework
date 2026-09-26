@@ -5,6 +5,8 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import type { NameTopics, PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { SITE_TYPES, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import Ajv2020 from 'ajv/dist/2020';
 
 declare const Bun: { argv: string[] };
@@ -25,11 +27,9 @@ export const BRAND_ARCHETYPES = [
 ] as const;
 
 export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
-export const SITE_TYPES = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
 
 export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
 export type Temperament = typeof TEMPERAMENTS[number];
-export type SiteType = typeof SITE_TYPES[number];
 
 export interface BlacklistCell {
   brand_archetype: BrandArchetype;
@@ -41,7 +41,7 @@ interface ArchetypeOverride {
   temperament?: Temperament;
 }
 
-interface HandoffInputs {
+export interface HandoffInputs {
   niche: string;
   geography: string;
   site_type: SiteType;
@@ -49,6 +49,7 @@ interface HandoffInputs {
   archetype_blacklist: BlacklistCell[];
   archetype_override?: ArchetypeOverride;
   business_name_override?: string;
+  pool_paths: PoolPaths;
 }
 
 interface HandoffOutputs {
@@ -70,6 +71,7 @@ interface PartialHandoffInputs {
   archetype_blacklist?: Array<Partial<BlacklistCell> | null>;
   archetype_override?: Partial<ArchetypeOverride> | null;
   business_name_override?: string;
+  pool_paths?: Partial<PoolPaths> | null;
 }
 
 interface PartialHandoffOutputs {
@@ -90,7 +92,7 @@ interface SentenceLengthBand {
   target_variance: number;
 }
 
-interface VoiceSeed {
+export interface VoiceSeed {
   sentence_length_band: SentenceLengthBand;
   formality: number;
   signature_transitions: string[];
@@ -109,6 +111,8 @@ export interface Persona {
   writing_instructions: string;
   voice_seed: VoiceSeed;
 }
+
+export type PersonaCell = Pick<Persona, 'persona_id' | 'brand_archetype' | 'temperament'>;
 
 interface ArchetypeCell extends BlacklistCell {
   tone_of_voice_template: string;
@@ -278,6 +282,8 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
     }
   }
 
+  const poolPaths = validatePoolPaths(handoff.inputs.pool_paths);
+
   return {
     $schema: 'handoff-v1',
     inputs: {
@@ -287,12 +293,76 @@ function validateHandoff(handoff: PartialPersonaHandoff): PersonaHandoff {
       seed,
       archetype_blacklist: archetypeBlacklist,
       ...(archetypeOverride === undefined ? {} : { archetype_override: archetypeOverride }),
-      ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride })
+      ...(businessNameOverride === undefined ? {} : { business_name_override: businessNameOverride }),
+      pool_paths: poolPaths
     },
     outputs: {
       persona_path: personaPath,
       log_path: logPath
     }
+  };
+}
+
+function validatePoolPaths(poolPaths: Partial<PoolPaths> | null | undefined): PoolPaths {
+  if (poolPaths === undefined || poolPaths === null) {
+    halt('invalid_handoff', 'Handoff is missing inputs.pool_paths.', { path: 'inputs.pool_paths' });
+  }
+  const namePoolDir = requireHandoffString(poolPaths.name_pool_dir, 'inputs.pool_paths.name_pool_dir');
+  const slugPoolDir = requireHandoffString(poolPaths.slug_pool_dir, 'inputs.pool_paths.slug_pool_dir');
+  const qaQuestionsPath = requireHandoffString(poolPaths.qa_questions_path, 'inputs.pool_paths.qa_questions_path');
+  const qaTopicsPath = requireHandoffString(poolPaths.qa_topics_path, 'inputs.pool_paths.qa_topics_path');
+  const neighborhoodsPath = requireHandoffString(poolPaths.neighborhoods_path, 'inputs.pool_paths.neighborhoods_path');
+  const qaGeoScopesPath = requireHandoffString(poolPaths.qa_geo_scopes_path, 'inputs.pool_paths.qa_geo_scopes_path');
+  const nameTopics = poolPaths.name_topics;
+  if (nameTopics === undefined || nameTopics === null || (nameTopics.kind !== 'archetype_pool' && nameTopics.kind !== 'network')) {
+    halt('invalid_handoff', 'inputs.pool_paths.name_topics.kind must be archetype_pool or network.', { path: 'inputs.pool_paths.name_topics' });
+  }
+  const nameTopicsPath = nameTopics.kind === 'network'
+    ? requireHandoffString(nameTopics.name_topics_path, 'inputs.pool_paths.name_topics.name_topics_path')
+    : undefined;
+  if (!existsSync(namePoolDir)) {
+    halt('POOL_PATH_MISSING', 'Pool path does not exist.', { path: namePoolDir });
+  }
+  if (nameTopicsPath !== undefined && !existsSync(nameTopicsPath)) {
+    halt('POOL_PATH_MISSING', 'Pool path does not exist.', { path: nameTopicsPath });
+  }
+  return {
+    name_pool_dir: namePoolDir,
+    slug_pool_dir: slugPoolDir,
+    name_topics: nameTopicsPath === undefined ? { kind: 'archetype_pool' } : { kind: 'network', name_topics_path: nameTopicsPath },
+    qa_questions_path: qaQuestionsPath,
+    qa_topics_path: qaTopicsPath,
+    neighborhoods_path: neighborhoodsPath,
+    qa_geo_scopes_path: qaGeoScopesPath
+  };
+}
+
+export function personaId(inputs: HandoffInputs, cell: Pick<Persona, 'brand_archetype' | 'temperament'>): string {
+  return sha256([
+    inputs.niche,
+    inputs.geography,
+    inputs.site_type,
+    inputs.seed,
+    cell.brand_archetype,
+    cell.temperament
+  ].join('|')).slice(0, 16);
+}
+
+export function assignPersonaCell(inputs: HandoffInputs): PersonaCell {
+  const canonical = canonicalBlacklist(inputs.archetype_blacklist);
+  const deterministicSeed = sha256([
+    inputs.niche,
+    inputs.geography,
+    inputs.site_type,
+    inputs.seed,
+    canonical
+  ].join('|'));
+  const archetypes = readJson<ArchetypesData>(join(skillDir, 'data', 'archetypes.json'));
+  const cell = selectCell(inputs, archetypes.cells, deterministicSeed);
+  return {
+    persona_id: personaId(inputs, cell),
+    brand_archetype: cell.brand_archetype,
+    temperament: cell.temperament
   };
 }
 
@@ -313,14 +383,7 @@ export function generatePersona(handoffInput: PartialPersonaHandoff): PersonaLog
   const businessName = renderBusinessName(handoff.inputs, cell, deterministicSeed);
   const persona: Persona = {
     _schema_version: '1.0.0',
-    persona_id: sha256([
-      handoff.inputs.niche,
-      handoff.inputs.geography,
-      handoff.inputs.site_type,
-      handoff.inputs.seed,
-      cell.brand_archetype,
-      cell.temperament
-    ].join('|')).slice(0, 16),
+    persona_id: personaId(handoff.inputs, cell),
     business_name: businessName,
     brand_archetype: cell.brand_archetype,
     temperament: cell.temperament,
@@ -421,7 +484,10 @@ function compactBusinessName(name: string): string {
 
 function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, deterministicSeed: string): string {
   if (inputs.business_name_override) return inputs.business_name_override;
-  const pool = readJson<NamePool>(join(skillDir, 'data', 'name-pools', `${cell.brand_archetype}.json`));
+  const pool = readJson<NamePool>(join(inputs.pool_paths.name_pool_dir, `${cell.brand_archetype}.json`));
+  const topics = inputs.pool_paths.name_topics.kind === 'archetype_pool'
+    ? pool.topics
+    : readJson<NameTopics>(inputs.pool_paths.name_topics.name_topics_path).topics;
   const templateByType: Record<SiteType, readonly string[]> = {
     partner_business: ['{descriptor} {stem} {type_suffix}', '{geo} {stem} {type_suffix}', '{stem} & {descriptor} {type_suffix}'],
     review_or_comparison: ['{descriptor} {topic} Review', '{geo} {topic} Guide', '{stem} {topic} Ratings'],
@@ -432,7 +498,7 @@ function renderBusinessName(inputs: HandoffInputs, cell: ArchetypeCell, determin
   const replacements: Record<string, string> = {
     descriptor: pick(pool.descriptors, deterministicSeed, 'name-descriptor'),
     stem: pick(pool.stems, deterministicSeed, 'name-stem'),
-    topic: pick(pool.topics, deterministicSeed, 'name-topic'),
+    topic: pick(topics, deterministicSeed, 'name-topic'),
     geo: titleWords(inputs.geography),
     type_suffix: pick(pool.type_suffixes, deterministicSeed, 'name-type-suffix'),
     publication_suffix: pick(pool.publication_suffixes, deterministicSeed, 'name-publication-suffix')

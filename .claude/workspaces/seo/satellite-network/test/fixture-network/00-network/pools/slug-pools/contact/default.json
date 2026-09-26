@@ -1,0 +1,12 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "contact",
+  "route_key": "default",
+  "slugs": [
+    "contact-default-pick-01",
+    "contact-default-pick-02",
+    "contact-default-pick-03",
+    "contact-default-pick-04"
+  ]
+}

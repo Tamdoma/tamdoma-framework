@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "editorial",
+  "slugs": [
+    "topn-list-editorial-pick-01",
+    "topn-list-editorial-pick-02",
+    "topn-list-editorial-pick-03",
+    "topn-list-editorial-pick-04",
+    "topn-list-editorial-pick-05",
+    "topn-list-editorial-pick-06",
+    "topn-list-editorial-pick-07",
+    "topn-list-editorial-pick-08",
+    "topn-list-editorial-pick-09",
+    "topn-list-editorial-pick-10",
+    "topn-list-editorial-pick-11",
+    "topn-list-editorial-pick-12",
+    "topn-list-editorial-pick-13",
+    "topn-list-editorial-pick-14"
+  ]
+}

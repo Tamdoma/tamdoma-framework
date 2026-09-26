@@ -11,6 +11,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { distRoute, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { auditRuleFor } from './audit-rules';
 import {
@@ -168,7 +169,7 @@ interface ExpectedContrastPage {
 }
 
 export interface SitemapDocument {
-  pages?: Array<{ slug: string; page_kind?: string; kind?: string; pageKind?: string }>;
+  pages?: Array<{ slug: string; url_path?: string; page_kind?: string; kind?: string; pageKind?: string }>;
 }
 
 interface Readiness {
@@ -322,14 +323,15 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
 export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResult {
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
-  if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot);
+  const siteId = resolveSiteId(handoff, siteRoot, config);
+  if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
   if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
   if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
   if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config);
-  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, config);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return genericCheckResult(checkId);
 }
@@ -359,7 +361,7 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   const preflightContext = resolvePreflight(handoff);
   const config = readConfig(handoff);
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
-  const siteId = handoff.inputs.site_id || basename(siteRoot);
+  const siteId = resolveSiteId(handoff, siteRoot, config);
   const networkId = handoff.inputs.network_id || config.network_id || 'network';
   const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
@@ -463,6 +465,15 @@ function failureChecks(halt: AuditHalt): CheckResult[] {
 
 function nonEmpty(value: string | undefined, fallback: string): string {
   return value || fallback;
+}
+
+function resolveSiteId(handoff: AuditHandoff, siteRoot: string, config: AuditConfig): string {
+  const siteId = handoff.inputs.site_id ?? basename(siteRoot);
+  const known = (config.sites || []).map((site) => site.site_id);
+  if (known.length > 0 && !known.includes(siteId)) {
+    throw new AuditHalt('UNKNOWN_SITE_ID', `${siteId} not in config.sites: ${known.join(',')}`);
+  }
+  return siteId;
 }
 
 function readinessVersion(envValue: string | undefined, command: string[], halt: AuditHalt, haltCode: string): string {
@@ -581,36 +592,39 @@ function allHtml(siteRoot: string): string {
   return htmlFiles(siteDist(siteRoot)).map((filePath) => readFileSync(filePath, 'utf8')).join('\n');
 }
 
-function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; file_path: string }> {
+function pageKindEntries(siteRoot: string): Array<{ slug: string; page_kind: string; route: string; file_path: string }> {
   const dist = siteDist(siteRoot);
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const htmlBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
+  const htmlByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), filePath]));
   const pageRows = sitemap.pages || [];
   const entries = pageRows.flatMap((page) => {
-    const filePath = htmlBySlug.get(page.slug);
+    if (page.url_path === undefined) return [];
+    const route = pageRoute({ url_path: page.url_path });
+    const filePath = htmlByRoute.get(route);
     if (filePath === undefined) return [];
     return [{
       slug: page.slug,
       page_kind: page.page_kind || page.kind || page.pageKind || page.slug,
+      route,
       file_path: filePath
     }];
   });
   if (entries.length > 0) return entries;
   return htmlFiles(dist).map((filePath) => {
-    const slug = slugForHtml(dist, filePath);
-    return { slug, page_kind: slug, file_path: filePath };
+    const route = distRoute(dist, filePath);
+    return { slug: slugForHtml(dist, filePath), page_kind: route, route, file_path: filePath };
   });
 }
 
 export function sampledPageFiles(siteRoot: string, config: AuditConfig): string[] {
   const entries = pageKindEntries(siteRoot);
-  const byKind = new Map<string, { slug: string; page_kind: string; file_path: string }>();
+  const byKind = new Map<string, { slug: string; page_kind: string; route: string; file_path: string }>();
   for (const entry of entries) {
     if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
   }
-  const home = entries.find((entry) => entry.slug === 'index' || entry.page_kind === 'home');
+  const home = entries.find((entry) => entry.route === '/' || entry.slug === 'index' || entry.page_kind === 'home');
   const required = [home, ...[...byKind.values()].filter((entry) => entry !== home)]
-    .filter((entry): entry is { slug: string; page_kind: string; file_path: string } => entry !== undefined);
+    .filter((entry): entry is { slug: string; page_kind: string; route: string; file_path: string } => entry !== undefined);
   const sampleSize = config.lighthouse_sample_size_per_site || required.length;
   const remaining = entries
     .filter((entry) => !required.some((requiredEntry) => requiredEntry.file_path === entry.file_path))
@@ -653,6 +667,7 @@ function designSystemSlug(siteRoot: string, siteId: string): string {
 
 interface PlannedClientLink {
   slug: string;
+  route: string;
   url: string;
   position: 'footer' | 'body';
 }
@@ -665,17 +680,17 @@ function compareClientLinks(left: PlannedClientLink, right: PlannedClientLink): 
   return left.slug.localeCompare(right.slug) || left.url.localeCompare(right.url) || left.position.localeCompare(right.position);
 }
 
-function plannedClientLink(page: LinkPlan['pages'][number]): PlannedClientLink {
+function plannedClientLink(page: LinkPlan['pages'][number], route: string): PlannedClientLink {
   return {
     slug: page.slug,
+    route,
     url: new URL(page.client_link.url).href,
     position: page.client_link.position
   };
 }
 
-function evaluateClientLink(filePathBySlug: Map<string, string>, planned: PlannedClientLink): MissingClientLink | null {
-  const builtSlug = planned.slug === 'home' ? 'index' : planned.slug;
-  const filePath = filePathBySlug.get(builtSlug);
+function evaluateClientLink(filePathByRoute: Map<string, string>, planned: PlannedClientLink): MissingClientLink | null {
+  const filePath = filePathByRoute.get(planned.route);
   if (filePath === undefined) return { ...planned, reason: 'planned_page_missing' };
 
   const anchors = parse(readFileSync(filePath, 'utf8')).querySelectorAll('a[href]');
@@ -689,13 +704,19 @@ function evaluateClientLink(filePathBySlug: Map<string, string>, planned: Planne
   return positionMatches ? null : { ...planned, reason: 'planned_position_mismatch' };
 }
 
-function checkLinkPayload(siteRoot: string): CheckResult {
+function checkLinkPayload(siteRoot: string, siteId: string): CheckResult {
   const plan = readJson<LinkPlan>(join(siteRoot, '04-content', 'link-plan.json'));
+  const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
+  const routeBySlug = new Map((sitemap.pages || []).flatMap((page) => page.url_path === undefined ? [] : [[page.slug, pageRoute({ url_path: page.url_path })]]));
   const dist = siteDist(siteRoot);
-  const filePathBySlug = new Map(htmlFiles(dist).map((filePath) => [slugForHtml(dist, filePath), filePath]));
-  const plannedLinks = plan.pages.map(plannedClientLink).sort(compareClientLinks);
+  const filePathByRoute = new Map(htmlFiles(dist).map((filePath) => [distRoute(dist, filePath), filePath]));
+  const plannedLinks = plan.pages.map((page) => {
+    const route = routeBySlug.get(page.slug);
+    if (route === undefined) throw new AuditHalt('CLIENT_LINK_PAYLOAD_MISSING', `${siteId}:${page.slug}: no sitemap entry`);
+    return plannedClientLink(page, route);
+  }).sort(compareClientLinks);
   const missing = plannedLinks
-    .map((planned) => evaluateClientLink(filePathBySlug, planned))
+    .map((planned) => evaluateClientLink(filePathByRoute, planned))
     .filter((entry): entry is MissingClientLink => entry !== null)
     .sort(compareClientLinks);
   const checkResult: CheckResult = {
@@ -1072,14 +1093,14 @@ function coefficientOfVariation(values: number[]): number {
   return Number((Math.sqrt(variance) / mean).toFixed(6));
 }
 
-function checkSchemaValidity(siteRoot: string, config: AuditConfig): void {
-  const siteId = basename(siteRoot);
+function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig): void {
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const pageKindBySlug = pageKindMap(sitemap);
+  const pageKindByRoute = pageKindMap(sitemap);
   const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
-  for (const filePath of htmlFiles(siteDist(siteRoot))) {
-    const pageKind = pageKindBySlug[slugForHtml(siteDist(siteRoot), filePath)];
+  const dist = siteDist(siteRoot);
+  for (const filePath of htmlFiles(dist)) {
+    const pageKind = pageKindByRoute[distRoute(dist, filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
       let payload: unknown;
       try {
@@ -1098,8 +1119,8 @@ function checkSchemaValidity(siteRoot: string, config: AuditConfig): void {
 function pageKindMap(sitemap: SitemapDocument): Record<string, string> {
   return Object.fromEntries((sitemap.pages || []).flatMap((page) => {
     const pageKind = page.page_kind || page.kind || page.pageKind;
-    if (pageKind === undefined) return [];
-    return [[page.slug === 'home' ? 'index' : page.slug, pageKind]];
+    if (pageKind === undefined || page.url_path === undefined) return [];
+    return [[pageRoute({ url_path: page.url_path }), pageKind]];
   }));
 }
 
@@ -1201,9 +1222,9 @@ function networkQAChecks(payloadPaths: string[], payloads: Payload[], config: Au
 function answerAuthorTypes(siteRoot: string): string[] {
   const dist = siteDist(siteRoot);
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
-  const pageKindBySlug = pageKindMap(sitemap);
+  const pageKindByRoute = pageKindMap(sitemap);
   return htmlFiles(dist).flatMap((filePath) => {
-    if (pageKindBySlug[slugForHtml(dist, filePath)] !== 'question_detail') return [];
+    if (pageKindByRoute[distRoute(dist, filePath)] !== 'question_detail') return [];
     return jsonLdPayloads(filePath).flatMap((payload) => schemaNodes(payload).flatMap((node) => {
       if (!schemaTypes(node['@type']).includes('QAPage')) return [];
       const mainEntity = isRecord(node.mainEntity) ? node.mainEntity : undefined;

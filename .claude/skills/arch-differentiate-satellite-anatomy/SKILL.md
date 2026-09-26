@@ -32,10 +32,13 @@ inputs:
       description: "Operator seed string used in the canonical PRNG template."
     - key: persona_path
       type: path
-      description: "Path to the persona JSON containing id and brand_archetype."
+      description: "Path to the persona JSON containing persona_id and brand_archetype."
     - key: providers_path
       type: path
       description: "Path to the providers JSON containing client, geographies, and ranking."
+    - key: pool_paths
+      type: object
+      description: "Pool path set, no default. Fixture runs pass networkPoolPaths; skill routes pass skillPoolPaths."
   optional: []
 kit:
   quickref: kit/quickref.md
@@ -60,7 +63,7 @@ This skill has no subroutines; it always executes the whole-skill path documente
 
 This skill receives all inputs via a handoff JSON file passed as $ARGUMENTS. The orchestrator resolves all paths before spawn; the skill reads persona_path and providers_path and writes outputs.sitemap_path.
 
-Required inputs are site_type, niche, geography, seed, persona_path, and providers_path. Optional inputs are intentionally empty for v1.
+Required inputs are site_type, niche, geography, seed, persona_path, providers_path, and pool_paths. Optional inputs are intentionally empty for v1.
 
 ## Process
 
@@ -77,12 +80,12 @@ Required inputs are site_type, niche, geography, seed, persona_path, and provide
 1. Confirm site_type is one of partner_business, review_or_comparison, info_or_blog, or local_qa.
 2. Confirm niche resolves to a data folder under data/slug-pools/.
 3. Confirm geography carries city, region, and country.
-4. Read persona_path and confirm persona.id plus persona.brand_archetype are present.
+4. Read persona_path and confirm persona_id plus persona.brand_archetype are present.
 5. Confirm providers_path is present; the providers file itself loads in Step 5.
 
 ### Step 2: Seed the PRNG
 
-Derive the PRNG seed with sha256(persona.id + "|" + niche + "|" + geography.city + "|" + geography.region + "|" + seed), encoded as lowercase hex. Use this exact template for every deterministic draw.
+Derive the PRNG seed with sha256(persona_id + "|" + niche + "|" + geography.city + "|" + geography.region + "|" + seed), encoded as lowercase hex. Use this exact template for every deterministic draw.
 
 ### Step 3: Allocate Page Kinds
 
@@ -107,7 +110,7 @@ Write one JSON sitemap to handoff.outputs.sitemap_path. The sitemap uses url_pat
 ## Validation Checklist
 
 - [ ] Handoff was read before any data files.
-- [ ] All six required inputs were present.
+- [ ] All seven required inputs were present.
 - [ ] Every legacy sitemap has at least 10 pages; local_qa sitemaps have 26-51 pages with at least 20 question_detail pages.
 - [ ] Every url_path is unique inside the sitemap.
 - [ ] Every non-home parent_url_path resolves to another page.

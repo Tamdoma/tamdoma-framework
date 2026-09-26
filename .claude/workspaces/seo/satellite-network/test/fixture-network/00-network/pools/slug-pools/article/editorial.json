@@ -1,0 +1,24 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "article",
+  "route_key": "editorial",
+  "slugs": [
+    "article-editorial-pick-01",
+    "article-editorial-pick-02",
+    "article-editorial-pick-03",
+    "article-editorial-pick-04",
+    "article-editorial-pick-05",
+    "article-editorial-pick-06",
+    "article-editorial-pick-07",
+    "article-editorial-pick-08",
+    "article-editorial-pick-09",
+    "article-editorial-pick-10",
+    "article-editorial-pick-11",
+    "article-editorial-pick-12",
+    "article-editorial-pick-13",
+    "article-editorial-pick-14",
+    "article-editorial-pick-15",
+    "article-editorial-pick-16"
+  ]
+}

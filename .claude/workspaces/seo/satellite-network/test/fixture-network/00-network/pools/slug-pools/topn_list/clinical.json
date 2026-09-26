@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "clinical",
+  "slugs": [
+    "topn-list-clinical-pick-01",
+    "topn-list-clinical-pick-02",
+    "topn-list-clinical-pick-03",
+    "topn-list-clinical-pick-04",
+    "topn-list-clinical-pick-05",
+    "topn-list-clinical-pick-06",
+    "topn-list-clinical-pick-07",
+    "topn-list-clinical-pick-08",
+    "topn-list-clinical-pick-09",
+    "topn-list-clinical-pick-10",
+    "topn-list-clinical-pick-11",
+    "topn-list-clinical-pick-12",
+    "topn-list-clinical-pick-13",
+    "topn-list-clinical-pick-14"
+  ]
+}

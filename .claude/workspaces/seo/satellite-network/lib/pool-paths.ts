@@ -1,0 +1,106 @@
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { PageKind } from './satellite-vocabulary';
+
+export interface SiteGeography {
+  city: string;
+  region: string;
+  country: string;
+}
+
+export type NameTopicSource =
+  | { kind: 'archetype_pool' }
+  | { kind: 'network'; name_topics_path: string };
+
+export interface PoolPaths {
+  name_pool_dir: string;
+  slug_pool_dir: string;
+  name_topics: NameTopicSource;
+  qa_questions_path: string;
+  qa_topics_path: string;
+  neighborhoods_path: string;
+  qa_geo_scopes_path: string;
+}
+
+export interface NameTopics {
+  _schema_version: '1.0.0';
+  topics: string[];
+}
+
+export interface QuestionRecord {
+  question: string;
+  slug: string;
+  group: string;
+}
+
+export interface QuestionPool {
+  _schema_version: '2.0.0';
+  questions: QuestionRecord[];
+}
+
+export type PoolKind =
+  | 'name_topics'
+  | 'slug'
+  | 'qa_questions'
+  | 'qa_topics'
+  | 'neighborhoods'
+  | 'qa_geo_scopes';
+
+export interface PoolNeed {
+  pool: PoolKind;
+  page_kind: PageKind | null;
+  route_key: string | null;
+  count: number;
+}
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
+const sitemapSkillData = path.join(
+  repoRoot,
+  '.claude',
+  'skills',
+  'arch-differentiate-satellite-anatomy',
+  'data'
+);
+const personaNamePoolDir = path.join(
+  repoRoot,
+  '.claude',
+  'skills',
+  'arch-define-entity',
+  'data',
+  'name-pools'
+);
+
+function slugify(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 50);
+}
+
+export function geoKey(geography: SiteGeography): string {
+  return `${slugify(geography.city)}-${geography.region.toLowerCase()}`;
+}
+
+export function skillPoolPaths(niche: string, geography: SiteGeography): PoolPaths {
+  const key = geoKey(geography);
+  return {
+    name_pool_dir: personaNamePoolDir,
+    slug_pool_dir: path.join(sitemapSkillData, 'slug-pools', niche),
+    name_topics: { kind: 'archetype_pool' },
+    qa_questions_path: path.join(sitemapSkillData, 'qa-questions', niche, 'default.json'),
+    qa_topics_path: path.join(sitemapSkillData, 'qa-topics', niche, 'default.json'),
+    neighborhoods_path: path.join(sitemapSkillData, 'neighborhoods', `${key}.json`),
+    qa_geo_scopes_path: path.join(sitemapSkillData, 'qa-geo-scopes', `${key}.json`)
+  };
+}
+
+export function networkPoolPaths(networkRoot: string, geography: SiteGeography): PoolPaths {
+  const key = geoKey(geography);
+  const poolsDir = path.join(networkRoot, '00-network', 'pools');
+  return {
+    name_pool_dir: personaNamePoolDir,
+    slug_pool_dir: path.join(poolsDir, 'slug-pools'),
+    name_topics: { kind: 'network', name_topics_path: path.join(poolsDir, 'name-topics.json') },
+    qa_questions_path: path.join(poolsDir, 'qa-questions.json'),
+    qa_topics_path: path.join(poolsDir, 'qa-topics.json'),
+    neighborhoods_path: path.join(poolsDir, 'neighborhoods', `${key}.json`),
+    qa_geo_scopes_path: path.join(poolsDir, 'qa-geo-scopes', `${key}.json`)
+  };
+}

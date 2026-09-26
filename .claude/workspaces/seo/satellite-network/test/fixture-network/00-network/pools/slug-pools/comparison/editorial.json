@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "editorial",
+  "slugs": [
+    "comparison-editorial-pick-01",
+    "comparison-editorial-pick-02",
+    "comparison-editorial-pick-03",
+    "comparison-editorial-pick-04",
+    "comparison-editorial-pick-05",
+    "comparison-editorial-pick-06",
+    "comparison-editorial-pick-07",
+    "comparison-editorial-pick-08",
+    "comparison-editorial-pick-09",
+    "comparison-editorial-pick-10",
+    "comparison-editorial-pick-11",
+    "comparison-editorial-pick-12",
+    "comparison-editorial-pick-13",
+    "comparison-editorial-pick-14"
+  ]
+}
