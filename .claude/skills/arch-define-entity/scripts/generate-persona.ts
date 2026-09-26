@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import type { NameTopics, PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { SITE_TYPES, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import Ajv2020 from 'ajv/dist/2020';
 
 declare const Bun: { argv: string[] };
@@ -26,11 +27,9 @@ export const BRAND_ARCHETYPES = [
 ] as const;
 
 export const TEMPERAMENTS = ['warm', 'neutral', 'sharp'] as const;
-export const SITE_TYPES = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
 
 export type BrandArchetype = typeof BRAND_ARCHETYPES[number];
 export type Temperament = typeof TEMPERAMENTS[number];
-export type SiteType = typeof SITE_TYPES[number];
 
 export interface BlacklistCell {
   brand_archetype: BrandArchetype;

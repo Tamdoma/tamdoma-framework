@@ -37,13 +37,13 @@ const schemaFiles = (dirRel: string): string[] =>
 // ts:        runtime array export compared as a set
 // ts_keys:   Object.keys of a runtime record export compared as a set
 // ts_literal: string-literal union pulled from a type alias or interface member
-// subset:    schema enum must be a subset of the owner union (conditional schema branches)
+// subset:    schema enum must be a subset of the owner export array (conditional schema branches)
 // pinned:    schema-owned literal list; the pin is the closed-world entry
 type Owner =
   | { kind: 'ts'; file: string; exportName: string }
   | { kind: 'ts_keys'; file: string; exportName: string }
   | { kind: 'ts_literal'; file: string; decl: string }
-  | { kind: 'subset'; file: string; decl: string }
+  | { kind: 'subset'; file: string; exportName: string }
   | { kind: 'pinned'; values: Array<string | number> };
 
 const tsSourceCache = new Map<string, string>();
@@ -91,7 +91,7 @@ const literalUnionMembers = (file: string, decl: string): string[] => {
 
 const ownerValues = (owner: Owner): Array<string | number> => {
   if (owner.kind === 'pinned') return owner.values;
-  if (owner.kind === 'ts_literal' || owner.kind === 'subset') return literalUnionMembers(owner.file, owner.decl);
+  if (owner.kind === 'ts_literal') return literalUnionMembers(owner.file, owner.decl);
   const moduleExports = require(join(REPO, owner.file)) as Record<string, unknown>;
   const exported = moduleExports[owner.exportName];
   if (exported === undefined) throw new Error('ENUM_OWNER_UNRESOLVED: ' + owner.file + ' has no export ' + owner.exportName);
@@ -116,11 +116,11 @@ const SITEMAP_SCHEMA = SKILL('arch-differentiate-satellite-anatomy/data/sitemap.
 const T = (file: string, exportName: string): Owner => ({ kind: 'ts', file, exportName });
 const K = (file: string, exportName: string): Owner => ({ kind: 'ts_keys', file, exportName });
 const L = (file: string, decl: string): Owner => ({ kind: 'ts_literal', file, decl });
-const SUB = (file: string, decl: string): Owner => ({ kind: 'subset', file, decl });
+const SUB = (file: string, exportName: string): Owner => ({ kind: 'subset', file, exportName });
 const P = (...values: Array<string | number>): Owner => ({ kind: 'pinned', values });
 
-const siteType = T(PERSONA_TS, 'SITE_TYPES');
-const pageKind = L(VOCAB_TS, 'PageKind');
+const siteType = T(VOCAB_TS, 'SITE_TYPES');
+const pageKind = T(VOCAB_TS, 'PAGE_KINDS');
 const sensory = L(PERSONA_TS, 'VoiceSeed.sensory_preference');
 
 const OWNER_TABLE: Record<string, Owner> = {
@@ -173,10 +173,10 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SKILL('arch-define-entity/data/persona.schema.json') + '::/properties/voice_seed/properties/sensory_preference']: sensory,
   [SITEMAP_SCHEMA + '/properties/site_type']: siteType,
   [SITEMAP_SCHEMA + '/properties/pages/items/properties/page_kind']: pageKind,
-  [SITEMAP_SCHEMA + '/allOf/0/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PageKind'),
-  [SITEMAP_SCHEMA + '/allOf/1/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PageKind'),
-  [SITEMAP_SCHEMA + '/allOf/2/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PageKind'),
-  [SITEMAP_SCHEMA + '/allOf/3/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PageKind'),
+  [SITEMAP_SCHEMA + '/allOf/0/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
+  [SITEMAP_SCHEMA + '/allOf/1/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
+  [SITEMAP_SCHEMA + '/allOf/2/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
+  [SITEMAP_SCHEMA + '/allOf/3/then/properties/pages/items/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
   [SKILL('arch-differentiate-satellite-anatomy/data/providers.schema.json') + '::/properties/geographies/items/properties/ranking/properties/direction']: L(SITEMAP_TS, 'direction'),
   [SKILL('write-satellite-content/data/page-frontmatter.schema.json') + '::/properties/kind']: pageKind,
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),

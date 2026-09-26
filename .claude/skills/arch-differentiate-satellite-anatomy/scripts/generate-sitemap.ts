@@ -8,23 +8,8 @@ import type { Persona } from '../../arch-define-entity/scripts/generate-persona'
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
 import type { PoolNeed, PoolPaths, QuestionPool } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
-type SiteType = 'partner_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
-type PageKind =
-  | 'home'
-  | 'service'
-  | 'service_city'
-  | 'about'
-  | 'contact'
-  | 'blog_post'
-  | 'topn_list'
-  | 'provider_review'
-  | 'comparison'
-  | 'article'
-  | 'topic_hub'
-  | 'question_detail'
-  | 'topic_cluster'
-  | 'geo_cluster';
 type Route = 'default' | 'by_archetype';
 
 interface SiteGeography {

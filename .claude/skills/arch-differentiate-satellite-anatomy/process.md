@@ -17,7 +17,7 @@
 
 ## Canonical PRNG Seed
 
-sha256(persona.id + "|" + niche + "|" + geography.city + "|" + geography.region + "|" + seed)
+sha256(persona_id + "|" + niche + "|" + geography.city + "|" + geography.region + "|" + seed)
 
 The digest is lowercase hex. Leaves 2 and 3 copy this template verbatim in their own process docs.
 

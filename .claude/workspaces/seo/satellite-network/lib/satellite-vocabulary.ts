@@ -1,20 +1,24 @@
-export type SiteType = 'partner_business' | 'review_or_comparison' | 'info_or_blog' | 'local_qa';
+export const SITE_TYPES = ['partner_business', 'review_or_comparison', 'info_or_blog', 'local_qa'] as const;
 
-export type PageKind =
-  | 'home'
-  | 'service'
-  | 'service_city'
-  | 'about'
-  | 'contact'
-  | 'blog_post'
-  | 'topn_list'
-  | 'provider_review'
-  | 'comparison'
-  | 'article'
-  | 'topic_hub'
-  | 'question_detail'
-  | 'topic_cluster'
-  | 'geo_cluster';
+export const PAGE_KINDS = [
+  'home',
+  'service',
+  'service_city',
+  'about',
+  'contact',
+  'blog_post',
+  'topn_list',
+  'provider_review',
+  'comparison',
+  'article',
+  'topic_hub',
+  'question_detail',
+  'topic_cluster',
+  'geo_cluster'
+] as const;
+
+export type SiteType = typeof SITE_TYPES[number];
+export type PageKind = typeof PAGE_KINDS[number];
 
 export function pageRoute(page: { url_path: string }): string {
   if (page.url_path.length === 0 || !page.url_path.startsWith('/')) {

@@ -12,9 +12,9 @@ import {
   type BlacklistCell,
   type BrandArchetype,
   type Persona,
-  type PersonaHandoff,
-  type SiteType
+  type PersonaHandoff
 } from '../scripts/generate-persona';
+import type { SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import { skillPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const skillDir = '.claude/skills/arch-define-entity';

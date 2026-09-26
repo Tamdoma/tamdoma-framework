@@ -500,7 +500,7 @@ const steps: StepSpec[] = [
   {
     name: 'network-human-gate', kind: 'script', run: { mode: 'real' }, exec: execGate,
     reads: [CTL + '/ledger.json'],
-    writes: [CTL + '/ledger.json', CTL + '/hook-state.json']
+    writes: [CTL + '/ledger.json', '.spec/orchestrator/.hook-state.json']
   },
   {
     name: 'per-site-domain-purchase', kind: 'external', run: { mode: 'recorded', paths: siteFixtureDirs('08-domain') }, exec: execDomainPurchase,
@@ -657,6 +657,8 @@ if (!import.meta.main) {
     writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'ok' });
   } catch (error) {
     writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'fail', error: (error as Error).message });
+    const failed = ctx.report.find((row) => row.status === 'fail');
+    console.error('STEP_FAIL ' + (failed === undefined ? 'unknown' : failed.id + ': ' + failed.detail));
     process.exit(1);
   }
 } else {

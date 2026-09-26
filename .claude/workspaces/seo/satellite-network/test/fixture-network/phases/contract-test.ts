@@ -9,7 +9,7 @@
 // Usage: bun .claude/workspaces/seo/satellite-network/test/fixture-network/phases/contract-test.ts
 
 import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
@@ -46,22 +46,55 @@ interface FrontMatter {
   [key: string]: unknown;
 }
 
+interface ManifestLink {
+  kind: string;
+  anchor_text: string;
+  anchor_type: string;
+  target_url: string;
+  position: string;
+}
+
+interface AnchorJudgment {
+  anchor_text: string;
+  target_url: string;
+  verdict: string;
+  rationale: string;
+  session_id: string;
+  tool_use_id: string;
+}
+
 interface ManifestPage {
   slug: string;
   kind: string;
-  generation: { body_sha256: string };
+  generation: { source: string; session_id: string; tool_use_id: string; body_sha256: string };
+  links: ManifestLink[];
   anchor_judgments_body_sha256: string;
+  anchor_judgments: AnchorJudgment[];
+}
+
+interface PlacedDilutorUrl {
+  site_id: string;
+  page_slug: string;
+  url: string;
+  iso_timestamp: string;
 }
 
 interface Manifest {
+  _schema_version: string;
   site_id: string;
+  placed_dilutor_urls: PlacedDilutorUrl[];
   pages: ManifestPage[];
 }
 
 interface SitemapPage {
   url_path: string;
   slug: string;
+  page_kind: string;
 }
+
+const LINK_KINDS = ['client', 'dilutor'];
+const VERDICTS = ['YES', 'NO'];
+const nonEmpty = (value: unknown): value is string => typeof value === 'string' && value.length > 0;
 
 const splitPage = (raw: string, label: string): { frontMatter: FrontMatter; body: string } => {
   const match = raw.match(FRONT_MATTER_RE);
@@ -93,6 +126,21 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
   if (manifest.site_id !== configSiteId) {
     fail('MANIFEST_SITE_MISMATCH', 'manifest.site_id=' + manifest.site_id + ' config.site_id=' + configSiteId + ' at ' + manifestPath);
   }
+  if (manifest._schema_version !== '1.0.0') {
+    fail('CONTRACT_MANIFEST_VERSION', configSiteId + ': _schema_version=' + manifest._schema_version + ' != 1.0.0 at ' + manifestPath);
+  }
+  if (!Array.isArray(manifest.placed_dilutor_urls)) {
+    fail('CONTRACT_PLACED_URL', configSiteId + ': placed_dilutor_urls is missing or not an array');
+  }
+  manifest.placed_dilutor_urls.forEach((placed, index) => {
+    const label = configSiteId + '/placed_dilutor_urls[' + index + ']';
+    if (placed.site_id !== configSiteId) {
+      fail('CONTRACT_PLACED_URL', label + ': site_id=' + placed.site_id + ' != config.site_id=' + configSiteId);
+    }
+    for (const field of ['page_slug', 'url', 'iso_timestamp'] as const) {
+      if (!nonEmpty(placed[field])) fail('CONTRACT_PLACED_URL', label + ': ' + field + ' is missing or empty');
+    }
+  });
   const sitemapPath = join(siteRootPath, '03-ia', 'sitemap.json');
   if (!existsSync(sitemapPath)) fail('CONTRACT_SITEMAP_MISSING', sitemapPath);
   const sitemap = readJson<{ pages: SitemapPage[] }>(sitemapPath);
@@ -112,6 +160,45 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
     if (frontMatter.url_path !== route) {
       fail('CONTRACT_URL_PATH', label + ': url_path ' + frontMatter.url_path + ' != sitemap route ' + route);
     }
+    if (frontMatter.slug !== page.slug) {
+      fail('CONTRACT_SLUG', label + ': front matter slug ' + frontMatter.slug + ' != sitemap slug ' + page.slug);
+    }
+    if (frontMatter.kind !== page.page_kind) {
+      fail('CONTRACT_PAGE_KIND', label + ': front matter kind ' + frontMatter.kind + ' != sitemap page_kind ' + page.page_kind);
+    }
+    if (entry.generation === undefined || entry.generation === null) {
+      fail('CONTRACT_GENERATION', label + ': manifest page has no generation block');
+    }
+    if (entry.generation.source !== 'session') {
+      fail('CONTRACT_GENERATION', label + ': generation.source=' + entry.generation.source + ' != session');
+    }
+    for (const field of ['session_id', 'tool_use_id'] as const) {
+      if (!nonEmpty(entry.generation[field])) fail('CONTRACT_GENERATION', label + ': generation.' + field + ' is missing or empty');
+    }
+    if (!Array.isArray(entry.links)) {
+      fail('CONTRACT_LINK', label + ': links is missing or not an array');
+    }
+    entry.links.forEach((link, index) => {
+      const linkLabel = label + '/links[' + index + ']';
+      if (!LINK_KINDS.includes(link.kind)) {
+        fail('CONTRACT_LINK', linkLabel + ': kind=' + link.kind + ' outside {client, dilutor}');
+      }
+      for (const field of ['anchor_text', 'anchor_type', 'target_url', 'position'] as const) {
+        if (!nonEmpty(link[field])) fail('CONTRACT_LINK', linkLabel + ': ' + field + ' is missing or empty');
+      }
+    });
+    if (!Array.isArray(entry.anchor_judgments)) {
+      fail('CONTRACT_JUDGMENT', label + ': anchor_judgments is missing or not an array');
+    }
+    entry.anchor_judgments.forEach((judgment, index) => {
+      const judgmentLabel = label + '/anchor_judgments[' + index + ']';
+      if (!VERDICTS.includes(judgment.verdict)) {
+        fail('CONTRACT_JUDGMENT', judgmentLabel + ': verdict=' + judgment.verdict + ' outside {YES, NO}');
+      }
+      for (const field of ['anchor_text', 'target_url', 'rationale', 'session_id', 'tool_use_id'] as const) {
+        if (!nonEmpty(judgment[field])) fail('CONTRACT_JUDGMENT', judgmentLabel + ': ' + field + ' is missing or empty');
+      }
+    });
     checkBody(body, label);
     const bodyHash = sha256(body);
     if (entry.generation.body_sha256 !== bodyHash) {
@@ -120,6 +207,32 @@ export function assertSiteContract(siteRootPath: string, configSiteId: string): 
     if (entry.anchor_judgments_body_sha256 !== bodyHash) {
       fail('CONTRACT_ANCHOR_HASH', label + ': anchor_judgments_body_sha256 != sha256(final body)');
     }
+  }
+
+  const sitemapSlugs = new Set(sitemap.pages.map((page) => page.slug));
+  for (const entry of manifest.pages) {
+    if (!sitemapSlugs.has(entry.slug)) {
+      fail('CONTRACT_PAGE_EXTRA', configSiteId + '/' + entry.slug + ': manifest page slug absent from sitemap');
+    }
+  }
+  const pagesDir = join(siteRootPath, '04-content', 'pages');
+  if (existsSync(pagesDir)) {
+    for (const fileName of readdirSync(pagesDir)) {
+      if (!fileName.endsWith('.md')) continue;
+      const slug = fileName.slice(0, -'.md'.length);
+      if (!sitemapSlugs.has(slug)) {
+        fail('CONTRACT_PAGE_EXTRA', configSiteId + '/' + slug + ': recorded page file absent from sitemap');
+      }
+    }
+  }
+  const linkedDilutors = manifest.pages
+    .flatMap((page) => page.links.filter((link) => link.kind === 'dilutor').map((link) => page.slug + '\n' + link.target_url))
+    .sort();
+  const placedDilutors = manifest.placed_dilutor_urls.map((placed) => placed.page_slug + '\n' + placed.url).sort();
+  if (JSON.stringify(linkedDilutors) !== JSON.stringify(placedDilutors)) {
+    const differing = linkedDilutors.filter((key) => !placedDilutors.includes(key))
+      .concat(placedDilutors.filter((key) => !linkedDilutors.includes(key)));
+    fail('CONTRACT_DILUTOR_SET', configSiteId + ': dilutor link multiset != placed_dilutor_urls multiset, differing: ' + differing.map((key) => key.replace('\n', ' -> ')).join(', '));
   }
 }
 
