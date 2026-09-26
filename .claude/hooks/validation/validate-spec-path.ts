@@ -44,7 +44,8 @@ export type SpecPatternFamily =
   | 'control-plane'
   | 'patches'
   | 'browser-automation'
-  | 'runtime-pack';
+  | 'runtime-pack'
+  | 'infrastructure';
 
 const FRAMEWORK_OWNED_FAMILIES: ReadonlySet<SpecPatternFamily> = new Set([
   'orchestrator',
@@ -182,6 +183,10 @@ function buildWorkspaceOutputPatterns(prefix: string): SpecPatternDef[] {
     prefixedPattern(prefix, {
       pattern: /deliverables\/([a-z-]+)\/([a-z0-9-]+)\/([a-z0-9-]+)\/manifest\.yaml/, description: 'workspace project manifest file',
       displayPattern: '.spec/workspaces/[workspace]/deliverables/[category]/[skill]/[project]/manifest.yaml', scope: 'workspace', family: 'deliverables', extractAgent: (match) => match[1]
+    }),
+    prefixedPattern(prefix, {
+      pattern: /infrastructure\/deploy\.yaml/, description: 'workspace infrastructure deploy config',
+      displayPattern: '.spec/workspaces/[workspace]/infrastructure/deploy.yaml', scope: 'workspace', family: 'infrastructure', extractAgent: () => null
     })
   ];
 }

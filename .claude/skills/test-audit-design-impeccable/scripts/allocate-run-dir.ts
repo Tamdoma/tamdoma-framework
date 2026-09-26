@@ -1,6 +1,7 @@
 #!/usr/bin/env bun
 import { mkdirSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 
 const USAGE = 'usage: allocate-run-dir.ts <deliverable_dir> <phase>';
 
@@ -42,7 +43,10 @@ export const allocateRunDir = (
   phase: string
 ): AllocateRunDirResult => {
   if (!isValidPhase(phase)) throw new Error(`invalid phase: ${phase}`);
-  const absoluteParent = resolve(deliverableDir);
+  const normalized = deliverableDir.replace(/\\/g, '/');
+  const absoluteParent = /^\/?\.spec(?:\/|$)/.test(normalized)
+    ? resolveRepoPathField(deliverableDir)
+    : resolve(deliverableDir);
   mkdirSync(absoluteParent, { recursive: true });
   const today = todayUtcDate();
   const used = collectUsedAttempts(absoluteParent, phase, today);
