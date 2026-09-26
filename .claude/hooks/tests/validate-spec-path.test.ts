@@ -17,7 +17,7 @@ let hookStateModule: { invalidateCache: () => void };
 let phaseActorModule: { invalidatePhaseSkillCache: () => void };
 let skillRegistryModule: { invalidateCache: () => void };
 let ensureSpecExists: () => { created: boolean; warning?: string };
-let validateSpecPath: (filePath: string) => { allowed: boolean; message: string };
+let validateSpecPath: (filePath: string) => { allowed: boolean; message: string; advisory?: string };
 
 beforeAll(() => {
   project = createTempProjectRoot('validate-spec-path-');
@@ -206,6 +206,53 @@ workspace: website`);
     const runTraversal = validateSpecPath(`.spec/workspaces/website/deliverables/testing/test-audit-design-impeccable/${runDir}/../../orchestrator/state.md`);
     expect(runTraversal.allowed, 'run-directory traversal-like path should be blocked').toBe(false);
     expect(runTraversal.message, 'run-directory traversal block reason should be explicit').toContain('Path traversal segment');
+  });
+
+  test('workspace infrastructure deploy.yaml is a valid lane with no advisory', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const deployConfigResult = validateSpecPath(path.join(tempRoot, '.spec/workspaces/website/infrastructure/deploy.yaml'));
+    expect(deployConfigResult.allowed, `workspace deploy.yaml should validate, got: ${deployConfigResult.message}`).toBe(true);
+    expect(deployConfigResult.advisory, `workspace deploy.yaml should raise no advisory, got: ${deployConfigResult.advisory}`).toBeUndefined();
+  });
+
+  test('unknown workspace lane still returns allowed with unmatched-lane advisory', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const unmatchedResult = validateSpecPath('.spec/workspaces/website/unknown-lane/file.md');
+    expect(unmatchedResult.allowed, `unknown lane should still be allowed, got: ${unmatchedResult.message}`).toBe(true);
+    expect(unmatchedResult.advisory, 'unknown lane should carry an unmatched-lane advisory').toContain('Unmatched .spec/ path');
+  });
+
+  test('traversal segment in infrastructure workspace path is blocked', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const traversalResult = validateSpecPath('.spec/workspaces/website/infrastructure/../orchestrator/state.md');
+    expect(traversalResult.allowed, 'infrastructure traversal-like path should be blocked').toBe(false);
+    expect(traversalResult.message, 'traversal block reason should be explicit').toContain('Path traversal segment');
+  });
+
+  test('shared infrastructure paths keep allowlist protection', () => {
+    ensureSpecExists();
+    writeRootState(`last_updated: null
+workspace: website`);
+
+    const rogueResult = validateSpecPath('.spec/shared/infrastructure/rogue.yaml');
+    expect(rogueResult.allowed, `non-allowlisted shared infrastructure write should be blocked, got: ${rogueResult.message}`).toBe(false);
+    expect(rogueResult.message).toContain('BLOCKED');
+
+    const malformedResult = validateSpecPath('.spec/shared/infrastructure/');
+    expect(malformedResult.allowed, `malformed shared infrastructure path should be blocked, got: ${malformedResult.message}`).toBe(false);
+    expect(malformedResult.message).toContain('BLOCKED');
+
+    const allowlistedResult = validateSpecPath('.spec/shared/infrastructure/deploy-accounts.yaml');
+    expect(allowlistedResult.allowed, `allowlisted shared infrastructure file should validate, got: ${allowlistedResult.message}`).toBe(true);
   });
 });
 

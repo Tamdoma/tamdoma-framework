@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, rmdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { load } from 'js-yaml';
@@ -290,8 +290,8 @@ type Spawned = {
 
 const decodeBytes = (output: Uint8Array): string => new TextDecoder().decode(output);
 
-const runAllocateSync = (deliverableDir: string, phase: string): Spawned => {
-  const result = Bun.spawnSync([process.execPath, allocateScript, deliverableDir, phase]);
+const runAllocateSync = (deliverableDir: string, phase: string, env?: Record<string, string>): Spawned => {
+  const result = Bun.spawnSync([process.execPath, allocateScript, deliverableDir, phase], env ? { env } : {});
   return { exitCode: result.exitCode, stdout: decodeBytes(result.stdout), stderr: decodeBytes(result.stderr) };
 };
 
@@ -407,6 +407,98 @@ async function allocateConcurrentCase(): Promise<CaseResult> {
   }
 }
 
+// 'TAMDOMA_TEST_SPEC_ROOT' is the TEST_SPEC_ROOT_ENV constant exported from
+// .claude/hooks/infrastructure/paths (repo-paths library); the child process
+// uses it as the .spec resolution root.
+const allocateSpecEnv = (repoRootDir: string): Record<string, string> => ({
+  ...process.env,
+  CLAUDE_PROJECT_DIR: repoRootDir,
+  TAMDOMA_TEST_SPEC_ROOT: join(repoRootDir, '.spec')
+});
+
+// Old behavior resolved '/.spec/...' to the filesystem root; prune such a leak
+// (and the cwd-relative '.spec' leak for slashless input) so failed cases leave
+// no stray directories behind.
+const removeIfEmpty = (dir: string): void => {
+  try {
+    rmdirSync(dir);
+  } catch {
+    // Directory missing or not empty; nothing to prune.
+  }
+};
+
+const pruneSpecLeak = (root: string, workspace: string): void => {
+  rmSync(join(root, '.spec', 'workspaces', workspace), { recursive: true, force: true });
+  removeIfEmpty(join(root, '.spec', 'workspaces'));
+  removeIfEmpty(join(root, '.spec'));
+};
+
+function allocateSpecLeadingSlashCase(): CaseResult {
+  const name = 'allocate-spec-leading-slash-repo-root';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  const workspace = 'allocate-fixture-ws';
+  const deliverableArg = `/.spec/workspaces/${workspace}/deliverable`;
+  try {
+    const today = todayUtc();
+    const result = runAllocateSync(deliverableArg, 'myphase', allocateSpecEnv(parent));
+    const expected = join(parent, '.spec', 'workspaces', workspace, 'deliverable', 'myphase-' + today + '-1');
+    const leaked = resolve(deliverableArg);
+    const pass = result.exitCode === 0
+      && result.stdout.trim() === expected
+      && existsSync(expected)
+      && !existsSync(leaked);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+    pruneSpecLeak('/', workspace);
+  }
+}
+
+function allocateSpecSlashlessEquivalentCase(): CaseResult {
+  const name = 'allocate-spec-slashless-equivalent';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  const workspace = 'allocate-fixture-ws';
+  try {
+    const env = allocateSpecEnv(parent);
+    const first = runAllocateSync(`/.spec/workspaces/${workspace}/deliverable`, 'myphase', env);
+    const firstDir = first.stdout.trim();
+    if (first.exitCode === 0 && existsSync(firstDir)) rmSync(firstDir, { recursive: true, force: true });
+    const second = runAllocateSync(`.spec/workspaces/${workspace}/deliverable`, 'myphase', env);
+    const secondDir = second.stdout.trim();
+    const pass = first.exitCode === 0
+      && second.exitCode === 0
+      && firstDir !== ''
+      && secondDir === firstDir
+      && existsSync(secondDir);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+    pruneSpecLeak('/', workspace);
+    pruneSpecLeak(resolve('.'), workspace);
+  }
+}
+
+function allocateAbsolutePathUnchangedCase(): CaseResult {
+  const name = 'allocate-absolute-path-unchanged';
+  const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
+  try {
+    const today = todayUtc();
+    const deliverable = join(parent, 'deliverable');
+    const result = runAllocateSync(deliverable, 'myphase');
+    const expected = join(resolve(deliverable), 'myphase-' + today + '-1');
+    const pass = result.exitCode === 0 && result.stdout.trim() === expected && existsSync(expected);
+    return { name, status: pass ? 'pass' : 'fail' };
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    rmSync(parent, { recursive: true, force: true });
+  }
+}
+
 function allocateIgnoresOtherPhaseCase(): CaseResult {
   const name = 'allocate-ignores-other-phase';
   const parent = mkdtempSync(join(tmpdir(), 'impeccable-allocate-'));
@@ -512,10 +604,13 @@ async function runHelperCases(): Promise<CaseResult[]> {
     resolveMissingWithCompleteSiblingCase(),
     resolveOtherPhaseCompleteCase(),
     resolveOtherRunCase(),
-    resolveCompletePairCase()
+    resolveCompletePairCase(),
+    allocateSpecLeadingSlashCase(),
+    allocateSpecSlashlessEquivalentCase(),
+    allocateAbsolutePathUnchangedCase()
   ];
   const concurrent = await allocateConcurrentCase();
-  return [syncResults[0], syncResults[1], syncResults[2], syncResults[3], syncResults[4], concurrent, syncResults[5], syncResults[6], syncResults[7], syncResults[8]];
+  return [syncResults[0], syncResults[1], syncResults[2], syncResults[3], syncResults[4], concurrent, syncResults[5], syncResults[6], syncResults[7], syncResults[8], syncResults[9], syncResults[10], syncResults[11]];
 }
 const results = [...run(), ...(await runHelperCases())];
 const failed = results.filter((result) => result.status === 'fail');
