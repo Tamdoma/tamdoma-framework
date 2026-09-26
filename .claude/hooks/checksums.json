@@ -87,7 +87,7 @@
     "tests/activate-before-scaffold.test.ts": "5e4c953843324232b578c4e7f70388e2fe899abe3fc68c9fc996a6f933dab88b",
     "tests/analytics-config-contracts.test.ts": "67104a85c5bb28c6171bc607386ad6cc71c8d5af8e4287aa5da5c6d576f700ca",
     "tests/audit-routes.test.ts": "90c3020b81ccb2db0ad2100473810fde1a78356a26576267d5011a3806e6665f",
-    "tests/batch-scripts.test.ts": "127c8249567a46ad38a1351d2d809366df5a1012879e2f314f095599e9d1210f",
+    "tests/batch-scripts.test.ts": "e06a9f6b30d130abbc2ef21782363547f2d8b120f037aeb0458b648644f97b0f",
     "tests/blueprint-call-refs.test.ts": "6da3a786b9ab9ed7f36099bc54d6e0367ff32afdf7591976792ed6ba98f3e423",
     "tests/blueprint-checkpoint-cadence.test.ts": "6892eaab321e599195e331e478cc44a33bbe87e9974e9a3f43eb2a4e558cfb80",
     "tests/blueprint-pack-refs.test.ts": "aba521eb789c4a375b8c2b2c9470fbf66ea2271374648217028d810053bed435",
@@ -137,7 +137,7 @@
     "tests/hook-state.test.ts": "d7df364ec4b9fff208806747242636c38f058cfea5616d3182066b5f466a9df8",
     "tests/hook-syntax.test.ts": "59425a8aa6e3dc4316e676b48bb4893ca956ab428b532d9cddba3faf490a86f7",
     "tests/hooks-selftest-hermeticity.test.ts": "61a06c933570cb5ace27a98178363dbe5340b4cfe9e4a87a551743bd3fbb9889",
-    "tests/inject-context.test.ts": "ccece8e2eafa68e0c3039ee0d579648413b2c85e1fcf58786d3080ea5c0176bd",
+    "tests/inject-context.test.ts": "4a1121518323dd76ef4dddd0816f6c7fd9078bfee7cfb155922d5da90f14ad02",
     "tests/integration-write-non-canonical.test.ts": "95c19b81f51c4d786989550f05701ecfb752befa082eaaaa29be200b6edd9b40",
     "tests/manifest-enforcement.test.ts": "a92cfe570fb938de14f2c7726353103e3197e0b90c8684480a1fd5f3722c9f7f",
     "tests/network-paths.test.ts": "48a672f39673ef8259aeb460ad7dd9a1b66c2df104455b282e8ff236885e53b5",
@@ -181,7 +181,7 @@
     "tests/skill-invocation-guard.test.ts": "7ae5bccc4d3e72183b4a983b2bedfd3873882338638884e116560893210cb33a",
     "tests/skill-registry.test.ts": "b0e9ceeb1969b32f97c542194d011e8f42501cfa393ca8e43a152ed33da26236",
     "tests/slot-dispatch.test.ts": "81ec0f0c9de71f85963830b07c9bbfc7b72d1f889935b9775746f583fdb90f94",
-    "tests/slot-render.test.ts": "349973a73d9f881ebd50a79836fa0d29c18f1e346a62200378d32600aacf1e6f",
+    "tests/slot-render.test.ts": "0fa4029910c99043884e573aae92dea019f8e2c3d248d030cfe7a9043fdaddbd",
     "tests/spec-sandbox-paths.test.ts": "4dd54f432c593f8752718fbcc1a66703a0e9cb604f455186c50ae74dff482cb4",
     "tests/state-fixtures.test.ts": "f9be3170216cf8a797706d901592d0e12507835416fa9499d56b20c2333df7d7",
     "tests/subagent-stop-completion.test.ts": "27d79a80b66e6552a4abe14b47a23e4fc042143de52d4120975a09dcc465498c",
@@ -208,7 +208,7 @@
     "tests/variant-builder-no-browser.test.ts": "b340e4d549cfed9d6df56531c50cd2fda5e3269f402104cd24fa7130724bb6ff",
     "tests/verification-gates.test.ts": "ccf699c67af9de6a33159174382572215f8ac2fffa05b8c6d6c582105faa5453",
     "tests/workflow-forbidden-phrases.test.ts": "83f7524c9463240b5a060f435e141c2725e4b73afa5725abb6981a4c2cdf2ee8",
-    "tests/write-lane-reachability.test.ts": "18b33d58191fdfe2d3d194230a3589ec8caae0dbb73a1e8c01fa1c55acb91e24",
+    "tests/write-lane-reachability.test.ts": "edd6d5ad24304eca3be8d0816996feeab78023f6016127a37efeb721cc4434b7",
     "tests/classify-spec-bash-mutation.test.ts": "beb640d96a7b377e2ad7ca08531251dc4728ae45b7d76fdd5eac34fd26ca96ef",
     "tests/fork-scratch.test.ts": "61ff7c5cb1b2b5ee97ea47b2d3dc8719fd69f09bfb109f2287ee4150ef6cf043",
     "types/contracts.ts": "80a81c5d580e6f9794d204614a743afbba9e1f65e9e897d8e13ea19328c720de",
@@ -238,6 +238,7 @@
     "validation/classify-spec-bash-mutation.ts": "5de76bcba7d465b9c2a21a8baadff746448a49c0548d26b0bf4fc965a15956e6",
     "validation/validate-fork-scratch.ts": "2095bf24c8def05e2218a29e28f0098788b9c835e0c2eca324a42b5d6563c54c",
     "validation/validate-orchestrator-work.ts": "116f850b56e5e03496d9f6b055b2269e5f08041f52b5aec39626fbd62d678f2b",
-    "index.ts": "cadfaef9cba8b95fa88382d876b29fd9d3ab68cbf227493664855b8e0c566509"
+    "index.ts": "cadfaef9cba8b95fa88382d876b29fd9d3ab68cbf227493664855b8e0c566509",
+    "tests/batch-lane-fixtures.test.ts": "cd1d56cdf5429490b2dfa224c506eb31b674251b1aae14b75d63426d8a6113cd"
   }
 }

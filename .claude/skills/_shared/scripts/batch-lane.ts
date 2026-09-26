@@ -406,7 +406,7 @@ const sync = (args: string[]): void => {
   const out = lines.map((line) => {
     if (/^[a-zA-Z_]/.test(line)) unitpath = null;
     if (/^- unit_id:/.test(line)) unitpath = '';
-    if (unitpath !== null && /^  path:/.test(line)) unitpath = line.slice('  path:'.length).trim();
+    if (unitpath !== null && /^  path:/.test(line)) unitpath = line.slice('  path:'.length).trim().split(/\s+/)[0];
     if (unitpath !== null && /^  status:/.test(line)) {
       const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
       return '  status: ' + status;
