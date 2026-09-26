@@ -22,7 +22,7 @@ A resolved route with no entries runs the full pipeline. Explicit diagnostic tar
 |---|---|
 | `phases/full-pipeline` | Runs generator strip, class hash, asset rename, inner hash re-salt, optional DOM permutation, ledger update, validation, and artifacts. |
 | `targeted/css-classes-only-diagnostic` | Runs the CSS class hashing pass and emits `class-name-map.json` only when `reversibility_map_emit` is true. |
-| `validation/post-anonymization` | Re-scans anonymized output for residual fingerprints, residual `_astro/`, primitive class names, and ledger collision evidence. |
+| `validation/post-anonymization` | Re-scans anonymized output for residual fingerprints, residual `_astro/`/`data-astro`, primitive class names, and ledger collision evidence. |
 
 ## Runtime State
 
