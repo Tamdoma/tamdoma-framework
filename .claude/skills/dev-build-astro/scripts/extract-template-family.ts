@@ -313,10 +313,24 @@ function applyRoleProjection(
   const h3Units = units.filter((u) => u.h3);
   const lead = units.find((u) => !u.h3);
   switch (role) {
-    case 'hero':
+    case 'hero': {
+      const paragraphs = (lead?.body ?? '')
+        .split(/\n\s*\n/)
+        .map((p) => p.trim())
+        .filter((p) => p.length > 0);
       entry.heading = heroHeading;
-      entry.body = lead?.body ?? '';
+      entry.subheadline = paragraphs[0] ?? '';
+      entry.body = paragraphs.slice(1).join('\n\n');
+      entry.blocks = [
+        ...paragraphs.slice(1).map((content) => ({ content, shape: 'body-prose' })),
+        ...h3Units.map((u) => ({
+          ...(u.heading.length > 0 ? { heading: u.heading } : {}),
+          content: u.body,
+          shape: 'body-prose',
+        })),
+      ];
       break;
+    }
     case 'section-intro':
       entry.heading = sectionHeading;
       entry.body = lead?.body ?? '';

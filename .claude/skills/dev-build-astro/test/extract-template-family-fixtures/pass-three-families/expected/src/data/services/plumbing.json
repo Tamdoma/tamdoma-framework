@@ -9,12 +9,14 @@
     "component": "comp-hero-service",
     "blocks": [
       {
-        "content": "Fast, licensed plumbing for Harrison homes and businesses.",
+        "content": "Same-week appointments across Harrison and nearby towns.",
         "shape": "body-prose"
       }
     ],
     "heading": "Plumbing Services in Harrison",
-    "body": "Fast, licensed plumbing for Harrison homes and businesses."
+    "subheadline": "Fast, licensed plumbing for Harrison homes and businesses.",
+    "body": "Same-week appointments across Harrison and nearby towns.",
+    "eyebrow": "Acme Home Services"
   },
   "service-intro": {
     "sectionId": "service-intro",

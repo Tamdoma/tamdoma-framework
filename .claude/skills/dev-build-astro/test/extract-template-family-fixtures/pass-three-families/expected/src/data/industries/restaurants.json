@@ -3,14 +3,11 @@
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-industry",
-    "blocks": [
-      {
-        "content": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
-        "shape": "body-prose"
-      }
-    ],
+    "blocks": [],
     "heading": "Cleaning Services for Restaurants",
-    "body": "Health-code-ready cleaning for restaurant kitchens and dining rooms."
+    "subheadline": "Health-code-ready cleaning for restaurant kitchens and dining rooms.",
+    "body": "",
+    "eyebrow": "Acme Home Services"
   },
   "process": {
     "sectionId": "process",
