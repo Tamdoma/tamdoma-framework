@@ -201,7 +201,7 @@ const writeAuditSite = async (siteRoot: string): Promise<void> => {
     voice_seed: `voice-${SITE_ID}`,
   });
   await writeJson(path.join(siteRoot, "03-ia", "sitemap.json"), {
-    pages: [{ slug: "index", page_kind: "home" }],
+    pages: [{ slug: "home", url_path: "/", page_kind: "home" }],
   });
   await writeJson(path.join(siteRoot, "04-content", "link-plan.json"), {
     schema_version: "0.1.0",
