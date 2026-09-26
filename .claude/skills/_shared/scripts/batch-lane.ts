@@ -26,6 +26,7 @@ import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/va
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
 import { logHasResidueCoverage } from '../../../hooks/infrastructure/log-coverage';
 import { validateBatchReads } from './check-batch-reads';
+import { parseRepairsEnvelope, resolveUnitsPerBatch } from './repairs-envelope';
 
 const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
@@ -81,21 +82,6 @@ const resolveOutdir = (envelope: Unit, envelopeDir: string): string => {
   if (key === '') return envelopeDir;
   if (key.startsWith('/')) return REPO + '/' + key.slice(1);
   return envelopeDir + '/' + key;
-};
-
-// units_per_batch, else config.units_per_agent_per_round, else 8.
-const resolveCap = (envelope: Unit): number => {
-  const config: Unit = isRecord(envelope.config) ? envelope.config : {};
-  const raw = jqTruthy(envelope.units_per_batch)
-    ? envelope.units_per_batch
-    : jqTruthy(config.units_per_agent_per_round)
-      ? config.units_per_agent_per_round
-      : 8;
-  const cap = JSON.parse(jqRender(raw)) as unknown;
-  if (typeof cap !== 'number' || !Number.isFinite(cap) || cap < 1) {
-    fail('invalid units_per_batch: ' + jqRender(raw));
-  }
-  return cap as number;
 };
 
 const GROUP_NONE = Symbol('implicit-group');
@@ -250,7 +236,7 @@ const create = (args: string[]): void => {
   const blueprint = blueprintOf(manifest, 'create');
   const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
   const outdirRel = relPath(outdirAbs);
-  const cap = resolveCap(manifest);
+  const cap = resolveUnitsPerBatch(manifest);
 
   const rawBatches = assignments.batches;
   if (!Array.isArray(rawBatches)) fail('assignments file has no batches: array');
@@ -319,16 +305,12 @@ const repair = (args: string[]): void => {
   const lAbs = absPath(l);
   const gAbs = absPath(gfile);
 
-  const envelope: Unit = rAbs.endsWith('.json')
-    ? parseJsonFile(rAbs)
-    : loadYaml(rAbs);
+  const { envelope, raw } = parseRepairsEnvelope(rAbs);
   const gateHandoff: Unit = parseJsonFile(gAbs);
 
-  const envelopeId = envelope.gate_handoff_id;
-  if (!jqTruthy(envelopeId) || jqRender(envelopeId) === '') fail('GATE_HANDOFF_ID_MISSING: ' + rfile);
   const gateId = gateHandoff.id;
-  if (jqRender(envelopeId) !== jqRender(gateId)) {
-    fail('GATE_HANDOFF_ID_MISMATCH:' + jqRender(envelopeId) + ':' + jqRender(gateId));
+  if (envelope.gate_handoff_id !== jqRender(gateId)) {
+    fail('GATE_HANDOFF_ID_MISMATCH:' + envelope.gate_handoff_id + ':' + jqRender(gateId));
   }
   const logField = isRecord(gateHandoff.outputs) ? gateHandoff.outputs.log_path : undefined;
   const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
@@ -341,34 +323,24 @@ const repair = (args: string[]): void => {
 
   mkdirSync(hAbs, { recursive: true });
   const objective = readFileSync(absPath(obj), 'utf8');
-  const blueprint = blueprintOf(envelope, 'repair');
+  const blueprint = envelope.blueprint;
   const repairsDir = dirname(rAbs);
-  const outdirAbs = resolveOutdir(envelope, repairsDir);
+  const outdirAbs = resolveOutdir(raw, repairsDir);
   const outdirRel = relPath(outdirAbs);
-  const per = resolveCap(envelope);
+  const per = envelope.units_per_batch;
   const batchesAbs = rAbs + '.batches.yaml';
 
-  const repairs: unknown[] = Array.isArray(envelope.repairs) ? envelope.repairs : [];
-  const missingIdx = repairs
-    .map((e, i) => (isRecord(e) && e.unit_id !== null && e.unit_id !== undefined && String(e.unit_id) !== '' ? -1 : i))
-    .filter((i) => i >= 0);
-  if (missingIdx.length > 0) fail('repair entry missing unit_id: ' + missingIdx.join(' '));
-
-  const units: Unit[] = (repairs as Unit[]).map((e) => {
+  // Boundary-validated entries: unit_id/path/kind non-empty, items an array.
+  // Extra entry keys pass through; status is stripped.
+  const units: Unit[] = (raw.repairs as Unit[]).map((e): Unit => {
     const unit: Unit = { ...e };
-    if (unit.kind !== null && unit.kind !== undefined && unit.items !== null && unit.items !== undefined) {
-      const kind = unit.kind;
-      const items = unit.items;
-      delete unit.kind;
-      delete unit.items;
-      unit.repair = { kind, items };
-    }
+    unit.repair = { kind: e.kind, items: e.items };
+    delete unit.kind;
+    delete unit.items;
     delete unit.status;
-    if (jqTruthy(unit.path)) {
-      const op = outdirRel + '/' + jqRender(unit.path);
-      unit.path = op;
-      unit.output_path = op;
-    }
+    const op = outdirRel + '/' + jqRender(e.path);
+    unit.path = op;
+    unit.output_path = op;
     return unit;
   });
 

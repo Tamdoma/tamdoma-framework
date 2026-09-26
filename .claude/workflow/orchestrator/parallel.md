@@ -92,7 +92,7 @@ Every parallelizable blueprint phase is three phases:
 The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.claude/skills/_shared/scripts/`:
 
 - `bun .claude/skills/_shared/scripts/batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
-- `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` — same, from a gate phase's `repairs.json`; units carry `repair: {kind, items}` and no spec path. A batch handoff may mix full and repair units. `<gate-handoff>` is that gate run's own handoff path: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` — same, from a gate phase's `repairs.json`; repair units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`, and every repairs entry carries `kind` (kind-less entries are rejected). A batch handoff may mix full and repair units. `<gate-handoff>` is that gate run's own handoff path: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs.
 - `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument. File presence is coverage only, never acceptance: the worker log carries outcome and the gate verdict carries acceptance.
 
 ### Round Dispatch Protocol
@@ -173,14 +173,14 @@ The 60-minute declared-output window TTL (`DECLARED_OUTPUT_WINDOW_TTL_MS`) is ne
 }
 ```
 
-A unit may instead carry `repair: {kind, items}` and no spec path — see the repair lane below.
+A unit may instead carry `repair: {kind, items}` plus passthrough keys such as `spec_path` — see the repair lane below.
 
 ### Repair Lane
 
 Gate phases (verify, audit, quality-check) write `repairs.json` in the output directory their handoff contract declares at their terminal verdict (test-verify routes beside the gate log, content-quality in its report directory, variant review in `_variant-review/`, composition audit in its run directory): `repairs: []` only on acceptance, no file on HALT. The repair lane re-runs only the flagged parts. File presence is coverage, the worker log is outcome, the gate verdict is acceptance — a written file is never read as accepted:
 
 1. The gate phase declares `repairs_with: <batch-skill>` naming the batch skill that repairs its findings.
-2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` writes handoffs whose units carry `repair: {kind, items}`. Pass the gate run's own handoff path as `<gate-handoff>`: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs, and an envelope with no gate handoff id fails `GATE_HANDOFF_ID_MISSING`.
+2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>` writes handoffs whose units carry `repair: {kind, items}` plus passthrough keys such as `spec_path`. Pass the gate run's own handoff path as `<gate-handoff>`: repair refuses stale (`GATE_HANDOFF_ID_MISMATCH`), logless (`GATE_LOG_MISSING`), and halted (`GATE_LOG_HALTED`) runs, and a malformed envelope fails `REPAIRS_ENVELOPE_INVALID:<field>` naming the field.
 3. The batch skill's `!` lines inject the parent skill's `targeted/<kind>.md` subroutine only when a unit carries that repair kind. Each `targeted/<kind>.md` reads the existing artifact plus its contract and changes only the flagged parts.
 
 ### Completion Checkpoint

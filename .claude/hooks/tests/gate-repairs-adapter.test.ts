@@ -10,13 +10,19 @@
  * - an unmappable finding kind exits 1 naming route, code and unit, no file
  * - repair refusals against the real CLIs: stale envelope vs a newer gate
  *   handoff (old round's own log complete and valid), missing gate log,
- *   halted gate log, missing gate_handoff_id, plus the matching
- *   empty-repairs acceptance (exit 0, zero handoffs)
+ *   halted gate log, missing gate_handoff_id (boundary rejection), plus
+ *   the matching empty-repairs acceptance (exit 0, zero handoffs)
+ * - envelope boundary via parseRepairsEnvelope: an extra top-level key is
+ *   accepted by repair with raw byte-identical for a failed envelope and
+ *   for repairs: [], and non-array repairs, missing gate_handoff_id and a
+ *   kind-less entry are rejected naming the field, including one
+ *   end-to-end repair-CLI rejection
  */
 
 import * as fs from 'fs';
 import * as path from 'path';
 import { expect, test } from 'bun:test';
+import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
@@ -248,7 +254,7 @@ test('repair refuses an envelope without gate_handoff_id', () => {
   const dir = path.join(fixtureRoot, 'handoffs-noid');
   const r = runRepair(env, handoff, dir);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('GATE_HANDOFF_ID_MISSING'), 'stderr must carry the refusal code: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('REPAIRS_ENVELOPE_INVALID:gate_handoff_id'), 'stderr must name the field: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
@@ -265,4 +271,72 @@ test('repair accepts a matching empty-repairs envelope and emits zero handoffs',
   const r = runRepair(env, handoff, dir);
   expect(r.code === 0, 'expected exit 0, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'empty repairs must emit no handoffs, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('an extra top-level envelope key survives repair with raw byte-identical (failed envelope)', () => {
+  writeFixture('repair-out/x.md', '# x on disk');
+  writeFixture('specs/x.md', '# spec x');
+  const handoff = gateHandoff('gate-xtra', rootRef('logs/complete-old.md'));
+  const envDoc = {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    units_per_batch: 2,
+    gate_handoff_id: 'gate-xtra',
+    repairs: [{ unit_id: 'x1', path: 'x.md', spec_path: rootRef('specs/x.md'), kind: 'violations', items: [{ rule: 'no-fluff' }] }],
+    review_results: { summary: 'kept', counts: { failed: 1 }, nested: ['a', 'b'] },
+  };
+  const env = writeJson('repairs-env', envDoc);
+  const dir = path.join(fixtureRoot, 'handoffs-xtra');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 0, 'extra top-level key must be accepted, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 1, 'expected one handoff, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  const parsed = parseRepairsEnvelope(env);
+  expect(JSON.stringify(parsed.raw) === JSON.stringify(envDoc), 'raw must keep every top-level key byte-identical').toBe(true);
+  expect(parsed.envelope.repairs[0].group === null, 'group normalizes from absent: ' + JSON.stringify(parsed.envelope.repairs[0])).toBe(true);
+  expect(fs.readFileSync(env, 'utf8') === JSON.stringify(envDoc, null, 2) + '\n', 'repair must not rewrite the envelope file').toBe(true);
+});
+
+test('an extra top-level envelope key survives repair with raw byte-identical (empty repairs)', () => {
+  const handoff = gateHandoff('gate-xtra-empty', rootRef('logs/complete-old.md'));
+  const envDoc = {
+    blueprint: 'bp',
+    output_dir: rootRef('repair-out'),
+    gate_handoff_id: 'gate-xtra-empty',
+    repairs: [],
+    review_results: { summary: 'kept' },
+  };
+  const env = writeJson('repairs-env', envDoc);
+  const dir = path.join(fixtureRoot, 'handoffs-xtra-empty');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 0, 'extra top-level key must be accepted, got ' + r.code + ': ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'empty repairs must emit no handoffs, got: ' + emittedIn(dir).join(', ')).toBe(true);
+  const parsed = parseRepairsEnvelope(env);
+  expect(JSON.stringify(parsed.raw) === JSON.stringify(envDoc), 'raw must keep every top-level key byte-identical').toBe(true);
+});
+
+test('the envelope boundary rejects non-array repairs, missing gate_handoff_id and kind-less entries', () => {
+  const base = { blueprint: 'bp', output_dir: rootRef('repair-out'), gate_handoff_id: 'g' };
+  const cases: { doc: Record<string, unknown>; field: string }[] = [
+    { doc: { ...base, repairs: 'not-an-array' }, field: 'repairs' },
+    { doc: { blueprint: 'bp', output_dir: rootRef('repair-out'), repairs: [] }, field: 'gate_handoff_id' },
+    { doc: { ...base, repairs: [{ unit_id: 'u', path: 'u.md', items: [] }] }, field: 'repairs[0].kind' },
+  ];
+  for (const { doc, field } of cases) {
+    const f = writeJson('boundary', doc);
+    let caught = '';
+    try {
+      parseRepairsEnvelope(f);
+    } catch (err) {
+      caught = err instanceof Error ? err.message : String(err);
+    }
+    expect(caught === 'REPAIRS_ENVELOPE_INVALID:' + field, 'expected REPAIRS_ENVELOPE_INVALID:' + field + ', got: ' + caught).toBe(true);
+  }
+  // End-to-end: a non-array repairs used to be coerced to []; the CLI must refuse it.
+  const handoff = gateHandoff('gate-coerce', rootRef('logs/complete-old.md'));
+  const env = writeJson('repairs-env', { ...base, gate_handoff_id: 'gate-coerce', repairs: { u1: { path: 'u.md' } } });
+  const dir = path.join(fixtureRoot, 'handoffs-coerce');
+  const r = runRepair(env, handoff, dir);
+  expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
+  expect(/REPAIRS_ENVELOPE_INVALID:repairs[^\w\[]/.test(r.stderr), 'stderr must reject the repairs field: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
