@@ -199,6 +199,9 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
     '',
     'Plain, direct, professional. Write for facility managers: short sentences,',
     'concrete details, no hype, no invented claims, no invented people or quotes.',
+    'No bold or asterisk markdown anywhere in body copy, list items, CTA lines,',
+    'or headings; plain text only. Keep every paragraph at three sentences or',
+    'fewer and under 40 words.',
     '',
   ].join('\n');
 
