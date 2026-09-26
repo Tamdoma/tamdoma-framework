@@ -215,7 +215,7 @@ units:
   # ... all pages (unit_id and unit_type from content manifest)
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `path` is the unit's per-page shape manifest relative to `output_path` (`shape-manifests/[unit_id].yaml`) — the batch worker writes it and `sync-manifest.sh` derives status from it.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `path` is the unit's per-page shape manifest relative to `output_path` (`shape-manifests/[unit_id].yaml`) — the batch worker writes it and `batch-lane.ts sync` derives status from it.
 
 ### Step 7: Return Summary
 

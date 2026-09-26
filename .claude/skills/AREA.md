@@ -15,7 +15,7 @@
 - `.claude/skills/_shared/libraries/repo-paths/index.ts` is the canonical path resolver used by hooks and scripts.
 - `.claude/skills/_shared/libraries/secret-env/` owns secret environment handling.
 - `.claude/skills/_shared/scripts/inject-context.ts` runs from the `argument-kind: handoff` skill's single SKILL.md `!` line on bare `$ARGUMENTS` and prints the handoff first, then the dispatch context (principles, kit, route-mapped libraries, route subroutines, unit briefs) from the SKILL.md `routes:` and `batch.inject` maps; positional skills carry no `!` lines; `replay-injection.sh` reproduces a past handoff's injected prompt.
-- `.claude/skills/_shared/scripts/make-batch-handoffs.sh`, `make-repair-handoffs.sh` and `sync-manifest.sh` are the batch-dispatch helpers: handoff writers emit slim `work.items` handoffs, sync derives unit status from disk. `check-batch-reads.ts` is their shared preflight validator: it fails generation when a `batch.reads`-declared item field is missing or names a path absent on disk.
+- `.claude/skills/_shared/scripts/batch-lane.ts` is the batch-dispatch helper: `create` and `repair` emit slim `work.items` handoffs, `sync` derives unit status from disk. `check-batch-reads.ts` is its shared preflight validator: it fails generation when a `batch.reads`-declared item field is missing or names a path absent on disk.
 - `.claude/workflow/skill-shape-contract.md` is the durable contract for `SKILL.md`.
 - `.claude/skills/arch-discover-providers/` builds the frozen provider dossier (`providers.json`, `provider-observations.json`) under a network's `00-network/` root.
 

@@ -72,7 +72,7 @@ batches:
     unit_ids: [category-rules]
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is the check category name.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; each entry is the check category name.
 
 ### Step 3: Load Shared Context for Batch Agents
 
@@ -106,7 +106,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to `output_dir`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Check reports land beside the QA report dir; unit `path` values like `checks/universal.md` stay unchanged.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` equals the check category name and must match `test-check-batch`'s `batch.units` keys (`universal`, `quality-criteria`, `category-rules`). `path` is the unit's check report relative to `output_dir`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Check reports land beside the QA report dir; unit `path` values like `checks/universal.md` stay unchanged.
 
 ### Step 5: Return Summary
 

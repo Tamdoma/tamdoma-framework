@@ -120,7 +120,7 @@ rounds:
     units_in_round: [A]
 ```
 
-`script_families` maps each family name to its page slugs — the work list `scripts/extract-template-family.ts` consumes, one run per family. `unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
+`script_families` maps each family name to its page slugs — the work list `scripts/extract-template-family.ts` consumes, one run per family. `unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context listing page units only.
 
 Example: a site with three families (services, locations, industries) and one CUSTOM page (homepage) yields one agent extraction unit (`homepage`) and one representative review unit per family (`services-plumbing`, `locations-harrison`, `industries-restaurants`) — four agent units in one batch, plus three `script_families` entries.
 
@@ -130,7 +130,7 @@ Example: a site with three families (services, locations, industries) and one CU
 
 ### Step 4.5: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires. `units:` covers agent units only — CUSTOM and SECONDARY pages plus one representative `page` unit per family. Non-representative script-extracted family pages are not manifest units.
+Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires. `units:` covers agent units only — CUSTOM and SECONDARY pages plus one representative `page` unit per family. Non-representative script-extracted family pages are not manifest units.
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
@@ -140,28 +140,34 @@ units:
   - unit_id: homepage
     unit_type: page
     path: src/data/pages/homepage.ts
+    spec_path: [writer_content_path]/core-pages/homepage.md
     status: pending
   - unit_id: services-plumbing
     unit_type: page
     review_for: services
     review_only: true
     path: src/data/services/plumbing.json
+    spec_path: [writer_content_path]/service-pages/plumbing.md
     status: pending
   - unit_id: locations-harrison
     unit_type: page
     review_for: locations
     review_only: true
     path: src/data/locations/harrison.json
+    spec_path: [writer_content_path]/location-pages/harrison.md
     status: pending
   - unit_id: industries-restaurants
     unit_type: page
     review_for: industries
     review_only: true
     path: src/data/industries/restaurants.json
+    spec_path: [writer_content_path]/industry-pages/restaurants.md
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`; `make-batch-handoffs.sh` emits `review_only: true` units even though their `path` already exists on disk.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` is always `page` — `dev-extract-batch` maps no other type. `review_for` and `review_only` mark a representative unit: the worker reviews the family's script-extracted files (starting from `path`, the representative's own data file) instead of extracting. Both keys pass through to `work.items`; `batch-lane.ts create` emits `review_only: true` units even though their `path` already exists on disk.
+
+Every unit carries `spec_path`, the repo-rooted path to the unit's spec file (same path convention as write-content unit specs). `check-batch-reads` batch preflight requires the key to name an existing file; resolve it per unit in this order, first existing file winning: (1) the unit's writer deliverable page under `writer_content_path` when provided — the extraction source for create units and the writer source review units read; (2) the unit's composition map (`custom/[slug].json` for CUSTOM units, `templates/[family].json` for family representative units); (3) the `component_map` file itself, the only required path input, covering SECONDARY units with neither.
 
 ### Step 5: Return Summary
 
@@ -182,7 +188,7 @@ Path: /.spec/workspaces/[workspace]/context/development/[project]/_content-batch
 - [ ] Every page classified `custom`, `family`, or `secondary`
 - [ ] `script_families` maps each family name to its page slugs
 - [ ] `_content-batch-assignments.yaml` written under `.spec/` with `unit_ids` on every batch
-- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`status`
+- [ ] `manifest.yaml` written with top-level `blueprint:` and `units:` covering agent units only, each carrying `unit_id`/`unit_type: page`/`path`/`spec_path`/`status`
 - [ ] No non-representative script-extracted family page appears as a manifest unit or batch `unit_ids` entry
 - [ ] One representative `page` unit per `script_families` entry, marked `review_for` + `review_only: true`
 - [ ] `script_families` script runs complete before agent batches dispatch

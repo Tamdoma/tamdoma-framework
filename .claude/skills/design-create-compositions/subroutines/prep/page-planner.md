@@ -129,13 +129,13 @@ batches:
     unit_count: 4
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. A unit_id is the page slug for CUSTOM pages and the lowercase template-type name for template units.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. A unit_id is the page slug for CUSTOM pages and the lowercase template-type name for template units.
 
 **Derivation:** Transform `plan.custom_pages.batches` and `plan.template_types.types` into the standard `batches[]` format. Each batch gets a sequential `batch_id` (1-based). Template types can share batches with CUSTOM pages or get their own.
 
 ## Write Manifest
 
-Also write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+Also write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires:
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]

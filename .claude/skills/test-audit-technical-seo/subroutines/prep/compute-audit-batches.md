@@ -75,7 +75,7 @@ batches:
     type_count: 3
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. Meta-tag batches list page ids; schema batches list template type names.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. Meta-tag batches list page ids; schema batches list template type names.
 
 ### Step 3: Write Files
 
@@ -99,7 +99,7 @@ units:
   # ... one meta-tags unit per page, one schema unit per template type
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal the batch skill's `batch.units` keys: `meta-tags` for page units (consumed by `test-meta-tag-batch`), `schema` for template-type units (consumed by `test-schema-batch`). `path` is the unit's output file relative to `output_path`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
 ### Step 4: Return Summary
 

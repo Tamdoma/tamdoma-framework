@@ -41,7 +41,7 @@ outputs:
     description: "_variant-assignments.yaml — brief assignments for all variants, written to unit-specs path"
   - key: manifest
     type: path
-    description: "manifest.yaml — unit manifest for make-batch-handoffs.sh, written to output_path"
+    description: "manifest.yaml — unit manifest for batch-lane.ts create, written to output_path"
   - key: batch_assignments
     type: path
     description: "_batch-assignments.yaml — standard batch contract for design-variant-batch, written to output_path"
@@ -271,7 +271,7 @@ variants:
 
 ### Step 12: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires:
 
 ```yaml
 blueprint: [repo-relative blueprint path from handoff.blueprint]
@@ -311,7 +311,7 @@ batches:
     unit_ids: ["variant-03"]
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`. One variant per batch: each variant builds in its own worker.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`. One variant per batch: each variant builds in its own worker.
 
 ### Step 14: Write Execution Log
 
@@ -328,7 +328,7 @@ Write prep execution log to `outputs.log_path` with:
 |------|----------|-------------|
 | `variant-NN-brief.md` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | One design brief per variant (3 total) |
 | `_variant-assignments.yaml` | `.spec/workspaces/[workspace]/context/design/[project]/unit-specs/` | Brief assignments for all variants |
-| `manifest.yaml` | `output_path` | Unit manifest for `make-batch-handoffs.sh` |
+| `manifest.yaml` | `output_path` | Unit manifest for `batch-lane.ts create` |
 | `_batch-assignments.yaml` | `output_path` | Standard batch contract for `design-variant-batch` |
 | `assets/` | `output_path/assets/` | Copied logo and client font files |
 | Execution log | `outputs.log_path` | Prep summary with assignments path |

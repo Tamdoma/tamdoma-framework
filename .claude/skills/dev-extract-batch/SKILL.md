@@ -18,6 +18,10 @@ batch:
     page: phases/content-extraction
   repairs:
     missing_fields: targeted/missing-fields
+  reads:
+    create: [spec_path]
+    review: [spec_path, path]
+    repair: [spec_path, path]
 ---
 
 # Dev Extract Batch (forked)

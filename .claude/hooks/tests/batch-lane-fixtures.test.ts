@@ -1,0 +1,270 @@
+/**
+ * batch-lane-fixtures Test
+ *
+ * Fixture coverage for the three declared batch workers: write-batch,
+ * dev-extract-batch and design-variant-batch. For each worker the test builds
+ * minimal manifest/assignments/repairs fixtures plus the small input files the
+ * worker's batch.reads map requires (spec files, tokens, content files, IA),
+ * runs the real batch-lane.ts CLI, then runs the real validate-handoff.ts on
+ * every emitted handoff. Covers create for all three, repair for all three,
+ * and review_only for write-batch and dev-extract-batch (design-variant-batch
+ * declares no review reads).
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { expect, test } from 'bun:test';
+
+const repoRoot = path.resolve(__dirname, '../../..');
+const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
+const batchLane = path.join(scriptsDir, 'batch-lane.ts');
+const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
+
+const fixtureRoot = path.join(repoRoot, '.temp/batch-lane-fixtures-test');
+const OBJECTIVE = 'Produce every unit the handoff carries.\n';
+
+interface RunResult { code: number; stdout: string; stderr: string }
+
+function run(cmd: string[]): RunResult {
+  const proc = Bun.spawnSync(cmd, { cwd: repoRoot, stdout: 'pipe', stderr: 'pipe', env: { ...process.env } });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function writeFixture(rel: string, content: string): string {
+  const file = path.join(fixtureRoot, rel);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+  return file;
+}
+
+const rootRef = (rel: string): string => '/' + path.relative(repoRoot, path.join(fixtureRoot, rel));
+const rel = (p: string): string => path.relative(repoRoot, p);
+
+function emittedIn(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir).filter((f) => f.endsWith('.json')).sort();
+}
+
+function expectValid(skill: string, file: string): void {
+  const v = run(['bun', validator, skill, file]);
+  expect(v.code === 0 && v.stdout.trim() === 'VALID', file + ' not VALID: ' + v.stdout + ' ' + v.stderr).toBe(true);
+}
+
+function runCreate(manifestRel: string, handoffDirAbs: string, prefix: string, logDir: string, skill: string): RunResult {
+  return run(['bun', batchLane, 'create',
+    manifestRel,
+    manifestRel.replace(/manifest\.yaml$/, 'assignments.yaml'),
+    rel(handoffDirAbs),
+    prefix, '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, 'fixture-phase', skill]);
+}
+
+function runRepair(repairsRel: string, handoffDirAbs: string, prefix: string, logDir: string, skill: string): RunResult {
+  return run(['bun', batchLane, 'repair',
+    repairsRel,
+    rel(handoffDirAbs),
+    prefix, '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, 'fixture-phase', skill]);
+}
+
+function firstItems(handoffDirAbs: string): Record<string, unknown>[] {
+  const files = emittedIn(handoffDirAbs);
+  expect(files.length === 1, 'expected exactly one handoff in ' + handoffDirAbs + ', got ' + files.join(', ')).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(handoffDirAbs, files[0]), 'utf8'));
+  return h.work.items as Record<string, unknown>[];
+}
+
+fs.rmSync(fixtureRoot, { recursive: true, force: true });
+fs.mkdirSync(fixtureRoot, { recursive: true });
+writeFixture('objective.txt', OBJECTIVE);
+
+test('write-batch create handoffs cover create and review_only units and validate', () => {
+  writeFixture('wb/specs/u1.yaml', 'unit_id: wb1\n');
+  writeFixture('wb/specs/u2.yaml', 'unit_id: wb2\n');
+  writeFixture('wb/specs/u3.yaml', 'unit_id: wb3\n');
+  writeFixture('wb/out/service-pages/u3.md', '# u3 existing page\n');
+  writeFixture('wb/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: wb1
+  unit_type: service-page
+  path: service-pages/u1.md
+  spec_path: ${rootRef('wb/specs/u1.yaml')}
+  status: pending
+- unit_id: wb2
+  unit_type: legal-page
+  path: legal-pages/u2.md
+  spec_path: ${rootRef('wb/specs/u2.yaml')}
+  status: pending
+- unit_id: wb3
+  unit_type: service-page
+  path: service-pages/u3.md
+  spec_path: ${rootRef('wb/specs/u3.yaml')}
+  review_only: true
+  status: pending
+`);
+  writeFixture('wb/assignments.yaml', `config:
+  units_per_agent_per_round: 3
+batches:
+- batch_id: 1
+  unit_ids: [wb1, wb2, wb3]
+`);
+  const dir = path.join(fixtureRoot, 'wb/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/wb/manifest.yaml', dir, 'wbc', '.spec/testing/logs/write-batch', 'write-batch');
+  expect(r.code === 0, 'write-batch create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const modes = new Map(items.map((u) => [u.unit_id as string, u.review_only === true ? 'review' : 'create']));
+  expect(modes.get('wb3') === 'review', 'wb3 must stay review_only: ' + JSON.stringify(modes)).toBe(true);
+  expect(modes.get('wb1') === 'create' && modes.get('wb2') === 'create', 'wb1/wb2 must be create units: ' + JSON.stringify(modes)).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('write-batch', path.join(dir, f));
+});
+
+test('write-batch repair handoff validates', () => {
+  writeFixture('wb/out/service-pages/u1.md', '# u1 needs repair\n');
+  writeFixture('wb/repairs.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: wbr1
+  unit_type: service-page
+  path: service-pages/u1.md
+  spec_path: ${rootRef('wb/specs/u1.yaml')}
+  kind: violations
+  items:
+  - rule: no-fluff
+    line: 12
+`);
+  const dir = path.join(fixtureRoot, 'wb/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/wb/repairs.yaml', dir, 'wbrp', '.spec/testing/logs/write-batch', 'write-batch');
+  expect(r.code === 0, 'write-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const u = items.find((i) => i.unit_id === 'wbr1');
+  const repair = u?.repair as Record<string, unknown> | undefined;
+  expect(repair !== undefined && repair.kind === 'violations', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('write-batch', path.join(dir, f));
+});
+
+test('dev-extract-batch create handoffs cover create and review_only units and validate', () => {
+  writeFixture('dx/specs/p1.yaml', 'unit_id: dx1\n');
+  writeFixture('dx/specs/p2.yaml', 'unit_id: dx2\n');
+  writeFixture('dx/specs/p3.yaml', 'unit_id: dx3\n');
+  writeFixture('dx/out/data/p3.json', '{ "unit": "dx3" }\n');
+  writeFixture('dx/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: dx1
+  unit_type: page
+  path: data/p1.json
+  spec_path: ${rootRef('dx/specs/p1.yaml')}
+  status: pending
+- unit_id: dx2
+  unit_type: page
+  path: data/p2.json
+  spec_path: ${rootRef('dx/specs/p2.yaml')}
+  status: pending
+- unit_id: dx3
+  unit_type: page
+  path: data/p3.json
+  spec_path: ${rootRef('dx/specs/p3.yaml')}
+  review_only: true
+  status: pending
+`);
+  writeFixture('dx/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [dx1, dx2, dx3]
+`);
+  const dir = path.join(fixtureRoot, 'dx/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/dx/manifest.yaml', dir, 'dxc', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  expect(r.code === 0, 'dev-extract-batch create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  for (const stem of ['p1', 'p2', 'p3']) {
+    const spec = path.join(fixtureRoot, 'dx/specs/' + stem + '.yaml');
+    expect(fs.existsSync(spec), 'dev-extract spec missing on disk: ' + spec).toBe(true);
+  }
+  for (const f of emittedIn(dir)) expectValid('dev-extract-batch', path.join(dir, f));
+});
+
+test('dev-extract-batch repair handoff validates', () => {
+  writeFixture('dx/out/data/p1.json', '{ "unit": "dx1", "broken": true }\n');
+  writeFixture('dx/repairs.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: dxr1
+  unit_type: page
+  path: data/p1.json
+  spec_path: ${rootRef('dx/specs/p1.yaml')}
+  kind: missing_fields
+  items:
+  - field: title
+`);
+  const dir = path.join(fixtureRoot, 'dx/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/dx/repairs.yaml', dir, 'dxrp', '.spec/testing/logs/dev-extract-batch', 'dev-extract-batch');
+  expect(r.code === 0, 'dev-extract-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const u = items.find((i) => i.unit_id === 'dxr1');
+  const repair = u?.repair as Record<string, unknown> | undefined;
+  expect(repair !== undefined && repair.kind === 'missing_fields', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('dev-extract-batch', path.join(dir, f));
+});
+
+test('design-variant-batch create handoff validates', () => {
+  writeFixture('dv/design-tokens.json', '{ "color": {} }\n');
+  writeFixture('dv/content/home.json', '{ "sections": [] }\n');
+  writeFixture('dv/content/about.json', '{ "sections": [] }\n');
+  writeFixture('dv/ia.md', '# ia\n');
+  writeFixture('dv/specs/v1.md', '# variant brief v1\n');
+  writeFixture('dv/manifest.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: dv1
+  unit_type: variant
+  path: variants/v1.html
+  spec_path: ${rootRef('dv/specs/v1.md')}
+  tokens_path: ${rootRef('dv/design-tokens.json')}
+  content_files:
+  - ${rootRef('dv/content/home.json')}
+  - ${rootRef('dv/content/about.json')}
+  ia_path: ${rootRef('dv/ia.md')}
+  status: pending
+`);
+  writeFixture('dv/assignments.yaml', `batches:
+- batch_id: 1
+  unit_ids: [dv1]
+`);
+  const dir = path.join(fixtureRoot, 'dv/handoffs-create');
+  const r = runCreate('.temp/batch-lane-fixtures-test/dv/manifest.yaml', dir, 'dvc', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
+  expect(r.code === 0, 'design-variant-batch create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('design-variant-batch', path.join(dir, f));
+});
+
+test('design-variant-batch repair handoff validates', () => {
+  writeFixture('dv/out/variants/v1.html', '<html><body>v1</body></html>\n');
+  writeFixture('dv/specs/v1-revised.md', '# revised variant brief v1\n');
+  writeFixture('dv/repairs.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: dvr1
+  unit_type: variant
+  path: variants/v1.html
+  spec_path: ${rootRef('dv/specs/v1-revised.md')}
+  tokens_path: ${rootRef('dv/design-tokens.json')}
+  content_files:
+  - ${rootRef('dv/content/home.json')}
+  - ${rootRef('dv/content/about.json')}
+  ia_path: ${rootRef('dv/ia.md')}
+  kind: functional
+  items:
+  - rule: no-dead-links
+`);
+  const dir = path.join(fixtureRoot, 'dv/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/dv/repairs.yaml', dir, 'dvrp', '.spec/testing/logs/design-variant-batch', 'design-variant-batch');
+  expect(r.code === 0, 'design-variant-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const u = items.find((i) => i.unit_id === 'dvr1');
+  const repair = u?.repair as Record<string, unknown> | undefined;
+  expect(repair !== undefined && repair.kind === 'functional', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('design-variant-batch', path.join(dir, f));
+});
