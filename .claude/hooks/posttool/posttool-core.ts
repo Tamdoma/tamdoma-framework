@@ -1,12 +1,13 @@
 import { emit } from '../infrastructure/hook-logger';
 import {
-  advancePhaseFromSnapshot,
-  getCohortTracker,
-  initCohortTracker,
-  recordCohortPhaseCompletion,
-  setCheckpointGate,
-  shouldEmitNotice
+  advanceFromChecked,
+  missingEntryTimeStop,
+  applyPendingCheckpointToStateContent,
+  deleteBlueprintPhaseRecords,
+  shouldEmitNotice,
+  withProgression
 } from '../infrastructure/hook-state';
+import type { HookStateData, ProgressionOutcome } from '../infrastructure/hook-state';
 import { emitGitCommitSignal, enqueueGitSignal, getGitState } from '../infrastructure/git-signals';
 import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import {
@@ -41,6 +42,10 @@ export interface ProgressionContext {
   phaseResolution?: EffectivePhasesResult;
   phaseSnapshot?: WorkspaceStateSnapshot;
   phaseStateContent?: string;
+  // Admission time of the dispatch record; null when no record existed.
+  // The checked progression refuses a completion whose opened_at did not
+  // come strictly after the current phase_entered_at.
+  opened_at: number | null;
   expectedWorkerCount?: number;
   verificationDisposition: VerificationDisposition;
 }
@@ -330,80 +335,191 @@ function resolveBlueprintProgression(ctx: ProgressionContext): ResolvedBlueprint
       };
 }
 
-function setProgressionCheckpoint(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): boolean {
-  if (!progression.matchedPhase.checkpoint) {
-    return false;
+type CheckedProgression =
+  | { status: 'refused'; openedAt: number | null; enteredAt: number | null; currentPhase: string | null }
+  | { status: 'stopped'; message: string }
+  | { status: 'gated' }
+  | { status: 'cohort-waiting' }
+  | { status: 'cohort-missing' }
+  | { status: 'parallel' }
+  | { status: 'repairs' }
+  | { status: 'advanced'; from: string; to: string }
+  | { status: 'noop' };
+
+/**
+ * The one blueprint-progression callback. Runs entirely inside
+ * withProgression: the slot-plus-time check first, then the category
+ * branches with inline state writes (never a nested locking helper), then
+ * the checked advance as a deferred state.md transform. Emits and Git
+ * signals happen after the callback returns, never inside it.
+ */
+function checkedProgression(
+  ctx: ProgressionContext,
+  progression: ResolvedBlueprintProgression,
+  state: HookStateData,
+  snapshot: WorkspaceStateSnapshot,
+  content: string
+): ProgressionOutcome<CheckedProgression> {
+  if (snapshot.mode === 'blueprint' && snapshot.phaseEnteredAt === null) {
+    return { result: { status: 'stopped', message: missingEntryTimeStop(snapshot).message }, write: null };
   }
-  setCheckpointGate({
-    blueprint: progression.blueprintName,
-    phase: progression.matchedPhase.name,
-    phaseIndex: progression.matchedIdx,
-    skill: ctx.skillName,
-    scope: ctx.scope ?? progression.matchedPhase.scope ?? undefined
-  });
-  emit('INFO', 'checkpoint-gate-set', 'Checkpoint gate activated', {
-    phase: progression.matchedPhase.name,
-    skill: ctx.skillName,
-    phaseIndex: progression.matchedIdx,
-    scope: ctx.scope ?? progression.matchedPhase.scope ?? null
-  });
-  return true;
+
+  // Check first: refuse before any side effect when the dispatched phase is
+  // not a member of the current slot or its dispatch did not open strictly
+  // after the phase was entered. Equal ticks are refused: they are the
+  // restart case where a dispatch opened in the prior visit to this phase.
+  const openedAt = ctx.opened_at;
+  const enteredAt = snapshot.phaseEnteredAt;
+  const slot = snapshot.currentPhaseIndex === null
+    ? null
+    : getSlotForPhaseIndex(computePhaseSlots(progression.phases), snapshot.currentPhaseIndex);
+  if (!slot || !slot.phaseIndices.includes(progression.matchedIdx) ||
+      openedAt === null || enteredAt === null || openedAt <= enteredAt) {
+    return {
+      result: {
+        status: 'refused',
+        openedAt,
+        enteredAt,
+        currentPhase: snapshot.phase ?? (snapshot.currentPhaseIndex !== null && snapshot.currentPhaseIndex < progression.phases.length
+          ? progression.phases[snapshot.currentPhaseIndex].name
+          : null)
+      },
+      write: null
+    };
+  }
+
+  if (progression.matchedPhase.checkpoint) {
+    const gate = {
+      blueprint: progression.blueprintName,
+      phase: progression.matchedPhase.name,
+      phaseIndex: progression.matchedIdx,
+      skill: ctx.skillName,
+      scope: (ctx.scope ?? progression.matchedPhase.scope) ?? null,
+      status: 'awaiting_user',
+      createdAt: Date.now(),
+      resolvedAt: null,
+      override: null
+    };
+    state.checkpoint_gate = gate;
+    return {
+      result: { status: 'gated' },
+      write: (c: string) => {
+        const next = applyPendingCheckpointToStateContent(c, gate);
+        return next === c ? null : next;
+      }
+    };
+  }
+
+  // A parallelizable phase runs in rounds of unknown count and a repairs_with
+  // phase closes on its gate handoff; the hook cannot know when that work is
+  // done, so the orchestrator advances it via advance-phase.ts. These members
+  // never enter the cohort tracker: their advance-phase close is the record.
+  if (progression.matchedPhase.parallelizable) {
+    return { result: { status: 'parallel' }, write: null };
+  }
+  if (progression.matchedPhase.repairs_with) {
+    return { result: { status: 'repairs' }, write: null };
+  }
+
+  const advancement = advanceFromChecked(progression.matchedPhase.name, progression.phases, snapshot, content);
+  if (advancement.status !== 'advanced' || !advancement.write) {
+    return { result: { status: 'noop' }, write: null };
+  }
+
+  if (slot.phases.length > 1) {
+    const tracker = !state.cohort_tracker || state.cohort_tracker.slotIndex !== slot.index
+      ? {
+          slotIndex: slot.index,
+          phases: slot.phases.map((phase) => phase.name),
+          completed: [] as string[],
+          blueprint: progression.blueprintName,
+          set_at: Date.now()
+        }
+      : state.cohort_tracker;
+    state.cohort_tracker = tracker;
+    if (!tracker.phases.includes(progression.matchedPhase.name)) {
+      return { result: { status: 'cohort-missing' }, write: null };
+    }
+    if (!tracker.completed.includes(progression.matchedPhase.name)) {
+      tracker.completed.push(progression.matchedPhase.name);
+    }
+    if (tracker.completed.length < tracker.phases.length) {
+      return { result: { status: 'cohort-waiting' }, write: null };
+    }
+    delete state.cohort_tracker;
+  }
+
+  for (const departed of slot.phases) {
+    deleteBlueprintPhaseRecords(state, progression.blueprintName, departed.name);
+  }
+  return {
+    result: { status: 'advanced', from: advancement.from, to: advancement.to },
+    write: advancement.write
+  };
 }
 
-function waitForCohort(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): boolean {
-  const slot = getSlotForPhaseIndex(computePhaseSlots(progression.phases), progression.matchedIdx);
-  if (!slot || slot.phases.length === 1) {
-    return false;
-  }
-  const tracker = getCohortTracker();
-  if (!tracker || tracker.slotIndex !== slot.index) {
-    initCohortTracker(slot.index, slot.phases.map((phase) => phase.name), progression.blueprintName);
-  }
-  const allDone = recordCohortPhaseCompletion(progression.matchedPhase.name);
-  if (!allDone) {
-    emit('INFO', 'cohort-member-done', `Cohort member "${progression.matchedPhase.name}" completed, waiting for remaining members`);
-  }
-  return !allDone;
-}
-
-function waitForParallelWorkers(_ctx: ProgressionContext, phase: ParsedPhase): boolean {
-  if (!phase.parallelizable) {
-    return false;
-  }
-  // A parallelizable phase runs in rounds of unknown count; the hook cannot know when the work is done.
-  // The orchestrator advances the phase itself once the unit manifest has no pending units.
-  emit('INFO', 'parallel-worker-done', `Parallel worker completed for phase ${phase.name}; orchestrator advances the phase when all units are complete`);
-  return true;
-}
-
-function finalizeBlueprintProgression(ctx: ProgressionContext, progression: ResolvedBlueprintProgression): void {
-  if (!ctx.phaseSnapshot || ctx.phaseStateContent === undefined) {
-    emit('BLOCK', 'phase-snapshot-missing', 'Blueprint progression requires the resolved workspace-state snapshot');
-    return;
-  }
-  emitBlueprintGitSignals({
-    blueprintName: progression.blueprintName,
-    matchedPhase: progression.matchedPhase,
-    matchedIdx: progression.matchedIdx,
-    totalPhases: progression.phases.length,
-    skillName: ctx.skillName,
-    logPath: ctx.logPath
-  });
-  const result = advancePhaseFromSnapshot(ctx.phaseSnapshot, progression.phases, ctx.phaseStateContent);
-  if (result.status === 'advanced') {
-    emit('INFO', 'phase-auto-advanced', `Phase ${result.from} completed, advanced to ${result.to}`);
+function emitCheckedProgression(ctx: ProgressionContext, progression: ResolvedBlueprintProgression, outcome: CheckedProgression): void {
+  const matchedPhase = progression.matchedPhase;
+  switch (outcome.status) {
+    case 'refused':
+      emit('INFO', 'stale-phase-completion',
+        'Refusing stale phase completion: dispatched "' + matchedPhase.name + '" is not the current phase "' + (outcome.currentPhase ?? 'unknown') + '" or did not open after it was entered',
+        {
+          dispatchedPhase: matchedPhase.name,
+          currentPhase: outcome.currentPhase,
+          opened_at: outcome.openedAt,
+          phase_entered_at: outcome.enteredAt
+        });
+      return;
+    case 'stopped':
+      emit('WARN', 'phase-entry-time-missing', outcome.message);
+      return;
+    case 'gated':
+      emit('INFO', 'checkpoint-gate-set', 'Checkpoint gate activated', {
+        phase: matchedPhase.name,
+        skill: ctx.skillName,
+        phaseIndex: progression.matchedIdx,
+        scope: (ctx.scope ?? matchedPhase.scope) ?? null
+      });
+      return;
+    case 'cohort-waiting':
+      emit('INFO', 'cohort-member-done', 'Cohort member "' + matchedPhase.name + '" completed, waiting for remaining members');
+      return;
+    case 'cohort-missing':
+      emit('WARN', 'cohort-no-tracker', 'No cohort tracker for "' + matchedPhase.name + '" — refusing to auto-advance.');
+      return;
+    case 'parallel':
+      emit('INFO', 'parallel-worker-done', 'Parallel worker completed for phase ' + matchedPhase.name + '; orchestrator closes it via advance-phase --from ' + matchedPhase.name + ' --manifest');
+      return;
+    case 'repairs':
+      emit('INFO', 'repairs-gate-pending', 'Phase ' + matchedPhase.name + ' completed; orchestrator closes it via advance-phase --from ' + matchedPhase.name + ' --gate-handoff', {
+        repairs_with: matchedPhase.repairs_with
+      });
+      return;
+    case 'advanced':
+      emit('INFO', 'phase-auto-advanced', 'Phase ' + outcome.from + ' completed, advanced to ' + outcome.to);
+      emitBlueprintGitSignals({
+        blueprintName: progression.blueprintName,
+        matchedPhase,
+        matchedIdx: progression.matchedIdx,
+        totalPhases: progression.phases.length,
+        skillName: ctx.skillName,
+        logPath: ctx.logPath
+      });
+      return;
+    case 'noop':
+      return;
   }
 }
 
 function processBlueprintProgression(ctx: ProgressionContext): void {
   const progression = resolveBlueprintProgression(ctx);
-  if (!progression ||
-      setProgressionCheckpoint(ctx, progression) ||
-      waitForCohort(ctx, progression) ||
-      waitForParallelWorkers(ctx, progression.matchedPhase)) {
+  if (!progression) {
     return;
   }
-  finalizeBlueprintProgression(ctx, progression);
+  const outcome = withProgression<CheckedProgression>((state, snapshot, content) =>
+    checkedProgression(ctx, progression, state, snapshot, content));
+  emitCheckedProgression(ctx, progression, outcome);
 }
 
 export function processProgression(ctx: ProgressionContext): void {

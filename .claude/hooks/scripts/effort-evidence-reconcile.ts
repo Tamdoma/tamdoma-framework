@@ -149,7 +149,8 @@ function applyDeferredProgression(dispatchId: string): void {
     skillName: deferred.skillName,
     argsPath: deferred.handoff_path ?? '',
     handoff,
-    toolOutput: 'Log: ' + deferred.logPath
+    toolOutput: 'Log: ' + deferred.logPath,
+    opened_at: deferred.opened_at
   });
 }
 

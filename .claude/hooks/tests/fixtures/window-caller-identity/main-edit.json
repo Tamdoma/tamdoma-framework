@@ -1,0 +1,19 @@
+{
+  "session_id": "3b606d40-95f6-46bc-8cc9-c8663eef7e8c",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-phase-advance--temp-hook-capture-repo/3b606d40-95f6-46bc-8cc9-c8663eef7e8c.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/phase-advance/.temp/hook-capture-repo",
+  "prompt_id": "54ffd66c-950c-4d4c-b410-7c3afef87189",
+  "permission_mode": "bypassPermissions",
+  "effort": {
+    "level": "medium"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/phase-advance/.temp/hook-capture-repo/.spec/orchestrator/state.md",
+    "old_string": "notes: seed",
+    "new_string": "notes: captured",
+    "replace_all": false
+  },
+  "tool_use_id": "toolu_01AwGzxC1sxaaja9rEdLpUqC"
+}

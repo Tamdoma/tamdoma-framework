@@ -1,0 +1,433 @@
+/**
+ * dispatch-outcome Test (phase-advance brief 3)
+ *
+ * - completeDispatch ordered outcome evaluator: killed run, residue coverage,
+ *   HALT/status: failed, and failed verification gate each record
+ *   failure_evidence via recordDispatchFailure and skip gates/progression;
+ *   a clean run records none. Effort unverified defers with the admission
+ *   opened_at and never lands in failure_evidence.
+ * - bindDispatchAgent BindResult: blueprint records bind only when the record
+ *   exists, is unclaimed, and matches session_id plus tool_use_id; rejections
+ *   mutate nothing. Non-blueprint records keep bind/replace/create.
+ * - Registry lifetime: blueprint admission refused over an unfinished record,
+ *   completed records replaced; pruneSkillDispatches never deletes a
+ *   blueprint record whose phase is current or in the current slot, and
+ *   exempts all blueprint records when the current phase is indeterminable.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { normalizeRepoRelative, resetWorkspaceCache, specPath } from '../infrastructure/paths';
+import {
+  bindDispatchAgent,
+  claimDispatch,
+  listEffortFailures,
+  mutateHookStateStrict,
+  openDeclaredOutputWindow,
+  readHookState,
+  setPendingLogRead
+} from '../infrastructure/hook-state';
+import type { SkillDispatch } from '../infrastructure/hook-state';
+import { completeDispatch } from '../posttool/skill-completion';
+import type { ParsedHandoff } from '../types';
+
+const SESSION = 'sess-outcome';
+const SKILL = 'test-outcome-worker';
+const GATED_SKILL = 'test-outcome-gated';
+const EXPECTED = { model: 'claude-opus-5-5', effort: 'medium' };
+const BLUEPRINT = 'test-bp';
+
+let project: TempProjectRoot;
+let previousCwd = '';
+
+beforeAll(() => {
+  project = createTempProjectRoot('dispatch-outcome-');
+  resetWorkspaceCache();
+  // skill.path is repo-relative; gate lookup resolves it against cwd.
+  previousCwd = process.cwd();
+  process.chdir(project.root);
+  for (const name of [SKILL, GATED_SKILL]) {
+    const skillDir = path.join(project.root, '.claude', 'skills', name);
+    fs.mkdirSync(skillDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(skillDir, 'SKILL.md'),
+      '---\nname: ' + name + '\nversion: "1.0.0"\ndescription: "Fixture skill"\nargument-kind: handoff\noutput-type: log\n---\n\n# ' + name + '\n'
+    );
+  }
+  const gatedDir = path.join(project.root, '.claude', 'skills', GATED_SKILL);
+  fs.writeFileSync(path.join(gatedDir, 'gate-fail.ts'), 'process.exit(1);\n');
+  fs.writeFileSync(
+    path.join(gatedDir, 'verification-gates.json'),
+    JSON.stringify({ gates: [{ id: 'always-fail', type: 'script', script: 'gate-fail.ts', blocking: true }] })
+  );
+
+  const pkgDir = path.join(project.root, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(path.join(pkgDir, 'blueprints'), { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+  fs.writeFileSync(
+    path.join(pkgDir, 'blueprints', BLUEPRINT + '.md'),
+    '---\nname: ' + BLUEPRINT + '\nversion: "1.0.0"\ntype: blueprint\nworkspace_package: global\nworkspace_scope: global\nartifact_root: test-bp/\nplanning_root: .spec/workspaces/global/\nphases:\n  - name: phase-a\n    skill: ' + SKILL + '\n    checkpoint: false\n  - name: phase-b\n    skill: ' + SKILL + '\n    checkpoint: false\n  - name: phase-c\n    skill: ' + SKILL + '\n    checkpoint: false\n---\n\n# test-bp\n'
+  );
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  project.cleanup();
+  resetWorkspaceCache();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'effort-evidence.jsonl'), { force: true });
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+});
+
+function gitQueueLength(): number {
+  return (readHookState(true).git_queue || []).length;
+}
+
+function dispatchOf(windowKey: string): SkillDispatch | undefined {
+  return readHookState(true).skill_dispatches?.[windowKey];
+}
+
+function writeBlueprintState(phaseIndex: number): void {
+  const phases = ['phase-a', 'phase-b', 'phase-c'];
+  fs.mkdirSync(path.dirname(specPath('orchestrator', 'state.md')), { recursive: true });
+  fs.writeFileSync(
+    specPath('orchestrator', 'state.md'),
+    '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\nphase: ' + phases[phaseIndex] + '\ncurrent_phase_index: ' + phaseIndex + '\nphase_entered_at: 1\nblueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n'
+  );
+}
+
+function handoffOnDisk(rel: string, handoff: Record<string, unknown>): void {
+  const abs = path.join(project.root, rel.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2) + '\n');
+}
+
+function writeBlueprintHandoff(rel: string, phase: string): void {
+  handoffOnDisk(rel, {
+    id: rel,
+    skill: SKILL,
+    mode: 'blueprint',
+    blueprint: BLUEPRINT,
+    phase,
+    inputs: {},
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/bp.md' },
+    user_confirmation: { proceed: true }
+  });
+}
+
+function writeDirectHandoff(rel: string): void {
+  handoffOnDisk(rel, {
+    id: rel,
+    skill: SKILL,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: '.spec/testing/logs/' + SKILL + '/direct.md' },
+    user_confirmation: { proceed: true }
+  });
+}
+
+function seedDispatch(label: string, overrides: Partial<SkillDispatch> = {}): SkillDispatch {
+  const handoffPath = '.spec/orchestrator/handoffs/outcome-' + label + '.json';
+  const logPath = '.spec/testing/logs/' + SKILL + '/outcome-' + label + '.md';
+  const dispatch: SkillDispatch = {
+    session_id: SESSION,
+    tool_use_id: 'tu-' + label,
+    skill: SKILL,
+    handoff_path: handoffPath,
+    log_path: logPath,
+    window_key: normalizeRepoRelative(handoffPath),
+    expected_pin: EXPECTED,
+    opened_at: Date.now() - 1000,
+    ...overrides,
+  };
+  mutateHookStateStrict((state) => {
+    state.skill_dispatches = state.skill_dispatches || {};
+    state.skill_dispatches[dispatch.window_key] = dispatch;
+  });
+  return dispatch;
+}
+
+function handoffFor(logPath: string): ParsedHandoff {
+  return {
+    id: 'handoff-' + logPath,
+    skill: SKILL,
+    mode: 'direct',
+    inputs: {},
+    outputs: { log_path: logPath },
+  };
+}
+
+function writeLog(logPath: string, coverage: string): void {
+  const absolute = path.join(project.root, logPath.replace(/^\/+/, ''));
+  fs.mkdirSync(path.dirname(absolute), { recursive: true });
+  fs.writeFileSync(
+    absolute,
+    '---\nskill: ' + SKILL + '\nstatus: success\n---\n\n# Execution Log\n\n## Summary\n\nDid the thing.\n\nCoverage: ' + coverage + '\n'
+  );
+}
+
+describe('completeDispatch outcome evaluator', () => {
+  test('killed run records failure_evidence, clears candidate pending reads, skips progression', () => {
+    const dispatch = seedDispatch('killed');
+    const handoff = handoffFor(dispatch.log_path);
+    setPendingLogRead(dispatch.log_path);
+    setPendingLogRead('.spec/testing/logs/' + SKILL + '/stale-other.md');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/killed run/);
+    expect(stored?.completed_at).not.toBeUndefined();
+    const pending = readHookState(true).pending_log_reads ?? {};
+    expect(Object.keys(pending).some((key) => key.includes('outcome-killed'))).toBe(false);
+    expect(Object.keys(pending).some((key) => key.includes('stale-other'))).toBe(true);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('residue coverage records failure_evidence and skips progression', () => {
+    const dispatch = seedDispatch('residue');
+    writeLog(dispatch.log_path, 'residue: header checks');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/residue/);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('HALT terminal evidence records failure_evidence and skips progression', () => {
+    const dispatch = seedDispatch('halt');
+    writeLog(dispatch.log_path, 'complete');
+
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      terminalEvidence: 'HALT: MISSING_INPUT: [scope]'
+    });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/HALT:/);
+    expect(readHookState(true).pending_halt).not.toBeUndefined();
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('status: failed records failure_evidence and skips progression', () => {
+    const dispatch = seedDispatch('failed');
+    writeLog(dispatch.log_path, 'complete');
+
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      toolOutput: 'Log: ' + dispatch.log_path + '\nstatus: failed'
+    });
+
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toMatch(/status:\s*failed/i);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('failed verification gate records failure_evidence and skips progression', () => {
+    const dispatch = seedDispatch('gated', { skill: GATED_SKILL });
+    writeLog(dispatch.log_path, 'complete');
+
+    completeDispatch(dispatch, { skillName: GATED_SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    const stored = dispatchOf(dispatch.window_key);
+    expect(stored?.failure_evidence).toMatch(/verification gate failed: always-fail/);
+    expect(readHookState(true).pending_verification_gate?.gateId).toBe('always-fail');
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('clean run records no failure_evidence and progresses', () => {
+    const dispatch = seedDispatch('clean', { expected_pin: undefined });
+    delete dispatch.expected_pin;
+    writeLog(dispatch.log_path, 'complete');
+
+    completeDispatch(dispatch, { skillName: SKILL, argsPath: dispatch.handoff_path, handoff: handoffFor(dispatch.log_path) });
+
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
+    expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('unverified effort defers with the admission opened_at and records no failure_evidence', () => {
+    const dispatch = seedDispatch('deferral');
+    writeLog(dispatch.log_path, 'complete');
+
+    completeDispatch(dispatch, {
+      skillName: SKILL,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      effortEvidence: { kind: 'fork', transcriptPath: null, agentId: 'a1', sessionId: SESSION, hookEffortLevel: null }
+    });
+
+    const dispatchId = SESSION + ':tu-deferral';
+    const deferred = readHookState(true).deferred_progressions?.[dispatchId];
+    expect(deferred?.opened_at).toBe(dispatch.opened_at);
+    expect(deferred?.logPath).toBe(dispatch.log_path);
+    expect(listEffortFailures()[dispatchId]?.status).toBe('unverified');
+    expect(dispatchOf(dispatch.window_key)?.failure_evidence).toBeUndefined();
+    expect(gitQueueLength()).toBe(0);
+  });
+});
+
+describe('bindDispatchAgent BindResult', () => {
+  const KEY = '.spec/orchestrator/handoffs/bp-bind.json';
+
+  function seedBlueprintRecord(overrides: Partial<SkillDispatch> = {}): SkillDispatch {
+    writeBlueprintHandoff(KEY, 'phase-a');
+    const record: SkillDispatch = {
+      session_id: SESSION,
+      tool_use_id: 'tu-bind',
+      skill: SKILL,
+      handoff_path: KEY,
+      log_path: '.spec/testing/logs/' + SKILL + '/bp-bind.md',
+      window_key: KEY,
+      opened_at: 5000,
+      ...overrides,
+    };
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = state.skill_dispatches || {};
+      state.skill_dispatches[KEY] = record;
+    });
+    return record;
+  }
+
+  test('missing record rejects with reason missing and creates nothing', () => {
+    writeBlueprintHandoff(KEY, 'phase-a');
+    const result = bindDispatchAgent(KEY, { agent_id: 'a1', session_id: SESSION, tool_use_id: 'tu-bind' });
+    expect(result.status).toBe('rejected');
+    expect(result.status === 'rejected' && result.reason).toBe('missing');
+    expect(dispatchOf(KEY)).toBeUndefined();
+  });
+
+  test('claimed record rejects with reason claimed and changes nothing', () => {
+    const record = seedBlueprintRecord({ claimed_at: 6000 });
+    const result = bindDispatchAgent(KEY, { agent_id: 'a1', session_id: SESSION, tool_use_id: 'tu-bind' });
+    expect(result.status === 'rejected' && result.reason).toBe('claimed');
+    expect(dispatchOf(KEY)?.agent_id).toBeUndefined();
+    expect(dispatchOf(KEY)?.opened_at).toBe(record.opened_at);
+  });
+
+  test('session or tool_use_id mismatch rejects and changes nothing', () => {
+    seedBlueprintRecord();
+    const wrongSession = bindDispatchAgent(KEY, { agent_id: 'a1', session_id: 'other', tool_use_id: 'tu-bind' });
+    expect(wrongSession.status === 'rejected' && wrongSession.reason).toBe('identity-mismatch');
+    const wrongTool = bindDispatchAgent(KEY, { agent_id: 'a1', session_id: SESSION, tool_use_id: 'tu-other' });
+    expect(wrongTool.status === 'rejected' && wrongTool.reason).toBe('identity-mismatch');
+    expect(dispatchOf(KEY)?.agent_id).toBeUndefined();
+  });
+
+  test('matching unclaimed record binds agent and task, never opened_at', () => {
+    const record = seedBlueprintRecord();
+    const result = bindDispatchAgent(KEY, { agent_id: 'a9', task_id: 't-9', session_id: SESSION, tool_use_id: 'tu-bind' });
+    expect(result.status).toBe('bound');
+    if (result.status === 'bound') {
+      expect(result.record.agent_id).toBe('a9');
+      expect(result.record.task_id).toBe('t-9');
+    }
+    const stored = dispatchOf(KEY);
+    expect(stored?.agent_id).toBe('a9');
+    expect(stored?.task_id).toBe('t-9');
+    expect(stored?.opened_at).toBe(record.opened_at);
+    expect(stored?.session_id).toBe(SESSION);
+  });
+
+  test('non-blueprint dispatch binds and returns bound', () => {
+    const key = '.spec/orchestrator/handoffs/direct-bind.json';
+    writeDirectHandoff(key);
+    const record: SkillDispatch = {
+      session_id: SESSION,
+      tool_use_id: 'tu-direct',
+      skill: SKILL,
+      handoff_path: key,
+      log_path: '',
+      window_key: key,
+      opened_at: 5000,
+    };
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [key]: record };
+    });
+    const result = bindDispatchAgent(key, { agent_id: 'a1', session_id: SESSION, tool_use_id: 'tu-direct' });
+    expect(result.status).toBe('bound');
+    expect(dispatchOf(key)?.agent_id).toBe('a1');
+  });
+});
+
+describe('blueprint registry lifetime', () => {
+  const KEY = '.spec/orchestrator/handoffs/bp-admit.json';
+  const authority = { handoff_path: KEY, exact_paths: [], directory_roots: [] };
+  const identity = { session_id: SESSION, skill: SKILL, log_path: '.spec/testing/logs/x.md', tool_use_id: 'tu-new' };
+
+  function seedRecord(key: string, phase: string, overrides: Partial<SkillDispatch> = {}): void {
+    writeBlueprintHandoff(key, phase);
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = state.skill_dispatches || {};
+      state.skill_dispatches[key] = {
+        session_id: SESSION,
+        tool_use_id: 'tu-old',
+        skill: SKILL,
+        handoff_path: key,
+        log_path: '',
+        window_key: key,
+        opened_at: 1,
+        ...overrides,
+      };
+    });
+  }
+
+  test('admission over an unfinished blueprint record is refused naming the handoff', () => {
+    seedRecord(KEY, 'phase-a');
+    expect(() => openDeclaredOutputWindow(KEY, authority, Date.now(), identity))
+      .toThrow(/Blueprint dispatch admission refused: handoff .*bp-admit/);
+    expect(dispatchOf(KEY)?.tool_use_id).toBe('tu-old');
+  });
+
+  test('admission over a completed blueprint record replaces it', () => {
+    seedRecord(KEY, 'phase-a', { claimed_at: 2, completed_at: 3 });
+    openDeclaredOutputWindow(KEY, authority, Date.now(), identity);
+    const stored = dispatchOf(KEY);
+    expect(stored?.tool_use_id).toBe('tu-new');
+    expect(stored?.completed_at).toBeUndefined();
+  });
+
+  test('direct-mode admission over an unfinished record is not refused', () => {
+    const key = '.spec/orchestrator/handoffs/direct-admit.json';
+    writeDirectHandoff(key);
+    mutateHookStateStrict((state) => {
+      state.skill_dispatches = { [key]: {
+        session_id: SESSION, skill: SKILL, handoff_path: key, log_path: '', window_key: key, opened_at: 1
+      } };
+    });
+    openDeclaredOutputWindow(key, { handoff_path: key, exact_paths: [], directory_roots: [] }, Date.now(), identity);
+    expect(dispatchOf(key)?.tool_use_id).toBe('tu-new');
+  });
+
+  test('prune keeps current-phase and slot blueprint records, drops other phases', () => {
+    writeBlueprintState(0);
+    seedRecord('.spec/orchestrator/handoffs/bp-current.json', 'phase-a', { opened_at: 1, completed_at: 2 });
+    seedRecord('.spec/orchestrator/handoffs/bp-other.json', 'phase-c', { opened_at: 1 });
+    seedRecord(KEY, 'phase-a', { opened_at: 1 });
+
+    claimDispatch('nonexistent', Date.now() + 10_000_000_000);
+
+    expect(dispatchOf('.spec/orchestrator/handoffs/bp-current.json')).not.toBeUndefined();
+    expect(dispatchOf(KEY)).not.toBeUndefined();
+    expect(dispatchOf('.spec/orchestrator/handoffs/bp-other.json')).toBeUndefined();
+  });
+
+  test('indeterminable current phase exempts every blueprint record', () => {
+    seedRecord(KEY, 'phase-c', { opened_at: 1 });
+    claimDispatch('nonexistent', Date.now() + 10_000_000_000);
+    expect(dispatchOf(KEY)).not.toBeUndefined();
+  });
+});

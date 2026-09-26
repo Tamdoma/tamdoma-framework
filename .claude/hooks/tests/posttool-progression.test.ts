@@ -1,0 +1,272 @@
+/**
+ * posttool-progression Test (phase-advance brief 4)
+ *
+ * - Check-first inside withProgression: a completion whose dispatched phase is
+ *   not in the current slot, or whose opened_at is not strictly after
+ *   phase_entered_at, is refused with zero side effects (no gate, no cohort
+ *   mark, no advance, no Git signal).
+ * - Blueprint state without a finite phase_entered_at stops with the
+ *   enter-blueprint message and writes nothing.
+ * - parallelizable and repairs_with phases return without advancing.
+ * - A passing completion advances once and emits Git signals only after the
+ *   validated transition.
+ */
+
+import * as fs from 'fs';
+import * as path from 'path';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
+import { createTempProjectRoot, type TempProjectRoot } from './harness/temp-project-root';
+import { resetHookState } from './harness/index';
+import { specPath } from '../infrastructure/paths';
+import { readHookState } from '../infrastructure/hook-state';
+import { processProgression } from '../posttool/posttool-core';
+import type { EffectivePhasesResult, ParsedPhase, WorkspaceStateSnapshot } from '../infrastructure/phase-actor';
+
+const BLUEPRINT = 'test-progression-bp';
+const SKILL = 'test-progression-worker';
+
+let project: TempProjectRoot;
+
+beforeAll(() => {
+  project = createTempProjectRoot('posttool-progression-');
+});
+
+afterAll(() => {
+  project.cleanup();
+});
+
+beforeEach(() => {
+  resetHookState();
+  fs.rmSync(specPath('orchestrator', 'state.md'), { force: true });
+});
+
+function makePhase(name: string, overrides: Partial<ParsedPhase> = {}): ParsedPhase {
+  return {
+    name,
+    skill: SKILL,
+    checkpoint: false,
+    actor: null,
+    scope: null,
+    parallelizable: false,
+    parallel_with: null,
+    ...overrides
+  };
+}
+
+function phaseResolution(phases: ParsedPhase[]): EffectivePhasesResult {
+  return { status: 'resolved', blueprint: BLUEPRINT, phases, selectionFingerprint: 'test' };
+}
+
+function writeBlueprintState(content: string): string {
+  const statePath = specPath('orchestrator', 'state.md');
+  fs.mkdirSync(path.dirname(statePath), { recursive: true });
+  fs.writeFileSync(statePath, content, 'utf8');
+  return statePath;
+}
+
+function standardState(phaseIndex: number, enteredAt: number | null): string {
+  const phases = ['phase-a', 'phase-b', 'phase-c'];
+  const entered = enteredAt === null ? '' : 'phase_entered_at: ' + enteredAt + '\n';
+  return '---\nmode: blueprint\nblueprint: ' + BLUEPRINT + '\nworkflow_state: ready\nphase: ' + phases[phaseIndex] +
+    '\ncurrent_phase_index: ' + phaseIndex + '\n' + entered + 'blueprint_bindings: {}\nselected_extension_ids: []\n---\n\n# state\n';
+}
+
+function snapshotFor(statePath: string, phaseIndex: number, enteredAt: number | null): WorkspaceStateSnapshot {
+  const phases = ['phase-a', 'phase-b', 'phase-c'];
+  return {
+    path: statePath,
+    mode: 'blueprint',
+    workflowState: 'ready',
+    blueprint: BLUEPRINT,
+    phase: phases[phaseIndex],
+    currentPhaseIndex: phaseIndex,
+    phaseEnteredAt: enteredAt,
+    blueprintBindings: {},
+    selectedExtensionIds: []
+  };
+}
+
+function stateField(key: string): string | null {
+  const content = fs.readFileSync(specPath('orchestrator', 'state.md'), 'utf8');
+  const match = content.match(new RegExp('^' + key + ': (.*)$', 'm'));
+  return match ? match[1] : null;
+}
+
+function gitQueueLength(): number {
+  return (readHookState(true).git_queue || []).length;
+}
+
+describe('processProgression blueprint check-first', () => {
+  const phases = [makePhase('phase-a'), makePhase('phase-b'), makePhase('phase-c')];
+
+  function ctxFor(phaseIndex: number, openedAt: number | null, statePath: string, content: string) {
+    return {
+      skillName: SKILL,
+      logPath: '.spec/testing/logs/' + SKILL + '/x.md',
+      mode: 'blueprint' as const,
+      blueprintName: BLUEPRINT,
+      phaseName: phases[phaseIndex].name,
+      phaseIndex,
+      phaseResolution: phaseResolution(phases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: openedAt,
+      verificationDisposition: 'skip' as const
+    };
+  }
+
+  test('stale completion for phase-a while current is phase-b changes nothing', () => {
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression(ctxFor(0, Date.now(), statePath, content));
+
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(stateField('phase_entered_at')).toBe('1000');
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(readHookState(true).checkpoint_gate).toBeUndefined();
+    expect(readHookState(true).cohort_tracker).toBeUndefined();
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('equal tick (opened_at == phase_entered_at) is refused with no effect', () => {
+    const content = standardState(1, 5000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression(ctxFor(1, 5000, statePath, content));
+
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('null opened_at is refused with no effect', () => {
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({ ...ctxFor(1, 2000, statePath, content), opened_at: null });
+
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('blueprint state without finite phase_entered_at stops and writes nothing', () => {
+    const content = standardState(1, null);
+    const statePath = writeBlueprintState(content);
+
+    processProgression(ctxFor(1, Date.now(), statePath, content));
+
+    expect(fs.readFileSync(statePath, 'utf8')).toBe(content);
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('current-phase completion opened after entry advances once and emits git signal', () => {
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+    const before = Date.now();
+
+    processProgression(ctxFor(1, before, statePath, content));
+
+    expect(stateField('current_phase_index')).toBe('2');
+    expect(stateField('phase')).toBe('phase-c');
+    expect(Number(stateField('phase_entered_at'))).toBeGreaterThanOrEqual(before);
+    expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('stale completion on a checkpoint phase arms no gate', () => {
+    const checkpointPhases = [makePhase('phase-a'), makePhase('phase-b', { checkpoint: true }), makePhase('phase-c')];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: SKILL,
+      logPath: '.spec/testing/logs/' + SKILL + '/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-a',
+      phaseIndex: 0,
+      phaseResolution: phaseResolution(checkpointPhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    expect(readHookState(true).checkpoint_gate).toBeUndefined();
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('checkpoint phase on a passing check sets the gate and never advances', () => {
+    const checkpointPhases = [makePhase('phase-a'), makePhase('phase-b', { checkpoint: true }), makePhase('phase-c')];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: SKILL,
+      logPath: '.spec/testing/logs/' + SKILL + '/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-b',
+      phaseIndex: 1,
+      phaseResolution: phaseResolution(checkpointPhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    const gate = readHookState(true).checkpoint_gate;
+    expect(gate?.phase).toBe('phase-b');
+    expect(gate?.status).toBe('awaiting_user');
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('parallelizable phase returns without advancing or emitting git signals', () => {
+    const parallelPhases = [makePhase('phase-a'), makePhase('phase-b', { parallelizable: true }), makePhase('phase-c')];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: SKILL,
+      logPath: '.spec/testing/logs/' + SKILL + '/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-b',
+      phaseIndex: 1,
+      phaseResolution: phaseResolution(parallelPhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(gitQueueLength()).toBe(0);
+  });
+
+  test('repairs_with phase returns without advancing or emitting git signals', () => {
+    const repairPhases = [makePhase('phase-a'), makePhase('phase-b', { repairs_with: 'meta-repair-batch' }), makePhase('phase-c')];
+    const content = standardState(1, 1000);
+    const statePath = writeBlueprintState(content);
+
+    processProgression({
+      skillName: SKILL,
+      logPath: '.spec/testing/logs/' + SKILL + '/x.md',
+      mode: 'blueprint',
+      blueprintName: BLUEPRINT,
+      phaseName: 'phase-b',
+      phaseIndex: 1,
+      phaseResolution: phaseResolution(repairPhases),
+      phaseSnapshot: snapshotFor(statePath, 1, 1000),
+      phaseStateContent: content,
+      opened_at: Date.now(),
+      verificationDisposition: 'skip'
+    });
+
+    expect(stateField('current_phase_index')).toBe('1');
+    expect(gitQueueLength()).toBe(0);
+  });
+});

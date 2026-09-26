@@ -76,24 +76,27 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
    ---
    ```
 4. Update `/.spec/config.md` to `mode: blueprint`
-5. Write blueprint execution state to `specPath('orchestrator', 'state.md')`, which resolves to the active workspace runtime state when a workspace is active:
-   ```yaml
-   ---
-   _schema_version: "1.1.1"
-   _created_with: "tamdoma-framework/1.0.0"
-   mode: blueprint
-   blueprint: <blueprint-name>
-   workflow_state: ready
-   resume_state_path: null
-   phase: <first-phase-name>
-   current_phase_index: 0
-   active_agent: null
-   blocked: false
-   last_updated: <current-utc-iso8601>
-   selected_extension_ids: []
-   extension_selection_log: []
-   ---
-   ```
+5. Enter the blueprint through the checked entry script; never write these fields to `specPath('orchestrator', 'state.md')` by hand:
+   - Read the selected blueprint's declared `bindings:` keys. Ask the operator for a value for each declared binding and collect the answers as `--bind <key>=<value>` pairs. A missing or undeclared key refuses with `BLUEPRINT_BINDING_INVALID`.
+   - When the blueprint declares `entry_phases:` and the operator picked one, pass `--at <phase>`; an undeclared value refuses with `ENTRY_PHASE_NOT_DECLARED`. Omit the flag for index 0.
+   - Run: `bun .claude/workflow/scripts/enter-blueprint.ts <blueprint> [--bind <key>=<value> ...] [--at <phase>]`
+   - The script writes these fields to the workspace runtime state and refuses while any blueprint-mode dispatch record is unfinished:
+     ```yaml
+     mode: blueprint
+     blueprint: <blueprint-name>
+     workflow_state: ready
+     resume_state_path: null
+     phase: <entry-phase-name>
+     current_phase_index: <entry-phase-index>
+     phase_entered_at: <epoch-ms-at-entry>
+     blueprint_bindings: {<bind answers>}
+     active_agent: null
+     active_skill:
+     blocked: false
+     last_updated: <current-utc-iso8601>
+     selected_extension_ids: []
+     extension_selection_log: []
+     ```
 6. Read `/.claude/skills/_shared/subroutines/mapping/extension-selection.md` and run its common resolution procedure.
 7. If the selected blueprint declares `extension_points[]`, ask the operator about each offered extension:
    - Group offers by `after_phase` in blueprint declaration order.
@@ -108,6 +111,7 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
 
 - Activate or switch workspaces
 - Create workspace folders or workspace runtime state
+- Write `blueprint`, `phase`, `current_phase_index`, `phase_entered_at`, or `blueprint_bindings` to state.md directly; the progression-tuple guard refuses those edits
 - Run the blueprint
 - Guess between duplicate blueprint slugs
 - Offer extension ids absent from the selected blueprint's `extension_points[]`
@@ -120,7 +124,8 @@ This command requires Claude Code to run from inside the `tamdoma-framework` fol
 - [ ] Never guesses across duplicate blueprint slugs
 - [ ] Writes `/.spec/schema.md` from the selected blueprint
 - [ ] Flips `/.spec/config.md` to `mode: blueprint`
-- [ ] Writes blueprint execution state through `specPath('orchestrator', 'state.md')`
+- [ ] Asks for a value per declared `bindings:` key and passes each as `--bind <key>=<value>`
+- [ ] Writes blueprint execution state by running `enter-blueprint.ts`, never a direct state.md edit
 - [ ] Presents offered extensions grouped by `after_phase` with manifest descriptions
 - [ ] Writes initial accepted extension ids to `selected_extension_ids`
 - [ ] Writes no `extension_selection_log` rows during initial selection

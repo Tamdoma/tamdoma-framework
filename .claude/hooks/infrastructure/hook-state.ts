@@ -118,5 +118,20 @@ export {
   setCheckpointOverride,
   resumeCheckpoint,
   advancePhaseFromSnapshot,
-  advancePhase
+  advancePhase,
+  withProgression,
+  advanceFromChecked,
+  missingEntryTimeStop,
+  enterBlueprintChecked,
+  deleteBlueprintPhaseRecords,
+  applyPendingCheckpointToStateContent,
+  clearPendingCheckpointFromStateContent
+} from './hook-state-checkpoint';
+export type {
+  BlueprintEntryInput,
+  BlueprintEntryResult,
+  CheckedAdvanceResult,
+  CheckpointResolutionResult,
+  PhaseAdvanceResult,
+  ProgressionOutcome
 } from './hook-state-checkpoint';

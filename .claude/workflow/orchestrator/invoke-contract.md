@@ -7,7 +7,7 @@
 
 This is the canonical procedure for skill invocation, including the consolidated dispatch-adjacent rules. For field definitions and schema examples, use [handoff-schema.md](./handoff-schema.md).
 
-Registered framework skills declare `argument-kind: handoff` or `positional`. Handoff skills are invoked through the canonical Skill lane: the orchestrator writes a handoff JSON, then calls the `Skill` tool with the handoff path as the argument. `pretool-skill` validates the handoff and opens the declared-output window; the skill runs in a fork with context injected by its single SKILL.md `!` line; `posttool-skill` records the log, runs verification gates, and advances the phase. Positional skills take a name, flags, or nothing and carry no `!` lines.
+Registered framework skills declare `argument-kind: handoff` or `positional`. Handoff skills are invoked through the canonical Skill lane: the orchestrator writes a handoff JSON, then calls the `Skill` tool with the handoff path as the argument. `pretool-skill` validates the handoff and opens the declared-output window; the skill runs in a fork with context injected by its single SKILL.md `!` line; `posttool-skill` records the log, runs verification gates, and advances non-parallelizable phases. Positional skills take a name, flags, or nothing and carry no `!` lines.
 
 Before any agent-driven web access, follow the canonical `Browser Access` directive in [orchestrator.md](../orchestrator.md#browser-access).
 
@@ -127,7 +127,7 @@ Invoke the skill with the `Skill` tool. For `argument-kind: handoff` the argumen
 
 The skill then runs in a fork. A handoff skill carries one SKILL.md `!` line running `inject-context.ts <skill> $ARGUMENTS [route-name]` on the bare argument, which prints the handoff first and then the principles, kit quickref and contracts, the route's libraries, and the route's subroutine documents into the fork's context. A positional skill carries no `!` lines and reads `$ARGUMENTS` in the body.
 
-`posttool-skill` sets `pending_log_read` from `outputs.log_path` on completion and on an async launch receipt, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator advances when no pending units remain), and sets `pending_halt` on a HALT output. On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, clearing its pending entry and window and skipping gates and progression.
+`posttool-skill` sets `pending_log_read` from `outputs.log_path` on completion and on an async launch receipt, runs the skill's `verification-gates.json` blocking gates, sets `checkpoint_gate` when the phase declares `checkpoint: true`, auto-advances non-parallelizable blueprint phases, emits `parallel-worker-done` for parallelizable phases (the orchestrator closes the phase with `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>` once no pending units remain; `repairs_with` phases take `--gate-handoff <gate-handoff-path>` instead), and sets `pending_halt` on a HALT output. On a terminal return it closes the declared-output window; a run that returns without writing its log is treated as killed, clearing its pending entry and window and skipping gates and progression.
 
 A `lane: script` skill is run by the orchestrator itself as two Bash calls: run the script, read the log. No `Skill` call, no forked worker.
 
@@ -182,7 +182,7 @@ Phase resets still archive deliverables before invocation via [state-and-modes.m
 
 ### Step 8: Advance State
 
-When verification passes, update the workspace-aware execution state at `specPath('orchestrator', 'state.md')`, write or update the next handoff metadata in Blueprint mode, and decide the next action. Use `/.spec/orchestrator/state.md` only for root activation fields such as `workspace:`.
+When verification passes, update the workspace-aware execution state at `specPath('orchestrator', 'state.md')`, write or update the next handoff metadata in Blueprint mode, and decide the next action. Use `/.spec/orchestrator/state.md` only for root activation fields such as `workspace:`. `parallelizable` and `repairs_with` phases close with `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` plus their artifact; never edit `current_phase_index`, `phase`, `phase_entered_at`, `blueprint`, or `blueprint_bindings` by hand — the progression-tuple guard refuses those edits.
 
 ## Enforcement Summary
 

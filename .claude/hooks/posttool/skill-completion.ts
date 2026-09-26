@@ -32,6 +32,7 @@ import {
   isSlotSkillName,
   listEffortFailures,
   putDeferredProgression,
+  recordDispatchFailure,
   releaseSlotDispatch,
   resolveDispatchIdentity,
   resolveVerificationGate,
@@ -66,6 +67,10 @@ export interface CompleteDispatchContext {
   effortEvidence?: EffortObservationInput;
   expectedPin?: { model: string; effort: string };
   evidenceSource?: EvidenceSource;
+  // Admission time replayed by callers completing without a dispatch record
+  // (deferred progression after effort verification). Live dispatches carry
+  // their own opened_at; null leaves the checked completion unable to pass.
+  opened_at?: number;
 }
 
 interface EffortCompletionEvidence {
@@ -86,6 +91,7 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   skillName = resolveDispatchIdentity(dispatch?.session_id ?? null, dispatch?.skill || skillName);
   const toolOutput = ctx.toolOutput;
   const evidence = toolOutput ?? ctx.terminalEvidence;
+  const openedAt = dispatch?.opened_at ?? ctx.opened_at ?? null;
   const effort = dispatch ? recordEffortEvidence(dispatch, ctx, skillName) : null;
 
   const skill = getSkillByName(skillName);
@@ -93,12 +99,19 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   if (isHandoffSkill) closeSkillDeclaredOutputWindow(dispatch ? dispatch.window_key : argsPath);
 
+  // One ordered outcome evaluator; each failure class records
+  // failure_evidence via recordDispatchFailure and skips gates plus
+  // progression:
+  //   1. missing log (killed run)
+  //   2. residue coverage, HALT:, or status: failed
+  //   3. failed verification gate
   const resolvedLogPath = resolveSkillLogPath(handoff, toolOutput);
   const logPath = resolveExistingSkillLogPath(resolvedLogPath, handoff);
   if (!logPath && (resolvedLogPath || typeof handoff?.outputs?.log_path === 'string')) {
     // Terminal return with no log on disk: the worker was killed. Clear any
     // stale pending entries for both candidate paths and skip gates and
     // progression — there is nothing to verify or advance.
+    recordDispatchSkillFailure(dispatch, `killed run: no log on disk (resolved ${resolvedLogPath ?? 'none'}, declared ${typeof handoff?.outputs?.log_path === 'string' ? handoff.outputs.log_path : 'none'})`);
     clearKilledSkillRun(resolvedLogPath, handoff);
     finalizeDispatchRecord(dispatch, null, skillName);
     return;
@@ -107,28 +120,45 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
   recordSkillLog(logPath, skillName);
 
   // A residue log (Coverage: residue: ...) means the run did not finish its
-  // route; skip gates and progression exactly as HALT does.
+  // route; a HALT or status: failed signal means the same. Verification
+  // gates run only when neither veto fired, then a failed gate records the
+  // third failure class.
   const hasResidueCoverage = logPath !== null && logHasResidueCoverage(fs.readFileSync(resolveRepoPathField(logPath), 'utf8'));
-  const hasHaltOrFailedEarly = hasResidueCoverage
-    || (typeof evidence === 'string' && (/HALT:/i.test(evidence) || /status:\s*failed/i.test(evidence)));
-  const verificationGatesFailed = !hasHaltOrFailedEarly && skill
+  const haltOrFailedMatch = typeof evidence === 'string' ? evidence.match(/HALT:[^\n]*|status:\s*failed/i) : null;
+  const verificationGatesFailed = !hasResidueCoverage && haltOrFailedMatch === null && skill
     ? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === 'string' ? handoff.phase : 'direct-mode')
     : false;
+  const failedGateId = verificationGatesFailed ? getPendingVerificationGate()?.gateId ?? 'unknown' : null;
+  const failureEvidence = hasResidueCoverage
+    ? 'residue coverage in log: ' + logPath
+    : haltOrFailedMatch !== null
+      ? haltOrFailedMatch[0]
+      : failedGateId !== null
+        ? 'verification gate failed: ' + failedGateId
+        : null;
+  recordDispatchSkillFailure(dispatch, failureEvidence);
 
   if (effort && effort.guarded && effort.status === 'unverified' && logPath) {
-    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath });
+    putDeferredProgression(effort.dispatchId, { skillName, logPath, handoff_path: effort.handoffPath, opened_at: dispatch!.opened_at });
   }
   const effortEligible = effort === null || !effort.guarded || effort.status === 'verified' || effort.status === 'no-model-request';
 
-  if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {
+  if (logPath && failureEvidence === null) {
     if (effortEligible) {
-      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });
+      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt });
     }
   }
 
   recordSkillHalt(typeof evidence === 'string' ? evidence : undefined, skillName);
 
   finalizeDispatchRecord(dispatch, logPath, skillName);
+}
+
+function recordDispatchSkillFailure(dispatch: SkillDispatch | null, evidence: string | null): void {
+  if (!dispatch || evidence === null) {
+    return;
+  }
+  recordDispatchFailure(dispatch.window_key, evidence);
 }
 
 // A verified record clears the failure for its own dispatch_id plus any
@@ -278,6 +308,9 @@ interface SkillCompletionInput {
   logPath: string;
   handoff: ParsedHandoff | null;
   handoffPath: string | null;
+  // Admission time of the dispatch record; null when no record existed.
+  // Copied nowhere else; the checked progression path consumes it.
+  opened_at: number | null;
 }
 
 function processDirectSkillCompletion(input: SkillCompletionInput): void {
@@ -291,6 +324,7 @@ function processDirectSkillCompletion(input: SkillCompletionInput): void {
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
     mode: 'direct',
+    opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
   });
 }
@@ -322,6 +356,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput): void {
     phaseResolution: phaseRead.resolution,
     phaseSnapshot: phaseRead.snapshot,
     phaseStateContent: phaseRead.content,
+    opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
   });
 }

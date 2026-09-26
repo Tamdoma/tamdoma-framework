@@ -88,6 +88,8 @@ export interface WorkspaceStateSnapshot {
   blueprint: string | null;
   phase: string | null;
   currentPhaseIndex: number | null;
+  phaseEnteredAt: number | null;
+  blueprintBindings: Record<string, string>;
   selectedExtensionIds: string[];
 }
 
@@ -255,6 +257,16 @@ function normalizedInputs(value: unknown): Record<string, unknown> | undefined {
   return Object.keys(inputs).length > 0 ? inputs : undefined;
 }
 
+function stringBindings(value: unknown): Record<string, string> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return {};
+  }
+  return Object.fromEntries(
+    Object.entries(value as Record<string, unknown>)
+      .filter((entry): entry is [string, string] => typeof entry[1] === 'string')
+  );
+}
+
 function normalizePhase(phase: Record<string, unknown>): ParsedPhase | null {
   const identity = phaseIdentity(phase);
   if (!identity) {
@@ -322,6 +334,47 @@ function parseBlueprintDefinition(blueprintName: string): {
 
 export function parseBlueprintPhases(blueprintName: string): ParsedPhase[] | null {
   return parseBlueprintDefinition(blueprintName)?.phases ?? null;
+}
+
+export function parseBlueprintBindings(blueprintName: string): string[] {
+  const frontmatter = readBlueprintFrontmatter(blueprintName);
+  return frontmatter ? stringValues(frontmatter.bindings) : [];
+}
+
+export function parseBlueprintEntryPhases(blueprintName: string): string[] {
+  const frontmatter = readBlueprintFrontmatter(blueprintName);
+  return frontmatter ? stringValues(frontmatter.entry_phases) : [];
+}
+
+export type BlueprintEntryIndexResult =
+  | { status: 'resolved'; phase: ParsedPhase; phaseIndex: number }
+  | { status: 'unavailable' }
+  | { status: 'undeclared' }
+  | { status: 'absent' };
+
+/**
+ * Resolve the index a blueprint entry should start at: 0 by default, or the
+ * declared entry phase's index when atPhase is given. 'unavailable' means the
+ * phase list could not be read, 'undeclared' means atPhase is not in
+ * entry_phases, and 'absent' means a declared entry phase is missing from the
+ * phase list.
+ */
+export function resolveBlueprintEntryIndex(blueprintName: string, atPhase: string | null): BlueprintEntryIndexResult {
+  const phases = parseBlueprintPhases(blueprintName);
+  if (!phases || phases.length === 0) {
+    return { status: 'unavailable' };
+  }
+  if (atPhase === null) {
+    return { status: 'resolved', phase: phases[0], phaseIndex: 0 };
+  }
+  if (!parseBlueprintEntryPhases(blueprintName).includes(atPhase)) {
+    return { status: 'undeclared' };
+  }
+  const phaseIndex = phases.findIndex((phase) => phase.name === atPhase);
+  if (phaseIndex < 0) {
+    return { status: 'absent' };
+  }
+  return { status: 'resolved', phase: phases[phaseIndex], phaseIndex };
 }
 
 function selectionFailures(
@@ -406,6 +459,10 @@ export function parseWorkspaceStateSnapshot(content: string, statePath: string):
     currentPhaseIndex: typeof frontmatter.current_phase_index === 'number'
       ? frontmatter.current_phase_index
       : null,
+    phaseEnteredAt: typeof frontmatter.phase_entered_at === 'number' && Number.isFinite(frontmatter.phase_entered_at)
+      ? frontmatter.phase_entered_at
+      : null,
+    blueprintBindings: stringBindings(frontmatter.blueprint_bindings),
     selectedExtensionIds: Array.isArray(frontmatter.selected_extension_ids)
       ? frontmatter.selected_extension_ids.filter((id): id is string => typeof id === 'string')
       : []

@@ -104,7 +104,7 @@ The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.cla
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
 6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round. A PostToolUse hook on TaskStop completes the stopped dispatch through the shared path.
 7. Track the three signals separately: file presence is coverage, the worker log is outcome, the gate verdict is acceptance. When a batch fails, pending units re-dispatch while failed units go through the gate's `repairs.json` (the repair lane below); never re-run completed units.
-8. After the last batch completes, run the finalize phase.
+8. Close the execution phase with `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>`; it refuses until every admitted record is finished and manifest coverage holds. Then run the finalize phase. Never edit `current_phase_index` in `state.md`; the progression tuple moves only through `advance-phase.ts` and `enter-blueprint.ts`.
 
 ### State Block
 
@@ -214,6 +214,7 @@ D) Discard - Remove all results
 - [ ] Execution logs read for every batch
 - [ ] Failed units identified; `batch-lane.ts repair` run against the gate's `repairs.json` where applicable
 - [ ] Finalize phase ran; manifest coverage derived from disk (complete = file exists; acceptance comes from the gate verdict)
+- [ ] Execution phase closed via `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <manifest-path>`
 - [ ] `parallel_execution` cleared from state.md
 - [ ] `last_parallel_group` populated for audit trail
 
@@ -408,7 +409,7 @@ After each sub-phase completes:
 1. **Verify outputs** — hooks run deterministic deliverable verification after each skill phase.
 2. **Construct next sub-phase handoff** — use the current sub-phase's output paths as inputs for the next sub-phase. The handoff JSON's `inputs` object references the artifacts produced by the prior sub-phase.
 3. **Cohort barrier** — if the next sub-phase has no `parallel-with` but the current sub-phase does, wait for all cohort members to complete before proceeding.
-4. **Advance phase** — update `state.md` with the next sub-phase name and invoke it.
+4. **Advance phase** — ordinary sub-phases auto-advance on the hook's completion path; `parallelizable` and `repairs_with` sub-phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` with its artifact (`--manifest`, or `--gate-handoff` for `repairs_with`). Never edit `current_phase_index`. Then invoke the next sub-phase.
 
 ## Related Runbooks
 

@@ -31,6 +31,7 @@ blueprint: local-business-website
 workflow_state: ready  # not_started|initializing|ready|phase_active|phase_review|blocked|failed|completed|awaiting_operator_resume
 phase: information-architecture  # blueprint phase name
 current_phase_index: 0
+phase_entered_at: null  # epoch ms, written by advance-phase.ts or enter-blueprint.ts
 active_skill: null
 active_agent: null
 blocked: false

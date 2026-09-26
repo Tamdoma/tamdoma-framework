@@ -9,33 +9,57 @@
 import * as fs from 'fs';
 import { normalizeNewlines, rewriteFrontmatter, splitFrontmatter } from './frontmatter-utils';
 import { emitGitCommitSignal, enqueueGitSignal } from './git-signals';
+import { parseHandoffFile } from './handoff';
 import {
   computePhaseSlots,
   getSlotForPhaseIndex,
+  parseBlueprintBindings,
   parseEffectivePhases,
+  resolveBlueprintEntryIndex,
   parseWorkspaceStateSnapshot,
   type EffectivePhasesResult,
   type ParsedPhase,
   type WorkspaceStateSnapshot
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
-import type { CheckpointGateState } from './hook-state-core';
+import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-state-core';
+import type { ParsedHandoff } from '../types';
 
 export type PhaseAdvanceResult =
   | { status: 'advanced'; from: string; to: string }
   | { status: 'noop' }
+  | { status: 'missing-entry-time'; message: string }
   | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
+
+/**
+ * Advance computation produced inside a progression callback. The `write`
+ * transform is applied to state.md only when the callback returns it as its
+ * requested rewrite.
+ */
+export type CheckedAdvanceResult = PhaseAdvanceResult & {
+  write?: (content: string) => string | null;
+};
 
 export type CheckpointResolutionResult =
   | { status: 'resolved'; gate: CheckpointGateState | null; advancement: PhaseAdvanceResult | null }
   | { status: 'invalid-gate'; message: string }
   | Extract<EffectivePhasesResult, { status: 'unavailable' | 'invalid-selection' }>;
 
-type CheckpointApprovalPreparation =
-  | { status: 'advanced'; advancement: Extract<PhaseAdvanceResult, { status: 'advanced' }>; blueprint: string }
-  | { status: 'unavailable' }
-  | { status: 'invalid-gate'; message: string }
-  | Extract<EffectivePhasesResult, { status: 'invalid-selection' }>;
+export interface ProgressionOutcome<Result> {
+  result: Result;
+  /** Requested state.md rewrite; null skips the write. */
+  write?: ((content: string) => string | null) | null;
+}
+
+export interface BlueprintEntryInput {
+  blueprint: string;
+  bindings: Record<string, string>;
+  atPhase: string | null;
+}
+
+export type BlueprintEntryResult =
+  | { status: 'entered'; blueprint: string; phase: string; phaseIndex: number; enteredAt: number }
+  | { status: 'refused'; message: string };
 
 
 // ============================================================================
@@ -45,32 +69,18 @@ type CheckpointApprovalPreparation =
 const PENDING_CHECKPOINT_PATTERN = /\n## Pending Checkpoint[\s\S]*?(?=\n## |$)/;
 
 /**
- * Sync pending_checkpoint in state.md with checkpoint_gate
- * This provides resume UI coherence - state.md reflects hook-state gate
+ * Fold the pending-checkpoint body block for an open gate into state.md
+ * content. Pure transform; usable inside a progression callback's write.
  */
-function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status?: string): void {
-  try {
-    const stateMdPath = getStateMdPath();
-    if (!fs.existsSync(stateMdPath)) return;
-
-    let content = fs.readFileSync(stateMdPath, 'utf8');
-    const split = splitFrontmatter(content);
-    if (!split) return;
-
-    const afterFrontmatter = split.body;
-
-    if (gate === null) {
-      // Clear pending_checkpoint - remove the YAML block if present
-      if (PENDING_CHECKPOINT_PATTERN.test(afterFrontmatter)) {
-        const newAfter = afterFrontmatter.replace(PENDING_CHECKPOINT_PATTERN,
-          '\n## Pending Checkpoint\n\nNone - checkpoint resolved.');
-        content = `---\n${split.frontmatter}\n---${newAfter}`;
-        fs.writeFileSync(stateMdPath, content);
-      }
-    } else {
-      // Set pending_checkpoint
-      const timestamp = new Date().toISOString();
-      const pendingYaml = `\`\`\`yaml
+export function applyPendingCheckpointToStateContent(
+  content: string,
+  gate: CheckpointGateState,
+  status?: string
+): string {
+  const split = splitFrontmatter(content);
+  if (!split) return content;
+  const timestamp = new Date().toISOString();
+  const pendingYaml = `\`\`\`yaml
 # Remove this block when checkpoint is resolved
 pending_checkpoint:
   type: post_phase
@@ -82,22 +92,45 @@ pending_checkpoint:
   asked_at: ${timestamp}
   resolved_at: null
 \`\`\``;
+  const pendingSection = `\n## Pending Checkpoint\n\n${pendingYaml}`;
+  let body = split.body;
+  if (PENDING_CHECKPOINT_PATTERN.test(body)) {
+    body = body.replace(PENDING_CHECKPOINT_PATTERN, pendingSection);
+  } else if (/\n## Next Action/.test(body)) {
+    body = body.replace(/\n## Next Action/, `${pendingSection}\n\n## Next Action`);
+  } else {
+    body = `${body}${pendingSection}\n`;
+  }
+  return `---\n${split.frontmatter}\n---${body}`;
+}
 
-      // Replace existing pending checkpoint section or append
-      const pendingSection = `\n## Pending Checkpoint\n\n${pendingYaml}`;
+/**
+ * Fold the resolved-marker pending-checkpoint block into state.md content.
+ * Pure transform; usable inside a progression callback's write.
+ */
+export function clearPendingCheckpointFromStateContent(content: string): string {
+  const split = splitFrontmatter(content);
+  if (!split || !PENDING_CHECKPOINT_PATTERN.test(split.body)) return content;
+  const body = split.body.replace(PENDING_CHECKPOINT_PATTERN,
+    '\n## Pending Checkpoint\n\nNone - checkpoint resolved.');
+  return `---\n${split.frontmatter}\n---${body}`;
+}
 
-      if (PENDING_CHECKPOINT_PATTERN.test(afterFrontmatter)) {
-        const newAfter = afterFrontmatter.replace(PENDING_CHECKPOINT_PATTERN, pendingSection);
-        content = `---\n${split.frontmatter}\n---${newAfter}`;
-      } else {
-        // Append before Next Action or at end
-        const nextActionPattern = /\n## Next Action/;
-        if (nextActionPattern.test(afterFrontmatter)) {
-          const newAfter = afterFrontmatter.replace(nextActionPattern, `${pendingSection}\n\n## Next Action`);
-          content = `---\n${split.frontmatter}\n---${newAfter}`;
-        }
-      }
-      fs.writeFileSync(stateMdPath, content);
+/**
+ * Sync pending_checkpoint in state.md with checkpoint_gate
+ * This provides resume UI coherence - state.md reflects hook-state gate
+ */
+function syncPendingCheckpointToStateMd(gate: CheckpointGateState | null, status?: string): void {
+  try {
+    const stateMdPath = getStateMdPath();
+    if (!fs.existsSync(stateMdPath)) return;
+
+    const content = fs.readFileSync(stateMdPath, 'utf8');
+    const next = gate === null
+      ? clearPendingCheckpointFromStateContent(content)
+      : applyPendingCheckpointToStateContent(content, gate, status);
+    if (next !== content) {
+      fs.writeFileSync(stateMdPath, next);
     }
   } catch (e: any) {
     // Non-fatal: state.md sync is for UX, hook-state is authoritative
@@ -145,73 +178,102 @@ export function getCheckpointGate(): CheckpointGateState | null {
   return state.checkpoint_gate || null;
 }
 
-function prepareCheckpointApproval(gate: CheckpointGateState): CheckpointApprovalPreparation {
-  const stateMdPath = getStateMdPath();
-  if (!fs.existsSync(stateMdPath)) {
-    return { status: 'unavailable' };
+function approveCheckpoint(): CheckpointResolutionResult {
+  interface ApprovalOutcome {
+    resolution: CheckpointResolutionResult;
+    clearedGate: CheckpointGateState | null;
+    blueprint: string | null;
   }
-  const content = normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'));
-  const snapshot = parseWorkspaceStateSnapshot(content, stateMdPath);
-  if (!snapshot) {
-    return { status: 'unavailable' };
-  }
-  const phaseResolution = parseEffectivePhases(snapshot);
-  if (phaseResolution.status === 'unavailable') {
-    return { status: 'unavailable' };
-  }
-  if (phaseResolution.status === 'invalid-selection') {
-    return phaseResolution;
-  }
-  const gatedPhase = phaseResolution.phases[gate.phaseIndex];
-  if (phaseResolution.blueprint !== gate.blueprint ||
-      snapshot.currentPhaseIndex !== gate.phaseIndex ||
-      gatedPhase?.name !== gate.phase ||
-      snapshot.phase !== gate.phase) {
-    return {
-      status: 'invalid-gate',
-      message: `Checkpoint gate ${gate.blueprint}:${gate.phaseIndex}:${gate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
-    };
-  }
-
-  const advancement = advancePhaseFromSnapshot(snapshot, phaseResolution.phases, content);
-  return advancement.status === 'advanced'
-    ? { status: 'advanced', advancement, blueprint: phaseResolution.blueprint }
-    : { status: 'invalid-gate', message: 'Checkpoint phase could not advance from the current effective sequence' };
-}
-
-function approveCheckpoint(
-  gate: CheckpointGateState
-): CheckpointResolutionResult {
-  const preparation = prepareCheckpointApproval(gate);
-  if (preparation.status === 'invalid-selection' || preparation.status === 'invalid-gate') {
-    return preparation;
-  }
-
-  gate.status = 'approved';
-  gate.resolvedAt = Date.now();
-  const cleared = mutateHookStateStrict((state) => {
-    if (!state.checkpoint_gate) {
-      return false;
+  const outcome = withProgression<ApprovalOutcome>((state, snapshot, content): ProgressionOutcome<ApprovalOutcome> => {
+    const liveGate = state.checkpoint_gate;
+    if (!liveGate) {
+      return {
+        result: { resolution: { status: 'resolved', gate: null, advancement: null }, clearedGate: null, blueprint: null },
+        write: null
+      };
     }
-    delete state.checkpoint_gate;
-    return true;
-  });
-  syncPendingCheckpointToStateMd(null);
-  if (preparation.status === 'unavailable') {
-    return { status: 'resolved', gate, advancement: null };
-  }
 
-  if (cleared) {
+    const clearGate = (): ApprovalOutcome => {
+      liveGate.status = 'approved';
+      liveGate.resolvedAt = Date.now();
+      delete state.checkpoint_gate;
+      return { resolution: { status: 'resolved', gate: liveGate, advancement: null }, clearedGate: liveGate, blueprint: null };
+    };
+
+    const phaseResolution = parseEffectivePhases(snapshot);
+    if (phaseResolution.status === 'invalid-selection') {
+      return { result: { resolution: phaseResolution, clearedGate: null, blueprint: null }, write: null };
+    }
+    if (phaseResolution.status === 'unavailable') {
+      return {
+        result: clearGate(),
+        write: (c: string) => clearPendingCheckpointFromStateContent(c)
+      };
+    }
+
+    const gatedPhase = phaseResolution.phases[liveGate.phaseIndex];
+    if (phaseResolution.blueprint !== liveGate.blueprint ||
+        snapshot.currentPhaseIndex !== liveGate.phaseIndex ||
+        gatedPhase?.name !== liveGate.phase ||
+        snapshot.phase !== liveGate.phase) {
+      return {
+        result: {
+          resolution: {
+            status: 'invalid-gate',
+            message: `Checkpoint gate ${liveGate.blueprint}:${liveGate.phaseIndex}:${liveGate.phase} does not match current effective phase ${phaseResolution.blueprint}:${snapshot.currentPhaseIndex}:${snapshot.phase}`
+          },
+          clearedGate: null,
+          blueprint: null
+        },
+        write: null
+      };
+    }
+
+    const advancement = advanceFromChecked(liveGate.phase, phaseResolution.phases, snapshot, content);
+    if (advancement.status !== 'advanced' || !advancement.write) {
+      const message = advancement.status === 'missing-entry-time'
+        ? advancement.message
+        : 'Checkpoint phase could not advance from the current effective sequence';
+      return {
+        result: { resolution: { status: 'invalid-gate', message }, clearedGate: null, blueprint: null },
+        write: null
+      };
+    }
+
+    deleteBlueprintPhaseRecords(state, phaseResolution.blueprint, liveGate.phase);
+    liveGate.status = 'approved';
+    liveGate.resolvedAt = Date.now();
+    delete state.checkpoint_gate;
+    return {
+      result: {
+        resolution: {
+          status: 'resolved',
+          gate: liveGate,
+          advancement: { status: 'advanced', from: advancement.from, to: advancement.to }
+        },
+        clearedGate: liveGate,
+        blueprint: phaseResolution.blueprint
+      },
+      write: (c: string) => {
+        const next = advancement.write!(c);
+        return next === null ? null : clearPendingCheckpointFromStateContent(next);
+      }
+    };
+  });
+
+  if (outcome.clearedGate && outcome.blueprint &&
+      outcome.resolution.status === 'resolved' &&
+      outcome.resolution.advancement?.status === 'advanced') {
     try {
-      emitGitCommitSignal({ phase: gate.phase, skill: gate.skill, blueprint: preparation.blueprint });
-      if (preparation.advancement.to === 'completed') {
-        enqueueGitSignal({ action: 'merge', blueprint: preparation.blueprint });
+      emitGitCommitSignal({ phase: outcome.clearedGate.phase, skill: outcome.clearedGate.skill, blueprint: outcome.blueprint });
+      if (outcome.resolution.advancement.to === 'completed') {
+        enqueueGitSignal({ action: 'merge', blueprint: outcome.blueprint });
       }
     } catch (gitE) {
       console.log(`[hook-state] Git signal warning: ${(gitE as Error).message}`);
     }
   }
-  return { status: 'resolved', gate, advancement: preparation.advancement };
+  return outcome.resolution;
 }
 
 /**
@@ -232,7 +294,7 @@ export function resolveCheckpointGate({ action }: {
   };
 
   if (action === 'approve') {
-    return approveCheckpoint(gate);
+    return approveCheckpoint();
   }
 
   const updatedGate = mutateHookStateStrict((state) => {
@@ -300,56 +362,306 @@ export function resumeCheckpoint(): { resumed: boolean } | null {
 }
 
 // ============================================================================
+// PROGRESSION WRITER (single locked writer for blueprint progression)
+// ============================================================================
+
+/**
+ * The one progression writer. Owns the single mutateHookStateStrict callback:
+ * re-reads state.md from disk, parses the snapshot, invokes fn(state,
+ * snapshot, content), applies the state.md rewrite the callback requests,
+ * persists, and returns the callback's result.
+ *
+ * It never calls setCheckpointGate, initCohortTracker,
+ * recordCohortPhaseCompletion, or any nested mutateHookStateStrict helper.
+ * Git-signal emission stays outside: callers emit after a validated
+ * transition returns.
+ */
+export function withProgression<Result>(
+  fn: (state: HookStateData, snapshot: WorkspaceStateSnapshot, content: string) => ProgressionOutcome<Result>
+): Result {
+  return mutateHookStateStrict((state) => {
+    const stateMdPath = getStateMdPath();
+    const content = fs.existsSync(stateMdPath)
+      ? normalizeNewlines(fs.readFileSync(stateMdPath, 'utf8'))
+      : '';
+    const snapshot = (content ? parseWorkspaceStateSnapshot(content, stateMdPath) : null)
+      ?? {
+        path: stateMdPath,
+        mode: null,
+        workflowState: null,
+        blueprint: null,
+        phase: null,
+        currentPhaseIndex: null,
+        phaseEnteredAt: null,
+        blueprintBindings: {},
+        selectedExtensionIds: []
+      };
+    const outcome = fn(state, snapshot, content);
+    const rewritten = outcome.write ? outcome.write(content) : null;
+    if (rewritten !== null && rewritten !== undefined) {
+      fs.writeFileSync(stateMdPath, rewritten, 'utf8');
+    }
+    return outcome.result;
+  });
+}
+
+function renderProgressionField(key: string, renderedValue: string): string {
+  if (renderedValue === '') return `${key}:`;
+  return renderedValue.startsWith('\n') ? `${key}:${renderedValue}` : `${key}: ${renderedValue}`;
+}
+
+/** Replace the value of one top-level frontmatter field, or append it. */
+function upsertProgressionField(frontmatter: string, key: string, renderedValue: string): string {
+  const lines = frontmatter.split('\n');
+  const topLevelKey = /^[A-Za-z_][A-Za-z0-9_]*:/;
+  const out: string[] = [];
+  let replaced = false;
+  let skipContinuation = false;
+  for (const line of lines) {
+    if (!topLevelKey.test(line)) {
+      if (!skipContinuation) {
+        out.push(line);
+      }
+      continue;
+    }
+    skipContinuation = false;
+    if (line.startsWith(`${key}:`)) {
+      out.push(renderProgressionField(key, renderedValue));
+      replaced = true;
+      skipContinuation = true;
+    } else {
+      out.push(line);
+    }
+  }
+  if (!replaced) {
+    while (out.length > 0 && out[out.length - 1].trim() === '') {
+      out.pop();
+    }
+    out.push(renderProgressionField(key, renderedValue));
+  }
+  return out.join('\n');
+}
+
+function blueprintHandoffForRecord(record: SkillDispatch): ParsedHandoff | null {
+  const parsed = parseHandoffFile(record.handoff_path);
+  return parsed && parsed.handoff.mode === 'blueprint' ? parsed.handoff : null;
+}
+
+/**
+ * Delete blueprint-mode dispatch records for a phase the progression is
+ * leaving. Runs inside the progression callback; returns deleted keys.
+ */
+export function deleteBlueprintPhaseRecords(
+  state: HookStateData,
+  blueprint: string,
+  phase: string
+): string[] {
+  const records = state.skill_dispatches;
+  if (!records) return [];
+  const deleted: string[] = [];
+  for (const [key, record] of Object.entries(records)) {
+    const handoff = blueprintHandoffForRecord(record);
+    if (handoff && handoff.blueprint === blueprint && handoff.phase === phase) {
+      delete records[key];
+      deleted.push(key);
+    }
+  }
+  if (Object.keys(records).length === 0) {
+    delete state.skill_dispatches;
+  }
+  return deleted;
+}
+
+/** The missing-time stop, shared by every checked progression caller. */
+export function missingEntryTimeStop(snapshot: WorkspaceStateSnapshot): Extract<CheckedAdvanceResult, { status: 'missing-entry-time' }> {
+  return {
+    status: 'missing-entry-time',
+    message: `State file ${snapshot.path} is in blueprint mode without a finite phase_entered_at; run .claude/workflow/scripts/enter-blueprint.ts to re-enter the blueprint`
+  };
+}
+
+/**
+ * Checked advance: advances only when the expected `from` phase is a member
+ * of the current slot, writing current_phase_index and a fresh
+ * phase_entered_at (Date.now()) in one frontmatter rewrite. Advances from
+ * the current slot to the first index of the next slot, else 'completed'.
+ *
+ * Runs only inside withProgression; returns the state.md write as a deferred
+ * transform so the callback can fold in further writes before the single
+ * rewrite.
+ */
+export function advanceFromChecked(
+  from: string,
+  phases: ParsedPhase[],
+  snapshot: WorkspaceStateSnapshot,
+  content: string
+): CheckedAdvanceResult {
+  if (snapshot.mode === 'blueprint' && snapshot.phaseEnteredAt === null) {
+    return missingEntryTimeStop(snapshot);
+  }
+  if (snapshot.currentPhaseIndex === null || !snapshot.phase || snapshot.currentPhaseIndex >= phases.length) {
+    return { status: 'noop' };
+  }
+  const slots = computePhaseSlots(phases);
+  const currentSlot = getSlotForPhaseIndex(slots, snapshot.currentPhaseIndex);
+  if (!currentSlot || !currentSlot.phases.some((phase) => phase.name === from)) {
+    return { status: 'noop' };
+  }
+
+  const nextSlot = slots.find((slot) => slot.index === currentSlot.index + 1);
+  const nextIdx = nextSlot ? Math.min(...nextSlot.phaseIndices) : phases.length;
+  const nextPhase = nextIdx < phases.length ? phases[nextIdx].name : 'completed';
+  const enteredAt = Date.now();
+
+  return {
+    status: 'advanced',
+    from,
+    to: nextPhase,
+    write: (c: string) => rewriteFrontmatter(c, (frontmatter) => {
+      let rewritten = frontmatter
+        .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
+        .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
+      if (/active_skill:/.test(rewritten)) {
+        rewritten = rewritten.replace(/active_skill:\s*\S*/, 'active_skill:');
+      }
+      return upsertProgressionField(rewritten, 'phase_entered_at', String(enteredAt));
+    })
+  };
+}
+
+function yamlScalar(value: string): string {
+  return JSON.stringify(value);
+}
+
+function renderBlueprintBindings(bindings: Record<string, string>): string {
+  const entries = Object.entries(bindings);
+  if (entries.length === 0) {
+    return '{}';
+  }
+  return `\n${entries.map(([key, value]) => `  ${key}: ${yamlScalar(value)}`).join('\n')}`;
+}
+
+/**
+ * Checked blueprint entry: refuses while any blueprint-mode record is
+ * unfinished (naming each key), deletes the previous blueprint's records,
+ * then requests one state.md rewrite carrying the admin-select-blueprint
+ * step 5 fields plus blueprint_bindings, index 0 or the declared entry
+ * phase's index, a fresh phase_entered_at, and the pending-checkpoint body
+ * lines cleared. Clears checkpoint_gate as an inline state write.
+ *
+ * Runs only inside withProgression.
+ */
+export function enterBlueprintChecked(
+  state: HookStateData,
+  snapshot: WorkspaceStateSnapshot,
+  content: string,
+  input: BlueprintEntryInput
+): ProgressionOutcome<BlueprintEntryResult> {
+  const refuse = (message: string): ProgressionOutcome<BlueprintEntryResult> => ({
+    result: { status: 'refused', message },
+    write: null
+  });
+
+  const entry = resolveBlueprintEntryIndex(input.blueprint, input.atPhase);
+  if (entry.status === 'unavailable') {
+    return refuse(`BLUEPRINT_UNAVAILABLE: could not read phases for blueprint "${input.blueprint}"`);
+  }
+  const declaredBindings = parseBlueprintBindings(input.blueprint);
+
+  const providedKeys = Object.keys(input.bindings);
+  const invalidBindings = [
+    ...declaredBindings.filter((key) => !(key in input.bindings)),
+    ...providedKeys.filter((key) => !declaredBindings.includes(key))
+  ];
+  if (invalidBindings.length > 0) {
+    return refuse(`BLUEPRINT_BINDING_INVALID: blueprint "${input.blueprint}" binding mismatch (${invalidBindings.join(', ')})`);
+  }
+
+  if (entry.status === 'undeclared') {
+    return refuse(`ENTRY_PHASE_NOT_DECLARED: "${input.atPhase}" is not a declared entry phase of blueprint "${input.blueprint}"`);
+  }
+  if (entry.status === 'absent') {
+    return refuse(`BLUEPRINT_UNAVAILABLE: declared entry phase "${input.atPhase}" is absent from blueprint "${input.blueprint}" phases`);
+  }
+
+  const records = state.skill_dispatches || {};
+  const unfinishedKeys = Object.entries(records)
+    .filter(([, record]) => blueprintHandoffForRecord(record) !== null && record.completed_at === undefined)
+    .map(([key]) => key);
+  if (unfinishedKeys.length > 0) {
+    return refuse(`Unfinished blueprint-mode records remain open: ${unfinishedKeys.join(', ')}`);
+  }
+
+  for (const key of Object.keys(records)) {
+    if (blueprintHandoffForRecord(records[key]) !== null) {
+      delete records[key];
+    }
+  }
+  if (state.skill_dispatches && Object.keys(state.skill_dispatches).length === 0) {
+    delete state.skill_dispatches;
+  }
+  delete state.checkpoint_gate;
+
+  const entryPhase = entry.phase;
+  const enteredAt = Date.now();
+  const bindingsRendered = renderBlueprintBindings(input.bindings);
+  const managedFields: Array<[string, string]> = [
+    ['_schema_version', '"1.1.1"'],
+    ['_created_with', '"tamdoma-framework/1.0.0"'],
+    ['mode', 'blueprint'],
+    ['blueprint', input.blueprint],
+    ['workflow_state', 'ready'],
+    ['resume_state_path', 'null'],
+    ['phase', entryPhase.name],
+    ['current_phase_index', String(entry.phaseIndex)],
+    ['phase_entered_at', String(enteredAt)],
+    ['blueprint_bindings', bindingsRendered],
+    ['active_agent', 'null'],
+    ['active_skill', 'null'],
+    ['blocked', 'false'],
+    ['last_updated', new Date(enteredAt).toISOString()],
+    ['selected_extension_ids', '[]'],
+    ['extension_selection_log', '[]']
+  ];
+
+  return {
+    result: { status: 'entered', blueprint: input.blueprint, phase: entry.phase.name, phaseIndex: entry.phaseIndex, enteredAt },
+    write: (c: string) => {
+      const split = splitFrontmatter(c);
+      const frontmatter = split
+        ? managedFields.reduce((fm, [key, value]) => upsertProgressionField(fm, key, value), split.frontmatter)
+        : managedFields.map(([key, value]) => renderProgressionField(key, value)).join('\n');
+      const body = split ? split.body : `\n${c}`;
+      return clearPendingCheckpointFromStateContent(`---\n${frontmatter}\n---${body}`);
+    }
+  };
+}
+
+// ============================================================================
 // DETERMINISTIC PHASE ADVANCEMENT
 // ============================================================================
 
 /**
  * Advance state.md frontmatter to the next phase after completion.
  *
- * Idempotency: only advances if state.phase matches phases[current_phase_index].name.
- * If they disagree (already advanced, or index is stale), returns null (no-op).
+ * Idempotency: only advances if state.phase names a member of the current
+ * slot; writes current_phase_index and a fresh phase_entered_at together.
  *
  * Called from:
- * - resolveCheckpointGate('approve') — checkpoint phases (7/11 in current blueprint)
- * - posttool hooks — non-checkpoint phases (3/11 in current blueprint)
+ * - posttool hooks - non-checkpoint phases (pre-withProgression path)
  */
 export function advancePhaseFromSnapshot(
   snapshot: WorkspaceStateSnapshot,
   phases: ParsedPhase[],
   content: string
 ): PhaseAdvanceResult {
-  if (snapshot.currentPhaseIndex === null || !snapshot.phase) return { status: 'noop' };
-  const idx = snapshot.currentPhaseIndex;
-
-  // Idempotency: current phase must be in valid range
-  if (idx >= phases.length) return { status: 'noop' };
-
-  // Slot-aware advancement: skip past all cohort members to the next slot
-  const slots = computePhaseSlots(phases);
-  const currentSlot = getSlotForPhaseIndex(slots, idx);
-
-  // Verify current phase is in this slot
-  if (!currentSlot || phases[idx].name !== snapshot.phase) return { status: 'noop' };
-
-  // Advance to the first phase of the next slot
-  const nextSlot = slots.find((s: { index: number }) => s.index === currentSlot.index + 1);
-  const nextIdx = nextSlot ? Math.min(...(nextSlot as { phaseIndices: number[] }).phaseIndices) : phases.length;
-  const nextPhase = nextIdx < phases.length ? phases[nextIdx].name : 'completed';
-
-  // Atomic: update all fields in one frontmatter rewrite
-  const newContent = rewriteFrontmatter(content, (frontmatter) => {
-    let rewritten = frontmatter
-      .replace(/current_phase_index:\s*\d+/, `current_phase_index: ${nextIdx}`)
-      .replace(/phase:\s*\S+/, `phase: ${nextPhase}`);
-    if (/active_skill:/.test(rewritten)) {
-      rewritten = rewritten.replace(/active_skill:\s*\S*/, 'active_skill:');
-    }
-    return rewritten;
-  });
-  if (newContent === null) return { status: 'noop' };
-  fs.writeFileSync(snapshot.path, newContent, 'utf8');
-
-  return { status: 'advanced', from: snapshot.phase, to: nextPhase };
+  const result = advanceFromChecked(snapshot.phase || '', phases, snapshot, content);
+  if (result.status === 'advanced' && result.write) {
+    const newContent = result.write(content);
+    if (newContent === null) return { status: 'noop' };
+    fs.writeFileSync(snapshot.path, newContent, 'utf8');
+  }
+  return result;
 }
 
 export function advancePhase(): PhaseAdvanceResult {

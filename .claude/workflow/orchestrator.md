@@ -6,7 +6,7 @@ You are the project manager. These instructions apply to the default Claude inst
 
 The live runtime contract is: the orchestrator decides what should happen, writes a handoff JSON, then invokes the target skill through the canonical Skill lane — a `Skill` tool call whose argument is the handoff path.
 
-The Skill lane is the framework skill envelope. `pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable enforcement rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window. A handoff skill (`argument-kind: handoff`) runs in a fork whose single SKILL.md `!` line runs `inject-context.ts` on bare `$ARGUMENTS` to print the handoff first, then the resolved route's principles, libraries, and subroutine documents into context. A positional skill (`argument-kind: positional`) carries no `!` lines. `posttool-skill` records the log, runs verification gates, sets the checkpoint gate, and advances the phase. See [invoke-contract.md](./orchestrator/invoke-contract.md).
+The Skill lane is the framework skill envelope. `pretool-skill` normalizes the invocation, validates the handoff against the Skill-applicable enforcement rules, creates the declared output directories, and opens the handoff's path-scoped declared-output window. A handoff skill (`argument-kind: handoff`) runs in a fork whose single SKILL.md `!` line runs `inject-context.ts` on bare `$ARGUMENTS` to print the handoff first, then the resolved route's principles, libraries, and subroutine documents into context. A positional skill (`argument-kind: positional`) carries no `!` lines. `posttool-skill` records the log, runs verification gates, sets the checkpoint gate, and advances non-parallelizable phases; `parallelizable` and `repairs_with` phases close through `advance-phase.ts`. See [invoke-contract.md](./orchestrator/invoke-contract.md).
 
 ```text
 User intent
@@ -31,7 +31,7 @@ User intent
 5. It invokes `Skill` with the skill name and the handoff path as the argument.
 6. `pretool-skill` validates the invocation and opens the declared-output window; the forked handoff skill's single `!` line injects the handoff and resolved-route context.
 7. The skill reads the handoff, performs its process, writes deliverables plus an execution log, and returns `DONE` with `Log: <path>`. `posttool-skill` records the log, runs blocking verification gates, sets the checkpoint gate, and advances non-parallelizable phases.
-8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state.
+8. The orchestrator reads the log, verifies deliverables on disk, runs verification gates when required, and advances state. `parallelizable` and `repairs_with` phases close by running `bun .claude/workflow/scripts/advance-phase.ts --from <phase>` with its artifact (`--manifest`, or `--gate-handoff` for `repairs_with`); other phases auto-advance from the completion hook or the checkpoint approval path. `current_phase_index`, `phase`, and `phase_entered_at` are never hand-edited — the tuple guard refuses direct state.md edits to them.
 
 Skill output trees (`deliverables/`, `logs/`, `qa/`, `browser-automation/` under `.spec/`) accept only the listed read-only commands and trusted `.claude/` runners through Bash; all other writes go through Write or a Skill.
 

@@ -109,7 +109,7 @@ async function main(): Promise<void> {
     const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {
       const windowKey = normalizeRepoRelative(argsPath);
-      bindDispatchAgent(windowKey, {
+      const bind = bindDispatchAgent(windowKey, {
         agent_id: forkedReceipt.agentId,
         task_id: receiptTaskId(forkedReceipt),
         session_id: hookData.sessionId ?? undefined,
@@ -117,23 +117,27 @@ async function main(): Promise<void> {
         tool_use_id: toolUseId ?? undefined,
         expected_pin: getSkillEffortPin(skillName) ?? undefined
       });
-      const sessionId = hookData.sessionId ?? resolveDispatchByWindowKey(windowKey)?.session_id ?? null;
-      const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
-      if (held) {
-        completeDispatch(resolveDispatchByWindowKey(windowKey), {
-          skillName,
-          argsPath,
-          handoff,
-          terminalEvidence: held.last_assistant_message,
-          effortEvidence: {
-            kind: 'fork',
-            transcriptPath: held.agent_transcript_path ?? null,
-            agentId: forkedReceipt.agentId,
-            sessionId: sessionId ?? '',
-            hookEffortLevel: held.effort_level ?? null
-          },
-          evidenceSource: 'early-stop'
-        });
+      if (bind.status === 'bound') {
+        // A rejected blueprint bind never completes the held stop: no claim,
+        // no progression, no mutation beyond the bound record's identity.
+        const sessionId = hookData.sessionId ?? bind.record.session_id ?? null;
+        const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
+        if (held) {
+          completeDispatch(bind.record, {
+            skillName,
+            argsPath,
+            handoff,
+            terminalEvidence: held.last_assistant_message,
+            effortEvidence: {
+              kind: 'fork',
+              transcriptPath: held.agent_transcript_path ?? null,
+              agentId: forkedReceipt.agentId,
+              sessionId: sessionId ?? '',
+              hookEffortLevel: held.effort_level ?? null
+            },
+            evidenceSource: 'early-stop'
+          });
+        }
       }
       drainAndExitAllow();
     }

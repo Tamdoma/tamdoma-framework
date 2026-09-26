@@ -450,7 +450,7 @@ test('skill-completion.ts runs verification before core progression dispatch', (
   const content = fs.readFileSync(posttoolPath, 'utf8');
 
   const gateCallPos = content.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });');
+  const completionDispatchPos = content.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt });');
   const helperPos = content.indexOf('function processVerifiedSkillCompletion(');
   const verifyEvalPos = content.indexOf('const verificationResult = evaluateVerificationDisposition({', helperPos);
   const progressionPos = content.indexOf('processProgression({', helperPos);
@@ -475,7 +475,7 @@ test('deliverable verification remains deferred until after verification gates i
   const coreContent = fs.readFileSync(corePath, 'utf8');
 
   const gateCallPos = skillContent.indexOf('? runVerificationGates(skill, skillName, handoff, typeof handoff?.phase === \'string\' ? handoff.phase : \'direct-mode\')');
-  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null });');
+  const completionDispatchPos = skillContent.indexOf('processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt });');
   const verifyEvalPos = skillContent.indexOf('const verificationResult = evaluateVerificationDisposition({');
   const verificationCallPos = coreContent.indexOf('const verificationResult = runDeliverableVerification(params.logPath, params.handoff);');
 
@@ -489,7 +489,7 @@ test('deliverable verification remains deferred until after verification gates i
 test('deliverable verification is guarded by !verificationGatesFailed', () => {
   const posttoolPath = path.join(process.cwd(), '.claude/hooks/posttool/skill-completion.ts');
   const content = fs.readFileSync(posttoolPath, 'utf8');
-  expect(content.includes('if (logPath && !verificationGatesFailed && !hasHaltOrFailedEarly) {'), 'Core verification/progression dispatch must be guarded by !verificationGatesFailed').toBe(true);
+  expect(content.includes('if (logPath && failureEvidence === null) {'), 'Core verification/progression dispatch must be guarded by the failure flags').toBe(true);
 });
 
 test('shared-promotion failure blocks advancement in posttool-core.ts', () => {
@@ -540,6 +540,7 @@ test('posttool blueprint mismatch blocks verification and progression mutation',
     phaseName: 'fixture-base-start',
     phaseIndex: 0,
     phaseResolution,
+    opened_at: null,
     verificationDisposition: 'skip'
   });
   expect(getCheckpointGate(), 'Blueprint mismatch must not create a checkpoint gate').toBeNull();
