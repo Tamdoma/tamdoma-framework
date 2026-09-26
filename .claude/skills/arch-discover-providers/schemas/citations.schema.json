@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/skills/arch-discover-providers/citations.schema.json",
+  "title": "Citations File",
+  "description": "Frozen authority citations written by build-pools.ts. Shape per research-pools plan D8.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "citations",
+    "sources"
+  ],
+  "properties": {
+    "_schema_version": {
+      "const": "1.0.0"
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/citation"
+      }
+    },
+    "sources": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "item_sources": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/itemSource"
+      }
+    }
+  },
+  "$defs": {
+    "itemSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "citation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "title",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    }
+  }
+}

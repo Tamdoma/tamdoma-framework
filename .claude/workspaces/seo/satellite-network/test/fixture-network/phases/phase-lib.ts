@@ -15,6 +15,7 @@ import {
   type FixtureStep
 } from '../../run-fixture-network';
 import type { SiteType } from '../../../lib/satellite-vocabulary';
+import { siteRegion } from '../../../lib/pool-paths';
 
 export { NETWORK_ID, REPO };
 export type { Ctx, FixtureStep };
@@ -32,20 +33,19 @@ interface ConfigSite {
   site_id: string;
   site_type: SiteType;
   target_city: string;
-  entity_intake?: { addressRegion?: string };
+  region?: string;
 }
-
-const REGION_BY_CITY: Record<string, string> = { Tucson: 'AZ', Albuquerque: 'NM' };
 
 export const configSites = (): FixtureSite[] => {
   const config = JSON.parse(readFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), 'utf8')) as {
+    geography: { region: string };
     sites: ConfigSite[];
   };
   return config.sites.map((site) => ({
     site_id: site.site_id,
     site_type: site.site_type,
     target_city: site.target_city,
-    region: site.entity_intake?.addressRegion ?? REGION_BY_CITY[site.target_city]
+    region: siteRegion(site, config.geography.region)
   }));
 };
 

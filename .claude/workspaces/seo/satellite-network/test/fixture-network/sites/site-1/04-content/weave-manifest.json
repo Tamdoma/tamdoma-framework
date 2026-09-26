@@ -16,235 +16,235 @@
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-12",
+      "page_slug": "fixture-installation",
       "url": "https://www.cpsc.gov/plumbing-note-site-1-3",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-12",
+      "page_slug": "fixture-installation",
       "url": "https://www.nachi.org/plumbing-note-site-1-4",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-12",
+      "page_slug": "fixture-installation",
       "url": "https://www.ashrae.org/plumbing-note-site-1-5",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-04",
+      "page_slug": "water-heater-maintenance",
       "url": "https://www.phccweb.org/plumbing-note-site-1-6",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-04",
+      "page_slug": "water-heater-maintenance",
       "url": "https://www.iapmo.org/plumbing-note-site-1-7",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-04",
+      "page_slug": "water-heater-maintenance",
       "url": "https://www.nibs.org/plumbing-note-site-1-8",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-04",
+      "page_slug": "water-heater-maintenance",
       "url": "https://www.hud.gov/plumbing-note-site-1-9",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-07",
+      "page_slug": "gas-line-service",
       "url": "https://www.fema.gov/plumbing-note-site-1-10",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-07",
+      "page_slug": "gas-line-service",
       "url": "https://www.epa.gov/plumbing-note-site-1-11",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-14",
+      "page_slug": "leak-inspection",
       "url": "https://www.energy.gov/plumbing-note-site-1-12",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-14",
+      "page_slug": "leak-inspection",
       "url": "https://www.cpsc.gov/plumbing-note-site-1-13",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-14",
+      "page_slug": "leak-inspection",
       "url": "https://www.nachi.org/plumbing-note-site-1-14",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-03",
+      "page_slug": "leak-repair",
       "url": "https://www.ashrae.org/plumbing-note-site-1-15",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-03",
+      "page_slug": "leak-repair",
       "url": "https://www.phccweb.org/plumbing-note-site-1-16",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-03",
+      "page_slug": "leak-repair",
       "url": "https://www.iapmo.org/plumbing-note-site-1-17",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "service-disruptor-pick-03",
+      "page_slug": "leak-repair",
       "url": "https://www.nibs.org/plumbing-note-site-1-18",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "dunbar-spring",
+      "page_slug": "barrio-santa-rosa",
       "url": "https://www.hud.gov/plumbing-note-site-1-19",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "dunbar-spring",
+      "page_slug": "barrio-santa-rosa",
       "url": "https://www.fema.gov/plumbing-note-site-1-20",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "rita-ranch",
+      "page_slug": "pie-allen",
       "url": "https://www.epa.gov/plumbing-note-site-1-21",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "rita-ranch",
+      "page_slug": "pie-allen",
       "url": "https://www.energy.gov/plumbing-note-site-1-22",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "rita-ranch",
+      "page_slug": "pie-allen",
       "url": "https://www.cpsc.gov/plumbing-note-site-1-23",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "barrio-viejo",
+      "page_slug": "starr-pass",
       "url": "https://www.nachi.org/plumbing-note-site-1-24",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "barrio-viejo",
+      "page_slug": "starr-pass",
       "url": "https://www.ashrae.org/plumbing-note-site-1-25",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "barrio-viejo",
+      "page_slug": "starr-pass",
       "url": "https://www.phccweb.org/plumbing-note-site-1-26",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "barrio-viejo",
+      "page_slug": "starr-pass",
       "url": "https://www.iapmo.org/plumbing-note-site-1-27",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "about-default-pick-06",
+      "page_slug": "licenses-and-certifications",
       "url": "https://www.nibs.org/plumbing-note-site-1-28",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "about-default-pick-06",
+      "page_slug": "licenses-and-certifications",
       "url": "https://www.hud.gov/plumbing-note-site-1-29",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "contact-default-pick-03",
+      "page_slug": "contact-form",
       "url": "https://www.fema.gov/plumbing-note-site-1-30",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "contact-default-pick-03",
+      "page_slug": "contact-form",
       "url": "https://www.epa.gov/plumbing-note-site-1-31",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "contact-default-pick-03",
+      "page_slug": "contact-form",
       "url": "https://www.energy.gov/plumbing-note-site-1-32",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-02",
+      "page_slug": "how-to-prevent-frozen-pipes",
       "url": "https://www.cpsc.gov/plumbing-note-site-1-33",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-02",
+      "page_slug": "how-to-prevent-frozen-pipes",
       "url": "https://www.nachi.org/plumbing-note-site-1-34",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-02",
+      "page_slug": "how-to-prevent-frozen-pipes",
       "url": "https://www.ashrae.org/plumbing-note-site-1-35",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-02",
+      "page_slug": "how-to-prevent-frozen-pipes",
       "url": "https://www.phccweb.org/plumbing-note-site-1-36",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-07",
+      "page_slug": "conserve-water-at-home",
       "url": "https://www.iapmo.org/plumbing-note-site-1-37",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-07",
+      "page_slug": "conserve-water-at-home",
       "url": "https://www.nibs.org/plumbing-note-site-1-38",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-03",
+      "page_slug": "how-to-tell-if-pipes-are-frozen",
       "url": "https://www.hud.gov/plumbing-note-site-1-39",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-03",
+      "page_slug": "how-to-tell-if-pipes-are-frozen",
       "url": "https://www.fema.gov/plumbing-note-site-1-40",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-1",
-      "page_slug": "blog-post-disruptor-pick-03",
+      "page_slug": "how-to-tell-if-pipes-are-frozen",
       "url": "https://www.epa.gov/plumbing-note-site-1-41",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     }
@@ -311,12 +311,12 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-12",
+      "slug": "fixture-installation",
       "kind": "service",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-12",
+        "tool_use_id": "toolu-fixture-site-1-fixture-installation",
         "body_sha256": "4b563a99e9a2ad4700ede52cb7315e5b7dccddb007218bb3c78eb4e7969b266d"
       },
       "links": [
@@ -357,7 +357,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-12"
+          "tool_use_id": "toolu-fixture-site-1-fixture-installation"
         },
         {
           "anchor_text": "Reference note 3 for Service Disruptor Pick 12",
@@ -365,7 +365,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-12"
+          "tool_use_id": "toolu-fixture-site-1-fixture-installation"
         },
         {
           "anchor_text": "Reference note 4 for Service Disruptor Pick 12",
@@ -373,7 +373,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-12"
+          "tool_use_id": "toolu-fixture-site-1-fixture-installation"
         },
         {
           "anchor_text": "Reference note 5 for Service Disruptor Pick 12",
@@ -381,17 +381,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-12"
+          "tool_use_id": "toolu-fixture-site-1-fixture-installation"
         }
       ]
     },
     {
-      "slug": "service-disruptor-pick-04",
+      "slug": "water-heater-maintenance",
       "kind": "service",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04",
+        "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance",
         "body_sha256": "9649f9d348ac372f83d38d54992924e34c6d8c8baeec8519e2be2731ce368f27"
       },
       "links": [
@@ -439,7 +439,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04"
+          "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance"
         },
         {
           "anchor_text": "Reference note 6 for Service Disruptor Pick 04",
@@ -447,7 +447,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04"
+          "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance"
         },
         {
           "anchor_text": "Reference note 7 for Service Disruptor Pick 04",
@@ -455,7 +455,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04"
+          "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance"
         },
         {
           "anchor_text": "Reference note 8 for Service Disruptor Pick 04",
@@ -463,7 +463,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04"
+          "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance"
         },
         {
           "anchor_text": "Reference note 9 for Service Disruptor Pick 04",
@@ -471,17 +471,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-04"
+          "tool_use_id": "toolu-fixture-site-1-water-heater-maintenance"
         }
       ]
     },
     {
-      "slug": "service-disruptor-pick-07",
+      "slug": "gas-line-service",
       "kind": "service",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-07",
+        "tool_use_id": "toolu-fixture-site-1-gas-line-service",
         "body_sha256": "8cedaf2e52309039e3638178f87b03d0bc1b5a670ba4728005e8bf3bda680615"
       },
       "links": [
@@ -515,7 +515,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-gas-line-service"
         },
         {
           "anchor_text": "Reference note 10 for Service Disruptor Pick 07",
@@ -523,7 +523,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-gas-line-service"
         },
         {
           "anchor_text": "Reference note 11 for Service Disruptor Pick 07",
@@ -531,17 +531,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-gas-line-service"
         }
       ]
     },
     {
-      "slug": "service-disruptor-pick-14",
+      "slug": "leak-inspection",
       "kind": "service",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-14",
+        "tool_use_id": "toolu-fixture-site-1-leak-inspection",
         "body_sha256": "de80caaa0a22b749e17e76e13645acc107faeab54d60c830ded04b9ee139b733"
       },
       "links": [
@@ -582,7 +582,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-14"
+          "tool_use_id": "toolu-fixture-site-1-leak-inspection"
         },
         {
           "anchor_text": "Reference note 12 for Service Disruptor Pick 14",
@@ -590,7 +590,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-14"
+          "tool_use_id": "toolu-fixture-site-1-leak-inspection"
         },
         {
           "anchor_text": "Reference note 13 for Service Disruptor Pick 14",
@@ -598,7 +598,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-14"
+          "tool_use_id": "toolu-fixture-site-1-leak-inspection"
         },
         {
           "anchor_text": "Reference note 14 for Service Disruptor Pick 14",
@@ -606,17 +606,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-14"
+          "tool_use_id": "toolu-fixture-site-1-leak-inspection"
         }
       ]
     },
     {
-      "slug": "service-disruptor-pick-03",
+      "slug": "leak-repair",
       "kind": "service",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03",
+        "tool_use_id": "toolu-fixture-site-1-leak-repair",
         "body_sha256": "61325aebaa539c38f28e3f5e0ffec116c43a1097d3ca64466b10f4554f329bb9"
       },
       "links": [
@@ -664,7 +664,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-leak-repair"
         },
         {
           "anchor_text": "Reference note 15 for Service Disruptor Pick 03",
@@ -672,7 +672,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-leak-repair"
         },
         {
           "anchor_text": "Reference note 16 for Service Disruptor Pick 03",
@@ -680,7 +680,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-leak-repair"
         },
         {
           "anchor_text": "Reference note 17 for Service Disruptor Pick 03",
@@ -688,7 +688,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-leak-repair"
         },
         {
           "anchor_text": "Reference note 18 for Service Disruptor Pick 03",
@@ -696,17 +696,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-service-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-leak-repair"
         }
       ]
     },
     {
-      "slug": "dunbar-spring",
+      "slug": "barrio-santa-rosa",
       "kind": "service_city",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-dunbar-spring",
+        "tool_use_id": "toolu-fixture-site-1-barrio-santa-rosa",
         "body_sha256": "754c658eda02415d523e767c6fca1bbf7ec2340354ea52f766804e36d6fa9d1a"
       },
       "links": [
@@ -740,7 +740,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-dunbar-spring"
+          "tool_use_id": "toolu-fixture-site-1-barrio-santa-rosa"
         },
         {
           "anchor_text": "Reference note 19 for Dunbar Spring",
@@ -748,7 +748,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-dunbar-spring"
+          "tool_use_id": "toolu-fixture-site-1-barrio-santa-rosa"
         },
         {
           "anchor_text": "Reference note 20 for Dunbar Spring",
@@ -756,17 +756,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-dunbar-spring"
+          "tool_use_id": "toolu-fixture-site-1-barrio-santa-rosa"
         }
       ]
     },
     {
-      "slug": "rita-ranch",
+      "slug": "pie-allen",
       "kind": "service_city",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-rita-ranch",
+        "tool_use_id": "toolu-fixture-site-1-pie-allen",
         "body_sha256": "ed6188bacc7557dc74d871057c0bf247229559b9596d926972b22ac4ffb99bc3"
       },
       "links": [
@@ -807,7 +807,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
         },
         {
           "anchor_text": "Reference note 21 for Rita Ranch",
@@ -815,7 +815,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
         },
         {
           "anchor_text": "Reference note 22 for Rita Ranch",
@@ -823,7 +823,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
         },
         {
           "anchor_text": "Reference note 23 for Rita Ranch",
@@ -831,17 +831,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-rita-ranch"
+          "tool_use_id": "toolu-fixture-site-1-pie-allen"
         }
       ]
     },
     {
-      "slug": "barrio-viejo",
+      "slug": "starr-pass",
       "kind": "service_city",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-barrio-viejo",
+        "tool_use_id": "toolu-fixture-site-1-starr-pass",
         "body_sha256": "3290b97687038c2ae25307dc81537a25f8e93cd5c656e65c37ca7974f7455530"
       },
       "links": [
@@ -889,7 +889,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-barrio-viejo"
+          "tool_use_id": "toolu-fixture-site-1-starr-pass"
         },
         {
           "anchor_text": "Reference note 24 for Barrio Viejo",
@@ -897,7 +897,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-barrio-viejo"
+          "tool_use_id": "toolu-fixture-site-1-starr-pass"
         },
         {
           "anchor_text": "Reference note 25 for Barrio Viejo",
@@ -905,7 +905,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-barrio-viejo"
+          "tool_use_id": "toolu-fixture-site-1-starr-pass"
         },
         {
           "anchor_text": "Reference note 26 for Barrio Viejo",
@@ -913,7 +913,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-barrio-viejo"
+          "tool_use_id": "toolu-fixture-site-1-starr-pass"
         },
         {
           "anchor_text": "Reference note 27 for Barrio Viejo",
@@ -921,17 +921,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-barrio-viejo"
+          "tool_use_id": "toolu-fixture-site-1-starr-pass"
         }
       ]
     },
     {
-      "slug": "about-default-pick-06",
+      "slug": "licenses-and-certifications",
       "kind": "about",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-about-default-pick-06",
+        "tool_use_id": "toolu-fixture-site-1-licenses-and-certifications",
         "body_sha256": "143acd2d0b137df7ca07a933a4e74262290ee2fe8048ac01efad7ee1443d19c0"
       },
       "links": [
@@ -965,7 +965,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-about-default-pick-06"
+          "tool_use_id": "toolu-fixture-site-1-licenses-and-certifications"
         },
         {
           "anchor_text": "Reference note 28 for About Default Pick 06",
@@ -973,7 +973,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-about-default-pick-06"
+          "tool_use_id": "toolu-fixture-site-1-licenses-and-certifications"
         },
         {
           "anchor_text": "Reference note 29 for About Default Pick 06",
@@ -981,17 +981,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-about-default-pick-06"
+          "tool_use_id": "toolu-fixture-site-1-licenses-and-certifications"
         }
       ]
     },
     {
-      "slug": "contact-default-pick-03",
+      "slug": "contact-form",
       "kind": "contact",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-contact-default-pick-03",
+        "tool_use_id": "toolu-fixture-site-1-contact-form",
         "body_sha256": "a0cd8b242444c60a78630b6b7387fe4bb851bf447dd8a31a45853e2113708797"
       },
       "links": [
@@ -1032,7 +1032,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-contact-default-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-contact-form"
         },
         {
           "anchor_text": "Reference note 30 for Contact Default Pick 03",
@@ -1040,7 +1040,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-contact-default-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-contact-form"
         },
         {
           "anchor_text": "Reference note 31 for Contact Default Pick 03",
@@ -1048,7 +1048,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-contact-default-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-contact-form"
         },
         {
           "anchor_text": "Reference note 32 for Contact Default Pick 03",
@@ -1056,17 +1056,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-contact-default-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-contact-form"
         }
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-02",
+      "slug": "how-to-prevent-frozen-pipes",
       "kind": "blog_post",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02",
+        "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes",
         "body_sha256": "c8282da489da5f33679215a5c35e7c34cfbcfcc609fce563fb52b96f2bdbf9fe"
       },
       "links": [
@@ -1114,7 +1114,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02"
+          "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes"
         },
         {
           "anchor_text": "Reference note 33 for Blog Post Disruptor Pick 02",
@@ -1122,7 +1122,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02"
+          "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes"
         },
         {
           "anchor_text": "Reference note 34 for Blog Post Disruptor Pick 02",
@@ -1130,7 +1130,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02"
+          "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes"
         },
         {
           "anchor_text": "Reference note 35 for Blog Post Disruptor Pick 02",
@@ -1138,7 +1138,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02"
+          "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes"
         },
         {
           "anchor_text": "Reference note 36 for Blog Post Disruptor Pick 02",
@@ -1146,17 +1146,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-02"
+          "tool_use_id": "toolu-fixture-site-1-how-to-prevent-frozen-pipes"
         }
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-07",
+      "slug": "conserve-water-at-home",
       "kind": "blog_post",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-07",
+        "tool_use_id": "toolu-fixture-site-1-conserve-water-at-home",
         "body_sha256": "a3ef70e452eb325d7468dee3620b65a3e790b781e1ed33abdd8b857b9f63217c"
       },
       "links": [
@@ -1190,7 +1190,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-conserve-water-at-home"
         },
         {
           "anchor_text": "Reference note 37 for Blog Post Disruptor Pick 07",
@@ -1198,7 +1198,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-conserve-water-at-home"
         },
         {
           "anchor_text": "Reference note 38 for Blog Post Disruptor Pick 07",
@@ -1206,17 +1206,17 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-07"
+          "tool_use_id": "toolu-fixture-site-1-conserve-water-at-home"
         }
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-03",
+      "slug": "how-to-tell-if-pipes-are-frozen",
       "kind": "blog_post",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-1",
-        "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-03",
+        "tool_use_id": "toolu-fixture-site-1-how-to-tell-if-pipes-are-frozen",
         "body_sha256": "2c367b6fca2110baed0ccc0d0be0822ba3437e53eb8a2ea30a5af8243a3d795c"
       },
       "links": [
@@ -1257,7 +1257,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-how-to-tell-if-pipes-are-frozen"
         },
         {
           "anchor_text": "Reference note 39 for Blog Post Disruptor Pick 03",
@@ -1265,7 +1265,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-how-to-tell-if-pipes-are-frozen"
         },
         {
           "anchor_text": "Reference note 40 for Blog Post Disruptor Pick 03",
@@ -1273,7 +1273,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-how-to-tell-if-pipes-are-frozen"
         },
         {
           "anchor_text": "Reference note 41 for Blog Post Disruptor Pick 03",
@@ -1281,7 +1281,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-1",
-          "tool_use_id": "toolu-fixture-site-1-blog-post-disruptor-pick-03"
+          "tool_use_id": "toolu-fixture-site-1-how-to-tell-if-pipes-are-frozen"
         }
       ]
     }

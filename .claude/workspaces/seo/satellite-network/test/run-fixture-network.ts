@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { siteRegion } from '../lib/pool-paths';
 
 export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
 export const NETWORK_ID = 'fixture-network-2026-q1';
@@ -22,12 +23,21 @@ const FROZEN = '2026-05-10T12:00:00.000Z';
 const CLIENT_URL = 'https://cottonwood-plumbing.example/';
 
 interface SiteSpec { site_id: string; site_type: string; city: string; region: string; country: string; domain: string }
-const SITES: SiteSpec[] = [
-  { site_id: 'site-1', site_type: 'partner_business', city: 'Tucson', region: 'AZ', country: 'US', domain: 'valleyrouteplumbing.example' },
-  { site_id: 'site-2', site_type: 'review_or_comparison', city: 'Tucson', region: 'AZ', country: 'US', domain: 'tucsonplumbingscout.example' },
-  { site_id: 'site-3', site_type: 'info_or_blog', city: 'Albuquerque', region: 'NM', country: 'US', domain: 'riograndepipenotes.example' },
-  { site_id: 'site-4', site_type: 'local_qa', city: 'Albuquerque', region: 'NM', country: 'US', domain: 'abqplumbinganswers.example' }
-];
+const CONTROL_CONFIG = JSON.parse(readFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), 'utf8')) as {
+  geography: { region: string };
+  sites: Array<{ site_id: string; region?: string }>;
+};
+const controlSite = (siteId: string): { site_id: string; region?: string } => {
+  const site = CONTROL_CONFIG.sites.find((s) => s.site_id === siteId);
+  if (site === undefined) throw new Error('CONFIG_SITE_MISSING: ' + siteId);
+  return site;
+};
+const SITES: SiteSpec[] = ([
+  { site_id: 'site-1', site_type: 'partner_business', city: 'Tucson', country: 'US', domain: 'valleyrouteplumbing.example' },
+  { site_id: 'site-2', site_type: 'review_or_comparison', city: 'Tucson', country: 'US', domain: 'tucsonplumbingscout.example' },
+  { site_id: 'site-3', site_type: 'info_or_blog', city: 'Albuquerque', country: 'US', domain: 'riograndepipenotes.example' },
+  { site_id: 'site-4', site_type: 'local_qa', city: 'Albuquerque', country: 'US', domain: 'abqplumbinganswers.example' }
+] as Array<Omit<SiteSpec, 'region'>>).map((s) => ({ ...s, region: siteRegion(controlSite(s.site_id), CONTROL_CONFIG.geography.region) }));
 
 type StepKind = 'script' | 'model' | 'external';
 type StepRun = 'real' | 'recorded';
@@ -179,6 +189,22 @@ export const execProviderBuild = async (ctx: RunCtx): Promise<string> => {
   writeFileSync(out, hashMod.stableJsonForHash(file), 'utf8');
   validateSchema(SKILL_SCHEMAS.providers, file, '00-network/providers.json');
   return file.geographies.length + ' geography, ' + file.geographies[0].providers.length + ' providers';
+};
+
+export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'build-pools.ts'));
+  const outputDir = join(ctx.artifactRoot, '00-network');
+  const config = join(ctx.controlRoot, 'satellite-network-config.json');
+  const observations = join(FIXTURE_ROOT, '00-network', 'pool-observations.json');
+  const invoke = (argv: string[], out: string[]): void => {
+    const errs: string[] = [];
+    const code = mod.main(argv, (chunk) => out.push(chunk), (chunk) => errs.push(chunk));
+    if (code !== 0) throw new Error('BUILD_POOLS_FAILED: exit ' + code + ' ' + errs.join('').trim());
+  };
+  const wrote: string[] = [];
+  invoke(['--network-config', config, '--observations', observations, '--output-dir', outputDir], wrote);
+  invoke(['--network-config', config, '--output-dir', outputDir, '--check'], []);
+  return wrote.length + ' pool files + citations.json';
 };
 
 export const execPersonas = async (ctx: RunCtx): Promise<string> => {
@@ -443,6 +469,11 @@ const steps: StepSpec[] = [
     name: 'network-provider-discovery', kind: 'script', run: { mode: 'real' }, exec: execProviderBuild,
     reads: [FIXTURE + '/00-network/provider-observations.json', FIXTURE + '/00-network/operator-ranking.json', CTL + '/satellite-network-config.json'],
     writes: [NET + '/00-network/providers.json']
+  },
+  {
+    name: 'network-pool-build', kind: 'script', run: { mode: 'real' }, exec: execPoolBuild,
+    reads: [FIXTURE + '/00-network/pool-observations.json', CTL + '/satellite-network-config.json'],
+    writes: [NET + '/00-network/pools/', NET + '/00-network/citations.json']
   },
   {
     name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,

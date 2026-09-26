@@ -24,7 +24,7 @@
       "cross_links": []
     },
     {
-      "slug": "pipe-materials",
+      "slug": "emergency-situations",
       "page_kind": "topic_cluster",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -35,7 +35,7 @@
       "cross_links": []
     },
     {
-      "slug": "drain-care",
+      "slug": "bathroom-plumbing",
       "page_kind": "topic_cluster",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -46,7 +46,7 @@
       "cross_links": []
     },
     {
-      "slug": "fixture-repair",
+      "slug": "kitchen-plumbing",
       "page_kind": "topic_cluster",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -57,7 +57,7 @@
       "cross_links": []
     },
     {
-      "slug": "seasonal-preparation",
+      "slug": "toilets",
       "page_kind": "topic_cluster",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -68,7 +68,7 @@
       "cross_links": []
     },
     {
-      "slug": "foothills-edge",
+      "slug": "valencia-county",
       "page_kind": "geo_cluster",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -79,7 +79,7 @@
       "cross_links": []
     },
     {
-      "slug": "about-default-pick-02",
+      "slug": "our-story",
       "page_kind": "about",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -90,7 +90,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-05",
+      "slug": "types-of-plumbing-pipes",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -102,7 +102,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-07",
+      "slug": "why-does-my-toilet-keep-refilling",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -114,7 +114,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-40",
+      "slug": "what-causes-a-high-water-bill",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -126,7 +126,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-44",
+      "slug": "do-i-need-a-plumbing-permit",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -138,7 +138,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-11",
+      "slug": "why-is-my-hot-water-not-hot-enough",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -150,7 +150,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-18",
+      "slug": "how-often-to-flush-water-heater",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -162,7 +162,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-36",
+      "slug": "how-to-thaw-frozen-pipes",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -174,7 +174,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-42",
+      "slug": "how-long-do-water-heaters-last-in-tucson",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -186,7 +186,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-45",
+      "slug": "when-to-call-a-professional-plumber",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -198,7 +198,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-23",
+      "slug": "what-is-a-water-heater-drain-valve",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -210,7 +210,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-38",
+      "slug": "should-i-choose-pex-or-copper",
       "page_kind": "question_detail",
       "qa_client_cta": true,
       "client_link": {
@@ -222,7 +222,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-50",
+      "slug": "what-tools-do-i-need-for-plumbing-repairs",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -234,7 +234,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-28",
+      "slug": "flushing-medications-down-the-toilet",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -246,7 +246,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-41",
+      "slug": "bill-adjustment-for-a-water-leak",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -258,7 +258,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-03",
+      "slug": "why-is-my-sink-draining-slowly",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -270,7 +270,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-47",
+      "slug": "where-is-my-main-water-shutoff-valve",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -282,7 +282,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-27",
+      "slug": "are-flushable-wipes-safe-to-flush",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -294,7 +294,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-49",
+      "slug": "how-do-supply-and-drain-lines-work",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -306,7 +306,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-32",
+      "slug": "why-does-my-faucet-keep-dripping",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -318,7 +318,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-10",
+      "slug": "are-chemical-drain-cleaners-safe",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -330,7 +330,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-14",
+      "slug": "low-water-pressure-whole-house",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -342,7 +342,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-09",
+      "slug": "how-to-prevent-drain-clogs",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -354,7 +354,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-04",
+      "slug": "signs-of-a-hidden-water-leak",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -366,7 +366,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-17",
+      "slug": "what-causes-garbage-disposal-clogs",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -378,7 +378,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-02",
+      "slug": "why-wont-my-toilet-stop-running",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -390,7 +390,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-01",
+      "slug": "electric-water-heater-no-hot-water",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -402,7 +402,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-26",
+      "slug": "how-much-water-do-leaks-waste",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -414,7 +414,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-39",
+      "slug": "how-long-do-copper-and-pex-pipes-last",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -426,7 +426,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-15",
+      "slug": "garbage-disposal-standing-water",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -438,7 +438,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-06",
+      "slug": "how-to-extend-water-heater-life",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -450,7 +450,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-08",
+      "slug": "causes-of-low-water-pressure",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -462,7 +462,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-33",
+      "slug": "how-to-find-a-water-leak-at-home",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -474,7 +474,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-12",
+      "slug": "how-to-unclog-a-garbage-disposal",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -486,7 +486,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-16",
+      "slug": "how-often-to-flush-tankless-water-heater",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -498,7 +498,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-21",
+      "slug": "what-not-to-pour-down-the-drain",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -510,7 +510,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-22",
+      "slug": "coffee-grounds-down-the-sink",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {
@@ -522,7 +522,7 @@
       "cross_links": []
     },
     {
-      "slug": "question-detail-default-pick-43",
+      "slug": "tankless-or-tank-water-heater",
       "page_kind": "question_detail",
       "qa_client_cta": false,
       "client_link": {

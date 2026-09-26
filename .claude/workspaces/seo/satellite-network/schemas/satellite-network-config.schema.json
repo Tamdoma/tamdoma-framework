@@ -955,6 +955,10 @@
           "type": "string",
           "minLength": 1
         },
+        "region": {
+          "type": "string",
+          "pattern": "^[A-Z]{2}$"
+        },
         "target_city": {
           "type": "string",
           "minLength": 1

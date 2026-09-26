@@ -78,6 +78,21 @@ export function geoKey(geography: SiteGeography): string {
   return `${slugify(geography.city)}-${geography.region.toLowerCase()}`;
 }
 
+export function siteRegion(site: { region?: string }, networkRegion: string): string {
+  return site.region ?? networkRegion;
+}
+
+export function siteGeography(
+  network: { geography: SiteGeography },
+  site: { target_city: string; region?: string }
+): SiteGeography {
+  return {
+    city: site.target_city,
+    region: siteRegion(site, network.geography.region),
+    country: network.geography.country
+  };
+}
+
 export function skillPoolPaths(niche: string, geography: SiteGeography): PoolPaths {
   const key = geoKey(geography);
   return {

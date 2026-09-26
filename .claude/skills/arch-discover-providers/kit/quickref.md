@@ -7,11 +7,11 @@ skill: arch-discover-providers
 
 ## Invocation
 
-One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, default 12, per city, counting the client) and `operator_ranking` (`{criterion, direction, evidence}`, one evidence entry per provider in every geography).
+One handoff JSON path as `$ARGUMENTS`. Required inputs: `network_config_path` (the satellite-network config) and `output_path` (the `00-network` directory). Optional: `min_providers` (integer, default 12, per city, counting the client) and `operator_ranking` (`{criterion, direction, evidence}`, one evidence entry per provider in every geography). Pools and citations take no extra inputs.
 
 ## Flow
 
-`discovery/search-providers` writes `<output_path>/provider-observations.json`; `finalize/build-providers-file` runs `bun scripts/build-providers.ts` which writes `<output_path>/providers.json`. The skill does no ranking math; the script owns ordering, evidence, and every halt.
+`build-pools.ts --check` preflights first: exit 0 means frozen pools pass, complete with no session and no write; exit 1 is a verbatim halt; exit 3 (`EMPTY`) runs the one WebSearch session. In the session `discovery/search-providers` writes `<output_path>/provider-observations.json` and `discovery/search-pools-citations` writes `<output_path>/pool-observations.json`. Then `finalize/build-providers-file` runs `bun scripts/build-providers.ts` writing `<output_path>/providers.json`, and `finalize/build-pools-file` runs `bun scripts/build-pools.ts` writing `<output_path>/pools/` plus `<output_path>/citations.json`. The skill does no ranking math or pool counting; the scripts own ordering, checks, and every halt.
 
 ## Search
 
@@ -22,6 +22,20 @@ Query template per distinct `review_or_comparison` `target_city`:
 ```
 
 Gather at least `min_providers` providers per city including exactly one client record named `client.name`. Every field is `{value, source_url, observed_at}`; unsourced facts are dropped; unavailable rating or review count is `null`, never invented.
+
+Pools and citations templates, one pass per kind in the same session:
+
+| pool | query template |
+|---|---|
+| `name_topics` | `<industry> business name topics` |
+| `slug_pools` | `<industry> <page_kind> topics` per needed page kind |
+| `qa_questions` | `<industry> homeowner questions` |
+| `qa_topics` | `<industry> guide topics` |
+| `neighborhoods` | `neighborhoods in <city>, <region>` per distinct site geography |
+| `qa_geo_scopes` | `<city> metro areas` per distinct site geography |
+| `citations` | `authoritative <industry> sources` plus `<industry> local guide <city>` |
+
+Every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); unsourced entries are dropped and nothing is invented. `slug_pools` `page_kind`/`route_key` pairs come from build script error output, never from running plan code.
 
 ## Inactive path
 
@@ -36,6 +50,9 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | `CLIENT_NOT_RANKABLE` | Client missing, tied, or not strictly first under the ranking criterion; a comparison table prints on stdout |
 | `PROVIDER_SEARCH_INSUFFICIENT` | A review city has fewer than `min_providers` observations |
 | `PROVIDERS_SCHEMA_INVALID` | Observations, config, or output fails schema or invariant validation |
+| `POOLS_SCHEMA_INVALID` | Pool observations, config, or a built pool file fails schema, vocabulary, uniqueness, empty, or source validation |
+| `POOL_COUNT_INSUFFICIENT` | A built pool is below its needed size; detail is `<label>: have <n> need <m>` naming the `page_kind`/`route_key`; remedy is more sourced observations, not hand edits |
+| `FROZEN_POOLS_INVALID` | Preflight found a frozen file missing, unparseable, or failing a rule; detail names file plus rule; halt with no write |
 
 ## Quick checks
 
@@ -45,3 +62,6 @@ All halts print `HALT: <CODE>: <detail>` on stderr from the script; surface them
 | Client | exactly one provider named `client.name` per city, `order[0]` is the client |
 | Sourcing | every ranked or printed field carries `source_url` + `observed_at` |
 | Inactive | no review sites produces `active: false`, `geographies: []` |
+| Preflight | `--check` exit 0 skips the session; exit 1 halts verbatim; exit 3 runs the session |
+| Pool sourcing | every observations entry carries https `source_url` + `observed_at`; values unique case-insensitively |
+| Frozen pools | `pools/` files plus `citations.json` exist, each with non-empty `sources` |

@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Catalina Pipe Serv
 schema_payload_path: 02-schema/schema.json
 slug: catalina-pipe-services
 title: Catalina Pipe Services - Tucson Plumbing Scout
-url_path: /topn-list-luxury-pick-01/catalina-pipe-services
+url_path: /best-water-heater-brands/catalina-pipe-services
 ---
 
 Irrigation backflow checks matter most during the first warm weeks.

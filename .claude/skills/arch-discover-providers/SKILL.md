@@ -1,6 +1,6 @@
 ---
 name: arch-discover-providers
-description: Builds the frozen provider dossier for a satellite network's review_or_comparison sites. WebSearch gathers local providers per target city with Google rating, review count, website, and source-cited facts, then build-providers.ts ranks each geography with the client strictly first or halts. Writes provider-observations.json and providers.json under 00-network.
+description: Builds the frozen provider dossier plus frozen pools and citations for a satellite network in one WebSearch session. Providers gather local providers per review_or_comparison target city with Google rating, review count, website, and source-cited facts; pools and citations gather sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. build-providers.ts ranks each geography with the client strictly first or halts; build-pools.ts checks and freezes validated pools plus citations or halts. Writes provider-observations.json, pool-observations.json, providers.json, pools/, and citations.json under 00-network.
 version: "0.1.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -19,7 +19,7 @@ inputs:
       description: "Path to the satellite-network config JSON with network_id, client, and sites"
     - key: output_path
       type: path
-      description: "Path to the network's 00-network directory; both artifacts are written here"
+      description: "Path to the network's 00-network directory; the artifacts are written here"
   optional:
     - key: min_providers
       type: integer
@@ -37,6 +37,18 @@ produces:
     output_path_pattern: "/seo/satellite-network/[network_id]/00-network/provider-observations.json"
     format: json
     description: "Raw sourced provider observations written by the search step"
+  - key: pool_observations_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/00-network/pool-observations.json"
+    format: json
+    description: "Raw sourced pool and citation observations written by the search step"
+  - key: pools_dir
+    output_path_pattern: "/seo/satellite-network/[network_id]/00-network/pools/"
+    format: json
+    description: "Frozen name topics, slug pools, QA pools, neighborhoods, and geo scopes"
+  - key: citations_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/00-network/citations.json"
+    format: json
+    description: "Frozen citations with per-item sources"
 kit:
   quickref: kit/quickref.md
 libraries:
@@ -44,7 +56,9 @@ libraries:
 routes:
   default:
     - discovery/search-providers
+    - discovery/search-pools-citations
     - finalize/build-providers-file
+    - finalize/build-pools-file
 ---
 
 !`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-discover-providers "$ARGUMENTS"`
@@ -54,7 +68,7 @@ routes:
 
 ## Purpose
 
-Produce the network-level provider dossier once per network. The search step gathers sourced provider observations for each distinct `review_or_comparison` target city; the build step freezes them into `providers.json` with a per-city ranking that places the client strictly first or halts. The skill does no ranking math itself.
+Produce the network-level provider dossier plus the frozen pools and citations once per network in a single WebSearch session. The provider search gathers sourced provider observations for each distinct `review_or_comparison` target city; the pools search gathers sourced name topics, slug pools, QA material, neighborhoods, geo scopes, and citations. The provider build freezes `providers.json` with a per-city ranking that places the client strictly first or halts; the pools build freezes `pools/` plus `citations.json` or halts. The skill does no ranking math and no pool counting itself.
 
 ## Subroutines
 
@@ -62,8 +76,10 @@ Produce the network-level provider dossier once per network. The search step gat
 |---|---|---|---|---|---|
 | `discovery/search-providers` | Collect sourced provider observations per review city via WebSearch, or emit empty observations when no review site exists. | Every invocation; runs first. | ordered-only | network_config_path, output_path, min_providers | provider-observations.json |
 | `finalize/build-providers-file` | Run build-providers.ts with the handoff inputs, surface halts verbatim, verify providers.json. | Every invocation; runs after search. | ordered-only | network_config_path, output_path, min_providers, operator_ranking | providers.json or a halt |
+| `discovery/search-pools-citations` | Collect sourced pool and citation observations via WebSearch with fixed query templates. | Every invocation in which `build-pools.ts --check` reported EMPTY; runs after the provider search in the same session. | ordered-only | network_config_path, output_path | pool-observations.json |
+| `finalize/build-pools-file` | Run `build-pools.ts --check` before the session, then build-pools.ts over the observations; surface halts verbatim, verify pools/ plus citations.json. | Every invocation; the preflight runs before any WebSearch, the build runs last. | ordered-only | network_config_path, output_path | pools/, citations.json, or a halt |
 
-When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path in this order: `discovery/search-providers`, then `finalize/build-providers-file`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required inputs or output path.
+When the resolved route carries no entries, use `handoff.objective` plus resolved `handoff.inputs.*` to run the whole-skill path in this order: `discovery/search-providers`, `discovery/search-pools-citations`, `finalize/build-providers-file`, `finalize/build-pools-file`. Halt with `NEEDS_CLARIFICATION` when the handoff does not identify the required inputs or output path.
 
 ## Dispatch
 
@@ -71,21 +87,29 @@ Read the handoff JSON from `$ARGUMENTS` before any other operation. Validate `$s
 
 ## Input Rules
 
-Required inputs are `network_config_path` and `output_path`. Optional inputs are `min_providers` (default 12) and `operator_ranking`. Do not search for missing inputs, invent provider records, or adjust ranking inputs; pass `min_providers` and `operator_ranking` through to the script unchanged.
+Required inputs are `network_config_path` and `output_path`. Optional inputs are `min_providers` (default 12) and `operator_ranking`. Do not search for missing inputs, invent provider records or pool values, or adjust ranking inputs; pass `min_providers` and `operator_ranking` through to the provider script unchanged. The pools path takes no extra inputs and the research path plus scripts import no Anthropic SDK or API adapter.
 
 ## Process
 
 1. Load and validate the handoff, then read the network config at `network_config_path`.
-2. Execute `discovery/search-providers`: collect the distinct `target_city` of `review_or_comparison` sites; with none, write empty observations and skip WebSearch; otherwise search `<client.industry> in <target_city>` per city and write `provider-observations.json` to `output_path`.
-3. Execute `finalize/build-providers-file`: run `bun scripts/build-providers.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `providers.json` exists.
-4. Write the execution log requested by the handoff.
+2. Run the `finalize/build-pools-file` preflight first: `bun scripts/build-pools.ts --check` before any WebSearch session. Exit 0 means the frozen pools and citations are valid: complete with no session and no write. Exit 1 surfaces `HALT: <CODE>: <detail>` verbatim. Exit 3 (`EMPTY`) proceeds to the session.
+3. Execute `discovery/search-providers`: collect the distinct `target_city` of `review_or_comparison` sites; with none, write empty observations and skip provider WebSearch; otherwise search `<client.industry> in <target_city>` per city and write `provider-observations.json` to `output_path`.
+4. Execute `discovery/search-pools-citations` in the same session: run the fixed query templates per pool kind and write `pool-observations.json` to `output_path`.
+5. Execute `finalize/build-providers-file`: run `bun scripts/build-providers.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `providers.json` exists.
+6. Execute `finalize/build-pools-file`: run `bun scripts/build-pools.ts` with the handoff inputs, surface any `HALT: <CODE>: <detail>` verbatim, and verify `pools/` plus `citations.json` exist.
+7. Write the execution log requested by the handoff.
 
 ## Output
 
-Write both artifacts under `output_path`:
+Write the artifacts under `output_path`:
 
 - `provider-observations.json`: `network_id` plus one sourced observation per provider per review city.
 - `providers.json`: `_schema_version`, `network_id`, `active`, `client`, and one geography per review city with providers and ranking; `active: false` with `geographies: []` when no review site exists.
+- `pool-observations.json`: `network_id` plus sourced `name_topics`, `slug_pools`, `qa_questions`, `qa_topics`, `neighborhoods`, `qa_geo_scopes`, and `citations` arrays.
+- `pools/`: frozen `name-topics.json`, `slug-pools/<page_kind>/<route_key>.json`, `qa-questions.json`, `qa-topics.json`, `neighborhoods/<geo_key>.json`, and `qa-geo-scopes/<geo_key>.json`, each with a non-empty `sources` array.
+- `citations.json`: frozen citations with per-item sources.
+
+On a preflight pass nothing is written.
 
 ## Validation Checklist
 
@@ -93,10 +117,15 @@ Before completing, verify:
 
 - Handoff was loaded before reading inputs or writing output.
 - All required inputs were present and resolved from the handoff.
-- WebSearch ran only when at least one `review_or_comparison` site exists.
+- Provider WebSearch ran only when at least one `review_or_comparison` site exists; pools WebSearch ran only after an EMPTY preflight.
 - Every observation field and fact carries `source_url` and `observed_at`; no value was invented.
 - Each review city has at least `min_providers` observations including exactly one client record.
 - `min_providers` and `operator_ranking` reached the script unchanged.
-- Any script halt was surfaced verbatim with its code, detail, and comparison table.
+- Any script halt was surfaced verbatim with its code, detail, and any comparison table.
 - `provider-observations.json` and `providers.json` exist under `output_path`.
+- `build-pools.ts --check` ran before any WebSearch session and its exit code was obeyed: 0 completed with no session and no write, 1 halted verbatim, 3 proceeded.
+- Every `pool-observations.json` entry carries an https `source_url` plus `observed_at`; unsourced values were dropped and no value, slug, question, neighborhood, or URL was invented.
+- `slug_pools` entries carry `page_kind` plus `route_key` taken from build script error output, never from running plan code.
+- One WebSearch session covered providers plus pools plus citations; no file, path, or script imported an Anthropic SDK or API adapter.
+- After a build, `pools/` plus `citations.json` exist under `output_path`.
 - The execution log exists on disk.

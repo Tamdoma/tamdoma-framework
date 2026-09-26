@@ -28,7 +28,7 @@
         }
       ]
     },
-    "service-disruptor-pick-12": {
+    "fixture-installation": {
       "page_kind": "service",
       "template_id": "tpl-partner_business-service",
       "entities": [
@@ -52,7 +52,7 @@
         }
       ]
     },
-    "service-disruptor-pick-04": {
+    "water-heater-maintenance": {
       "page_kind": "service",
       "template_id": "tpl-partner_business-service",
       "entities": [
@@ -76,7 +76,7 @@
         }
       ]
     },
-    "service-disruptor-pick-07": {
+    "gas-line-service": {
       "page_kind": "service",
       "template_id": "tpl-partner_business-service",
       "entities": [
@@ -100,7 +100,7 @@
         }
       ]
     },
-    "service-disruptor-pick-14": {
+    "leak-inspection": {
       "page_kind": "service",
       "template_id": "tpl-partner_business-service",
       "entities": [
@@ -124,7 +124,7 @@
         }
       ]
     },
-    "service-disruptor-pick-03": {
+    "leak-repair": {
       "page_kind": "service",
       "template_id": "tpl-partner_business-service",
       "entities": [
@@ -148,7 +148,7 @@
         }
       ]
     },
-    "dunbar-spring": {
+    "barrio-santa-rosa": {
       "page_kind": "service_city",
       "template_id": "tpl-partner_business-service_city",
       "entities": [
@@ -172,7 +172,7 @@
         }
       ]
     },
-    "rita-ranch": {
+    "pie-allen": {
       "page_kind": "service_city",
       "template_id": "tpl-partner_business-service_city",
       "entities": [
@@ -196,7 +196,7 @@
         }
       ]
     },
-    "barrio-viejo": {
+    "starr-pass": {
       "page_kind": "service_city",
       "template_id": "tpl-partner_business-service_city",
       "entities": [
@@ -220,7 +220,7 @@
         }
       ]
     },
-    "about-default-pick-06": {
+    "licenses-and-certifications": {
       "page_kind": "about",
       "template_id": "tpl-partner_business-about",
       "entities": [
@@ -244,7 +244,7 @@
         }
       ]
     },
-    "contact-default-pick-03": {
+    "contact-form": {
       "page_kind": "contact",
       "template_id": "tpl-partner_business-contact",
       "entities": [
@@ -268,7 +268,7 @@
         }
       ]
     },
-    "blog-post-disruptor-pick-02": {
+    "how-to-prevent-frozen-pipes": {
       "page_kind": "blog_post",
       "template_id": "tpl-partner_business-blog_post",
       "entities": [
@@ -292,7 +292,7 @@
         }
       ]
     },
-    "blog-post-disruptor-pick-07": {
+    "conserve-water-at-home": {
       "page_kind": "blog_post",
       "template_id": "tpl-partner_business-blog_post",
       "entities": [
@@ -316,7 +316,7 @@
         }
       ]
     },
-    "blog-post-disruptor-pick-03": {
+    "how-to-tell-if-pipes-are-frozen": {
       "page_kind": "blog_post",
       "template_id": "tpl-partner_business-blog_post",
       "entities": [

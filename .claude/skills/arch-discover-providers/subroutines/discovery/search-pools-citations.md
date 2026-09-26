@@ -1,0 +1,35 @@
+# Search Pools and Citations
+
+## Purpose
+
+Collect sourced pool and citation observations for the network and write `pool-observations.json`. This subroutine gathers evidence only; the build step owns every check and halt code. It runs inside the same WebSearch session as the provider search, once per network, and involves no Anthropic SDK or API adapter.
+
+## Procedure
+
+1. Read the network config at `network_config_path`. Resolve `network_id`, `client.industry`, and the distinct site geographies: one per distinct `target_city` plus resolved region across all sites, where a site's region is `site.region` when set else `geography.region`. The `geo_key` for each geography is the city slugified then hyphen plus lowercase region (for example `tucson-az`).
+2. Run WebSearch with the fixed query templates, one pass per pool kind:
+
+| pool | query template |
+|---|---|
+| `name_topics` | `<industry> business name topics` |
+| `slug_pools` | `<industry> <page_kind> topics` per needed page kind |
+| `qa_questions` | `<industry> homeowner questions` |
+| `qa_topics` | `<industry> guide topics` |
+| `neighborhoods` | `neighborhoods in <city>, <region>` per distinct site geography |
+| `qa_geo_scopes` | `<city> metro areas` per distinct site geography |
+| `citations` | `authoritative <industry> sources` plus `<industry> local guide <city>` |
+
+3. Record entries matching `schemas/pool-observations.schema.json`:
+   - `name_topics`, `qa_topics`: `{value, source_url, observed_at}`
+   - `slug_pools`: `{value, page_kind, route_key, source_url, observed_at}` with `value` matching `^[a-z0-9]+(-[a-z0-9]+)*$` and `page_kind` inside `PAGE_KINDS`
+   - `qa_questions`: `{question, slug, group, source_url, observed_at}` with `slug` in the same slug form
+   - `neighborhoods`, `qa_geo_scopes`: `{value, geo_key, source_url, observed_at}`
+   - `citations`: `{url, title, source_url, observed_at}` plus optional `publisher`; `url` is an https URL and equals `source_url`
+4. The `page_kind`/`route_key` pairs to cover come from the build script error output when a slug pool is missing or short: `POOL_COUNT_INSUFFICIENT` details name `slug pool <page_kind>/<route_key>`. Never derive them by running plan code and never invent them. A `route_key` is `default` or a `BRAND_ARCHETYPES` entry.
+5. Drop unsourced values: every entry carries an https `source_url` plus `observed_at` (`YYYY-MM-DD`); an entry without a source is dropped. Never invent a value, slug, question, neighborhood, or URL.
+6. Keep values unique case-insensitively within each pool array and citations unique by URL.
+7. Write `{ "network_id": <network_id>, "name_topics": [...], "slug_pools": [...], "qa_questions": [...], "qa_topics": [...], "neighborhoods": [...], "qa_geo_scopes": [...], "citations": [...] }` to `<output_path>/pool-observations.json`. Every key is required; use an empty array for a pool with no sourced entries.
+
+## Output
+
+Return the observations file path plus the per-pool entry counts. The build step owns all halts, including `POOL_COUNT_INSUFFICIENT` when a pool lands below its needed size; the remedy for that halt is more sourced entries for the named `page_kind`/`route_key` in this file, never a hand-edited pool.

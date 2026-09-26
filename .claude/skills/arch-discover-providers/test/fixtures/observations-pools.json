@@ -1,0 +1,785 @@
+{
+  "network_id": "pool-fixture-2026",
+  "name_topics": [
+    {
+      "value": "Plumbing",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Drain",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Pipe",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Water",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Fixture",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Valve",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Heater",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Sewer",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "slug_pools": [
+    {
+      "value": "service-localexpert-01",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "service-localexpert-02",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "service-localexpert-03",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "service-localexpert-04",
+      "page_kind": "service",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "servicecity-localexpert-01",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "servicecity-localexpert-02",
+      "page_kind": "service_city",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "about-default-01",
+      "page_kind": "about",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "contact-default-01",
+      "page_kind": "contact",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "blogpost-localexpert-01",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "blogpost-localexpert-02",
+      "page_kind": "blog_post",
+      "route_key": "local_expert",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topichub-clinical-01",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topichub-clinical-02",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topichub-clinical-03",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topichub-clinical-04",
+      "page_kind": "topic_hub",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-01",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-02",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-03",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-04",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-05",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-06",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-07",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-08",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-09",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "article-clinical-10",
+      "page_kind": "article",
+      "route_key": "clinical",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-01",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-02",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-03",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-04",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-05",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "topiccluster-default-06",
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "geocluster-default-01",
+      "page_kind": "geo_cluster",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-01",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-02",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-03",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-04",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-05",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-06",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-07",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-08",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-09",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-10",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-11",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-12",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-13",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-14",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-15",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-16",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-17",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-18",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-19",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-20",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-21",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-22",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-23",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-24",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-25",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-26",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-27",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-28",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-29",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "questiondetail-default-30",
+      "page_kind": "question_detail",
+      "route_key": "default",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_questions": [
+    {
+      "question": "How do I fix plumbing issue 1?",
+      "slug": "q-01",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 2?",
+      "slug": "q-02",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 3?",
+      "slug": "q-03",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 4?",
+      "slug": "q-04",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 5?",
+      "slug": "q-05",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 6?",
+      "slug": "q-06",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 7?",
+      "slug": "q-07",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 8?",
+      "slug": "q-08",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 9?",
+      "slug": "q-09",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 10?",
+      "slug": "q-10",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 11?",
+      "slug": "q-11",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 12?",
+      "slug": "q-12",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 13?",
+      "slug": "q-13",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 14?",
+      "slug": "q-14",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 15?",
+      "slug": "q-15",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 16?",
+      "slug": "q-16",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 17?",
+      "slug": "q-17",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 18?",
+      "slug": "q-18",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 19?",
+      "slug": "q-19",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 20?",
+      "slug": "q-20",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 21?",
+      "slug": "q-21",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 22?",
+      "slug": "q-22",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 23?",
+      "slug": "q-23",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 24?",
+      "slug": "q-24",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 25?",
+      "slug": "q-25",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 26?",
+      "slug": "q-26",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 27?",
+      "slug": "q-27",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 28?",
+      "slug": "q-28",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 29?",
+      "slug": "q-29",
+      "group": "repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix plumbing issue 30?",
+      "slug": "q-30",
+      "group": "cost",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_topics": [
+    {
+      "value": "Leak repair",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Drain cleaning",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Water heaters",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Pipe materials",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Fixture install",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Emergency prep",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "neighborhoods": [
+    {
+      "value": "Downtown",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Riverside",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Barrio Viejo",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Encanto",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "phoenix-az"
+    },
+    {
+      "value": "Maryvale",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "phoenix-az"
+    }
+  ],
+  "qa_geo_scopes": [
+    {
+      "value": "Tucson metro",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Pima County",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "tucson-az"
+    },
+    {
+      "value": "Phoenix metro",
+      "source_url": "https://pools.example.com/obs",
+      "observed_at": "2026-09-26",
+      "geo_key": "phoenix-az"
+    }
+  ],
+  "citations": [
+    {
+      "url": "https://codes.example.com/plumbing-code",
+      "title": "Uniform Plumbing Code",
+      "publisher": "IAPMO",
+      "source_url": "https://codes.example.com/plumbing-code",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://water.example.com/conservation",
+      "title": "Water conservation guide",
+      "source_url": "https://water.example.com/conservation",
+      "observed_at": "2026-09-26"
+    }
+  ]
+}

@@ -57,7 +57,7 @@ const negatives: NegativeSpec[] = [
     expectReason: /CLIENT_LINK_PAYLOAD_MISSING/,
     afterStep: 'per-site-dom-anonymize',
     inject: (ctx) => {
-      const target = join(siteRoot(ctx, 'site-4'), '07-build', 'dist', 'pipe-materials', 'question-detail-default-pick-05', 'index.html');
+      const target = join(siteRoot(ctx, 'site-4'), '07-build', 'dist', 'emergency-situations', 'types-of-plumbing-pipes', 'index.html');
       if (!existsSync(target)) fail('NEGATIVE_SETUP', 'expected dist page missing before injection: ' + target);
       rmSync(target);
     }
@@ -79,7 +79,8 @@ const negatives: NegativeSpec[] = [
     lastStep: 'per-site-persona',
     expectStep: 'per-site-persona',
     expectReason: /POOL_PATH_MISSING[\s\S]*name-topics/,
-    preRun: (ctx) => {
+    afterStep: 'network-pool-build',
+    inject: (ctx) => {
       rmSync(join(ctx.artifactRoot, '00-network', 'pools', 'name-topics.json'));
     }
   },

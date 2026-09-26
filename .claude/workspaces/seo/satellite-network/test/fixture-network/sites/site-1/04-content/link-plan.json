@@ -24,7 +24,7 @@
       "cross_links": []
     },
     {
-      "slug": "service-disruptor-pick-12",
+      "slug": "fixture-installation",
       "page_kind": "service",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -35,7 +35,7 @@
       "cross_links": []
     },
     {
-      "slug": "service-disruptor-pick-04",
+      "slug": "water-heater-maintenance",
       "page_kind": "service",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -46,7 +46,7 @@
       "cross_links": []
     },
     {
-      "slug": "service-disruptor-pick-07",
+      "slug": "gas-line-service",
       "page_kind": "service",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -57,7 +57,7 @@
       "cross_links": []
     },
     {
-      "slug": "service-disruptor-pick-14",
+      "slug": "leak-inspection",
       "page_kind": "service",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -68,7 +68,7 @@
       "cross_links": []
     },
     {
-      "slug": "service-disruptor-pick-03",
+      "slug": "leak-repair",
       "page_kind": "service",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -79,7 +79,7 @@
       "cross_links": []
     },
     {
-      "slug": "dunbar-spring",
+      "slug": "barrio-santa-rosa",
       "page_kind": "service_city",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -90,18 +90,7 @@
       "cross_links": []
     },
     {
-      "slug": "rita-ranch",
-      "page_kind": "service_city",
-      "client_link": {
-        "url": "https://cottonwood-plumbing.example/",
-        "anchor_type": "branded",
-        "anchor_text": "Cottonwood Plumbing & Drain",
-        "position": "footer"
-      },
-      "cross_links": []
-    },
-    {
-      "slug": "barrio-viejo",
+      "slug": "pie-allen",
       "page_kind": "service_city",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -112,7 +101,18 @@
       "cross_links": []
     },
     {
-      "slug": "about-default-pick-06",
+      "slug": "starr-pass",
+      "page_kind": "service_city",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "licenses-and-certifications",
       "page_kind": "about",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -123,7 +123,7 @@
       "cross_links": []
     },
     {
-      "slug": "contact-default-pick-03",
+      "slug": "contact-form",
       "page_kind": "contact",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -134,7 +134,7 @@
       "cross_links": []
     },
     {
-      "slug": "blog-post-disruptor-pick-02",
+      "slug": "how-to-prevent-frozen-pipes",
       "page_kind": "blog_post",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -145,7 +145,7 @@
       "cross_links": []
     },
     {
-      "slug": "blog-post-disruptor-pick-07",
+      "slug": "conserve-water-at-home",
       "page_kind": "blog_post",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",
@@ -156,7 +156,7 @@
       "cross_links": []
     },
     {
-      "slug": "blog-post-disruptor-pick-03",
+      "slug": "how-to-tell-if-pipes-are-frozen",
       "page_kind": "blog_post",
       "client_link": {
         "url": "https://cottonwood-plumbing.example/",

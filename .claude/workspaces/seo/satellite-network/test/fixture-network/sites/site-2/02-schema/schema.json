@@ -13,12 +13,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "topn-list-luxury-pick-14": {
+    "best-plumbing-blogs": {
       "page_kind": "topn_list",
       "template_id": "tpl-review_or_comparison-topn_list",
       "entities": [
@@ -27,12 +27,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "topn-list-luxury-pick-01": {
+    "best-water-heater-brands": {
       "page_kind": "topn_list",
       "template_id": "tpl-review_or_comparison-topn_list",
       "entities": [
@@ -41,12 +41,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "topn-list-luxury-pick-02": {
+    "best-tank-water-heater-brands": {
       "page_kind": "topn_list",
       "template_id": "tpl-review_or_comparison-topn_list",
       "entities": [
@@ -55,7 +55,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
@@ -69,7 +69,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
@@ -83,7 +83,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
@@ -97,7 +97,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
@@ -111,7 +111,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
@@ -125,12 +125,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "comparison-luxury-pick-13": {
+    "pvc-vs-copper": {
       "page_kind": "comparison",
       "template_id": "tpl-review_or_comparison-comparison",
       "entities": [
@@ -139,12 +139,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "comparison-luxury-pick-06": {
+    "tankless-vs-traditional-water-heaters": {
       "page_kind": "comparison",
       "template_id": "tpl-review_or_comparison-comparison",
       "entities": [
@@ -153,12 +153,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "comparison-luxury-pick-09": {
+    "tankless-water-heater-pex-or-copper": {
       "page_kind": "comparison",
       "template_id": "tpl-review_or_comparison-comparison",
       "entities": [
@@ -167,12 +167,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "comparison-luxury-pick-07": {
+    "dura-pex-vs-copper": {
       "page_kind": "comparison",
       "template_id": "tpl-review_or_comparison-comparison",
       "entities": [
@@ -181,12 +181,12 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]
     },
-    "about-default-pick-08": {
+    "professional-affiliations": {
       "page_kind": "about",
       "template_id": "tpl-review_or_comparison-about",
       "entities": [
@@ -195,7 +195,7 @@
       "payload": [
         {
           "@type": "Organization",
-          "name": "Reserve Summit Sewer Ratings",
+          "name": "Reserve Summit Plumbing Ratings",
           "url": "https://tucsonplumbingscout.example"
         }
       ]

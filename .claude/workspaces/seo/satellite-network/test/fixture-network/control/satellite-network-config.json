@@ -145,6 +145,7 @@
       "site_type": "partner_business",
       "working_title": "Valley Route Plumbing Co",
       "persona_angle": "Family-operated plumbing contractor serving Tucson blocks",
+      "region": "AZ",
       "target_city": "Tucson",
       "target_keywords": [
         "plumber tucson",
@@ -176,6 +177,7 @@
       "site_type": "review_or_comparison",
       "working_title": "Tucson Plumbing Scout",
       "persona_angle": "Independent comparison desk for Tucson plumbing providers",
+      "region": "AZ",
       "target_city": "Tucson",
       "target_keywords": [
         "plumber tucson",
@@ -191,6 +193,7 @@
       "site_type": "info_or_blog",
       "working_title": "Rio Grande Pipe Notes",
       "persona_angle": "Maintenance guide for Albuquerque homeowners",
+      "region": "NM",
       "target_city": "Albuquerque",
       "target_keywords": [
         "plumber albuquerque",
@@ -206,6 +209,7 @@
       "site_type": "local_qa",
       "working_title": "Albuquerque Plumbing Answers",
       "persona_angle": "Single-expert plumbing question desk",
+      "region": "NM",
       "target_city": "Albuquerque",
       "target_keywords": [
         "plumber albuquerque",
