@@ -1,0 +1,29 @@
+{
+  "network_id": "pool-fixture-2026",
+  "client": {
+    "name": "Acme Plumbing",
+    "industry": "plumbing"
+  },
+  "geography": {
+    "city": "Tucson",
+    "region": "AZ",
+    "country": "US"
+  },
+  "sites": [
+    {
+      "site_id": "site-1",
+      "site_type": "partner_business",
+      "target_city": "Tucson"
+    },
+    {
+      "site_id": "site-2",
+      "site_type": "info_or_blog",
+      "target_city": "Phoenix"
+    },
+    {
+      "site_id": "site-3",
+      "site_type": "local_qa",
+      "target_city": "Phoenix"
+    }
+  ]
+}

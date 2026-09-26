@@ -1,0 +1,222 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/skills/arch-discover-providers/pool-observations.schema.json",
+  "title": "Pool Observations File",
+  "description": "Raw pool and citation observations written by the search-pools-citations step; input to build-pools.ts. Shape per research-pools plan D1.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "network_id",
+    "name_topics",
+    "slug_pools",
+    "qa_questions",
+    "qa_topics",
+    "neighborhoods",
+    "qa_geo_scopes",
+    "citations"
+  ],
+  "properties": {
+    "network_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "name_topics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sourcedString"
+      }
+    },
+    "slug_pools": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slugEntry"
+      }
+    },
+    "qa_questions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/questionEntry"
+      }
+    },
+    "qa_topics": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/sourcedString"
+      }
+    },
+    "neighborhoods": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/geoString"
+      }
+    },
+    "qa_geo_scopes": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/geoString"
+      }
+    },
+    "citations": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/citationEntry"
+      }
+    }
+  },
+  "$defs": {
+    "sourcedString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "slugEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "page_kind",
+        "route_key",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "questionEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "slug",
+        "group",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "geoString": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "value",
+        "geo_key",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "value": {
+          "type": "string",
+          "minLength": 1
+        },
+        "geo_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "citationEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "title",
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "publisher": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    }
+  }
+}

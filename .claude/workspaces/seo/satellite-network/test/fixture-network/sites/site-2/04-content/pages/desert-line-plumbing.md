@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Desert Line Plumbi
 schema_payload_path: 02-schema/schema.json
 slug: desert-line-plumbing
 title: Desert Line Plumbing - Tucson Plumbing Scout
-url_path: /topn-list-luxury-pick-14/desert-line-plumbing
+url_path: /best-plumbing-blogs/desert-line-plumbing
 ---
 
 A pressure test at the hose bib tells a homeowner plenty about the main.

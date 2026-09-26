@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Sonoran Flow Works
 schema_payload_path: 02-schema/schema.json
 slug: sonoran-flow-works
 title: Sonoran Flow Works - Tucson Plumbing Scout
-url_path: /topn-list-luxury-pick-02/sonoran-flow-works
+url_path: /best-tank-water-heater-brands/sonoran-flow-works
 ---
 
 Repair crews stage parts in the truck so repeat trips stay rare.

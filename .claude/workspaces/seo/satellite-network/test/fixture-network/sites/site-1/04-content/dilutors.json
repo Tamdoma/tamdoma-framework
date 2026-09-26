@@ -26,7 +26,7 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-12",
+      "slug": "fixture-installation",
       "dilutors": [
         {
           "url": "https://www.cpsc.gov/plumbing-note-site-1-3",
@@ -49,7 +49,7 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-04",
+      "slug": "water-heater-maintenance",
       "dilutors": [
         {
           "url": "https://www.phccweb.org/plumbing-note-site-1-6",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-07",
+      "slug": "gas-line-service",
       "dilutors": [
         {
           "url": "https://www.fema.gov/plumbing-note-site-1-10",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-14",
+      "slug": "leak-inspection",
       "dilutors": [
         {
           "url": "https://www.energy.gov/plumbing-note-site-1-12",
@@ -118,7 +118,7 @@
       ]
     },
     {
-      "slug": "service-disruptor-pick-03",
+      "slug": "leak-repair",
       "dilutors": [
         {
           "url": "https://www.ashrae.org/plumbing-note-site-1-15",
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "slug": "dunbar-spring",
+      "slug": "barrio-santa-rosa",
       "dilutors": [
         {
           "url": "https://www.hud.gov/plumbing-note-site-1-19",
@@ -164,7 +164,7 @@
       ]
     },
     {
-      "slug": "rita-ranch",
+      "slug": "pie-allen",
       "dilutors": [
         {
           "url": "https://www.epa.gov/plumbing-note-site-1-21",
@@ -187,7 +187,7 @@
       ]
     },
     {
-      "slug": "barrio-viejo",
+      "slug": "starr-pass",
       "dilutors": [
         {
           "url": "https://www.nachi.org/plumbing-note-site-1-24",
@@ -216,7 +216,7 @@
       ]
     },
     {
-      "slug": "about-default-pick-06",
+      "slug": "licenses-and-certifications",
       "dilutors": [
         {
           "url": "https://www.nibs.org/plumbing-note-site-1-28",
@@ -233,7 +233,7 @@
       ]
     },
     {
-      "slug": "contact-default-pick-03",
+      "slug": "contact-form",
       "dilutors": [
         {
           "url": "https://www.fema.gov/plumbing-note-site-1-30",
@@ -256,7 +256,7 @@
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-02",
+      "slug": "how-to-prevent-frozen-pipes",
       "dilutors": [
         {
           "url": "https://www.cpsc.gov/plumbing-note-site-1-33",
@@ -285,7 +285,7 @@
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-07",
+      "slug": "conserve-water-at-home",
       "dilutors": [
         {
           "url": "https://www.iapmo.org/plumbing-note-site-1-37",
@@ -302,7 +302,7 @@
       ]
     },
     {
-      "slug": "blog-post-disruptor-pick-03",
+      "slug": "how-to-tell-if-pipes-are-frozen",
       "dilutors": [
         {
           "url": "https://www.hud.gov/plumbing-note-site-1-39",

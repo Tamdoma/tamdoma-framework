@@ -1,0 +1,669 @@
+#!/usr/bin/env bun
+
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import {
+  assignPersonaCell,
+  BRAND_ARCHETYPES,
+  type BlacklistCell,
+  type HandoffInputs,
+  type PersonaCell
+} from '../../arch-define-entity/scripts/generate-persona';
+import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import {
+  networkPoolPaths,
+  siteGeography,
+  siteRegion,
+  type PoolPaths,
+  type QuestionRecord,
+  type SiteGeography
+} from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { PAGE_KINDS, SITE_TYPES, type PageKind, type SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+
+declare const Bun: { argv: string[] };
+
+type JsonScalar = string | number | boolean | null;
+type JsonValue = JsonScalar | JsonValue[] | { [key: string]: JsonValue };
+type JsonObject = { [key: string]: JsonValue };
+
+interface SourcedString {
+  value: string;
+  source_url: string;
+  observed_at: string;
+}
+
+interface SlugEntry extends SourcedString {
+  page_kind: string;
+  route_key: string;
+}
+
+interface QuestionEntry {
+  question: string;
+  slug: string;
+  group: string;
+  source_url: string;
+  observed_at: string;
+}
+
+interface GeoEntry extends SourcedString {
+  geo_key: string;
+}
+
+interface CitationEntry {
+  url: string;
+  title: string;
+  publisher?: string;
+  source_url: string;
+  observed_at: string;
+}
+
+interface ObservationsFile {
+  network_id: string;
+  name_topics: SourcedString[];
+  slug_pools: SlugEntry[];
+  qa_questions: QuestionEntry[];
+  qa_topics: SourcedString[];
+  neighborhoods: GeoEntry[];
+  qa_geo_scopes: GeoEntry[];
+  citations: CitationEntry[];
+}
+
+interface ConfigSite {
+  site_id: string;
+  site_type: string;
+  target_city: string;
+  region?: string;
+}
+
+interface NetworkConfig {
+  network_id: string;
+  client: { industry: string };
+  geography: SiteGeography;
+  sites: ConfigSite[];
+}
+
+interface ItemSource {
+  source_url: string;
+  observed_at: string;
+}
+
+interface PoolFile {
+  path: string;
+  def: 'name-topics' | 'slug-pool' | 'qa-questions' | 'qa-topics' | 'neighborhoods' | 'qa-geo-scopes' | 'citations';
+  arrayKey: 'topics' | 'slugs' | 'questions' | 'neighborhoods' | 'scopes' | 'citations';
+  itemSourced: boolean;
+  label: string;
+  body: JsonObject;
+}
+
+export class HaltError extends Error {
+  readonly code: string;
+  readonly detail: string;
+
+  constructor(code: string, detail: string) {
+    super(`${code}: ${detail}`);
+    this.name = 'HaltError';
+    this.code = code;
+    this.detail = detail;
+  }
+}
+
+const SLUG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const scriptDir = import.meta.dir;
+const schemasDir = join(scriptDir, '..', 'schemas');
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+addFormats(ajv);
+const validateObservationsSchema = ajv.compile(
+  JSON.parse(readFileSync(join(schemasDir, 'pool-observations.schema.json'), 'utf8')) as object
+);
+const frozenSchemaId = 'frozen-pools.schema.json';
+ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, frozenSchemaId), 'utf8')) as object, frozenSchemaId);
+ajv.addSchema(JSON.parse(readFileSync(join(schemasDir, 'citations.schema.json'), 'utf8')) as object, 'citations.schema.json');
+type SchemaValidator = ReturnType<typeof ajv.compile>;
+const frozenValidators = {
+  'name-topics': ajv.getSchema(`${frozenSchemaId}#/$defs/name-topics`),
+  'slug-pool': ajv.getSchema(`${frozenSchemaId}#/$defs/slug-pool`),
+  'qa-questions': ajv.getSchema(`${frozenSchemaId}#/$defs/qa-questions`),
+  'qa-topics': ajv.getSchema(`${frozenSchemaId}#/$defs/qa-topics`),
+  'neighborhoods': ajv.getSchema(`${frozenSchemaId}#/$defs/neighborhoods`),
+  'qa-geo-scopes': ajv.getSchema(`${frozenSchemaId}#/$defs/qa-geo-scopes`),
+  'citations': ajv.getSchema('citations.schema.json')
+} as Record<PoolFile['def'], SchemaValidator | undefined>;
+for (const [def, validator] of Object.entries(frozenValidators)) {
+  if (validator === undefined) throw new Error(`frozen schema def missing: ${def}`);
+}
+
+function schemaInvalid(detail: string): never {
+  throw new HaltError('POOLS_SCHEMA_INVALID', detail);
+}
+
+function validateConfig(doc: unknown): asserts doc is NetworkConfig {
+  const config = doc as Partial<NetworkConfig> | null;
+  if (config === null || typeof config !== 'object') {
+    schemaInvalid('network config is not an object');
+  }
+  if (typeof config.network_id !== 'string' || config.network_id.length === 0) {
+    schemaInvalid('network config missing network_id');
+  }
+  if (typeof config.client?.industry !== 'string' || config.client.industry.length === 0) {
+    schemaInvalid('network config missing client.industry');
+  }
+  const geography = config.geography;
+  if (
+    geography === undefined || geography === null ||
+    typeof geography.city !== 'string' || geography.city.length === 0 ||
+    typeof geography.region !== 'string' || geography.region.length === 0 ||
+    typeof geography.country !== 'string' || geography.country.length === 0
+  ) {
+    schemaInvalid('network config missing geography.city, geography.region or geography.country');
+  }
+  if (!Array.isArray(config.sites) || config.sites.length === 0) {
+    schemaInvalid('network config missing sites array');
+  }
+  for (const site of config.sites) {
+    if (typeof site?.site_id !== 'string' || site.site_id.length === 0) {
+      schemaInvalid('network config site missing site_id');
+    }
+    if (typeof site?.site_type !== 'string' || typeof site?.target_city !== 'string' || site.target_city.length === 0) {
+      schemaInvalid(`${String(site?.site_id)}: site missing site_type or target_city`);
+    }
+    if (!(SITE_TYPES as readonly string[]).includes(site.site_type)) {
+      schemaInvalid(`${site.site_id}: site_type ${site.site_type} is outside SITE_TYPES`);
+    }
+  }
+}
+
+export function validateObservations(doc: unknown): asserts doc is ObservationsFile {
+  if (!validateObservationsSchema(doc)) {
+    schemaInvalid(`pool-observations schema: ${ajv.errorsText(validateObservationsSchema.errors)}`);
+  }
+}
+
+const bogusPoolPaths: PoolPaths = {
+  name_pool_dir: '/nonexistent/name-pools',
+  slug_pool_dir: '/nonexistent/slug-pools',
+  name_topics: { kind: 'network', name_topics_path: '/nonexistent/name-topics.json' },
+  qa_questions_path: '/nonexistent/qa-questions.json',
+  qa_topics_path: '/nonexistent/qa-topics.json',
+  neighborhoods_path: '/nonexistent/neighborhoods.json',
+  qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json'
+};
+
+interface SitePlan {
+  site: ConfigSite;
+  cell: PersonaCell;
+  geography: SiteGeography;
+  needs: ReturnType<typeof requiredPoolCounts>;
+}
+
+function planSites(config: NetworkConfig): SitePlan[] {
+  const blacklist: BlacklistCell[] = [];
+  return config.sites.map((site) => {
+    const geography = siteGeography(config, site);
+    const inputs: HandoffInputs = {
+      niche: config.client.industry,
+      geography: `${site.target_city} ${siteRegion(site, config.geography.region)}`,
+      site_type: site.site_type as SiteType,
+      seed: `${config.network_id}:${site.site_id}`,
+      archetype_blacklist: blacklist,
+      pool_paths: bogusPoolPaths
+    };
+    const cell = assignPersonaCell(inputs);
+    blacklist.push({ brand_archetype: cell.brand_archetype, temperament: cell.temperament });
+    const input: GenerateInput = {
+      site_type: site.site_type as SiteType,
+      niche: config.client.industry,
+      geography,
+      seed: `${config.network_id}:${site.site_id}`,
+      persona_path: '/nonexistent/persona.json',
+      providers_path: '/nonexistent/providers.json',
+      pool_paths: bogusPoolPaths
+    };
+    return { site, cell, geography, needs: requiredPoolCounts(input, cell) };
+  });
+}
+
+interface ExpectedFile {
+  path: string;
+  need: number;
+  kind: PoolFile['def'];
+  label: string;
+}
+
+function expectedFiles(outputDir: string, plans: SitePlan[]): Map<string, ExpectedFile> {
+  const poolsDir = join(outputDir, 'pools');
+  const expected = new Map<string, ExpectedFile>();
+  const put = (path: string, need: number, kind: PoolFile['def'], label: string): void => {
+    const current = expected.get(path);
+    if (current === undefined || need > current.need) expected.set(path, { path, need, kind, label });
+  };
+  const geographies = new Map<string, SiteGeography>();
+  for (const plan of plans) {
+    const paths = networkPoolPaths(dirname(outputDir), plan.geography);
+    const key = basename(paths.neighborhoods_path, '.json');
+    if (!geographies.has(key)) geographies.set(key, plan.geography);
+    for (const need of plan.needs) {
+      if (need.pool === 'slug') {
+        const pageKind = need.page_kind as PageKind;
+        const routeKey = need.route_key as string;
+        put(
+          join(paths.slug_pool_dir, pageKind, `${routeKey}.json`),
+          need.count,
+          'slug-pool',
+          `slug pool ${pageKind}/${routeKey}`
+        );
+      } else if (need.pool === 'name_topics') {
+        const path = paths.name_topics.kind === 'network' ? paths.name_topics.name_topics_path : join(poolsDir, 'name-topics.json');
+        put(path, need.count, 'name-topics', 'name-topics.json');
+      } else if (need.pool === 'qa_questions') {
+        put(paths.qa_questions_path, need.count, 'qa-questions', 'qa-questions.json');
+      } else if (need.pool === 'qa_topics') {
+        put(paths.qa_topics_path, need.count, 'qa-topics', 'qa-topics.json');
+      } else if (need.pool === 'neighborhoods') {
+        put(paths.neighborhoods_path, need.count, 'neighborhoods', `neighborhoods ${basename(paths.neighborhoods_path, '.json')}`);
+      } else {
+        put(paths.qa_geo_scopes_path, need.count, 'qa-geo-scopes', `qa-geo-scopes ${basename(paths.qa_geo_scopes_path, '.json')}`);
+      }
+    }
+  }
+  for (const geography of geographies.values()) {
+    const paths = networkPoolPaths(dirname(outputDir), geography);
+    for (const [path, kind] of [[paths.neighborhoods_path, 'neighborhoods'], [paths.qa_geo_scopes_path, 'qa-geo-scopes']] as const) {
+      const key = basename(path, '.json');
+      const current = expected.get(path);
+      expected.set(path, { path, need: Math.max(current?.need ?? 0, 1), kind, label: `${kind} ${key}` });
+    }
+  }
+  put(join(outputDir, 'citations.json'), 0, 'citations', 'citations.json');
+  return expected;
+}
+
+function itemSourcesOf<T extends { source_url: string; observed_at: string }>(
+  entries: readonly T[],
+  keyOf: (entry: T) => string
+): Record<string, ItemSource> {
+  const table: Record<string, ItemSource> = {};
+  for (const entry of entries) {
+    const key = keyOf(entry);
+    if (!(key in table)) table[key] = { source_url: entry.source_url, observed_at: entry.observed_at };
+  }
+  return table;
+}
+
+function sourcesOf(entries: ReadonlyArray<{ source_url: string }>): string[] {
+  return [...new Set(entries.map((entry) => entry.source_url))];
+}
+
+function checkObservationsNonEmpty(observations: ObservationsFile): void {
+  const total =
+    observations.name_topics.length + observations.slug_pools.length + observations.qa_questions.length +
+    observations.qa_topics.length + observations.neighborhoods.length + observations.qa_geo_scopes.length +
+    observations.citations.length;
+  if (total === 0) schemaInvalid('observations file is empty: every pool array plus citations has zero entries');
+}
+
+function buildFiles(observations: ObservationsFile, outputDir: string, niche: string): Map<string, PoolFile> {
+  const files = new Map<string, PoolFile>();
+  const poolsDir = join(outputDir, 'pools');
+  const entryError = (entry: string, rule: string): never => schemaInvalid(`${entry}: ${rule}`);
+
+  const slugGroups = new Map<string, SlugEntry[]>();
+  for (const entry of observations.slug_pools) {
+    if (!(PAGE_KINDS as readonly string[]).includes(entry.page_kind)) {
+      entryError(`slug_pools ${entry.page_kind}`, 'page_kind is outside PAGE_KINDS');
+    }
+    if (entry.route_key !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(entry.route_key)) {
+      entryError(`slug_pools ${entry.page_kind}/${entry.route_key}`, 'route_key is not default or a BRAND_ARCHETYPES entry');
+    }
+    if (!SLUG_PATTERN.test(entry.value)) {
+      entryError(`slug_pools ${entry.page_kind}/${entry.route_key} ${entry.value}`, 'slug does not match ^[a-z0-9]+(-[a-z0-9]+)*$');
+    }
+    const key = `${entry.page_kind}/${entry.route_key}`;
+    const group = slugGroups.get(key) ?? [];
+    group.push(entry);
+    slugGroups.set(key, group);
+  }
+
+  const geoGroups = (entries: GeoEntry[]): Map<string, GeoEntry[]> => {
+    const groups = new Map<string, GeoEntry[]>();
+    for (const entry of entries) {
+      const group = groups.get(entry.geo_key) ?? [];
+      group.push(entry);
+      groups.set(entry.geo_key, group);
+    }
+    return groups;
+  };
+
+  files.set(join(poolsDir, 'name-topics.json'), {
+    path: join(poolsDir, 'name-topics.json'),
+    def: 'name-topics',
+    arrayKey: 'topics',
+    itemSourced: false,
+    label: 'name-topics.json',
+    body: {
+      _schema_version: '1.0.0',
+      topics: observations.name_topics.map((entry) => entry.value),
+      sources: sourcesOf(observations.name_topics)
+    }
+  });
+
+  for (const [key, entries] of slugGroups) {
+    const [pageKind, routeKey] = key.split('/');
+    const path = join(poolsDir, 'slug-pools', pageKind, `${routeKey}.json`);
+    files.set(path, {
+      path,
+      def: 'slug-pool',
+      arrayKey: 'slugs',
+      itemSourced: false,
+      label: `slug pool ${key}`,
+      body: {
+        _schema_version: '0.1.0',
+        niche,
+        page_kind: pageKind,
+        route_key: routeKey,
+        slugs: entries.map((entry) => entry.value),
+        sources: sourcesOf(entries)
+      }
+    });
+  }
+
+  files.set(join(poolsDir, 'qa-questions.json'), {
+    path: join(poolsDir, 'qa-questions.json'),
+    def: 'qa-questions',
+    arrayKey: 'questions',
+    itemSourced: false,
+    label: 'qa-questions.json',
+    body: {
+      _schema_version: '2.0.0',
+      questions: observations.qa_questions.map(({ question, slug, group }) => ({ question, slug, group })),
+      sources: sourcesOf(observations.qa_questions)
+    }
+  });
+
+  files.set(join(poolsDir, 'qa-topics.json'), {
+    path: join(poolsDir, 'qa-topics.json'),
+    def: 'qa-topics',
+    arrayKey: 'topics',
+    itemSourced: false,
+    label: 'qa-topics.json',
+    body: {
+      _schema_version: '0.1.0',
+      niche,
+      topics: observations.qa_topics.map((entry) => entry.value),
+      sources: sourcesOf(observations.qa_topics)
+    }
+  });
+
+  const geoFile = (
+    dirName: string,
+    def: 'neighborhoods' | 'qa-geo-scopes',
+    arrayKey: 'neighborhoods' | 'scopes',
+    groups: Map<string, GeoEntry[]>
+  ): void => {
+    for (const [geoKey, entries] of groups) {
+      const path = join(poolsDir, dirName, `${geoKey}.json`);
+      files.set(path, {
+        path,
+        def,
+        arrayKey,
+        itemSourced: true,
+        label: `${dirName} ${geoKey}`,
+        body: {
+          _schema_version: '0.1.0',
+          geography_key: geoKey,
+          [arrayKey]: entries.map((entry) => entry.value),
+          sources: sourcesOf(entries),
+          item_sources: itemSourcesOf(entries, (entry) => entry.value) as unknown as JsonValue
+        }
+      });
+    }
+  };
+  geoFile('neighborhoods', 'neighborhoods', 'neighborhoods', geoGroups(observations.neighborhoods));
+  geoFile('qa-geo-scopes', 'qa-geo-scopes', 'scopes', geoGroups(observations.qa_geo_scopes));
+
+  files.set(join(outputDir, 'citations.json'), {
+    path: join(outputDir, 'citations.json'),
+    def: 'citations',
+    arrayKey: 'citations',
+    itemSourced: true,
+    label: 'citations.json',
+    body: {
+      _schema_version: '1.0.0',
+      citations: observations.citations.map((entry) => ({
+        url: entry.url,
+        title: entry.title,
+        ...(entry.publisher === undefined ? {} : { publisher: entry.publisher }),
+        source_url: entry.url,
+        observed_at: entry.observed_at
+      })),
+      sources: sourcesOf(observations.citations.map((entry) => ({ source_url: entry.url }))),
+      item_sources: itemSourcesOf(
+        observations.citations.map((entry) => ({ key: entry.url, source_url: entry.url, observed_at: entry.observed_at })),
+        (entry) => entry.key
+      ) as unknown as JsonValue
+    }
+  });
+
+  return files;
+}
+
+function checkPoolFile(file: PoolFile, code: 'POOLS_SCHEMA_INVALID' | 'FROZEN_POOLS_INVALID'): void {
+  const halt = (rule: string): never => {
+    throw new HaltError(code, `${file.label}: ${rule}`);
+  };
+  const validator = frozenValidators[file.def] as SchemaValidator;
+  if (!validator(file.body)) halt(`${file.def} schema: ${ajv.errorsText(validator.errors)}`);
+
+  const array = file.body[file.arrayKey] as unknown[];
+  const lowered = array.map((item) =>
+    typeof item === 'string' ? item.toLowerCase() : String((item as { url?: string }).url ?? JSON.stringify(item)).toLowerCase()
+  );
+  if (new Set(lowered).size !== lowered.length) halt('values are not unique case-insensitively');
+
+  if (file.def === 'slug-pool') {
+    const pageKind = file.body.page_kind as string;
+    const routeKey = file.body.route_key as string;
+    if (!(PAGE_KINDS as readonly string[]).includes(pageKind)) halt(`page_kind ${pageKind} is outside PAGE_KINDS`);
+    if (routeKey !== 'default' && !(BRAND_ARCHETYPES as readonly string[]).includes(routeKey)) {
+      halt(`route_key ${routeKey} is not default or a BRAND_ARCHETYPES entry`);
+    }
+    const slugs = file.body.slugs as string[];
+    const badSlug = slugs.find((slug) => !SLUG_PATTERN.test(slug));
+    if (badSlug !== undefined) halt(`slug ${badSlug} does not match ^[a-z0-9]+(-[a-z0-9]+)*$`);
+  }
+
+  if (file.def === 'qa-questions') {
+    const questions = file.body.questions as unknown as QuestionRecord[];
+    const badSlug = questions.find((record) => !SLUG_PATTERN.test(record.slug));
+    if (badSlug !== undefined) halt(`question slug ${badSlug.slug} does not match ^[a-z0-9]+(-[a-z0-9]+)*$`);
+    const loweredSlugs = questions.map((record) => record.slug.toLowerCase());
+    if (new Set(loweredSlugs).size !== loweredSlugs.length) halt('question slugs are not unique case-insensitively');
+  }
+
+  const sources = file.body.sources;
+  if (!Array.isArray(sources) || sources.length === 0) halt('sources array is empty');
+
+  if (file.itemSourced) {
+    const itemSources = file.body.item_sources as unknown as Record<string, ItemSource> | undefined;
+    for (const item of array) {
+      const value = typeof item === 'string' ? item : (item as CitationEntry).url;
+      const source = itemSources?.[value] as ItemSource | undefined;
+      if (source === undefined) {
+        halt(`value ${value} has no item_sources entry`);
+      } else if (typeof source.source_url !== 'string' || !source.source_url.startsWith('https://')) {
+        halt(`value ${value} source_url is not https`);
+      }
+    }
+  }
+}
+
+function readPoolFile(path: string, expected: ExpectedFile): PoolFile {
+  let doc: unknown;
+  try {
+    doc = JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  } catch (error) {
+    throw new HaltError('FROZEN_POOLS_INVALID', `${expected.label}: cannot parse: ${(error as Error).message}`);
+  }
+  const arrayKeyByDef: Record<PoolFile['def'], PoolFile['arrayKey']> = {
+    'name-topics': 'topics',
+    'slug-pool': 'slugs',
+    'qa-questions': 'questions',
+    'qa-topics': 'topics',
+    'neighborhoods': 'neighborhoods',
+    'qa-geo-scopes': 'scopes',
+    'citations': 'citations'
+  };
+  return {
+    path,
+    def: expected.kind,
+    arrayKey: arrayKeyByDef[expected.kind],
+    itemSourced: expected.kind === 'neighborhoods' || expected.kind === 'qa-geo-scopes' || expected.kind === 'citations',
+    label: expected.label,
+    body: doc as JsonObject
+  };
+}
+
+function runCheck(outputDir: string, expected: Map<string, ExpectedFile>, stdout: (chunk: string) => void): number {
+  const poolsDir = join(outputDir, 'pools');
+  const citationsPath = join(outputDir, 'citations.json');
+  const poolsEmpty = !existsSync(poolsDir) ||
+    readdirSync(poolsDir, { recursive: true }).every((entry) => !statSync(join(poolsDir, String(entry))).isFile());
+  if (poolsEmpty && !existsSync(citationsPath)) {
+    stdout('EMPTY\n');
+    return 3;
+  }
+  for (const file of expected.values()) {
+    if (!existsSync(file.path)) {
+      throw new HaltError('FROZEN_POOLS_INVALID', `${file.label}: file missing`);
+    }
+    const poolFile = readPoolFile(file.path, file);
+    checkPoolFile(poolFile, 'FROZEN_POOLS_INVALID');
+    const array = poolFile.body[poolFile.arrayKey] as unknown[];
+    if (array.length < file.need) {
+      throw new HaltError(
+        'FROZEN_POOLS_INVALID',
+        `${file.label}: size ${array.length} below need ${file.need}`
+      );
+    }
+  }
+  stdout(`OK ${expected.size} files pass\n`);
+  return 0;
+}
+
+interface CliArgs {
+  networkConfig: string;
+  observations?: string;
+  outputDir: string;
+  check: boolean;
+}
+
+const USAGE = 'usage: build-pools.ts --network-config <path> --output-dir <00-network path> [--observations <path>] [--check]\n';
+
+function parseArgs(argv: string[]): CliArgs {
+  const flags = new Map<string, string>();
+  let check = false;
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--check') {
+      check = true;
+      continue;
+    }
+    if (!arg.startsWith('--')) throw new Error(`unexpected argument: ${arg}`);
+    const value = argv[index + 1];
+    if (value === undefined || value.startsWith('--')) throw new Error(`missing value for ${arg}`);
+    flags.set(arg, value);
+    index += 1;
+  }
+  for (const flag of ['--network-config', '--output-dir']) {
+    if (!flags.has(flag)) throw new Error(`missing required flag ${flag}`);
+  }
+  if (!check && !flags.has('--observations')) throw new Error('missing required flag --observations');
+  return {
+    networkConfig: flags.get('--network-config') ?? '',
+    ...(flags.has('--observations') ? { observations: flags.get('--observations') ?? '' } : {}),
+    outputDir: flags.get('--output-dir') ?? '',
+    check
+  };
+}
+
+function readJsonFile(path: string): unknown {
+  if (!existsSync(path)) {
+    throw new HaltError('POOLS_SCHEMA_INVALID', `input file not found: ${path}`);
+  }
+  try {
+    return JSON.parse(readFileSync(path, 'utf8')) as unknown;
+  } catch (error) {
+    throw new HaltError('POOLS_SCHEMA_INVALID', `cannot parse ${path}: ${(error as Error).message}`);
+  }
+}
+
+export function main(argv: string[], stdout: (chunk: string) => void, stderr: (chunk: string) => void): number {
+  let args: CliArgs;
+  try {
+    args = parseArgs(argv);
+  } catch (error) {
+    stderr(USAGE);
+    stderr(`error: ${(error as Error).message}`);
+    return 2;
+  }
+  try {
+    const config = readJsonFile(args.networkConfig);
+    validateConfig(config);
+    const plans = planSites(config);
+    const expected = expectedFiles(args.outputDir, plans);
+
+    if (args.check) {
+      return runCheck(args.outputDir, expected, stdout);
+    }
+
+    const observations = readJsonFile(args.observations ?? '');
+    validateObservations(observations);
+    if (observations.network_id !== config.network_id) {
+      schemaInvalid(`observations network_id ${observations.network_id} does not match config ${config.network_id}`);
+    }
+    checkObservationsNonEmpty(observations);
+    const files = buildFiles(observations, args.outputDir, config.client.industry);
+
+    for (const file of files.values()) {
+      checkPoolFile(file, 'POOLS_SCHEMA_INVALID');
+    }
+    for (const file of expected.values()) {
+      const built = files.get(file.path);
+      if (built === undefined) {
+        throw new HaltError('POOL_COUNT_INSUFFICIENT', `${file.label}: have 0 need ${file.need}`);
+      }
+      const size = (built.body[built.arrayKey] as unknown[]).length;
+      if (size < file.need) {
+        throw new HaltError('POOL_COUNT_INSUFFICIENT', `${file.label}: have ${size} need ${file.need}`);
+      }
+    }
+
+    mkdirSync(args.outputDir, { recursive: true });
+    for (const file of files.values()) {
+      mkdirSync(dirname(file.path), { recursive: true });
+      const tmpPath = `${file.path}.tmp-${process.pid}`;
+      writeFileSync(tmpPath, stableJsonForHash(file.body as JsonValue), 'utf8');
+      renameSync(tmpPath, file.path);
+      stdout(`wrote ${file.path}\n`);
+    }
+    return 0;
+  } catch (error) {
+    if (error instanceof HaltError) {
+      stderr(`HALT: ${error.code}: ${error.detail}\n`);
+      return 1;
+    }
+    throw error;
+  }
+}
+
+if (import.meta.main) {
+  const code = main(
+    Bun.argv.slice(2),
+    (chunk) => process.stdout.write(chunk),
+    (chunk) => process.stderr.write(chunk)
+  );
+  process.exit(code);
+}

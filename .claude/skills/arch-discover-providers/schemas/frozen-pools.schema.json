@@ -1,0 +1,245 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/skills/arch-discover-providers/frozen-pools.schema.json",
+  "title": "Frozen Pool Files",
+  "description": "Per-file shapes for the frozen pool layout under 00-network/pools written by build-pools.ts. One $def per frozen file per research-pools plan D3 and Implementation note 3. Consumers read the plain arrays; sources plus item_sources carry provenance.",
+  "type": "object",
+  "$defs": {
+    "itemSource": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source_url",
+        "observed_at"
+      ],
+      "properties": {
+        "source_url": {
+          "type": "string",
+          "format": "uri",
+          "pattern": "^https://"
+        },
+        "observed_at": {
+          "type": "string",
+          "format": "date"
+        }
+      }
+    },
+    "itemSourceTable": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/itemSource"
+      }
+    },
+    "sourceList": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "name-topics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "topics",
+        "sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "1.0.0"
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        }
+      }
+    },
+    "slug-pool": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "niche",
+        "page_kind",
+        "route_key",
+        "slugs",
+        "sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "0.1.0"
+        },
+        "niche": {
+          "type": "string",
+          "minLength": 1
+        },
+        "page_kind": {
+          "type": "string",
+          "minLength": 1
+        },
+        "route_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slugs": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        }
+      }
+    },
+    "qa-questions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "questions",
+        "sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "2.0.0"
+        },
+        "questions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/question"
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        }
+      }
+    },
+    "qa-topics": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "niche",
+        "topics",
+        "sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "0.1.0"
+        },
+        "niche": {
+          "type": "string",
+          "minLength": 1
+        },
+        "topics": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        }
+      }
+    },
+    "neighborhoods": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "geography_key",
+        "neighborhoods",
+        "sources",
+        "item_sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "0.1.0"
+        },
+        "geography_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "neighborhoods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        },
+        "item_sources": {
+          "$ref": "#/$defs/itemSourceTable"
+        }
+      }
+    },
+    "qa-geo-scopes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "_schema_version",
+        "geography_key",
+        "scopes",
+        "sources",
+        "item_sources"
+      ],
+      "properties": {
+        "_schema_version": {
+          "const": "0.1.0"
+        },
+        "geography_key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scopes": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "sources": {
+          "$ref": "#/$defs/sourceList"
+        },
+        "item_sources": {
+          "$ref": "#/$defs/itemSourceTable"
+        }
+      }
+    },
+    "question": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "question",
+        "slug",
+        "group"
+      ],
+      "properties": {
+        "question": {
+          "type": "string",
+          "minLength": 1
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 1
+        },
+        "group": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

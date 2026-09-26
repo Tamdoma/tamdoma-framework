@@ -26,7 +26,7 @@
       ]
     },
     {
-      "slug": "topic-hub-local-expert-pick-05",
+      "slug": "kitchen-plumbing",
       "dilutors": [
         {
           "url": "https://www.cpsc.gov/plumbing-note-site-3-3",
@@ -49,7 +49,7 @@
       ]
     },
     {
-      "slug": "topic-hub-local-expert-pick-09",
+      "slug": "leaks",
       "dilutors": [
         {
           "url": "https://www.phccweb.org/plumbing-note-site-3-6",
@@ -78,7 +78,7 @@
       ]
     },
     {
-      "slug": "topic-hub-local-expert-pick-10",
+      "slug": "toilets",
       "dilutors": [
         {
           "url": "https://www.fema.gov/plumbing-note-site-3-10",
@@ -95,7 +95,7 @@
       ]
     },
     {
-      "slug": "topic-hub-local-expert-pick-02",
+      "slug": "water-heaters",
       "dilutors": [
         {
           "url": "https://www.energy.gov/plumbing-note-site-3-12",
@@ -118,7 +118,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-02",
+      "slug": "tucson-water-heater-lifespan",
       "dilutors": [
         {
           "url": "https://www.ashrae.org/plumbing-note-site-3-15",
@@ -147,7 +147,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-16",
+      "slug": "frozen-pipes-tucson-albuquerque",
       "dilutors": [
         {
           "url": "https://www.hud.gov/plumbing-note-site-3-19",
@@ -164,7 +164,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-08",
+      "slug": "tucson-plumbing-cost-guide",
       "dilutors": [
         {
           "url": "https://www.epa.gov/plumbing-note-site-3-21",
@@ -187,7 +187,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-07",
+      "slug": "tucson-water-bill-adjustments",
       "dilutors": [
         {
           "url": "https://www.nachi.org/plumbing-note-site-3-24",
@@ -216,7 +216,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-12",
+      "slug": "abcwua-conservation-rebates",
       "dilutors": [
         {
           "url": "https://www.nibs.org/plumbing-note-site-3-28",
@@ -233,7 +233,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-11",
+      "slug": "abcwua-find-and-repair-leaks",
       "dilutors": [
         {
           "url": "https://www.fema.gov/plumbing-note-site-3-30",
@@ -256,7 +256,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-03",
+      "slug": "tucson-leak-code-27-15",
       "dilutors": [
         {
           "url": "https://www.cpsc.gov/plumbing-note-site-3-33",
@@ -285,7 +285,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-13",
+      "slug": "albuquerque-watersmart-workshops",
       "dilutors": [
         {
           "url": "https://www.iapmo.org/plumbing-note-site-3-37",
@@ -302,7 +302,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-15",
+      "slug": "albuquerque-lines-freezing",
       "dilutors": [
         {
           "url": "https://www.hud.gov/plumbing-note-site-3-39",
@@ -325,7 +325,7 @@
       ]
     },
     {
-      "slug": "article-local-expert-pick-05",
+      "slug": "hidden-water-leak-signs-tucson",
       "dilutors": [
         {
           "url": "https://www.energy.gov/plumbing-note-site-3-42",
@@ -354,7 +354,7 @@
       ]
     },
     {
-      "slug": "about-default-pick-02",
+      "slug": "credentials",
       "dilutors": [
         {
           "url": "https://www.phccweb.org/plumbing-note-site-3-46",

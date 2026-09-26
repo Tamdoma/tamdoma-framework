@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Copper State Roote
 schema_payload_path: 02-schema/schema.json
 slug: copper-state-rooter
 title: Copper State Rooter - Tucson Plumbing Scout
-url_path: /topn-list-luxury-pick-01/copper-state-rooter
+url_path: /best-water-heater-brands/copper-state-rooter
 ---
 
 A pressure test at the hose bib tells a homeowner plenty about the main.

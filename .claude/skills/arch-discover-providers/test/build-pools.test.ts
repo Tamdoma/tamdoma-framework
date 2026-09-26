@@ -1,0 +1,304 @@
+import { describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { main } from "../scripts/build-pools";
+
+const FIXTURES = join(import.meta.dir, "fixtures");
+
+function readJson<T>(path: string): T {
+  return JSON.parse(readFileSync(path, "utf8")) as T;
+}
+
+function fixture<T>(name: string): T {
+  return readJson<T>(join(FIXTURES, name));
+}
+
+function runCli(argv: string[]): { code: number; stdout: string; stderr: string } {
+  let stdout = "";
+  let stderr = "";
+  const code = main(argv, (chunk) => { stdout += chunk; }, (chunk) => { stderr += chunk; });
+  return { code, stdout, stderr };
+}
+
+function tempDir(): string {
+  return mkdtempSync(join(tmpdir(), "build-pools-"));
+}
+
+interface SourcedString { value: string; source_url: string; observed_at: string }
+interface SlugEntry extends SourcedString { page_kind: string; route_key: string }
+interface QuestionEntry { question: string; slug: string; group: string; source_url: string; observed_at: string }
+interface GeoEntry extends SourcedString { geo_key: string }
+interface CitationEntry { url: string; title: string; publisher?: string; source_url: string; observed_at: string }
+
+interface ObsFile {
+  network_id: string;
+  name_topics: SourcedString[];
+  slug_pools: SlugEntry[];
+  qa_questions: QuestionEntry[];
+  qa_topics: SourcedString[];
+  neighborhoods: GeoEntry[];
+  qa_geo_scopes: GeoEntry[];
+  citations: CitationEntry[];
+}
+
+interface ConfigSite { site_id: string; site_type: string; target_city: string; region?: string }
+interface ConfigFile {
+  network_id: string;
+  client: { industry: string };
+  geography: { city: string; region: string; country: string };
+  sites: ConfigSite[];
+}
+
+const validObs = (): ObsFile => fixture<ObsFile>("observations-pools.json");
+const validConfig = (): ConfigFile => fixture<ConfigFile>("config-pools.json");
+
+// --output-dir is the 00-network directory itself; pools resolve under <dir>/pools.
+function outputDir(dir: string): string {
+  return join(dir, "00-network");
+}
+
+function writeTemp(dir: string, name: string, value: unknown): string {
+  const path = join(dir, name);
+  writeFileSync(path, JSON.stringify(value, null, 2) + "\n");
+  return path;
+}
+
+function runBuild(obs: ObsFile, config: ConfigFile, dir: string): { code: number; stdout: string; stderr: string } {
+  return runCli([
+    "--network-config", writeTemp(dir, "config.json", config),
+    "--observations", writeTemp(dir, "observations.json", obs),
+    "--output-dir", outputDir(dir)
+  ]);
+}
+
+interface HaltExpect {
+  code: string;
+  matches: RegExp[];
+}
+
+// Every negative case is a structuredClone mutation of the valid fixture pair.
+// mutate === undefined runs the valid pair unchanged (used for red proofs).
+function expectHalt(mutate: ((doc: ObsFile) => void) | undefined, expected: HaltExpect, config?: ConfigFile): void {
+  const dir = tempDir();
+  try {
+    const doc = validObs();
+    if (mutate !== undefined) mutate(doc);
+    const result = runBuild(doc, config ?? validConfig(), dir);
+    expect(result.code).toBe(1);
+    expect(result.stderr).toContain(`HALT: ${expected.code}:`);
+    for (const match of expected.matches) expect(result.stderr).toMatch(match);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+function walkFiles(root: string, base = ""): string[] {
+  if (!existsSync(root)) return [];
+  return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(root, entry.name);
+    return entry.isDirectory() ? walkFiles(path, join(base, entry.name)) : [join(base, entry.name)];
+  });
+}
+
+// Sorted path+content digest of an output tree; equal digest means zero bytes moved.
+function treeHash(root: string): string {
+  const hash = createHash("sha256");
+  for (const rel of walkFiles(root)) {
+    hash.update(rel);
+    hash.update(readFileSync(join(root, rel)));
+  }
+  return hash.digest("hex");
+}
+
+describe("valid build", () => {
+  test("writes every expected pool file plus citations", () => {
+    const dir = tempDir();
+    try {
+      const result = runBuild(validObs(), validConfig(), dir);
+      expect(result.code).toBe(0);
+      const rel = walkFiles(outputDir(dir)).sort();
+      expect(rel).toEqual([
+        "citations.json",
+        "pools/name-topics.json",
+        "pools/neighborhoods/phoenix-az.json",
+        "pools/neighborhoods/tucson-az.json",
+        "pools/qa-geo-scopes/phoenix-az.json",
+        "pools/qa-geo-scopes/tucson-az.json",
+        "pools/qa-questions.json",
+        "pools/qa-topics.json",
+        "pools/slug-pools/about/default.json",
+        "pools/slug-pools/article/clinical.json",
+        "pools/slug-pools/blog_post/local_expert.json",
+        "pools/slug-pools/contact/default.json",
+        "pools/slug-pools/geo_cluster/default.json",
+        "pools/slug-pools/question_detail/default.json",
+        "pools/slug-pools/service/local_expert.json",
+        "pools/slug-pools/service_city/local_expert.json",
+        "pools/slug-pools/topic_cluster/default.json",
+        "pools/slug-pools/topic_hub/clinical.json"
+      ].sort());
+      expect(rel.every((path) => statSync(join(outputDir(dir), path)).isFile())).toBe(true);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
+
+describe("negative cases (plan C7)", () => {
+  test("citation without source_url halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      delete (doc.citations[0] as Record<string, unknown>).source_url;
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/pool-observations schema/] });
+  });
+
+  test("slug pool below need names kind plus have plus need", () => {
+    expectHalt((doc) => {
+      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "article" && entry.route_key === "clinical"));
+      doc.slug_pools.push(...[0, 1, 2].map((index) => ({
+        value: `article-clinical-0${index + 1}`,
+        page_kind: "article",
+        route_key: "clinical",
+        source_url: "https://pools.example.com/obs",
+        observed_at: "2026-09-26"
+      })));
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool article\/clinical/, /have 3/, /need 10/] });
+  });
+
+  test("fresh network with no persona plus nonexistent pool paths computes needs and halts", () => {
+    const dir = tempDir();
+    try {
+      const obs = validObs();
+      obs.network_id = "fresh-pools-2026";
+      const config: ConfigFile = {
+        network_id: "fresh-pools-2026",
+        client: { industry: "plumbing" },
+        geography: { city: "Reno", region: "NV", country: "US" },
+        sites: [
+          { site_id: "site-1", site_type: "partner_business", target_city: "Reno" },
+          { site_id: "site-2", site_type: "local_qa", target_city: "Boise", region: "ID" }
+        ]
+      };
+      const result = runBuild(obs, config, dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: POOL_COUNT_INSUFFICIENT:");
+      expect(result.stderr).toMatch(/slug pool service\/clinical/);
+      expect(result.stderr).toMatch(/have 0/);
+      expect(result.stderr).toMatch(/need 3/);
+      expect(walkFiles(outputDir(dir))).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("duplicate slug halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      doc.slug_pools[1].value = doc.slug_pools[0].value;
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/not unique case-insensitively/] });
+  });
+
+  test("page kind outside vocab halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      doc.slug_pools[0].page_kind = "wizard";
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/wizard/, /outside PAGE_KINDS/] });
+  });
+
+  test.each(["slug", "group"])("question missing %s halts POOLS_SCHEMA_INVALID", (field) => {
+    expectHalt((doc) => {
+      if (field === "slug") {
+        doc.qa_questions[0].slug = "Bad Slug!";
+      } else {
+        delete (doc.qa_questions[0] as Record<string, unknown>).group;
+      }
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [] });
+  });
+
+  test("empty observations halts POOLS_SCHEMA_INVALID", () => {
+    expectHalt((doc) => {
+      doc.name_topics = [];
+      doc.slug_pools = [];
+      doc.qa_questions = [];
+      doc.qa_topics = [];
+      doc.neighborhoods = [];
+      doc.qa_geo_scopes = [];
+      doc.citations = [];
+    }, { code: "POOLS_SCHEMA_INVALID", matches: [/every pool array plus citations has zero entries/] });
+  });
+
+  test("two-city network missing one neighborhoods file names the geo key", () => {
+    expectHalt((doc) => {
+      doc.neighborhoods = doc.neighborhoods.filter((entry) => entry.geo_key !== "phoenix-az");
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/neighborhoods phoenix-az/, /have 0/, /need 1/] });
+  });
+
+  test("split route keys with one route pool missing names kind plus route", () => {
+    expectHalt((doc) => {
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "clinical");
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool topic_hub\/clinical/, /have 0/, /need 4/] });
+  });
+});
+
+describe("--check preflight (plan C9)", () => {
+  function buildOnce(dir: string): void {
+    const result = runBuild(validObs(), validConfig(), dir);
+    if (result.code !== 0) throw new Error("setup build failed: " + result.stderr);
+  }
+
+  function check(dir: string): { code: number; stdout: string; stderr: string } {
+    return runCli([
+      "--network-config", join(dir, "config.json"),
+      "--output-dir", outputDir(dir),
+      "--check"
+    ]);
+  }
+
+  test("full pass exits 0 with every byte unchanged", () => {
+    const dir = tempDir();
+    try {
+      buildOnce(dir);
+      const before = treeHash(outputDir(dir));
+      const result = check(dir);
+      expect(result.code).toBe(0);
+      expect(result.stdout).toContain("OK 18 files pass");
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("one missing file halts FROZEN_POOLS_INVALID with zero writes", () => {
+    const dir = tempDir();
+    try {
+      buildOnce(dir);
+      rmSync(join(outputDir(dir), "pools", "qa-topics.json"));
+      const before = treeHash(outputDir(dir));
+      const result = check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
+      expect(result.stderr).toMatch(/qa-topics\.json: file missing/);
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("one count-failing file halts FROZEN_POOLS_INVALID with zero writes", () => {
+    const dir = tempDir();
+    try {
+      buildOnce(dir);
+      const topicsPath = join(outputDir(dir), "pools", "name-topics.json");
+      const doc = readJson<Record<string, unknown>>(topicsPath);
+      doc.topics = [];
+      writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
+      const before = treeHash(outputDir(dir));
+      const result = check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
+      expect(result.stderr).toMatch(/name-topics\.json: size 0 below need 1/);
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});
