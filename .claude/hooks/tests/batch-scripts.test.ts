@@ -1174,3 +1174,25 @@ units:
   expect((after.match(/^  status: pending$/gm) ?? []).length === 1, 'sl2 (no file) should be pending: ' + after).toBe(true);
   expect(/updated: '?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'?/.test(after), 'updated not rewritten: ' + after).toBe(true);
 });
+
+test('sync binds status to the enclosing - unit_id: item, not parsed order', () => {
+  writeFixture('out/c.md', '# c\n');
+  writeFixture('manifest-sync-reordered.yaml', `blueprint: test-blueprint
+output_dir: out
+updated: '2000-01-01T00:00:00Z'
+units:
+- path: a.md
+  unit_id: a
+  status: pending
+- unit_id: c
+  path: c.md
+  status: pending
+`);
+  const manifestAbs = path.join(fixtureRoot, 'manifest-sync-reordered.yaml');
+  const r = run(['bun', batchLane, 'sync', rel(manifestAbs)]);
+  expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const synced = fs.readFileSync(manifestAbs, 'utf8');
+  expect(synced.includes('  unit_id: a\n  status: pending'), 'a block status must stay pending (pass-through, no file): ' + synced).toBe(true);
+  expect(synced.includes('  path: c.md\n  status: complete'), 'c (file exists) must be complete: ' + synced).toBe(true);
+  expect(r.stdout === '1 complete\n1 pending\n', 'expected "1 complete / 1 pending" counts, got: ' + JSON.stringify(r.stdout)).toBe(true);
+});

@@ -397,27 +397,29 @@ const sync = (args: string[]): void => {
   const mAbs = absPath(args[0]);
   const manifest = loadYaml(mAbs);
   const outdirAbs = resolveOutdir(manifest, dirname(mAbs));
-  const units: Unit[] = Array.isArray(manifest.units) ? (manifest.units as Unit[]) : [];
-
-  const exists = units.map((u) =>
-    jqTruthy(u.path) && jqRender(u.path) !== '' ? fileExists(outdirAbs + '/' + jqRender(u.path)) : false);
 
   const updated = 'updated: ' + "'" + new Date().toISOString().replace(/\.\d{3}Z$/, 'Z') + "'";
   const lines = readFileSync(mAbs, 'utf8').split('\n');
-  let unitIdx = -1;
-  const counts = new Map<string, number>();
+  // Item-local binding like the awk: path:/status: belong to the enclosing
+  // column-0 '- unit_id:' item; status: outside one passes through untouched.
+  let unitpath: string | null = null;
   const out = lines.map((line) => {
-    if (/^[a-zA-Z_]/.test(line)) unitIdx = -1;
-    if (/^- unit_id:/.test(line)) unitIdx++;
-    if (unitIdx >= 0 && /^  status:/.test(line)) {
-      const status = (exists[unitIdx] ?? false) ? 'complete' : 'pending';
-      counts.set(status, (counts.get(status) ?? 0) + 1);
+    if (/^[a-zA-Z_]/.test(line)) unitpath = null;
+    if (/^- unit_id:/.test(line)) unitpath = '';
+    if (unitpath !== null && /^  path:/.test(line)) unitpath = line.slice('  path:'.length).trim();
+    if (unitpath !== null && /^  status:/.test(line)) {
+      const status = unitpath !== '' && fileExists(outdirAbs + '/' + unitpath) ? 'complete' : 'pending';
       return '  status: ' + status;
     }
     if (/^updated:/.test(line)) return updated;
     return line;
   });
   writeFileSync(mAbs, out.join('\n'));
+  const counts = new Map<string, number>();
+  for (const line of out) {
+    const m = /^  status:\s*(\S+)/.exec(line);
+    if (m) counts.set(m[1], (counts.get(m[1]) ?? 0) + 1);
+  }
   for (const [status, count] of [...counts.entries()].sort()) {
     process.stdout.write(count + ' ' + status + '\n');
   }
