@@ -1,0 +1,170 @@
+{
+  "schema_version": "0.1.0",
+  "site_id": "site-2",
+  "mode": "production",
+  "generated_at": "2026-05-10T12:00:00.000Z",
+  "client_url": "https://cottonwood-plumbing.example/",
+  "total_pages": 14,
+  "anchor_summary": {
+    "branded": 14,
+    "partial_match": 0,
+    "naked": 0,
+    "exact_match": 0
+  },
+  "pages": [
+    {
+      "slug": "home",
+      "page_kind": "home",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "topn-list-luxury-pick-14",
+      "page_kind": "topn_list",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "topn-list-luxury-pick-01",
+      "page_kind": "topn_list",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "topn-list-luxury-pick-02",
+      "page_kind": "topn_list",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "cottonwood-plumbing-drain",
+      "page_kind": "provider_review",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "copper-state-rooter",
+      "page_kind": "provider_review",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "sonoran-flow-works",
+      "page_kind": "provider_review",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "body"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "desert-line-plumbing",
+      "page_kind": "provider_review",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "catalina-pipe-services",
+      "page_kind": "provider_review",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "comparison-luxury-pick-13",
+      "page_kind": "comparison",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "comparison-luxury-pick-06",
+      "page_kind": "comparison",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "comparison-luxury-pick-09",
+      "page_kind": "comparison",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "comparison-luxury-pick-07",
+      "page_kind": "comparison",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    },
+    {
+      "slug": "about-default-pick-08",
+      "page_kind": "about",
+      "client_link": {
+        "url": "https://cottonwood-plumbing.example/",
+        "anchor_type": "branded",
+        "anchor_text": "Cottonwood Plumbing & Drain",
+        "position": "footer"
+      },
+      "cross_links": []
+    }
+  ]
+}

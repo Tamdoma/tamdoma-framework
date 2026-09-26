@@ -4,6 +4,7 @@ import { evaluatePhaseInputs } from '../../../../hooks/infrastructure/phase-prec
 import { repoRoot } from '../../../../hooks/infrastructure/paths';
 import { appendPhaseLog, readLatestLedgerPhaseHash, readNetworkLedger, readSatelliteConfig, writeSiteState, type NetworkLedger, type SatelliteNetworkConfig } from './satellite-ledger';
 import { networkArtifactRoot, networkConfigPath, networkLedgerPath, siteArtifactRoot } from '../lib/network-paths';
+import { skillPoolPaths, type PoolPaths } from '../lib/pool-paths';
 import type { SiteState } from '../lib/site-state';
 
 interface PhaseInputMap {
@@ -47,6 +48,7 @@ export interface IaHandoffInputs {
   seed: string;
   persona_path: string;
   providers_path: string;
+  pool_paths: PoolPaths;
 }
 
 export type StatusReportRunner = (networkId: string) => Promise<void>;
@@ -204,7 +206,12 @@ export function buildIaHandoffInputs(
     },
     seed: config.picker_seed ?? config.network_id,
     persona_path: join(siteRoot, '01-persona', 'persona.json'),
-    providers_path: join(networkArtifactRoot(networkId), '00-network', 'providers.json')
+    providers_path: join(networkArtifactRoot(networkId), '00-network', 'providers.json'),
+    pool_paths: skillPoolPaths(config.client.industry.toLowerCase(), {
+      city: site.target_city,
+      region: config.geography.region,
+      country: config.geography.country
+    })
   };
 }
 

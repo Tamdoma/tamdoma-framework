@@ -1,0 +1,694 @@
+#!/usr/bin/env bun
+// Fixture-network runner: executes the satellite-network leaf end to end inside a
+// synthesized project root. Script-kind steps call real producers; model/external
+// steps copy recorded bytes from test/fixture-network/. Report shape: kind/run per
+// step plus a D13 determinism compare across two runs.
+//
+// Usage:
+//   bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
+//   bun ... --child <absRunRoot>   (internal: executes one run inside root)
+
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, readdirSync, statSync, copyFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..', '..');
+export const NETWORK_ID = 'fixture-network-2026-q1';
+const FIXTURE_ROOT = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
+const RUNS_DIR = join(REPO, '.temp', 'fixture-network-runs');
+const NICHE = 'plumbing';
+const FROZEN = '2026-05-10T12:00:00.000Z';
+const CLIENT_URL = 'https://cottonwood-plumbing.example/';
+
+interface SiteSpec { site_id: string; site_type: string; city: string; region: string; country: string; domain: string }
+const SITES: SiteSpec[] = [
+  { site_id: 'site-1', site_type: 'partner_business', city: 'Tucson', region: 'AZ', country: 'US', domain: 'valleyrouteplumbing.example' },
+  { site_id: 'site-2', site_type: 'review_or_comparison', city: 'Tucson', region: 'AZ', country: 'US', domain: 'tucsonplumbingscout.example' },
+  { site_id: 'site-3', site_type: 'info_or_blog', city: 'Albuquerque', region: 'NM', country: 'US', domain: 'riograndepipenotes.example' },
+  { site_id: 'site-4', site_type: 'local_qa', city: 'Albuquerque', region: 'NM', country: 'US', domain: 'abqplumbinganswers.example' }
+];
+
+type StepKind = 'script' | 'model' | 'external';
+type StepRun = 'real' | 'recorded';
+interface StepRow { id: string; kind: StepKind; run: StepRun; status: 'pass' | 'fail'; detail: string; duration_ms: number }
+
+
+const sha256 = (input: string | Uint8Array) => createHash('sha256').update(input).digest('hex');
+const readJson = <T>(p: string): T => JSON.parse(readFileSync(p, 'utf8')) as T;
+const writeJson = (p: string, v: unknown) => { mkdirSync(dirname(p), { recursive: true }); writeFileSync(p, JSON.stringify(v, null, 2) + '\n'); };
+
+const walk = (root: string, base = ''): string[] =>
+  !existsSync(root) ? [] : readdirSync(root, { withFileTypes: true }).flatMap((e) => {
+    const p = join(root, e.name);
+    return e.isDirectory() ? walk(p, join(base, e.name)) : statSync(p).isFile() ? [join(base, e.name)] : [];
+  });
+
+const copyTree = (src: string, dst: string) => {
+  for (const rel of walk(src)) {
+    mkdirSync(dirname(join(dst, rel)), { recursive: true });
+    copyFileSync(join(src, rel), join(dst, rel));
+  }
+};
+
+// ---------- schema validation ----------
+
+let ajvMod: any = null;
+let addFormatsMod: any = null;
+const validatorCache = new Map<string, (v: unknown) => boolean>();
+const validateSchema = (schemaPath: string, value: unknown, label: string): string => {
+  ajvMod = ajvMod ?? new (require('ajv/dist/2020').default)({ allErrors: true, strict: false });
+  addFormatsMod = addFormatsMod ?? require('ajv-formats').default;
+  if (!validatorCache.has(schemaPath)) {
+    const a = new (require('ajv/dist/2020').default)({ allErrors: true, strict: false });
+    addFormatsMod(a);
+    validatorCache.set(schemaPath, a.compile(readJson<object>(schemaPath)));
+  }
+  const ok = validatorCache.get(schemaPath)!(value);
+  if (!ok) throw new Error('SCHEMA_VALIDATION_FAILED: ' + label + ' vs ' + schemaPath);
+  return label;
+};
+
+const S = (...segs: string[]) => join(REPO, '.claude', ...segs);
+const SKILL_SCHEMAS = {
+  persona: S('skills', 'arch-define-entity', 'data', 'persona.schema.json'),
+  sitemap: S('skills', 'arch-differentiate-satellite-anatomy', 'data', 'sitemap.schema.json'),
+  providers: S('skills', 'arch-discover-providers', 'schemas', 'providers.schema.json'),
+  imageManifest: S('skills', 'design-bootstrap-image-slots', 'schemas', 'image-manifest.schema.json'),
+  pageSchema: S('skills', 'arch-discover-page-schema', 'schema.schema.json'),
+  satelliteTokens: S('workspaces', 'seo', 'satellite-network', 'schemas', 'satellite-tokens.schema.json'),
+  networkConfig: S('workspaces', 'seo', 'satellite-network', 'schemas', 'satellite-network-config.schema.json'),
+  ledger: S('workspaces', 'seo', 'satellite-network', 'schemas', 'ledger.schema.json'),
+  linkPlan: S('skills', 'write-network-link-plan', 'link-plan.schema.json'),
+  dilutors: S('skills', 'write-network-link-plan', 'dilutors.schema.json'),
+  frontmatter: S('skills', 'write-satellite-content', 'data', 'page-frontmatter.schema.json'),
+  purchaseLog: S('skills', 'dev-cf-domain-purchase', 'data', 'purchase-log.schema.json')
+};
+
+// ---------- run context ----------
+
+export interface Ctx {
+  runRoot: string;
+  artifactRoot: string;
+  controlRoot: string;
+  report: StepRow[];
+}
+type RunCtx = Ctx;
+
+// Exported step contract for the negative suite (plan Implementation notes).
+// run.paths lists repo-relative fixture sources a recorded step copies in.
+export interface FixtureStep {
+  name: string;
+  kind: 'script' | 'model' | 'external';
+  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  reads: string[];
+  writes: string[];
+}
+
+const siteRoot = (ctx: RunCtx, s: SiteSpec) => join(ctx.artifactRoot, s.site_id);
+const siteFixture = (s: SiteSpec) => join(FIXTURE_ROOT, 'sites', s.site_id);
+const poolsDir = (ctx: RunCtx) => join(ctx.artifactRoot, '00-network', 'pools');
+const geoKey = (s: SiteSpec) => s.city.toLowerCase() + '-' + s.region.toLowerCase();
+
+const poolPathsFor = (ctx: RunCtx, s: SiteSpec) => ({
+  name_pool_dir: join(REPO, '.claude', 'skills', 'arch-define-entity', 'data', 'name-pools'),
+  slug_pool_dir: join(poolsDir(ctx), 'slug-pools'),
+  name_topics: { kind: 'network' as const, name_topics_path: join(poolsDir(ctx), 'name-topics.json') },
+  qa_questions_path: join(poolsDir(ctx), 'qa-questions.json'),
+  qa_topics_path: join(poolsDir(ctx), 'qa-topics.json'),
+  neighborhoods_path: join(poolsDir(ctx), 'neighborhoods', geoKey(s) + '.json'),
+  qa_geo_scopes_path: join(poolsDir(ctx), 'qa-geo-scopes', geoKey(s) + '.json')
+});
+
+const copyRecorded = (ctx: RunCtx, s: SiteSpec, subdir: string) => {
+  copyTree(join(siteFixture(s), subdir), join(siteRoot(ctx, s), subdir));
+  return subdir + ' copied for ' + s.site_id;
+};
+
+// ---------- recorded tool outputs (audit inputs; generated per run like run-fixtures) ----------
+
+const slugForFile = (dist: string, filePath: string): string => {
+  const rel = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
+  return rel === 'index' || rel.length === 0 ? 'index' : rel;
+};
+
+const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string, unknown>) => {
+  const auditCore = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
+  const sampled = auditCore.sampledPageFiles(siteRoot(ctx, s), config);
+  const dist = join(siteRoot(ctx, s), '07-build', 'dist');
+  const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
+  mkdirSync(evidenceDir, { recursive: true });
+  const lighthouse = {
+    pages: sampled.map((f: string) => ({
+      path: slugForFile(dist, f),
+      scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 }
+    }))
+  };
+  const contrast = {
+    pages: sampled.map((f: string) => ({
+      path: slugForFile(dist, f),
+      scheme: 'light',
+      records: [{
+        selector: '.text-role-body',
+        excerpt: 'sample text',
+        foreground: '#1F2937',
+        fontSizePx: 16,
+        fontWeight: 400,
+        opacity: 1,
+        backgrounds: [{ selector: 'body', color: '#FAF6EF', image: 'none', opacity: 1 }]
+      }]
+    }))
+  };
+  writeJson(join(evidenceDir, 'lighthouse.json'), lighthouse);
+  writeJson(join(evidenceDir, 'contrast.json'), contrast);
+  writeJson(join(evidenceDir, 'exiftool.json'), { images: [] });
+  return evidenceDir;
+};
+
+// ---------- step executors ----------
+
+export const execProviderBuild = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'build-providers.ts'));
+  const hashMod = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hash-canonical.ts'));
+  const observations = readJson(join(FIXTURE_ROOT, '00-network', 'provider-observations.json'));
+  const ranking = readJson(join(FIXTURE_ROOT, '00-network', 'operator-ranking.json'));
+  const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
+  const file = mod.buildProviders(observations, config, { minProviders: 8, operatorRanking: ranking });
+  const out = join(ctx.artifactRoot, '00-network', 'providers.json');
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, hashMod.stableJsonForHash(file), 'utf8');
+  validateSchema(SKILL_SCHEMAS.providers, file, '00-network/providers.json');
+  return file.geographies.length + ' geography, ' + file.geographies[0].providers.length + ' providers';
+};
+
+export const execPersonas = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-define-entity', 'scripts', 'generate-persona.ts'));
+  const blacklist: Array<{ brand_archetype: string; temperament: string }> = [];
+  const names: string[] = [];
+  for (const s of SITES) {
+    const outDir = join(siteRoot(ctx, s), '01-persona');
+    mod.generatePersona({
+      $schema: 'handoff-v1',
+      inputs: {
+        niche: NICHE, geography: s.city + ' ' + s.region, site_type: s.site_type,
+        seed: NETWORK_ID + ':' + s.site_id,
+        archetype_blacklist: blacklist,
+        pool_paths: poolPathsFor(ctx, s)
+      },
+      outputs: { persona_path: join(outDir, 'persona.json'), log_path: join(outDir, 'persona-log.json') }
+    });
+    const persona = readJson<any>(join(outDir, 'persona.json'));
+    validateSchema(SKILL_SCHEMAS.persona, persona, s.site_id + ' persona');
+    blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
+    names.push(persona.brand_archetype + '/' + persona.temperament);
+  }
+  return names.join(', ');
+};
+
+export const execSitemaps = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-differentiate-satellite-anatomy', 'scripts', 'generate-sitemap.ts'));
+  const counts: string[] = [];
+  for (const s of SITES) {
+    const sitemap = mod.generateSitemap({
+      site_type: s.site_type, niche: NICHE,
+      geography: { city: s.city, region: s.region, country: s.country },
+      seed: NETWORK_ID + ':' + s.site_id,
+      persona_path: join(siteRoot(ctx, s), '01-persona', 'persona.json'),
+      providers_path: join(ctx.artifactRoot, '00-network', 'providers.json'),
+      pool_paths: poolPathsFor(ctx, s)
+    });
+    writeJson(join(siteRoot(ctx, s), '03-ia', 'sitemap.json'), sitemap);
+    validateSchema(SKILL_SCHEMAS.sitemap, sitemap, s.site_id + ' sitemap');
+    counts.push(s.site_id + '=' + sitemap.pages.length);
+  }
+  return counts.join(' ');
+};
+
+export const execImageBootstrap = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'design-bootstrap-image-slots', 'scripts', 'run-bootstrap.mjs'));
+  for (const s of SITES) {
+    const root = siteRoot(ctx, s);
+    await mod.runBootstrap({
+      persona_path: join(root, '01-persona', 'persona.json'),
+      page_schema_path: join(root, '02-schema', 'schema.json'),
+      design_tokens_path: join(root, '05-design-system', 'tokens.yaml'),
+      geography: s.city + ', ' + s.region,
+      output_path: root
+    });
+    const manifest = readJson<any>(join(root, '06-images', 'image-manifest.json'));
+    validateSchema(SKILL_SCHEMAS.imageManifest, manifest, s.site_id + ' image-manifest');
+  }
+  return 'manifests x' + SITES.length;
+};
+
+export const execWeaveCopy = async (ctx: RunCtx): Promise<string> => {
+  let pages = 0;
+  const yamlMod = await import('js-yaml');
+  for (const s of SITES) {
+    copyRecorded(ctx, s, '04-content');
+    for (const rel of walk(join(siteRoot(ctx, s), '04-content', 'pages'))) {
+      const raw = readFileSync(join(siteRoot(ctx, s), '04-content', 'pages', rel), 'utf8');
+      const fm = raw.split('\n---\n')[0].replace(/^---\n/, '');
+      validateSchema(SKILL_SCHEMAS.frontmatter, yamlMod.load(fm), s.site_id + '/' + rel);
+      pages += 1;
+    }
+  }
+  return pages + ' pages + manifests';
+};
+
+export const execAnonymize = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'dev-anonymize-dom', 'scripts', 'run-pipeline.ts'));
+  const cfg = readJson<any>(join(FIXTURE_ROOT, 'control', 'anonymizer-network-config.json'));
+  for (const s of SITES) {
+    const dist = join(siteRoot(ctx, s), '07-build', 'dist');
+    await mod.runPipelineFromParts(dist, NETWORK_ID + '|' + s.site_id, cfg, s.site_id,
+      join(siteRoot(ctx, s), '07-build', 'anonymizer.log'));
+  }
+  return 'anonymized x' + SITES.length;
+};
+
+export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
+  const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
+  const results: string[] = [];
+  for (const s of SITES) {
+    const evidenceDir = await writeToolEvidence(ctx, s, config);
+    const readiness = mod.runPerSite({
+      $schema: 'handoff-v1',
+      inputs: {
+        mode: 'per-site', site_id: s.site_id, network_id: NETWORK_ID,
+        site_root: siteRoot(ctx, s),
+        network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
+        ledger_path: join(ctx.controlRoot, 'ledger.json'),
+        lighthouse_recorded_output: join(evidenceDir, 'lighthouse.json'),
+        contrast_recorded_output: join(evidenceDir, 'contrast.json'),
+        exiftool_recorded_output: join(evidenceDir, 'exiftool.json'),
+        frozen_time_iso: FROZEN
+      },
+      outputs: {
+        log_path: join(siteRoot(ctx, s), '08-audit', 'audit.log.json'),
+        site_audit_dir: join(siteRoot(ctx, s), '08-audit')
+      }
+    });
+    results.push(s.site_id + ':' + readiness.overall_status);
+  }
+  return results.join(' ');
+};
+
+export const execNetworkComparison = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
+  const result = mod.runNetworkComparison({
+    $schema: 'handoff-v1',
+    inputs: {
+      mode: 'network-comparison', network_id: NETWORK_ID,
+      network_root: ctx.artifactRoot,
+      network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
+      ledger_path: join(ctx.controlRoot, 'ledger.json'),
+      payload_paths: SITES.map((s) => join(siteRoot(ctx, s), '08-audit', 'per-site-comparison-payload.json')),
+      frozen_time_iso: FROZEN
+    },
+    outputs: {
+      network_dir: join(ctx.artifactRoot, '09-network'),
+      log_path: join(ctx.artifactRoot, '09-network', 'network-audit.log.json')
+    }
+  }) as { overall_status: string };
+  return 'network comparison ' + result.overall_status;
+};
+
+const execStatusReport = (outputName: string) => async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'run-per-network.ts'));
+  const result = mod.runPerNetwork({
+    $schema: 'handoff-v1',
+    inputs: {
+      network_id: NETWORK_ID,
+      network_root: ctx.artifactRoot,
+      operator_ds_root: join(FIXTURE_ROOT, 'operator-ds'),
+      network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
+      ledger_path: join(ctx.controlRoot, 'ledger.json'),
+      frozen_time_iso: FROZEN
+    },
+    outputs: {
+      output_path: join(ctx.artifactRoot, outputName),
+      log_path: join(ctx.artifactRoot, '09-network', outputName + '.log.json')
+    }
+  });
+  return 'wrote ' + outputName;
+};
+
+export const execPreapprovalStatus = execStatusReport('STATUS-preapproval.html');
+export const execStatusAndDrip = execStatusReport('STATUS.html');
+
+export const execGate = async (ctx: RunCtx): Promise<string> => {
+  const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
+  const gate = await import(join(REPO, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts'));
+  hooks.setCheckpointGate({ blueprint: 'satellite-network', phase: 'network-human-gate', phaseIndex: 15, skill: 'manual' });
+  await gate.approveSatelliteGate(NETWORK_ID, FROZEN);
+  return 'gate approved';
+};
+
+export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
+  const ledger = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'satellite-ledger.ts'));
+  for (const s of SITES) {
+    const artifact = readJson<any>(join(siteFixture(s), '08-domain', 'domain-purchase.json'));
+    validateSchema(SKILL_SCHEMAS.purchaseLog, artifact, s.site_id + ' domain-purchase');
+    copyRecorded(ctx, s, '08-domain');
+    await ledger.writeSiteDomain(NETWORK_ID, s.site_id, { mode: 'new', name: s.domain, status: 'purchased' }, FROZEN);
+  }
+  return 'purchased x' + SITES.length;
+};
+
+export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
+  for (const s of SITES) {
+    const rel = 'seo/satellite-network/' + NETWORK_ID + '/' + s.site_id;
+    const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
+    writeJson(join(ctx.runRoot, handoffPath), {
+      $schema: 'handoff-v1',
+      inputs: {
+        deploy_action: 'prep',
+        project_root: rel + '/07-project',
+        project_config_path: rel + '/09-deploy/project-config.yaml',
+        workspace: 'seo',
+        account_label: 'cf-fixture-a',
+        repo_owner: 'fixture-org',
+        repo_name: 'fx-' + s.site_id,
+        repo_id: 'R_fixture_' + s.site_id,
+        worker_name: NETWORK_ID + '-' + s.site_id,
+        production_branch: 'main',
+        compatibility_date: '2026-05-09',
+        build_command: 'npm run build',
+        output_dir: 'dist',
+        workers_dev_url: 'https://' + NETWORK_ID + '-' + s.site_id + '.fixture.workers.dev',
+        zone_id: 'zone-fixture',
+        custom_domains: [s.domain],
+        canonical_host: s.domain
+      },
+      outputs: { log_path: rel + '/09-deploy/prep.log' }
+    });
+    await mod.runPrep(handoffPath);
+  }
+  return 'prep x' + SITES.length;
+};
+
+const execDesignSystem = (ctx: RunCtx): string => SITES.map((s) => {
+  copyRecorded(ctx, s, '05-design-system');
+  const yaml = require('js-yaml');
+  validateSchema(SKILL_SCHEMAS.satelliteTokens, yaml.load(readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8')), s.site_id + ' tokens');
+  return s.site_id;
+}).join(' ');
+
+const execSchemaDiscovery = (ctx: RunCtx): string => SITES.map((s) => {
+  copyRecorded(ctx, s, '02-schema');
+  validateSchema(SKILL_SCHEMAS.pageSchema, readJson(join(siteRoot(ctx, s), '02-schema', 'schema.json')), s.site_id + ' schema');
+  return s.site_id;
+}).join(' ');
+
+const execAuthorityLinks = (ctx: RunCtx): string => SITES.map((s) => {
+  copyRecorded(ctx, s, '04-content');
+  validateSchema(SKILL_SCHEMAS.linkPlan, readJson(join(siteRoot(ctx, s), '04-content', 'link-plan.json')), s.site_id + ' link-plan');
+  validateSchema(SKILL_SCHEMAS.dilutors, readJson(join(siteRoot(ctx, s), '04-content', 'dilutors.json')), s.site_id + ' dilutors');
+  return s.site_id;
+}).join(' ');
+
+const execBuild = (ctx: RunCtx): string => SITES.map((s) => copyRecorded(ctx, s, '07-build') && copyRecorded(ctx, s, '07-project')).map(() => 'ok').join(' ');
+
+// ---------- step table ----------
+
+type StepExecutor = (ctx: RunCtx) => Promise<string> | string;
+
+const FIXTURE = '.claude/workspaces/seo/satellite-network/test/fixture-network';
+const NET = 'seo/satellite-network/' + NETWORK_ID;
+const CTL = '.spec/workspaces/seo/satellite-network/' + NETWORK_ID;
+const siteDirs = (sub: string) => SITES.map((s) => NET + '/' + s.site_id + '/' + sub);
+const siteFixtureDirs = (sub: string) => SITES.map((s) => FIXTURE + '/sites/' + s.site_id + '/' + sub);
+
+interface StepSpec {
+  name: string;
+  kind: StepKind;
+  run: { mode: 'real' } | { mode: 'recorded'; paths: string[] };
+  reads: string[];
+  writes: string[];
+  exec: StepExecutor;
+}
+
+const steps: StepSpec[] = [
+  {
+    name: 'network-provider-discovery', kind: 'script', run: { mode: 'real' }, exec: execProviderBuild,
+    reads: [FIXTURE + '/00-network/provider-observations.json', FIXTURE + '/00-network/operator-ranking.json', CTL + '/satellite-network-config.json'],
+    writes: [NET + '/00-network/providers.json']
+  },
+  {
+    name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,
+    reads: [NET + '/00-network/providers.json', NET + '/00-network/pools/'],
+    writes: siteDirs('01-persona/')
+  },
+  {
+    name: 'per-site-ia', kind: 'script', run: { mode: 'real' }, exec: execSitemaps,
+    reads: [NET + '/00-network/providers.json', NET + '/00-network/pools/', ...siteDirs('01-persona/persona.json')],
+    writes: siteDirs('03-ia/sitemap.json')
+  },
+  {
+    name: 'per-site-design-system', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('05-design-system') }, exec: execDesignSystem,
+    reads: siteDirs('01-persona/persona.json'),
+    writes: siteDirs('05-design-system/')
+  },
+  {
+    name: 'per-site-schema-discovery', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('02-schema') }, exec: execSchemaDiscovery,
+    reads: siteDirs('03-ia/sitemap.json'),
+    writes: siteDirs('02-schema/')
+  },
+  {
+    name: 'per-site-authority-links', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('04-content') }, exec: execAuthorityLinks,
+    reads: [NET + '/00-network/providers.json', CTL + '/satellite-network-config.json', ...siteDirs('03-ia/sitemap.json')],
+    writes: siteDirs('04-content/')
+  },
+  {
+    name: 'per-site-image-bootstrap', kind: 'script', run: { mode: 'real' }, exec: execImageBootstrap,
+    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('02-schema/schema.json'), ...siteDirs('05-design-system/tokens.yaml')],
+    writes: siteDirs('06-images/')
+  },
+  {
+    name: 'per-site-content-weave', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('04-content') }, exec: execWeaveCopy,
+    reads: [...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json')],
+    writes: siteDirs('04-content/')
+  },
+  {
+    name: 'per-site-build', kind: 'external', run: { mode: 'recorded', paths: [...siteFixtureDirs('07-build'), ...siteFixtureDirs('07-project')] }, exec: execBuild,
+    reads: siteDirs('04-content/pages/'),
+    writes: [...siteDirs('07-build/'), ...siteDirs('07-project/')]
+  },
+  {
+    name: 'per-site-dom-anonymize', kind: 'script', run: { mode: 'real' }, exec: execAnonymize,
+    reads: [FIXTURE + '/control/anonymizer-network-config.json', ...siteDirs('07-build/dist/')],
+    writes: [...siteDirs('07-build/dist/'), ...siteDirs('07-build/anonymizer.log')]
+  },
+  {
+    name: 'per-site-audit', kind: 'script', run: { mode: 'real' }, exec: execAuditSites,
+    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', ...siteDirs('')],
+    writes: siteDirs('08-audit/')
+  },
+  {
+    name: 'network-comparison-audit', kind: 'script', run: { mode: 'real' }, exec: execNetworkComparison,
+    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', ...siteDirs('08-audit/per-site-comparison-payload.json')],
+    writes: [NET + '/09-network/']
+  },
+  {
+    name: 'network-preapproval-status', kind: 'script', run: { mode: 'real' }, exec: execPreapprovalStatus,
+    reads: [FIXTURE + '/operator-ds/', CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
+    writes: [NET + '/STATUS-preapproval.html', NET + '/09-network/STATUS-preapproval.html.log.json']
+  },
+  {
+    name: 'network-human-gate', kind: 'script', run: { mode: 'real' }, exec: execGate,
+    reads: [CTL + '/ledger.json'],
+    writes: [CTL + '/ledger.json', CTL + '/hook-state.json']
+  },
+  {
+    name: 'per-site-domain-purchase', kind: 'external', run: { mode: 'recorded', paths: siteFixtureDirs('08-domain') }, exec: execDomainPurchase,
+    reads: [CTL + '/ledger.json'],
+    writes: [...siteDirs('08-domain/'), CTL + '/ledger.json']
+  },
+  {
+    name: 'per-site-deploy-preflight', kind: 'script', run: { mode: 'real' }, exec: execDeployPrep,
+    reads: [...siteDirs('07-project/'), CTL + '/ledger.json'],
+    writes: siteDirs('09-deploy/')
+  },
+  {
+    name: 'network-status-and-drip', kind: 'script', run: { mode: 'real' }, exec: execStatusAndDrip,
+    reads: [FIXTURE + '/operator-ds/', CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
+    writes: [NET + '/STATUS.html', NET + '/09-network/STATUS.html.log.json']
+  }
+];
+
+const executorsByStep = new Map<string, StepExecutor>(steps.map((step) => [step.name, step.exec]));
+
+export function buildSteps(): FixtureStep[] {
+  return steps.map((step) => ({ name: step.name, kind: step.kind, run: step.run, reads: step.reads, writes: step.writes }));
+}
+
+export async function executeSteps(stepList: FixtureStep[], ctx: Ctx, afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void): Promise<void> {
+  for (const step of stepList) {
+    if (step.kind === 'script' && step.run.mode !== 'real') throw new Error('D12_VIOLATION: ' + step.name + ' is kind=script but run=' + step.run.mode);
+    const exec = executorsByStep.get(step.name);
+    if (exec === undefined) throw new Error('UNKNOWN_STEP: ' + step.name);
+    const started = Date.now();
+    try {
+      const detail = await exec(ctx);
+      ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'pass', detail, duration_ms: Date.now() - started });
+    } catch (error) {
+      ctx.report.push({ id: step.name, kind: step.kind, run: step.run.mode, status: 'fail', detail: (error as Error).message, duration_ms: Date.now() - started });
+      throw error;
+    }
+    if (afterStep !== undefined) await afterStep(step, ctx);
+  }
+}
+
+// ---------- network trap ----------
+
+export const trap = () => {
+  const err = (label: string) => () => { throw new Error('NETWORK_TRAP: outbound call blocked inside fixture runner (' + label + ')'); };
+  const originals = {
+    fetch: globalThis.fetch
+  };
+  (globalThis as any).fetch = err('fetch') as any;
+  try {
+    const http = require('node:http');
+    const https = require('node:https');
+    originals['http.request'] = http.request;
+    originals['https.request'] = https.request;
+    http.request = err('http.request');
+    https.request = err('https.request');
+    http.get = err('http.get');
+    https.get = err('https.get');
+    return () => {
+      (globalThis as any).fetch = originals.fetch;
+      http.request = originals['http.request'];
+      https.request = originals['https.request'];
+    };
+  } catch {
+    return () => { (globalThis as any).fetch = originals.fetch; };
+  }
+};
+
+// ---------- seeding ----------
+
+export const seedRun = (ctx: RunCtx) => {
+  rmSync(ctx.runRoot, { recursive: true, force: true });
+  mkdirSync(ctx.runRoot, { recursive: true });
+  symlinkSync(join(REPO, '.claude'), join(ctx.runRoot, '.claude'), 'dir');
+  mkdirSync(ctx.controlRoot, { recursive: true });
+  mkdirSync(ctx.artifactRoot, { recursive: true });
+  copyFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), join(ctx.controlRoot, 'satellite-network-config.json'));
+  copyFileSync(join(FIXTURE_ROOT, 'control', 'ledger.json'), join(ctx.controlRoot, 'ledger.json'));
+  copyTree(join(FIXTURE_ROOT, '00-network'), join(ctx.artifactRoot, '00-network'));
+};
+
+// ---------- one run ----------
+
+const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
+  seedRun(ctx);
+  process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
+  process.env.TAMDOMA_TEST_SPEC_ROOT = join(ctx.runRoot, '.spec');
+  process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = '12.4.0';
+  process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
+  const restore = trap();
+  const prevCwd = process.cwd();
+  try {
+    process.chdir(ctx.runRoot);
+    await executeSteps(buildSteps(), ctx);
+  } finally {
+    process.chdir(prevCwd);
+    restore();
+  }
+  return ctx.report;
+};
+
+// ---------- determinism compare ----------
+
+const D13_PREFIXES = [
+  'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
+  'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
+];
+const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json']; // anonymizer.log embeds run-root paths; excluded
+
+const hashDir = (root: string): Map<string, string> => {
+  const map = new Map<string, string>();
+  for (const rel of walk(root)) map.set(rel, sha256(readFileSync(join(root, rel))));
+  return map;
+};
+
+const compareRuns = (run1: string, run2: string) => {
+  const relSet = (root: string): Set<string> => {
+    const set = new Set<string>();
+    for (const rel of walk(join(root, 'seo', 'satellite-network', NETWORK_ID))) {
+      const full = join('seo/satellite-network/' + NETWORK_ID, rel);
+      if (D13_PREFIXES.some((p) => full === p || full.startsWith(p))) set.add(full);
+      const m = full.match(/seo\/satellite-network\/[^/]+\/(site-\d+)\/(.+)$/);
+      if (m && D13_SITE_PATHS.some((p) => m[2].startsWith(p))) set.add(full);
+    }
+    return set;
+  };
+  const h1 = hashDir(run1);
+  const h2 = hashDir(run2);
+  const paths1 = relSet(run1);
+  const paths2 = relSet(run2);
+  const mismatches: string[] = [];
+  for (const rel of paths1) {
+    if (!paths2.has(rel)) { mismatches.push('missing-in-run2:' + rel); continue; }
+    if (h1.get(rel) !== h2.get(rel)) mismatches.push('differs:' + rel);
+  }
+  for (const rel of paths2) if (!paths1.has(rel)) mismatches.push('missing-in-run1:' + rel);
+  return { files_compared: paths1.size, mismatches };
+};
+
+// ---------- entry ----------
+
+if (!import.meta.main) {
+  // imported as a module: exports only, no run
+} else if (process.argv.includes('--child')) {
+  const childRoot = resolve(process.argv[process.argv.indexOf('--child') + 1]);
+  const ctx: RunCtx = {
+    runRoot: childRoot,
+    artifactRoot: join(childRoot, 'seo', 'satellite-network', NETWORK_ID),
+    controlRoot: join(childRoot, '.spec', 'workspaces', 'seo', 'satellite-network', NETWORK_ID),
+    report: []
+  };
+  try {
+    await runOnce(ctx);
+    writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'ok' });
+  } catch (error) {
+    writeJson(join(childRoot, 'report.json'), { steps: ctx.report, status: 'fail', error: (error as Error).message });
+    process.exit(1);
+  }
+} else {
+  rmSync(RUNS_DIR, { recursive: true, force: true });
+  mkdirSync(RUNS_DIR, { recursive: true });
+  const reports: any[] = [];
+  for (const n of [1, 2]) {
+    const root = join(RUNS_DIR, 'run-' + n);
+    const proc = Bun.spawnSync({ cmd: ['bun', fileURLToPath(import.meta.url), '--child', root], stdout: 'pipe', stderr: 'pipe', env: process.env });
+    const reportPath = join(root, 'report.json');
+    if (existsSync(reportPath)) reports.push(readJson<any>(reportPath));
+    if (proc.exitCode !== 0) {
+      const err = new TextDecoder().decode(proc.stderr);
+      console.log('RUN ' + n + ' FAILED\n' + err.slice(0, 4000));
+      process.exit(1);
+    }
+  }
+  const det = compareRuns(join(RUNS_DIR, 'run-1'), join(RUNS_DIR, 'run-2'));
+  const summary = {
+    network_id: NETWORK_ID,
+    tool_checks: { lighthouse: 'not run', browser_core: 'not run', exiftool: 'not run' },
+    steps: reports[0].steps,
+    run2_status: reports[1].status,
+    determinism: det
+  };
+  writeJson(join(RUNS_DIR, 'report.json'), summary);
+  console.log(JSON.stringify(summary, null, 2));
+  if (det.mismatches.length > 0) process.exit(1);
+  const phasesDir = join(FIXTURE_ROOT, 'phases');
+  const { PHASES } = await import(join(phasesDir, 'phases.ts'));
+  for (const rel of PHASES as string[]) {
+    const phase = await import(join(phasesDir, rel));
+    await phase.runPhase();
+  }
+}

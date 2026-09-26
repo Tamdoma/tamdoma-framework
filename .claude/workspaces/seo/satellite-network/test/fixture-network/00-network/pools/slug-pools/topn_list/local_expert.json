@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "local_expert",
+  "slugs": [
+    "topn-list-local-expert-pick-01",
+    "topn-list-local-expert-pick-02",
+    "topn-list-local-expert-pick-03",
+    "topn-list-local-expert-pick-04",
+    "topn-list-local-expert-pick-05",
+    "topn-list-local-expert-pick-06",
+    "topn-list-local-expert-pick-07",
+    "topn-list-local-expert-pick-08",
+    "topn-list-local-expert-pick-09",
+    "topn-list-local-expert-pick-10",
+    "topn-list-local-expert-pick-11",
+    "topn-list-local-expert-pick-12",
+    "topn-list-local-expert-pick-13",
+    "topn-list-local-expert-pick-14"
+  ]
+}

@@ -1,0 +1,204 @@
+{
+  "_schema_version": "0.1.0",
+  "_identity_binding_hash": "1e212335e9de108009728fd794840732c8c69404bf8ebd22077fbf84b1429631",
+  "site_id": "plumbing-tucson-az-917cad719de79121",
+  "site_type": "review_or_comparison",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "tpl-review_or_comparison-home",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "topn-list-luxury-pick-14": {
+      "page_kind": "topn_list",
+      "template_id": "tpl-review_or_comparison-topn_list",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "topn-list-luxury-pick-01": {
+      "page_kind": "topn_list",
+      "template_id": "tpl-review_or_comparison-topn_list",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "topn-list-luxury-pick-02": {
+      "page_kind": "topn_list",
+      "template_id": "tpl-review_or_comparison-topn_list",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "cottonwood-plumbing-drain": {
+      "page_kind": "provider_review",
+      "template_id": "tpl-review_or_comparison-provider_review",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "copper-state-rooter": {
+      "page_kind": "provider_review",
+      "template_id": "tpl-review_or_comparison-provider_review",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "sonoran-flow-works": {
+      "page_kind": "provider_review",
+      "template_id": "tpl-review_or_comparison-provider_review",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "desert-line-plumbing": {
+      "page_kind": "provider_review",
+      "template_id": "tpl-review_or_comparison-provider_review",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "catalina-pipe-services": {
+      "page_kind": "provider_review",
+      "template_id": "tpl-review_or_comparison-provider_review",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "comparison-luxury-pick-13": {
+      "page_kind": "comparison",
+      "template_id": "tpl-review_or_comparison-comparison",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "comparison-luxury-pick-06": {
+      "page_kind": "comparison",
+      "template_id": "tpl-review_or_comparison-comparison",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "comparison-luxury-pick-09": {
+      "page_kind": "comparison",
+      "template_id": "tpl-review_or_comparison-comparison",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "comparison-luxury-pick-07": {
+      "page_kind": "comparison",
+      "template_id": "tpl-review_or_comparison-comparison",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    },
+    "about-default-pick-08": {
+      "page_kind": "about",
+      "template_id": "tpl-review_or_comparison-about",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Reserve Summit Sewer Ratings",
+          "url": "https://tucsonplumbingscout.example"
+        }
+      ]
+    }
+  }
+}

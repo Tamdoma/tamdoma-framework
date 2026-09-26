@@ -1,0 +1,4079 @@
+{
+  "_schema_version": "1.0.0",
+  "site_id": "site-4",
+  "placed_dilutor_urls": [
+    {
+      "site_id": "site-4",
+      "page_slug": "home",
+      "url": "https://www.epa.gov/plumbing-note-site-4-1",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "home",
+      "url": "https://www.energy.gov/plumbing-note-site-4-2",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "pipe-materials",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-3",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "pipe-materials",
+      "url": "https://www.nachi.org/plumbing-note-site-4-4",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "pipe-materials",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-5",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "drain-care",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-6",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "drain-care",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-7",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "drain-care",
+      "url": "https://www.nibs.org/plumbing-note-site-4-8",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "drain-care",
+      "url": "https://www.hud.gov/plumbing-note-site-4-9",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "fixture-repair",
+      "url": "https://www.fema.gov/plumbing-note-site-4-10",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "fixture-repair",
+      "url": "https://www.epa.gov/plumbing-note-site-4-11",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "seasonal-preparation",
+      "url": "https://www.energy.gov/plumbing-note-site-4-12",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "seasonal-preparation",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "seasonal-preparation",
+      "url": "https://www.nachi.org/plumbing-note-site-4-14",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "foothills-edge",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-15",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "foothills-edge",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-16",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "foothills-edge",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-17",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "foothills-edge",
+      "url": "https://www.nibs.org/plumbing-note-site-4-18",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "about-default-pick-02",
+      "url": "https://www.hud.gov/plumbing-note-site-4-19",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "about-default-pick-02",
+      "url": "https://www.fema.gov/plumbing-note-site-4-20",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-05",
+      "url": "https://www.epa.gov/plumbing-note-site-4-21",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-05",
+      "url": "https://www.energy.gov/plumbing-note-site-4-22",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-05",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-07",
+      "url": "https://www.nachi.org/plumbing-note-site-4-24",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-07",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-25",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-07",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-26",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-07",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-27",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-40",
+      "url": "https://www.nibs.org/plumbing-note-site-4-28",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-40",
+      "url": "https://www.hud.gov/plumbing-note-site-4-29",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-44",
+      "url": "https://www.fema.gov/plumbing-note-site-4-30",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-44",
+      "url": "https://www.epa.gov/plumbing-note-site-4-31",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-44",
+      "url": "https://www.energy.gov/plumbing-note-site-4-32",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-11",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-33",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-11",
+      "url": "https://www.nachi.org/plumbing-note-site-4-34",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-11",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-35",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-11",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-36",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-18",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-37",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-18",
+      "url": "https://www.nibs.org/plumbing-note-site-4-38",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-36",
+      "url": "https://www.hud.gov/plumbing-note-site-4-39",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-36",
+      "url": "https://www.fema.gov/plumbing-note-site-4-40",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-36",
+      "url": "https://www.epa.gov/plumbing-note-site-4-41",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-42",
+      "url": "https://www.energy.gov/plumbing-note-site-4-42",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-42",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-43",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-42",
+      "url": "https://www.nachi.org/plumbing-note-site-4-44",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-42",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-45",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-45",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-46",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-45",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-47",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-23",
+      "url": "https://www.nibs.org/plumbing-note-site-4-48",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-23",
+      "url": "https://www.hud.gov/plumbing-note-site-4-49",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-23",
+      "url": "https://www.fema.gov/plumbing-note-site-4-50",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-38",
+      "url": "https://www.epa.gov/plumbing-note-site-4-51",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-38",
+      "url": "https://www.energy.gov/plumbing-note-site-4-52",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-38",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-53",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-38",
+      "url": "https://www.nachi.org/plumbing-note-site-4-54",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-50",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-55",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-50",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-56",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-28",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-57",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-28",
+      "url": "https://www.nibs.org/plumbing-note-site-4-58",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-28",
+      "url": "https://www.hud.gov/plumbing-note-site-4-59",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-41",
+      "url": "https://www.fema.gov/plumbing-note-site-4-60",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-41",
+      "url": "https://www.epa.gov/plumbing-note-site-4-61",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-41",
+      "url": "https://www.energy.gov/plumbing-note-site-4-62",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-41",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-63",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-03",
+      "url": "https://www.nachi.org/plumbing-note-site-4-64",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-03",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-65",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-47",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-66",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-47",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-67",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-47",
+      "url": "https://www.nibs.org/plumbing-note-site-4-68",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-27",
+      "url": "https://www.hud.gov/plumbing-note-site-4-69",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-27",
+      "url": "https://www.fema.gov/plumbing-note-site-4-70",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-27",
+      "url": "https://www.epa.gov/plumbing-note-site-4-71",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-27",
+      "url": "https://www.energy.gov/plumbing-note-site-4-72",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-49",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-73",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-49",
+      "url": "https://www.nachi.org/plumbing-note-site-4-74",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-32",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-75",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-32",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-76",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-32",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-77",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-10",
+      "url": "https://www.nibs.org/plumbing-note-site-4-78",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-10",
+      "url": "https://www.hud.gov/plumbing-note-site-4-79",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-10",
+      "url": "https://www.fema.gov/plumbing-note-site-4-80",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-10",
+      "url": "https://www.epa.gov/plumbing-note-site-4-81",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-14",
+      "url": "https://www.energy.gov/plumbing-note-site-4-82",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-14",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-83",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-09",
+      "url": "https://www.nachi.org/plumbing-note-site-4-84",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-09",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-85",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-09",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-86",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-04",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-87",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-04",
+      "url": "https://www.nibs.org/plumbing-note-site-4-88",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-04",
+      "url": "https://www.hud.gov/plumbing-note-site-4-89",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-04",
+      "url": "https://www.fema.gov/plumbing-note-site-4-90",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-17",
+      "url": "https://www.epa.gov/plumbing-note-site-4-91",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-17",
+      "url": "https://www.energy.gov/plumbing-note-site-4-92",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-02",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-93",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-02",
+      "url": "https://www.nachi.org/plumbing-note-site-4-94",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-02",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-95",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-01",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-96",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-01",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-97",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-01",
+      "url": "https://www.nibs.org/plumbing-note-site-4-98",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-01",
+      "url": "https://www.hud.gov/plumbing-note-site-4-99",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-26",
+      "url": "https://www.fema.gov/plumbing-note-site-4-100",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-26",
+      "url": "https://www.epa.gov/plumbing-note-site-4-101",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-39",
+      "url": "https://www.energy.gov/plumbing-note-site-4-102",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-39",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-103",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-39",
+      "url": "https://www.nachi.org/plumbing-note-site-4-104",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-15",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-105",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-15",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-106",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-15",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-107",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-15",
+      "url": "https://www.nibs.org/plumbing-note-site-4-108",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-06",
+      "url": "https://www.hud.gov/plumbing-note-site-4-109",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-06",
+      "url": "https://www.fema.gov/plumbing-note-site-4-110",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-08",
+      "url": "https://www.epa.gov/plumbing-note-site-4-111",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-08",
+      "url": "https://www.energy.gov/plumbing-note-site-4-112",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-08",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-33",
+      "url": "https://www.nachi.org/plumbing-note-site-4-114",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-33",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-115",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-33",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-116",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-33",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-117",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-12",
+      "url": "https://www.nibs.org/plumbing-note-site-4-118",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-12",
+      "url": "https://www.hud.gov/plumbing-note-site-4-119",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-16",
+      "url": "https://www.fema.gov/plumbing-note-site-4-120",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-16",
+      "url": "https://www.epa.gov/plumbing-note-site-4-121",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-16",
+      "url": "https://www.energy.gov/plumbing-note-site-4-122",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-21",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-123",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-21",
+      "url": "https://www.nachi.org/plumbing-note-site-4-124",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-21",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-125",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-21",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-126",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-22",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-127",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-22",
+      "url": "https://www.nibs.org/plumbing-note-site-4-128",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-43",
+      "url": "https://www.hud.gov/plumbing-note-site-4-129",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-43",
+      "url": "https://www.fema.gov/plumbing-note-site-4-130",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-4",
+      "page_slug": "question-detail-default-pick-43",
+      "url": "https://www.epa.gov/plumbing-note-site-4-131",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    }
+  ],
+  "pages": [
+    {
+      "slug": "home",
+      "kind": "home",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-home",
+        "body_sha256": "77d1769fd24cb3a2af8ab46fdae0672f90d7d87808f51912527c48be3a993c8d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 1 for Home",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-1",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 2 for Home",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-2",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "77d1769fd24cb3a2af8ab46fdae0672f90d7d87808f51912527c48be3a993c8d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-home"
+        },
+        {
+          "anchor_text": "Reference note 1 for Home",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-1",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-home"
+        },
+        {
+          "anchor_text": "Reference note 2 for Home",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-2",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-home"
+        }
+      ]
+    },
+    {
+      "slug": "pipe-materials",
+      "kind": "topic_cluster",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-pipe-materials",
+        "body_sha256": "5c5261ceab1794833a696e8102c263a6f425d44c7c3bcc60b1d9916b0374ed6c"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 3 for Pipe Materials",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-3",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 4 for Pipe Materials",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-4",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 5 for Pipe Materials",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-5",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "5c5261ceab1794833a696e8102c263a6f425d44c7c3bcc60b1d9916b0374ed6c",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-pipe-materials"
+        },
+        {
+          "anchor_text": "Reference note 3 for Pipe Materials",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-3",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-pipe-materials"
+        },
+        {
+          "anchor_text": "Reference note 4 for Pipe Materials",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-4",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-pipe-materials"
+        },
+        {
+          "anchor_text": "Reference note 5 for Pipe Materials",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-5",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-pipe-materials"
+        }
+      ]
+    },
+    {
+      "slug": "drain-care",
+      "kind": "topic_cluster",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-drain-care",
+        "body_sha256": "653192d9c4ecb6b90f442478f03240f6a205a50c2e3646e62746a61aae6964ae"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 6 for Drain Care",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-6",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 7 for Drain Care",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-7",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 8 for Drain Care",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-8",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 9 for Drain Care",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-9",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "653192d9c4ecb6b90f442478f03240f6a205a50c2e3646e62746a61aae6964ae",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-drain-care"
+        },
+        {
+          "anchor_text": "Reference note 6 for Drain Care",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-6",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-drain-care"
+        },
+        {
+          "anchor_text": "Reference note 7 for Drain Care",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-7",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-drain-care"
+        },
+        {
+          "anchor_text": "Reference note 8 for Drain Care",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-8",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-drain-care"
+        },
+        {
+          "anchor_text": "Reference note 9 for Drain Care",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-9",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-drain-care"
+        }
+      ]
+    },
+    {
+      "slug": "fixture-repair",
+      "kind": "topic_cluster",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-fixture-repair",
+        "body_sha256": "a3ec5fa042e61f4bbf289f6de13c91ec237d62d17ae58d9c0628c2a061d7129c"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 10 for Fixture Repair",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-10",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 11 for Fixture Repair",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-11",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a3ec5fa042e61f4bbf289f6de13c91ec237d62d17ae58d9c0628c2a061d7129c",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-fixture-repair"
+        },
+        {
+          "anchor_text": "Reference note 10 for Fixture Repair",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-10",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-fixture-repair"
+        },
+        {
+          "anchor_text": "Reference note 11 for Fixture Repair",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-11",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-fixture-repair"
+        }
+      ]
+    },
+    {
+      "slug": "seasonal-preparation",
+      "kind": "topic_cluster",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-seasonal-preparation",
+        "body_sha256": "a554d6a8c6d91ef366cb11090c5068623ad4c5dc7b630eb22bca5785d957fcb5"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 12 for Seasonal Preparation",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-12",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 13 for Seasonal Preparation",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 14 for Seasonal Preparation",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-14",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a554d6a8c6d91ef366cb11090c5068623ad4c5dc7b630eb22bca5785d957fcb5",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-seasonal-preparation"
+        },
+        {
+          "anchor_text": "Reference note 12 for Seasonal Preparation",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-12",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-seasonal-preparation"
+        },
+        {
+          "anchor_text": "Reference note 13 for Seasonal Preparation",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-seasonal-preparation"
+        },
+        {
+          "anchor_text": "Reference note 14 for Seasonal Preparation",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-14",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-seasonal-preparation"
+        }
+      ]
+    },
+    {
+      "slug": "foothills-edge",
+      "kind": "geo_cluster",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-foothills-edge",
+        "body_sha256": "3563824785f53a90b275aec9477123c3cda7f9c17b7b178ed93fddd72c52c65d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 15 for Foothills Edge",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-15",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 16 for Foothills Edge",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-16",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 17 for Foothills Edge",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-17",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 18 for Foothills Edge",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-18",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "3563824785f53a90b275aec9477123c3cda7f9c17b7b178ed93fddd72c52c65d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-foothills-edge"
+        },
+        {
+          "anchor_text": "Reference note 15 for Foothills Edge",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-15",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-foothills-edge"
+        },
+        {
+          "anchor_text": "Reference note 16 for Foothills Edge",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-16",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-foothills-edge"
+        },
+        {
+          "anchor_text": "Reference note 17 for Foothills Edge",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-17",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-foothills-edge"
+        },
+        {
+          "anchor_text": "Reference note 18 for Foothills Edge",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-18",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-foothills-edge"
+        }
+      ]
+    },
+    {
+      "slug": "about-default-pick-02",
+      "kind": "about",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-about-default-pick-02",
+        "body_sha256": "ae4a0b9f7dade1557d943cf5f0af35d847407aa2b165ac4116bb94e3a396f527"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 19 for About Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-19",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 20 for About Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-20",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "ae4a0b9f7dade1557d943cf5f0af35d847407aa2b165ac4116bb94e3a396f527",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-about-default-pick-02"
+        },
+        {
+          "anchor_text": "Reference note 19 for About Default Pick 02",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-19",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-about-default-pick-02"
+        },
+        {
+          "anchor_text": "Reference note 20 for About Default Pick 02",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-20",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-about-default-pick-02"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-05",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-05",
+        "body_sha256": "3e10301fb5335ee9a081cd49bf5a77a4ae6307d224debe5a5ce8d72058234152"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 21 for Question Detail Default Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-21",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 22 for Question Detail Default Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-22",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 23 for Question Detail Default Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "3e10301fb5335ee9a081cd49bf5a77a4ae6307d224debe5a5ce8d72058234152",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-05"
+        },
+        {
+          "anchor_text": "Reference note 21 for Question Detail Default Pick 05",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-21",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-05"
+        },
+        {
+          "anchor_text": "Reference note 22 for Question Detail Default Pick 05",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-22",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-05"
+        },
+        {
+          "anchor_text": "Reference note 23 for Question Detail Default Pick 05",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-05"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-07",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07",
+        "body_sha256": "fc1fd0eb2161f185885aaac2006e73cb70e4df8ff981c76397a0bebb9b413d2f"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 24 for Question Detail Default Pick 07",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-24",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 25 for Question Detail Default Pick 07",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-25",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 26 for Question Detail Default Pick 07",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-26",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 27 for Question Detail Default Pick 07",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-27",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "fc1fd0eb2161f185885aaac2006e73cb70e4df8ff981c76397a0bebb9b413d2f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07"
+        },
+        {
+          "anchor_text": "Reference note 24 for Question Detail Default Pick 07",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-24",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07"
+        },
+        {
+          "anchor_text": "Reference note 25 for Question Detail Default Pick 07",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-25",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07"
+        },
+        {
+          "anchor_text": "Reference note 26 for Question Detail Default Pick 07",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-26",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07"
+        },
+        {
+          "anchor_text": "Reference note 27 for Question Detail Default Pick 07",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-27",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-07"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-40",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-40",
+        "body_sha256": "201365d0956e1705e04390748c9a141826c29c1ac32a55f05310d68fcd981b45"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 28 for Question Detail Default Pick 40",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-28",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 29 for Question Detail Default Pick 40",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-29",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "201365d0956e1705e04390748c9a141826c29c1ac32a55f05310d68fcd981b45",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-40"
+        },
+        {
+          "anchor_text": "Reference note 28 for Question Detail Default Pick 40",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-28",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-40"
+        },
+        {
+          "anchor_text": "Reference note 29 for Question Detail Default Pick 40",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-29",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-40"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-44",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-44",
+        "body_sha256": "7fec9424e6fe3f2bde107b59c8855ce22c26b99347842f5952be9ee830013e3a"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 30 for Question Detail Default Pick 44",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-30",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 31 for Question Detail Default Pick 44",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-31",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 32 for Question Detail Default Pick 44",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-32",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "7fec9424e6fe3f2bde107b59c8855ce22c26b99347842f5952be9ee830013e3a",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-44"
+        },
+        {
+          "anchor_text": "Reference note 30 for Question Detail Default Pick 44",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-30",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-44"
+        },
+        {
+          "anchor_text": "Reference note 31 for Question Detail Default Pick 44",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-31",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-44"
+        },
+        {
+          "anchor_text": "Reference note 32 for Question Detail Default Pick 44",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-32",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-44"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-11",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11",
+        "body_sha256": "953a67c06bfab747e329eb6b700157a5ecabf2b078f556f062267f41e243e60f"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 33 for Question Detail Default Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-33",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 34 for Question Detail Default Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-34",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 35 for Question Detail Default Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-35",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 36 for Question Detail Default Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-36",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "953a67c06bfab747e329eb6b700157a5ecabf2b078f556f062267f41e243e60f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11"
+        },
+        {
+          "anchor_text": "Reference note 33 for Question Detail Default Pick 11",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-33",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11"
+        },
+        {
+          "anchor_text": "Reference note 34 for Question Detail Default Pick 11",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-34",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11"
+        },
+        {
+          "anchor_text": "Reference note 35 for Question Detail Default Pick 11",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-35",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11"
+        },
+        {
+          "anchor_text": "Reference note 36 for Question Detail Default Pick 11",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-36",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-11"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-18",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-18",
+        "body_sha256": "b7ecb89aa367e8f7f826a32e62379a7bcd887b32be443ec3a73dbfb8872dba8f"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 37 for Question Detail Default Pick 18",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-37",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 38 for Question Detail Default Pick 18",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-38",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "b7ecb89aa367e8f7f826a32e62379a7bcd887b32be443ec3a73dbfb8872dba8f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-18"
+        },
+        {
+          "anchor_text": "Reference note 37 for Question Detail Default Pick 18",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-37",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-18"
+        },
+        {
+          "anchor_text": "Reference note 38 for Question Detail Default Pick 18",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-38",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-18"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-36",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-36",
+        "body_sha256": "06dee05bf4d91f1e1eac9bdbdafd847a3998e00412aadba97ca9df62bd3e0f0d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 39 for Question Detail Default Pick 36",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-39",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 40 for Question Detail Default Pick 36",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-40",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 41 for Question Detail Default Pick 36",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-41",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "06dee05bf4d91f1e1eac9bdbdafd847a3998e00412aadba97ca9df62bd3e0f0d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-36"
+        },
+        {
+          "anchor_text": "Reference note 39 for Question Detail Default Pick 36",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-39",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-36"
+        },
+        {
+          "anchor_text": "Reference note 40 for Question Detail Default Pick 36",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-40",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-36"
+        },
+        {
+          "anchor_text": "Reference note 41 for Question Detail Default Pick 36",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-41",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-36"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-42",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42",
+        "body_sha256": "e0697487e5de4b144fa154381e55bd0f6ac232322ec2dcf7942869600382f68f"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 42 for Question Detail Default Pick 42",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-42",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 43 for Question Detail Default Pick 42",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-43",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 44 for Question Detail Default Pick 42",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-44",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 45 for Question Detail Default Pick 42",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-45",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "e0697487e5de4b144fa154381e55bd0f6ac232322ec2dcf7942869600382f68f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42"
+        },
+        {
+          "anchor_text": "Reference note 42 for Question Detail Default Pick 42",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-42",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42"
+        },
+        {
+          "anchor_text": "Reference note 43 for Question Detail Default Pick 42",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-43",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42"
+        },
+        {
+          "anchor_text": "Reference note 44 for Question Detail Default Pick 42",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-44",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42"
+        },
+        {
+          "anchor_text": "Reference note 45 for Question Detail Default Pick 42",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-45",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-42"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-45",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-45",
+        "body_sha256": "6e8178c879524fc8954d72dad009f55f287f9ccbac161e0c211372670f0520de"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 46 for Question Detail Default Pick 45",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-46",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 47 for Question Detail Default Pick 45",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-47",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "6e8178c879524fc8954d72dad009f55f287f9ccbac161e0c211372670f0520de",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-45"
+        },
+        {
+          "anchor_text": "Reference note 46 for Question Detail Default Pick 45",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-46",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-45"
+        },
+        {
+          "anchor_text": "Reference note 47 for Question Detail Default Pick 45",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-47",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-45"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-23",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-23",
+        "body_sha256": "c6b656eb4124e4cc77d31a592d9f62504bd5248d59547f820d514bf3e3e37d91"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 48 for Question Detail Default Pick 23",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-48",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 49 for Question Detail Default Pick 23",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-49",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 50 for Question Detail Default Pick 23",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-50",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c6b656eb4124e4cc77d31a592d9f62504bd5248d59547f820d514bf3e3e37d91",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-23"
+        },
+        {
+          "anchor_text": "Reference note 48 for Question Detail Default Pick 23",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-48",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-23"
+        },
+        {
+          "anchor_text": "Reference note 49 for Question Detail Default Pick 23",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-49",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-23"
+        },
+        {
+          "anchor_text": "Reference note 50 for Question Detail Default Pick 23",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-50",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-23"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-38",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38",
+        "body_sha256": "086d10a3d8ebf45e7e70894380b7d6544cb381ccb0c178fe02bb622d1e564e6d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 51 for Question Detail Default Pick 38",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-51",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 52 for Question Detail Default Pick 38",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-52",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 53 for Question Detail Default Pick 38",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-53",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 54 for Question Detail Default Pick 38",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-54",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "086d10a3d8ebf45e7e70894380b7d6544cb381ccb0c178fe02bb622d1e564e6d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38"
+        },
+        {
+          "anchor_text": "Reference note 51 for Question Detail Default Pick 38",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-51",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38"
+        },
+        {
+          "anchor_text": "Reference note 52 for Question Detail Default Pick 38",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-52",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38"
+        },
+        {
+          "anchor_text": "Reference note 53 for Question Detail Default Pick 38",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-53",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38"
+        },
+        {
+          "anchor_text": "Reference note 54 for Question Detail Default Pick 38",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-54",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-38"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-50",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-50",
+        "body_sha256": "a8d9579cbd0e8034d21ab0b9df60e62d88c53f5c1479f8634acba9232eed9497"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 55 for Question Detail Default Pick 50",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-55",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 56 for Question Detail Default Pick 50",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-56",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a8d9579cbd0e8034d21ab0b9df60e62d88c53f5c1479f8634acba9232eed9497",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-50"
+        },
+        {
+          "anchor_text": "Reference note 55 for Question Detail Default Pick 50",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-55",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-50"
+        },
+        {
+          "anchor_text": "Reference note 56 for Question Detail Default Pick 50",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-56",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-50"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-28",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-28",
+        "body_sha256": "003447ff4d61540d9b327007b0596435910717160599e84ec601ad46857c4856"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 57 for Question Detail Default Pick 28",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-57",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 58 for Question Detail Default Pick 28",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-58",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 59 for Question Detail Default Pick 28",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-59",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "003447ff4d61540d9b327007b0596435910717160599e84ec601ad46857c4856",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-28"
+        },
+        {
+          "anchor_text": "Reference note 57 for Question Detail Default Pick 28",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-57",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-28"
+        },
+        {
+          "anchor_text": "Reference note 58 for Question Detail Default Pick 28",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-58",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-28"
+        },
+        {
+          "anchor_text": "Reference note 59 for Question Detail Default Pick 28",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-59",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-28"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-41",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41",
+        "body_sha256": "4d1341859dd8012a05ee2abdbcaadba71890ee0bf6cd3e305cdc217625bfa30a"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 60 for Question Detail Default Pick 41",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-60",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 61 for Question Detail Default Pick 41",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-61",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 62 for Question Detail Default Pick 41",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-62",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 63 for Question Detail Default Pick 41",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-63",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4d1341859dd8012a05ee2abdbcaadba71890ee0bf6cd3e305cdc217625bfa30a",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41"
+        },
+        {
+          "anchor_text": "Reference note 60 for Question Detail Default Pick 41",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-60",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41"
+        },
+        {
+          "anchor_text": "Reference note 61 for Question Detail Default Pick 41",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-61",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41"
+        },
+        {
+          "anchor_text": "Reference note 62 for Question Detail Default Pick 41",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-62",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41"
+        },
+        {
+          "anchor_text": "Reference note 63 for Question Detail Default Pick 41",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-63",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-41"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-03",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-03",
+        "body_sha256": "a2486f6ae8cb292d59ccc5f52c8c418ada0e6d0f63a2816b282c82ce385fcc01"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 64 for Question Detail Default Pick 03",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-64",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 65 for Question Detail Default Pick 03",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-65",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a2486f6ae8cb292d59ccc5f52c8c418ada0e6d0f63a2816b282c82ce385fcc01",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-03"
+        },
+        {
+          "anchor_text": "Reference note 64 for Question Detail Default Pick 03",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-64",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-03"
+        },
+        {
+          "anchor_text": "Reference note 65 for Question Detail Default Pick 03",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-65",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-03"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-47",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-47",
+        "body_sha256": "19c5ad0f318bc339c11a22c131f179dd21f4f40c0a7e8976c5acf15e924a7ebf"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 66 for Question Detail Default Pick 47",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-66",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 67 for Question Detail Default Pick 47",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-67",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 68 for Question Detail Default Pick 47",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-68",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "19c5ad0f318bc339c11a22c131f179dd21f4f40c0a7e8976c5acf15e924a7ebf",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-47"
+        },
+        {
+          "anchor_text": "Reference note 66 for Question Detail Default Pick 47",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-66",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-47"
+        },
+        {
+          "anchor_text": "Reference note 67 for Question Detail Default Pick 47",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-67",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-47"
+        },
+        {
+          "anchor_text": "Reference note 68 for Question Detail Default Pick 47",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-68",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-47"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-27",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27",
+        "body_sha256": "8421928ad5f5df754d497e04b66502d83d26616095be7fd5e2725f7226eb1a83"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 69 for Question Detail Default Pick 27",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-69",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 70 for Question Detail Default Pick 27",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-70",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 71 for Question Detail Default Pick 27",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-71",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 72 for Question Detail Default Pick 27",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-72",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "8421928ad5f5df754d497e04b66502d83d26616095be7fd5e2725f7226eb1a83",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27"
+        },
+        {
+          "anchor_text": "Reference note 69 for Question Detail Default Pick 27",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-69",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27"
+        },
+        {
+          "anchor_text": "Reference note 70 for Question Detail Default Pick 27",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-70",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27"
+        },
+        {
+          "anchor_text": "Reference note 71 for Question Detail Default Pick 27",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-71",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27"
+        },
+        {
+          "anchor_text": "Reference note 72 for Question Detail Default Pick 27",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-72",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-27"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-49",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-49",
+        "body_sha256": "b34dcc8489ca53f7aa4c7ab5e9c820674da8ecd2eefe0bdc184057e8f0bb3a28"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 73 for Question Detail Default Pick 49",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-73",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 74 for Question Detail Default Pick 49",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-74",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "b34dcc8489ca53f7aa4c7ab5e9c820674da8ecd2eefe0bdc184057e8f0bb3a28",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-49"
+        },
+        {
+          "anchor_text": "Reference note 73 for Question Detail Default Pick 49",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-73",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-49"
+        },
+        {
+          "anchor_text": "Reference note 74 for Question Detail Default Pick 49",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-74",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-49"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-32",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-32",
+        "body_sha256": "f2df93010e48629c9608e9920c3e2462431d7a5f0592a01aa9f46de478880bdb"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 75 for Question Detail Default Pick 32",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-75",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 76 for Question Detail Default Pick 32",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-76",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 77 for Question Detail Default Pick 32",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-77",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "f2df93010e48629c9608e9920c3e2462431d7a5f0592a01aa9f46de478880bdb",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-32"
+        },
+        {
+          "anchor_text": "Reference note 75 for Question Detail Default Pick 32",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-75",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-32"
+        },
+        {
+          "anchor_text": "Reference note 76 for Question Detail Default Pick 32",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-76",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-32"
+        },
+        {
+          "anchor_text": "Reference note 77 for Question Detail Default Pick 32",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-77",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-32"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-10",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10",
+        "body_sha256": "9dde1dfc4e5062a63db98aea2a10eae85803c99ebe6dba1f765211462f230aa5"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 78 for Question Detail Default Pick 10",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-78",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 79 for Question Detail Default Pick 10",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-79",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 80 for Question Detail Default Pick 10",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-80",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 81 for Question Detail Default Pick 10",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-81",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "9dde1dfc4e5062a63db98aea2a10eae85803c99ebe6dba1f765211462f230aa5",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10"
+        },
+        {
+          "anchor_text": "Reference note 78 for Question Detail Default Pick 10",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-78",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10"
+        },
+        {
+          "anchor_text": "Reference note 79 for Question Detail Default Pick 10",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-79",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10"
+        },
+        {
+          "anchor_text": "Reference note 80 for Question Detail Default Pick 10",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-80",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10"
+        },
+        {
+          "anchor_text": "Reference note 81 for Question Detail Default Pick 10",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-81",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-10"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-14",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-14",
+        "body_sha256": "20b4c4059a1cc5d166e467cfa0e8726de9ae3da70cc92432add8a56600484d4d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 82 for Question Detail Default Pick 14",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-82",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 83 for Question Detail Default Pick 14",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-83",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "20b4c4059a1cc5d166e467cfa0e8726de9ae3da70cc92432add8a56600484d4d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-14"
+        },
+        {
+          "anchor_text": "Reference note 82 for Question Detail Default Pick 14",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-82",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-14"
+        },
+        {
+          "anchor_text": "Reference note 83 for Question Detail Default Pick 14",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-83",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-14"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-09",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-09",
+        "body_sha256": "8dd8d34aafb83fd32a35c8c9b530dd6d2b0b5ca48fb8bc4e8b6907245ec297b4"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 84 for Question Detail Default Pick 09",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-84",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 85 for Question Detail Default Pick 09",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-85",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 86 for Question Detail Default Pick 09",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-86",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "8dd8d34aafb83fd32a35c8c9b530dd6d2b0b5ca48fb8bc4e8b6907245ec297b4",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 84 for Question Detail Default Pick 09",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-84",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 85 for Question Detail Default Pick 09",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-85",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 86 for Question Detail Default Pick 09",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-86",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-09"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-04",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04",
+        "body_sha256": "1e020d3470abf216aef22086beab5e94409a7cf97434aacdf32cf48fdcef5bc2"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 87 for Question Detail Default Pick 04",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-87",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 88 for Question Detail Default Pick 04",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-88",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 89 for Question Detail Default Pick 04",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-89",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 90 for Question Detail Default Pick 04",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-90",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "1e020d3470abf216aef22086beab5e94409a7cf97434aacdf32cf48fdcef5bc2",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04"
+        },
+        {
+          "anchor_text": "Reference note 87 for Question Detail Default Pick 04",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-87",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04"
+        },
+        {
+          "anchor_text": "Reference note 88 for Question Detail Default Pick 04",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-88",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04"
+        },
+        {
+          "anchor_text": "Reference note 89 for Question Detail Default Pick 04",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-89",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04"
+        },
+        {
+          "anchor_text": "Reference note 90 for Question Detail Default Pick 04",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-90",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-04"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-17",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-17",
+        "body_sha256": "cfca976a60aa79133206b0e0f29434aa0eee910e69467e7824ab8557176052d0"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 91 for Question Detail Default Pick 17",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-91",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 92 for Question Detail Default Pick 17",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-92",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "cfca976a60aa79133206b0e0f29434aa0eee910e69467e7824ab8557176052d0",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-17"
+        },
+        {
+          "anchor_text": "Reference note 91 for Question Detail Default Pick 17",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-91",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-17"
+        },
+        {
+          "anchor_text": "Reference note 92 for Question Detail Default Pick 17",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-92",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-17"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-02",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-02",
+        "body_sha256": "c7fee8e88732508f916e231f274208c048ce5a55898a2698a9e1528273711104"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 93 for Question Detail Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-93",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 94 for Question Detail Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-94",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 95 for Question Detail Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-95",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "c7fee8e88732508f916e231f274208c048ce5a55898a2698a9e1528273711104",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-02"
+        },
+        {
+          "anchor_text": "Reference note 93 for Question Detail Default Pick 02",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-93",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-02"
+        },
+        {
+          "anchor_text": "Reference note 94 for Question Detail Default Pick 02",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-94",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-02"
+        },
+        {
+          "anchor_text": "Reference note 95 for Question Detail Default Pick 02",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-95",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-02"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-01",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01",
+        "body_sha256": "4cdfad7687aeab9d36d6c22712afeef6cc2a5a558817203a074769fb198e50bd"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 96 for Question Detail Default Pick 01",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-96",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 97 for Question Detail Default Pick 01",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-97",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 98 for Question Detail Default Pick 01",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-98",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 99 for Question Detail Default Pick 01",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-99",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4cdfad7687aeab9d36d6c22712afeef6cc2a5a558817203a074769fb198e50bd",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01"
+        },
+        {
+          "anchor_text": "Reference note 96 for Question Detail Default Pick 01",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-96",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01"
+        },
+        {
+          "anchor_text": "Reference note 97 for Question Detail Default Pick 01",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-97",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01"
+        },
+        {
+          "anchor_text": "Reference note 98 for Question Detail Default Pick 01",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-98",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01"
+        },
+        {
+          "anchor_text": "Reference note 99 for Question Detail Default Pick 01",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-99",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-01"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-26",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-26",
+        "body_sha256": "a7cc108da5906cc364fc19fb16d524e79deba7af97931b6c754406b521e0190f"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 100 for Question Detail Default Pick 26",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-100",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 101 for Question Detail Default Pick 26",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-101",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a7cc108da5906cc364fc19fb16d524e79deba7af97931b6c754406b521e0190f",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-26"
+        },
+        {
+          "anchor_text": "Reference note 100 for Question Detail Default Pick 26",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-100",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-26"
+        },
+        {
+          "anchor_text": "Reference note 101 for Question Detail Default Pick 26",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-101",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-26"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-39",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-39",
+        "body_sha256": "71e6a40bef5148383d344f346b4a76e6de8f3fe0e2412a9b68c08a9e243e54c1"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 102 for Question Detail Default Pick 39",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-102",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 103 for Question Detail Default Pick 39",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-103",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 104 for Question Detail Default Pick 39",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-104",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "71e6a40bef5148383d344f346b4a76e6de8f3fe0e2412a9b68c08a9e243e54c1",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-39"
+        },
+        {
+          "anchor_text": "Reference note 102 for Question Detail Default Pick 39",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-102",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-39"
+        },
+        {
+          "anchor_text": "Reference note 103 for Question Detail Default Pick 39",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-103",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-39"
+        },
+        {
+          "anchor_text": "Reference note 104 for Question Detail Default Pick 39",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-104",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-39"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-15",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15",
+        "body_sha256": "4031963548ab2f624fc403e6cf8c7d8269b17714235685c8026e142ec16338d7"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 105 for Question Detail Default Pick 15",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-105",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 106 for Question Detail Default Pick 15",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-106",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 107 for Question Detail Default Pick 15",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-107",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 108 for Question Detail Default Pick 15",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-108",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4031963548ab2f624fc403e6cf8c7d8269b17714235685c8026e142ec16338d7",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15"
+        },
+        {
+          "anchor_text": "Reference note 105 for Question Detail Default Pick 15",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-105",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15"
+        },
+        {
+          "anchor_text": "Reference note 106 for Question Detail Default Pick 15",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-106",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15"
+        },
+        {
+          "anchor_text": "Reference note 107 for Question Detail Default Pick 15",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-107",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15"
+        },
+        {
+          "anchor_text": "Reference note 108 for Question Detail Default Pick 15",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-108",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-15"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-06",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-06",
+        "body_sha256": "ee015b5624d10f23ab09c9bf7dab8132549fd2871253a698d88182e5619fe66d"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 109 for Question Detail Default Pick 06",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-109",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 110 for Question Detail Default Pick 06",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-110",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "ee015b5624d10f23ab09c9bf7dab8132549fd2871253a698d88182e5619fe66d",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 109 for Question Detail Default Pick 06",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-109",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 110 for Question Detail Default Pick 06",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-110",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-06"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-08",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-08",
+        "body_sha256": "b5e43343ec254adbc924050ecd9630fead9088d215c7831e65c247aa5da347c8"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 111 for Question Detail Default Pick 08",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-111",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 112 for Question Detail Default Pick 08",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-112",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 113 for Question Detail Default Pick 08",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "b5e43343ec254adbc924050ecd9630fead9088d215c7831e65c247aa5da347c8",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-08"
+        },
+        {
+          "anchor_text": "Reference note 111 for Question Detail Default Pick 08",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-111",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-08"
+        },
+        {
+          "anchor_text": "Reference note 112 for Question Detail Default Pick 08",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-112",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-08"
+        },
+        {
+          "anchor_text": "Reference note 113 for Question Detail Default Pick 08",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-08"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-33",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33",
+        "body_sha256": "cc595242f2dd65e4570f83170ef36ed6456991076bd101f1470aaf6ba73ecbdd"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 114 for Question Detail Default Pick 33",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-114",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 115 for Question Detail Default Pick 33",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-115",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 116 for Question Detail Default Pick 33",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-116",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 117 for Question Detail Default Pick 33",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-117",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "cc595242f2dd65e4570f83170ef36ed6456991076bd101f1470aaf6ba73ecbdd",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33"
+        },
+        {
+          "anchor_text": "Reference note 114 for Question Detail Default Pick 33",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-114",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33"
+        },
+        {
+          "anchor_text": "Reference note 115 for Question Detail Default Pick 33",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-115",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33"
+        },
+        {
+          "anchor_text": "Reference note 116 for Question Detail Default Pick 33",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-116",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33"
+        },
+        {
+          "anchor_text": "Reference note 117 for Question Detail Default Pick 33",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-117",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-33"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-12",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-12",
+        "body_sha256": "a5623d4715d41b3c41d9adc73eb823412b7c2df5c4826dd65a18a02fff762598"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 118 for Question Detail Default Pick 12",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-118",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 119 for Question Detail Default Pick 12",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-119",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a5623d4715d41b3c41d9adc73eb823412b7c2df5c4826dd65a18a02fff762598",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-12"
+        },
+        {
+          "anchor_text": "Reference note 118 for Question Detail Default Pick 12",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-118",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-12"
+        },
+        {
+          "anchor_text": "Reference note 119 for Question Detail Default Pick 12",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-119",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-12"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-16",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-16",
+        "body_sha256": "6cd47f9481c08ed80818cc640dd97fd62a835024621c2c7f55ff7a12db305032"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 120 for Question Detail Default Pick 16",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-120",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 121 for Question Detail Default Pick 16",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-121",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 122 for Question Detail Default Pick 16",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-122",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "6cd47f9481c08ed80818cc640dd97fd62a835024621c2c7f55ff7a12db305032",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-16"
+        },
+        {
+          "anchor_text": "Reference note 120 for Question Detail Default Pick 16",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-120",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-16"
+        },
+        {
+          "anchor_text": "Reference note 121 for Question Detail Default Pick 16",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-121",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-16"
+        },
+        {
+          "anchor_text": "Reference note 122 for Question Detail Default Pick 16",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-122",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-16"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-21",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21",
+        "body_sha256": "59f7da617e73954be75d448729c0e316cc810d44f9e398e3f709edc0208d7433"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 123 for Question Detail Default Pick 21",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-123",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 124 for Question Detail Default Pick 21",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-124",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 125 for Question Detail Default Pick 21",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-125",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 126 for Question Detail Default Pick 21",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-126",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "59f7da617e73954be75d448729c0e316cc810d44f9e398e3f709edc0208d7433",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21"
+        },
+        {
+          "anchor_text": "Reference note 123 for Question Detail Default Pick 21",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-123",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21"
+        },
+        {
+          "anchor_text": "Reference note 124 for Question Detail Default Pick 21",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-124",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21"
+        },
+        {
+          "anchor_text": "Reference note 125 for Question Detail Default Pick 21",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-125",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21"
+        },
+        {
+          "anchor_text": "Reference note 126 for Question Detail Default Pick 21",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-126",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-21"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-22",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-22",
+        "body_sha256": "fce682cb61f508f65ec0e7b09ec0a9258a50ffabff3914d62528f7a125ba2534"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 127 for Question Detail Default Pick 22",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-127",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 128 for Question Detail Default Pick 22",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-128",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "fce682cb61f508f65ec0e7b09ec0a9258a50ffabff3914d62528f7a125ba2534",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-22"
+        },
+        {
+          "anchor_text": "Reference note 127 for Question Detail Default Pick 22",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-127",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-22"
+        },
+        {
+          "anchor_text": "Reference note 128 for Question Detail Default Pick 22",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-128",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-22"
+        }
+      ]
+    },
+    {
+      "slug": "question-detail-default-pick-43",
+      "kind": "question_detail",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-4",
+        "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-43",
+        "body_sha256": "4f04a398287417d24b3f359ea8f7375d80287a5ba8f8b7688ffe0aa530262e2b"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 129 for Question Detail Default Pick 43",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-129",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 130 for Question Detail Default Pick 43",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-130",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 131 for Question Detail Default Pick 43",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-131",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "4f04a398287417d24b3f359ea8f7375d80287a5ba8f8b7688ffe0aa530262e2b",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-43"
+        },
+        {
+          "anchor_text": "Reference note 129 for Question Detail Default Pick 43",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-129",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-43"
+        },
+        {
+          "anchor_text": "Reference note 130 for Question Detail Default Pick 43",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-130",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-43"
+        },
+        {
+          "anchor_text": "Reference note 131 for Question Detail Default Pick 43",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-131",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-4",
+          "tool_use_id": "toolu-fixture-site-4-question-detail-default-pick-43"
+        }
+      ]
+    }
+  ]
+}

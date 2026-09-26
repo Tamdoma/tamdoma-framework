@@ -1,0 +1,29 @@
+meta:
+  name: ds-desertsignal-04
+  theme_mode: light
+primitive:
+  colors:
+    brand:
+      primary:
+        "500": "#274B63"
+      secondary:
+        "500": "#4E6E58"
+      accent:
+        "500": "#A63D2F"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#F5F7F6"
+        card: "#E9EFEB"
+        elevated: "#FFFFFF"
+      ink:
+        body: "#1F2937"
+        heading: "#101828"
+        muted: "#44515D"
+        link: "#175CD3"
+        inverse: "#101828"
+      surface_foreground:
+        base: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        card: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        elevated: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }

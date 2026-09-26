@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service_city",
+  "route_key": "luxury",
+  "slugs": [
+    "service-city-luxury-pick-01",
+    "service-city-luxury-pick-02",
+    "service-city-luxury-pick-03",
+    "service-city-luxury-pick-04",
+    "service-city-luxury-pick-05",
+    "service-city-luxury-pick-06",
+    "service-city-luxury-pick-07",
+    "service-city-luxury-pick-08",
+    "service-city-luxury-pick-09",
+    "service-city-luxury-pick-10",
+    "service-city-luxury-pick-11",
+    "service-city-luxury-pick-12",
+    "service-city-luxury-pick-13",
+    "service-city-luxury-pick-14"
+  ]
+}

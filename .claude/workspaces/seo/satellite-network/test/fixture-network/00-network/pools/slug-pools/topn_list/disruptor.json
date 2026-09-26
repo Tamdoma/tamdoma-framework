@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "topn_list",
+  "route_key": "disruptor",
+  "slugs": [
+    "topn-list-disruptor-pick-01",
+    "topn-list-disruptor-pick-02",
+    "topn-list-disruptor-pick-03",
+    "topn-list-disruptor-pick-04",
+    "topn-list-disruptor-pick-05",
+    "topn-list-disruptor-pick-06",
+    "topn-list-disruptor-pick-07",
+    "topn-list-disruptor-pick-08",
+    "topn-list-disruptor-pick-09",
+    "topn-list-disruptor-pick-10",
+    "topn-list-disruptor-pick-11",
+    "topn-list-disruptor-pick-12",
+    "topn-list-disruptor-pick-13",
+    "topn-list-disruptor-pick-14"
+  ]
+}

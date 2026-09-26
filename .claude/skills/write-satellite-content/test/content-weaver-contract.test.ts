@@ -113,9 +113,11 @@ assertTest("frontmatter schema kind enum matches canonical page kinds and valida
   const frontmatter = {
     slug: "why-short-cycling",
     kind: "question_detail",
+    _schema_version: "2.0.0",
     title: "Why Short Cycling Happens",
     meta_description: "Why short cycling happens and how to fix it.",
     schema_payload_path: "03-schema/why-short-cycling.json",
+    url_path: "/questions/why-short-cycling",
     _weaver_seed: "seed",
     _weaver_skill_version: "0.1.0",
     _weave_run_id: "run-1"
@@ -614,9 +616,11 @@ await assertAsyncTest("per-site dispatch fixture uses replay provider and writes
     },
     frontmatter_by_slug: {
       home: {
+        _schema_version: "2.0.0",
         title: "Home",
         meta_description: "Home description",
         schema_payload_path: "03-schema/home.json",
+        url_path: "/",
         _weaver_seed: "dispatch-seed",
         _weaver_skill_version: "0.1.0",
         _weave_run_id: "run-1"
@@ -688,9 +692,11 @@ await assertAsyncTest("per-site dispatch resolves canonical output_dir under rep
     },
     frontmatter_by_slug: {
       home: {
+        _schema_version: "2.0.0",
         title: "Home",
         meta_description: "Home description",
         schema_payload_path: "03-schema/home.json",
+        url_path: "/",
         _weaver_seed: "dispatch-canonical-seed",
         _weaver_skill_version: "0.1.0",
         _weave_run_id: "run-canonical"
@@ -958,9 +964,11 @@ await assertAsyncTest("per-site dispatch writes no page or manifest when generat
     },
     frontmatter_by_slug: {
       home: {
+        _schema_version: "2.0.0",
         title: "Home",
         meta_description: "Home description",
         schema_payload_path: "03-schema/home.json",
+        url_path: "/",
         _weaver_seed: "dispatch-mismatched-seed",
         _weaver_skill_version: "0.1.0",
         _weave_run_id: "run-1"

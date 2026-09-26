@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "comparison",
+  "route_key": "clinical",
+  "slugs": [
+    "comparison-clinical-pick-01",
+    "comparison-clinical-pick-02",
+    "comparison-clinical-pick-03",
+    "comparison-clinical-pick-04",
+    "comparison-clinical-pick-05",
+    "comparison-clinical-pick-06",
+    "comparison-clinical-pick-07",
+    "comparison-clinical-pick-08",
+    "comparison-clinical-pick-09",
+    "comparison-clinical-pick-10",
+    "comparison-clinical-pick-11",
+    "comparison-clinical-pick-12",
+    "comparison-clinical-pick-13",
+    "comparison-clinical-pick-14"
+  ]
+}

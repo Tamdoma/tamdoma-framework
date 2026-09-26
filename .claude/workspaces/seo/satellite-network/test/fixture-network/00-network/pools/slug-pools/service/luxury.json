@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "luxury",
+  "slugs": [
+    "service-luxury-pick-01",
+    "service-luxury-pick-02",
+    "service-luxury-pick-03",
+    "service-luxury-pick-04",
+    "service-luxury-pick-05",
+    "service-luxury-pick-06",
+    "service-luxury-pick-07",
+    "service-luxury-pick-08",
+    "service-luxury-pick-09",
+    "service-luxury-pick-10",
+    "service-luxury-pick-11",
+    "service-luxury-pick-12",
+    "service-luxury-pick-13",
+    "service-luxury-pick-14"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "clinical",
+  "slugs": [
+    "service-clinical-pick-01",
+    "service-clinical-pick-02",
+    "service-clinical-pick-03",
+    "service-clinical-pick-04",
+    "service-clinical-pick-05",
+    "service-clinical-pick-06",
+    "service-clinical-pick-07",
+    "service-clinical-pick-08",
+    "service-clinical-pick-09",
+    "service-clinical-pick-10",
+    "service-clinical-pick-11",
+    "service-clinical-pick-12",
+    "service-clinical-pick-13",
+    "service-clinical-pick-14"
+  ]
+}

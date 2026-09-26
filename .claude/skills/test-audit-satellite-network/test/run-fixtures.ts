@@ -375,7 +375,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   writeLighthouseFixture(siteRoot, pages);
   writeImageFixture(siteRoot, options);
   writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
-  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug, page_kind })) });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind })) });
   writeLinkPlan(siteRoot, siteId, pages.map((page) => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
     page_kind: page.page_kind,
@@ -486,6 +486,7 @@ type ClientLinkFailureScenario = Exclude<ClientLinkScenario, 'all-present'>;
 
 interface ClientLinkMissingEvidence {
   slug: string;
+  route: string;
   url: string;
   position: 'footer' | 'body';
   reason: 'planned_page_missing' | 'rendered_anchor_missing' | 'planned_position_mismatch';
@@ -495,12 +496,14 @@ const clientLinkHomeUrl = 'https://client.example/home-path?campaign=home#cta';
 const clientLinkNestedUrl = 'https://client.example/service-path?campaign=nested#details';
 const homeMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
   slug: 'home',
+  route: '/',
   url: clientLinkHomeUrl,
   position: 'footer',
   reason
 });
 const nestedMissing = (reason: ClientLinkMissingEvidence['reason']): ClientLinkMissingEvidence => ({
   slug: 'page-2',
+  route: '/page-2',
   url: clientLinkNestedUrl,
   position: 'body',
   reason

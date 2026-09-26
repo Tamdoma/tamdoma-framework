@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "service",
+  "route_key": "pragmatic",
+  "slugs": [
+    "service-pragmatic-pick-01",
+    "service-pragmatic-pick-02",
+    "service-pragmatic-pick-03",
+    "service-pragmatic-pick-04",
+    "service-pragmatic-pick-05",
+    "service-pragmatic-pick-06",
+    "service-pragmatic-pick-07",
+    "service-pragmatic-pick-08",
+    "service-pragmatic-pick-09",
+    "service-pragmatic-pick-10",
+    "service-pragmatic-pick-11",
+    "service-pragmatic-pick-12",
+    "service-pragmatic-pick-13",
+    "service-pragmatic-pick-14"
+  ]
+}

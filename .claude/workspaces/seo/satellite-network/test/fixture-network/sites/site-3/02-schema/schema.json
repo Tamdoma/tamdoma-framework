@@ -1,0 +1,232 @@
+{
+  "_schema_version": "0.1.0",
+  "_identity_binding_hash": "c93b8f879bb8c784733a68a0b2fc58e59ac9cbdea7a654581ed9fdbab90ce4dc",
+  "site_id": "plumbing-albuquerque-nm-d43b4de119f1ec7f",
+  "site_type": "info_or_blog",
+  "pages": {
+    "home": {
+      "page_kind": "home",
+      "template_id": "tpl-info_or_blog-home",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "topic-hub-local-expert-pick-05": {
+      "page_kind": "topic_hub",
+      "template_id": "tpl-info_or_blog-topic_hub",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "topic-hub-local-expert-pick-09": {
+      "page_kind": "topic_hub",
+      "template_id": "tpl-info_or_blog-topic_hub",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "topic-hub-local-expert-pick-10": {
+      "page_kind": "topic_hub",
+      "template_id": "tpl-info_or_blog-topic_hub",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "topic-hub-local-expert-pick-02": {
+      "page_kind": "topic_hub",
+      "template_id": "tpl-info_or_blog-topic_hub",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-02": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-16": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-08": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-07": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-12": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-11": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-03": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-13": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-15": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "article-local-expert-pick-05": {
+      "page_kind": "article",
+      "template_id": "tpl-info_or_blog-article",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    },
+    "about-default-pick-02": {
+      "page_kind": "about",
+      "template_id": "tpl-info_or_blog-about",
+      "entities": [
+        "Organization"
+      ],
+      "payload": [
+        {
+          "@type": "Organization",
+          "name": "Albuquerque Nm Valve Journal",
+          "url": "https://riograndepipenotes.example"
+        }
+      ]
+    }
+  }
+}

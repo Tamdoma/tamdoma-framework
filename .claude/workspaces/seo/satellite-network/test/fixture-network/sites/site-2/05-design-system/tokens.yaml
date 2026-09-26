@@ -1,0 +1,29 @@
+meta:
+  name: ds-scoutgrid-02
+  theme_mode: light
+primitive:
+  colors:
+    brand:
+      primary:
+        "500": "#1F4E5F"
+      secondary:
+        "500": "#5B7B8C"
+      accent:
+        "500": "#0E7C86"
+semantic:
+  colors:
+    light:
+      surface:
+        base: "#F6F8F9"
+        card: "#E9EFF1"
+        elevated: "#FFFFFF"
+      ink:
+        body: "#1F2937"
+        heading: "#0F172A"
+        muted: "#475569"
+        link: "#0E7490"
+        inverse: "#0F172A"
+      surface_foreground:
+        base: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        card: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }
+        elevated: { body: ink.body, heading: ink.heading, muted: ink.muted, link: ink.link, inverse: ink.inverse }

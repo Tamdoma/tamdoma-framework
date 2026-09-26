@@ -1,0 +1,22 @@
+{
+  "_schema_version": "0.1.0",
+  "niche": "plumbing",
+  "page_kind": "blog_post",
+  "route_key": "disruptor",
+  "slugs": [
+    "blog-post-disruptor-pick-01",
+    "blog-post-disruptor-pick-02",
+    "blog-post-disruptor-pick-03",
+    "blog-post-disruptor-pick-04",
+    "blog-post-disruptor-pick-05",
+    "blog-post-disruptor-pick-06",
+    "blog-post-disruptor-pick-07",
+    "blog-post-disruptor-pick-08",
+    "blog-post-disruptor-pick-09",
+    "blog-post-disruptor-pick-10",
+    "blog-post-disruptor-pick-11",
+    "blog-post-disruptor-pick-12",
+    "blog-post-disruptor-pick-13",
+    "blog-post-disruptor-pick-14"
+  ]
+}
