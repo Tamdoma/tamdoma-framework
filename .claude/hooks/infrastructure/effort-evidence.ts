@@ -364,6 +364,50 @@ export function buildInlineEvidence(
   });
 }
 
+function sleepSync(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+const FORK_WAIT_MS = 5000;
+const FORK_POLL_MS = 50;
+const PROBE_PIN: EvidenceExpected = { model: '', effort: '' };
+const PROBE_META: EvidenceMeta = {
+  session_id: '',
+  skill: '',
+  worker: null,
+  handoff_path: null,
+  tool_use_id: null,
+  agent_id: null,
+  source: 'subagentstop',
+  supersedes: null
+};
+
+/**
+ * Poll the child transcript until it classifies as complete (last attributed
+ * assistant entry ends with stop_reason end_turn) or the wait expires. A
+ * mismatch cannot resolve by waiting, so it stops the poll early. Shared by
+ * both fork-completion sites: the SubagentStop hook and the PostToolUse
+ * early-stop drain, where a held stop completes through the forked receipt.
+ */
+export function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string): void {
+  const deadline = Date.now() + FORK_WAIT_MS;
+  for (;;) {
+    const probe = buildForkEvidence(PROBE_PIN, {
+      kind: 'fork',
+      transcriptPath,
+      agentId,
+      sessionId,
+      hookEffortLevel: null
+    }, PROBE_META);
+    if (probe.status !== 'unverified' || probe.reason === 'unattributed-entries') {
+      return;
+    }
+    const remaining = deadline - Date.now();
+    if (remaining <= 0) return;
+    sleepSync(Math.min(FORK_POLL_MS, remaining));
+  }
+}
+
 export function appendEvidence(record: EffortEvidenceRecord): void {
   const filePath = specPath('orchestrator', 'effort-evidence.jsonl');
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

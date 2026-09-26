@@ -8,7 +8,7 @@
     "infrastructure/checksum-utils.ts": "f0c1a0ddf9ce7d99590978b023e5ea7dfb4296ad2276d2d8a978f6f245832017",
     "infrastructure/default-browser-policy.ts": "009c0fd832ab8a9af8e370ba13bfc971fd58b9b7175cb87bdc434aa39fdd8b0d",
     "infrastructure/deliverable-verification.ts": "b4d868b03d9eb229bc9f18069947e2f937f63d3b9900a852041c525fdb16da03",
-    "infrastructure/effort-evidence.ts": "34c357ada6a3db5b10415e62cc2af1a0008d536ff293f295d9571429d919246c",
+    "infrastructure/effort-evidence.ts": "c7e7ef1672219d6c0b4294538a4685a8f058a42735686e01a13a92cd61f8c72f",
     "infrastructure/effort-guard.ts": "94b2e01bc11e62f89d13a6fee67321b69f26d28d3a2b6b419a3f3952ae6d8505",
     "infrastructure/effort-settings.ts": "70ade7b0828d71aec444eb38e13ebbb3e814bf1f7d594306aac929c67ee4d402",
     "infrastructure/enforcement/engine.ts": "41f7ac7a6d04bb2dbc9877a584eea1edd3e2186b360c2b54be94cfc3b68cc842",
@@ -72,10 +72,10 @@
     "posttool/posttool-failure-skill.ts": "e8046afa194094e1695d7ee7a2c79765115f95885a75bd4c0ae2b500af82d91e",
     "posttool/posttool-git-executor.ts": "de7221409b5eec651f44dae0eac132a25a958c4e4c5d01523033e8ffe9089485",
     "posttool/posttool-read.ts": "9bcfb83f0bd6d30ce3a6ce4fa21d74c7662054c1babdc1abed0b732593ae5116",
-    "posttool/posttool-skill.ts": "969d31b8cf678c4169fe5b107ae336c98e750e05abae9592d58987f80522cbd6",
+    "posttool/posttool-skill.ts": "71fa4aa6050d23aa2636df0897f7943302321ea62b64794e77b17c4cd8c79db1",
     "posttool/posttool-taskstop-skill.ts": "cc47c1f530ad8fea14dfed2e64de769b70b733928f90eaff970d575836babaa4",
     "posttool/skill-completion.ts": "26e12fe5a2b204c422ee75f77ec6fc3500a9115dacae163a8beca88290cfb6a4",
-    "posttool/subagentstop-skill.ts": "e50f4ccf423616e2cfa341657b46b55c38b43a44b287a03eca9e8b472eea1c34",
+    "posttool/subagentstop-skill.ts": "bc9a1d644fe626e9838934aa90e4125c719d502d3bcc3cf731dcb9c315cfdc96",
     "pretool/declared-output-window.ts": "eaae0392685066f50b5fcf2ba160370c2fdb4a9202edd1dd3210f60308c6b030",
     "pretool/pretool-bash-astro-init.ts": "51c8611e00c48981f636d093271ee46fb8e3ad9b15164679f1fae40fe40f4c2f",
     "pretool/pretool-grep.ts": "27476fda0b4da1fc04df281df5dd5a33e007e11fe4ab0627d09aa1ad1102d9a4",
@@ -106,7 +106,7 @@
     "tests/default-browser-policy.test.ts": "579d2bd5dc36f21cbce0972b7f69c3a05590ccf36ebdff725c89a809d461be65",
     "tests/deliverable-verification.test.ts": "2f9d0b70ff2019a184d5811d9133bbe16c0801ae75a67f53bc44e66b3bae635e",
     "tests/direct-variant-route.test.ts": "44f888bdc7243e224e01fbaf8594d346538ca023e56ae54bd0e1e39b230f431f",
-    "tests/effort-evidence.test.ts": "d99ac072fe7b0d6f6892a19cc316bc27752035084227beafa7883297397e6b37",
+    "tests/effort-evidence.test.ts": "f3dac5d23bd83517ab4528dfd2965c6b67d17b5511813f447c54f25310071fbd",
     "tests/effort-failures.test.ts": "30b1e2fe59e88ee6a02e26a2473c5a1b3d62d7c07e69ebf3e63b20045a9beb4e",
     "tests/effort-guard.test.ts": "2ad34120750ae98c7ac82085de5642ef1c7d398ced2c161f59c2c22b0e867b87",
     "tests/enforcement-parity.test.ts": "23725d60cfd1eb3220887f19023bda0eedd22ecfabd297795d2890ca88aea47a",
@@ -244,6 +244,7 @@
     "tests/phase-advance-replays.test.ts": "f64df4d5345367fce47b78ae92c9f6f0885d595b3d0fae219d92d654fe99f97c",
     "tests/dispatch-outcome.test.ts": "d8ecbe2459fefe128633fba97e5ba95069edad7081ddcb5eba9cf836fcb3430c",
     "tests/posttool-progression.test.ts": "e89102b46ed63bfd4eb2ef3f34664ff09c97106827a2ac2f720a238d7fd9402e",
-    "validation/validate-progression-tuple.ts": "e7e6f0efdb2dbea48efbfe9a2522637a38f549c078a60d452a37eccec51e12af"
+    "validation/validate-progression-tuple.ts": "e7e6f0efdb2dbea48efbfe9a2522637a38f549c078a60d452a37eccec51e12af",
+    "tests/check-batch-lane-trace.test.ts": "00e35ffd25f0cd5fb66aa9a84e95fb4dff0507f52e130e25d10c447e86d227c6"
   }
 }

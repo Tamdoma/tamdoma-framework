@@ -14,7 +14,7 @@ import { exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { holdPendingStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
-import { buildForkEvidence } from '../infrastructure/effort-evidence';
+import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { completeDispatch } from './skill-completion';
 
 function firstNonEmptyString(values: unknown[]): string | null {
@@ -35,45 +35,7 @@ function effortLevelOf(raw: Record<string, unknown>): string | null {
   return typeof level === 'string' && level !== '' ? level : null;
 }
 
-const FORK_WAIT_MS = 5000;
-const FORK_POLL_MS = 50;
-const PROBE_PIN = { model: '', effort: '' };
-const PROBE_META = {
-  session_id: '',
-  skill: '',
-  worker: null,
-  handoff_path: null,
-  tool_use_id: null,
-  agent_id: null,
-  source: 'subagentstop' as const,
-  supersedes: null
-};
 
-function sleepSync(ms: number): void {
-  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
-}
-
-// Poll the child transcript until it classifies as complete (last attributed
-// assistant entry ends with stop_reason end_turn) or the wait expires. A
-// mismatch cannot resolve by waiting, so it stops the poll early.
-function waitForForkComplete(transcriptPath: string, agentId: string, sessionId: string): void {
-  const deadline = Date.now() + FORK_WAIT_MS;
-  for (;;) {
-    const probe = buildForkEvidence(PROBE_PIN, {
-      kind: 'fork',
-      transcriptPath,
-      agentId,
-      sessionId,
-      hookEffortLevel: null
-    }, PROBE_META);
-    if (probe.status !== 'unverified' || probe.reason === 'unattributed-entries') {
-      return;
-    }
-    const remaining = deadline - Date.now();
-    if (remaining <= 0) return;
-    sleepSync(Math.min(FORK_POLL_MS, remaining));
-  }
-}
 
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();

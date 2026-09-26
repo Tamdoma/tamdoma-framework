@@ -24,6 +24,7 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import { emit, exitAllow, readHookStdinJson } from '../infrastructure/hook-logger';
 import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-registry';
 import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
+import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
@@ -123,6 +124,18 @@ async function main(): Promise<void> {
         const sessionId = hookData.sessionId ?? bind.record.session_id ?? null;
         const held = sessionId ? drainPendingStop(sessionId, forkedReceipt.agentId) : null;
         if (held) {
+          // The stop raced ahead of this receipt; the child transcript may
+          // still be mid-flush. Wait for end_turn so evidence verifies
+          // instead of recording unverified and poisoning the skill pool.
+          if (held.agent_transcript_path && sessionId) {
+            try {
+              waitForForkComplete(held.agent_transcript_path, forkedReceipt.agentId, sessionId);
+            } catch (waitError) {
+              emit('WARN', 'early-stop-evidence-wait', 'Fork completion wait failed; proceeding with drained evidence', {
+                error: (waitError as Error).message
+              });
+            }
+          }
           completeDispatch(bind.record, {
             skillName,
             argsPath,

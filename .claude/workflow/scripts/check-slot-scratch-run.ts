@@ -7,7 +7,7 @@
  * contrasting session (--model not claude-opus-5-5, --effort not medium), the
  * child transcript belongs to the receipt's session and agent, and every
  * assistant entry carries effort with message.model claude-opus-5-5 and
- * effort medium.
+ * effort medium (transcript and tier checks delegated to lib/session-trace).
  *
  * Usage: bun .claude/workflow/scripts/check-slot-scratch-run.ts --receipt <path> --child <path>
  * Writes .temp/opus-effort-pins/slot-scratch-run.json relative to cwd.
@@ -15,6 +15,9 @@
 
 import * as fs from 'fs';
 import * as path from 'path';
+import { checkChildTier, type SkillDispatchRecord, type TranscriptEntry } from './lib/session-trace';
+
+export type { TranscriptEntry };
 
 const EXPECTED_MODEL = 'claude-opus-5-5';
 const EXPECTED_EFFORT = 'medium';
@@ -31,15 +34,6 @@ export interface RunReceipt {
   tool_use_id: string;
   agent_id: string;
   child_transcript_path: string;
-}
-
-export interface TranscriptEntry {
-  type?: string;
-  agentId?: string;
-  sessionId?: string;
-  version?: string;
-  effort?: string;
-  message?: { model?: string };
 }
 
 export interface CheckResult {
@@ -76,33 +70,24 @@ export function checkSlotScratchRun(
   receipt: RunReceipt,
   child: { path: string; entries: TranscriptEntry[] },
 ): CheckResult {
-  if (path.resolve(child.path) !== path.resolve(receipt.child_transcript_path)) {
-    return { pass: false, failure: 'unrelated-child' };
-  }
-  for (const entry of child.entries) {
-    if (entry.agentId !== receipt.agent_id || entry.sessionId !== receipt.session_id) {
-      return { pass: false, failure: 'unrelated-child' };
-    }
+  const record: SkillDispatchRecord = {
+    session_id: receipt.session_id,
+    skill: receipt.slot,
+    handoff_path: receipt.handoff_path,
+    tool_use_id: receipt.tool_use_id,
+    agent_id: receipt.agent_id,
+    child_transcript_path: receipt.child_transcript_path,
+    dispatched_at: '',
+    stopped_at: '',
+  };
+  const tier = checkChildTier(record, child, { model: EXPECTED_MODEL, effort: EXPECTED_EFFORT });
+  if (!tier.pass) {
+    return tier;
   }
   const model = flagValue(receipt.argv, '--model');
   const effort = flagValue(receipt.argv, '--effort');
   if (model === null || model === EXPECTED_MODEL || effort === null || effort === EXPECTED_EFFORT) {
     return { pass: false, failure: 'no-contrasting-session' };
-  }
-  const assistant = child.entries.filter((entry) => entry.type === 'assistant');
-  if (assistant.length === 0) {
-    return { pass: false, failure: 'no-assistant-requests' };
-  }
-  for (const entry of assistant) {
-    if (entry.effort === undefined) {
-      return { pass: false, failure: 'effort-missing' };
-    }
-    if (entry.message?.model !== EXPECTED_MODEL) {
-      return { pass: false, failure: 'model-mismatch' };
-    }
-    if (entry.effort !== EXPECTED_EFFORT) {
-      return { pass: false, failure: 'effort-mismatch' };
-    }
   }
   return { pass: true, failure: null };
 }
