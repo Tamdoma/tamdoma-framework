@@ -1,11 +1,13 @@
 #!/usr/bin/env bun
-// Markerless failed adoption (C9b4): an invalid incoming package.json makes
-// the post-checkout bun install fail. The adoption exits 1, writes no
-// marker, moves no commit, and the printed recovery pipeline executed via
-// sh -c restores worktree and index to the pre-run inventory.
+// Markerless failed adoption (C9b4): a PATH bun shim that delegates every
+// call except `bun install` (which exits 1) makes the post-checkout
+// install fail (D10). The adoption exits 1, writes no marker, moves no
+// commit, and the printed recovery pipeline executed via sh -c restores
+// worktree and index to the pre-run inventory.
 
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 import {
@@ -17,19 +19,29 @@ import {
   runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
+  writeFile,
 } from "./fixture-harness";
 
 const NL: string = String.fromCharCode(10);
 const RECOVERY_PREFIX: string = "git diff --cached --name-only -z |";
 
+// The consumer .gitignore is unmarked, so adoption stages the incoming
+// block alongside the docs checkout before the shim kills the install.
 const pair = setupPair({
   marker: "none",
   frameworkUpdate: {
     "docs/keep.md": "# Docs\n\nChanged upstream.\n",
-    "package.json": "not json\n",
   },
+  consumerExtraFiles: { ".gitignore": ".spec/\nnode_modules/\n.env.secret\n" },
 });
 const consumerDir = pair.consumerDir;
+
+// The runner spawn resolves bun through the same PATH, so the shim
+// delegates non-install calls to the real bun instead of exiting.
+const shimDir: string = mkdtempSync(path.join(tmpdir(), "bun-shim-"));
+writeFile(shimDir, "bun", '#!/bin/sh\nif [ "$1" = "install" ]; then exit 1; fi\nexec "' + process.execPath + '" "$@"\n');
+chmodSync(path.join(shimDir, "bun"), 0o755);
+const shimEnv: Record<string, string> = { PATH: shimDir + ":" + (process.env.PATH ?? "") };
 
 const beforeRed = snapshotInventory(consumerDir);
 const red = runRunner(consumerDir, []);
@@ -43,7 +55,8 @@ assertTreeUnchanged(consumerDir, beforeRed, pair.pre);
 process.stdout.write("red exit=1: " + red.stdout.split(NL)[0] + "\n");
 
 const before = snapshotInventory(consumerDir);
-const result = runRunnerWithGenesis(consumerDir, [], pair.oldReleaseSha);
+const result = runRunnerWithGenesis(consumerDir, [], pair.oldReleaseSha, { env: shimEnv });
+rmSync(shimDir, { recursive: true, force: true });
 if (result.exitCode !== 1) {
   throw new Error("expected install-failure exit 1, got " + String(result.exitCode) + " out=" + (result.stdout + result.stderr).slice(0, 500));
 }

@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { publishRelease } from "./release-publisher";
+import { GITIGNORE_MARKERS, SHARED_ROOT_PATHS } from "../scripts/root-files";
 
 export { publishRelease };
 
@@ -201,8 +202,9 @@ export const ownedFiles = (dir: string, installed: string, incoming: string): st
   const headList = git(dir, ["ls-tree", "-r", "--name-only", "HEAD"]).split(NL).filter((s) => s.length > 0);
   const incomingSet = new Set(incomingList);
   const headSet = new Set(headList);
+  const shared = new Set(SHARED_ROOT_PATHS);
   const union = new Set([...installedList, ...incomingList]);
-  return [...union].filter((rel) => (headSet.has(rel) || incomingSet.has(rel)) && rel !== MARKER && topOf(rel) !== ".spec" && topOf(rel) !== "issues").sort();
+  return [...union].filter((rel) => (headSet.has(rel) || incomingSet.has(rel)) && rel !== MARKER && topOf(rel) !== ".spec" && topOf(rel) !== "issues" && !shared.has(rel)).sort();
 };
 
 export const assertOutsideOwnedUnchanged = (before: Inventory, after: Inventory, owned: readonly string[]): void => {
@@ -300,9 +302,11 @@ export type Pair = {
   pre: string;
 };
 
-const EMPTY_PACKAGE_JSON = (name: string): string => JSON.stringify({ name, private: true }, null, 2) + NL;
+// D10 framework defaults: package.json carries the runtime fields the
+// merge policy requires, and .gitignore ships inside marker lines.
+const EMPTY_PACKAGE_JSON = (name: string): string => JSON.stringify({ name, private: true, type: "commonjs", engines: { bun: ">=1.3.4" } }, null, 2) + NL;
 
-const gitignoreFor = (ignoredPaths: readonly string[]): string => [".spec/", "node_modules/"].concat(ignoredPaths as string[]).join(NL) + NL;
+const gitignoreFor = (ignoredPaths: readonly string[]): string => GITIGNORE_MARKERS.begin + NL + [".spec/", "node_modules/"].concat(ignoredPaths as string[]).join(NL) + NL + GITIGNORE_MARKERS.end + NL;
 
 const buildFramework = (frameworkDir: string, opts: PairOptions): { oldSha: string; oldReleaseSha: string; newSha: string; releaseSha: string | null } => {
   mkdirSync(frameworkDir, { recursive: true });

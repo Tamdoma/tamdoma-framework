@@ -6,7 +6,7 @@
 // runner constant is never imported here (plan C5).
 
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import {
@@ -23,6 +23,7 @@ import {
   snapshotInventory,
 } from "./fixture-harness";
 
+const NL = String.fromCharCode(10);
 const LIVE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
 const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "fe45d4f0798d447d30f6fa5098c018f02c595d56";
@@ -70,6 +71,13 @@ cpSync(
   path.join(LIVE_ROOT, ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts"),
   path.join(frameworkDir, ".claude/skills/admin-fetchmerge/scripts/run-root-artifact-merge.ts"),
 );
+// New-shape release: the framework .gitignore carries its marker block
+// (D3); the consumer's old-shape copy adopts it on the first run.
+const giRel = ".gitignore";
+const giPath = path.join(frameworkDir, giRel);
+const giOld = readFileSync(giPath, "utf8");
+const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
+writeFileSync(giPath, "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
 const releaseSha = publishRelease(frameworkDir);
@@ -111,11 +119,14 @@ process.stdout.write("old-forward-blocked-ok\n");
 
 // New script through the genesis entry completes the first adoption.
 const owned = ownedFiles(consumerDir, releaseSha, releaseSha);
+// The adopted .gitignore legitimately differs from release bytes, so it
+// joins only the outside-unchanged owned list, not the release match.
+const ownedPlusShared = owned.concat([".gitignore"]);
 const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
 if (done.exitCode !== 0) {
   throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
 }
-assertOutsideOwnedUnchanged(before, snapshotInventory(consumerDir), owned);
+assertOutsideOwnedUnchanged(before, snapshotInventory(consumerDir), ownedPlusShared);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);
 assertCommitDelta(consumerDir, pre, 1);
