@@ -680,7 +680,7 @@ const writeReport = (dir: string, data: ReportData): string => {
   lines.push("- release-sha: " + data.release.sha);
   lines.push("- release-repo: " + data.release.repo);
   lines.push("- scratch: " + data.scratch.dir);
-  lines.push("- owned tops: " + String(data.owned.length));
+  lines.push("- owned files: " + String(data.owned.length));
   lines.push("- framework-status-before: " + JSON.stringify(data.release.statusBefore));
   lines.push("- framework-status-after: " + JSON.stringify(data.release.statusAfter));
   lines.push("- fetch: tamdomasource/release resolves to release-sha via ssh wrapper");
@@ -752,7 +752,7 @@ const writeReport = (dir: string, data: ReportData): string => {
     lines.push("- ERROR: adoption stage did not run (see failures)");
   } else {
     lines.push("- N4 correction: five owned paths asserted plus one consumer-owned (wrangler.jsonc) excluded, not six in the list; discovery found " + String(data.adoption.discovered.length) + " owned paths edited 2026-07-28");
-    lines.push("- discovery method: git log --first-parent --since=" + ADOPTION_DATE + " --until=" + ADOPTION_UNTIL + " --name-only HEAD with no path filter, filtered to owned tops; per-path git log without --full-history drops commits on this history (I8)");
+    lines.push("- discovery method: git log --first-parent --since=" + ADOPTION_DATE + " --until=" + ADOPTION_UNTIL + " --name-only HEAD with no path filter, filtered to owned file paths; per-path git log without --full-history drops commits on this history (I8)");
     lines.push("- first run exit: " + String(data.adoption.stopExit) + " (expected 2)");
     lines.push("- pinned owned paths asserted in the stop list and commit body (5):");
     lines.push("");
@@ -832,14 +832,14 @@ const main = (): void => {
   mkdirSync(reportDir, { recursive: true });
 
   // Owned set as the updater computes it: no marker at pre-commit means
-  // installed resolves to incoming, so owned is the release top-level set.
+  // installed resolves to incoming, so owned is the release file-path set.
   restoreScratch(scratch);
   serveRelease(scratch.dir, release.repo, release.sha);
   const owned = ownedFiles(scratch.dir, release.sha, release.sha);
   bunInstall(scratch.dir);
   const warmTar = path.join(scratch.tmpRoot, "warm.tar");
   snapshotTo(scratch, warmTar);
-  process.stdout.write("warm-state-ok owned=" + String(owned.length) + " tops" + NL);
+  process.stdout.write("warm-state-ok owned=" + String(owned.length) + " files" + NL);
 
   // Baseline: single-skill runner materialized from OLD_BASE in a copy of
   // the setup scratch (never the harness runner path). Per I7 the old

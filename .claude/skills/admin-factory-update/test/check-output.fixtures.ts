@@ -70,6 +70,7 @@ const NL: string = String.fromCharCode(10);
   writeFile(dir, "docs/added.md", "consumer bytes\n");
   const pre: string = git(dir, ["rev-parse", "HEAD"]);
   const refusal: string = "refusal: docs/added.md file-dir-clash";
+  const beforeCheck = snapshotInventory(dir);
 
   const check = runRunner(dir, ["--check"]);
   if (check.exitCode !== 1) {
@@ -78,8 +79,9 @@ const NL: string = String.fromCharCode(10);
   if (!check.stdout.split(NL).includes(refusal)) {
     throw new Error("clash check missing " + JSON.stringify(refusal) + " in " + JSON.stringify(check.stdout.slice(0, 500)));
   }
-  assertTreeUnchanged(dir, snapshotInventory(dir), pre);
+  assertTreeUnchanged(dir, beforeCheck, pre);
 
+  const beforeRun = snapshotInventory(dir);
   const real = runRunner(dir, []);
   if (real.exitCode !== 1) {
     throw new Error("clash run: expected exit 1, got " + String(real.exitCode) + " out=" + real.stdout.slice(0, 500));
@@ -87,7 +89,7 @@ const NL: string = String.fromCharCode(10);
   if (!real.stdout.split(NL).includes(refusal)) {
     throw new Error("clash run missing " + JSON.stringify(refusal) + " in " + JSON.stringify(real.stdout.slice(0, 500)));
   }
-  assertTreeUnchanged(dir, snapshotInventory(dir), pre);
+  assertTreeUnchanged(dir, beforeRun, pre);
   process.stdout.write("clash-both-modes-ok\n");
   cleanupPair(pair);
 }

@@ -219,13 +219,17 @@ export const assertOutsideOwnedUnchanged = (before: Inventory, after: Inventory,
 };
 
 export const assertOwnedMatchesRelease = (consumerDir: string, releaseSha: string, owned: readonly string[]): void => {
-  const diff = gitTry(consumerDir, ["diff", "--quiet", releaseSha, "HEAD", "--", ...owned, ":(exclude).claude/installed-release"]);
-  if (!diff.ok && diff.status === 1) {
-    const names = git(consumerDir, ["diff", "--name-only", releaseSha, "HEAD", "--", ...owned, ":(exclude).claude/installed-release"]);
-    throw new Error("owned set differs from release: " + names.slice(0, 1000));
-  }
+  // Whole-tree name diff with no owned path on argv: a glob-magic owned
+  // path can never become a pathspec, and filtering here keeps exact path
+  // semantics. The marker stays excluded exactly as before.
+  const diff = gitTry(consumerDir, ["diff", "--name-only", "-z", releaseSha, "HEAD"]);
   if (!diff.ok) {
     throw new Error("release diff failed: " + diff.stderr.slice(0, 1000));
+  }
+  const ownedSet = new Set(owned);
+  const offenders = diff.stdout.split(NUL).filter((s) => s.length > 0 && s !== MARKER && ownedSet.has(s));
+  if (offenders.length > 0) {
+    throw new Error("owned set differs from release: " + offenders.join(NL).slice(0, 1000));
   }
   // Status without a pathspec, filtered by exact path: retired files no
   // longer exist in the worktree, so naming them as a pathspec would error.
@@ -233,7 +237,6 @@ export const assertOwnedMatchesRelease = (consumerDir: string, releaseSha: strin
   if (!dirty.ok) {
     throw new Error("status check failed: " + dirty.stderr.slice(0, 1000));
   }
-  const ownedSet = new Set(owned);
   const dirtyOwned = dirty.stdout.split(NUL).filter((s) => s.length > 0).map((s) => s.slice(3)).filter((p) => ownedSet.has(p));
   if (dirtyOwned.length > 0) {
     throw new Error("owned worktree not clean after run: " + dirtyOwned.slice(0, 10).join(", "));
