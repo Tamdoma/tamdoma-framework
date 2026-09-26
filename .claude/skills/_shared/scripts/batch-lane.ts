@@ -4,7 +4,7 @@
 //
 // Usage:
 //   batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>
-//   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>
+//   batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>
 //   batch-lane.ts sync <manifest>
 // create/repair print one line per handoff: <path> <unit-count>. sync prints
 // per-status counts. Exit 0 success, 1 failure, 2 usage.
@@ -24,6 +24,7 @@ import { dirname, join } from 'node:path';
 import * as yaml from 'js-yaml';
 import { decideSpecPath, normalizePath, specPathFamily } from '../../../hooks/validation/validate-spec-path';
 import { activeWorkspace } from '../../../hooks/infrastructure/paths';
+import { logHasResidueCoverage } from '../../../hooks/infrastructure/log-coverage';
 import { validateBatchReads } from './check-batch-reads';
 
 const REPO: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
@@ -299,20 +300,46 @@ const create = (args: string[]): void => {
   });
 };
 
+const parseJsonFile = (file: string): Unit => {
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as Unit;
+  } catch (err) {
+    return fail('cannot parse ' + file + ': ' + (err instanceof Error ? err.message : String(err)));
+  }
+};
+
 const repair = (args: string[]): void => {
-  if (args.length !== 8) {
-    process.stderr.write('usage: batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>\n');
+  if (args.length !== 9) {
+    process.stderr.write('usage: batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill> <gate-handoff>\n');
     process.exit(2);
   }
-  const [rfile, h, p, r, obj, l, phase, skill] = args;
+  const [rfile, h, p, r, obj, l, phase, skill, gfile] = args;
   const rAbs = absPath(rfile);
   const hAbs = absPath(h);
   const lAbs = absPath(l);
-  mkdirSync(hAbs, { recursive: true });
+  const gAbs = absPath(gfile);
 
   const envelope: Unit = rAbs.endsWith('.json')
-    ? (JSON.parse(readFileSync(rAbs, 'utf8')) as Unit)
+    ? parseJsonFile(rAbs)
     : loadYaml(rAbs);
+  const gateHandoff: Unit = parseJsonFile(gAbs);
+
+  const envelopeId = envelope.gate_handoff_id;
+  if (!jqTruthy(envelopeId) || jqRender(envelopeId) === '') fail('GATE_HANDOFF_ID_MISSING: ' + rfile);
+  const gateId = gateHandoff.id;
+  if (jqRender(envelopeId) !== jqRender(gateId)) {
+    fail('GATE_HANDOFF_ID_MISMATCH:' + jqRender(envelopeId) + ':' + jqRender(gateId));
+  }
+  const logField = isRecord(gateHandoff.outputs) ? gateHandoff.outputs.log_path : undefined;
+  const gateLogAbs = typeof logField === 'string' && logField !== '' ? absPath(logField) : '';
+  if (gateLogAbs === '' || !fileExists(gateLogAbs)) fail('GATE_LOG_MISSING:' + jqRender(logField));
+  // Same outcome rule as skill-completion.ts: residue coverage, HALT or failed.
+  const gateLog = readFileSync(gateLogAbs, 'utf8');
+  if (logHasResidueCoverage(gateLog) || /HALT:/i.test(gateLog) || /status:\s*failed/i.test(gateLog)) {
+    fail('GATE_LOG_HALTED:' + logField);
+  }
+
+  mkdirSync(hAbs, { recursive: true });
   const objective = readFileSync(absPath(obj), 'utf8');
   const blueprint = blueprintOf(envelope, 'repair');
   const repairsDir = dirname(rAbs);

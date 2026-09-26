@@ -48,7 +48,7 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
-| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, provenance-aware proper-noun source matching, audience-language checks, meta-description length checks, and content-depth advisories. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
+| `validation/run-content-quality` | Validate writer markdown deliverables with the shared humanizer validator, render-ready checks, provenance-aware proper-noun source matching, audience-language checks, meta-description length checks, and content-depth advisories. | A blueprint phase explicitly selects content quality validation. | ordered-only | deliverable_dir, unit_specs_path, manifest_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, repairs.json, log |
 | `validation/proper-noun-source` | Advertise the authored-content proper-noun evidence dependency enforced by the content-quality runner. | Operators need the source-matching input contract for writer pages. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, log_path | proper-noun-source violations in report.md and report.json |
 | `phases/whole-skill-default` | Run the default whole-skill content-quality route. | Direct Mode or a blueprint phase omits `route:`. | ordered-only | deliverable_dir, unit_specs_path, proper_noun_evidence_path when authored candidates exist, optional rules, log_path | report.md, report.json, log |
 
@@ -72,12 +72,14 @@ Read the handoff JSON from `$ARGUMENTS`, validate `$schema: handoff-v1`, and res
 
 - `deliverable_dir` from `handoff.inputs.content_root`, `handoff.inputs.output_path`, `handoff.outputs.deliverable_dir`, or `handoff.outputs.content_root`
 - `unit_specs_path` from `handoff.inputs.unit_specs_path`
+- `manifest_path` from `handoff.inputs.manifest_path` (the write-content `manifest.yaml`; resolves each page file to its unit for `repairs.json`)
 - `proper_noun_evidence_path` from `handoff.inputs.proper_noun_evidence_path` when authored content contains qualifying proper-noun candidates
 - `log_path` from `handoff.outputs.log_path`
 - report directory at `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/`
 
 Halt with `INVALID_HANDOFF` when required fields are missing.
 Halt with `MISSING_INPUT: unit_specs_path` when the unit-spec directory input is absent.
+Halt with `MISSING_INPUT: manifest_path` when the manifest input is absent.
 Halt with `MISSING_INPUT: proper_noun_evidence_path` when authored qualifying candidates exist and no evidence path is supplied.
 
 ### Step 1: Run Preflight
@@ -91,6 +93,8 @@ bun .claude/skills/test-content-quality/scripts/preflight.ts "$ARGUMENTS"
 ```bash
 bun .claude/skills/test-content-quality/scripts/run-test-content-quality.ts "$ARGUMENTS"
 ```
+
+The runner also writes `repairs.json` into the report directory: `repairs: []` on PASS, one `violations` entry per violating file on FAIL (resolved to its unit through `manifest_path`), and no file on HALT or when a violating file matches no manifest unit (`UNMAPPABLE_FINDING`, blocked).
 
 ### Final Step: Return
 

@@ -5,6 +5,8 @@ version: "1.0.0"
 description: |
   Sync manifest unit statuses from files on disk after batched unit execution.
   Marks each unit complete when its output file exists, pending otherwise.
+  `complete` records file coverage only, never acceptance; the gate verdict
+  decides acceptance.
 inputs:
   required:
     - key: manifest_path
@@ -16,7 +18,7 @@ inputs:
 
 ## Purpose
 
-Reconcile `manifest.yaml` unit statuses against the files actually written to disk. Runs after all unit batches complete so the manifest reflects real output, not in-flight claims.
+Reconcile `manifest.yaml` unit statuses against the files actually written to disk. Runs after all unit batches complete so the manifest reflects real output, not in-flight claims. `complete` means generated coverage: the file exists on disk. It never means accepted; acceptance is the gate phase's verdict alone.
 
 ## When to Use
 
@@ -36,7 +38,7 @@ Run the shared sync script:
 bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>
 ```
 
-The script resolves the output directory from the manifest's `output_dir:` key (falling back to the manifest directory), sets each unit's `status:` to `complete` when its `<output_dir>/<path>` file exists and `pending` otherwise, refreshes `updated:`, and prints per-status counts.
+The script resolves the output directory from the manifest's `output_dir:` key (falling back to the manifest directory), sets each unit's `status:` to `complete` when its `<output_dir>/<path>` file exists and `pending` otherwise, refreshes `updated:`, and prints per-status counts. `complete` is a coverage signal (the file exists), not acceptance; the gate's verdict is the acceptance signal.
 
 ## Output
 
@@ -50,7 +52,7 @@ Path: [manifest_path]
 - pending: [N]
 ```
 
-Any unit still `pending` after sync means its output file is missing on disk; report those unit_ids explicitly.
+Any unit still `pending` after sync means its output file is missing on disk; report those unit_ids explicitly. The counts report generated coverage only — acceptance comes from the gate phase's verdict, not from file presence.
 
 ## Validation
 

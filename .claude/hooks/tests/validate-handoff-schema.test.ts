@@ -1759,6 +1759,7 @@ describe('input-manifest-vocabulary', () => {
     '.claude/skills/test-content-quality/scripts/content-depth-core.ts:voice',
     '.claude/skills/test-content-quality/scripts/content-quality-core.ts:content_root',
     '.claude/skills/test-content-quality/scripts/content-quality-core.ts:output_path',
+    '.claude/skills/test-content-quality/scripts/content-quality-core.ts:manifest_path',
     '.claude/skills/test-content-quality/scripts/content-quality-core.ts:proper_noun_evidence_path',
     '.claude/skills/test-content-quality/scripts/content-quality-core.ts:unit_specs_path',
     '.claude/skills/test-content-quality/scripts/meta-description-core.ts:seo',

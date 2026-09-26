@@ -10,6 +10,7 @@ Required handoff values:
 
 - `outputs.log_path`
 - `inputs.unit_specs_path`
+- `inputs.manifest_path` (write-content `manifest.yaml`; resolves violating files to units for `repairs.json`)
 - one writer deliverable root from `inputs.content_root`, `inputs.output_path`, `outputs.deliverable_dir`, or `outputs.content_root`
 
 Blocking rule:
@@ -20,6 +21,7 @@ Reports:
 
 - `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.json`: structured machine-readable results
 - `/.spec/workspaces/[workspace]/deliverables/testing/content-quality/[project]/report.md`: grouped operator report
+- `repairs.json` in the same report directory: `repairs: []` on PASS, one `violations` entry per violating file on FAIL, absent on HALT or when a violating file matches no manifest unit (`UNMAPPABLE_FINDING`, exit 1, blocked)
 
 Safe skip:
 

@@ -95,6 +95,7 @@ batches:
 writeFixture('repairs.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
@@ -110,11 +111,15 @@ repairs:
   route: /terms/
 `);
 
+writeFixture('gate-log.md', '# gate run\n\n## Summary\nAll units checked.\n');
+writeFixture('gate-handoff.json', JSON.stringify({ id: 'gate-test-1', outputs: { log_path: '/.temp/batch-scripts-test/gate-log.md' } }, null, 2) + '\n');
+
 const rel = (p: string): string => path.relative(repoRoot, p);
 const handoffDir = path.join(fixtureRoot, 'handoffs');
 const logDir = '.spec/testing/logs/test-batch-skill';
 const invalidLogDir = '.temp/batch-scripts-test/logs';
 const today = Bun.spawnSync(['date', '+%F'], { cwd: repoRoot }).stdout.toString().trim();
+const gateFixture = rel(path.join(fixtureRoot, 'gate-handoff.json'));
 
 function emittedIn(dir: string): string[] {
   if (!fs.existsSync(dir)) return [];
@@ -240,7 +245,7 @@ test('repair emits repair units and full units, no spec_path on repair units', (
     rel(handoffDir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, `repair script exited ${r.code}: ${r.stderr}`).toBe(true);
   const file = path.join(handoffDir, 'reppfx-r2-b1.json');
   expect(fs.existsSync(file), `expected reppfx-r2-b1.json, dir holds: ${emittedHandoffs().join(', ')}`).toBe(true);
@@ -298,7 +303,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
     rel(dir),
     'REP_PFX', '3',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'repair norm exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1 && files[0] === 'REP_PFX-r3-b1.json', 'names: ' + files.join(', ')).toBe(true);
@@ -327,6 +332,7 @@ test('invalid log dir exits 1 before any handoff file exists (repair)', () => {
   writeFixture('repairs-invalid-log.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
@@ -343,7 +349,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    invalidLogDir, PHASE, SKILL]);
+    invalidLogDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('.temp/batch-scripts-test/logs'), 'stderr must name offender: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -422,6 +428,7 @@ test('repair entries require unit_id and last-batch failure leaves nothing', () 
   writeFixture('repairs-missing-unit.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 1
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: u2
   path: services.md
@@ -443,7 +450,7 @@ repairs:
     rel(dir),
     'reppfx', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('unit_id'), 'stderr must name unit_id: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -718,6 +725,7 @@ test('repair unit missing spec_path fails in preflight', () => {
   writeFixture('repairs-missing-spec.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: repfail1
   path: index.md
@@ -735,7 +743,7 @@ repairs:
     rel(dir),
     'repmisspec', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('repfail1') && r.stderr.includes('repair') && r.stderr.includes('spec_path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -747,6 +755,7 @@ test('repair unit missing path fails in preflight', () => {
   writeFixture('repairs-missing-path.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: repfail2
   unit_type: service-page
@@ -764,7 +773,7 @@ repairs:
     rel(dir),
     'repmispath', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
   expect(r.stderr.includes('repfail2') && r.stderr.includes('repair') && r.stderr.includes('path'), 'stderr must name unit/mode/key: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
@@ -776,6 +785,7 @@ test('repair entry preserves spec_path and extra fields with repo-rooted path', 
   writeFixture('repairs-spec-pass.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: rep1
   path: index.md
@@ -794,7 +804,7 @@ repairs:
     rel(dir),
     'repspecpass', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, WRITE_SKILL]);
+    logDir, PHASE, WRITE_SKILL, gateFixture]);
   expect(r.code === 0, 'repair spec-pass exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
@@ -1059,6 +1069,7 @@ test('repair chunks entries in file order within each group and never mixes grou
   writeFixture('repairs-grouped.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: rg1
   unit_type: service-page
@@ -1094,7 +1105,7 @@ repairs:
     rel(dir),
     'repgroup', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'grouped repair exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 4, 'expected 4 handoffs, got ' + files.join(', ')).toBe(true);
@@ -1122,6 +1133,7 @@ test('repair still emits a unit whose output file exists on disk', () => {
   writeFixture('repairs-disk-exists.yaml', `blueprint: test-blueprint
 output_dir: out
 units_per_batch: 2
+gate_handoff_id: gate-test-1
 repairs:
 - unit_id: de1
   unit_type: service-page
@@ -1136,7 +1148,7 @@ repairs:
     rel(dir),
     'repexist', '2',
     rel(path.join(fixtureRoot, 'objective.txt')),
-    logDir, PHASE, SKILL]);
+    logDir, PHASE, SKILL, gateFixture]);
   expect(r.code === 0, 'repair over existing file exited ' + r.code + ': ' + r.stderr).toBe(true);
   const files = emittedIn(dir);
   expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);

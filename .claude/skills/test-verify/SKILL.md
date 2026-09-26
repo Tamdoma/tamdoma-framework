@@ -152,6 +152,39 @@ coverage_basis: scope=<census|sample>; surface=<what was searched>; renditions=<
 
 A verdict without `coverage_basis` is invalid.
 
+#### Repairs epilogue (every route)
+
+Applies only when `handoff.phase` names a repairs gate — a key in the adapter route table (`ROUTE_KINDS` in `.claude/skills/_shared/scripts/gate-repairs.ts`). Other phases write only the verification log.
+
+Let `<log_dir>` be the directory containing `outputs.log_path`. The findings record writes to `<log_dir>/findings.json` and the repairs envelope to `<log_dir>/repairs.json`; both derive from `outputs.log_path` only.
+
+When the verdict is final, write `<log_dir>/findings.json`:
+
+```json
+{
+  "gate_handoff_id": "<handoff.id of this gate run>",
+  "blueprint": "<handoff.blueprint>",
+  "route": "<handoff.phase>",
+  "output_dir": "<the verified phase's declared output directory, resolved per the dispatched subroutine's unit derivation; repo-absolute with a leading '/'>",
+  "verdict": "pass | fail | halt",
+  "findings": []
+}
+```
+
+Fill `gate_handoff_id` from the gate handoff's `id`, `blueprint` from `handoff.blueprint`, `route` from `handoff.phase`, `output_dir` per the subroutine's unit derivation, and `verdict` with the final verdict lowercased. `units_per_batch` may be added to override the repair batch cap.
+
+- Verdict `pass`: `findings` is `[]`; run emit, which writes `repairs.json` with `repairs: []`.
+- Verdict `fail`: `findings` lists every unsanctioned finding as `{unit_id, kind, items, path, spec_path}` mapped per the subroutine's finding-to-kind table, with `path` relative to `output_dir`; run emit, which writes `repairs.json` with exactly those units.
+- Verdict `halt` (any `HALT:` outcome, including `SANCTIONS_REGISTER_INVALID`): write neither file and skip emit; a prior `repairs.json` stays untouched.
+
+Run emit after the verdict is final:
+
+```bash
+bun .claude/skills/_shared/scripts/gate-repairs.ts emit <log_dir>/findings.json <log_dir>/repairs.json
+```
+
+Exit 0 prints `WRITTEN <path> <unit-count>`. Exit 1 prints `UNMAPPABLE_FINDING:<route>:<code>:<unit>` or a `gate-repairs:` schema error: the FAIL verdict stands, no `repairs.json` is written, and the emit error is recorded in the log. Exit 2 is usage.
+
 ### Return Format
 
 Return only:
