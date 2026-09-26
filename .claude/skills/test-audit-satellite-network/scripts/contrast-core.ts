@@ -15,7 +15,7 @@ export type { SurfaceRole, TextRole };
 export type ThemeMode = 'light' | 'dark' | 'both';
 export type Scheme = 'light' | 'dark';
 
-type YamlValue = null | string | number | boolean | YamlValue[] | { [key: string]: YamlValue };
+export type YamlValue = null | string | number | boolean | YamlValue[] | { [key: string]: YamlValue };
 type YamlMap = { [key: string]: YamlValue };
 
 export interface Rgba {
@@ -390,4 +390,102 @@ export function validateStaticSemanticCarrier(html: string): ContrastFinding[] {
 
 export function schemePasses(model: ContrastTokenModel): Scheme[] {
   return model.themeMode === 'both' ? ['light', 'dark'] : [model.themeMode];
+}
+
+export const SATELLITE_CONTRAST_MARGIN = 0.5;
+
+export type ColourState = 'rest' | 'hover' | 'focus';
+export type ColourToken =
+  | `surface.${SurfaceRole}`
+  | `text.${'primary' | 'secondary' | 'muted' | 'inverse'}`
+  | 'border.default'
+  | `brand.${'accent' | 'accentHover' | 'onAccent'}`;
+
+export interface ColourPair {
+  state: ColourState;
+  use: string;
+  foreground: ColourToken;
+  background: ColourToken;
+  min: 3 | 4.5;
+}
+
+const textPairRows = (surfaces: SurfaceRole[]): ColourPair[] =>
+  surfaces.flatMap((surface) => ([
+    { state: 'rest', use: 'body', foreground: 'text.primary', background: `surface.${surface}`, min: 4.5 },
+    { state: 'rest', use: 'heading', foreground: 'text.primary', background: `surface.${surface}`, min: 4.5 },
+    { state: 'rest', use: 'muted', foreground: 'text.muted', background: `surface.${surface}`, min: 4.5 },
+    { state: 'rest', use: 'link', foreground: 'brand.accent', background: `surface.${surface}`, min: 4.5 },
+    { state: 'rest', use: 'inverse', foreground: 'text.inverse', background: `surface.${surface}`, min: 4.5 }
+  ])) as ColourPair[];
+
+export const SATELLITE_COLOUR_PAIRS: readonly ColourPair[] = [
+  ...textPairRows(surfaceRoles),
+  ...surfaceRoles.map((surface): ColourPair => ({ state: 'rest', use: 'accent-indicator', foreground: 'brand.accent', background: `surface.${surface}`, min: 3 })),
+  { state: 'rest', use: 'button', foreground: 'brand.onAccent', background: 'brand.accent', min: 4.5 },
+  ...surfaceRoles.map((surface): ColourPair => ({ state: 'rest', use: 'button-fill', foreground: 'brand.accentHover', background: `surface.${surface}`, min: 3 })),
+  ...surfaceRoles.map((surface): ColourPair => ({ state: 'rest', use: 'divider', foreground: 'border.default', background: `surface.${surface}`, min: 3 })),
+  ...surfaceRoles.map((surface): ColourPair => ({ state: 'hover', use: 'link', foreground: 'brand.accentHover', background: `surface.${surface}`, min: 4.5 })),
+  { state: 'hover', use: 'button', foreground: 'brand.onAccent', background: 'brand.accentHover', min: 4.5 },
+  ...surfaceRoles.map((surface): ColourPair => ({ state: 'focus', use: 'focus-ring', foreground: 'brand.accent', background: `surface.${surface}`, min: 3 }))
+];
+
+export interface PairFinding {
+  scheme: Scheme;
+  pair: ColourPair;
+  ratio: number;
+  required: number;
+}
+
+function pairColor(scheme: YamlMap, reference: ColourToken, field: string): Rgba {
+  const colorPath = `${field}.${reference}`;
+  const raw = reference.split('.').reduce<YamlValue>(
+    (current, segment) => asMap(current, colorPath)[segment],
+    scheme
+  );
+  const text = asString(raw, colorPath);
+  try {
+    return parseColor(text);
+  } catch (error) {
+    throw new Error(`Expected ${colorPath} to be a parseable color: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
+
+function pairForegroundReference(scheme: YamlMap, pair: ColourPair, field: string): ColourToken {
+  if (!(pair.state === 'rest' && textRoles.includes(pair.use as TextRole))) return pair.foreground;
+  const roleMap = asMap(scheme.surface_foreground, `${field}.surface_foreground`);
+  assertExactKeys(roleMap, surfaceRoles, `${field}.surface_foreground`);
+  const surfaceRole = pair.background.split('.')[1] as SurfaceRole;
+  const roles = asMap(roleMap[surfaceRole], `${field}.surface_foreground.${surfaceRole}`);
+  assertExactKeys(roles, textRoles, `${field}.surface_foreground.${surfaceRole}`);
+  return asString(roles[pair.use], `${field}.surface_foreground.${surfaceRole}.${pair.use}`) as ColourToken;
+}
+
+function checkSchemePairs(scheme: YamlMap, name: Scheme, field: string): PairFinding[] {
+  const surfaces = asMap(scheme.surface, `${field}.surface`);
+  assertExactKeys(surfaces, surfaceRoles, `${field}.surface`);
+  const roleMap = asMap(scheme.surface_foreground, `${field}.surface_foreground`);
+  assertExactKeys(roleMap, surfaceRoles, `${field}.surface_foreground`);
+  for (const surface of surfaceRoles) {
+    assertExactKeys(asMap(roleMap[surface], `${field}.surface_foreground.${surface}`), textRoles, `${field}.surface_foreground.${surface}`);
+  }
+  return SATELLITE_COLOUR_PAIRS.flatMap((pair) => {
+    const foreground = pairColor(scheme, pairForegroundReference(scheme, pair, field), field);
+    const background = pairColor(scheme, pair.background, field);
+    const measured = compositeColor(foreground, background);
+    const ratio = contrastRatio(measured, background);
+    const required = pair.min + SATELLITE_CONTRAST_MARGIN;
+    return background.alpha !== 1 || ratio < required
+      ? [{ scheme: name, pair, ratio, required }]
+      : [];
+  });
+}
+
+export function checkSatellitePairs(value: YamlValue): PairFinding[] {
+  const root = asMap(value, 'tokens.yaml');
+  const meta = asMap(root.meta, 'meta');
+  const mode = themeMode(meta.theme_mode);
+  const colors = asMap(asMap(root.semantic, 'semantic').colors, 'semantic.colors');
+  const requiredSchemes: Scheme[] = mode === 'both' ? ['light', 'dark'] : [mode];
+  return requiredSchemes.flatMap((name) =>
+    checkSchemePairs(asMap(colors[name], `semantic.colors.${name}`), name, `semantic.colors.${name}`));
 }

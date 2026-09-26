@@ -390,12 +390,19 @@ export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
   return 'prep x' + SITES.length;
 };
 
-const execDesignSystem = (ctx: RunCtx): string => SITES.map((s) => {
-  copyRecorded(ctx, s, '05-design-system');
+const TOKENS_CLI = join(REPO, '.claude', 'skills', 'design-create-design-system', 'scripts', 'generate-satellite-tokens.ts');
+
+const execDesignSystem = (ctx: RunCtx): string => {
+  const proc = Bun.spawnSync({ cmd: ['bun', TOKENS_CLI, ctx.artifactRoot], stdout: 'pipe', stderr: 'pipe' });
+  if (proc.exitCode !== 0) {
+    throw new Error('generate-satellite-tokens failed (' + proc.exitCode + '): ' + new TextDecoder().decode(proc.stderr));
+  }
   const yaml = require('js-yaml');
-  validateSchema(SKILL_SCHEMAS.satelliteTokens, yaml.load(readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8')), s.site_id + ' tokens');
-  return s.site_id;
-}).join(' ');
+  return SITES.map((s) => {
+    validateSchema(SKILL_SCHEMAS.satelliteTokens, yaml.load(readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8')), s.site_id + ' tokens');
+    return s.site_id;
+  }).join(' ');
+};
 
 const execSchemaDiscovery = (ctx: RunCtx): string => SITES.map((s) => {
   copyRecorded(ctx, s, '02-schema');
@@ -448,7 +455,7 @@ const steps: StepSpec[] = [
     writes: siteDirs('03-ia/sitemap.json')
   },
   {
-    name: 'per-site-design-system', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('05-design-system') }, exec: execDesignSystem,
+    name: 'per-site-design-system', kind: 'script', run: { mode: 'real' }, exec: execDesignSystem,
     reads: siteDirs('01-persona/persona.json'),
     writes: siteDirs('05-design-system/')
   },
@@ -608,7 +615,7 @@ const D13_PREFIXES = [
   'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
   'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
 ];
-const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json']; // anonymizer.log embeds run-root paths; excluded
+const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json']; // anonymizer.log embeds run-root paths; excluded
 
 const hashDir = (root: string): Map<string, string> => {
   const map = new Map<string, string>();
