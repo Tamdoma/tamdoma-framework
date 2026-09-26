@@ -32,6 +32,7 @@ import { validateBatch, checkSingleFileSize } from './validation/validate-batch'
 import { validateToolBudget } from './validation/validate-tool-budget';
 import { verifyDeliverables, generateExpectedPaths } from './infrastructure/verify-deliverables';
 import { validateOrchestratorWork, type WriteCaller } from './validation/validate-orchestrator-work';
+import { validateForkScratch } from './validation/validate-fork-scratch';
 import { validateLogSize } from './validation/validate-log-size';
 import { validateLogRoute } from './validation/validate-log-route';
 import { validateBodyBlocks } from './validation/validate-body-blocks';
@@ -135,6 +136,11 @@ function validateContentStructure(filePath: string, content: string): Validation
 
 function preWriteValidation(filePath: string, content: string, context: { previousState?: string; caller?: WriteCaller } = {}): { allowed: boolean; results: any[] } {
   const results: any[] = [];
+  const forkScratchResult = validateForkScratch(filePath, context.caller ?? { agentId: null });
+  if (!forkScratchResult.allowed) {
+    results.push({ hook: 'fork-scratch', ...forkScratchResult });
+    return { allowed: false, results };
+  }
   const orchestratorResult = validateOrchestratorWork('Write', { file_path: filePath }, context.caller);
   if (!orchestratorResult.allowed) {
     results.push({ hook: 'orchestrator-work', ...orchestratorResult });
@@ -238,7 +244,14 @@ if (require.main === module) {
       const filePath = getFilePath(toolInput);
       const content = getContent(toolName, toolInput, filePath);
 
-      const result = preWriteValidation(filePath, content, { caller: { agentId: stdinResult.data.agentId } });
+      const raw = stdinResult.data.raw;
+      const result = preWriteValidation(filePath, content, {
+        caller: {
+          agentId: stdinResult.data.agentId,
+          scratchpadDir: typeof raw.scratchpad_dir === 'string' ? raw.scratchpad_dir : null,
+          cwd: stdinResult.data.cwd
+        }
+      });
       if (result.allowed) {
         const advisory = result.results.find(
           (entry: { hook: string; advisory?: string }) => entry.hook === 'spec-path' && entry.advisory

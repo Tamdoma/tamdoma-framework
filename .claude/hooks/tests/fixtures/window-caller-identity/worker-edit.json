@@ -1,0 +1,22 @@
+{
+  "session_id": "91bbf90f-0076-4264-a40f-639bbbb2168b",
+  "transcript_path": "/home/ivan/.claude/projects/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-dispatch-scratch/91bbf90f-0076-4264-a40f-639bbbb2168b.jsonl",
+  "cwd": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dispatch-scratch",
+  "scratchpad_dir": "/tmp/claude-1000/-home-ivan-Work-infra-tamdoma-framework-issues-worktrees-dispatch-scratch/91bbf90f-0076-4264-a40f-639bbbb2168b/scratchpad",
+  "prompt_id": "90cf9272-a7b4-440a-89e1-1f6bfb8a1209",
+  "permission_mode": "bypassPermissions",
+  "agent_id": "a58460b61dc04ebb5",
+  "agent_type": "general-purpose",
+  "effort": {
+    "level": "high"
+  },
+  "hook_event_name": "PreToolUse",
+  "tool_name": "Edit",
+  "tool_input": {
+    "file_path": "/home/ivan/Work/infra/tamdoma/framework/issues/worktrees/dispatch-scratch/.temp/capture-edit-Nj46/scratchpad/target.txt",
+    "old_string": "line one",
+    "new_string": "line two",
+    "replace_all": false
+  },
+  "tool_use_id": "toolu_017i8h8nBFqd9h7HeeDFymNz"
+}

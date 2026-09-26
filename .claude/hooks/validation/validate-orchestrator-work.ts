@@ -61,6 +61,8 @@ interface OrchestratorWorkResult {
 
 export interface WriteCaller {
   agentId: string | null;
+  scratchpadDir?: string | null;
+  cwd?: string | null;
 }
 
 interface ToolInput {
@@ -325,7 +327,7 @@ function validateWritePath(filePath: string, caller: WriteCaller): OrchestratorW
   return { allowed: true };
 }
 
-function validateOrchestratorWork(toolName: string, toolInput: ToolInput, caller: WriteCaller = { agentId: null }): OrchestratorWorkResult {
+function validateOrchestratorWork(toolName: string, toolInput: ToolInput, caller: WriteCaller = { agentId: null, scratchpadDir: null, cwd: null }): OrchestratorWorkResult {
   if (toolName !== 'Write') {
     return { allowed: true };
   }
