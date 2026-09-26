@@ -276,6 +276,14 @@ export function generateTraceSeeds(nowIso: string): TraceSeeds {
     '',
   ].join('\n');
 
+  files[WS_REL + '/context/writing/' + PROJECT + '/unit-specs/_batch-assignments.yaml'] = [
+    'config:',
+    '  parallel_max: 5',
+    '  total_units: ' + unitIds.length,
+    'batches: []',
+    '',
+  ].join('\n');
+
   files[WS_REL + '/context/writing/' + PROJECT + '/objective.md'] = [
     '# Objective',
     '',
@@ -447,6 +455,8 @@ async function main(): Promise<void> {
       ia_path: '/' + WS_REL + '/deliverables/architecture/local-business-ia/ia.md',
       business_data_path: '/.spec/shared/business',
       spec_output_path: specDirRel,
+      spec_path: specDirRel,
+      batch_assignments_path: assignmentsRel,
       output_path: outputPath,
       meta_mapping_path: '/' + WS_REL + '/deliverables/testing/meta-mapping.md',
       wireframes_path: '/' + WS_REL + '/deliverables/architecture/trace-wireframes',
@@ -455,6 +465,7 @@ async function main(): Promise<void> {
       business_scope: 'LOCAL',
       brand_voice_path: '/.spec/shared/business/brand/voice.md',
     },
+    verified_inputs: ['ia_path', 'business_data_path', 'spec_output_path', 'spec_path', 'batch_assignments_path', 'output_path', 'meta_mapping_path', 'wireframes_path', 'brand_voice_path'],
     outputs: {
       deliverable_dir: outputPath,
       log_path: logDirWriting + '/write-content/' + today + '-trace-prep.md',
@@ -534,6 +545,7 @@ async function main(): Promise<void> {
       manifest_path: manifestRel,
       project: PROJECT,
     },
+    verified_inputs: ['manifest_path'],
     outputs: {
       deliverable_dir: outputPath,
       log_path: logDirWriting + '/write-content/' + today + '-trace-finalize.md',
@@ -573,6 +585,7 @@ async function main(): Promise<void> {
         manifest_path: manifestRel,
         proper_noun_evidence_path: '/.spec/shared/business/team/overview.md',
       },
+      verified_inputs: ['content_root', 'output_path', 'unit_specs_path', 'manifest_path', 'proper_noun_evidence_path'],
       outputs: {
         log_path: '/' + WS_REL + '/logs/testing/test-content-quality/' + today + '-' + id + '.md',
         report_dir: reportDirRel,
