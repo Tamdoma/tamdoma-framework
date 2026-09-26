@@ -17,6 +17,7 @@ import { captureHookStdin } from './dispatch-costs';
 import { parseHandoffFile } from '../infrastructure/handoff';
 import { resolveDispatchByAgent, resolveDispatchByTaskId } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 function firstNonEmptyString(values: unknown[]): string | null {
   for (const value of values) {
@@ -113,6 +114,9 @@ async function main(): Promise<void> {
   const raw: Record<string, unknown> = hookData.raw;
   captureHookStdin('taskstop', raw);
   const sessionId: string | null = firstNonEmptyString([raw.session_id, raw.sessionId]);
+  if (sessionId !== null) {
+    try { refreshLease(sessionId, leaseNow()); } catch {}
+  }
   const transcriptPath: string | null = firstNonEmptyString([raw.transcript_path, raw.transcriptPath]);
   const effortLevel: string | null = effortLevelOf(raw);
   const candidates: string[] = [];

@@ -240,6 +240,10 @@ export function clearTestState(): void {
     if (fs.existsSync(STATE_PATH)) {
       fs.unlinkSync(STATE_PATH);
     }
+    const leasePath = path.join(rootSpecDir(), 'orchestrator', 'session-lease.json');
+    for (const p of [leasePath, leasePath + '.lock']) {
+      try { if (fs.existsSync(p)) fs.unlinkSync(p); } catch { /* ignore */ }
+    }
   } catch (e) {
     // Ignore
   }

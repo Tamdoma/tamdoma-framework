@@ -17,6 +17,7 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import { normalizeRepoRelative } from '../infrastructure/paths';
 import { recordDispatchFailure, resolveDispatchByToolUse, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
 import { completeDispatch } from './skill-completion';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 function extractFailureText(raw: Record<string, unknown>): string {
   const response = raw.tool_response;
@@ -43,6 +44,10 @@ async function main(): Promise<void> {
 
   const raw = hookData.raw;
   captureHookStdin('posttool-failure', raw);
+
+  if (hookData.sessionId !== null) {
+    try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+  }
   const toolUseId = typeof raw.tool_use_id === 'string' && raw.tool_use_id !== ''
     ? raw.tool_use_id
     : (typeof raw.toolUseId === 'string' && raw.toolUseId !== '' ? raw.toolUseId : null);

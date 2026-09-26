@@ -14,6 +14,7 @@ import { extractFrontmatter, isFrontmatterError } from '../infrastructure/frontm
 import { activeWorkspace, specPath } from '../infrastructure/paths';
 import { evaluateResumeReadiness, type WorkspaceStateFrontmatter } from '../validation/freshness-predicates';
 import { formatInvalidSelection } from '../infrastructure/phase-actor';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 type HookStateControls = typeof import('../infrastructure/hook-state');
 type HookReadResult = Awaited<ReturnType<typeof readHookStdinJsonResult>>;
@@ -315,6 +316,9 @@ async function main(): Promise<void> {
       exitAllow();
     }
     const controls = require('../infrastructure/hook-state') as HookStateControls;
+    if (result.data.sessionId !== null) {
+      try { refreshLease(result.data.sessionId, leaseNow()); } catch {}
+    }
     dispatchPrompt(prompt, controls, result.data.sessionId);
   } catch (error) {
     reportHookError(error);

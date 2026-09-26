@@ -61,7 +61,8 @@ const {
 const effortFailureRule = require('../infrastructure/enforcement/rules/verification-gate-failure').default as typeof import('../infrastructure/enforcement/rules/verification-gate-failure').default;
 
 function clearStateArtifacts(): void {
-  for (const filePath of [LOCK_PATH, TEMP_PATH, STATE_PATH, BACKUP_PATH, EVIDENCE_PATH, DECISIONS_PATH]) {
+  const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
+  for (const filePath of [LOCK_PATH, TEMP_PATH, STATE_PATH, BACKUP_PATH, EVIDENCE_PATH, DECISIONS_PATH, leaseFilePath, leaseFilePath + '.lock']) {
     fs.rmSync(filePath, { recursive: true, force: true });
   }
   fs.mkdirSync(STATE_DIR, { recursive: true });

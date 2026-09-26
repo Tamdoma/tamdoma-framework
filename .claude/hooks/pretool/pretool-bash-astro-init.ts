@@ -22,6 +22,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { emit, readRequiredHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import { activeWorkspace } from '../infrastructure/paths';
 import { classifySpecBashMutation } from '../validation/classify-spec-bash-mutation';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
@@ -130,6 +131,10 @@ async function main(): Promise<void> {
 
   try {
     const { toolName, toolInput, sessionId } = stdinResult.data;
+
+    if (sessionId !== null) {
+      try { refreshLease(sessionId, leaseNow()); } catch {}
+    }
 
     // Only check Bash commands
     if (toolName !== 'Bash') {

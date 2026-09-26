@@ -16,6 +16,7 @@ import { parseHandoffFile } from '../infrastructure/handoff';
 import { holdPendingStop, resolveDispatchByAgent } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { completeDispatch } from './skill-completion';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 function firstNonEmptyString(values: unknown[]): string | null {
   for (const value of values) {
@@ -44,6 +45,9 @@ async function main(): Promise<void> {
   const raw = hookData.raw;
   captureHookStdin('subagentstop', raw);
   const sessionId = firstNonEmptyString([raw.session_id, raw.sessionId]);
+  if (sessionId !== null) {
+    try { refreshLease(sessionId, leaseNow()); } catch {}
+  }
   const agentId = firstNonEmptyString([raw.agent_id, raw.agentId]);
   if (!sessionId || !agentId) exitAllow();
 
