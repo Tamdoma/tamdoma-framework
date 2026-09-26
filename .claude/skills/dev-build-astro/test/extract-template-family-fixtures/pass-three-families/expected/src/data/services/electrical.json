@@ -3,14 +3,11 @@
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-service",
-    "blocks": [
-      {
-        "content": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
-        "shape": "body-prose"
-      }
-    ],
+    "blocks": [],
     "heading": "Electrical Services in Harrison",
-    "body": "Licensed electricians for Harrison homes, from panel upgrades to rewiring."
+    "subheadline": "Licensed electricians for Harrison homes, from panel upgrades to rewiring.",
+    "body": "",
+    "eyebrow": "Acme Home Services"
   },
   "service-intro": {
     "sectionId": "service-intro",

@@ -15,6 +15,8 @@ target_location: Harrison
 
 Fast, licensed plumbing for Harrison homes and businesses.
 
+Same-week appointments across Harrison and nearby towns.
+
 <!-- section: service-intro -->
 
 ## What We Cover

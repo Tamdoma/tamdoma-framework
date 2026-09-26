@@ -3,7 +3,7 @@
   "templateType": "industry",
   "contentArea": {
     "sections": [
-      { "order": 1, "component": "comp-hero-industry", "shape": "hero", "content_mapping": "hero" },
+      { "order": 1, "component": "comp-hero-industry", "shape": "hero", "content_mapping": "hero", "props": { "eyebrow": "Acme Home Services" } },
       { "order": 2, "component": "comp-section-process", "shape": "process-steps", "content_mapping": "process" },
       { "order": 3, "component": "comp-section-links", "shape": "related-links", "content_mapping": "related" }
     ]

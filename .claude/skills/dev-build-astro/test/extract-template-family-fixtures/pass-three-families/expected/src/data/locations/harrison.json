@@ -7,14 +7,11 @@
     "sectionId": "hero",
     "parseStatus": "structured",
     "component": "comp-hero-location",
-    "blocks": [
-      {
-        "content": "Serving Harrison homeowners since 2009.",
-        "shape": "body-prose"
-      }
-    ],
+    "blocks": [],
     "heading": "Acme Home Services in Harrison",
-    "body": "Serving Harrison homeowners since 2009."
+    "subheadline": "Serving Harrison homeowners since 2009.",
+    "body": "",
+    "eyebrow": "Acme Home Services"
   },
   "stats": {
     "sectionId": "stats",
