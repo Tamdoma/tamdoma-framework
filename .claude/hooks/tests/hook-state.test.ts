@@ -186,6 +186,7 @@ test('advancePhase moves non-checkpoint phase forward', () => {
 blueprint: local-business-website
 phase: seo-planning
 current_phase_index: 4
+phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false`);
     fs.appendFileSync(WORKSPACE_STATE_PATH, '\n## Notes\n\nKeep this body.\n', 'utf8');
@@ -207,6 +208,7 @@ blocked: false`);
 blueprint: local-business-website
 phase: seo-planning
 current_phase_index: 4
+phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false`);
 
@@ -228,6 +230,7 @@ blocked: false`);
 blueprint: local-business-website
 phase: content-writing
 current_phase_index: 6
+phase_entered_at: 1750000000000
 active_skill: write-batch
 blocked: false`);
 
@@ -277,6 +280,7 @@ blocked: false`);
 blueprint: local-business-website
 phase: url-indexing
 current_phase_index: 47
+phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false`);
 
@@ -295,6 +299,7 @@ blocked: false`);
 blueprint: local-business-website
 phase: url-indexing
 current_phase_index: 49
+phase_entered_at: 1750000000000
 active_skill: dev-index-urls
 blocked: false
 selected_extension_ids: [journey-strategy-buildout]`);
@@ -324,6 +329,7 @@ selected_extension_ids: [journey-strategy-buildout]`);
 blueprint: local-business-website
 phase: content-writing-prep
 current_phase_index: 3
+phase_entered_at: 1750000000000
 active_skill: write-content
 blocked: false`);
 
@@ -339,6 +345,7 @@ blocked: false`);
 blueprint: local-business-website
 phase: seo-planning
 current_phase_index: 4
+phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false
 selected_extension_ids: ["ext-alpha"]
@@ -359,6 +366,7 @@ extension_selection_log: [{action: add, extension_id: ext-alpha, recorded_at: "2
 blueprint: local-business-website
 phase: seo-planning
 current_phase_index: 4
+phase_entered_at: 1750000000000
 active_skill: test-audit-technical-seo
 blocked: false
 selected_extension_ids: [ext-alpha]`);
@@ -384,6 +392,7 @@ selected_extension_ids: [ext-alpha]`);
 blueprint: local-business-website
 phase: content-writing
 current_phase_index: 5
+phase_entered_at: 1750000000000
 active_skill: write-batch
 blocked: false`);
     hookState.setCheckpointGate({
@@ -962,6 +971,7 @@ mode: blueprint
 blueprint: global/fixture-extension-proof
 phase: ${phase}
 current_phase_index: ${phaseIndex}
+phase_entered_at: 1750000000000
 selected_extension_ids: [${selectedExtensionIds.join(', ')}]
 ---
 `, 'utf8');
@@ -1102,6 +1112,7 @@ mode: blueprint
 blueprint: workspace-demo
 phase: drafting
 current_phase_index: 0
+phase_entered_at: 1750000000000
 last_updated: null
 ---`);
     resetCaches();
@@ -1285,6 +1296,7 @@ workspace: website`);
 blueprint: mini-workspace
 phase: content-writing-prep
 current_phase_index: 0
+phase_entered_at: 1750000000000
 active_skill: write-content
 blocked: false`);
 
@@ -1306,8 +1318,21 @@ workspace: website`);
 blueprint: mini-workspace
 phase: content-writing-prep
 current_phase_index: 0
+phase_entered_at: 1750000000000
 active_skill: write-content
 blocked: false`);
+    fs.writeFileSync(workspaceHookStatePath(), JSON.stringify({
+      skill_dispatches: {
+        '.spec/workspaces/website/orchestrator/handoffs/skill-run.json': {
+          session_id: 'test-session',
+          skill: 'write-content',
+          handoff_path: '.spec/workspaces/website/orchestrator/handoffs/skill-run.json',
+          log_path: '.spec/workspaces/website/logs/writing/write-content/2026-03-12-project.md',
+          window_key: '.spec/workspaces/website/orchestrator/handoffs/skill-run.json',
+          opened_at: Date.now()
+        }
+      }
+    }), 'utf8');
     const logPath = path.join(tempRoot, '.spec', 'workspaces', 'website', 'logs', 'writing', 'write-content', '2026-03-12-project.md');
     fs.mkdirSync(path.dirname(logPath), { recursive: true });
     fs.writeFileSync(logPath, '# Execution Log\n', 'utf8');

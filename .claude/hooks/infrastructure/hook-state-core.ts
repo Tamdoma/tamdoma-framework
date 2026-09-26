@@ -120,6 +120,7 @@ export interface DeferredProgression {
   skillName: string;
   logPath: string;
   handoff_path: string | null;
+  opened_at: number;
 }
 
 export interface SkillDispatch {

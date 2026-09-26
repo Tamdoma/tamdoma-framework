@@ -9,6 +9,12 @@ import * as crypto from 'crypto';
 import * as fs from 'fs';
 import { normalizePath, normalizeRepoRelative, resolveRepoPathField } from './paths';
 import { emit } from './hook-logger';
+import { parseHandoffFile } from './handoff';
+import {
+  computePhaseSlots,
+  getSlotForPhaseIndex,
+  readEffectivePhaseSnapshot
+} from './phase-actor';
 import { mutateHookStateStrict, readHookState } from './hook-state-core';
 import type {
   DeclaredOutputWindow,
@@ -51,6 +57,15 @@ export function openDeclaredOutputWindow(
     };
     if (dispatch) {
       pruneSkillDispatches(state, now);
+      const existing = state.skill_dispatches?.[normalizedHandoffPath];
+      if (existing && existing.completed_at === undefined && blueprintDispatchMode(existing)) {
+        // Refuse overlapping admission for the same blueprint handoff while
+        // its record is unfinished; a completed record is replaced below.
+        throw new Error(
+          `Blueprint dispatch admission refused: handoff ${normalizedHandoffPath} ` +
+          `has an unfinished dispatch record (skill ${existing.skill}, session ${existing.session_id})`
+        );
+      }
       state.skill_dispatches = state.skill_dispatches || {};
       const record: SkillDispatch = {
         session_id: dispatch.session_id,
@@ -68,9 +83,59 @@ export function openDeclaredOutputWindow(
   });
 }
 
+// Whether the record's handoff parses as blueprint-mode.
+function blueprintDispatchMode(record: SkillDispatch): boolean {
+  return record.handoff_path !== '' && parseHandoffFile(record.handoff_path)?.handoff.mode === 'blueprint';
+}
+
+// Phase of a blueprint-mode handoff record, or null when the record's
+// handoff is missing, unparsable, not blueprint-mode, or has no phase.
+function blueprintHandoffPhase(record: SkillDispatch): string | null {
+  if (record.handoff_path === '') {
+    return null;
+  }
+  const handoff = parseHandoffFile(record.handoff_path)?.handoff ?? null;
+  if (handoff === null || handoff.mode !== 'blueprint' || typeof handoff.phase !== 'string') {
+    return null;
+  }
+  return handoff.phase;
+}
+
+// Phase names of the current execution slot, null when the current blueprint
+// phase cannot be determined (missing state, unreadable blueprint, invalid
+// selection, or no current index). Empty set means definitively not in
+// blueprint mode.
+function currentSlotPhaseNames(): ReadonlySet<string> | null {
+  const read = readEffectivePhaseSnapshot();
+  if (read.resolution.status !== 'resolved') {
+    return read.resolution.status === 'unavailable' && read.resolution.reason === 'non-blueprint-mode'
+      ? new Set()
+      : null;
+  }
+  if (read.kind !== 'snapshot') {
+    return null;
+  }
+  const index = read.snapshot.currentPhaseIndex;
+  if (index === null) {
+    return null;
+  }
+  const slot = getSlotForPhaseIndex(computePhaseSlots(read.resolution.phases), index);
+  return slot === null ? null : new Set(slot.phases.map((phase) => phase.name));
+}
+
 function pruneSkillDispatches(state: HookStateData, now: number): void {
   if (!state.skill_dispatches) return;
+  // Blueprint-mode records for the current phase or current slot are exempt
+  // from the TTL; withProgression deletes them when an advance leaves their
+  // phase. An indeterminable current phase exempts every blueprint record.
+  const slotPhases = currentSlotPhaseNames();
   for (const [key, dispatch] of Object.entries(state.skill_dispatches)) {
+    if (slotPhases === null || slotPhases.size > 0) {
+      const phase = blueprintHandoffPhase(dispatch);
+      if (phase !== null && (slotPhases === null || slotPhases.has(phase))) {
+        continue;
+      }
+    }
     const horizon = dispatch.completed_at !== undefined
       ? dispatch.completed_at + DECLARED_OUTPUT_WINDOW_TTL_MS
       : dispatch.opened_at + DECLARED_OUTPUT_WINDOW_TTL_MS;
@@ -154,24 +219,49 @@ export function resolveDispatchIdentity(sessionId: string | null, invokedSkill: 
   return record ? record.worker : invokedSkill;
 }
 
+export type BindResult =
+  | { status: 'bound'; record: SkillDispatch }
+  | { status: 'rejected'; reason: 'missing' | 'claimed' | 'identity-mismatch' };
+
 export function bindDispatchAgent(
   windowKey: string,
   binding: { agent_id: string; task_id?: string; session_id?: string; skill?: string; tool_use_id?: string; expected_pin?: ExpectedPin },
   now: number = Date.now()
-): void {
-  mutateHookStateStrict((state) => {
+): BindResult {
+  const result = mutateHookStateStrict((state): BindResult => {
     pruneSkillDispatches(state, now);
+    const existing = state.skill_dispatches?.[windowKey];
+    const blueprintMode = parseHandoffFile(windowKey)?.handoff.mode === 'blueprint';
+    if (blueprintMode) {
+      // Blueprint dispatches bind only to their admission record: it must
+      // exist, be unclaimed, and carry the receipt's session and tool_use_id.
+      // Binding sets agent identity only; opened_at never moves.
+      if (!existing) {
+        return { status: 'rejected', reason: 'missing' };
+      }
+      if (existing.claimed_at !== undefined) {
+        return { status: 'rejected', reason: 'claimed' };
+      }
+      if (existing.session_id !== binding.session_id || existing.tool_use_id !== binding.tool_use_id) {
+        return { status: 'rejected', reason: 'identity-mismatch' };
+      }
+      existing.agent_id = binding.agent_id;
+      if (binding.task_id !== undefined) {
+        existing.task_id = binding.task_id;
+      }
+      return { status: 'bound', record: existing };
+    }
     state.skill_dispatches = state.skill_dispatches || {};
-    const existing = state.skill_dispatches[windowKey];
-    if (existing && existing.claimed_at !== undefined) {
+    const target = state.skill_dispatches[windowKey];
+    if (target && target.claimed_at !== undefined) {
       // The prior dispatch on this window already completed; a same-args
       // re-dispatch gets a fresh record so its stop is not swallowed.
       const replacement: SkillDispatch = {
-        session_id: binding.session_id !== undefined && binding.session_id !== '' ? binding.session_id : existing.session_id,
-        skill: binding.skill ?? existing.skill,
-        handoff_path: existing.handoff_path,
-        log_path: existing.log_path,
-        window_key: existing.window_key,
+        session_id: binding.session_id !== undefined && binding.session_id !== '' ? binding.session_id : target.session_id,
+        skill: binding.skill ?? target.skill,
+        handoff_path: target.handoff_path,
+        log_path: target.log_path,
+        window_key: target.window_key,
         agent_id: binding.agent_id,
         opened_at: now
       };
@@ -181,31 +271,31 @@ export function bindDispatchAgent(
       if (binding.tool_use_id !== undefined) {
         replacement.tool_use_id = binding.tool_use_id;
       }
-      const pin = binding.expected_pin ?? existing.expected_pin;
+      const pin = binding.expected_pin ?? target.expected_pin;
       if (pin !== undefined) {
         replacement.expected_pin = pin;
       }
       state.skill_dispatches[windowKey] = replacement;
-      return;
+      return { status: 'bound', record: replacement };
     }
-    if (existing) {
-      existing.agent_id = binding.agent_id;
+    if (target) {
+      target.agent_id = binding.agent_id;
       if (binding.task_id !== undefined) {
-        existing.task_id = binding.task_id;
+        target.task_id = binding.task_id;
       }
       if (binding.session_id !== undefined && binding.session_id !== '') {
-        existing.session_id = binding.session_id;
+        target.session_id = binding.session_id;
       }
       if (binding.skill !== undefined) {
-        existing.skill = binding.skill;
+        target.skill = binding.skill;
       }
       if (binding.tool_use_id !== undefined) {
-        existing.tool_use_id = binding.tool_use_id;
+        target.tool_use_id = binding.tool_use_id;
       }
       if (binding.expected_pin !== undefined) {
-        existing.expected_pin = binding.expected_pin;
+        target.expected_pin = binding.expected_pin;
       }
-      return;
+      return { status: 'bound', record: target };
     }
     const created: SkillDispatch = {
       session_id: binding.session_id ?? '',
@@ -226,7 +316,16 @@ export function bindDispatchAgent(
       created.expected_pin = binding.expected_pin;
     }
     state.skill_dispatches[windowKey] = created;
+    return { status: 'bound', record: created };
   });
+  if (result.status === 'rejected') {
+    emit('WARN', 'dispatch-bind-rejected', `Blueprint dispatch bind rejected (${result.reason})`, {
+      handoff: windowKey,
+      reason: result.reason,
+      agent_id: binding.agent_id
+    });
+  }
+  return result;
 }
 
 export function claimDispatch(windowKey: string, now: number = Date.now()): boolean {

@@ -55,6 +55,7 @@ interface EffectiveBlueprintContext {
   blueprint: string;
   phases: ParsedPhase[];
   activePhase: ParsedPhase | null;
+  blueprintBindings: Record<string, string>;
 }
 
 function blueprintNamesMatch(requested: string, resolved: string): boolean {
@@ -71,6 +72,7 @@ export interface ResolverInput {
   scope?: string;
   phaseInputs?: Record<string, unknown>;
   blueprintPhases?: ParsedPhase[];
+  blueprintBindings?: Record<string, string>;
   manifest?: InputManifest | null;
   dependencyRegistry?: DependencyRegistry;
   userOverlay?: UserOverlay;
@@ -476,7 +478,7 @@ function resolveDraftBlueprintContext(input: ResolverInput): EffectiveBlueprintC
     return undefined;
   }
   const context = input.blueprintPhases
-    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null }
+    ? { blueprint: input.blueprint || '', phases: input.blueprintPhases, activePhase: null, blueprintBindings: input.blueprintBindings ?? {} }
     : loadEffectiveBlueprintContext();
   if (context && input.blueprint && !blueprintNamesMatch(input.blueprint, context.blueprint)) {
     throw new Error(`Handoff blueprint mismatch: requested "${input.blueprint}" but active workspace resolves "${context.blueprint}"`);
@@ -574,6 +576,7 @@ interface DraftResolutionContext {
   overlay: UserOverlay | undefined;
   existing: Partial<HandoffObject>;
   phaseInputKeys: Set<string>;
+  blueprintBindings: Record<string, string>;
   dependencies: Record<string, DependencyEntry>;
   draftHandoff: HandoffObject;
   resolvedFields: ResolverField[];
@@ -645,6 +648,7 @@ function createDraftContext(
     overlay,
     existing: input.existingHandoff || {},
     phaseInputKeys: new Set(Object.keys(effectivePhaseInputs(input, blueprintContext))),
+    blueprintBindings: blueprintContext?.blueprintBindings ?? {},
     dependencies: input.dependencyRegistry?.input_producers || {},
     draftHandoff,
     resolvedFields: [],
@@ -720,6 +724,15 @@ function resolveImmediateEntry(entry: ManifestEntry, context: DraftResolutionCon
   const overlayValue = overlayInputValue(context.overlay, entry.key);
   if (hasValue(overlayValue)) {
     resolveOverlayEntry(entry, overlayValue, context);
+    return true;
+  }
+  const boundValue = context.blueprintBindings[entry.key];
+  if (hasValue(boundValue)) {
+    context.draftHandoff.inputs = { ...(context.draftHandoff.inputs || {}), [entry.key]: boundValue };
+    context.resolvedFields.push(makeField(entry.key, 'RESOLVED', 'blueprint_binding', verificationRequired, { value: boundValue }));
+    if (verificationRequired && typeof boundValue === 'string') {
+      addVerification(context.verificationActions, entry.key, boundValue, 'blueprint binding path-backed input must be verified before spawn');
+    }
     return true;
   }
   const draftValue = context.draftHandoff.inputs?.[entry.key];
@@ -886,7 +899,8 @@ function loadEffectiveBlueprintContext(): EffectiveBlueprintContext | undefined 
     phases: phaseResolution.phases,
     activePhase: activePhase && (!phaseRead.snapshot.phase || phaseRead.snapshot.phase === activePhase.name)
       ? activePhase
-      : null
+      : null,
+    blueprintBindings: phaseRead.snapshot.blueprintBindings
   };
 }
 

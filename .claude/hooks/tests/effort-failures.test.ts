@@ -351,6 +351,7 @@ describe('completeDispatch effort evidence', () => {
       skillName: SKILL,
       logPath: dispatch.log_path,
       handoff_path: dispatch.handoff_path,
+      opened_at: dispatch.opened_at,
     });
     expect(gitQueueLength()).toBe(0);
   });

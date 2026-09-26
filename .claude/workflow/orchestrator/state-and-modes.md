@@ -24,7 +24,7 @@ A skill phase is only treated as complete after:
 - deterministic deliverable verification passes
 - shared outputs promote when required
 
-Checkpoint phases then wait on `checkpoint_gate`. Non-checkpoint phases auto-advance.
+Checkpoint phases then wait on `checkpoint_gate`. Non-checkpoint phases auto-advance, except `parallelizable` and `repairs_with` phases, which close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase>`.
 
 ## Explicit Verification Phases
 

@@ -540,7 +540,7 @@ describe('effort state helpers', () => {
   });
 
   test('putDeferredProgression then takeDeferredProgression removes atomically', () => {
-    const progression = { skillName: 'dev-test', logPath: '.spec/logs/x.md', handoff_path: '.spec/handoffs/x.md' };
+    const progression = { skillName: 'dev-test', logPath: '.spec/logs/x.md', handoff_path: '.spec/handoffs/x.md', opened_at: 1000 };
     putDeferredProgression(SESSION + ':' + START_TOOL_USE, progression);
     expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toEqual(progression);
     expect(takeDeferredProgression(SESSION + ':' + START_TOOL_USE)).toBeNull();

@@ -83,6 +83,7 @@ mode: blueprint
 blueprint: satellite-network
 phase: network-human-gate
 current_phase_index: 15
+phase_entered_at: 1750000000000
 active_skill:
 ---
 
