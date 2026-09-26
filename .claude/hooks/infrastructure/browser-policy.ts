@@ -251,11 +251,16 @@ function shellSeparatorLength(character: string, nextCharacter: string | undefin
   return 0;
 }
 
-export function splitShellSegments(command: string): string[] {
-  const segments: string[] = [];
-  const pushSegment = (text: string): void => {
+export interface ShellSegmentSpan {
+  text: string;
+  separator: string | null;
+}
+
+export function splitShellSegmentsWithSpans(command: string): ShellSegmentSpan[] {
+  const segments: ShellSegmentSpan[] = [];
+  const pushSegment = (text: string, separator: string | null): void => {
     if (text.length > 0) {
-      segments.push(text);
+      segments.push({ text, separator });
     }
   };
   let start = 0;
@@ -290,6 +295,12 @@ export function splitShellSegments(command: string): string[] {
     if (substitutionDepth > 0) {
       if (character === '(') substitutionDepth++;
       if (character === ')') substitutionDepth--;
+      atWordStart = false;
+      continue;
+    }
+    if ((character === '<' || character === '>') && command[index + 1] === '(') {
+      substitutionDepth++;
+      index++;
       atWordStart = false;
       continue;
     }
@@ -332,34 +343,38 @@ export function splitShellSegments(command: string): string[] {
       }
       pendingDelimiters = [];
       if (unterminated || lastEnd === null) {
-        pushSegment(command.slice(start));
+        pushSegment(command.slice(start), null);
         start = command.length;
         break;
       }
       if (lastEnd < command.length || command[lastEnd - 1] === '\n') {
-        pushSegment(command.slice(start, lastEnd - 1));
+        pushSegment(command.slice(start, lastEnd - 1), '\n');
         index = lastEnd - 1;
         start = lastEnd;
         atWordStart = true;
         continue;
       }
-      pushSegment(command.slice(start, lastEnd));
+      pushSegment(command.slice(start, lastEnd), null);
       start = lastEnd;
       index = lastEnd - 1;
       atWordStart = false;
       continue;
     }
 
-    pushSegment(command.slice(start, index));
+    pushSegment(command.slice(start, index), command.slice(index, index + separatorLength));
     index += separatorLength - 1;
     start = index + 1;
     atWordStart = true;
   }
 
   if (start < command.length) {
-    pushSegment(command.slice(start));
+    pushSegment(command.slice(start), null);
   }
   return segments;
+}
+
+export function splitShellSegments(command: string): string[] {
+  return splitShellSegmentsWithSpans(command).map((span) => span.text);
 }
 
 function hasBlockedChromeLaunch(segment: string): boolean {

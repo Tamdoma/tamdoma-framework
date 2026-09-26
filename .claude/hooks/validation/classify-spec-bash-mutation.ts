@@ -7,12 +7,13 @@ import {
   heredocLineAt,
   heredocMarkerAt,
   singleQuotedHeredocPart,
-  splitShellSegments,
+  splitShellSegmentsWithSpans,
   type HeredocBody,
   type HeredocDelimiter,
   type HeredocLine,
   type HeredocMarker,
   type HeredocWordPart,
+  type ShellSegmentSpan,
 } from '../infrastructure/browser-policy';
 import * as fs from 'fs';
 import * as path from 'path';
@@ -409,10 +410,11 @@ function wordStartAfterLiteral(atWordStart: boolean, character: string, wasEscap
 }
 
 function splitAdditionalSegments(
-  segment: string,
+  span: ShellSegmentSpan,
   isSeparator: (segment: string, index: number) => boolean
-): string[] {
-  const segments: string[] = [];
+): ShellSegmentSpan[] {
+  const segment = span.text;
+  const segments: ShellSegmentSpan[] = [];
   let segmentStart = 0;
   let atWordStart = true;
   let state: ShellQuoteState = { quote: null, escaped: false };
@@ -435,7 +437,7 @@ function splitAdditionalSegments(
         continue;
       }
       if (isSeparator(segment, index)) {
-        segments.push(segment.slice(segmentStart, index));
+        segments.push({ text: segment.slice(segmentStart, index), separator: segment[index]! });
         segmentStart = index + 1;
         atWordStart = true;
         continue;
@@ -445,13 +447,14 @@ function splitAdditionalSegments(
     }
     atWordStart = wordStartAfterLiteral(atWordStart, character, wasEscaped);
   }
-  segments.push(segment.slice(segmentStart));
+  segments.push({ text: segment.slice(segmentStart), separator: span.separator });
   return segments;
 }
 
 function commandSegments(command: string): string[] {
-  return splitShellSegments(command)
-    .flatMap((segment) => splitAdditionalSegments(segment, isBackgroundSeparator));
+  return splitShellSegmentsWithSpans(command)
+    .flatMap((span) => splitAdditionalSegments(span, isBackgroundSeparator))
+    .map((span) => span.text);
 }
 
 function stdinRedirectionGroup(segment: string): StdinRedirectionGroup | null {
@@ -778,37 +781,24 @@ function scanInterpreterHeredocs(command: string): InterpreterHeredocScan {
   return { blocked: false, commandText: commandText + command.slice(retainedStart) };
 }
 
-function shellSeparators(command: string, segments: string[]): Array<'pipe' | 'other' | null> {
-  const separators: Array<'pipe' | 'other' | null> = [null];
-  let offset = 0;
-  for (let index = 0; index < segments.length - 1; index++) {
-    offset += segments[index]!.length;
-    const separator = command.slice(offset).match(/^(?:\r?\n|&&|\|\||;;|;|\||&)/)![0];
-    separators.push(separator === '|' ? 'pipe' : 'other');
-    offset += separator.length;
-  }
-  return separators;
-}
-
-function hasPipeConnectedInterpreter(command: string, segments: string[]): boolean {
-  const separators = shellSeparators(command, segments);
-  return segments.some((segment, index) => {
-    const interpreterSegment = segment.replace(/^\s*&\s*/, '');
+function hasPipeConnectedInterpreter(spans: ShellSegmentSpan[]): boolean {
+  return spans.some((span, index) => {
+    const interpreterSegment = span.text.replace(/^\s*&\s*/, '');
     return index > 0
-      && separators[index] === 'pipe'
+      && spans[index - 1]!.separator === '|'
       && isInterpreterCommand(interpreterSegment)
-      && (SPEC_PATH_SIGNAL.test(interpreterSegment) || SPEC_PATH_SIGNAL.test(segments[index - 1]!));
+      && (SPEC_PATH_SIGNAL.test(interpreterSegment) || SPEC_PATH_SIGNAL.test(spans[index - 1]!.text));
   });
 }
 
 function hasOpaqueInterpreter(command: string): boolean {
   const heredocScan = scanInterpreterHeredocs(command);
   if (heredocScan.blocked) return true;
-  const segments = splitShellSegments(heredocScan.commandText)
-    .flatMap((segment) => splitAdditionalSegments(segment, isInterpreterSeparator));
-  return segments.some((segment) => SPEC_PATH_SIGNAL.test(segment) && containsNestedInterpreter(segment))
-    || segments.some(hasInterpreterHereString)
-    || hasPipeConnectedInterpreter(heredocScan.commandText, segments);
+  const spans = splitShellSegmentsWithSpans(heredocScan.commandText)
+    .flatMap((span) => splitAdditionalSegments(span, isInterpreterSeparator));
+  return spans.some((span) => SPEC_PATH_SIGNAL.test(span.text) && containsNestedInterpreter(span.text))
+    || spans.some((span) => hasInterpreterHereString(span.text))
+    || hasPipeConnectedInterpreter(spans);
 }
 
 function isGuardedPath(normalized: string, workspace: string | null): boolean {
