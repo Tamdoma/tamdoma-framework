@@ -61,7 +61,8 @@ const releaseSlotDispatch = (hookFacade as unknown as Record<string, (sessionId:
 const resolveDispatchIdentity = (hookFacade as unknown as Record<string, (sessionId: string | null, invokedSkill: string) => string>).resolveDispatchIdentity;
 
 function clearStateArtifacts(): void {
-  for (const filePath of [LOCK_PATH, TEMP_PATH, STATE_PATH, BACKUP_PATH]) {
+  const leaseFilePath = path.join(STATE_DIR, 'session-lease.json');
+  for (const filePath of [LOCK_PATH, TEMP_PATH, STATE_PATH, BACKUP_PATH, leaseFilePath, leaseFilePath + '.lock']) {
     fs.rmSync(filePath, { recursive: true, force: true });
   }
   fs.mkdirSync(STATE_DIR, { recursive: true });

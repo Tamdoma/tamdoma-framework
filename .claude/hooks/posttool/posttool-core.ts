@@ -9,6 +9,8 @@ import {
 } from '../infrastructure/hook-state';
 import type { HookStateData, ProgressionOutcome } from '../infrastructure/hook-state';
 import { emitGitCommitSignal, enqueueGitSignal, getGitState } from '../infrastructure/git-signals';
+import { leaseNow, withLeaseOwner } from '../infrastructure/session-lease';
+import type { HeldLease } from '../infrastructure/session-lease';
 import { runDeliverableVerification } from '../infrastructure/deliverable-verification';
 import {
   computePhaseSlots,
@@ -28,6 +30,12 @@ export interface VerificationEvalResult {
   disposition: VerificationDisposition;
   blueprintPhases?: ParsedPhase[];
   phaseResolution?: EffectivePhasesResult;
+}
+
+export interface ProgressionLeaseScope {
+  sessionId: string;
+  leaseScoped: boolean;
+  held: HeldLease | null;
 }
 
 export interface ProgressionContext {
@@ -512,22 +520,35 @@ function emitCheckedProgression(ctx: ProgressionContext, progression: ResolvedBl
   }
 }
 
-function processBlueprintProgression(ctx: ProgressionContext): void {
+function processBlueprintProgression(ctx: ProgressionContext, leaseScope?: ProgressionLeaseScope): void {
   const progression = resolveBlueprintProgression(ctx);
   if (!progression) {
     return;
   }
-  const outcome = withProgression<CheckedProgression>((state, snapshot, content) =>
-    checkedProgression(ctx, progression, state, snapshot, content));
-  emitCheckedProgression(ctx, progression, outcome);
+  const runProgression = (): CheckedProgression =>
+    withProgression<CheckedProgression>((state, snapshot, content) =>
+      checkedProgression(ctx, progression, state, snapshot, content));
+  if (leaseScope?.leaseScoped) {
+    const result = withLeaseOwner(leaseScope.sessionId, leaseNow(), leaseScope.held, () => runProgression());
+    if (result.status !== 'owner') {
+      emit('INFO', 'session-lease-refused', 'Skipping phase progression: session does not hold the lease', {
+        session_id: leaseScope.sessionId,
+        reason: result.reason
+      });
+      return;
+    }
+    emitCheckedProgression(ctx, progression, result.value);
+    return;
+  }
+  emitCheckedProgression(ctx, progression, runProgression());
 }
 
-export function processProgression(ctx: ProgressionContext): void {
+export function processProgression(ctx: ProgressionContext, leaseScope?: ProgressionLeaseScope): void {
   if (ctx.verificationDisposition === 'blocked') {
     return;
   }
   if (ctx.mode === 'blueprint') {
-    processBlueprintProgression(ctx);
+    processBlueprintProgression(ctx, leaseScope);
     return;
   }
   emitDirectGitSignals(ctx.skillName, ctx.logPath);

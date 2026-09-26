@@ -15,6 +15,7 @@
 
 import { withProgression, enterBlueprintChecked } from '../../hooks/infrastructure/hook-state';
 import type { BlueprintEntryInput, BlueprintEntryResult } from '../../hooks/infrastructure/hook-state';
+import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 
 const USAGE =
   'usage: enter-blueprint.ts <blueprint> [--bind <key>=<value> ...] [--at <phase>]';
@@ -65,8 +66,8 @@ function main(): void {
 
   let result: BlueprintEntryResult;
   try {
-    result = withProgression<BlueprintEntryResult>((state, snapshot, content) =>
-      enterBlueprintChecked(state, snapshot, content, input));
+    result = withLeaseLock(null, () => withProgression<BlueprintEntryResult>((state, snapshot, content) =>
+      enterBlueprintChecked(state, snapshot, content, input)));
   } catch (error) {
     process.stderr.write(`enter-blueprint: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);

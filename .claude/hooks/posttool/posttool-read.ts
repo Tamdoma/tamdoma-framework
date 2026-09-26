@@ -17,6 +17,7 @@ import { findMatchingPendingLogPath, clearPendingLogRead, recordReadAcknowledgme
 import { resolveRepoPathField } from '../infrastructure/paths';
 import { splitFrontmatter } from '../infrastructure/frontmatter-utils';
 import { emit, readHookStdinJson, exitAllow } from '../infrastructure/hook-logger';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 /** Shape of the Read tool_input fields this hook consumes. */
 export interface ReadToolInput {
@@ -64,6 +65,10 @@ function readCoversLogFrontmatterContent(content: string, readInput: ReadToolInp
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow(); // Fail-open on parse error
+
+  if (hookData.sessionId !== null) {
+    try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+  }
 
   try {
     const { toolName, toolInput } = hookData;

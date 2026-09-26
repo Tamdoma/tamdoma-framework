@@ -7,6 +7,7 @@ import {
   readHookStdinJsonResult,
   writeHookSpecificOutput,
 } from '../infrastructure/hook-logger';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 import type { EnforcementResult, NormalizedInvocation } from '../types';
 
 async function main(): Promise<void> {
@@ -18,6 +19,10 @@ async function main(): Promise<void> {
     exitBlock();
   }
   const hookData = hookResult.data;
+
+  if (hookData.sessionId !== null) {
+    try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+  }
 
   const { toolName, toolInput } = hookData;
   const { formatResult, normalizeInvocation, runEnforcement } = require('../infrastructure/enforcement');

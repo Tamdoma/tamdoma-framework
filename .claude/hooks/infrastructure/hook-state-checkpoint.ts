@@ -23,6 +23,7 @@ import {
 } from './phase-actor';
 import { mutateHookStateStrict, readHookState, getStateMdPath } from './hook-state-core';
 import type { CheckpointGateState, HookStateData, SkillDispatch } from './hook-state-core';
+import { withLeaseLock } from './session-lease';
 import type { ParsedHandoff } from '../types';
 
 export type PhaseAdvanceResult =
@@ -184,7 +185,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
     clearedGate: CheckpointGateState | null;
     blueprint: string | null;
   }
-  const outcome = withProgression<ApprovalOutcome>((state, snapshot, content): ProgressionOutcome<ApprovalOutcome> => {
+  const outcome = withLeaseLock(null, () => withProgression<ApprovalOutcome>((state, snapshot, content): ProgressionOutcome<ApprovalOutcome> => {
     const liveGate = state.checkpoint_gate;
     if (!liveGate) {
       return {
@@ -259,7 +260,7 @@ function approveCheckpoint(): CheckpointResolutionResult {
         return next === null ? null : clearPendingCheckpointFromStateContent(next);
       }
     };
-  });
+  }));
 
   if (outcome.clearedGate && outcome.blueprint &&
       outcome.resolution.status === 'resolved' &&

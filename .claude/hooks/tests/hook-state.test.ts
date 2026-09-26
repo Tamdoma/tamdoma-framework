@@ -1350,6 +1350,9 @@ blocked: false`);
       user_confirmation: { proceed: true }
     }, null, 2)}\n`, 'utf8');
 
+    const leaseFilePath = path.join(tempRoot, '.spec', 'orchestrator', 'session-lease.json');
+    fs.mkdirSync(path.dirname(leaseFilePath), { recursive: true });
+    fs.writeFileSync(leaseFilePath, JSON.stringify({ session_id: 'test-session', last_seen: Date.now() }), 'utf8');
     const beforeRoot = readFile(rootStatePath());
     const result = runPosttoolSkill({
       tool_name: 'Skill',

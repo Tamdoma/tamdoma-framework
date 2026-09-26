@@ -33,6 +33,8 @@ import { evaluateDispatch } from '../infrastructure/effort-guard';
 import type { EffortPin, GuardReason } from '../infrastructure/effort-guard';
 import { readEffortSettings } from '../infrastructure/effort-settings';
 import { findRunningVersion } from '../infrastructure/transcript-host';
+import { isLeaseScoped, leaseNow, refreshLease, withLeaseAdmission } from '../infrastructure/session-lease';
+import type { AdmissionOutcome, HeldLease } from '../infrastructure/session-lease';
 import { appendEvidence, buildInlineEvidence, findInlineInterval } from '../infrastructure/effort-evidence';
 import type { EvidenceMeta, InlineObservationInput } from '../infrastructure/effort-evidence';
 import { parseHandoffFile } from '../infrastructure/handoff';
@@ -80,14 +82,14 @@ const GUARD_FIX_LINES: Record<GuardReason, string> = {
 // Reconcile pending inline completions for this session. This call's own
 // tool_use_id is the interval's closing boundary; the transcript lags, so the
 // scan polls briefly. An interval still open after the wait stays pending.
-function reconcilePendingInline(sessionId: string, toolUseId: string | null): void {
+function reconcilePendingInline(sessionId: string, toolUseId: string | null, held: HeldLease | null = null): void {
   const pending = readHookState(true).pending_inline_completions ?? {};
   const entries = Object.entries(pending).filter(([, entry]) => entry.session_id === sessionId);
   if (entries.length === 0) return;
   const { completeDispatch } = require('../posttool/skill-completion') as typeof import('../posttool/skill-completion');
   for (const [dispatchId, entry] of entries) {
     try {
-      reconcileOneInline(dispatchId, entry, toolUseId, completeDispatch);
+      reconcileOneInline(dispatchId, entry, toolUseId, held, completeDispatch);
     } catch (error) {
       emit('WARN', 'inline-reconcile-failed', 'Pending inline completion reconcile failed; entry left pending', {
         dispatch_id: dispatchId,
@@ -101,6 +103,7 @@ function reconcileOneInline(
   dispatchId: string,
   entry: PendingInlineCompletion,
   closingToolUseId: string | null,
+  held: HeldLease | null,
   completeDispatch: typeof import('../posttool/skill-completion').completeDispatch
 ): void {
   const deadline = Date.now() + INLINE_RECONCILE_WAIT_MS;
@@ -141,7 +144,7 @@ function reconcileOneInline(
     appendEvidence(record);
     const handoff = parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null;
     if (record.status === 'verified' || record.status === 'no-model-request') {
-      completeDispatch(null, { ...taken.ctx, handoff });
+      completeDispatch(null, { ...taken.ctx, handoff }, held);
     } else {
       setEffortFailure(dispatchId, {
         skill: taken.skill,
@@ -159,7 +162,7 @@ function reconcileOneInline(
     handoff: parseHandoffFile(taken.ctx.argsPath)?.handoff ?? null,
     effortEvidence: input,
     evidenceSource: 'inline-reconcile'
-  });
+  }, held);
 }
 
 interface GuardContext {
@@ -206,6 +209,173 @@ function storeExpectedPin(windowKey: string, pin: EffortPin): void {
   });
 }
 
+interface AdmissionInput {
+  raw: Record<string, unknown>;
+  sessionId: string | null;
+  skillName: string;
+  skillKnown: boolean;
+  invocation: NormalizedInvocation;
+}
+
+// Admission body: pending-inline reconcile through declared-output window.
+// Returns the outcome instead of exiting so a lease wrapper can release its
+// lock before pretool exits on the returned decision.
+async function runAdmission(input: AdmissionInput, held: HeldLease | null): Promise<AdmissionOutcome> {
+  const { raw, sessionId, skillName, invocation } = input;
+
+  // Reconcile pending inline completions for this session before anything
+  // else; this call's tool_use_id closes their transcript interval.
+  if (sessionId !== null) {
+    const rawToolUse = raw.tool_use_id;
+    reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null, held);
+  }
+
+  const { runEnforcement, formatResult } = require('../infrastructure/enforcement');
+
+  // Effort dispatch guard: runs before slot claim and enforcement so a
+  // block leaves no slot record. Skipped when the call is unattributable.
+  const guard = !input.skillKnown ? null : buildGuardContext(raw, sessionId, skillName, invocation);
+  if (guard !== null) {
+    const settings = readEffortSettings(repoRoot());
+    const runningVersion = findRunningVersion(guard.transcriptPath, guard.sessionId, guard.toolUseId);
+    const decision = evaluateDispatch({
+      pin: guard.expectedPin,
+      slotPin: guard.workerName !== null ? guard.slotPin : null,
+      envOverride: settings.envOverride,
+      caps: settings.caps,
+      runningVersion: runningVersion === 'unknown' ? null : runningVersion,
+      availableModels: settings.availableModels
+    });
+    if (!decision.allow) {
+      appendGuardDecision({
+        schema: 'effort-guard-decision/v1',
+        recorded_at: new Date().toISOString(),
+        session_id: guard.sessionId,
+        tool_use_id: guard.toolUseId,
+        skill: skillName,
+        worker: guard.workerName,
+        decision: 'block',
+        reason: decision.reason,
+        detail: decision.detail,
+        slot_claimed: false
+      });
+      return { decision: 'block', message: '[tamdoma][BLOCK][' + decision.reason + '] ' + decision.detail + ' \u2014 ' + GUARD_FIX_LINES[decision.reason] };
+    }
+  }
+
+  const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
+  const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, skillName);
+  if (!resumeDispatchResult.allowed) {
+    return { decision: 'block', message: resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate' };
+  }
+
+  // Reject dispatch when the declared log path already holds a DONE log.
+  const declaredLogPath = invocation.handoff?.outputs?.log_path;
+  if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {
+    const resolvedLogPath = resolveRepoPathField(declaredLogPath);
+    if (fs.existsSync(resolvedLogPath)) {
+      const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
+      const done = frontmatter !== null && !isFrontmatterError(frontmatter)
+        && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
+          || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
+      if (done) {
+        emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log', {
+          script: 'pretool-skill.ts',
+          path: declaredLogPath
+        });
+        return { decision: 'block', message: '' };
+      }
+    }
+  }
+
+  // Create declared output dirs before enforcement so skills can write into them.
+  if (invocation.handoff) {
+    const outputs = invocation.handoff.outputs;
+    for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
+      if (typeof target !== 'string' || target.trim() === '') continue;
+      const resolved = resolveRepoPathField(target);
+      const relative = path.relative(repoRoot(), resolved);
+      if (relative.startsWith('..') || path.isAbsolute(relative)) {
+        emit('WARN', 'handoff-output-dir-escapes-repo', 'Declared output directory resolves outside the repo root; skipping creation', {
+          script: 'pretool-skill.ts',
+          path: target
+        });
+        continue;
+      }
+      try {
+        fs.mkdirSync(resolved, { recursive: true });
+      } catch (mkdirError) {
+        emit('WARN', 'handoff-output-dir-create-failed', 'Could not create declared output directory', {
+          script: 'pretool-skill.ts',
+          path: target,
+          error: (mkdirError as Error).message
+        });
+      }
+    }
+  }
+
+  let claimedSlot = false;
+  try {
+    const rawToolUseId = raw.tool_use_id;
+    const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
+    if (isSlotSkillName(skillName) && invocation.handoff && invocation.handoffPath && sessionId !== null) {
+      claimSlotDispatch({
+        session_id: sessionId,
+        slot: skillName,
+        worker: invocation.handoff.skill ?? '',
+        handoff_path: invocation.handoffPath,
+        tool_use_id: toolUseId
+      });
+      claimedSlot = true;
+    }
+    if (guard !== null) {
+      appendGuardDecision({
+        schema: 'effort-guard-decision/v1',
+        recorded_at: new Date().toISOString(),
+        session_id: guard.sessionId,
+        tool_use_id: guard.toolUseId,
+        skill: skillName,
+        worker: guard.workerName,
+        decision: 'allow',
+        reason: null,
+        detail: guard.expectedPin ? guard.expectedPin.model + '/' + guard.expectedPin.effort : '',
+        slot_claimed: claimedSlot
+      });
+    }
+    const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
+
+    // Handle blocks
+    if (!result.allowed) {
+      if (claimedSlot && sessionId !== null) {
+        releaseSlotDispatch(sessionId, skillName);
+      }
+      return { decision: 'block', message: formatResult(result) };
+    }
+
+    // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
+    if (invocation.handoffPath && invocation.handoff) {
+      const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
+      openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff, {
+        sessionId,
+        skillName,
+        toolUseId
+      });
+      if (guard !== null && guard.expectedPin !== null) {
+        storeExpectedPin(normalizeRepoRelative(invocation.handoffPath), guard.expectedPin);
+      }
+    }
+
+    return { decision: 'allow' };
+  } catch (enforcementErr) {
+    if (claimedSlot && sessionId !== null) {
+      releaseSlotDispatch(sessionId, skillName);
+    }
+    // Enforcement errors (including state write failures) fail closed
+    console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
+    return { decision: 'block', message: '' };
+  }
+}
+
 async function main(): Promise<void> {
   const stdinResult = await readRequiredHookStdinJson();
   if (!stdinResult.ok) {
@@ -220,16 +390,13 @@ async function main(): Promise<void> {
     const { toolName, toolInput, sessionId } = stdinResult.data;
     captureHookStdin('pretool', stdinResult.data.raw);
 
+    if (sessionId !== null) {
+      try { refreshLease(sessionId, leaseNow()); } catch {}
+    }
+
     // Only validate Skill tool
     if (toolName !== 'Skill') {
       exitAllow();
-    }
-
-    // Reconcile pending inline completions for this session before anything
-    // else; this call's tool_use_id closes their transcript interval.
-    if (typeof sessionId === 'string' && sessionId !== '') {
-      const rawToolUse = stdinResult.data.raw.tool_use_id;
-      reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null);
     }
 
     const skillName: string = (toolInput.skill as string) || '';
@@ -238,157 +405,35 @@ async function main(): Promise<void> {
     // Must be a framework skill (registry-based check)
     const skill = getSkillByName(skillName);
     if (!skill && browserDecision.status !== 'blocked') {
+      // Non-framework calls still reconcile this session's pending inline
+      // completions; no lease context exists on this path.
+      if (sessionId !== null) {
+        const rawToolUse = stdinResult.data.raw.tool_use_id;
+        reconcilePendingInline(sessionId, typeof rawToolUse === 'string' ? rawToolUse : null);
+      }
       exitAllow(); // Allow non-framework skills without enforcement
     }
 
-    const { normalizeInvocation, runEnforcement, formatResult } = require('../infrastructure/enforcement');
-
+    const { normalizeInvocation } = require('../infrastructure/enforcement');
     const invocation: NormalizedInvocation = normalizeInvocation(toolName, toolInput);
 
-    // Effort dispatch guard: runs before slot claim and enforcement so a
-    // block leaves no slot record. Skipped when the call is unattributable.
-    const guard = skill === null ? null : buildGuardContext(stdinResult.data.raw, sessionId, skillName, invocation);
-    if (guard !== null) {
-      const settings = readEffortSettings(repoRoot());
-      const runningVersion = findRunningVersion(guard.transcriptPath, guard.sessionId, guard.toolUseId);
-      const decision = evaluateDispatch({
-        pin: guard.expectedPin,
-        slotPin: guard.workerName !== null ? guard.slotPin : null,
-        envOverride: settings.envOverride,
-        caps: settings.caps,
-        runningVersion: runningVersion === 'unknown' ? null : runningVersion,
-        availableModels: settings.availableModels
-      });
-      if (!decision.allow) {
-        appendGuardDecision({
-          schema: 'effort-guard-decision/v1',
-          recorded_at: new Date().toISOString(),
-          session_id: guard.sessionId,
-          tool_use_id: guard.toolUseId,
-          skill: skillName,
-          worker: guard.workerName,
-          decision: 'block',
-          reason: decision.reason,
-          detail: decision.detail,
-          slot_claimed: false
-        });
-        exitBlock('[tamdoma][BLOCK][' + decision.reason + '] ' + decision.detail + ' — ' + GUARD_FIX_LINES[decision.reason]);
-      }
+    const input: AdmissionInput = {
+      raw: stdinResult.data.raw,
+      sessionId,
+      skillName,
+      skillKnown: skill !== null,
+      invocation
+    };
+
+    // Lease-scoped Skills take-or-refuse the orchestration lease and hold it
+    // through admission; exit happens only after the lock is released.
+    const outcome: AdmissionOutcome = sessionId !== null && isLeaseScoped(skillName, invocation.handoff !== null)
+      ? await leaseAdmission(sessionId, input)
+      : await runAdmission(input, null);
+    if (outcome.decision === 'block') {
+      exitBlock(outcome.message);
     }
-
-    const { validateResumeDispatch } = require('../validation/validate-orchestrator-work');
-    const resumeDispatchResult = validateResumeDispatch(invocation.handoffPath, skillName);
-    if (!resumeDispatchResult.allowed) {
-      console.error(resumeDispatchResult.message || '[tamdoma][BLOCK][resume-dispatch] Skill dispatch blocked by Workspace Resume State freshness gate');
-      exitBlock();
-    }
-
-    // Reject dispatch when the declared log path already holds a DONE log.
-    const declaredLogPath = invocation.handoff?.outputs?.log_path;
-    if (typeof declaredLogPath === 'string' && declaredLogPath.trim() !== '') {
-      const resolvedLogPath = resolveRepoPathField(declaredLogPath);
-      if (fs.existsSync(resolvedLogPath)) {
-        const frontmatter = extractFrontmatter(fs.readFileSync(resolvedLogPath, 'utf8'));
-        const done = frontmatter !== null && !isFrontmatterError(frontmatter)
-          && (DONE_LOG_RESULTS.has(String(frontmatter.result ?? '').toLowerCase())
-            || DONE_LOG_STATUSES.has(String(frontmatter.status ?? '').toLowerCase()));
-        if (done) {
-          emit('BLOCK', 'log-collision', 'Declared log path already holds a DONE log', {
-            script: 'pretool-skill.ts',
-            path: declaredLogPath
-          });
-          exitBlock();
-        }
-      }
-    }
-
-    // Create declared output dirs before enforcement so skills can write into them.
-    if (invocation.handoff) {
-      const outputs = invocation.handoff.outputs;
-      for (const target of [outputs?.deliverable_dir, outputs?.log_path ? path.posix.dirname(outputs.log_path) : undefined]) {
-        if (typeof target !== 'string' || target.trim() === '') continue;
-        const resolved = resolveRepoPathField(target);
-        const relative = path.relative(repoRoot(), resolved);
-        if (relative.startsWith('..') || path.isAbsolute(relative)) {
-          emit('WARN', 'handoff-output-dir-escapes-repo', 'Declared output directory resolves outside the repo root; skipping creation', {
-            script: 'pretool-skill.ts',
-            path: target
-          });
-          continue;
-        }
-        try {
-          fs.mkdirSync(resolved, { recursive: true });
-        } catch (mkdirError) {
-          emit('WARN', 'handoff-output-dir-create-failed', 'Could not create declared output directory', {
-            script: 'pretool-skill.ts',
-            path: target,
-            error: (mkdirError as Error).message
-          });
-        }
-      }
-    }
-
-    let claimedSlot = false;
-    try {
-      const rawToolUseId = stdinResult.data.raw.tool_use_id;
-      const toolUseId = typeof rawToolUseId === 'string' ? rawToolUseId : undefined;
-      if (isSlotSkillName(skillName) && invocation.handoff && invocation.handoffPath && typeof sessionId === 'string' && sessionId !== '') {
-        claimSlotDispatch({
-          session_id: sessionId,
-          slot: skillName,
-          worker: invocation.handoff.skill ?? '',
-          handoff_path: invocation.handoffPath,
-          tool_use_id: toolUseId
-        });
-        claimedSlot = true;
-      }
-      if (guard !== null) {
-        appendGuardDecision({
-          schema: 'effort-guard-decision/v1',
-          recorded_at: new Date().toISOString(),
-          session_id: guard.sessionId,
-          tool_use_id: guard.toolUseId,
-          skill: skillName,
-          worker: guard.workerName,
-          decision: 'allow',
-          reason: null,
-          detail: guard.expectedPin ? guard.expectedPin.model + '/' + guard.expectedPin.effort : '',
-          slot_claimed: claimedSlot
-        });
-      }
-      const result: EnforcementResult = await runEnforcement(invocation, { phase: 'pre', sessionId });
-
-      // Handle blocks
-      if (!result.allowed) {
-        if (claimedSlot && typeof sessionId === 'string' && sessionId !== '') {
-          releaseSlotDispatch(sessionId, skillName);
-        }
-        exitBlock(formatResult(result));
-      }
-
-      // Forked skill workers write declared outputs directly; grant the Skill lane its declared-output window.
-      if (invocation.handoffPath && invocation.handoff) {
-        const { openDeclaredOutputAuthority } = require('./declared-output-window') as typeof import('./declared-output-window');
-        openDeclaredOutputAuthority(invocation.handoffPath, invocation.handoff, {
-          sessionId,
-          skillName,
-          toolUseId
-        });
-        if (guard !== null && guard.expectedPin !== null) {
-          storeExpectedPin(normalizeRepoRelative(invocation.handoffPath), guard.expectedPin);
-        }
-      }
-
-      exitAllow();
-    } catch (enforcementErr) {
-      if (claimedSlot && typeof sessionId === 'string' && sessionId !== '') {
-        releaseSlotDispatch(sessionId, skillName);
-      }
-      // Enforcement errors (including state write failures) fail closed
-      console.error(`[pretool-skill] Enforcement error, blocking: ${(enforcementErr as Error).message}`);
-      exitBlock();
-    }
-
+    exitAllow();
   } catch (error) {
     emit('BLOCK', 'pretool-skill-error', 'Skill pre-enforcement error, blocking', {
       script: 'pretool-skill.ts',
@@ -396,6 +441,20 @@ async function main(): Promise<void> {
     });
     exitBlock();
   }
+}
+
+async function leaseAdmission(sessionId: string, input: AdmissionInput): Promise<AdmissionOutcome> {
+  const result = await withLeaseAdmission(sessionId, leaseNow(), (held) => runAdmission(input, held));
+  if (result.status === 'owner') {
+    return result.value;
+  }
+  if (result.reason === 'owned-by-other') {
+    return {
+      decision: 'block',
+      message: `[tamdoma][BLOCK][session-lease] Session ${result.owner} holds the orchestration lease (last seen ${new Date(result.last_seen).toISOString()}); run bun .claude/workflow/scripts/release-session-lease.ts to release it`
+    };
+  }
+  return { decision: 'block', message: '[tamdoma][BLOCK][session-lease] No session owns the orchestration lease' };
 }
 
 main();

@@ -23,6 +23,7 @@ import * as path from 'path';
 import { resolveInRepo } from '../infrastructure/paths';
 import { updateToolCallCount, shouldEmitNotice } from '../infrastructure/hook-state';
 import { emit, readHookStdinJson, exitAllow, exitBlock } from '../infrastructure/hook-logger';
+import { leaseNow, refreshLease } from '../infrastructure/session-lease';
 
 // R4: File size thresholds for artifact reads
 const MAX_ARTIFACT_BYTES: number = Number(process.env.TAMDOMA_MAX_ARTIFACT_READ_BYTES ?? 12000);
@@ -46,6 +47,10 @@ function isDeliverablePath(filePath: string): boolean {
 async function main(): Promise<void> {
   const hookData = await readHookStdinJson();
   if (!hookData) exitAllow(); // Fail-open on parse error
+
+  if (hookData.sessionId !== null) {
+    try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+  }
 
   try {
     const { toolName, toolInput } = hookData;

@@ -47,6 +47,7 @@ import { resolveInRepo } from './infrastructure/paths';
 
 import { updateToolCallCount } from './infrastructure/hook-state';
 import { captureHookStdin } from './posttool/dispatch-costs';
+import { leaseNow, refreshLease } from './infrastructure/session-lease';
 
 /**
  * Run all pre-write validations
@@ -240,6 +241,10 @@ if (require.main === module) {
     }
 
     captureHookStdin('pretool-write', stdinResult.data.raw);
+
+    if (stdinResult.data.sessionId !== null) {
+      try { refreshLease(stdinResult.data.sessionId, leaseNow()); } catch {}
+    }
 
     // Hook invocation (Claude Code): JSON on stdin
     if (stdinResult.data.toolName) {

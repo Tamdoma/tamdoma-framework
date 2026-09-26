@@ -39,6 +39,7 @@ import type {
   WorkspaceStateSnapshot
 } from '../../hooks/infrastructure/phase-actor';
 import type { ParsedHandoff } from '../../hooks/types';
+import { withLeaseLock } from '../../hooks/infrastructure/session-lease';
 import { parseRepairsEnvelope } from '../../skills/_shared/scripts/repairs-envelope';
 
 const USAGE =
@@ -538,8 +539,8 @@ function main(): void {
 
   let decision: AdvanceDecision;
   try {
-    decision = withProgression<AdvanceDecision>((state, snapshot, content) =>
-      decide(args, state, snapshot, content));
+    decision = withLeaseLock(null, () => withProgression<AdvanceDecision>((state, snapshot, content) =>
+      decide(args, state, snapshot, content)));
   } catch (error) {
     process.stderr.write(`advance-phase: ${error instanceof Error ? error.message : String(error)}\n`);
     process.exit(1);

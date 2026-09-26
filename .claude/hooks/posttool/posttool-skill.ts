@@ -26,6 +26,7 @@ import { getSkillByName, getSkillEffortPin } from '../infrastructure/skill-regis
 import { bindDispatchAgent, drainPendingStop, openPendingInlineCompletion, resolveDispatchByWindowKey } from '../infrastructure/hook-state';
 import { waitForForkComplete } from '../infrastructure/effort-evidence';
 import { captureHookStdin, captureSkillResponse } from './dispatch-costs';
+import { isLeaseScoped, leaseNow, refreshLease, withLeaseOwner } from '../infrastructure/session-lease';
 import { completeDispatch } from './skill-completion';
 import type { ParsedHandoff } from '../types';
 import { drainQueue } from '../../workflow/scripts/git-executor';
@@ -88,6 +89,10 @@ async function main(): Promise<void> {
     const { toolName, toolInput, toolOutput } = hookData;
     captureHookStdin('posttool', hookData.raw);
 
+    if (hookData.sessionId) {
+      try { refreshLease(hookData.sessionId, leaseNow()); } catch {}
+    }
+
     if (toolName !== 'Skill') {
       drainAndExitAllow();
     }
@@ -110,15 +115,42 @@ async function main(): Promise<void> {
     const forkedReceipt = asForkedReceipt(hookData.raw.tool_response);
     if (forkedReceipt) {
       const windowKey = normalizeRepoRelative(argsPath);
-      const bind = bindDispatchAgent(windowKey, {
-        agent_id: forkedReceipt.agentId,
-        task_id: receiptTaskId(forkedReceipt),
-        session_id: hookData.sessionId ?? undefined,
-        skill: skillName,
-        tool_use_id: toolUseId ?? undefined,
-        expected_pin: getSkillEffortPin(skillName) ?? undefined
-      });
-      if (bind.status === 'bound') {
+      // Lease-scoped receipts bind only while this session owns the lease;
+      // refusal leaves the record and any held stop untouched. Non-lease-
+      // scoped receipts bind directly, including under another session's lease.
+      let bind: ReturnType<typeof bindDispatchAgent> | null = null;
+      if (isLeaseScoped(skillName, argsPath !== '')) {
+        const receiptSession = hookData.sessionId ?? null;
+        if (receiptSession !== null) {
+          const leaseResult = withLeaseOwner(receiptSession, leaseNow(), null, () =>
+            bindDispatchAgent(windowKey, {
+              agent_id: forkedReceipt.agentId,
+              task_id: receiptTaskId(forkedReceipt),
+              session_id: hookData.sessionId ?? undefined,
+              skill: skillName,
+              tool_use_id: toolUseId ?? undefined,
+              expected_pin: getSkillEffortPin(skillName) ?? undefined
+            }));
+          if (leaseResult.status === 'owner') {
+            bind = leaseResult.value;
+          } else {
+            emit('INFO', 'session-lease-refused', 'Skipping forked-receipt bind: session does not hold the lease', {
+              session_id: receiptSession,
+              reason: leaseResult.reason
+            });
+          }
+        }
+      } else {
+        bind = bindDispatchAgent(windowKey, {
+          agent_id: forkedReceipt.agentId,
+          task_id: receiptTaskId(forkedReceipt),
+          session_id: hookData.sessionId ?? undefined,
+          skill: skillName,
+          tool_use_id: toolUseId ?? undefined,
+          expected_pin: getSkillEffortPin(skillName) ?? undefined
+        });
+      }
+      if (bind !== null && bind.status === 'bound') {
         // A rejected blueprint bind never completes the held stop: no claim,
         // no progression, no mutation beyond the bound record's identity.
         const sessionId = hookData.sessionId ?? bind.record.session_id ?? null;

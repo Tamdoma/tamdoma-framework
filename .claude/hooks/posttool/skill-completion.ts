@@ -55,6 +55,9 @@ import type {
 } from '../infrastructure/effort-evidence';
 import type { EvidenceStatus } from '../infrastructure/effort-guard';
 import { evaluateVerificationDisposition, processProgression, analyzeToolOutput } from './posttool-core';
+import { isLeaseScoped } from '../infrastructure/session-lease';
+import type { HeldLease } from '../infrastructure/session-lease';
+import type { ProgressionLeaseScope } from './posttool-core';
 import { logHasResidueCoverage } from '../infrastructure/log-coverage';
 import type { ParsedHandoff } from '../types';
 
@@ -80,7 +83,7 @@ interface EffortCompletionEvidence {
   guarded: boolean;
 }
 
-export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext): void {
+export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDispatchContext, held?: HeldLease | null): void {
   if (dispatch) {
     if (!claimDispatch(dispatch.window_key)) {
       return;
@@ -145,7 +148,10 @@ export function completeDispatch(dispatch: SkillDispatch | null, ctx: CompleteDi
 
   if (logPath && failureEvidence === null) {
     if (effortEligible) {
-      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt });
+      const leaseScope: ProgressionLeaseScope | undefined = dispatch
+        ? { sessionId: dispatch.session_id, leaseScoped: isLeaseScoped(dispatch.skill, dispatch.handoff_path !== ''), held: held ?? null }
+        : undefined;
+      processVerifiedSkillCompletion({ skillName, logPath, handoff, handoffPath: isHandoffSkill ? argsPath : null, opened_at: openedAt }, leaseScope);
     }
   }
 
@@ -313,7 +319,7 @@ interface SkillCompletionInput {
   opened_at: number | null;
 }
 
-function processDirectSkillCompletion(input: SkillCompletionInput): void {
+function processDirectSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
   const verificationResult = evaluateVerificationDisposition({
     skillName: input.skillName.toLowerCase(),
     logPath: input.logPath,
@@ -326,12 +332,12 @@ function processDirectSkillCompletion(input: SkillCompletionInput): void {
     mode: 'direct',
     opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
-  });
+  }, leaseScope);
 }
 
-function processVerifiedSkillCompletion(input: SkillCompletionInput): void {
+function processVerifiedSkillCompletion(input: SkillCompletionInput, leaseScope?: ProgressionLeaseScope): void {
   if (input.handoff?.mode !== 'blueprint') {
-    processDirectSkillCompletion(input);
+    processDirectSkillCompletion(input, leaseScope);
     return;
   }
   const phaseRead = readEffectivePhaseSnapshot();
@@ -358,7 +364,7 @@ function processVerifiedSkillCompletion(input: SkillCompletionInput): void {
     phaseStateContent: phaseRead.content,
     opened_at: input.opened_at,
     verificationDisposition: verificationResult.disposition
-  });
+  }, leaseScope);
 }
 
 function recordSkillHalt(toolOutput: string | undefined, skillName: string): void {
