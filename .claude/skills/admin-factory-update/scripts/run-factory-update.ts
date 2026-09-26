@@ -5,6 +5,9 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { SHARED_ROOT_PATHS, buildStagedLock, planSharedRoot } from "./root-files";
+import type { SharedResult, SharedPlan, SharedStop } from "./root-files";
+const SHARED_SET: ReadonlySet<string> = new Set<string>(SHARED_ROOT_PATHS);
 const CANONICAL_FETCH_URL: string = "https://github.com/Tamdoma/tamdoma-framework.git";
 const PUSH_BLOCK_URL: string = "no_push://tamdomasource";
 const DEFAULT_REF: string = "tamdomasource/release";
@@ -47,6 +50,14 @@ function failBoth(message: string, code: number): never {
   process.stderr.write(message + NL);
   process.exit(code);
 }
+// Blob-exact text read (D2): odd bytes and CRLF survive untouched.
+const readBlobText = (blob: string): string => {
+  const res: GitTryResult = gitTry(["cat-file", "blob", blob]);
+  if (!res.ok) {
+    failBoth("Failed to read blob " + blob + ": " + res.stderr.slice(0, 2000), 1);
+  }
+  return res.stdout;
+};
 const gitTry = (args: readonly string[]): GitTryResult => {
   try {
     const stdout: string = execFileSync("git", [...args], {
@@ -535,8 +546,10 @@ export const readShippedTuples = (incoming: string, genesis: string, paths: Read
   }
   return shipped;
 };
-const needsInstall = (incoming: string, cwd: string): boolean => {
-  const diffRes: GitTryResult = gitTry(["diff", "--quiet", "HEAD", incoming, "--", "bun.lock"]);
+// needsInstall (D6): staged bun.lock differs from HEAD, or node_modules
+// missing.
+const needsInstall = (cwd: string): boolean => {
+  const diffRes: GitTryResult = gitTry(["diff", "--cached", "--quiet", "--", "bun.lock"]);
   if (!diffRes.ok) {
     if (diffRes.status === 1) {
       return true;
@@ -544,10 +557,18 @@ const needsInstall = (incoming: string, cwd: string): boolean => {
     failBoth("Failed to compare bun.lock: " + diffRes.stderr.slice(0, 2000), 1);
   }
   const nm: string = path.join(cwd, "node_modules");
-  if (!existsSync(nm)) {
-    return true;
+  return !existsSync(nm);
+};
+// Consumer registry config read for staging (N1); never logged.
+const diskText = (cwd: string, rel: string): string | null => {
+  const full: string = path.join(cwd, rel);
+  if (!existsSync(full)) {
+    return null;
   }
-  return false;
+  if (!lstatSync(full).isFile()) {
+    return null;
+  }
+  return readFileSync(full, "utf8");
 };
 const runInstall = (cwd: string): void => {
   const result = spawnSync("bun", ["install", "--frozen-lockfile", "--ignore-scripts"], {
@@ -650,34 +671,107 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     const suffix: string = stagedList === "" ? "" : ": " + stagedList;
     failBoth("Index is not empty" + suffix, 1);
   }
+  // Markerless provenance (D2, R6, R7): one walk over differing paths
+  // union the shared paths whose HEAD and incoming tree entries differ;
+  // every walked tuple blob is read once via the cache and deduped per
+  // path. Identical shared entries need no provenance (R5), and shipped
+  // tuples are the sole filter: a verbatim old-release file at HEAD is a
+  // shipped tuple, so adoption survives while a never-shipped blob has
+  // no tuple and still refuses.
   let shipped: ReadonlySet<string> | null = null;
+  const shippedTexts: Map<string, string[]> = new Map<string, string[]>();
   if (installedTree === null) {
-    const differing: Set<string> = new Set<string>();
+    const wanted: Set<string> = new Set<string>();
     for (const [p, n] of incomingTree) {
       const h: TreeEntry | undefined = headTree.get(p);
-      if (h !== undefined && !entriesEqual(h, n)) {
-        differing.add(p);
+      if (h === undefined) {
+        continue;
+      }
+      if (!entriesEqual(h, n)) {
+        wanted.add(p);
       }
     }
-    if (differing.size > 0) {
-      shipped = readShippedTuples(incoming, genesis, differing);
+    if (wanted.size > 0) {
+      const tuples: ReadonlySet<string> = readShippedTuples(incoming, genesis, wanted);
+      shipped = tuples;
+      const blobCache: Map<string, string> = new Map<string, string>();
+      for (const t of tuples) {
+        const parts: string[] = t.split(NUL);
+        const blob: string = parts[2] === undefined ? "" : parts[2];
+        if (blob.length > 0 && !blobCache.has(blob)) {
+          blobCache.set(blob, readBlobText(blob));
+        }
+      }
+      for (const t of tuples) {
+        const parts: string[] = t.split(NUL);
+        const p: string = parts[0] === undefined ? "" : parts[0];
+        const blob: string = parts[2] === undefined ? "" : parts[2];
+        if (!SHARED_SET.has(p)) {
+          continue;
+        }
+        const text: string | undefined = blobCache.get(blob);
+        if (text === undefined) {
+          continue;
+        }
+        const list: string[] = shippedTexts.get(p) ?? [];
+        if (!list.includes(text)) {
+          list.push(text);
+        }
+        shippedTexts.set(p, list);
+      }
     }
   }
-  const plan: UpdatePlan = planUpdate({ head: headTree, incoming: incomingTree, installed: installedTree, shipped: shipped, excluded: new Set<string>() });
+  const plan: UpdatePlan = planUpdate({ head: headTree, incoming: incomingTree, installed: installedTree, shipped: shipped, excluded: SHARED_SET });
   if (plan.refusals.length > 0) {
     printRefusalsAndExit(plan.refusals);
   }
-  let refusals: Refusal[] = plan.refusals;
-  if (plan.operations.length > 0) {
-    const worktree: Worktree = readWorktree();
-    const clashes: Refusal[] = refuseWorktreeClashes(plan.operations, worktree);
-    if (clashes.length > 0) {
-      refusals = plan.refusals.concat(clashes);
-      refusals.sort((a: Refusal, b: Refusal): number => a.path.localeCompare(b.path));
+  const textOf = (tree: Tree): Map<string, string> => {
+    const out: Map<string, string> = new Map<string, string>();
+    for (const p of SHARED_ROOT_PATHS) {
+      const e: TreeEntry | undefined = tree.get(p);
+      if (e !== undefined) {
+        out.set(p, readBlobText(e.blob));
+      }
+    }
+    return out;
+  };
+  const headTexts: Map<string, string> = textOf(headTree);
+  const installedTexts: Map<string, string> | null = installedTree === null ? null : textOf(installedTree);
+  const incomingTexts: Map<string, string> = textOf(incomingTree);
+  const shared: SharedPlan = planSharedRoot({ head: headTexts, installed: installedTexts, incoming: incomingTexts, shippedTexts: shippedTexts, overwrite: args.overwrite });
+  const worktree: Worktree = readWorktree();
+  // Seed-once disk presence (D4): a seed path that exists on disk
+  // (tracked, untracked or ignored) is left unmodified and unstaged.
+  const sharedResults: SharedResult[] = shared.results.map((r: SharedResult): SharedResult => {
+    if (r.kind === "write" && r.note === "seed-created" && existsSync(path.join(cwd, r.path))) {
+      return { kind: "unchanged", path: r.path, note: "seed-skipped" };
+    }
+    return r;
+  });
+  const sharedOps: Operation[] = sharedResults.filter((r: SharedResult): boolean => r.kind !== "unchanged").map((r: SharedResult): Operation => ({ kind: r.kind === "remove" ? "remove" : "write", path: r.path }));
+  const refusals: Refusal[] = refuseWorktreeClashes(plan.operations.concat(sharedOps), worktree);
+  // Shared dir/symlink clashes (D7): HEAD dir entries or a mode-120000
+  // entry, or an on-disk dir/symlink at a shared path, refuse; --overwrite
+  // clears none.
+  const seenRefusal: Set<string> = new Set<string>(refusals.map((r: Refusal): string => r.path + NUL + r.reason));
+  for (const p of SHARED_ROOT_PATHS) {
+    const he: TreeEntry | undefined = headTree.get(p);
+    const headClash: boolean = (he !== undefined && he.mode === "120000") || [...headTree.keys()].some((k: string): boolean => k.startsWith(p + "/"));
+    const diskType: "file" | "dir" | "symlink" | undefined = worktree.types.get(p);
+    const diskClash: boolean = diskType === "dir" || diskType === "symlink";
+    if ((headClash || diskClash) && !seenRefusal.has(p + NUL + "file-dir-clash")) {
+      refusals.push({ path: p, reason: "file-dir-clash" });
+      seenRefusal.add(p + NUL + "file-dir-clash");
     }
   }
-  if (refusals.length > 0) {
-    printRefusalsAndExit(refusals);
+  refusals.sort((a: Refusal, b: Refusal): number => a.path.localeCompare(b.path));
+  // Exit 1 beats exit 2 (D8): file-ownership refusals and shared exit-1
+  // stops print as refusal lines before anything else.
+  const exit1Lines: string[] = refusals.map((r: Refusal): string => "refusal: " + r.path + " " + r.reason)
+    .concat(shared.stops.filter((s: SharedStop): boolean => s.exit === 1).map((s: SharedStop): string => "refusal: " + s.path + (s.key === undefined ? "" : " " + s.key) + " " + s.reason));
+  exit1Lines.sort();
+  if (exit1Lines.length > 0) {
+    failBoth(exit1Lines.join(NL), 1);
   }
   if (args.check) {
     for (const op of plan.operations) {
@@ -693,15 +787,63 @@ export const runUpdateWithGenesis = (genesis: string): void => {
     for (const p of plan.localEdits) {
       outLine("local-edit: " + p);
     }
+    for (const r of sharedResults) {
+      let note: string = r.note;
+      if (note === "block-adopted" && headTexts.has(r.path)) {
+        note = "block-adopted; old framework lines kept below the block, old negations can still override";
+      }
+      outLine("shared: " + r.path + " " + note);
+    }
+    // N4: shared exit-2 stops preview like local edits, still exit 0.
+    for (const s of shared.stops) {
+      if (s.exit === 2) {
+        outLine(s.key === undefined ? s.path : s.path + " " + s.key);
+      }
+    }
     process.exit(0);
   }
-  if (hasMarker && installed === incoming && plan.operations.length === 0 && plan.localEdits.length === 0) {
+  // N3: the no-op check also requires zero shared writes/removes and zero
+  // shared stops.
+  const sharedIdle: boolean = sharedResults.every((r: SharedResult): boolean => r.kind === "unchanged") && shared.stops.length === 0;
+  if (hasMarker && installed === incoming && plan.operations.length === 0 && plan.localEdits.length === 0 && sharedIdle) {
     outLine("Already at " + incoming + ", nothing to do.");
     process.exit(0);
   }
-  if (!args.overwrite && plan.localEdits.length > 0) {
-    failBoth(plan.localEdits.join(NL) + NL + SEED_LINE, 2);
+  // Staging lock build (D6): before any write and before stop exits; a
+  // failure exits 1 with bun stderr and leaves tree/index/marker untouched.
+  let lockRebuilt: boolean = false;
+  for (let i: number = 0; i < sharedResults.length; i++) {
+    const r: SharedResult = sharedResults[i] as SharedResult;
+    if (r.kind !== "write" || r.note !== "lock-rebuilt") {
+      continue;
+    }
+    // The merged manifest is the write result's content, or HEAD's text
+    // when the merge kept HEAD bytes (result "unchanged" carries no
+    // content; HEAD-absent package.json always writes, so "" is only the
+    // both-absent edge where any lock build fails anyway).
+    const pkgResult: SharedResult | undefined = sharedResults.find((x: SharedResult): boolean => x.path === "package.json");
+    const mergedPkg: string = pkgResult !== undefined && pkgResult.kind === "write" ? pkgResult.content : headTexts.get("package.json") ?? "";
+    const built = buildStagedLock({
+      mergedPkg: mergedPkg,
+      incomingLock: incomingTexts.get("bun.lock") ?? "",
+      npmrc: diskText(cwd, ".npmrc"),
+      bunfig: diskText(cwd, "bunfig.toml"),
+    });
+    if (!built.ok) {
+      failBoth("bun staging install failed:" + NL + built.stderr, 1);
+    }
+    sharedResults[i] = built.lock === headTexts.get("bun.lock")
+      ? { kind: "unchanged", path: r.path, note: "lock-rebuilt" }
+      : { kind: "write", path: r.path, content: built.lock, note: "lock-rebuilt" };
+    lockRebuilt = true;
   }
+  if (!args.overwrite && (plan.localEdits.length > 0 || shared.stops.length > 0)) {
+    const stopLines: string[] = shared.stops.map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key).sort();
+    failBoth(plan.localEdits.concat(stopLines).join(NL) + NL + SEED_LINE, 2);
+  }
+  const overwrittenShared: string[] = args.overwrite
+    ? shared.stops.filter((s: SharedStop): boolean => s.exit === 2).map((s: SharedStop): string => s.key === undefined ? s.path : s.path + " " + s.key)
+    : [];
   if (plan.operations.length > 0) {
     const dir: string = mkdtempSync(path.join(tmpdir(), "factory-pathspec-"));
     const listFile: string = path.join(dir, "paths");
@@ -715,7 +857,24 @@ export const runUpdateWithGenesis = (genesis: string): void => {
       rmSync(dir, { recursive: true, force: true });
     }
   }
-  if (needsInstall(incoming, cwd)) {
+  // Shared write/remove results stage directly; the checkout above never
+  // carried shared paths, so staged content is the merged/planned bytes.
+  for (const r of sharedResults) {
+    if (r.kind === "unchanged") {
+      continue;
+    }
+    const full: string = path.join(cwd, r.path);
+    if (r.kind === "remove") {
+      rmSync(full, { force: true });
+    } else {
+      writeFileSync(full, r.content, "utf8");
+    }
+    const stageRes: GitTryResult = gitTry(["add", "--", r.path]);
+    if (!stageRes.ok) {
+      failBoth("Stage failed for " + r.path + ": " + stageRes.stderr.slice(0, 2000) + NL + RECOVERY_COMMAND, 1);
+    }
+  }
+  if (needsInstall(cwd)) {
     runInstall(cwd);
   }
   const prior: PriorMarker = captureMarker(cwd);
@@ -739,13 +898,23 @@ export const runUpdateWithGenesis = (genesis: string): void => {
   }
   const firstLine: string = "framework: update to release " + incoming + " (" + String(stagedCount) + " files)";
   let commitRes: GitTryResult;
-  if (args.overwrite && plan.localEdits.length > 0) {
+  // N2: overwritten shared keys join the local-edit list; a rebuilt lock
+  // records the building Bun version.
+  const editList: string[] = plan.localEdits.concat(overwrittenShared);
+  if (editList.length > 0 || lockRebuilt) {
     // The edit list can exceed MAX_ARG_STRLEN on large adoptions (measured:
     // E2BIG at ~393KB), so the body travels via a temp file, not -m.
     const dir: string = mkdtempSync(path.join(tmpdir(), "factory-body-"));
     const bodyFile: string = path.join(dir, "body.txt");
     try {
-      writeFileSync(bodyFile, firstLine + NL + NL + "Overwrote local edits:" + NL + plan.localEdits.join(NL) + NL, "utf8");
+      let body: string = firstLine + NL + NL;
+      if (editList.length > 0) {
+        body += "Overwrote local edits:" + NL + editList.join(NL) + NL;
+      }
+      if (lockRebuilt) {
+        body += "Built bun.lock with bun " + Bun.version + NL;
+      }
+      writeFileSync(bodyFile, body, "utf8");
       commitRes = gitTry(["commit", "-F", bodyFile]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -61,6 +61,12 @@ if (!schemaOld.includes('version: "1.0.0"')) {
   throw new Error("fixture setup wrong: base schema version moved");
 }
 writeFileSync(path.join(frameworkDir, schemaRel), schemaOld.replace("Validates config.md frontmatter", "Validates config.md frontmatter (transition edit)"));
+// New-shape release: the framework .gitignore carries its marker block
+// (D3); the consumer's old-shape copy adopts it on the first run.
+const giRel = ".gitignore";
+const giOld = readFileSync(path.join(frameworkDir, giRel), "utf8");
+const giHead = giOld.endsWith(NL) ? giOld : giOld + NL;
+writeFileSync(path.join(frameworkDir, giRel), "# >>> tamdoma-framework >>>" + NL + giHead + "# <<< tamdoma-framework <<<" + NL);
 git(frameworkDir, ["add", "-A"]);
 git(frameworkDir, ["commit", "-qm", "framework transition release"]);
 const releaseSha = publishRelease(frameworkDir);
@@ -123,6 +129,9 @@ git(consumerDir, ["fetch", "-q", "tamdomasource"]);
 // New script through the genesis entry: aborts the paused release merge,
 // then completes the first adoption in the same run.
 const owned = ownedFiles(consumerDir, releaseSha, releaseSha);
+// The adopted .gitignore legitimately differs from release bytes, so it
+// joins only the outside-unchanged owned list, not the release match.
+const ownedPlusShared = owned.concat([".gitignore"]);
 const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
 if (done.exitCode !== 0) {
   throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
@@ -131,7 +140,7 @@ if (mergeHeadOf(consumerDir) !== null) {
   throw new Error("abort exception did not clear MERGE_HEAD");
 }
 process.stdout.write("abort-adopt-ok\n");
-assertOutsideOwnedUnchanged(beforeOld, snapshotInventory(consumerDir), owned);
+assertOutsideOwnedUnchanged(beforeOld, snapshotInventory(consumerDir), ownedPlusShared);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);
 assertCommitDelta(consumerDir, preOld, 1);

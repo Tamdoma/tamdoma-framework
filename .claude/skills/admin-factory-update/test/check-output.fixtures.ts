@@ -1,7 +1,7 @@
 #!/usr/bin/env bun
-// --check output (C13): planned writes, removals, and local edits print with
-// paths, exit 0, write nothing beyond the fetch. Refusals exit 1 under both
-// --check and a real run.
+// --check output (C13, A16): planned writes, removals, local edits and
+// shared-root outcomes print with paths, exit 0, write nothing beyond the
+// fetch. Refusals exit 1 under both --check and a real run.
 
 import {
   assertCommitDelta,
@@ -40,7 +40,9 @@ const NL: string = String.fromCharCode(10);
     "write: .claude/keep.md" + NL +
     "write: docs/keep.md" + NL +
     "remove: docs/retired.md" + NL +
-    "local-edit: .claude/keep.md" + NL;
+    "local-edit: .claude/keep.md" + NL +
+    "shared: .gitignore unchanged" + NL +
+    "shared: package.json unchanged" + NL;
   if (check.stdout !== want) {
     throw new Error("check output mismatch: " + JSON.stringify(check.stdout));
   }

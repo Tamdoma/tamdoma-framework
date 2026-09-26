@@ -16,17 +16,27 @@ import {
   setupPair,
   writeFile,
 } from "./fixture-harness";
-import { chmodSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
 const NUL: string = String.fromCharCode(0);
 const RECOVERY_PREFIX: string = "git diff --cached --name-only -z |";
-const BAD_PKG: Record<string, string> = {
-  "docs/keep.md": "# Docs\n\nChanged upstream.\n",
-  "package.json": "not json\n",
-};
 const DOC_EDIT: Record<string, string> = { "docs/keep.md": "# Docs\n\nChanged upstream.\n" };
+
+// Post-checkout install failure trigger (D10): a PATH bun shim that
+// delegates every call except `bun install`, which exits 1. The outer
+// runner spawn resolves bun through the same PATH, so a bare exit-1 shim
+// would kill the runner itself; delegation keeps only the final install
+// failing.
+const bunShimEnv = (): { env: Record<string, string>; dir: string } => {
+  const dir: string = mkdtempSync(path.join(tmpdir(), "bun-shim-"));
+  const shim: string = path.join(dir, "bun");
+  writeFile(path.dirname(shim), "bun", '#!/bin/sh\nif [ "$1" = "install" ]; then exit 1; fi\nexec "' + process.execPath + '" "$@"\n');
+  chmodSync(shim, 0o755);
+  return { env: { PATH: dir + ":" + (process.env.PATH ?? "") }, dir };
+};
 
 const stagedPaths = (dir: string): string[] => {
   return git(dir, ["diff", "--cached", "--name-only", "-z"]).split(NUL).filter((s: string): boolean => s.length > 0);
@@ -87,25 +97,37 @@ const assertMarkerCommitted = (dir: string, release: string, label: string): voi
   }
 };
 
-// (a) bun install failure, prior marker: invalid incoming package.json.
+// (a) bun install failure, prior marker: the shim makes the final
+// bun install --frozen-lockfile exit 1 after the docs/keep.md checkout.
 {
-  const pair = setupPair({ frameworkUpdate: BAD_PKG });
+  const pair = setupPair({ frameworkUpdate: DOC_EDIT });
   const dir: string = pair.consumerDir;
-  const run = runRunner(dir, []);
+  const shim = bunShimEnv();
+  const run = runRunner(dir, [], { env: shim.env });
+  rmSync(shim.dir, { recursive: true, force: true });
   assertRunFailed("install-fail-marker", run);
-  assertMarkerState("install-fail-marker", dir, pair.oldReleaseSha + NL, ["docs/keep.md", "package.json"]);
+  assertMarkerState("install-fail-marker", dir, pair.oldReleaseSha + NL, ["docs/keep.md"]);
   assertHead("install-fail-marker", dir, pair.pre);
   cleanupPair(pair);
   process.stdout.write("install-fail-marker-ok\n");
 }
 
 // (a) bun install failure, markerless adoption: no marker may appear.
+// The consumer .gitignore is unmarked, so the run adopts the incoming
+// block and stages .gitignore alongside the docs checkout before the
+// shim kills the install.
 {
-  const pair = setupPair({ marker: "none", frameworkUpdate: BAD_PKG });
+  const pair = setupPair({
+    marker: "none",
+    frameworkUpdate: DOC_EDIT,
+    consumerExtraFiles: { ".gitignore": ".spec/\nnode_modules/\n.env.secret\n" },
+  });
   const dir: string = pair.consumerDir;
-  const run = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
+  const shim = bunShimEnv();
+  const run = runRunnerWithGenesis(dir, [], pair.oldReleaseSha, { env: shim.env });
+  rmSync(shim.dir, { recursive: true, force: true });
   assertRunFailed("install-fail-markerless", run);
-  assertMarkerState("install-fail-markerless", dir, null, ["docs/keep.md", "package.json"]);
+  assertMarkerState("install-fail-markerless", dir, null, [".gitignore", "docs/keep.md"]);
   assertHead("install-fail-markerless", dir, pair.pre);
   cleanupPair(pair);
   process.stdout.write("install-fail-markerless-ok\n");
@@ -137,9 +159,14 @@ const assertMarkerCommitted = (dir: string, release: string, label: string): voi
 }
 
 // (b) marker staging failure, markerless: empty update so the release ref
-// equals HEAD content, zero operations, straight to the marker write.
+// equals HEAD content, zero operations, straight to the marker write. The
+// consumer .gitignore is unmarked so the identical-everywhere file takes
+// the adoption path instead of shipped-block provenance.
 {
-  const pair = setupPair({ marker: "none" });
+  const pair = setupPair({
+    marker: "none",
+    consumerExtraFiles: { ".gitignore": ".spec/\nnode_modules/\n.env.secret\n" },
+  });
   const dir: string = pair.consumerDir;
   const lock: string = path.join(dir, ".git/index.lock");
   writeFile(dir, ".git/index.lock", "lock\n");
@@ -166,7 +193,11 @@ const assertMarkerCommitted = (dir: string, release: string, label: string): voi
 
 // (c) rejecting pre-commit hook, markerless adoption.
 {
-  const pair = setupPair({ marker: "none", frameworkUpdate: DOC_EDIT });
+  const pair = setupPair({
+    marker: "none",
+    frameworkUpdate: DOC_EDIT,
+    consumerExtraFiles: { ".gitignore": ".spec/\nnode_modules/\n.env.secret\n" },
+  });
   const dir: string = pair.consumerDir;
   plantRejectingPreCommit(dir);
   const run = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);
@@ -194,7 +225,11 @@ const assertMarkerCommitted = (dir: string, release: string, label: string): voi
 
 // Success control: markerless adoption commits the marker.
 {
-  const pair = setupPair({ marker: "none", frameworkUpdate: DOC_EDIT });
+  const pair = setupPair({
+    marker: "none",
+    frameworkUpdate: DOC_EDIT,
+    consumerExtraFiles: { ".gitignore": ".spec/\nnode_modules/\n.env.secret\n" },
+  });
   const dir: string = pair.consumerDir;
   const release: string = pair.releaseSha as string;
   const run = runRunnerWithGenesis(dir, [], pair.oldReleaseSha);

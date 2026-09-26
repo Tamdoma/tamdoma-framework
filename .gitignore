@@ -1,3 +1,4 @@
+# >>> tamdoma-framework >>>
 # Framework state
 # .spec/ is consumer-owned runtime state: the framework repo tracks nothing under it and framework updates never write into or delete from it.
 .spec/
@@ -50,3 +51,4 @@ issues/seeds/
 
 # Generated gate artifacts (regenerated on every gate run)
 .script-execution-report.json
+# <<< tamdoma-framework <<<

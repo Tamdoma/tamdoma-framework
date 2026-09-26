@@ -2,11 +2,13 @@
 // Printed recovery (C12): a forced bun install failure on a release shipping
 // literal-metachar path fw[1].txt leaves staged checkout changes; the printed
 // recovery pipeline restores worktree and index to HEAD while a dirty
-// consumer fw1.txt keeps its bytes.
+// consumer fw1.txt keeps its bytes. The failure trigger is a PATH bun shim
+// that delegates every call except `bun install`, which exits 1 (D10).
 
 import { cleanupPair, git, runRunner, setupPair, writeFile } from "./fixture-harness";
 import { execFileSync } from "node:child_process";
-import { readFileSync } from "node:fs";
+import { chmodSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import path from "node:path";
 
 const NL: string = String.fromCharCode(10);
@@ -14,16 +16,23 @@ const RECOVERY_PREFIX: string = "git diff --cached --name-only -z |";
 
 const pair = setupPair({
   frameworkBase: { "fw[1].txt": "v1\n" },
-  frameworkUpdate: { "fw[1].txt": "v2\n", "package.json": "not json\n" },
+  frameworkUpdate: { "fw[1].txt": "v2\n" },
 });
 const dir: string = pair.consumerDir;
+
+// The runner spawn resolves bun through the same PATH, so the shim
+// delegates non-install calls to the real bun instead of exiting.
+const shimDir: string = mkdtempSync(path.join(tmpdir(), "bun-shim-"));
+writeFile(shimDir, "bun", '#!/bin/sh\nif [ "$1" = "install" ]; then exit 1; fi\nexec "' + process.execPath + '" "$@"\n');
+chmodSync(path.join(shimDir, "bun"), 0o755);
 
 // Dirty tracked consumer file whose name collides with the bracket glob;
 // it is not an operation path, so it must neither block nor be restored.
 const dirtyBytes: string = "consumer fw1 edit\n";
 writeFile(dir, "fw1.txt", dirtyBytes);
 
-const run = runRunner(dir, []);
+const run = runRunner(dir, [], { env: { PATH: shimDir + ":" + (process.env.PATH ?? "") } });
+rmSync(shimDir, { recursive: true, force: true });
 if (run.exitCode !== 1) {
   throw new Error("expected exit 1, got " + String(run.exitCode) + " out=" + (run.stdout + run.stderr).slice(0, 500));
 }

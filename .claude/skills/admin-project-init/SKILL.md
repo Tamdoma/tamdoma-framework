@@ -51,7 +51,7 @@ If all four signals are already true, make no filesystem changes, report exactly
 
 Otherwise, apply each rule independently. Never overwrite an existing file:
 
-- If the marker is absent, add it using the framework's existing marker format from this repo's root `CLAUDE.md`: `<!-- TAMDOMA-FRAMEWORK v2.0.0 -->` at the top and `<!-- /TAMDOMA-FRAMEWORK -->` at the bottom. Preserve existing `CLAUDE.md` content between the markers; do not delete or reorder it.
+- If the marker is absent, run `bun .claude/skills/admin-factory-update/scripts/print-framework-block.ts` and prepend its output, followed by one blank line, above all existing `CLAUDE.md` content. Leave the existing content unchanged below it. The next framework update then recognises the block as shipped.
 - If `/.spec/config.md` is missing, Read `.claude/workflow/.spec-template/config.md` and Write the identical content to `/.spec/config.md`. If present, preserve it.
 - If `/.spec/orchestrator/state.md` is missing, Read `.claude/workflow/.spec-template/orchestrator/state.md` and Write the identical content to `/.spec/orchestrator/state.md`. If present, preserve it.
 - If `/.spec/patches/.gitkeep` is missing, Read `.claude/workflow/.spec-template/patches/.gitkeep` (an empty file) and Write the identical content to `/.spec/patches/.gitkeep`. If present, preserve it.
