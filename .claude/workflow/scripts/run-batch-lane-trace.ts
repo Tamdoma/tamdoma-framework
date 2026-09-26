@@ -429,7 +429,7 @@ interface DispatchRecord { skill: string; handoff_path: string }
 // receipt consumers then pin the tier the run actually recorded, not a
 // declared constant.
 function readPinnedTier(consumer: string): { model: string; effort: string; source: string } {
-  const file = path.join(consumer, '.spec/orchestrator/effort-evidence.jsonl');
+  const file = path.join(consumer, WS_REL, 'orchestrator/effort-evidence.jsonl');
   if (!fs.existsSync(file)) fail('no effort-evidence.jsonl in consumer; cannot pin tier');
   const lines = fs.readFileSync(file, 'utf8').split('\n').filter((line) => line.trim() !== '');
   let pinned: { model: string; effort: string } | null = null;
