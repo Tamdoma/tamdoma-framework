@@ -108,7 +108,7 @@ batches:
     page_count: 3
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; `page_ids` stays as human-readable context.
 
 ### Step 4: Write _batch-assignments.yaml
 
@@ -122,7 +122,7 @@ This matches the `unit-specs/_batch-assignments.yaml` pattern in `validate-spec-
 
 ### Step 4.5: Write Manifest
 
-Write `manifest.yaml` to `output_path` in the manifest contract `make-batch-handoffs.sh` requires:
+Write `manifest.yaml` to `output_path` in the manifest contract `batch-lane.ts create` requires:
 
 ```yaml
 blueprint: [blueprint name from handoff.blueprint]
@@ -140,7 +140,7 @@ units:
   # ... one unit per page
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `dev-assemble-batch`'s `batch.units` key: `page`. `path` is the unit's assembled page file relative to `output_path`.
 
 ### Step 5: Return
 

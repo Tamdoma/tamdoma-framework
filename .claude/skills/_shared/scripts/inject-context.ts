@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import * as nodePath from 'node:path';
 import { load } from 'js-yaml';
 import { resolveRepoPathWithOps, TEST_SPEC_ROOT_ENV } from '../libraries/repo-paths/index';
+import { deriveUnitMode } from './check-batch-reads';
 
 // The script lives at <root>/.claude/skills/_shared/scripts; never trust cwd or CLAUDE_PROJECT_DIR.
 const root = join(import.meta.dir, '..', '..', '..', '..');
@@ -30,6 +31,7 @@ type Frontmatter = {
     inject?: { create?: string[] };
     units?: Record<string, string>;
     repairs?: Record<string, string>;
+    reads?: Record<string, string[]>;
   };
   context_loading?: {
     always?: { libraries?: string[] };
@@ -153,8 +155,19 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
 
   const selected: string[] = [];
   if (batch) {
+    const workItems: unknown = handoff.work?.items;
+    if (!Array.isArray(workItems)) fail('batch-missing-work-items: handoff.work.items absent or not an array');
+    const items = workItems as HandoffItem[];
     const seen = new Set<string>();
-    for (const item of handoff.work?.items ?? []) {
+    for (const item of items) {
+      if (deriveUnitMode(item) === 'repair') {
+        const kind: unknown = item.repair?.kind;
+        if (typeof kind !== 'string' || !batch.repairs?.[kind]) {
+          fail(`batch-unmapped-repair-kind: unit ${item.unit_id ?? '<unknown>'} kind ${typeof kind === 'string' ? kind : '<missing>'} not in batch.repairs`);
+        }
+      } else if (typeof item.unit_type !== 'string' || !batch.units?.[item.unit_type]) {
+        fail(`batch-unmapped-unit-type: unit ${item.unit_id ?? '<unknown>'} type ${typeof item.unit_type === 'string' ? item.unit_type : '<missing>'} not in batch.units`);
+      }
       for (const mapped of [item.unit_type && batch.units?.[item.unit_type], item.repair?.kind && batch.repairs?.[item.repair.kind]]) {
         if (mapped && !seen.has(mapped)) {
           seen.add(mapped);
@@ -235,6 +248,17 @@ const buildContext = (skillName: string, handoffArg: string, routeArg?: string):
   for (const s of selected) {
     const file = subroutineFile(s);
     sections.push(`## Subroutine: ${s}\n\n${readFileSync(file, 'utf8').trim()}\n`);
+  }
+
+  if (batch && batch.reads) {
+    for (const item of handoff.work?.items ?? []) {
+      const mode = deriveUnitMode(item);
+      for (const key of batch.reads[mode] ?? []) {
+        if (!(key in item) || item[key] === undefined) {
+          fail(`batch-missing-read: unit ${item.unit_id ?? '<unknown>'} mode ${mode} missing required key ${key}`);
+        }
+      }
+    }
   }
 
   sections.unshift(`## Handoff\n\n${handoffText.trim()}\n`);

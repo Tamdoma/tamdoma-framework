@@ -1172,6 +1172,33 @@ test('derived root schema is exempt from placeholder enforcement', () => {
   expect(preWriteValidation('.spec/schema.md', content).allowed, 'Expected preWriteValidation to allow root schema.md').toBe(true);
 });
 
+test('batch-lane module commands pass the guard on guarded workspace paths', () => {
+  const lane = 'bun .claude/skills/_shared/scripts/batch-lane.ts';
+  const ws = '.spec/workspaces/website';
+  const commands = [
+    lane + ' create' +
+      ' ' + ws + '/deliverables/writing/pages/manifest.yaml' +
+      ' ' + ws + '/deliverables/writing/pages/_batch-assignments.yaml' +
+      ' ' + ws + '/qa/handoffs' +
+      ' write 1' +
+      ' ' + ws + '/deliverables/writing/pages/objective.txt' +
+      ' ' + ws + '/logs/writing/write-batch' +
+      ' content-writing write-batch',
+    lane + ' repair' +
+      ' ' + ws + '/qa/repairs.yaml' +
+      ' ' + ws + '/qa/handoffs' +
+      ' write-repair 2' +
+      ' ' + ws + '/deliverables/writing/pages/objective.txt' +
+      ' ' + ws + '/logs/writing/write-batch' +
+      ' content-repair write-batch',
+    lane + ' sync ' + ws + '/deliverables/writing/pages/manifest.yaml'
+  ];
+  for (const command of commands) {
+    const result = classifySpecBashMutation(command, 'website', null);
+    expect(result.allowed, 'Expected batch-lane command to pass the guard: ' + command + ' -> ' + JSON.stringify(result)).toBe(true);
+  }
+});
+
 afterAll(() => {
   cleanupFixture();
 });

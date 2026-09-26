@@ -39,11 +39,22 @@ function firstUnitType(worker: string): string {
   return Object.keys(fm.batch.units)[0];
 }
 
+function createReadsKeys(worker: string): string[] {
+  const src = fs.readFileSync(path.join(repoRoot, '.claude/skills', worker, 'SKILL.md'), 'utf8');
+  const m = /^---\n([\s\S]*?)\n---/.exec(src);
+  const fm = load(m![1]) as { batch: { reads?: Record<string, string[]> } };
+  return fm.batch.reads?.create ?? [];
+}
+
 function writeHandoff(worker: string, skill: string): string {
   fs.mkdirSync(fixtureRoot, { recursive: true });
   const spec = path.join(fixtureRoot, 'spec-' + worker + '.md');
   fs.writeFileSync(spec, '# spec\n');
   const file = path.join(fixtureRoot, 'handoff-' + worker + '.json');
+  const item: Record<string, string> = { unit_id: 'u1', unit_type: firstUnitType(worker), spec_path: spec };
+  for (const key of createReadsKeys(worker)) {
+    if (!(key in item)) item[key] = spec;
+  }
   const body = {
     $schema: 'handoff-v1',
     id: 't',
@@ -51,7 +62,7 @@ function writeHandoff(worker: string, skill: string): string {
     mode: 'direct',
     inputs: {},
     outputs: { log_path: '/.spec/x/log.md' },
-    work: { items: [{ unit_id: 'u1', unit_type: firstUnitType(worker), spec_path: spec }] },
+    work: { items: [item] },
   };
   fs.writeFileSync(file, JSON.stringify(body, null, 2) + '\n');
   return file;

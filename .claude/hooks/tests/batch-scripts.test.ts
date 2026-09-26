@@ -1,15 +1,16 @@
 /**
  * batch-scripts Test
  *
- * Covers the shared batch script contracts:
- * - make-batch-handoffs.sh emits one VALID handoff per non-empty batch, units
- *   carrying manifest pass-through keys plus output_path, disk-complete units
- *   excluded, objective passed through the environment intact
- * - make-repair-handoffs.sh emits handoffs whose repair units carry
- *   repair: {kind, items} and no spec_path, mixed with full pass-through units
- * - sync-manifest.sh rejects wrong arg counts, marks units complete/pending
- *   from disk truth, and never emits in_progress
- * - bash -n parses all three scripts
+ * Covers the batch-lane.ts module contracts:
+ * - create emits one VALID handoff per non-empty batch, units carrying
+ *   manifest pass-through keys plus output_path, disk-complete units excluded,
+ *   objective passed through the environment intact
+ * - repair emits handoffs whose repair units carry repair: {kind, items} and
+ *   no spec_path, mixed with full pass-through units
+ * - sync rejects wrong arg counts, marks units complete/pending from disk
+ *   truth, and never emits in_progress
+ * - the partition rule is fatal: unassigned units, multi-batch membership,
+ *   over-cap batches, output_path collisions, and mixed groups all exit 1
  */
 
 import * as fs from 'fs';
@@ -20,9 +21,7 @@ import { decideSpecPath, normalizePath, specPathFamily } from '../validation/val
 
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
-const batchScript = path.join(scriptsDir, 'make-batch-handoffs.sh');
-const repairScript = path.join(scriptsDir, 'make-repair-handoffs.sh');
-const syncScript = path.join(scriptsDir, 'sync-manifest.sh');
+const batchLane = path.join(scriptsDir, 'batch-lane.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-scripts-test');
@@ -143,15 +142,8 @@ function validateHandoffAs(skill: string, file: string): RunResult {
   return run(['bun', validator, skill, file]);
 }
 
-test('bash -n parses all three scripts', () => {
-  for (const script of [batchScript, repairScript, syncScript]) {
-    const r = run(['bash', '-n', script]);
-    expect(r.code === 0, `bash -n failed for ${path.basename(script)}: ${r.stderr}`).toBe(true);
-  }
-});
-
-test('make-batch-handoffs emits one VALID handoff per non-empty batch', () => {
-  const r = run(['bash', batchScript,
+test('create emits one VALID handoff per non-empty batch', () => {
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments.yaml')),
     rel(handoffDir),
@@ -168,9 +160,9 @@ test('make-batch-handoffs emits one VALID handoff per non-empty batch', () => {
   }
 });
 
-test('make-batch-handoffs fails loudly when assignments lack a batches array', () => {
+test('create fails loudly when assignments lack a batches array', () => {
   writeFixture('assignments-no-batches.yaml', `config:\n  units_per_agent_per_round: 2\n`);
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-no-batches.yaml')),
     rel(handoffDir),
@@ -181,10 +173,10 @@ test('make-batch-handoffs fails loudly when assignments lack a batches array', (
   expect(r.stderr.length > 0, 'expected a stderr message on missing batches').toBe(true);
 });
 
-test('make-batch-handoffs fails on a batch unit_id with no manifest match', () => {
+test('create fails on a batch unit_id with no manifest match', () => {
   writeFixture('assignments-dangling.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u2, ghost]\n');
   const danglingDir = path.join(fixtureRoot, 'handoffs-dangling');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-dangling.yaml')),
     rel(danglingDir),
@@ -197,18 +189,19 @@ test('make-batch-handoffs fails on a batch unit_id with no manifest match', () =
   expect(emitted.length === 0, `no handoff may be emitted, got: ${emitted.join(', ')}`).toBe(true);
 });
 
-test('make-batch-handoffs warns on manifest units assigned to no batch', () => {
+test('create fails fatally on manifest units assigned to no batch', () => {
   writeFixture('assignments-partial.yaml', 'batches:\n- batch_id: 1\n  unit_ids: [u1, u2]\n');
   const partialDir = path.join(fixtureRoot, 'handoffs-partial');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-partial.yaml')),
     rel(partialDir),
     'testpfx', '1',
     rel(path.join(fixtureRoot, 'objective.txt')),
     logDir, PHASE, SKILL]);
-  expect(r.code === 0, `unassigned units are non-fatal, exited ${r.code}: ${r.stderr}`).toBe(true);
+  expect(r.code === 1, `unassigned units are fatal, exited ${r.code}: ${r.stdout} ${r.stderr}`).toBe(true);
   expect(r.stderr.includes('u3') && r.stderr.includes('u4'), `stderr must name unassigned units: ${r.stderr}`).toBe(true);
+  expect(emittedIn(partialDir).length === 0, 'no handoff may exist, got: ' + emittedIn(partialDir).join(', ')).toBe(true);
 });
 
 test('batch handoff units carry pass-through keys, output_path, and exclude disk-complete units', () => {
@@ -241,8 +234,8 @@ test('objective with newline and quote survives intact', () => {
   expect(b1.objective === OBJECTIVE, `objective mismatch: ${JSON.stringify(b1.objective)}`).toBe(true);
 });
 
-test('make-repair-handoffs emits repair units and full units, no spec_path on repair units', () => {
-  const r = run(['bash', repairScript,
+test('repair emits repair units and full units, no spec_path on repair units', () => {
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs.yaml')),
     rel(handoffDir),
     'reppfx', '2',
@@ -277,10 +270,10 @@ test('make-repair-handoffs emits repair units and full units, no spec_path on re
 test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch)', () => {
   writeFixture('assignments-norm.yaml', `batches:
 - batch_id: 1
-  unit_ids: [u2]
+  unit_ids: [u1, u2, u3, u4]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-norm-batch');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-norm.yaml')),
     rel(dir),
@@ -300,7 +293,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (batch
 
 test('uppercase/underscore id-prefix produces a lane-valid dated basename (repair)', () => {
   const dir = path.join(fixtureRoot, 'handoffs-norm-repair');
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs.yaml')),
     rel(dir),
     'REP_PFX', '3',
@@ -318,7 +311,7 @@ test('uppercase/underscore id-prefix produces a lane-valid dated basename (repai
 
 test('invalid log dir exits 1 before any handoff file exists (batch)', () => {
   const dir = path.join(fixtureRoot, 'handoffs-invalid-batch');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments.yaml')),
     rel(dir),
@@ -345,7 +338,7 @@ repairs:
   const sidecar = path.join(fixtureRoot, 'repairs-invalid-log.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-invalid-repair');
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs-invalid-log.yaml')),
     rel(dir),
     'reppfx', '2',
@@ -359,13 +352,13 @@ repairs:
 
 test('colliding normalized ids exit 1 naming both', () => {
   writeFixture('assignments-collide.yaml', `batches:
-- batch_id: 1
-  unit_ids: [u2]
-- batch_id: "1"
-  unit_ids: [u3]
+- batch_id: ["a b"]
+  unit_ids: [u1, u2]
+- batch_id: ["a", "b"]
+  unit_ids: [u3, u4]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-collide');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-collide.yaml')),
     rel(dir),
@@ -373,8 +366,8 @@ test('colliding normalized ids exit 1 naming both', () => {
     rel(path.join(fixtureRoot, 'objective.txt')),
     logDir, PHASE, SKILL]);
   expect(r.code === 1, 'expected exit 1, got ' + r.code + ': ' + r.stdout + ' ' + r.stderr).toBe(true);
-  expect(r.stderr.includes('testpfx-r1-b1'), 'stderr must name both ids: ' + r.stderr).toBe(true);
-  expect(r.stderr.split('testpfx-r1-b1').length >= 3, 'stderr must name both colliding ids: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('testpfx-r1-b["a b"]'), 'stderr must name first id: ' + r.stderr).toBe(true);
+  expect(r.stderr.includes('testpfx-r1-b["a","b"]'), 'stderr must name second id: ' + r.stderr).toBe(true);
   expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
@@ -390,7 +383,7 @@ test('duplicate batch ids exit 1 naming both', () => {
   unit_ids: [u2]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-dup');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-dup.yaml')),
     rel(dir),
@@ -413,7 +406,7 @@ test('failure on the last batch leaves no earlier handoff file (batch)', () => {
   unit_ids: [u4]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-atomic-batch');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest.yaml')),
     rel(path.join(fixtureRoot, 'assignments-atomic.yaml')),
     rel(dir),
@@ -445,7 +438,7 @@ repairs:
   const dir = path.join(fixtureRoot, 'handoffs-atomic-repair');
   const batchesSidecar = path.join(fixtureRoot, 'repairs-missing-unit.yaml.batches.yaml');
   fs.rmSync(batchesSidecar, { force: true });
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs-missing-unit.yaml')),
     rel(dir),
     'reppfx', '2',
@@ -491,7 +484,7 @@ units:
   unit_ids: [u_review, u_nopath, u_normal]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-review');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-review.yaml')),
     rel(path.join(fixtureRoot, 'assignments-review.yaml')),
     rel(dir),
@@ -510,14 +503,14 @@ units:
   expect(nopath !== undefined && nopath.output_path === undefined, 'no-path unit must not carry output_path: ' + JSON.stringify(nopath)).toBe(true);
 });
 
-test('sync-manifest rejects a wrong arg count', () => {
-  const r = run(['bash', syncScript, rel(path.join(fixtureRoot, 'manifest-sync.yaml')), 'extra-arg']);
+test('sync rejects a wrong arg count', () => {
+  const r = run(['bun', batchLane, 'sync', rel(path.join(fixtureRoot, 'manifest-sync.yaml')), 'extra-arg']);
   expect(r.code !== 0, 'expected non-zero exit for extra arg').toBe(true);
 });
 
-test('sync-manifest marks units from disk truth and never emits in_progress', () => {
+test('sync marks units from disk truth and never emits in_progress', () => {
   const manifestRel = rel(path.join(fixtureRoot, 'manifest-sync.yaml'));
-  const r = run(['bash', syncScript, manifestRel]);
+  const r = run(['bun', batchLane, 'sync', manifestRel]);
   expect(r.code === 0, `sync exited ${r.code}: ${r.stderr}`).toBe(true);
   const synced = fs.readFileSync(path.join(fixtureRoot, 'manifest-sync.yaml'), 'utf8');
   expect(!/in_progress/.test(synced), `in_progress leaked: ${synced}`).toBe(true);
@@ -578,7 +571,7 @@ units:
   unit_ids: [s1, s2]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-spec-pass');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-spec-pass.yaml')),
     rel(path.join(fixtureRoot, 'assignments-spec-pass.yaml')),
     rel(dir),
@@ -615,7 +608,7 @@ units:
   unit_ids: [m1]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-spec-missing');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-spec-missing.yaml')),
     rel(path.join(fixtureRoot, 'assignments-spec-missing.yaml')),
     rel(dir),
@@ -642,7 +635,7 @@ units:
   unit_ids: [a1]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-spec-absent');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-spec-absent.yaml')),
     rel(path.join(fixtureRoot, 'assignments-spec-absent.yaml')),
     rel(dir),
@@ -671,7 +664,7 @@ units:
   unit_ids: [rfail]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-review-fail');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-review-fail.yaml')),
     rel(path.join(fixtureRoot, 'assignments-review-fail.yaml')),
     rel(dir),
@@ -700,7 +693,7 @@ units:
   unit_ids: [rpass]
 `);
   const dir = path.join(fixtureRoot, 'handoffs-review-pass');
-  const r = run(['bash', batchScript,
+  const r = run(['bun', batchLane, 'create',
     rel(path.join(fixtureRoot, 'manifest-review-pass.yaml')),
     rel(path.join(fixtureRoot, 'assignments-review-pass.yaml')),
     rel(dir),
@@ -737,7 +730,7 @@ repairs:
   const sidecar = path.join(fixtureRoot, 'repairs-missing-spec.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-repair-missing-spec');
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs-missing-spec.yaml')),
     rel(dir),
     'repmisspec', '2',
@@ -766,7 +759,7 @@ repairs:
   const sidecar = path.join(fixtureRoot, 'repairs-missing-path.yaml.batches.yaml');
   fs.rmSync(sidecar, { force: true });
   const dir = path.join(fixtureRoot, 'handoffs-repair-missing-path');
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs-missing-path.yaml')),
     rel(dir),
     'repmispath', '2',
@@ -796,7 +789,7 @@ repairs:
     line: 12
 `);
   const dir = path.join(fixtureRoot, 'handoffs-repair-spec-pass');
-  const r = run(['bash', repairScript,
+  const r = run(['bun', batchLane, 'repair',
     rel(path.join(fixtureRoot, 'repairs-spec-pass.yaml')),
     rel(dir),
     'repspecpass', '2',
@@ -820,3 +813,364 @@ repairs:
 });
 
 
+
+test('create exits 1 naming the unit assigned to two batches', () => {
+  writeFixture('manifest-multi.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: mu1
+  unit_type: service-page
+  path: mu1.md
+- unit_id: mu2
+  unit_type: service-page
+  path: mu2.md
+- unit_id: mu3
+  unit_type: service-page
+  path: mu3.md
+`);
+  writeFixture('assignments-multi.yaml', `batches:
+- batch_id: 1
+  unit_ids: [mu1, mu2]
+- batch_id: 2
+  unit_ids: [mu2, mu3]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-multi');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-multi.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-multi.yaml')),
+    rel(dir),
+    'multipfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('mu2'), 'stderr must name the duplicated unit: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('create exits 1 naming units when a batch exceeds units_per_batch', () => {
+  writeFixture('manifest-cap.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 1
+units:
+- unit_id: c1
+  unit_type: service-page
+  path: c1.md
+- unit_id: c2
+  unit_type: service-page
+  path: c2.md
+- unit_id: c3
+  unit_type: service-page
+  path: c3.md
+- unit_id: c4
+  unit_type: service-page
+  path: c4.md
+`);
+  writeFixture('assignments-cap.yaml', `batches:
+- batch_id: 1
+  unit_ids: [c1, c2]
+- batch_id: 2
+  unit_ids: [c3, c4]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-cap');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-cap.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-cap.yaml')),
+    rel(dir),
+    'cappfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('c1') && r.stderr.includes('c2'), 'stderr must name over-cap unit ids: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('create exits 1 naming units that share an output path', () => {
+  writeFixture('manifest-collide-path.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: p1
+  unit_type: service-page
+  path: same.md
+- unit_id: p2
+  unit_type: service-page
+  path: same.md
+`);
+  writeFixture('assignments-collide-path.yaml', `batches:
+- batch_id: 1
+  unit_ids: [p1]
+- batch_id: 2
+  unit_ids: [p2]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-collide-path');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-collide-path.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-collide-path.yaml')),
+    rel(dir),
+    'pathpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('p1') && r.stderr.includes('p2'), 'stderr must name colliding unit ids: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('create exits 1 naming units when a batch holds two group values', () => {
+  writeFixture('manifest-group-mix.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: gm1
+  unit_type: service-page
+  path: gm1.md
+  group: alpha
+- unit_id: gm2
+  unit_type: service-page
+  path: gm2.md
+  group: alpha
+- unit_id: gm3
+  unit_type: service-page
+  path: gm3.md
+  group: beta
+- unit_id: gm4
+  unit_type: service-page
+  path: gm4.md
+  group: beta
+`);
+  writeFixture('assignments-group-mix.yaml', `batches:
+- batch_id: 1
+  unit_ids: [gm1, gm3]
+- batch_id: 2
+  unit_ids: [gm2, gm4]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-group-mix');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-group-mix.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-group-mix.yaml')),
+    rel(dir),
+    'grouppfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code !== 0, 'expected non-zero exit, got ' + r.code + ': ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('gm1') && r.stderr.includes('gm3'), 'stderr must name the mixed-batch unit ids: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff may exist, got: ' + emittedIn(dir).join(', ')).toBe(true);
+});
+
+test('create emits exact coverage for a valid grouped partition', () => {
+  writeFixture('manifest-group-ok.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: gk1
+  unit_type: service-page
+  path: gk1.md
+  group: alpha
+- unit_id: gk2
+  unit_type: service-page
+  path: gk2.md
+  group: alpha
+- unit_id: gk3
+  unit_type: service-page
+  path: gk3.md
+  group: beta
+- unit_id: gk4
+  unit_type: service-page
+  path: gk4.md
+  group: beta
+`);
+  writeFixture('assignments-group-ok.yaml', `batches:
+- batch_id: 1
+  unit_ids: [gk1, gk2]
+- batch_id: 2
+  unit_ids: [gk3, gk4]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-group-ok');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-group-ok.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-group-ok.yaml')),
+    rel(dir),
+    'grppfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, 'grouped create exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 2, 'expected 2 handoffs, got ' + files.join(', ')).toBe(true);
+  const h1 = JSON.parse(fs.readFileSync(path.join(dir, 'grppfx-r1-b1.json'), 'utf8'));
+  const h2 = JSON.parse(fs.readFileSync(path.join(dir, 'grppfx-r1-b2.json'), 'utf8'));
+  const ids1 = (h1.work.items as Record<string, unknown>[]).map((u) => u.unit_id).sort();
+  const ids2 = (h2.work.items as Record<string, unknown>[]).map((u) => u.unit_id).sort();
+  expect(ids1.join(',') === 'gk1,gk2', 'batch 1 coverage: ' + JSON.stringify(ids1)).toBe(true);
+  expect(ids2.join(',') === 'gk3,gk4', 'batch 2 coverage: ' + JSON.stringify(ids2)).toBe(true);
+  for (const u of h1.work.items as Record<string, unknown>[]) {
+    expect(u.group === 'alpha', 'group must pass through: ' + JSON.stringify(u)).toBe(true);
+  }
+  for (const u of h2.work.items as Record<string, unknown>[]) {
+    expect(u.group === 'beta', 'group must pass through: ' + JSON.stringify(u)).toBe(true);
+  }
+});
+
+test('create trusts the supplied partition and never recomputes it', () => {
+  writeFixture('manifest-norecompute.yaml', `blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: w1
+  unit_type: service-page
+  path: w1.md
+- unit_id: w2
+  unit_type: service-page
+  path: w2.md
+- unit_id: w3
+  unit_type: service-page
+  path: w3.md
+- unit_id: w4
+  unit_type: service-page
+  path: w4.md
+`);
+  writeFixture('assignments-norecompute.yaml', `batches:
+- batch_id: 1
+  unit_ids: [w2, w4]
+- batch_id: 2
+  unit_ids: [w1]
+- batch_id: 3
+  unit_ids: [w3]
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-norecompute');
+  const r = run(['bun', batchLane, 'create',
+    rel(path.join(fixtureRoot, 'manifest-norecompute.yaml')),
+    rel(path.join(fixtureRoot, 'assignments-norecompute.yaml')),
+    rel(dir),
+    'nrpfx', '1',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, 'non-obvious partition exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 3, 'expected 3 handoffs, got ' + files.join(', ')).toBe(true);
+  const expected: Record<string, string[]> = {
+    'nrpfx-r1-b1.json': ['w2', 'w4'],
+    'nrpfx-r1-b2.json': ['w1'],
+    'nrpfx-r1-b3.json': ['w3'],
+  };
+  for (const f of files) {
+    const h = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+    const ids = (h.work.items as Record<string, unknown>[]).map((u) => u.unit_id).sort();
+    expect(JSON.stringify(ids) === JSON.stringify(expected[f]), f + ' membership must match the supplied batch, got ' + JSON.stringify(ids)).toBe(true);
+    expect(h.inputs.batch_assignments_path === '/.temp/batch-scripts-test/assignments-norecompute.yaml', f + ' must reference the supplied assignments file: ' + h.inputs.batch_assignments_path).toBe(true);
+  }
+});
+
+test('repair chunks entries in file order within each group and never mixes groups', () => {
+  writeFixture('repairs-grouped.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: rg1
+  unit_type: service-page
+  path: rg1.md
+  group: beta
+  kind: violations
+  items:
+  - rule: no-fluff
+- unit_id: rg2
+  unit_type: service-page
+  path: rg2.md
+  group: alpha
+  kind: violations
+  items:
+  - rule: no-fluff
+- unit_id: rg3
+  unit_type: service-page
+  path: rg3.md
+  group: beta
+- unit_id: rg4
+  unit_type: service-page
+  path: rg4.md
+  group: beta
+- unit_id: rg5
+  unit_type: service-page
+  path: rg5.md
+`);
+  const sidecar = path.join(fixtureRoot, 'repairs-grouped.yaml.batches.yaml');
+  fs.rmSync(sidecar, { force: true });
+  const dir = path.join(fixtureRoot, 'handoffs-repairs-grouped');
+  const r = run(['bun', batchLane, 'repair',
+    rel(path.join(fixtureRoot, 'repairs-grouped.yaml')),
+    rel(dir),
+    'repgroup', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, 'grouped repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 4, 'expected 4 handoffs, got ' + files.join(', ')).toBe(true);
+  const itemsOf = (f: string): Record<string, unknown>[] =>
+    (JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).work.items) as Record<string, unknown>[];
+  const ids1 = itemsOf('repgroup-r2-b1.json').map((u) => u.unit_id);
+  const ids2 = itemsOf('repgroup-r2-b2.json').map((u) => u.unit_id);
+  const ids3 = itemsOf('repgroup-r2-b3.json').map((u) => u.unit_id);
+  const ids4 = itemsOf('repgroup-r2-b4.json').map((u) => u.unit_id);
+  expect(ids1.join(',') === 'rg1,rg3', 'beta chunk 1 keeps file order: ' + JSON.stringify(ids1)).toBe(true);
+  expect(ids2.join(',') === 'rg4', 'beta chunk 2 holds the remainder: ' + JSON.stringify(ids2)).toBe(true);
+  expect(ids3.join(',') === 'rg2', 'alpha batch holds only rg2: ' + JSON.stringify(ids3)).toBe(true);
+  expect(ids4.join(',') === 'rg5', 'implicit group holds the ungrouped unit: ' + JSON.stringify(ids4)).toBe(true);
+  for (const f of files) {
+    const groups = new Set(itemsOf(f).map((u) => (u.group === undefined ? '<none>' : u.group)));
+    expect(groups.size === 1, f + ' mixes groups: ' + JSON.stringify([...groups])).toBe(true);
+  }
+  expect(fs.existsSync(sidecar), 'sibling .batches.yaml not written').toBe(true);
+  const sidecarLines = fs.readFileSync(sidecar, 'utf8').split('\n').filter((l) => l.includes('batch_id'));
+  expect(sidecarLines.length === 4, 'sidecar must list 4 batches: ' + fs.readFileSync(sidecar, 'utf8')).toBe(true);
+});
+
+test('repair still emits a unit whose output file exists on disk', () => {
+  writeFixture('out/repair-exists.md', '# already there\n');
+  writeFixture('repairs-disk-exists.yaml', `blueprint: test-blueprint
+output_dir: out
+units_per_batch: 2
+repairs:
+- unit_id: de1
+  unit_type: service-page
+  path: repair-exists.md
+  kind: violations
+  items:
+  - rule: no-fluff
+`);
+  const dir = path.join(fixtureRoot, 'handoffs-repair-exists');
+  const r = run(['bun', batchLane, 'repair',
+    rel(path.join(fixtureRoot, 'repairs-disk-exists.yaml')),
+    rel(dir),
+    'repexist', '2',
+    rel(path.join(fixtureRoot, 'objective.txt')),
+    logDir, PHASE, SKILL]);
+  expect(r.code === 0, 'repair over existing file exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const files = emittedIn(dir);
+  expect(files.length === 1, 'expected 1 handoff, got ' + files.join(', ')).toBe(true);
+  const h = JSON.parse(fs.readFileSync(path.join(dir, files[0]), 'utf8'));
+  const ids = (h.work.items as Record<string, unknown>[]).map((u) => u.unit_id);
+  expect(ids.length === 1 && ids[0] === 'de1', 'unit with existing output must still be emitted: ' + JSON.stringify(ids)).toBe(true);
+});
+
+test('sync rewrites only status and updated lines', () => {
+  writeFixture('out/sl1.md', '# s1\n');
+  writeFixture('manifest-sync-lines.yaml', `blueprint: test-blueprint
+output_dir: out
+updated: '2000-01-01T00:00:00Z'
+units:
+- unit_id: sl1
+  unit_type: service-page
+  path: sl1.md
+  status: in_progress
+  title: Keep Me
+- unit_id: sl2
+  unit_type: service-page
+  path: sl2.md
+  status: pending
+  title: Keep Me Too
+`);
+  const manifestAbs = path.join(fixtureRoot, 'manifest-sync-lines.yaml');
+  const before = fs.readFileSync(manifestAbs, 'utf8');
+  const r = run(['bun', batchLane, 'sync', rel(manifestAbs)]);
+  expect(r.code === 0, 'sync exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const after = fs.readFileSync(manifestAbs, 'utf8');
+  expect(!/in_progress/.test(after), 'in_progress must not survive sync: ' + after).toBe(true);
+  const keep = (s: string): string[] => s.split('\n').filter((l) => !/^updated:/.test(l) && !/^  status:/.test(l));
+  expect(JSON.stringify(keep(after)) === JSON.stringify(keep(before)), 'sync must rewrite only status and updated lines\nBEFORE:\n' + before + 'AFTER:\n' + after).toBe(true);
+  expect(/^  status: complete$/m.test(after), 'sl1 (file exists) should be complete: ' + after).toBe(true);
+  expect((after.match(/^  status: pending$/gm) ?? []).length === 1, 'sl2 (no file) should be pending: ' + after).toBe(true);
+  expect(/updated: '?\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z'?/.test(after), 'updated not rewritten: ' + after).toBe(true);
+});

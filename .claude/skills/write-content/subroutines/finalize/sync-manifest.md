@@ -33,7 +33,7 @@ Invoke during the finalize phase of write-content, after all parallel unit write
 Run the shared sync script:
 
 ```bash
-.claude/skills/_shared/scripts/sync-manifest.sh <manifest_path>
+bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>
 ```
 
 The script resolves the output directory from the manifest's `output_dir:` key (falling back to the manifest directory), sets each unit's `status:` to `complete` when its `<output_dir>/<path>` file exists and `pending` otherwise, refreshes `updated:`, and prints per-status counts.

@@ -734,11 +734,10 @@ batching:
 ```python
 # Conceptual algorithm
 total_units = len(unit_specs)
-parallel_max = skill.parallel_max  # 5 (from SKILL.md)
 units_per_agent_per_round = config.units_per_agent_per_round  # 5
 
-# Actual batch count (no more batches than units)
-total_batches = min(total_units, parallel_max)
+# Batch count from units and batch size only (no pool-size cap)
+total_batches = ceil(total_units / units_per_agent_per_round)
 
 # Units per batch (approximately equal distribution)
 units_per_batch = ceil(total_units / total_batches)
@@ -789,30 +788,30 @@ config:
   parallel_max: 5
   units_per_agent_per_round: 8
   total_units: 50
-  total_batches: 2
+  total_batches: 7
 
 batches:
   - batch_id: 1
     unit_ids:
       - homepage
+      - about
       - services-drain-cleaning
-      - locations-downtown
-      # ... every 5th unit
-    unit_count: 10
+      # ... next contiguous units (8 total)
+    unit_count: 8
 
   - batch_id: 2
     unit_ids:
-      - about
       - services-water-heater
+      - locations-downtown
       - locations-midtown
-      # ... every 5th unit (offset by 1)
-    unit_count: 10
+      # ... next contiguous units (8 total)
+    unit_count: 8
 
-  # ... batches 3-5
+  # ... batches 3-7
 
 rounds:
   - round_number: 1
-    batch_ids: [1, 2, 3, 4, 5]
+    batch_ids: [1, 2, 3, 4, 5, 6, 7]
     units_in_round: 50
 ```
 
@@ -824,7 +823,7 @@ Update the manifest at `[output_path]/manifest.yaml` to include batching metadat
 # Add to manifest header
 batching:
   parallel_max: 5
-  total_batches: 5
+  total_batches: 7
 
 # Each unit entry gets batch fields
 units:
@@ -841,16 +840,18 @@ Append to Step 7 summary:
 ```
 BATCH ASSIGNMENTS
 =================
-Total batches: 5
-Units per batch: ~10
+Total batches: 7
+Units per batch: ~8
 Batch assignments: [spec_output_path]/_batch-assignments.yaml
 
 Batch distribution:
-- Batch 1: 10 units (homepage, services-drain-cleaning, ...)
-- Batch 2: 10 units (about, services-water-heater, ...)
-- Batch 3: 10 units (...)
-- Batch 4: 10 units (...)
-- Batch 5: 10 units (...)
+- Batch 1: 8 units (homepage, about, services-drain-cleaning, ...)
+- Batch 2: 8 units (services-water-heater, locations-downtown, ...)
+- Batch 3: 8 units (...)
+- Batch 4: 8 units (...)
+- Batch 5: 8 units (...)
+- Batch 6: 8 units (...)
+- Batch 7: 2 units (...)
 
 Token savings: ~90% reduction vs N-agents pattern
 ```

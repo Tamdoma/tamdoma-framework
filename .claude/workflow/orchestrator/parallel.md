@@ -80,7 +80,7 @@ Every parallelizable blueprint phase is three phases:
 
 - **Prep** produces the unit inventory: unit specs, `manifest.yaml`, and `_batch-assignments.yaml` partitioning units into contiguous batches of `units_per_agent_per_round`.
 - **Execution** runs forked batch skills. Each batch skill is `context: fork`, `background: true`, with minimal `allowed-tools`, and works a two-turn task: read all inputs in one message, write all outputs plus the log in one message. Workers never write the manifest.
-- **Finalize** derives per-unit status from files on disk (`sync-manifest.sh <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context.
+- **Finalize** derives per-unit status from files on disk (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`), aggregates outputs, and writes shared artifacts in single-writer context.
 
 ### Batch Size vs Concurrency
 
@@ -89,17 +89,17 @@ Every parallelizable blueprint phase is three phases:
 
 ### Batch Scripts (Fixed Contract)
 
-These scripts are the fixed contract for batch dispatch, under `.claude/skills/_shared/scripts/`:
+The `batch-lane.ts` module is the fixed contract for batch dispatch, under `.claude/skills/_shared/scripts/`:
 
-- `make-batch-handoffs.sh <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
-- `make-repair-handoffs.sh <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — same, from a gate phase's `repairs` block; units carry `repair: {kind, items}` and no spec path. A batch handoff may mix full and repair units.
-- `sync-manifest.sh <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts create <manifest> <batch-assignments> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — writes one handoff JSON per contiguous batch. Units carry `unit_id`, `unit_type`, `path`, and any per-unit keys the manifest holds.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts repair <repairs> <handoff-dir> <id-prefix> <round> <objective-file> <log-dir> <phase> <skill>` — same, from a gate phase's `repairs` block; units carry `repair: {kind, items}` and no spec path. A batch handoff may mix full and repair units.
+- `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>` — marks a unit complete when its file exists on disk, pending otherwise; never `in_progress`. Takes exactly one argument.
 
 ### Round Dispatch Protocol
 
 1. Prep phase completes; `_batch-assignments.yaml` holds the contiguous batches.
 2. Update `state.md` with the `parallel_execution` block (below), recording `round_started_at` in ISO format when the round's first batch is dispatched.
-3. Generate this round's handoffs with `make-batch-handoffs.sh`. Handoffs keep `skill: <worker>`.
+3. Generate this round's handoffs with `bun .claude/skills/_shared/scripts/batch-lane.ts create`. Handoffs keep `skill: <worker>`.
 4. Send **one dispatch message per round** carrying all `Skill` calls for that round — up to `parallel_max` invocations; the orchestrator invokes `Skill(skill="meta-batch-slot-<n>", args=<handoff path>)` picking the lowest-numbered slot not recorded `running` in `parallel_execution.batches[].slot`. Record each forked receipt's host task identity in that batch's `task` field. A hook block naming an occupied slot means pick the next slot. `parallel_max` above the pool is a prep error — no overflow, no same-name fallback.
 5. While a queue drains (more pending batches than `parallel_max`), post **one status line per completed batch** — `Batch <label> complete — log: <path>`, emitted by the UserPromptSubmit hook from each `<task-notification>` — and dispatch the next pending batch.
 6. Enforce the round deadline: `round_started_at + 45m`, below the 60-minute `DECLARED_OUTPUT_WINDOW_TTL_MS` window. Past the deadline admit no new batch, issue TaskStop for each `running` batch's recorded `task` identity, and leave unfinished units `pending` for the next round. A PostToolUse hook on TaskStop completes the stopped dispatch through the shared path.
@@ -136,29 +136,39 @@ The 60-minute declared-output window TTL (`DECLARED_OUTPUT_WINDOW_TTL_MS`) is ne
 
 ### Batch Handoff Shape
 
-`make-batch-handoffs.sh` writes handoffs in this shape:
+`bun .claude/skills/_shared/scripts/batch-lane.ts create` writes handoffs in this shape:
 
 ```json
 {
   "$schema": "handoff-v1",
-  "id": "2026-01-27T10-00-00Z__content-batch-003",
+  "id": "2026-01-27T10-00-00Z__content-writing-execution-r1-b3",
   "mode": "blueprint",
   "skill": "<prefix>-<verb>-batch",
+  "objective": "Write the assigned batch of pages",
   "blueprint": "local-business-website",
   "phase": "content-writing",
-  "objective": "Write the assigned batch of pages",
   "inputs": {
-    "units": [
+    "batch_id": 3,
+    "manifest_path": "/.spec/workspaces/[workspace]/context/writing/project/unit-specs/manifest.yaml",
+    "batch_assignments_path": "/.spec/workspaces/[workspace]/context/writing/project/unit-specs/_batch-assignments.yaml",
+    "output_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/"
+  },
+  "verified_inputs": ["manifest_path", "batch_assignments_path", "output_path"],
+  "outputs": {
+    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/writing/pages/",
+    "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-batch/2026-01-27-2026-01-27t10-00-00z-content-writing-execution-r1-b3.md"
+  },
+  "work": {
+    "batchId": "b3",
+    "parallel_max": 5,
+    "items": [
       {
         "unit_id": "services-drain-cleaning",
         "unit_type": "service-page",
-        "path": "/.spec/workspaces/[workspace]/context/writing/project/unit-specs/services-drain-cleaning.yaml"
+        "path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/services-drain-cleaning.md",
+        "output_path": "/.spec/workspaces/[workspace]/deliverables/writing/pages/services-drain-cleaning.md"
       }
     ]
-  },
-  "outputs": {
-    "deliverable_dir": "/.spec/workspaces/[workspace]/deliverables/writing/pages/",
-    "log_path": "/.spec/workspaces/[workspace]/logs/writing/write-batch/2026-01-27-batch-003.md"
   }
 }
 ```
@@ -170,7 +180,7 @@ A unit may instead carry `repair: {kind, items}` and no spec path — see the re
 Gate phases (verify, audit, quality-check) emit a `repairs` block listing failed units. The repair lane re-runs only the flagged parts:
 
 1. The gate phase declares `repairs_with: <batch-skill>` naming the batch skill that repairs its findings.
-2. `make-repair-handoffs.sh` writes handoffs whose units carry `repair: {kind, items}`.
+2. `bun .claude/skills/_shared/scripts/batch-lane.ts repair` writes handoffs whose units carry `repair: {kind, items}`.
 3. The batch skill's `!` lines inject the parent skill's `targeted/<kind>.md` subroutine only when a unit carries that repair kind. Each `targeted/<kind>.md` reads the existing artifact plus its contract and changes only the flagged parts.
 
 ### Completion Checkpoint
@@ -287,7 +297,7 @@ When invoking multiple skills:
 
 2. **Create the prep subroutine** — `subroutines/prep/<name>.md`
    - Reads inventory, partitions into contiguous batches of `units_per_agent_per_round`, writes immutable `_batch-assignments.yaml`
-   - Output paths must be under `.spec/` (containment enforcement in `manifest-enforcement.ts`)
+   - Output paths must be under `.spec/` (containment enforcement in `manifest-enforcement.ts`, which checks only handoffs carrying `inputs.unit_id`)
    - Include phase gates if batch execution depends on prior phases completing
 
 3. **Create the batch skill** — `.claude/skills/<prefix>-<verb>-batch/SKILL.md`
@@ -297,7 +307,7 @@ When invoking multiple skills:
    - No manifest writes; the log carries `Route:` and `Turns:` lines
 
 4. **Create the finalize subroutine** — `subroutines/finalize/<name>.md`
-   - Derives per-unit status from disk (`sync-manifest.sh <manifest>`)
+   - Derives per-unit status from disk (`bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest>`)
    - Aggregates per-unit outputs into final deliverables
    - Writes shared artifacts in single-writer context (merged reports, index files)
 

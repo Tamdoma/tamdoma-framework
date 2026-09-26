@@ -197,8 +197,8 @@ parallel_notes: |
   Multiple pages can be written concurrently with shared context.
   Recommended: 5 pages per wave for optimal performance.
 routes:
-  default: [prep/init-manifest, prep/extract-unit-specs, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
-  prep: [prep/init-manifest, prep/extract-unit-specs]
+  default: [prep/extract-unit-specs, prep/init-manifest, research/competitor-analysis, research/entity-extraction, research/page-section-intelligence, seo/blueprint-application, structure/paragraph-validation, conversion/cta-vectorization]
+  prep: [prep/extract-unit-specs, prep/init-manifest]
   finalize: [finalize/sync-manifest]
   targeted: [targeted/apply-change, targeted/missing-sections, targeted/violations]
 ---
@@ -339,7 +339,7 @@ Load `kit/quickref.md` (default context). Required write-time libraries are inje
 
 **If unit execution:**
 - `write-batch` routes each unit in `work.items` to `units/[unit-type]` and writes one page per unit
-- The writer never touches the manifest. After the round the orchestrator runs `_shared/scripts/sync-manifest.sh [manifest_path]`, which marks a unit complete when its page file exists and pending otherwise
+- The writer never touches the manifest. After the round the orchestrator runs `bun .claude/skills/_shared/scripts/batch-lane.ts sync <manifest_path>`, which marks a unit complete when its page file exists and pending otherwise
 
 ### 4. Apply Draft-Time Writing Contracts
 

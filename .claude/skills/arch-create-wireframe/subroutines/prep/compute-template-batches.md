@@ -78,7 +78,7 @@ batches:
     type_count: 3
 ```
 
-`unit_ids` is the machine-read key `make-batch-handoffs.sh` joins against manifest `units[].unit_id`; each entry is a manifest `unit_id` — the plain template type name for single-stem rows, `<template_type>/<wireframe_stem>` for split rows.
+`unit_ids` is the machine-read key `batch-lane.ts create` joins against manifest `units[].unit_id`; each entry is a manifest `unit_id` — the plain template type name for single-stem rows, `<template_type>/<wireframe_stem>` for split rows.
 
 Since template types are typically 4-6, this often results in a single batch.
 
@@ -102,7 +102,7 @@ units:
     status: pending
 ```
 
-`blueprint` is the top-level key `make-batch-handoffs.sh` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `arch-template-build-batch`'s `batch.units` key: `template-type`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
+`blueprint` is the top-level key `batch-lane.ts create` requires; copy it from the running handoff's `blueprint` field. `unit_type` must equal `arch-template-build-batch`'s `batch.units` key: `template-type`. `output_dir` is the repo-rooted output directory the manifest's unit `path` values resolve against; required because the manifest no longer lives in the output directory. Set `output_dir` to the repo-rooted `output_path` input value.
 
 `research_path` is the repo-rooted path to `_section-research.yaml`. Consumed by the injected subroutine's research slice for the unit's `template_type`.
 

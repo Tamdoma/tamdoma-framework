@@ -182,19 +182,81 @@ test('batch mode emits repair subroutine for repair.kind present', () => {
   expect(subs.includes('## Subroutine: units/core-about'), `missing unit subroutine: ${subs.join(', ')}`).toBeTruthy();
 });
 
-test('batch mode unknown unit_type emits nothing and does not error', () => {
+test('batch handoff without work.items halts naming the code', () => {
+  const handoff = writeHandoff({ objective: 'test' });
+  const r = run(['write-batch', handoff]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('batch-missing-work-items'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+});
+
+test('batch unit with unmapped unit_type halts naming code and unit id', () => {
   const handoff = writeHandoff({
     work: {
       items: [
-        { unit_id: 'u1', unit_type: 'not-a-real-type', path: '/a.md', output_path: '/o1.md' },
-        { unit_id: 'r1', unit_type: 'not-a-real-type', path: '/b.md', output_path: '/o2.md', repair: { kind: 'not_a_kind', items: [] } },
+        { unit_id: 'u1', unit_type: 'not-a-real-type', spec_path: '/s1.yaml', path: '/a.md', output_path: '/o1.md' },
       ],
     },
   });
   const r = run(['write-batch', handoff]);
-  expect(r.code === 0, `expected exit 0, got ${r.code}: ${r.stderr}`).toBeTruthy();
-  const subs = sectionTitles(r.stdout).filter((t) => t.startsWith('## Subroutine:'));
-  expect(subs.length === 0, `expected no subroutine sections, got ${subs.join(', ')}`).toBeTruthy();
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('batch-unmapped-unit-type'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('u1'), `stderr should name the unit id: ${r.stderr}`).toBeTruthy();
+});
+
+test('batch repair unit with unmapped kind halts naming code and unit id', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'r1', unit_type: 'service-page', spec_path: '/s2.yaml', path: '/b.md', output_path: '/o2.md', repair: { kind: 'not_a_kind', items: [] } },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('batch-unmapped-repair-kind'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('r1'), `stderr should name the unit id: ${r.stderr}`).toBeTruthy();
+});
+
+test('batch unit missing a per-mode reads key halts naming code, unit, mode, key', () => {
+  const handoff = writeHandoff({
+    work: {
+      items: [
+        { unit_id: 'u1', unit_type: 'service-page', path: '/a.md', output_path: '/o1.md' },
+      ],
+    },
+  });
+  const r = run(['write-batch', handoff]);
+  expect(r.code !== 0, `expected non-zero exit, got ${r.code}`).toBeTruthy();
+  expect(r.stderr.includes('batch-missing-read'), `stderr should name the code: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('u1'), `stderr should name the unit id: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('mode create'), `stderr should name the mode: ${r.stderr}`).toBeTruthy();
+  expect(r.stderr.includes('spec_path'), `stderr should name the key: ${r.stderr}`).toBeTruthy();
+});
+
+test('batch mode derivation order is repair then review_only then create', () => {
+  const mk = (items: Record<string, unknown>[]): string =>
+    writeHandoff({ work: { items } });
+
+  const repairFirst = run(['write-batch', mk([
+    { unit_id: 'm1', unit_type: 'service-page', spec_path: '/s.yaml', review_only: true, repair: { kind: 'violations', items: ['x'] } },
+  ])]);
+  expect(repairFirst.code !== 0, `expected non-zero exit, got ${repairFirst.code}`).toBeTruthy();
+  expect(repairFirst.stderr.includes('batch-missing-read'), `stderr should name the code: ${repairFirst.stderr}`).toBeTruthy();
+  expect(repairFirst.stderr.includes('mode repair'), `repair wins over review_only: ${repairFirst.stderr}`).toBeTruthy();
+  expect(!repairFirst.stderr.includes('mode review'), `review must not shadow repair: ${repairFirst.stderr}`).toBeTruthy();
+
+  const reviewSecond = run(['write-batch', mk([
+    { unit_id: 'm2', unit_type: 'service-page', spec_path: '/s.yaml', review_only: true },
+  ])]);
+  expect(reviewSecond.code !== 0, `expected non-zero exit, got ${reviewSecond.code}`).toBeTruthy();
+  expect(reviewSecond.stderr.includes('mode review'), `review_only wins over create: ${reviewSecond.stderr}`).toBeTruthy();
+  expect(!reviewSecond.stderr.includes('mode create'), `create must not shadow review: ${reviewSecond.stderr}`).toBeTruthy();
+
+  const createLast = run(['write-batch', mk([
+    { unit_id: 'm3', unit_type: 'service-page', path: '/a.md' },
+  ])]);
+  expect(createLast.code !== 0, `expected non-zero exit, got ${createLast.code}`).toBeTruthy();
+  expect(createLast.stderr.includes('mode create'), `plain unit derives create: ${createLast.stderr}`).toBeTruthy();
 });
 
 test('batch mode injects parent docs declarations only when parent declares docs', () => {
