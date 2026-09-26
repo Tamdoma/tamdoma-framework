@@ -5,7 +5,7 @@
     "index.ts": "65823d11ee4a2ff1b947ba54e94e0a0a4d34ca9818209a8e8bed651514462312",
     "infrastructure/blueprint-resolution.ts": "6015cde2fb4210726a6c3bf03cfa0c7d248d8deeaa320ca1a97a16a539791317",
     "infrastructure/browser-default-chain.ts": "2e74395523129580462176d26d0759ad7084fea049a9e59a137440566b362439",
-    "infrastructure/browser-policy.ts": "de9a7947e5e406611ef465f7610642f2681cff2283c036a300fff5c2b51a16a1",
+    "infrastructure/browser-policy.ts": "f4264cb78658bbfbf126585172c09ac5a5a9d8012f495e2ca2bdeb4723586533",
     "infrastructure/check-skill-deps-sync.ts": "036fd9bd2eab9aa5088a6434861b9907e27eda4b9f57ebee87427918a2ab6c8a",
     "infrastructure/checksum-utils.ts": "f0c1a0ddf9ce7d99590978b023e5ea7dfb4296ad2276d2d8a978f6f245832017",
     "infrastructure/default-browser-policy.ts": "009c0fd832ab8a9af8e370ba13bfc971fd58b9b7175cb87bdc434aa39fdd8b0d",
@@ -209,7 +209,7 @@
     "types/index.ts": "e70cdebc6faf9a86f799e9d8f852d0aa4bfc274c288f81c12726b92befb047fd",
     "types/contracts.ts": "80a81c5d580e6f9794d204614a743afbba9e1f65e9e897d8e13ea19328c720de",
     "userprompt/userprompt-controls.ts": "76072ab74fc8779ebdee732ba02c744c1e3ac07d83ef3242757cbe6833531322",
-    "validation/classify-spec-bash-mutation.ts": "72889b62b2624a7a428737f00fa79c27c70ae2f1c44e1a814d78e341faaa724b",
+    "validation/classify-spec-bash-mutation.ts": "5de76bcba7d465b9c2a21a8baadff746448a49c0548d26b0bf4fc965a15956e6",
     "validation/freshness-predicates.ts": "02e5ac061b5f00962ea64443eaf74e30e88dbd61760ef80b2830f4de928e80dc",
     "validation/skill-naming.ts": "6efc8ff3743f3bbb3b093ad037c4b1cf376b95e6d7fb3c1ffdd89bd8187bbfb7",
     "validation/validate-batch.ts": "35e745ed09d577b96dfb0f0f32abfd2512416f5a792ed8d62e3e4165d368a428",
@@ -231,6 +231,7 @@
     "validation/validate-tool-budget.ts": "3dad691d0629520c11b5244cc7cbd4c32860609b359e03b275efd2a0e018bdb5",
     "validation/validate-write-lane-reachability.ts": "f812ea6f2f2c2673b7c904cf5c38624c12392d99eea004fd34e045e3259d7c9b",
     "validation/validate-yaml-frontmatter.ts": "c02d7195b03072ffd8e5038111c9c250908dda8f0dd4f585c7562e1ca7af5707",
-    "validation/validate-handoff-schema.ts": "5f06df51ff54bb7770209a8e47803755ce031a6340918b2c3e12f2f127d8e41b"
+    "validation/validate-handoff-schema.ts": "5f06df51ff54bb7770209a8e47803755ce031a6340918b2c3e12f2f127d8e41b",
+    "tests/classify-spec-bash-mutation.test.ts": "beb640d96a7b377e2ad7ca08531251dc4728ae45b7d76fdd5eac34fd26ca96ef"
   }
 }
