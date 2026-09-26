@@ -1,9 +1,9 @@
 # fixture-network
 
 Checked-in fixture tree for the satellite-network leaf (4 sites, plumbing niche,
-Tucson AZ + Albuquerque NM). Producers: persona, sitemap, provider build, image
+Tucson AZ + Albuquerque NM). Producers: persona, sitemap, provider build, design tokens, image
 bootstrap, anonymizer, audits, status report, gate approval, and deploy preflight run
-as real script steps; research/pools/design-tokens/schema/content/link-plan/dist and
+as real script steps; research/pools/schema/content/link-plan/dist and
 domain purchase are checked in as recorded model/external outputs.
 
 D17 swap rule: to swap a later leaf's step in, change the step's `run` to its real
@@ -17,7 +17,7 @@ Step table (`buildSteps()` order; report prints kind/run per step):
 | network-provider-discovery | script | real |
 | per-site-persona | script | real |
 | per-site-ia | script | real |
-| per-site-design-system | model | recorded |
+| per-site-design-system | script | real |
 | per-site-schema-discovery | model | recorded |
 | per-site-authority-links | model | recorded |
 | per-site-image-bootstrap | script | real |

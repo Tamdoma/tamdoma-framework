@@ -577,7 +577,6 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '03-ia', 'sitemap.json'),
     join(siteRoot, '04-content', 'link-plan.json'),
     join(siteRoot, '04-content', 'dilutors.json'),
-    join(siteRoot, '05-design-system', 'chosen-ds.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
     join(siteRoot, '06-images', 'image-manifest.json'),
     join(siteRoot, '07-build', 'anonymizer-summary.json')
