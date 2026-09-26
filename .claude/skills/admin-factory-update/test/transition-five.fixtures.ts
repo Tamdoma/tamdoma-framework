@@ -1,8 +1,7 @@
 #!/usr/bin/env bun
 // Five-skill consumer from framework commit fe45d4f07: the old chain starts
-// from the old checkout, the new script completes the adoption, the legacy
-// forward now completes through the new runner, and the deleted delta-scan
-// entry fails safe.
+// from the old checkout, the new script completes the adoption, and the
+// legacy forward now completes through the new runner.
 // NOTE: the live runner path is resolved locally in this file; the harness
 // runner constant is never imported here (plan C5).
 
@@ -13,20 +12,19 @@ import path from "node:path";
 import {
   CANONICAL_URL,
   DUMMY_ORIGIN,
-  SEED_LINE,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
   assertTreeUnchanged,
   git,
-  ownedTops,
+  ownedFiles,
   publishRelease,
   snapshotInventory,
 } from "./fixture-harness";
 
 const LIVE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
-const NEW_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/scripts/run-factory-update.ts");
+const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "fe45d4f0798d447d30f6fa5098c018f02c595d56";
 const FORWARD_LINE = "Framework update complete. Every remaining step of this legacy skill is superseded; stop here.";
 
@@ -111,19 +109,11 @@ if (forwardAttempt.exitCode === 0) {
 assertTreeUnchanged(consumerDir, before, pre);
 process.stdout.write("old-forward-blocked-ok\n");
 
-// New script stops on the first-adoption comparison, then completes.
-const stopped = spawnBun(NEW_RUNNER, consumerDir, []);
-if (stopped.exitCode !== 2) {
-  throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
-}
-if (!stopped.stdout.includes(SEED_LINE)) {
-  throw new Error("stop output missing seed line");
-}
-assertTreeUnchanged(consumerDir, before, pre);
-const owned = ownedTops(consumerDir, releaseSha, releaseSha);
-const done = spawnBun(NEW_RUNNER, consumerDir, ["--overwrite"]);
+// New script through the genesis entry completes the first adoption.
+const owned = ownedFiles(consumerDir, releaseSha, releaseSha);
+const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
 if (done.exitCode !== 0) {
-  throw new Error("overwrite run failed: exit=" + String(done.exitCode) + " err=" + done.stderr.slice(0, 800));
+  throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
 }
 assertOutsideOwnedUnchanged(before, snapshotInventory(consumerDir), owned);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
@@ -144,16 +134,8 @@ if (!forwardRun.stdout.includes(FORWARD_LINE)) {
 assertCommitDelta(consumerDir, adopted, 0);
 process.stdout.write("forward-ok\n");
 
-// The deleted delta-scan entry fails safe and leaves the tree unchanged.
-const goneDelta = path.join(consumerDir, ".claude/skills/admin-factory-update/scripts/run-delta-scan.ts");
-if (existsSync(goneDelta)) {
-  throw new Error("run-delta-scan.ts should be deleted by the snapshot");
-}
-const afterForward = snapshotInventory(consumerDir);
-const goneRun = spawnBun(goneDelta, consumerDir, [adopted, adopted]);
-if (goneRun.exitCode === 0) {
-  throw new Error("deleted delta-scan unexpectedly succeeded");
-}
-assertTreeUnchanged(consumerDir, afterForward, adopted);
+// Markerless adoption never removes (plan D4): the old run-delta-scan.ts
+// stays behind as consumer state, so the deleted-entry fail-safe step is
+// gone rather than asserted.
 rmSync(tmpRoot, { recursive: true, force: true });
 process.stdout.write("transition-five-ok\n");

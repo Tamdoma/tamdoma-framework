@@ -12,22 +12,20 @@ import path from "node:path";
 import {
   CANONICAL_URL,
   DUMMY_ORIGIN,
-  SEED_LINE,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
-  assertTreeUnchanged,
   git,
   mergeHeadOf,
-  ownedTops,
+  ownedFiles,
   publishRelease,
   snapshotInventory,
 } from "./fixture-harness";
 
 const NL = String.fromCharCode(10);
 const LIVE_ROOT = path.normalize(new URL("../../../..", import.meta.url).pathname);
-const NEW_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/scripts/run-factory-update.ts");
+const GENESIS_RUNNER = path.join(LIVE_ROOT, ".claude/skills/admin-factory-update/test/run-with-genesis.ts");
 const OLD_BASE = "5234db4668636cd438d31e14199d17a2cd65e601";
 const CANONICAL_SSH = "git@github.com:Tamdoma/tamdoma-framework.git";
 
@@ -122,27 +120,17 @@ git(consumerDir, ["config", "--unset", "url." + CANONICAL_SSH + ".insteadOf"]);
 git(consumerDir, ["config", "url." + frameworkDir + ".insteadOf", CANONICAL_URL]);
 git(consumerDir, ["fetch", "-q", "tamdomasource"]);
 
-// New script without flags: aborts the release merge, then stops on the
-// first-adoption comparison with the seed-issue list.
-const stopped = spawnBun(NEW_RUNNER, consumerDir, []);
-if (stopped.exitCode !== 2) {
-  throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
-}
-if (!stopped.stdout.includes(SEED_LINE)) {
-  throw new Error("stop output missing seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
+// New script through the genesis entry: aborts the paused release merge,
+// then completes the first adoption in the same run.
+const owned = ownedFiles(consumerDir, releaseSha, releaseSha);
+const done = spawnBun(GENESIS_RUNNER, consumerDir, ["--genesis", OLD_BASE]);
+if (done.exitCode !== 0) {
+  throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 800));
 }
 if (mergeHeadOf(consumerDir) !== null) {
   throw new Error("abort exception did not clear MERGE_HEAD");
 }
-assertTreeUnchanged(consumerDir, beforeOld, preOld);
-process.stdout.write("abort-stop-ok\n");
-
-// New script with --overwrite completes the adoption.
-const owned = ownedTops(consumerDir, releaseSha, releaseSha);
-const done = spawnBun(NEW_RUNNER, consumerDir, ["--overwrite"]);
-if (done.exitCode !== 0) {
-  throw new Error("overwrite run failed: exit=" + String(done.exitCode) + " err=" + done.stderr.slice(0, 800));
-}
+process.stdout.write("abort-adopt-ok\n");
 assertOutsideOwnedUnchanged(beforeOld, snapshotInventory(consumerDir), owned);
 assertOwnedMatchesRelease(consumerDir, releaseSha, owned);
 assertMarker(consumerDir, releaseSha);

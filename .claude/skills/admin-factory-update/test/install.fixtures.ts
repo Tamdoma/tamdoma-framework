@@ -10,7 +10,7 @@ import {
   cleanupPair,
   git,
   gitTry,
-  ownedTops,
+  ownedFiles,
   publishRelease,
   runRunner,
   setupPair,
@@ -85,7 +85,7 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   if (!existsSync(path.join(pair.consumerDir, "node_modules"))) {
     throw new Error("fixture setup wrong: node_modules missing before second run");
   }
-  const owned = ownedTops(pair.consumerDir, release1, release2);
+  const owned = ownedFiles(pair.consumerDir, release1, release2);
   const second = runRunner(pair.consumerDir, []);
   if (second.exitCode !== 0) {
     throw new Error("second run failed: exit=" + String(second.exitCode) + " err=" + second.stderr.slice(0, 500));
@@ -124,7 +124,7 @@ const installedVersion = (consumerDir: string, dep: string): string => {
   });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+  const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
   const stopped = runRunner(pair.consumerDir, []);
   if (stopped.exitCode !== 2) {
     throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
@@ -151,25 +151,24 @@ const installedVersion = (consumerDir: string, dep: string): string => {
 {
   const pair = setupPair({ frameworkUpdate: { "bun.lock": "not a lockfile\n" } });
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, pair.releaseSha as string);
   const result = runRunner(pair.consumerDir, []);
   if (result.exitCode !== 1) {
     throw new Error("expected exit 1, got " + String(result.exitCode) + " out=" + result.stdout.slice(0, 500));
   }
-  const recoveryPrefix = "git restore --source=HEAD --staged --worktree --";
-  if (!result.stdout.includes(recoveryPrefix)) {
+  const recoveryLine = "git diff --cached --name-only -z | git --literal-pathspecs restore --source=HEAD --staged --worktree --pathspec-from-file=- --pathspec-file-nul";
+  if (!result.stdout.includes(recoveryLine)) {
     throw new Error("output missing recovery line: " + JSON.stringify(result.stdout.slice(0, 500)));
   }
-  // Checkout deleted the old marker and install failed before the rewrite.
-  if (existsSync(path.join(pair.consumerDir, ".claude/installed-release"))) {
-    throw new Error("marker should be absent after install failure");
-  }
+  // The marker is protected: checkout never touches it, so the old SHA stays.
+  assertMarker(pair.consumerDir, pair.oldReleaseSha);
   const headNow = git(pair.consumerDir, ["rev-parse", "HEAD"]);
   if (headNow !== pair.pre) {
     throw new Error("failed run committed");
   }
-  // The printed recovery restores the tree.
-  git(pair.consumerDir, ["restore", "--source=HEAD", "--staged", "--worktree", "--", ...owned]);
+  // The printed recovery restores the tree: feed the staged-path list to the
+  // literal-pathspec restore.
+  const staged = execFileSync("git", ["diff", "--cached", "--name-only", "-z"], { cwd: pair.consumerDir, encoding: "utf8" });
+  execFileSync("git", ["--literal-pathspecs", "restore", "--source=HEAD", "--staged", "--worktree", "--pathspec-from-file=-", "--pathspec-file-nul"], { cwd: pair.consumerDir, input: staged });
   assertMarker(pair.consumerDir, pair.oldReleaseSha);
   const indexClean = gitTry(pair.consumerDir, ["diff", "--cached", "--quiet"]);
   if (!indexClean.ok) {

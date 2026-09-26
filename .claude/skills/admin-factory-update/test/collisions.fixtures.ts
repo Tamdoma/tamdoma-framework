@@ -7,7 +7,7 @@ import {
   assertOwnedMatchesRelease,
   assertTreeUnchanged,
   cleanupPair,
-  ownedTops,
+  ownedFiles,
   runRunner,
   setupPair,
   snapshotInventory,
@@ -66,7 +66,7 @@ const expectCollision = (label: string, consumerDir: string, beforeHead: string)
   const pair = setupPair({ frameworkUpdate: { "docs/keep.md": "# Docs\n\nChanged.\n" } });
   writeFile(pair.consumerDir, "docs-extra.md", "# Sibling\n");
   const release = pair.releaseSha as string;
-  const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+  const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
   const result = runRunner(pair.consumerDir, []);
   if (result.exitCode !== 0) {
     throw new Error("sibling run failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));

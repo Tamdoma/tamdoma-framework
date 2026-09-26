@@ -1,17 +1,17 @@
 #!/usr/bin/env bun
-// First adoption without a marker: clean completes, diverged stops.
+// First adoption without a marker: clean completes; a diverged file whose
+// consumer blob shipped in the old release is adopted on the first run.
 
 import {
-  SEED_LINE,
   assertCommitDelta,
   assertMarker,
   assertOutsideOwnedUnchanged,
   assertOwnedMatchesRelease,
-  assertTreeUnchanged,
   cleanupPair,
   git,
-  ownedTops,
+  ownedFiles,
   runRunner,
+  runRunnerWithGenesis,
   setupPair,
   snapshotInventory,
 } from "./fixture-harness";
@@ -21,7 +21,7 @@ import {
   const pair = setupPair({ marker: "none" });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, release, release);
+  const owned = ownedFiles(pair.consumerDir, release, release);
   const result = runRunner(pair.consumerDir, []);
   if (result.exitCode !== 0) {
     throw new Error("clean first adoption failed: exit=" + String(result.exitCode) + " err=" + result.stderr.slice(0, 500));
@@ -38,7 +38,10 @@ import {
   process.stdout.write("first-adoption-clean-ok\n");
 }
 
-// Diverged: comparison against the incoming release stops, then --overwrite completes.
+// Diverged: the consumer docs/keep.md blob shipped in the old release, so
+// the shipped-tuple rule adopts the upstream change on the first run. The
+// genesis entry is required: the synthetic chain cannot reach the production
+// genesis, so plain runRunner exits 1 here.
 {
   const pair = setupPair({
     marker: "none",
@@ -46,18 +49,14 @@ import {
   });
   const release = pair.releaseSha as string;
   const before = snapshotInventory(pair.consumerDir);
-  const owned = ownedTops(pair.consumerDir, release, release);
-  const stopped = runRunner(pair.consumerDir, []);
-  if (stopped.exitCode !== 2) {
-    throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
-  }
-  if (!stopped.stdout.includes("docs/keep.md") || !stopped.stdout.includes(SEED_LINE)) {
-    throw new Error("stop output missing path or seed line: " + JSON.stringify(stopped.stdout.slice(0, 500)));
-  }
-  assertTreeUnchanged(pair.consumerDir, before, pair.pre);
-  const done = runRunner(pair.consumerDir, ["--overwrite"]);
+  const owned = ownedFiles(pair.consumerDir, release, release);
+  const done = runRunnerWithGenesis(pair.consumerDir, [], pair.oldReleaseSha);
   if (done.exitCode !== 0) {
-    throw new Error("overwrite run failed: exit=" + String(done.exitCode) + " err=" + done.stderr.slice(0, 500));
+    throw new Error("adoption run failed: exit=" + String(done.exitCode) + " out=" + done.stdout.slice(0, 500) + " err=" + done.stderr.slice(0, 500));
+  }
+  const docs = git(pair.consumerDir, ["show", "HEAD:docs/keep.md"]);
+  if (docs !== "# Docs\n\nChanged upstream.") {
+    throw new Error("upstream change not adopted: " + JSON.stringify(docs));
   }
   // Nothing retired is removed on first adoption: issues/ survives intact.
   const issuesNote = git(pair.consumerDir, ["show", "HEAD:issues/framework-note.md"]);

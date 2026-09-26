@@ -10,7 +10,7 @@ import {
   assertTreeUnchanged,
   cleanupPair,
   git,
-  ownedTops,
+  ownedFiles,
   runRunner,
   setupPair,
   snapshotInventory,
@@ -22,7 +22,7 @@ const pair = setupPair({
 });
 const release = pair.releaseSha as string;
 const before = snapshotInventory(pair.consumerDir);
-const owned = ownedTops(pair.consumerDir, pair.oldReleaseSha, release);
+const owned = ownedFiles(pair.consumerDir, pair.oldReleaseSha, release);
 const stopped = runRunner(pair.consumerDir, []);
 if (stopped.exitCode !== 2) {
   throw new Error("expected stop exit 2, got " + String(stopped.exitCode) + " out=" + stopped.stdout.slice(0, 500));
