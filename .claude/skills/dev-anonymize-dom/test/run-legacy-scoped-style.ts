@@ -60,9 +60,11 @@ const assertCase = (name: string, condition: boolean, detail: string): void => {
 
 const runAstroBuild = async (configName: string, outDir: string): Promise<void> => {
   await mkdir(outDir, { recursive: true });
+  const astroBin = path.join(REPO, "node_modules", ".bin", "astro");
+  if (!existsSync(astroBin)) throw new Error("astro binary missing: run `bun install` in the repo root so the pinned astro dev dependency is available");
   const result = spawnSync(
-    "bunx",
-    ["astro", "build", "--root", FIXTURE_DIR, "--config", configName, "--outDir", outDir],
+    astroBin,
+    ["build", "--root", FIXTURE_DIR, "--config", configName, "--outDir", outDir],
     { cwd: REPO, encoding: "utf8", timeout: 120000 },
   );
   // astro regenerates the ungitignored .astro/ cache inside the fixture dir on every build
@@ -136,7 +138,7 @@ const walkDistText = async (distPath: string): Promise<Array<{ file: string; tex
   Promise.all(
     (await listFiles(distPath, [])).map(async (filePath) => ({
       file: path.relative(distPath, filePath).split(path.sep).join("/"),
-      text: await readFile(filePath, "utf8").catch(() => ""),
+      text: await readFile(filePath, "utf8"),
     })),
   );
 
