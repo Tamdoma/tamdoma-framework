@@ -1,0 +1,26 @@
+---
+import ScopedCard from '../components/ScopedCard.astro';
+
+const jsonLd = JSON.stringify({
+	'@context': 'https://schema.org',
+	'@type': 'WebPage',
+	name: 'Scoped Style Fixture'
+});
+---
+
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Scoped Style Fixture</title>
+		<script type="application/ld+json" is:inline set:html={jsonLd}></script>
+	</head>
+	<body>
+		<h1>Local line status</h1>
+		<ScopedCard />
+		<footer>
+			<a href="https://client.example/">Client</a>
+		</footer>
+	</body>
+</html>

@@ -102,6 +102,16 @@ Force reset is deliberate invalidation:
 
 The force-reset script refuses `live` or `handed_off` sites, refuses unknown phase ids with the allowed phase list, archives `08-audit/` to `08-audit.failed.event-<N>/`, and appends a `phase_log` event with `event_type: force_reset`. Live sites return to `built` through `/satellite-republish`, not force-reset.
 
+## Legacy Old-Contract Rebuild
+
+This section applies when resuming an old-contract network built before this release.
+
+1. Remove the site's `07-build/` outputs.
+2. Rerun `per-site-build`, `per-site-dom-anonymize`, and `per-site-audit` on this release.
+3. Deploy only after the deploy preflight passes.
+
+#53 stays open for any old output not rebuilt and re-audited this way.
+
 ## Partial Deploy Recovery
 
 When phase 18 (`per-site-deploy`) deploys some sites and halts others, keep successful `deployed_at` and deploy-log entries in place. Resume targets only the halted site ids, then final status regeneration reflects mixed progress without rebuilding already-live sites.

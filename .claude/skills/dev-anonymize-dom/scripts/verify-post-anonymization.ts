@@ -74,12 +74,21 @@ const htmlResiduals = async (distPath: string, pages: HtmlPage[]): Promise<{ gen
   return { generator, primitive };
 };
 
-const residualAstroReferences = async (distPath: string, pages: HtmlPage[]): Promise<boolean> => {
-  if (pages.some((page) => page.source.includes("_astro/"))) return true;
-  for (const filePath of (await listFiles(distPath, [])).filter((value) => /\.(svg|css|js)$/.test(value))) {
-    if ((await readFile(filePath, "utf8")).includes("_astro/")) return true;
+type AstroResidualMatch = { found: boolean; marker: string; path: string };
+
+const astroResidualMarker = (source: string): string =>
+  source.includes("_astro/") ? "_astro/" : source.includes("data-astro") ? "data-astro" : "";
+
+const residualAstroReferences = async (distPath: string, pages: HtmlPage[]): Promise<AstroResidualMatch> => {
+  for (const page of pages) {
+    const marker = astroResidualMarker(page.source);
+    if (marker) return { found: true, marker, path: page.pagePath };
   }
-  return false;
+  for (const filePath of (await listFiles(distPath, [])).filter((value) => /\.(svg|css|js)$/.test(value))) {
+    const marker = astroResidualMarker(await readFile(filePath, "utf8"));
+    if (marker) return { found: true, marker, path: path.relative(distPath, filePath).split(path.sep).join("/") };
+  }
+  return { found: false, marker: "", path: "" };
 };
 
 const directElementChild = (node: HtmlNode, tagName: string): HtmlNode | undefined =>
@@ -242,11 +251,12 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
   const structureCheck = htmlStructureIntact(pages);
   const stylesheetCheck = await stylesheetsResolvable(distPath, pages);
   const svgRootCheck = await svgRootPreserved(distPath);
+  const astroResidualMatch = await residualAstroReferences(distPath, pages);
   const artifactRoot = options.artifactRoot ?? path.dirname(distPath);
   const requireSuccessArtifacts = options.requireSuccessArtifacts ?? true;
   const checks = {
     generator_fingerprints_absent: !residuals.generator,
-    astro_references_absent: !(await residualAstroReferences(distPath, pages)),
+    astro_references_absent: !astroResidualMatch.found,
     primitive_classes_absent: !residuals.primitive,
     html_structure_intact: structureCheck.passed,
     stylesheets_resolvable: stylesheetCheck.passed,
@@ -261,6 +271,7 @@ export const verifyPostAnonymization = async (distPath: string, options: Verific
   const failed = Object.entries(checks).find(([, passed]) => !passed);
   if (failed) {
     const contexts: Record<string, ErrorContext> = {
+      astro_references_absent: astroResidualMatch.found ? { detail: `${astroResidualMatch.marker} in ${astroResidualMatch.path}` } : {},
       html_structure_intact: structureCheck.context,
       stylesheets_resolvable: stylesheetCheck.context,
       svg_root_preserved: svgRootCheck.context,
