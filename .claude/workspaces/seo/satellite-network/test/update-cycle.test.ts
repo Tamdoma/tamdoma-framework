@@ -1,0 +1,266 @@
+import { afterAll, test, expect } from 'bun:test';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
+import { dirname } from 'node:path';
+import { createTempProjectRoot } from '../../../../hooks/tests/harness/temp-project-root';
+import { networkControlRoot, networkLedgerPath } from '../lib/network-paths';
+import {
+  createNetworkLedger,
+  newLedgerHeader,
+  updateNetworkLedger,
+  type NetworkLedger,
+  type SatelliteNetworkConfig
+} from '../scripts/satellite-ledger';
+import {
+  affectedSites,
+  closeCycleSite,
+  effectiveIdeas,
+  openCycleSite,
+  openUpdateCycle,
+  setGateIntent,
+  setIdeaOutcome,
+  setPlannedSlug,
+  type CycleSite,
+  type IdeaOutcome,
+  type UpdateCycle,
+  type UpdateIdea
+} from '../lib/update-cycle';
+
+const hex = (ch: string): string => ch.repeat(64);
+
+function articleIdea(ideaId: string): UpdateIdea {
+  return { kind: 'new_article', idea_id: ideaId, title: 'Title ' + ideaId, page_kind: 'blog_post', rationale: 'r' };
+}
+
+function refreshIdea(ideaId: string): UpdateIdea {
+  return { kind: 'refresh', idea_id: ideaId, slug: 'old-slug', source_body_sha256: hex('b'), angle: 'a', rationale: 'r' };
+}
+
+function cycleSite(siteId: string, ideas: UpdateIdea[], state: CycleSite['state'] = 'open'): CycleSite {
+  return {
+    site_id: siteId,
+    suggestions_sha256: hex('a'),
+    baseline_revision: hex('b'),
+    baseline_dist_tree_hash: hex('c'),
+    ideas: ideas.map((idea) => ({ idea, outcome: { status: 'pending' }, planned_slug: null })),
+    state
+  };
+}
+
+function cycle(cycleId: string, sites: CycleSite[]): UpdateCycle {
+  return { cycle_id: cycleId, opened_at: '2026-05-10T00:00:00.000Z', sites, gate_intent: null };
+}
+
+function ledgerWithCycles(cycles: UpdateCycle[] | null | undefined): NetworkLedger {
+  const ledger: NetworkLedger = { network_id: 'n', current_state: 'live', sites: [], phase_log: [] };
+  if (cycles !== undefined) ledger.update_cycles = cycles;
+  return ledger;
+}
+
+function configWithSites(siteIds: string[]): SatelliteNetworkConfig {
+  return {
+    _schema_version: '1.0.0',
+    network_id: 'n',
+    client: { industry: 'x' },
+    geography: { region: 'r', country: 'c' },
+    strategy: { audit_evidence_ttl_days: 30 },
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      target_city: 't',
+      domain: { mode: 'new', preferred_name: 'p' }
+    })),
+    per_site_overrides: []
+  };
+}
+
+const appliedOutcome: IdeaOutcome = { status: 'applied', slugs: ['slug-a'], dilutor_url: null };
+const rejectedOutcome: IdeaOutcome = { status: 'rejected', reason: 'SOURCE_MISSING', detail: 'd' };
+
+test('affectedSites returns every config site in config order when no cycle exists', () => {
+  const config = configWithSites(['site-1', 'site-2']);
+  const all = ['site-1', 'site-2'];
+  expect(affectedSites(ledgerWithCycles(undefined), config)).toEqual(all);
+  expect(affectedSites(ledgerWithCycles(null), config)).toEqual(all);
+  expect(affectedSites(ledgerWithCycles([]), config)).toEqual(all);
+});
+
+test('affectedSites returns the last cycle open sites in config order', () => {
+  const config = configWithSites(['site-1', 'site-2', 'site-3']);
+  const ledger = ledgerWithCycles([
+    cycle('c1', [cycleSite('site-2', [], 'open'), cycleSite('site-3', [], 'deployed'), cycleSite('site-1', [], 'open')])
+  ]);
+  expect(affectedSites(ledger, config)).toEqual(['site-1', 'site-2']);
+});
+
+test('affectedSites returns [] after the last open site closes', () => {
+  const config = configWithSites(['site-1']);
+  const open = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [])])]);
+  expect(affectedSites(open, config)).toEqual(['site-1']);
+  const closed = closeCycleSite(open, 'c1', 'site-1', 'deployed');
+  expect(affectedSites(closed, config)).toEqual([]);
+});
+
+test('openCycleSite returns the last cycle entry when open and null otherwise', () => {
+  const open = cycleSite('site-1', []);
+  const ledger = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [], 'deployed')]), cycle('c2', [open])]);
+  expect(openCycleSite(ledger, 'site-1')).toEqual({ cycle_id: 'c2', site: open });
+  expect(openCycleSite(ledger, 'site-9')).toBeNull();
+  const closed = closeCycleSite(ledger, 'c2', 'site-1', 'deployed');
+  expect(openCycleSite(closed, 'site-1')).toBeNull();
+});
+
+test('openUpdateCycle halts UPDATE_CYCLE_OPEN while a last-cycle site is open and appends when closed', () => {
+  const open = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [])])]);
+  expect(() => openUpdateCycle(open, cycle('c2', []))).toThrow('HALT: UPDATE_CYCLE_OPEN');
+  const closed = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [], 'deployed')])]);
+  const next = openUpdateCycle(closed, cycle('c2', []));
+  expect((next.update_cycles as UpdateCycle[]).map((c) => c.cycle_id)).toEqual(['c1', 'c2']);
+});
+
+test('the same idea_id under two cycle ids is two independent ideas', () => {
+  const shared = 'site-1-new-1';
+  const ledger = ledgerWithCycles([
+    cycle('c1', [cycleSite('site-1', [articleIdea(shared)])]),
+    cycle('c2', [cycleSite('site-1', [articleIdea(shared)])])
+  ]);
+  const next = setIdeaOutcome(ledger, 'c1', 'site-1', shared, appliedOutcome);
+  const cycles = next.update_cycles as UpdateCycle[];
+  expect(cycles[0].sites[0].ideas[0].outcome.status).toBe('applied');
+  expect(cycles[1].sites[0].ideas[0].outcome.status).toBe('pending');
+});
+
+test('effectiveIdeas drops discarded-cycle ideas and rejected ideas, keeps deployed-cycle applied ideas', () => {
+  const appliedInDeployed = { idea: articleIdea('kept-deployed'), outcome: appliedOutcome, planned_slug: 'slug-a' };
+  const discardedSite = cycleSite('site-1', [articleIdea('discarded-applied'), articleIdea('discarded-pending')], 'discarded');
+  discardedSite.ideas[0].outcome = appliedOutcome;
+  const openSite = cycleSite('site-1', [articleIdea('open-rejected'), articleIdea('open-pending')], 'open');
+  openSite.ideas[0].outcome = rejectedOutcome;
+  const ledger = ledgerWithCycles([
+    cycle('c1', [{ ...cycleSite('site-1', []), state: 'deployed', ideas: [appliedInDeployed] }]),
+    cycle('c2', [discardedSite]),
+    cycle('c3', [openSite])
+  ]);
+  expect(effectiveIdeas(ledger, 'site-1').map((entry) => entry.idea.idea_id)).toEqual(['kept-deployed', 'open-pending']);
+});
+
+test('closeCycleSite halts UPDATE_CYCLE_NOT_FOUND when the site has no open entry', () => {
+  const closedSite = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [], 'deployed')])]);
+  expect(() => closeCycleSite(closedSite, 'c1', 'site-1', 'deployed')).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+  const absentSite = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [])])]);
+  expect(() => closeCycleSite(absentSite, 'c1', 'site-2', 'deployed')).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+  const absentCycle = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [])])]);
+  expect(() => closeCycleSite(absentCycle, 'c9', 'site-1', 'deployed')).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+});
+
+test('setPlannedSlug records a slug once, re-applies the same slug, halts PLANNED_SLUG_CONFLICT otherwise', () => {
+  const site = cycleSite('site-1', [articleIdea('a1'), refreshIdea('r1')]);
+  const base = ledgerWithCycles([cycle('c1', [site])]);
+  const slugged = setPlannedSlug(base, 'c1', 'site-1', 'a1', 'new-slug');
+  const idea = (slugged.update_cycles as UpdateCycle[])[0].sites[0].ideas[0];
+  expect(idea.planned_slug).toBe('new-slug');
+  const reapplied = setPlannedSlug(slugged, 'c1', 'site-1', 'a1', 'new-slug');
+  expect((reapplied.update_cycles as UpdateCycle[])[0].sites[0].ideas[0].planned_slug).toBe('new-slug');
+  expect(() => setPlannedSlug(slugged, 'c1', 'site-1', 'a1', 'other-slug')).toThrow('HALT: PLANNED_SLUG_CONFLICT');
+  expect(() => setPlannedSlug(slugged, 'c1', 'site-1', 'r1', 'any-slug')).toThrow('HALT: PLANNED_SLUG_CONFLICT');
+});
+
+test('mutators do not mutate the input ledger', () => {
+  const before = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [articleIdea('a1')])])]);
+  const snapshot = JSON.stringify(before);
+  const after = setIdeaOutcome(before, 'c1', 'site-1', 'a1', appliedOutcome);
+  expect(JSON.stringify(before)).toBe(snapshot);
+  expect((after.update_cycles as UpdateCycle[])[0].sites[0].ideas[0].outcome.status).toBe('applied');
+});
+
+test('setIdeaOutcome halts UPDATE_CYCLE_NOT_FOUND for unknown cycle, site, idea, or closed site', () => {
+  const ledger = ledgerWithCycles([
+    cycle('c1', [cycleSite('site-1', [articleIdea('a1')]), cycleSite('site-2', [articleIdea('a2')], 'deployed')])
+  ]);
+  expect(() => setIdeaOutcome(ledger, 'c9', 'site-1', 'a1', appliedOutcome)).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+  expect(() => setIdeaOutcome(ledger, 'c1', 'site-9', 'a1', appliedOutcome)).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+  expect(() => setIdeaOutcome(ledger, 'c1', 'site-1', 'a9', appliedOutcome)).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+  expect(() => setIdeaOutcome(ledger, 'c1', 'site-2', 'a2', appliedOutcome)).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+});
+
+test('setGateIntent records and clears the gate intent on the named cycle', () => {
+  const intent = {
+    recorded_at: '2026-05-11T00:00:00.000Z',
+    reason: 'r',
+    discard_sites: ['site-1'],
+    halt_sites: ['site-2'],
+    sites: [{ site_id: 'site-3', build_record_hash: hex('d'), dist_tree_hash: hex('e') }]
+  };
+  const ledger = ledgerWithCycles([cycle('c1', [cycleSite('site-1', [])])]);
+  const withIntent = setGateIntent(ledger, 'c1', intent);
+  expect((withIntent.update_cycles as UpdateCycle[])[0].gate_intent).toEqual(intent);
+  const cleared = setGateIntent(withIntent, 'c1', null);
+  expect((cleared.update_cycles as UpdateCycle[])[0].gate_intent).toBeNull();
+  expect(() => setGateIntent(ledger, 'c9', intent)).toThrow('HALT: UPDATE_CYCLE_NOT_FOUND');
+});
+
+// criterion 5: schema interplay through updateNetworkLedger
+
+const project = createTempProjectRoot('update-cycle-');
+const networkId = 'update-cycle-2026-q2';
+const controlRoot = networkControlRoot(networkId);
+const ledgerPath = networkLedgerPath(networkId);
+afterAll(() => project.cleanup());
+
+function schemaFixtureSite(siteId: string): Record<string, unknown> {
+  return {
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    current_state: 'live',
+    artifact_root: 'seo/satellite-network/' + networkId + '/' + siteId,
+    domain: null,
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: '2026-05-09T00:00:00.000Z'
+  };
+}
+
+function schemaLedger(version: '0.3.0' | '0.4.0'): Record<string, unknown> {
+  return {
+    _schema_version: version,
+    network_id: networkId,
+    config_hash: 'hash',
+    current_state: 'live',
+    created_at: '2026-05-09T00:00:00.000Z',
+    updated_at: '2026-05-09T00:00:00.000Z',
+    sites: [schemaFixtureSite('site-1'), schemaFixtureSite('site-2')],
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
+  };
+}
+
+test('a ledger written with update_cycles stays 0.4.0', async () => {
+  rmSync(controlRoot, { recursive: true, force: true });
+  const base = { ...schemaLedger('0.4.0'), ...newLedgerHeader() } as unknown as NetworkLedger;
+  const opened = openUpdateCycle(base, cycle('c1', [cycleSite('site-1', [articleIdea('a1')])]));
+  await createNetworkLedger(networkId, opened);
+  expect(JSON.parse(readFileSync(ledgerPath, 'utf8'))._schema_version).toBe('0.4.0');
+  const next = await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'c1', 'site-1', 'a1', appliedOutcome));
+  expect(next._schema_version).toBe('0.4.0');
+  const written = JSON.parse(readFileSync(ledgerPath, 'utf8'));
+  expect(written._schema_version).toBe('0.4.0');
+  expect(written.update_cycles[0].sites[0].ideas[0].outcome.status).toBe('applied');
+});
+
+test('a 0.3.0 ledger fails schema validation when update_cycles is set', async () => {
+  rmSync(controlRoot, { recursive: true, force: true });
+  const legacy = schemaLedger('0.3.0');
+  const fs = await import('node:fs/promises');
+  await fs.mkdir(dirname(ledgerPath), { recursive: true });
+  await fs.writeFile(ledgerPath, JSON.stringify(legacy), 'utf8');
+  const captured = await updateNetworkLedger(ledgerPath, (ledger) =>
+    openUpdateCycle(ledger, cycle('c1', [cycleSite('site-1', [])]))
+  ).then(
+    () => '',
+    (error: unknown) => (error as Error).message
+  );
+  expect(captured).toContain('HALT: LEDGER_SCHEMA_INVALID');
+  expect(JSON.parse(readFileSync(ledgerPath, 'utf8')).update_cycles).toBeUndefined();
+});

@@ -49,10 +49,27 @@ function writeFixture(): void {
     audit_evidence_ttl_days: 30
   }));
   writeJson(networkLedgerPath(networkId), {
+    _schema_version: '0.3.0',
     network_id: networkId,
+    config_hash: 'hash',
     current_state: 'awaiting_approval',
-    sites: [{ site_id: 'site-1', current_state: 'audited' }],
-    phase_log: []
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      site_type: 'info_or_blog',
+      current_state: 'audited',
+      artifact_root: 'seo/satellite-network/' + networkId + '/site-1',
+      domain: null,
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z'
+    }],
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
   });
   writeJson(networkDeployReadinessPath(networkId), {
     overall_status: 'pass',

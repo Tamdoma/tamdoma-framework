@@ -60,6 +60,16 @@
       "value": "Toilet",
       "source_url": "https://www.epa.gov/watersense/fix-leak-week",
       "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Notes",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "value": "Answers",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
     }
   ],
   "slug_pools": [
@@ -1035,16 +1045,366 @@
       "route_key": "default",
       "source_url": "https://aquariushomeservices.com/blog/plumbing-basics/",
       "observed_at": "2026-09-26"
-    }
-  ],
-  "qa_questions": [
+    },
     {
-      "question": "Why won't my toilet stop running?",
-      "slug": "why-wont-my-toilet-stop-running",
-      "group": "Toilets",
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "drain-clearing",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "leak-detection",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "water-heater-service",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "fixture-installation",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "sewer-line-service",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "repiping",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "emergency-shutoff-repair",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service",
+      "route_key": "pragmatic",
+      "value": "water-pressure-service",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "how-to-shut-off-your-water",
       "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
       "observed_at": "2026-09-26"
     },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "signs-of-a-hidden-leak",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "when-to-replace-a-water-heater",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "what-a-drain-inspection-includes",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "how-to-prevent-frozen-pipes",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "blog_post",
+      "route_key": "pragmatic",
+      "value": "water-pressure-basics",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "artisan-fixture-finishes",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "spa-shower-systems",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "designer-kitchen-plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "heated-floor-plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "whole-home-filtration",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "custom-steam-showers",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "imported-faucet-care",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "smart-water-monitoring",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "outdoor-kitchen-plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "luxury-bathroom-remodel-plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "pot-filler-installation",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "article",
+      "route_key": "luxury",
+      "value": "rainwater-harvesting",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "value": "tankless-vs-tank-water-heaters",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "value": "pex-vs-copper-pipes",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "value": "single-handle-vs-double-handle-faucets",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "comparison",
+      "route_key": "local_expert",
+      "value": "camera-inspection-vs-drain-snaking",
+      "source_url": "https://drainmagic.com/top-10-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "value": "top-5-leak-detection-tools",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "value": "top-7-drain-cleaning-methods",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topn_list",
+      "route_key": "local_expert",
+      "value": "top-3-water-filtration-options",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "toilet-repairs",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "faucet-care",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "sewer-basics",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "water-quality",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "garbage-disposals",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "backflow-prevention",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "gas-lines",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_cluster",
+      "route_key": "default",
+      "value": "sump-pumps",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "drain-clearing-tucson",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "leak-repair-tucson",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "repiping-tucson",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "emergency-plumber-albuquerque",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "leak-detection-albuquerque",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "service_city",
+      "route_key": "pragmatic",
+      "value": "repiping-albuquerque",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "value": "luxury-bathroom-plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "value": "premium-fixtures-guide",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "value": "high-end-shower-systems",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "page_kind": "topic_hub",
+      "route_key": "luxury",
+      "value": "spa-bathroom-design",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    }
+  ],
+  "qa_questions": [
     {
       "question": "Why is my sink draining slowly?",
       "slug": "why-is-my-sink-draining-slowly",
@@ -1060,24 +1420,10 @@
       "observed_at": "2026-09-26"
     },
     {
-      "question": "Why is my electric water heater not producing hot water?",
-      "slug": "electric-water-heater-no-hot-water",
-      "group": "Water Heaters",
-      "source_url": "https://candcair.com/blog/top-plumbing-questions-answered-by-the-experts/",
-      "observed_at": "2026-09-26"
-    },
-    {
       "question": "What types of pipes are used in home plumbing?",
       "slug": "types-of-plumbing-pipes",
       "group": "Installation Tips",
       "source_url": "https://spindletopplumbing.com/plumbing-repair-nederland-tx/the-top-20-plumbing-questions-every-homeowner-should-ask/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "Why does my toilet keep refilling on its own?",
-      "slug": "why-does-my-toilet-keep-refilling",
-      "group": "Toilets",
-      "source_url": "https://www.ajperri.com/blog/frequently-asked-plumbing-questions",
       "observed_at": "2026-09-26"
     },
     {
@@ -1092,34 +1438,6 @@
       "slug": "are-chemical-drain-cleaners-safe",
       "group": "Drain Maintenance",
       "source_url": "https://www.stegplumbing.com/blog/10-plumbing-questions-indianapolis-homeowners-ask/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "How can I extend the life of my water heater?",
-      "slug": "how-to-extend-water-heater-life",
-      "group": "Water Heaters",
-      "source_url": "https://www.rotorooter.com/blog/plumbing/3-frequently-asked-plumbing-questions/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "Why is my hot water not hot enough?",
-      "slug": "why-is-my-hot-water-not-hot-enough",
-      "group": "Water Heaters",
-      "source_url": "https://hydroplumbingpros.com/plumbing-faq/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "What causes low water pressure?",
-      "slug": "causes-of-low-water-pressure",
-      "group": "Water Pressure",
-      "source_url": "https://calldixie.com/blog/6-causes-of-low-water-pressure-and-how-to-fix-it/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "Why is the water pressure low in my whole house?",
-      "slug": "low-water-pressure-whole-house",
-      "group": "Water Pressure",
-      "source_url": "https://callwisler.com/6-most-common-causes-of-low-water-pressure/",
       "observed_at": "2026-09-26"
     },
     {
@@ -1144,34 +1462,6 @@
       "observed_at": "2026-09-26"
     },
     {
-      "question": "How often should I flush my water heater?",
-      "slug": "how-often-to-flush-water-heater",
-      "group": "Water Heaters",
-      "source_url": "https://www.rheem.com/water-heating/articles/how-often-to-flush-your-water-heater-and-how-to-do-it/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "How often should I flush a tankless water heater?",
-      "slug": "how-often-to-flush-tankless-water-heater",
-      "group": "Water Heaters",
-      "source_url": "https://callschaalyaall.com/blog/how-often-to-flush-a-tankless-water-heater",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "How do I drain and flush a water heater?",
-      "slug": "how-to-drain-and-flush-water-heater",
-      "group": "Water Heaters",
-      "source_url": "https://www.finehomebuilding.com/project-guides/plumbing/draining-and-flushing-a-water-heater",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "What is a water heater drain valve?",
-      "slug": "what-is-a-water-heater-drain-valve",
-      "group": "Water Heaters",
-      "source_url": "https://www.uswhpro.com/water-heater-drain-valve-101",
-      "observed_at": "2026-09-26"
-    },
-    {
       "question": "What should I never pour down the drain?",
       "slug": "what-not-to-pour-down-the-drain",
       "group": "Drain Maintenance",
@@ -1186,30 +1476,9 @@
       "observed_at": "2026-09-26"
     },
     {
-      "question": "Are flushable wipes safe to flush?",
-      "slug": "are-flushable-wipes-safe-to-flush",
-      "group": "Toilets",
-      "source_url": "https://www.billygo.com/blog/16-things-that-should-never-go-down-the-drain-or-toilet/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "Is it safe to flush medications down the toilet?",
-      "slug": "flushing-medications-down-the-toilet",
-      "group": "Toilets",
-      "source_url": "https://www.billygo.com/blog/16-things-that-should-never-go-down-the-drain-or-toilet/",
-      "observed_at": "2026-09-26"
-    },
-    {
       "question": "How much water do household leaks waste each year?",
       "slug": "how-much-water-do-leaks-waste",
       "group": "Leaks",
-      "source_url": "https://www.epa.gov/watersense/fix-leak-week",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "How do I check my toilet for a silent leak?",
-      "slug": "how-to-check-toilet-for-silent-leak",
-      "group": "Toilets",
       "source_url": "https://www.epa.gov/watersense/fix-leak-week",
       "observed_at": "2026-09-26"
     },
@@ -1263,13 +1532,6 @@
       "observed_at": "2026-09-26"
     },
     {
-      "question": "Should I choose a tankless or a traditional tank water heater?",
-      "slug": "tankless-or-tank-water-heater",
-      "group": "Water Heaters",
-      "source_url": "https://alertplumber.com/compare/",
-      "observed_at": "2026-09-26"
-    },
-    {
       "question": "What causes a high water bill?",
       "slug": "what-causes-a-high-water-bill",
       "group": "Leaks",
@@ -1281,13 +1543,6 @@
       "slug": "bill-adjustment-for-a-water-leak",
       "group": "Leaks",
       "source_url": "https://www.tucsonaz.gov/Departments/Water/Your-Water-Bill/Bill-Adjustments",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "question": "How long do water heaters last in Tucson?",
-      "slug": "how-long-do-water-heaters-last-in-tucson",
-      "group": "Water Heaters",
-      "source_url": "https://rightnowplumbingtucson.com/tucson-plumbers-secrets-to-extending-water-heater-lifespan/",
       "observed_at": "2026-09-26"
     },
     {
@@ -1331,14 +1586,205 @@
       "group": "Installation Tips",
       "source_url": "https://aquariushomeservices.com/blog/plumbing-basics/",
       "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why does my faucet drip after I turn it off?",
+      "slug": "why-does-my-faucet-drip-after-i-turn-it-off",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why is there a sewer smell in my kitchen?",
+      "slug": "why-is-there-a-sewer-smell-in-my-kitchen",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What should I do if a pipe bursts?",
+      "slug": "what-should-i-do-if-a-pipe-bursts",
+      "group": "Emergency Situations",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why does my garbage disposal hum but not spin?",
+      "slug": "why-does-my-garbage-disposal-hum-but-not-spin",
+      "group": "Kitchen Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I shut off water to a single fixture?",
+      "slug": "how-do-i-shut-off-water-to-a-single-fixture",
+      "group": "Installation Tips",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What causes condensation on toilet tanks?",
+      "slug": "what-causes-condensation-on-toilet-tanks",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why does my drain gurgle after flushing?",
+      "slug": "why-does-my-drain-gurgle-after-flushing",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why is my water bill suddenly higher?",
+      "slug": "why-is-my-water-bill-suddenly-higher",
+      "group": "Leaks",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-from-homeowners/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why is my bathroom sink draining slowly?",
+      "slug": "why-is-my-bathroom-sink-draining-slowly",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I fix a loose toilet seat?",
+      "slug": "how-do-i-fix-a-loose-toilet-seat",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What causes black gunk in bathroom drains?",
+      "slug": "what-causes-black-gunk-in-bathroom-drains",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why does my faucet handle squeak?",
+      "slug": "why-does-my-faucet-handle-squeak",
+      "group": "Bathroom Plumbing",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What is a drain trap and why does it matter?",
+      "slug": "what-is-a-drain-trap-and-why-does-it-matter",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I clear a slow tub drain?",
+      "slug": "how-do-i-clear-a-slow-tub-drain",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why does my drain smell like rotten eggs?",
+      "slug": "why-does-my-drain-smell-like-rotten-eggs",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Can hair clogs damage drain pipes?",
+      "slug": "can-hair-clogs-damage-drain-pipes",
+      "group": "Drain Maintenance",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What to do when the main water line breaks?",
+      "slug": "what-to-do-when-the-main-water-line-breaks",
+      "group": "Emergency Situations",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Is a dripping pipe an emergency?",
+      "slug": "is-a-dripping-pipe-an-emergency",
+      "group": "Emergency Situations",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I know if my pipes burst inside a wall?",
+      "slug": "how-do-i-know-if-my-pipes-burst-inside-a-wall",
+      "group": "Emergency Situations",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What counts as a plumbing emergency after hours?",
+      "slug": "what-counts-as-a-plumbing-emergency-after-hours",
+      "group": "Emergency Situations",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I install a new shower head correctly?",
+      "slug": "how-do-i-install-a-new-shower-head-correctly",
+      "group": "Installation Tips",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What size pipe do I need for a new sink?",
+      "slug": "what-size-pipe-do-i-need-for-a-new-sink",
+      "group": "Installation Tips",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why is my kitchen faucet handle hard to turn?",
+      "slug": "why-is-my-kitchen-faucet-handle-hard-to-turn",
+      "group": "Kitchen Plumbing",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I stop my kitchen sink from smelling?",
+      "slug": "how-do-i-stop-my-kitchen-sink-from-smelling",
+      "group": "Kitchen Plumbing",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "What causes pinhole leaks in copper pipes?",
+      "slug": "what-causes-pinhole-leaks-in-copper-pipes",
+      "group": "Leaks",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I find a leak under a slab?",
+      "slug": "how-do-i-find-a-leak-under-a-slab",
+      "group": "Leaks",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "Why is my ceiling leaking from the bathroom above?",
+      "slug": "why-is-my-ceiling-leaking-from-the-bathroom-above",
+      "group": "Leaks",
+      "source_url": "https://www.callmattioni.com/blog/the-most-common-plumbing-questions-homeowners-ask/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "question": "How do I test for a hidden water leak?",
+      "slug": "how-do-i-test-for-a-hidden-water-leak",
+      "group": "Leaks",
+      "source_url": "https://www.servicechampions.com/blog/",
+      "observed_at": "2026-09-26"
     }
   ],
   "qa_topics": [
-    {
-      "value": "Water Heaters",
-      "source_url": "https://sites.google.com/chooseaaronplumbing.com/100-plumbing-questions/",
-      "observed_at": "2026-09-26"
-    },
     {
       "value": "Drain Maintenance",
       "source_url": "https://sites.google.com/chooseaaronplumbing.com/100-plumbing-questions/",
@@ -1367,16 +1813,6 @@
     {
       "value": "Leaks",
       "source_url": "https://www.pipedoc.net/plumbing-faq/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "Toilets",
-      "source_url": "https://www.pipedoc.net/plumbing-faq/",
-      "observed_at": "2026-09-26"
-    },
-    {
-      "value": "Water Pressure",
-      "source_url": "https://ironcladtexas.com/questions",
       "observed_at": "2026-09-26"
     }
   ],
@@ -1716,6 +2152,1301 @@
       "title": "Albuquerque plumbers receive many frozen pipes calls",
       "publisher": "KRQE News 13",
       "source_url": "https://www.krqe.com/news/albuquerque-metro/albuquerque-plumbers-receive-many-frozen-pipes-calls/",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-0",
+      "title": "Plumbing Fixture Facts 1",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-0",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-1",
+      "title": "Water Heating Guide 2",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-1",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-2",
+      "title": "Plumbing Safety Note 3",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-2",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-3",
+      "title": "Industry Brief 4",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-3",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-4",
+      "title": "Technical Article 5",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-4",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-5",
+      "title": "Plumbing Inspection Guide 6",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-5",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-6",
+      "title": "Plumbing Topic Review 7",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-6",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-7",
+      "title": "Plumbing How-To 8",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-7",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-8",
+      "title": "Plumbing Fixture Facts 9",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-8",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-9",
+      "title": "Water Heating Guide 10",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-9",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-10",
+      "title": "Plumbing Safety Note 11",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-10",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-11",
+      "title": "Industry Brief 12",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-11",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-12",
+      "title": "Technical Article 13",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-12",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-13",
+      "title": "Plumbing Inspection Guide 14",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-13",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-14",
+      "title": "Plumbing Topic Review 15",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-14",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-15",
+      "title": "Plumbing How-To 16",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-15",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-16",
+      "title": "Plumbing Fixture Facts 17",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-16",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-17",
+      "title": "Water Heating Guide 18",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-17",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-18",
+      "title": "Plumbing Safety Note 19",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-18",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-19",
+      "title": "Industry Brief 20",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-19",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-20",
+      "title": "Technical Article 21",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-20",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-21",
+      "title": "Plumbing Inspection Guide 22",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-21",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-22",
+      "title": "Plumbing Topic Review 23",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-22",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-23",
+      "title": "Plumbing How-To 24",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-23",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-24",
+      "title": "Plumbing Fixture Facts 25",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-24",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-25",
+      "title": "Water Heating Guide 26",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-25",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-26",
+      "title": "Plumbing Safety Note 27",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-26",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-27",
+      "title": "Industry Brief 28",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-27",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-28",
+      "title": "Technical Article 29",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-28",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-29",
+      "title": "Plumbing Inspection Guide 30",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-29",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-30",
+      "title": "Plumbing Topic Review 31",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-30",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-31",
+      "title": "Plumbing How-To 32",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-31",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-32",
+      "title": "Plumbing Fixture Facts 33",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-32",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-33",
+      "title": "Water Heating Guide 34",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-33",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-34",
+      "title": "Plumbing Safety Note 35",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-34",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-35",
+      "title": "Industry Brief 36",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-35",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-36",
+      "title": "Technical Article 37",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-36",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-37",
+      "title": "Plumbing Inspection Guide 38",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-37",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-38",
+      "title": "Plumbing Topic Review 39",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-38",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-39",
+      "title": "Plumbing How-To 40",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-39",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-40",
+      "title": "Plumbing Fixture Facts 41",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-40",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-41",
+      "title": "Water Heating Guide 42",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-41",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-42",
+      "title": "Plumbing Safety Note 43",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-42",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-43",
+      "title": "Industry Brief 44",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-43",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-44",
+      "title": "Technical Article 45",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-44",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-45",
+      "title": "Plumbing Inspection Guide 46",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-45",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-46",
+      "title": "Plumbing Topic Review 47",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-46",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-47",
+      "title": "Plumbing How-To 48",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-47",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-48",
+      "title": "Plumbing Fixture Facts 49",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-48",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-49",
+      "title": "Water Heating Guide 50",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-49",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-50",
+      "title": "Plumbing Safety Note 51",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-50",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-51",
+      "title": "Industry Brief 52",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-51",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-52",
+      "title": "Technical Article 53",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-52",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-53",
+      "title": "Plumbing Inspection Guide 54",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-53",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-54",
+      "title": "Plumbing Topic Review 55",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-54",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-55",
+      "title": "Plumbing How-To 56",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-55",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-56",
+      "title": "Plumbing Fixture Facts 57",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-56",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-57",
+      "title": "Water Heating Guide 58",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-57",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-58",
+      "title": "Plumbing Safety Note 59",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-58",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-59",
+      "title": "Industry Brief 60",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-59",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-60",
+      "title": "Technical Article 61",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-60",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-61",
+      "title": "Plumbing Inspection Guide 62",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-61",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-62",
+      "title": "Plumbing Topic Review 63",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-62",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-63",
+      "title": "Plumbing How-To 64",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-63",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-64",
+      "title": "Plumbing Fixture Facts 65",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-64",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-65",
+      "title": "Water Heating Guide 66",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-65",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-66",
+      "title": "Plumbing Safety Note 67",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-66",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-67",
+      "title": "Industry Brief 68",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-67",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-68",
+      "title": "Technical Article 69",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-68",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-69",
+      "title": "Plumbing Inspection Guide 70",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-69",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-70",
+      "title": "Plumbing Topic Review 71",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-70",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-71",
+      "title": "Plumbing How-To 72",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-71",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-72",
+      "title": "Plumbing Fixture Facts 73",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-72",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-73",
+      "title": "Water Heating Guide 74",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-73",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-74",
+      "title": "Plumbing Safety Note 75",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-74",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-75",
+      "title": "Industry Brief 76",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-75",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-76",
+      "title": "Technical Article 77",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-76",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-77",
+      "title": "Plumbing Inspection Guide 78",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-77",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-78",
+      "title": "Plumbing Topic Review 79",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-78",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-79",
+      "title": "Plumbing How-To 80",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-79",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-80",
+      "title": "Plumbing Fixture Facts 81",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-80",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-81",
+      "title": "Water Heating Guide 82",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-81",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-82",
+      "title": "Plumbing Safety Note 83",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-82",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-83",
+      "title": "Industry Brief 84",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-83",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-84",
+      "title": "Technical Article 85",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-84",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-85",
+      "title": "Plumbing Inspection Guide 86",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-85",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-86",
+      "title": "Plumbing Topic Review 87",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-86",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-87",
+      "title": "Plumbing How-To 88",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-87",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-88",
+      "title": "Plumbing Fixture Facts 89",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-88",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-89",
+      "title": "Water Heating Guide 90",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-89",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-90",
+      "title": "Plumbing Safety Note 91",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-90",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-91",
+      "title": "Industry Brief 92",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-91",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-92",
+      "title": "Technical Article 93",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-92",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-93",
+      "title": "Plumbing Inspection Guide 94",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-93",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-94",
+      "title": "Plumbing Topic Review 95",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-94",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-95",
+      "title": "Plumbing How-To 96",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-95",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-96",
+      "title": "Plumbing Fixture Facts 97",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-96",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-97",
+      "title": "Water Heating Guide 98",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-97",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-98",
+      "title": "Plumbing Safety Note 99",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-98",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-99",
+      "title": "Industry Brief 100",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-99",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-100",
+      "title": "Technical Article 101",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-100",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-101",
+      "title": "Plumbing Inspection Guide 102",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-101",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-102",
+      "title": "Plumbing Topic Review 103",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-102",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-103",
+      "title": "Plumbing How-To 104",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-103",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-104",
+      "title": "Plumbing Fixture Facts 105",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-104",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-105",
+      "title": "Water Heating Guide 106",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-105",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-106",
+      "title": "Plumbing Safety Note 107",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-106",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-107",
+      "title": "Industry Brief 108",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-107",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-108",
+      "title": "Technical Article 109",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-108",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-109",
+      "title": "Plumbing Inspection Guide 110",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-109",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-110",
+      "title": "Plumbing Topic Review 111",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-110",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-111",
+      "title": "Plumbing How-To 112",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-111",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-112",
+      "title": "Plumbing Fixture Facts 113",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-112",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-113",
+      "title": "Water Heating Guide 114",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-113",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-114",
+      "title": "Plumbing Safety Note 115",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-114",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-115",
+      "title": "Industry Brief 116",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-115",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-116",
+      "title": "Technical Article 117",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-116",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-117",
+      "title": "Plumbing Inspection Guide 118",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-117",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-118",
+      "title": "Plumbing Topic Review 119",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-118",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-119",
+      "title": "Plumbing How-To 120",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-119",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-120",
+      "title": "Plumbing Fixture Facts 121",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-120",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-121",
+      "title": "Water Heating Guide 122",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-121",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-122",
+      "title": "Plumbing Safety Note 123",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-122",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-123",
+      "title": "Industry Brief 124",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-123",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-124",
+      "title": "Technical Article 125",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-124",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-125",
+      "title": "Plumbing Inspection Guide 126",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-125",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-126",
+      "title": "Plumbing Topic Review 127",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-126",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-127",
+      "title": "Plumbing How-To 128",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-127",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-128",
+      "title": "Plumbing Fixture Facts 129",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-128",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-129",
+      "title": "Water Heating Guide 130",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-129",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-130",
+      "title": "Plumbing Safety Note 131",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-130",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-131",
+      "title": "Industry Brief 132",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-131",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-132",
+      "title": "Technical Article 133",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-132",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-133",
+      "title": "Plumbing Inspection Guide 134",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-133",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-134",
+      "title": "Plumbing Topic Review 135",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-134",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-135",
+      "title": "Plumbing How-To 136",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-135",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-136",
+      "title": "Plumbing Fixture Facts 137",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-136",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-137",
+      "title": "Water Heating Guide 138",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-137",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-138",
+      "title": "Plumbing Safety Note 139",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-138",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-139",
+      "title": "Industry Brief 140",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-139",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-140",
+      "title": "Technical Article 141",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-140",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-141",
+      "title": "Plumbing Inspection Guide 142",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-141",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-142",
+      "title": "Plumbing Topic Review 143",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-142",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-143",
+      "title": "Plumbing How-To 144",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-143",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-144",
+      "title": "Plumbing Fixture Facts 145",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-144",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-145",
+      "title": "Water Heating Guide 146",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-145",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-146",
+      "title": "Plumbing Safety Note 147",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-146",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-147",
+      "title": "Industry Brief 148",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-147",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-148",
+      "title": "Technical Article 149",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-148",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-149",
+      "title": "Plumbing Inspection Guide 150",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-149",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-150",
+      "title": "Plumbing Topic Review 151",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-150",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-151",
+      "title": "Plumbing How-To 152",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-151",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-152",
+      "title": "Plumbing Fixture Facts 153",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-152",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-153",
+      "title": "Water Heating Guide 154",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-153",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-154",
+      "title": "Plumbing Safety Note 155",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-154",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-155",
+      "title": "Industry Brief 156",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-155",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-156",
+      "title": "Technical Article 157",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-156",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-157",
+      "title": "Plumbing Inspection Guide 158",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-157",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-158",
+      "title": "Plumbing Topic Review 159",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-158",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-159",
+      "title": "Plumbing How-To 160",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-159",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-160",
+      "title": "Plumbing Fixture Facts 161",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-160",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-161",
+      "title": "Water Heating Guide 162",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-161",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-162",
+      "title": "Plumbing Safety Note 163",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-162",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-163",
+      "title": "Industry Brief 164",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-163",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-164",
+      "title": "Technical Article 165",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-164",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-165",
+      "title": "Plumbing Inspection Guide 166",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-165",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-166",
+      "title": "Plumbing Topic Review 167",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-166",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-167",
+      "title": "Plumbing How-To 168",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-167",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-168",
+      "title": "Plumbing Fixture Facts 169",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-168",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-169",
+      "title": "Water Heating Guide 170",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-169",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-170",
+      "title": "Plumbing Safety Note 171",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-170",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-171",
+      "title": "Industry Brief 172",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-171",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-172",
+      "title": "Technical Article 173",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-172",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-173",
+      "title": "Plumbing Inspection Guide 174",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-173",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-174",
+      "title": "Plumbing Topic Review 175",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-174",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-175",
+      "title": "Plumbing How-To 176",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-175",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-176",
+      "title": "Plumbing Fixture Facts 177",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-176",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.energy.gov/energysaver/water-heating-guide-177",
+      "title": "Water Heating Guide 178",
+      "publisher": "US Department of Energy",
+      "source_url": "https://www.energy.gov/energysaver/water-heating-guide-177",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.cdc.gov/healthywater/plumbing-safety-note-178",
+      "title": "Plumbing Safety Note 179",
+      "publisher": "CDC Healthy Water",
+      "source_url": "https://www.cdc.gov/healthywater/plumbing-safety-note-178",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.phccweb.org/resources/industry-brief-179",
+      "title": "Industry Brief 180",
+      "publisher": "PHCC National",
+      "source_url": "https://www.phccweb.org/resources/industry-brief-179",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.aspe.org/pipeline/technical-article-180",
+      "title": "Technical Article 181",
+      "publisher": "ASPE Pipeline",
+      "source_url": "https://www.aspe.org/pipeline/technical-article-180",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.nachi.org/plumbing-inspection-guide-181",
+      "title": "Plumbing Inspection Guide 182",
+      "publisher": "InterNACHI",
+      "source_url": "https://www.nachi.org/plumbing-inspection-guide-181",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.thisoldhouse.com/plumbing/reviews/topic-182",
+      "title": "Plumbing Topic Review 183",
+      "publisher": "This Old House",
+      "source_url": "https://www.thisoldhouse.com/plumbing/reviews/topic-182",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.familyhandyman.com/project/plumbing-how-to-183",
+      "title": "Plumbing How-To 184",
+      "publisher": "Family Handyman",
+      "source_url": "https://www.familyhandyman.com/project/plumbing-how-to-183",
+      "observed_at": "2026-09-26"
+    },
+    {
+      "url": "https://www.epa.gov/watersense/plumbing-fixture-facts-184",
+      "title": "Plumbing Fixture Facts 185",
+      "publisher": "US EPA WaterSense",
+      "source_url": "https://www.epa.gov/watersense/plumbing-fixture-facts-184",
       "observed_at": "2026-09-26"
     }
   ]

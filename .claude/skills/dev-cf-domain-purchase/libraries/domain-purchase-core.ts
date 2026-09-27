@@ -3,6 +3,7 @@ import { resolveNs as dnsResolveNs } from 'node:dns/promises';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AvailabilityResult, DomainCandidate, PurchaseSelection, Result } from '../src/generated/domain-purchase-types';
+import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export type CfApiError =
   | { kind: '429-retry'; account_id: string; endpoint: string; purpose: string; status: 429; response_body: string }
@@ -195,7 +196,8 @@ export const HALT_CODES = [
   'POST_PURCHASE_VALIDATION_FAILED',
   'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
   'CF_ZONE_NOT_ACTIVE',
-  'CF_ZONE_DELEGATION_MISMATCH'
+  'CF_ZONE_DELEGATION_MISMATCH',
+  'SATELLITE_SITE_NOT_FOUND'
 ] as const;
 
 export type HaltCode = typeof HALT_CODES[number];
@@ -656,6 +658,15 @@ export function extractHomepageLinks(html: string, finalUrl: string): HomepageLi
 
 export function filterNoiseDomains(domains: string[], noiseDomains: string[], includeNoiseDomains: boolean): string[] {
   return includeNoiseDomains ? domains : domains.filter((domain) => !noiseDomains.includes(domain));
+}
+
+export function effectiveSiteDomain(config: SatelliteNetworkConfig, siteId: string): SiteDomainConfig {
+  const site = config.sites.find((entry) => entry.site_id === siteId);
+  if (!site) {
+    throw new DomainPurchaseHalt('SATELLITE_SITE_NOT_FOUND', 'Site is not declared in the satellite network config.', { site_id: siteId });
+  }
+  const override = config.per_site_overrides.find((entry) => entry.site_id === siteId);
+  return override?.overrides.domain ?? site.domain;
 }
 
 export function inferAccountLabel(ledgerDomains: string[], registrarDomains: string[], homepageOutbound: string[], projectMoneySite: string, ambiguityRatio: number): LabelInference {

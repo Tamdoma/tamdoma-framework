@@ -17,6 +17,8 @@ Default-loaded context for deterministic `06-images/` bootstrapping.
 | `geography` | Human-readable target geography scalar. |
 | `output_path` | Site root that receives `06-images/`. |
 
+`output_path/06-images/slot-plan.json` is a file input, not a handoff key: `arch-plan-satellite-network` route `plan` writes it via `planImageSlots`. When the file exists this skill reads and validates it; when it is absent this skill derives the same plan in memory via `planImageSlots` and never writes it.
+
 ## Output Files
 
 | File | Purpose |

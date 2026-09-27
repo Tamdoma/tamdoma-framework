@@ -1,27 +1,29 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 4faa0e86cd26d4d3
+_weaver_seed: 9c74acb9495b6b48
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 33."
+meta_description: "Practical plumbing notes for Albuquerque homes: How To Find A Water Leak At Home."
 schema_payload_path: 02-schema/schema.json
 slug: how-to-find-a-water-leak-at-home
-title: Question Detail Default Pick 33 - Albuquerque Plumbing Answers
-url_path: /toilets/how-to-find-a-water-leak-at-home
+title: How To Find A Water Leak At Home - Albuquerque Plumbing Answers
+url_path: /leaks/how-to-find-a-water-leak-at-home
 ---
+Hard desert water leaves mineral scale inside heater tanks over time.
 
-Irrigation backflow checks matter most during the first warm weeks.
+A pressure test at the hose bib tells a homeowner plenty about the main.
 
-Technicians photograph each shutoff valve before work begins on site.
+Routine flushes keep sediment from hardening at the bottom of the tank.
 
-Soil shifts under slab lines after long dry stretches break suddenly.
+Repair crews stage parts in the truck so repeat trips stay rare.
 
-Technicians check the anode rod during every standard heater visit.
+See [Plumbing Topic Review 55](https://www.thisoldhouse.com/plumbing/reviews/topic-54) for guidance 1.
 
-See [Reference note 114 for Question Detail Default Pick 33](https://www.nachi.org/plumbing-note-site-4-114) for guidance 1.
-See [Reference note 115 for Question Detail Default Pick 33](https://www.ashrae.org/plumbing-note-site-4-115) for guidance 2.
-See [Reference note 116 for Question Detail Default Pick 33](https://www.phccweb.org/plumbing-note-site-4-116) for guidance 3.
-See [Reference note 117 for Question Detail Default Pick 33](https://www.iapmo.org/plumbing-note-site-4-117) for guidance 4.
+See [Plumbing Topic Review 95](https://www.thisoldhouse.com/plumbing/reviews/topic-94) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [Water Heating Guide 170](https://www.energy.gov/energysaver/water-heating-guide-169) for guidance 3.
+
+See [Industry Brief 124](https://www.phccweb.org/resources/industry-brief-123) for guidance 4.
+
+Hire [How To Find A Water Leak At Home](https://cottonwood-plumbing.example/) for licensed work nearby.

@@ -5,6 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
+import { planImageSlots } from '../../arch-plan-satellite-network/scripts/slot-planner.ts';
 import { buildImageModel } from '../libraries/build-image-model.mjs';
 import { weightedPick } from '../libraries/hash.mjs';
 import { generateBackgroundSvg } from '../scripts/generate-background.mjs';
@@ -75,19 +76,37 @@ async function writeJson(target, value) {
   await writeFile(target, `${JSON.stringify(value, null, 2)}\n`);
 }
 
+// Places the plan-produced 06-images/slot-plan.json input under the site root.
+// A page schema the planner itself rejects yields a schema-invalid placeholder
+// so loadModel still reaches its own PAGE_SCHEMA_DRIFT halt.
+async function writeSlotPlan(outputPath, personaDoc, pageSchemaDoc, geography) {
+  let slotPlan;
+  try {
+    slotPlan = planImageSlots({ persona: personaDoc, pageSchema: pageSchemaDoc, geography });
+  } catch {
+    slotPlan = { _schema_version: '1.0.0', site_id: pageSchemaDoc.site_id, persona_id: personaDoc.persona_id, geography, pages: [] };
+  }
+  await mkdir(path.join(outputPath, '06-images'), { recursive: true });
+  await writeJson(path.join(outputPath, '06-images', 'slot-plan.json'), slotPlan);
+}
+
 async function withFixtureInputs(callback, options = {}) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'image-bootstrap-'));
   const outputPath = path.join(root, 'site');
   const personaPath = path.join(root, 'persona.json');
   const pageSchemaPath = path.join(root, 'schema.json');
   const designTokensPath = path.join(root, 'tokens.yaml');
+  const personaDoc = options.persona ?? persona();
+  const pageSchemaDoc = options.pageSchema ?? pageSchema();
+  const geography = options.geography ?? 'Phoenix, AZ';
   await mkdir(outputPath);
-  await writeJson(personaPath, options.persona ?? persona());
-  await writeJson(pageSchemaPath, options.pageSchema ?? pageSchema());
+  await writeJson(personaPath, personaDoc);
+  await writeJson(pageSchemaPath, pageSchemaDoc);
   await writeFile(designTokensPath, options.tokensYaml ?? tokensYaml());
+  await writeSlotPlan(outputPath, personaDoc, pageSchemaDoc, geography);
 
   try {
-    await callback({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography: options.geography ?? 'Phoenix, AZ' });
+    await callback({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography, personaDoc, pageSchemaDoc, writeSlotPlan });
   } finally {
     await rm(root, { recursive: true, force: true });
   }
@@ -109,7 +128,8 @@ async function assertBootstrapHaltsBeforeWrite(options, error) {
       () => runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath })),
       error
     );
-    assert.deepEqual(await listFiles(outputPath), []);
+    // The slot plan is a pre-placed input, not a bootstrap output.
+    assert.deepEqual(await listFiles(outputPath), ['06-images/slot-plan.json']);
   }, options);
 }
 
@@ -169,9 +189,10 @@ test('full bootstrap is byte-deterministic across reordered page keys', async ()
     const secondOutput = path.join(root, 'second');
     const reorderedSchemaPath = path.join(root, 'reordered-schema.json');
     const original = pageSchema();
-    const reversedPages = Object.fromEntries(Object.entries(original.pages).reverse());
-    await writeJson(reorderedSchemaPath, { ...original, pages: reversedPages });
+    const reorderedSchema = { ...original, pages: Object.fromEntries(Object.entries(original.pages).reverse()) };
+    await writeJson(reorderedSchemaPath, reorderedSchema);
     await mkdir(secondOutput);
+    await writeSlotPlan(secondOutput, persona(), reorderedSchema, geography);
 
     await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
     await runBootstrap(imageInputs({ personaPath, pageSchemaPath: reorderedSchemaPath, designTokensPath, geography, outputPath: secondOutput }));
@@ -228,31 +249,54 @@ test('unknown page kind halts before output writes', async () => {
   );
 });
 
-test('missing slot-rule taxonomy lookup halts with a named error', async () => {
-  const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
-  const promptComponents = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
-  delete slotRules.rules.geo_cluster;
-  assert.throws(() => buildImageModel({
-    persona: persona(),
-    pageSchema: pageSchema('local_qa', 'site-1', ['geo_cluster']),
-    designTokens: { name: 'high-tech-blue', colors: { primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff' } },
-    geography: 'Phoenix, AZ',
-    slotRules,
-    promptComponents,
-    libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
-  }), /IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: \[geo_cluster\]/);
+test('absent slot-plan input derives the plan in memory without writing it', async () => {
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
+    await rm(slotPlanPath);
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await assert.rejects(() => stat(slotPlanPath), { code: 'ENOENT' });
+    assert.ok((await listFiles(outputPath)).includes('06-images/image-manifest.json'));
+  });
+});
+
+test('legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const legacyOutput = path.join(root, 'legacy');
+    await mkdir(legacyOutput);
+
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath: legacyOutput }));
+
+    const fedSnapshot = await snapshotFiles(outputPath);
+    const legacySnapshot = await snapshotFiles(legacyOutput);
+    delete fedSnapshot['06-images/slot-plan.json'];
+    assert.ok(!Object.hasOwn(legacySnapshot, '06-images/slot-plan.json'));
+    assert.deepEqual(legacySnapshot, fedSnapshot);
+  });
+});
+
+test('slot-plan site and persona drift halt with a named error', async () => {
+  await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
+    await writeJson(slotPlanPath, { ...JSON.parse(await readFile(slotPlanPath, 'utf8')), site_id: 'other-site' });
+    await assert.rejects(
+      () => runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath })),
+      /HALT: SLOT_PLAN_DRIFT: \[site_id\]/
+    );
+  });
 });
 
 test('missing prompt-subject taxonomy lookup halts with a named error', async () => {
-  const slotRules = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json', 'utf8'));
   const promptComponents = JSON.parse(await readFile('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json', 'utf8'));
   delete promptComponents.page_kind_subjects.geo_cluster;
+  const pageSchemaDoc = pageSchema('local_qa', 'site-1', ['geo_cluster']);
+  const slotPlan = planImageSlots({ persona: persona(), pageSchema: pageSchemaDoc, geography: 'Phoenix, AZ' });
   assert.throws(() => buildImageModel({
     persona: persona(),
-    pageSchema: pageSchema('local_qa', 'site-1', ['geo_cluster']),
+    pageSchema: pageSchemaDoc,
     designTokens: { name: 'high-tech-blue', colors: { primary: '#14315f', secondary: '#2b6f95', accent: '#f0b84b', surface: '#f8fbff' } },
     geography: 'Phoenix, AZ',
-    slotRules,
+    slotPlan,
     promptComponents,
     libraryVersions: { 'logo-templates': '1.0.0', 'background-patterns': '1.0.0' }
   }), /IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: \[geo_cluster\]/);
@@ -260,7 +304,7 @@ test('missing prompt-subject taxonomy lookup halts with a named error', async ()
 
 test('library version drift halts before overwriting an existing manifest', async () => {
   await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-    await mkdir(path.join(outputPath, '06-images'));
+    await mkdir(path.join(outputPath, '06-images'), { recursive: true });
     await writeJson(path.join(outputPath, '06-images', 'image-manifest.json'), {
       _library_version: { 'logo-templates': '0.0.0', 'background-patterns': '1.0.0' }
     });

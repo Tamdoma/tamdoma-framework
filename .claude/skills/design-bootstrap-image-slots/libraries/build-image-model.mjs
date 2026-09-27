@@ -2,42 +2,6 @@ import { readFile } from 'node:fs/promises';
 
 import { pick, sha256Hex } from './hash.mjs';
 
-const slotSpecs = {
-  hero: {
-    aspect_ratio: '16:9',
-    dimensions_target: { width: 1600, height: 900 },
-    dimensions_min: { width: 1200, height: 675 },
-    format_preferred: 'webp',
-    format_fallback: 'jpg',
-    reference_path: '06-images/background.svg'
-  },
-  inline_1: {
-    aspect_ratio: '4:3',
-    dimensions_target: { width: 1200, height: 900 },
-    dimensions_min: { width: 800, height: 600 },
-    format_preferred: 'webp',
-    format_fallback: 'jpg',
-    reference_path: '06-images/background.svg'
-  },
-  inline_2: {
-    aspect_ratio: '3:2',
-    dimensions_target: { width: 1200, height: 800 },
-    dimensions_min: { width: 900, height: 600 },
-    format_preferred: 'webp',
-    format_fallback: 'jpg',
-    reference_path: '06-images/background.svg'
-  },
-  og_card: {
-    aspect_ratio: '1200:630',
-    dimensions_target: { width: 1200, height: 630 },
-    dimensions_min: { width: 1200, height: 630 },
-    format_preferred: 'png',
-    format_fallback: 'jpg',
-    reference_path: '06-images/og-card-template.svg',
-    text_safe_area: { x: 120, y: 96, width: 960, height: 438 }
-  }
-};
-
 export async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
@@ -54,9 +18,7 @@ export function buildImageModel(inputs) {
     brand_archetype: inputs.persona.brand_archetype
   };
   const context = { inputs, seed, persona, geographySlug };
-  const pages = Object.entries(inputs.pageSchema.pages)
-    .sort(([left], [right]) => left < right ? -1 : left > right ? 1 : 0)
-    .map(([slug, page]) => buildPage(slug, page, context));
+  const pages = inputs.slotPlan.pages.map((planPage) => buildPage(planPage, context));
 
   return {
     _schema_version: '1.0.0',
@@ -73,37 +35,35 @@ export function buildImageModel(inputs) {
   };
 }
 
-function buildPage(slug, page, context) {
-  const slotIds = context.inputs.slotRules.rules[page.page_kind];
-  const subjects = context.inputs.promptComponents.page_kind_subjects[page.page_kind];
-  if (!slotIds || !subjects) {
-    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${page.page_kind}]`);
+function buildPage(planPage, context) {
+  const subjects = context.inputs.promptComponents.page_kind_subjects[planPage.kind];
+  if (!subjects) {
+    throw new Error(`HALT: IMAGE_BOOTSTRAP_TAXONOMY_DRIFT: [${planPage.kind}]`);
   }
-  const pageIdentity = { slug, kind: page.page_kind };
+  const pageIdentity = { slug: planPage.slug, kind: planPage.kind };
   return {
-    slug,
-    kind: page.page_kind,
-    slots: slotIds.map((slotId) => buildSlot(pageIdentity, slotId, context))
+    slug: planPage.slug,
+    kind: planPage.kind,
+    slots: planPage.slots.map((planSlot) => buildSlot(pageIdentity, planSlot, context))
   };
 }
 
-function buildSlot(page, slotId, context) {
-  const spec = slotSpecs[slotId];
-  const slotSeed = `${context.seed}|${page.slug}|${slotId}`;
+function buildSlot(page, planSlot, context) {
+  const slotSeed = `${context.seed}|${page.slug}|${planSlot.slot_id}`;
   const slot = {
-    slot_id: slotId,
-    aspect_ratio: spec.aspect_ratio,
-    dimensions_target: spec.dimensions_target,
-    dimensions_min: spec.dimensions_min,
+    slot_id: planSlot.slot_id,
+    aspect_ratio: planSlot.aspect_ratio,
+    dimensions_target: planSlot.dimensions_target,
+    dimensions_min: planSlot.dimensions_min,
     descriptive_prompt: descriptivePrompt(page.kind, slotSeed, context),
-    reference_path: spec.reference_path,
-    drop_path: `06-images/pages/${page.slug}/${slotId}.${spec.format_preferred}`,
-    format_preferred: spec.format_preferred,
-    format_fallback: spec.format_fallback,
-    exif_required: 'stripped'
+    reference_path: planSlot.reference_path,
+    drop_path: planSlot.drop_path,
+    format_preferred: planSlot.format_preferred,
+    format_fallback: planSlot.format_fallback,
+    exif_required: planSlot.exif_required
   };
 
-  return spec.text_safe_area ? { ...slot, text_safe_area: spec.text_safe_area } : slot;
+  return planSlot.text_safe_area ? { ...slot, text_safe_area: planSlot.text_safe_area } : slot;
 }
 
 function descriptivePrompt(pageKind, seed, context) {

@@ -1,0 +1,611 @@
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { dirname, join, relative, resolve, sep } from 'node:path';
+import { afterAll, expect, test } from 'bun:test';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { updateNetworkLedger, type NetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { networkPoolPaths, geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { closeCycleSite, openUpdateCycle, setIdeaOutcome, type CycleIdea, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import { publishSnapshot } from '../../../workspaces/seo/satellite-network/lib/deployed-snapshot';
+import { createTempProjectRoot } from '../../../hooks/tests/harness/temp-project-root';
+import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
+import { generatePersona, type BlacklistCell, type Persona } from '../../arch-define-entity/scripts/generate-persona';
+import { requiredPoolCounts, type GenerateInput } from '../../arch-differentiate-satellite-anatomy/scripts/generate-sitemap';
+import { runInit, siteSeed } from '../scripts/init';
+import { runPlan } from '../scripts/network-plan';
+
+const project = createTempProjectRoot('network-plan-');
+const networkId = 'network-plan-2026-q3';
+const controlRoot = networkControlRoot(networkId);
+const artifactRoot = networkArtifactRoot(networkId);
+const ledgerPath = join(controlRoot, 'ledger.json');
+const poolsDir = join(artifactRoot, '00-network', 'pools');
+const NOW = '2026-09-26T12:00:00.000Z';
+const NOW_RERUN = '2026-09-27T12:00:00.000Z';
+// persona name pools are a skill asset; pin them file-relative like network-plan does.
+const namePoolDir = resolve(import.meta.dir, '../../arch-define-entity/data/name-pools');
+
+interface TestSite {
+  site_id: string;
+  site_type: string;
+  working_title: string;
+  persona_angle: string;
+  target_city: string;
+  target_keywords: string[];
+  domain: SiteDomainConfig;
+  entity_intake?: Record<string, unknown>;
+}
+
+function testSite(siteId: string, siteType: string, city: string): TestSite {
+  const site: TestSite = {
+    site_id: siteId,
+    site_type: siteType,
+    working_title: siteId + ' Fixture',
+    persona_angle: 'Fixture publisher',
+    target_city: city,
+    target_keywords: ['fixture keyword'],
+    domain: { mode: 'new', preferred_name: siteId + '.example' }
+  };
+  if (siteType === 'partner_business') {
+    site.entity_intake = {
+      streetAddress: '12 Fixture Way',
+      addressLocality: city,
+      addressRegion: 'IL',
+      addressCountry: 'US',
+      postalCode: '60614',
+      telephone: '+1-773-555-0142',
+      geo: { latitude: 41.9, longitude: -87.6 },
+      openingHours: 'Mo-Fr 08:00-17:00',
+      priceRange: '$$',
+      relationship_to_client: 'authorized_partner',
+      authorization_note: 'fixture'
+    };
+  }
+  return site;
+}
+
+interface FullConfig extends SatelliteNetworkConfig {
+  client: SatelliteNetworkConfig['client'] & { name: string; primary_site: string };
+  link_payload_config: { qa_client_cta_density?: number; [k: string]: unknown };
+}
+
+function testConfig(sites: TestSite[]): FullConfig {
+  const config = satelliteConfigFixture({ network_id: networkId, sites: sites as SatelliteNetworkConfig['sites'] }) as FullConfig;
+  config.per_site_overrides = [];
+  config.link_payload_config.qa_client_cta_density = 0.3;
+  return config;
+}
+
+function writeJson(path: string, value: object): void {
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, stableJsonForHash(value as never), 'utf8');
+}
+
+function geography(config: FullConfig, site: TestSite): SiteGeography {
+  return { city: site.target_city, region: config.geography.region, country: config.geography.country };
+}
+
+const CITATION_COUNT = 400;
+
+// Pools are written in two stages: generic pools first (name-topics is required
+// before personas can be probed), then personas are generated exactly as plan
+// does, then requiredPoolCounts sizes the geo/keyed pools to the real draw.
+function writeGenericPools(config: FullConfig): void {
+  writeJson(join(poolsDir, 'name-topics.json'), { topics: ['furnace', 'cooling', 'indoor air', 'maintenance', 'installation', 'thermostat'] });
+  writeJson(join(poolsDir, 'qa-questions.json'), { questions: [] });
+  writeJson(join(poolsDir, 'qa-topics.json'), { topics: [] });
+  for (const site of config.sites as TestSite[]) {
+    const key = geoKey(geography(config, site));
+    writeJson(join(poolsDir, 'neighborhoods', key + '.json'), { neighborhoods: [] });
+    writeJson(join(poolsDir, 'qa-geo-scopes', key + '.json'), { scopes: [] });
+  }
+}
+
+function probePersonas(config: FullConfig): Map<string, { persona_id: string; brand_archetype: string }> {
+  const hash = sha256(stableJsonForHash(config as never));
+  const blacklist: BlacklistCell[] = [];
+  const refs = new Map<string, { persona_id: string; brand_archetype: string }>();
+  for (const site of config.sites as TestSite[]) {
+    const geo = geography(config, site);
+    const dir = join(project.root, 'probe', site.site_id);
+    generatePersona({
+      $schema: 'handoff-v1',
+      inputs: {
+        niche: config.client.industry,
+        geography: geo.city + ', ' + geo.region,
+        site_type: site.site_type as never,
+        seed: siteSeed(hash, site.site_id),
+        archetype_blacklist: blacklist,
+        pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
+      },
+      outputs: { persona_path: join(dir, 'persona.json'), log_path: join(dir, 'log.json') }
+    });
+    const persona = JSON.parse(readFileSync(join(dir, 'persona.json'), 'utf8')) as Persona;
+    blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
+    refs.set(site.site_id, { persona_id: persona.persona_id, brand_archetype: persona.brand_archetype });
+  }
+  return refs;
+}
+
+function writeSizedPools(config: FullConfig): void {
+  const hash = sha256(stableJsonForHash(config as never));
+  const refs = probePersonas(config);
+  const slugNeeds = new Map<string, number>();
+  const neighborhoodsNeed = new Map<string, number>();
+  let qaQuestionNeed = 0;
+  let qaTopicNeed = 0;
+  const geoScopeNeed = new Map<string, number>();
+  let localQaSites = 0;
+  for (const site of config.sites as TestSite[]) {
+    const geo = geography(config, site);
+    const input: GenerateInput = {
+      site_type: site.site_type as never,
+      niche: config.client.industry,
+      geography: geo,
+      seed: siteSeed(hash, site.site_id),
+      persona_path: join(project.root, 'probe', site.site_id, 'persona.json'),
+      providers_path: join(artifactRoot, '00-network', 'providers.json'),
+      pool_paths: { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: namePoolDir }
+    };
+    for (const need of requiredPoolCounts(input, refs.get(site.site_id)! as never)) {
+      if (need.pool === 'slug') {
+        const key = need.page_kind + '/' + need.route_key;
+        slugNeeds.set(key, Math.max(slugNeeds.get(key) ?? 0, need.count));
+      } else if (need.pool === 'neighborhoods') {
+        neighborhoodsNeed.set(geoKey(geo), Math.max(neighborhoodsNeed.get(geoKey(geo)) ?? 0, need.count));
+      } else if (need.pool === 'qa_questions') {
+        qaQuestionNeed = Math.max(qaQuestionNeed, need.count);
+      } else if (need.pool === 'qa_topics') {
+        localQaSites += 1;
+        if (qaTopicNeed !== 0 && qaTopicNeed !== need.count) {
+          throw new Error('fixture: two local_qa sites draw different topic counts; tweak a domain name to reseed');
+        }
+        qaTopicNeed = need.count;
+      } else if (need.pool === 'qa_geo_scopes') {
+        geoScopeNeed.set(geoKey(geo), Math.max(geoScopeNeed.get(geoKey(geo)) ?? 0, need.count));
+      }
+    }
+  }
+  for (const [key, count] of slugNeeds) {
+    const [kind, route] = key.split('/');
+    const slugs = Array.from({ length: count + 4 }, (_v, i) => route.replace(/_/g, '-') + '-' + kind.replace(/_/g, '-') + '-' + String(i));
+    writeJson(join(poolsDir, 'slug-pools', kind, route + '.json'), { slugs });
+  }
+  for (const [key, count] of neighborhoodsNeed) {
+    writeJson(join(poolsDir, 'neighborhoods', key + '.json'), { neighborhoods: Array.from({ length: count + 2 }, (_v, i) => 'Fixture Borough ' + String(i)) });
+  }
+  for (const [key, count] of geoScopeNeed) {
+    writeJson(join(poolsDir, 'qa-geo-scopes', key + '.json'), { scopes: Array.from({ length: count + 1 }, (_v, i) => 'Fixture Scope ' + String(i)) });
+  }
+  if (qaTopicNeed > 0) {
+    const topics = Array.from({ length: qaTopicNeed }, (_v, i) => 'Fixture Topic ' + String.fromCharCode(65 + i));
+    writeJson(join(poolsDir, 'qa-topics.json'), { topics });
+    const questions = Array.from({ length: qaQuestionNeed }, (_v, i) => ({
+      slug: 'fixture-question-' + String(i),
+      question: 'Fixture question ' + String(i) + '?',
+      group: topics[i % topics.length]
+    }));
+    writeJson(join(poolsDir, 'qa-questions.json'), { questions });
+  }
+}
+
+function writeProviders(config: FullConfig): void {
+  const cities = [...new Set((config.sites as TestSite[]).map((site) => site.target_city))];
+  const geographies = cities.map((city) => {
+    const names = [config.client.name, ...Array.from({ length: 9 }, (_v, i) => 'Fixture Provider ' + String.fromCharCode(65 + i) + ' of ' + city)];
+    return {
+      target_city: city,
+      providers: names.map((name, index) => ({
+        name,
+        website: { value: 'https://' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '.example', source_url: 'https://src.example/' + String(index), observed_at: '2026-01-01' },
+        city: { value: city, source_url: 'https://src.example/city', observed_at: '2026-01-01' },
+        google_rating: { value: 4.9 - index * 0.1, source_url: 'https://src.example/r', observed_at: '2026-01-01' },
+        google_review_count: { value: 1000 - index, source_url: 'https://src.example/c', observed_at: '2026-01-01' },
+        facts: [{ claim: 'fixture fact ' + String(index), source_url: 'https://src.example/f', observed_at: '2026-01-01' }]
+      })),
+      ranking: {
+        criterion: 'google_review_count',
+        direction: 'desc',
+        evidence: names.map((name, index) => ({ provider: name, value: 1000 - index, source_url: 'https://src.example/e', observed_at: '2026-01-01' })),
+        order: names
+      }
+    };
+  });
+  writeJson(join(artifactRoot, '00-network', 'providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: config.network_id,
+    active: true,
+    client: { name: config.client.name, website: config.client.primary_site },
+    geographies
+  });
+}
+
+function writeCitations(): void {
+  writeJson(join(artifactRoot, '00-network', 'citations.json'), {
+    citations: Array.from({ length: CITATION_COUNT }, (_v, i) => ({
+      url: 'https://authority-' + String(i) + '.example/page-' + String(i),
+      title: 'Authority ' + String(i)
+    }))
+  });
+}
+
+function resetRoots(): void {
+  rmSync(controlRoot, { recursive: true, force: true });
+  rmSync(artifactRoot, { recursive: true, force: true });
+  rmSync(join(project.root, 'probe'), { recursive: true, force: true });
+}
+
+async function setupNetwork(config: FullConfig): Promise<string> {
+  resetRoots();
+  const configPath = join(project.root, 'config.json');
+  writeJson(configPath, config);
+  writeGenericPools(config);
+  writeSizedPools(config);
+  writeProviders(config);
+  writeCitations();
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  return configPath;
+}
+
+function artifactBytes(): Map<string, Buffer> {
+  const map = new Map<string, Buffer>();
+  const walk = (dir: string): void => {
+    if (!existsSync(dir)) return;
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (statSync(full).isFile()) map.set(relative(artifactRoot, full).split(sep).join('/'), readFileSync(full));
+    }
+  };
+  walk(artifactRoot);
+  return map;
+}
+
+function readLedger(): NetworkLedger & { update_cycles?: UpdateCycle[] } {
+  return JSON.parse(readFileSync(ledgerPath, 'utf8')) as NetworkLedger & { update_cycles?: UpdateCycle[] };
+}
+
+function lastPlanEntry(): { phase: string; status: string; site_id: string | null; input_hash: string; output_hash: string; deliverables: string[]; error: string | null } {
+  const entries = readLedger().phase_log;
+  return entries[entries.length - 1] as never;
+}
+
+interface CycleSiteFixture {
+  site_id: string;
+  state: 'open' | 'deployed';
+  ideas: CycleIdea[];
+}
+
+async function pushCycle(cycleId: string, sites: CycleSiteFixture[]): Promise<void> {
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: cycleId,
+    opened_at: NOW,
+    sites: sites.map((site) => ({
+      site_id: site.site_id,
+      suggestions_sha256: 'a'.repeat(64),
+      baseline_revision: 'b'.repeat(64),
+      baseline_dist_tree_hash: 'c'.repeat(64),
+      ideas: site.ideas,
+      state: site.state
+    })),
+    gate_intent: null
+  }));
+}
+
+async function publishAll(config: FullConfig, revision: string): Promise<void> {
+  for (const site of config.sites) {
+    await publishSnapshot(networkId, site.site_id, join(artifactRoot, site.site_id), {
+      revision: revision + '-' + site.site_id,
+      dist_tree_hash: 'd'.repeat(64),
+      version_id: null,
+      deployed_at: NOW
+    });
+  }
+}
+
+async function planError(configPath: string, now = NOW): Promise<Error> {
+  try {
+    await runPlan({ config: configPath, controlRoot, artifactRoot, now });
+  } catch (error) {
+    return error as Error;
+  }
+  return new Error('plan completed');
+}
+
+const twoCityConfig = testConfig([
+  testSite('site-1', 'info_or_blog', 'Chicago'),
+  testSite('site-2', 'partner_business', 'Evanston')
+]);
+
+test('two-city network: every affected site gets all seven files and the ledger entry shape holds', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const relPaths = [
+    '01-persona/persona.json',
+    '01-persona/persona-log.json',
+    '03-ia/sitemap.json',
+    '02-schema/schema.json',
+    '04-content/link-plan.json',
+    '04-content/dilutors.json',
+    '06-images/slot-plan.json'
+  ];
+  for (const siteId of ['site-1', 'site-2']) {
+    for (const rel of relPaths) {
+      expect(existsSync(join(artifactRoot, siteId, rel)), siteId + ' should have ' + rel).toBe(true);
+    }
+  }
+  const entry = lastPlanEntry();
+  expect(entry.phase === 'network-plan' && entry.status === 'completed' && entry.site_id === null, 'the run appends one completed network-plan entry').toBe(true);
+  expect(entry.input_hash.length === 64 && entry.output_hash.length === 64, 'the entry should carry input and output hashes').toBe(true);
+  expect(entry.deliverables.length === 14, 'deliverables should list every written file, got ' + String(entry.deliverables.length)).toBe(true);
+  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { site_id: string; pages: Array<{ url_path: string }> };
+  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ url_path: string }> };
+  expect(sitemap1.pages.length >= 10, 'site-1 sitemap should respect the page mix minimum').toBe(true);
+  expect(sitemap2.pages.length >= 10, 'site-2 sitemap should respect the page mix minimum').toBe(true);
+  const different = sitemap1.pages.map((page) => page.url_path).join(',') !== sitemap2.pages.map((page) => page.url_path).join(',');
+  expect(different, 'different site types should draw different routes').toBe(true);
+  // B-F1: link-plan.json and dilutors.json carry the config site_id, not the
+  // derived sitemap id the schema and sitemap keep.
+  const linkPlan1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/link-plan.json'), 'utf8')) as { site_id: string };
+  const dilutors1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/dilutors.json'), 'utf8')) as { site_id: string };
+  expect(sitemap1.site_id !== 'site-1', 'the sitemap should keep its derived id').toBe(true);
+  expect(linkPlan1.site_id === 'site-1', 'link-plan.json should carry the config site_id').toBe(true);
+  expect(dilutors1.site_id === 'site-1', 'dilutors.json should carry the config site_id').toBe(true);
+});
+
+test('a rerun with the same --now produces byte-identical artifacts', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const before = artifactBytes();
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const after = artifactBytes();
+  expect(after.size === before.size, 'a rerun should write the same file set').toBe(true);
+  for (const [path, bytes] of before) {
+    expect(after.get(path)?.equals(bytes) === true, path + ' should be byte-identical across reruns').toBe(true);
+  }
+  const entries = readLedger().phase_log.filter((entry) => entry.phase === 'network-plan');
+  expect(entries.length === 2, 'each run appends its own entry').toBe(true);
+  expect(entries[0].input_hash === entries[1].input_hash && entries[0].output_hash === entries[1].output_hash, 'identical inputs and outputs hash identically').toBe(true);
+});
+
+test('one-site network runs clean', async () => {
+  const configPath = await setupNetwork(testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  expect(existsSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json')), 'the single site should be planned').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the run should complete').toBe(true);
+});
+
+test('a slug pool too small halts mid-loop with a failed entry naming the site', async () => {
+  const config = testConfig([testSite('site-1', 'partner_business', 'Chicago')]);
+  const configPath = await setupNetwork(config);
+  // the archetype key depends on the drawn persona; shrink every service pool written
+  const serviceDir = join(poolsDir, 'slug-pools', 'service');
+  for (const file of readdirSync(serviceDir)) {
+    writeJson(join(serviceDir, file), { slugs: ['only-one-service-slug'] });
+  }
+  const error = await planError(configPath);
+  expect(error.message.includes('SLUG_POOL_TOO_SMALL'), 'a shallow pool should halt SLUG_POOL_TOO_SMALL, got: ' + error.message).toBe(true);
+  const entry = lastPlanEntry();
+  expect(entry.status === 'failed' && entry.site_id === 'site-1', 'the failed entry should name the halting site').toBe(true);
+  expect(entry.error !== null && entry.error.includes('SLUG_POOL_TOO_SMALL'), 'the entry should carry the halt').toBe(true);
+});
+
+test('a drawn archetype without its slug pool halts SLUG_POOL_MISSING', async () => {
+  const config = testConfig([testSite('site-1', 'info_or_blog', 'Chicago')]);
+  const configPath = await setupNetwork(config);
+  const probe = JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona;
+  const archetype = probe.brand_archetype;
+  rmSync(join(poolsDir, 'slug-pools', 'article', archetype + '.json'), { force: true });
+  const error = await planError(configPath);
+  const details = (error as { details?: Record<string, string | number> }).details ?? {};
+  expect(error.message.includes('SLUG_POOL_MISSING') && details.route_key === archetype, 'the halt should name the drawn archetype route key, got: ' + error.message + ' ' + JSON.stringify(details)).toBe(true);
+});
+
+test('an open cycle affects only its sites and appends new_article pages', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const site1Bytes = new Map(
+    ['01-persona/persona.json', '03-ia/sitemap.json', '04-content/link-plan.json'].map((rel) => [rel, readFileSync(join(artifactRoot, 'site-1', rel))])
+  );
+  await pushCycle('cycle-1', [{
+    site_id: 'site-2',
+    state: 'open',
+    ideas: [{
+      idea: { kind: 'new_article', idea_id: 'idea-1', title: 'Fixture Article About Boilers', page_kind: 'blog_post', rationale: 'r' },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  for (const [rel, bytes] of site1Bytes) {
+    expect(readFileSync(join(artifactRoot, 'site-1', rel)).equals(bytes), 'unaffected site-1 should keep ' + rel + ' byte-identical').toBe(true);
+  }
+  const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string; url_path: string }> };
+  const appended = sitemap2.pages.filter((page) => page.slug === 'fixture-article-about-boilers');
+  expect(appended.length === 1 && appended[0].page_kind === 'blog_post', 'the idea should append one blog_post page, got ' + JSON.stringify(appended)).toBe(true);
+  expect(appended[0].url_path === '/' + appended[0].slug, 'partner_business blog_post parents at root').toBe(true);
+  const ledger = readLedger();
+  const idea = ledger.update_cycles?.[0].sites[0].ideas[0];
+  expect(idea?.planned_slug === 'fixture-article-about-boilers', 'the planned slug should be recorded before the write').toBe(true);
+});
+
+test('a new_article title colliding with a drawn slug is rejected TITLE_COLLISION', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string; page_kind: string }> };
+  const drawnArticle = sitemap1.pages.find((page) => page.page_kind === 'article')!;
+  const title = drawnArticle.slug.split('-').map((word) => word[0].toUpperCase() + word.slice(1)).join(' ');
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: { kind: 'new_article', idea_id: 'idea-collision', title, page_kind: 'article', rationale: 'r' },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const ledger = readLedger();
+  const idea = ledger.update_cycles?.[0].sites[0].ideas[0];
+  const outcome = idea?.outcome as { status: string; reason?: string };
+  expect(outcome.status === 'rejected' && outcome.reason === 'TITLE_COLLISION', 'the colliding idea should be rejected, got ' + JSON.stringify(idea)).toBe(true);
+  const sitemap = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  expect(sitemap.pages.filter((page) => page.slug === drawnArticle.slug).length === 1, 'no duplicate page should be appended').toBe(true);
+});
+
+test('changed pools after a published snapshot halt PLAN_DRIFT before renames', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  const sitemapBefore = readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json'));
+  const probe = JSON.parse(readFileSync(join(project.root, 'probe', 'site-1', 'persona.json'), 'utf8')) as Persona;
+  const poolPath = join(poolsDir, 'slug-pools', 'article', probe.brand_archetype + '.json');
+  const pool = JSON.parse(readFileSync(poolPath, 'utf8')) as { slugs: string[] };
+  pool.slugs = pool.slugs.map((slug) => slug + '-moved');
+  writeJson(poolPath, pool);
+  const error = await planError(configPath);
+  expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
+  expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(sitemapBefore), 'a drift halt must not rename into place').toBe(true);
+  expect(lastPlanEntry().status === 'failed' && lastPlanEntry().site_id === 'site-1', 'the failed entry should name site-1').toBe(true);
+});
+
+test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const finalPaths = [...artifactBytes().keys()].filter(
+    (rel) => (rel.startsWith('site-1/') || rel.startsWith('site-2/')) && !rel.endsWith('.plan-tmp')
+  );
+  const before = new Map(finalPaths.map((rel) => {
+    const full = join(artifactRoot, rel);
+    return [rel, { bytes: readFileSync(full), mtime: statSync(full).mtimeMs }] as const;
+  }));
+  // Mutate a pool only site-2 draws: info_or_blog never reads service slugs.
+  const serviceDir = join(poolsDir, 'slug-pools', 'service');
+  for (const file of readdirSync(serviceDir)) {
+    const path = join(serviceDir, file);
+    const pool = JSON.parse(readFileSync(path, 'utf8')) as { slugs: string[] };
+    writeJson(path, { slugs: pool.slugs.map((slug) => slug + '-moved') });
+  }
+  const error = await planError(configPath);
+  expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
+  expect((error as { planSiteId?: string }).planSiteId === 'site-2', 'the halt should be attributed to site-2, got: ' + String((error as { planSiteId?: string }).planSiteId)).toBe(true);
+  for (const [rel, prior] of before) {
+    const full = join(artifactRoot, rel);
+    const stat = statSync(full);
+    expect(readFileSync(full).equals(prior.bytes) && stat.mtimeMs === prior.mtime, 'no final-path file should change after the halt: ' + rel).toBe(true);
+  }
+  const entry = lastPlanEntry();
+  expect(entry.status === 'failed' && entry.site_id === 'site-2', 'the failed entry should name site-2').toBe(true);
+});
+
+test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
+  resetRoots();
+  const configPath = join(project.root, 'config.json');
+  writeJson(configPath, twoCityConfig);
+  const wrongRoot = join(project.root, 'other-control-root');
+  let message = '';
+  try {
+    await runPlan({ config: configPath, controlRoot: wrongRoot, artifactRoot, now: NOW });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('INIT_CONTROL_ROOT_MISMATCH'), 'a divergent control root should halt, got: ' + message).toBe(true);
+  expect(message.includes(wrongRoot) && message.includes(controlRoot), 'the halt should name both roots, got: ' + message).toBe(true);
+});
+
+test('a deployed cycle re-emits a recorded planned_slug at its position without drift', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [{
+    site_id: 'site-1',
+    state: 'open',
+    ideas: [{
+      idea: { kind: 'new_article', idea_id: 'idea-1', title: 'Fixture Article About Furnaces', page_kind: 'article', rationale: 'r' },
+      outcome: { status: 'pending' },
+      planned_slug: null
+    }]
+  }]);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const sitemapV1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  const countV1 = sitemapV1.pages.length;
+  const plannedSlug = 'fixture-article-about-furnaces';
+  expect(sitemapV1.pages[countV1 - 1].slug === plannedSlug, 'the appended page should sit after the drawn pages').toBe(true);
+  await publishAll(twoCityConfig, 'rev-2');
+  // close cycle-1 site-1 as deployed with the idea applied, then open cycle-2
+  await updateNetworkLedger(ledgerPath, (ledger) => setIdeaOutcome(ledger, 'cycle-1', 'site-1', 'idea-1', { status: 'applied', slugs: [plannedSlug], dilutor_url: null }));
+  await updateNetworkLedger(ledgerPath, (ledger) => closeCycleSite(ledger, 'cycle-1', 'site-1', 'deployed'));
+  await updateNetworkLedger(ledgerPath, (ledger) => openUpdateCycle(ledger, {
+    cycle_id: 'cycle-2',
+    opened_at: NOW_RERUN,
+    sites: [{ site_id: 'site-1', suggestions_sha256: 'a'.repeat(64), baseline_revision: 'b'.repeat(64), baseline_dist_tree_hash: 'c'.repeat(64), ideas: [], state: 'open' }],
+    gate_intent: null
+  }));
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  const sitemapV2 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ slug: string }> };
+  expect(sitemapV2.pages.length === countV1 && sitemapV2.pages[countV1 - 1].slug === plannedSlug, 'the deployed idea re-emits its recorded slug at position').toBe(true);
+  expect(lastPlanEntry().status === 'completed', 'the re-emission run should complete without drift').toBe(true);
+});
+
+test('a handed-off affected site halts UPDATE_SITE_HANDED_OFF', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await pushCycle('cycle-1', [{ site_id: 'site-1', state: 'open', ideas: [] }]);
+  await updateNetworkLedger(ledgerPath, (ledger) => ({
+    ...ledger,
+    sites: ledger.sites.map((site) => site.site_id === 'site-1' ? { ...site, current_state: 'handed_off', handed_off: true } : site)
+  }));
+  const error = await planError(configPath);
+  expect(error.message.includes('UPDATE_SITE_HANDED_OFF') && error.message.includes('site-1'), 'the halt should name the handed-off site, got: ' + error.message).toBe(true);
+});
+
+test('the CLI entry runs a full plan and exits 0', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  const result = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../scripts/network-plan.ts'),
+    '--config', configPath,
+    '--control-root', controlRoot,
+    '--artifact-root', artifactRoot,
+    '--now', NOW
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(result.status === 0, 'the plan CLI should exit 0, got stderr: ' + result.stderr).toBe(true);
+  expect(result.stdout.trim() === ledgerPath, 'the CLI should print the ledger path, got: ' + result.stdout).toBe(true);
+});
+
+test('the CLI entry exits 1 with the typed error on a halt', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  const result = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../scripts/network-plan.ts'),
+    '--config', configPath,
+    '--control-root', controlRoot,
+    '--artifact-root', artifactRoot,
+    '--now', NOW,
+    '--extra', 'flag'
+  ], { encoding: 'utf8', env: { ...process.env } });
+  // unknown flags are ignored by parseFlags; instead trigger a real halt by removing the ledger
+  expect(result.status === 0, 'extra flags are tolerated, got: ' + result.status).toBe(true);
+  rmSync(ledgerPath);
+  const halted = spawnSync(process.execPath, [
+    resolve(import.meta.dir, '../scripts/network-plan.ts'),
+    '--config', configPath,
+    '--control-root', controlRoot,
+    '--artifact-root', artifactRoot
+  ], { encoding: 'utf8', env: { ...process.env } });
+  expect(halted.status === 1, 'a missing ledger should exit 1, got: ' + String(halted.status)).toBe(true);
+  expect(halted.stderr.includes('PLAN_LEDGER_MISSING'), 'stderr should carry the halt, got: ' + halted.stderr).toBe(true);
+});
+
+afterAll(() => {
+  resetRoots();
+  rmSync(join(project.root, 'config.json'), { force: true });
+  project.cleanup();
+});

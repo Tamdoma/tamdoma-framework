@@ -200,8 +200,24 @@ function validateRuntimeContracts(): void {
   assert(sitemap.pages.length >= 10, 'generated sitemap below page floor');
   assert(JSON.stringify(sitemap) === JSON.stringify(generateSitemap(input)), 'generator is not deterministic');
   validateCanonicalHandoffPathFields(input);
+  const localQaDir = path.join(skillRoot, 'test', 'fixtures', 'local-qa');
   for (const siteType of siteTypes) {
-    const siteTypeSitemap = generateSitemap({ ...input, site_type: siteType });
+    const siteTypeSitemap = generateSitemap(siteType === 'local_qa'
+      ? {
+          ...input,
+          site_type: siteType,
+          seed: '0x08',
+          pool_paths: {
+            name_pool_dir: path.join(skillRoot, '..', 'arch-define-entity', 'data', 'name-pools'),
+            slug_pool_dir: path.join(localQaDir, 'slug-pools'),
+            name_topics: { kind: 'archetype_pool' },
+            qa_questions_path: path.join(localQaDir, 'qa-questions.json'),
+            qa_topics_path: path.join(localQaDir, 'qa-topics.json'),
+            neighborhoods_path: path.join(localQaDir, 'neighborhoods.json'),
+            qa_geo_scopes_path: path.join(localQaDir, 'qa-geo-scopes.json')
+          }
+        }
+      : { ...input, site_type: siteType });
     assert(siteTypeSitemap.pages.length >= 10, `${siteType} generated sitemap below page floor`);
   }
   assert(readProductionJaccardThreshold() === readJson<ThresholdFixture>(path.join(skillRoot, 'test', 'fixtures', 'jaccard-threshold.fixture.json')).threshold, 'production and fixture Jaccard thresholds differ');

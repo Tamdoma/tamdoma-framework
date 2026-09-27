@@ -3,4 +3,4 @@
 // Halt codes: GENERATOR_METADATA_FOUND.
 // Fixtures: run-fixtures generatorMetadata case.
 import { runCli } from './audit-core';
-runCli('check-generator-metadata');
+await runCli('check-generator-metadata');

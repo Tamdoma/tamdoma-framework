@@ -1,27 +1,25 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 70f7e11b3d46854c
+_weaver_seed: dda07ddeb5160971
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 10."
+meta_description: "Practical plumbing notes for Albuquerque homes: Are Chemical Drain Cleaners Safe."
 schema_payload_path: 02-schema/schema.json
 slug: are-chemical-drain-cleaners-safe
-title: Question Detail Default Pick 10 - Albuquerque Plumbing Answers
-url_path: /toilets/are-chemical-drain-cleaners-safe
+title: Are Chemical Drain Cleaners Safe - Albuquerque Plumbing Answers
+url_path: /drain-maintenance/are-chemical-drain-cleaners-safe
 ---
-
-A pressure test at the hose bib tells a homeowner plenty about the main.
-
-Most older homes here still carry mixed copper and polybutylene runs.
-
 Irrigation backflow checks matter most during the first warm weeks.
 
-Homeowners near the foothills often ask about expansion tank service.
+Gate valves stick after years of sitting open in hot garages.
 
-See [Reference note 78 for Question Detail Default Pick 10](https://www.nibs.org/plumbing-note-site-4-78) for guidance 1.
-See [Reference note 79 for Question Detail Default Pick 10](https://www.hud.gov/plumbing-note-site-4-79) for guidance 2.
-See [Reference note 80 for Question Detail Default Pick 10](https://www.fema.gov/plumbing-note-site-4-80) for guidance 3.
-See [Reference note 81 for Question Detail Default Pick 10](https://www.epa.gov/plumbing-note-site-4-81) for guidance 4.
+Soil shifts under slab lines after long dry stretches break suddenly.
+
+Crews label each branch line so future service calls go faster.
+
+See [Plumbing Inspection Guide 62](https://www.nachi.org/plumbing-inspection-guide-61) for guidance 1.
+
+See [Plumbing Inspection Guide 166](https://www.nachi.org/plumbing-inspection-guide-165) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

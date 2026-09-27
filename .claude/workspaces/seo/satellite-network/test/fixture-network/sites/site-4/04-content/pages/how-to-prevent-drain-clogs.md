@@ -1,26 +1,25 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 20c9382adb027585
+_weaver_seed: 59a2c80428550864
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 09."
+meta_description: "Practical plumbing notes for Albuquerque homes: How To Prevent Drain Clogs."
 schema_payload_path: 02-schema/schema.json
 slug: how-to-prevent-drain-clogs
-title: Question Detail Default Pick 09 - Albuquerque Plumbing Answers
-url_path: /bathroom-plumbing/how-to-prevent-drain-clogs
+title: How To Prevent Drain Clogs - Albuquerque Plumbing Answers
+url_path: /drain-maintenance/how-to-prevent-drain-clogs
 ---
-
-Most older homes here still carry mixed copper and polybutylene runs.
+Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
+Gate valves stick after years of sitting open in hot garages.
+
 Soil shifts under slab lines after long dry stretches break suddenly.
 
-Crews label each branch line so future service calls go faster.
+See [Plumbing Topic Review 103](https://www.thisoldhouse.com/plumbing/reviews/topic-102) for guidance 1.
 
-See [Reference note 84 for Question Detail Default Pick 09](https://www.nachi.org/plumbing-note-site-4-84) for guidance 1.
-See [Reference note 85 for Question Detail Default Pick 09](https://www.ashrae.org/plumbing-note-site-4-85) for guidance 2.
-See [Reference note 86 for Question Detail Default Pick 09](https://www.phccweb.org/plumbing-note-site-4-86) for guidance 3.
+See [Hard-water trend raises hard choices for Tucson](https://tucson.com/news/science/environment/hard-water-trend-raises-hard-choices-for-tucson/article_7d8f9e64-f66d-5b31-97f7-7bad129a90e4.html) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">How To Prevent Drain Clogs</a></footer>

@@ -4,6 +4,7 @@ import { spawn } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
+import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import type { HaltCode, HandoffParseResult, RetirementMode, TeardownAction, TeardownHandoff } from "./contracts";
 
 type JsonPrimitive = string | number | boolean | null;
@@ -523,10 +524,8 @@ const snapshotFromArchive = async (archivePath: string): Promise<SnapshotResult>
 
 const ledgerPath = (context: RuntimeContext): string => path.join(context.networkRoot, "ledger.json");
 
-const updateLedger = async (context: RuntimeContext, patch: Partial<Ledger>): Promise<Ledger> => {
-  const next = { ...context.ledger, ...patch };
-  await writeJson(ledgerPath(context), next);
-  return next;
+const updateLedger = async (context: RuntimeContext, patch: Partial<Ledger>): Promise<void> => {
+  await updateNetworkLedger(ledgerPath(context), (ledger) => ({ ...ledger, ...patch }));
 };
 
 const appendLog = async (archivePath: string, entry: TearDownLogEntry): Promise<void> => {

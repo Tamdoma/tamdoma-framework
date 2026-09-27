@@ -4,6 +4,7 @@ import { createHash, randomUUID } from "crypto";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "fs";
 import { dirname, isAbsolute, resolve } from "path";
 import { siteArtifactRoot } from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import { updateNetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 
 type TriggerReason =
   | "scheduled_quarterly"
@@ -580,7 +581,7 @@ const validatePostSuggest = (bundle: SuggestionBundle, config: Config, bannedDom
   }
 };
 
-const main = (): void => {
+const main = async (): Promise<void> => {
   const args = parseArgs(process.argv.slice(2));
   const networkRoot = resolveFromCwd(args.networkRoot);
   const startedAt = runTimestamp();
@@ -683,18 +684,17 @@ const main = (): void => {
 
   appendFileSync(logPath, `${JSON.stringify(logEntry)}\n`);
   if (args.apply) {
-    const nextLedger: Ledger = {
-      ...ledger,
+    await updateNetworkLedger(ledgerPath, (current) => ({
+      ...current,
       updated_at: startedAt,
-      sites: ledger.sites.map((site) => {
+      sites: current.sites.map((site) => {
         const patch = proposedLedgerPatch.find((candidate) => candidate.site_id === site.site_id);
         return patch === undefined ? site : { ...site, drip_state: "active", drip_last_run_ts: startedAt };
       })
-    };
-    writeJsonAtomic(ledgerPath, nextLedger);
+    }));
   }
 
   console.log(`network_id=${config.network_id} trigger_reason=${trigger} sites_processed=${processed.length} sites_skipped=${skipped.length} ledger_patches=${proposedLedgerPatch.length}`);
 };
 
-main();
+await main();

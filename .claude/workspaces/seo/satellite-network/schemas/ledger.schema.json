@@ -20,7 +20,10 @@
   ],
   "properties": {
     "_schema_version": {
-      "const": "0.3.0"
+      "enum": [
+        "0.3.0",
+        "0.4.0"
+      ]
     },
     "network_id": {
       "type": "string",
@@ -119,8 +122,79 @@
           }
         }
       ]
+    },
+    "update_cycles": {
+      "anyOf": [
+        {
+          "type": "null"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/update_cycle"
+          }
+        }
+      ]
+    },
+    "tear_down_state": {
+      "type": "string",
+      "enum": [
+        "none",
+        "stage_1_running",
+        "cooldown",
+        "stage_2_running",
+        "stage_2_failed",
+        "archived",
+        "aborted"
+      ]
+    },
+    "tear_down_initiated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "tear_down_cooldown_days": {
+      "type": "number"
+    },
+    "tear_down_archive_path": {
+      "type": "string"
+    },
+    "stage_2_ready_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "link_removed_at_by_site": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "format": "date-time"
+      }
+    },
+    "stage_2_progress": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/stage_2_progress_item"
+      }
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "_schema_version": {
+            "const": "0.3.0"
+          }
+        },
+        "required": [
+          "_schema_version"
+        ]
+      },
+      "then": {
+        "properties": {
+          "update_cycles": false
+        }
+      }
+    }
+  ],
   "$defs": {
     "network_state": {
       "type": "string",
@@ -509,6 +583,26 @@
         }
       }
     },
+    "stage_2_progress_item": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "domain",
+        "status"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string"
+        },
+        "domain": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        }
+      }
+    },
     "teardown_state": {
       "type": "object",
       "additionalProperties": false,
@@ -573,6 +667,423 @@
             "submitted",
             "failed"
           ]
+        }
+      }
+    },
+    "update_cycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "cycle_id",
+        "opened_at",
+        "sites",
+        "gate_intent"
+      ],
+      "properties": {
+        "cycle_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cycle_site"
+          }
+        },
+        "gate_intent": {
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/gate_intent"
+            }
+          ]
+        }
+      }
+    },
+    "cycle_site": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "site_id",
+        "suggestions_sha256",
+        "baseline_revision",
+        "baseline_dist_tree_hash",
+        "ideas",
+        "state"
+      ],
+      "properties": {
+        "site_id": {
+          "type": "string",
+          "pattern": "^site-[1-9][0-9]*$"
+        },
+        "suggestions_sha256": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "baseline_revision": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "baseline_dist_tree_hash": {
+          "type": "string",
+          "minLength": 64,
+          "maxLength": 64
+        },
+        "ideas": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cycle_idea"
+          }
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "open",
+            "deployed",
+            "discarded"
+          ]
+        }
+      }
+    },
+    "cycle_idea": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "idea",
+        "outcome",
+        "planned_slug"
+      ],
+      "properties": {
+        "idea": {
+          "$ref": "#/$defs/update_idea"
+        },
+        "outcome": {
+          "$ref": "#/$defs/idea_outcome"
+        },
+        "planned_slug": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "update_idea": {
+      "type": "object",
+      "oneOf": [
+        {
+          "properties": {
+            "kind": {
+              "const": "new_article"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "page_kind": {
+              "type": "string",
+              "enum": [
+                "blog_post",
+                "article"
+              ]
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "title",
+            "page_kind",
+            "rationale"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "refresh"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_body_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "angle": {
+              "type": "string"
+            },
+            "rationale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "slug",
+            "source_body_sha256",
+            "angle",
+            "rationale"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "internal_link"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_body_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "target_slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "anchor_text_options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "slug",
+            "source_body_sha256",
+            "target_slug",
+            "anchor_text_options"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "outbound_authority"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "slug": {
+              "type": "string",
+              "minLength": 1
+            },
+            "source_body_sha256": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "target_url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "anchor_text_options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "slug",
+            "source_body_sha256",
+            "target_url",
+            "anchor_text_options"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "kind": {
+              "const": "dilutor_refresh"
+            },
+            "idea_id": {
+              "type": "string",
+              "minLength": 1
+            },
+            "replace_url": {
+              "type": "string",
+              "minLength": 1
+            },
+            "candidate_urls": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            }
+          },
+          "required": [
+            "kind",
+            "idea_id",
+            "replace_url",
+            "candidate_urls"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "idea_outcome": {
+      "type": "object",
+      "oneOf": [
+        {
+          "properties": {
+            "status": {
+              "const": "pending"
+            }
+          },
+          "required": [
+            "status"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "applied"
+            },
+            "slugs": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "dilutor_url": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "status",
+            "slugs",
+            "dilutor_url"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "status": {
+              "const": "rejected"
+            },
+            "reason": {
+              "type": "string",
+              "enum": [
+                "SOURCE_MISSING",
+                "SOURCE_CHANGED",
+                "TITLE_COLLISION",
+                "NO_REPLACEMENT_CHOSEN"
+              ]
+            },
+            "detail": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "reason",
+            "detail"
+          ],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "gate_intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "recorded_at",
+        "reason",
+        "discard_sites",
+        "halt_sites",
+        "sites"
+      ],
+      "properties": {
+        "recorded_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "discard_sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^site-[1-9][0-9]*$"
+          }
+        },
+        "halt_sites": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^site-[1-9][0-9]*$"
+          }
+        },
+        "sites": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "site_id",
+              "build_record_hash",
+              "dist_tree_hash"
+            ],
+            "properties": {
+              "site_id": {
+                "type": "string",
+                "pattern": "^site-[1-9][0-9]*$"
+              },
+              "build_record_hash": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64
+              },
+              "dist_tree_hash": {
+                "type": "string",
+                "minLength": 64,
+                "maxLength": 64
+              }
+            }
+          }
         }
       }
     },

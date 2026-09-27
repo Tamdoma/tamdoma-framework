@@ -3,4 +3,4 @@
 // Halt codes: LLM_TIC_DETECTED.
 // Fixtures: run-fixtures llmTic and sentence variance cases.
 import { runCli } from './audit-core';
-runCli('check-llm-tic');
+await runCli('check-llm-tic');

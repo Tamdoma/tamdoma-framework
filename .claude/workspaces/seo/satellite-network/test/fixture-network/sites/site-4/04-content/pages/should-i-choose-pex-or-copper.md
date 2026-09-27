@@ -1,27 +1,29 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: d010e5dcb88a3b12
+_weaver_seed: eccc510c1b24ff8f
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 38."
+meta_description: "Practical plumbing notes for Albuquerque homes: Should I Choose Pex Or Copper."
 schema_payload_path: 02-schema/schema.json
 slug: should-i-choose-pex-or-copper
-title: Question Detail Default Pick 38 - Albuquerque Plumbing Answers
-url_path: /kitchen-plumbing/should-i-choose-pex-or-copper
+title: Should I Choose Pex Or Copper - Albuquerque Plumbing Answers
+url_path: /installation-tips/should-i-choose-pex-or-copper
 ---
-
 Hard desert water leaves mineral scale inside heater tanks over time.
 
-Technicians photograph each shutoff valve before work begins on site.
+A pressure test at the hose bib tells a homeowner plenty about the main.
 
-Irrigation backflow checks matter most during the first warm weeks.
+Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Reference note 51 for Question Detail Default Pick 38](https://www.epa.gov/plumbing-note-site-4-51) for guidance 1.
-See [Reference note 52 for Question Detail Default Pick 38](https://www.energy.gov/plumbing-note-site-4-52) for guidance 2.
-See [Reference note 53 for Question Detail Default Pick 38](https://www.cpsc.gov/plumbing-note-site-4-53) for guidance 3.
-See [Reference note 54 for Question Detail Default Pick 38](https://www.nachi.org/plumbing-note-site-4-54) for guidance 4.
+See [Industry Brief 116](https://www.phccweb.org/resources/industry-brief-115) for guidance 1.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Industry Brief 36](https://www.phccweb.org/resources/industry-brief-35) for guidance 2.
+
+See [Your Ultimate Guide to Plumbing](https://www.thisoldhouse.com/plumbing/from-the-ground-up-plumbing) for guidance 3.
+
+See [Technical Article 37](https://www.aspe.org/pipeline/technical-article-36) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Should I Choose Pex Or Copper</a></footer>

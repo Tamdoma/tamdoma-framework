@@ -6,4 +6,4 @@
 
 import { runCli } from './audit-core';
 
-runCli('network-comparison');
+await runCli('network-comparison');

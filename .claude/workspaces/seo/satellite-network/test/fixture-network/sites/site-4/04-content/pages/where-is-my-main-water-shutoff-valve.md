@@ -1,26 +1,25 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 9389e49a24e1e57a
+_weaver_seed: ee53af00daf81096
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 47."
+meta_description: "Practical plumbing notes for Albuquerque homes: Where Is My Main Water Shutoff Valve."
 schema_payload_path: 02-schema/schema.json
 slug: where-is-my-main-water-shutoff-valve
-title: Question Detail Default Pick 47 - Albuquerque Plumbing Answers
-url_path: /toilets/where-is-my-main-water-shutoff-valve
+title: Where Is My Main Water Shutoff Valve - Albuquerque Plumbing Answers
+url_path: /emergency-situations/where-is-my-main-water-shutoff-valve
 ---
-
-Homeowners near the foothills often ask about expansion tank service.
-
 Most older homes here still carry mixed copper and polybutylene runs.
-
-Crews label each branch line so future service calls go faster.
 
 Technicians photograph each shutoff valve before work begins on site.
 
-See [Reference note 66 for Question Detail Default Pick 47](https://www.phccweb.org/plumbing-note-site-4-66) for guidance 1.
-See [Reference note 67 for Question Detail Default Pick 47](https://www.iapmo.org/plumbing-note-site-4-67) for guidance 2.
-See [Reference note 68 for Question Detail Default Pick 47](https://www.nibs.org/plumbing-note-site-4-68) for guidance 3.
+Irrigation backflow checks matter most during the first warm weeks.
+
+Gate valves stick after years of sitting open in hot garages.
+
+See [Plumbing Safety Note 99](https://www.cdc.gov/healthywater/plumbing-safety-note-98) for guidance 1.
+
+See [Plumbing Topic Review 159](https://www.thisoldhouse.com/plumbing/reviews/topic-158) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

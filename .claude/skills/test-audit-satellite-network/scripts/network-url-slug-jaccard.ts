@@ -3,4 +3,4 @@
 // Halt codes: STALE_PAYLOAD_DETECTED; failed slug pairs are reported as NETWORK_COMPARISON_FAILED output.
 // Fixtures: run-fixtures network URL slug Jaccard case.
 import { runCli } from './audit-core';
-runCli('network-url-slug-jaccard');
+await runCli('network-url-slug-jaccard');

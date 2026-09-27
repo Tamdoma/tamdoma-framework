@@ -422,7 +422,7 @@ function canonicalBlacklist(blacklist: BlacklistCell[]): string {
     .join(',');
 }
 
-function hashIndex(length: number, seed: string, label: string): number {
+export function hashIndex(length: number, seed: string, label: string): number {
   const hash = sha256(`${seed}|${label}`);
   return Number(BigInt(`0x${hash.slice(0, 12)}`) % BigInt(length));
 }

@@ -3,4 +3,4 @@
 // Halt codes: SITEMAP_OR_ROBOTS_INVALID.
 // Fixtures: run-fixtures invalidSitemap case.
 import { runCli } from './audit-core';
-runCli('check-sitemap-and-robots');
+await runCli('check-sitemap-and-robots');

@@ -9,16 +9,20 @@ import { createTempProjectRoot } from './harness/temp-project-root';
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('site-state-');
-const networkId = 'site-state-fixture';
+const networkId = 'site-state-fixture-2026-q2';
 const controlRoot = networkControlRoot(networkId);
 
 interface FixtureSite {
   site_id: string;
   current_state: string;
+  site_type?: string;
+  artifact_root?: string;
+  drip_state?: string;
+  drip_last_run_ts?: string | null;
   last_updated_at?: string;
   halt_reason?: string;
   handed_off?: boolean;
-  domain?: { mode: string; name: string; status: string };
+  domain?: { mode: string; name: string; status: string } | null;
 }
 
 interface FixtureLedger {
@@ -37,11 +41,26 @@ function writeJson(path: string, value: object): void {
 function writeFixture(sites: FixtureSite[]): void {
   rmSync(controlRoot, { recursive: true, force: true });
   writeJson(networkLedgerPath(networkId), {
+    _schema_version: '0.3.0',
     network_id: networkId,
+    config_hash: 'hash',
     current_state: 'building',
+    created_at: '2026-05-10T00:00:00.000Z',
     updated_at: '2026-05-10T00:00:00.000Z',
-    sites,
-    phase_log: []
+    sites: sites.map((site) => ({
+      site_type: 'info_or_blog',
+      artifact_root: 'seo/satellite-network/' + networkId + '/' + site.site_id,
+      domain: null,
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z',
+      ...site
+    })),
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
   });
 }
 
@@ -91,7 +110,7 @@ test('writeSiteState refuses an undeclared edge with the halt error', async () =
   } catch (error) {
     message = (error as Error).message;
   }
-  expect(message === 'HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [built -> deploying] network_id=site-state-fixture site_id=site-1', 'illegal transition should halt with the named error').toBe(true);
+  expect(message === 'HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [built -> deploying] network_id=site-state-fixture-2026-q2 site_id=site-1', 'illegal transition should halt with the named error').toBe(true);
   expect(readLedger().sites[0].current_state === 'built', 'refused transition should leave the ledger unchanged').toBe(true);
 });
 

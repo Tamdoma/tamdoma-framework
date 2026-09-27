@@ -3,4 +3,4 @@
 // Halt codes: CONTRAST_BELOW_AA, CONTRAST_BACKGROUND_UNRESOLVED, CONTRAST_DARK_SCHEME_INVALID, CONTRAST_SAMPLE_DRIFT.
 // Fixtures: run-fixtures static-carrier, recorded contrast, and pure evaluator cases.
 import { runCli } from './audit-core';
-runCli('check-rendered-contrast');
+await runCli('check-rendered-contrast');

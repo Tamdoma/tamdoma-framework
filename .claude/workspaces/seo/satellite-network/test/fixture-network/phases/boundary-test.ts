@@ -35,7 +35,12 @@ const loadModules = async (): Promise<{ persona: PersonaModule; sitemap: Sitemap
 
 const GEO = { city: 'Phoenix', region: 'AZ', country: 'US' };
 const NICHE = 'plumbing';
-const SEED_PREFIX = 'fixture-network-2026-q1';
+
+// network-plan seeds each site with siteSeed(configHash, siteId): `${configHash}|${siteId}`.
+const planSeed = (ctx: Ctx, siteId: string): string => {
+  const ledger = readJson<{ config_hash: string }>(join(ctx.controlRoot, 'ledger.json'));
+  return ledger.config_hash + '|' + siteId;
+};
 
 interface SitemapForCounts {
   pages: Array<{ page_kind: string }>;
@@ -51,11 +56,13 @@ const bogusPoolPaths: PoolPaths = {
   qa_geo_scopes_path: '/nonexistent/qa-geo-scopes.json'
 };
 
-const handoffInputs = (site: FixtureSite, blacklist: HandoffInputs['archetype_blacklist']): HandoffInputs => ({
+const handoffInputs = (ctx: Ctx, site: FixtureSite, blacklist: HandoffInputs['archetype_blacklist']): HandoffInputs => ({
   niche: NICHE,
-  geography: site.target_city + ' ' + site.region,
+  // generatePersona receives city + ', ' + region from network-plan (geography
+  // line in planSites); the sitemap side takes the structured {city,region,country}.
+  geography: site.target_city + ', ' + site.region,
   site_type: site.site_type,
-  seed: SEED_PREFIX + ':' + site.site_id,
+  seed: planSeed(ctx, site.site_id),
   archetype_blacklist: blacklist,
   pool_paths: bogusPoolPaths
 });
@@ -70,7 +77,7 @@ const countsByKind = (sitemap: SitemapForCounts): Map<string, number> => {
 // The runner blacklists earlier sites' cells, so assignPersonaCell is replayed
 // with the same accumulated blacklist to land on the generated persona's cell.
 const assertNeedsMatchSitemap = (site: FixtureSite, ctx: Ctx, mods: { persona: PersonaModule; sitemap: SitemapModule }, blacklist: HandoffInputs['archetype_blacklist']): number => {
-  const inputs = handoffInputs(site, blacklist);
+  const inputs = handoffInputs(ctx, site, blacklist);
   const cell = mods.persona.assignPersonaCell(inputs);
   const generated = readJson<{ persona_id: string; brand_archetype: string; temperament: string }>(join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'));
   if (cell.persona_id !== generated.persona_id) {
@@ -81,7 +88,7 @@ const assertNeedsMatchSitemap = (site: FixtureSite, ctx: Ctx, mods: { persona: P
     site_type: site.site_type,
     niche: NICHE,
     geography: { city: site.target_city, region: site.region, country: 'US' },
-    seed: SEED_PREFIX + ':' + site.site_id,
+    seed: planSeed(ctx, site.site_id),
     persona_path: join(siteRoot(ctx, site.site_id), '01-persona', 'persona.json'),
     providers_path: join(ctx.artifactRoot, '00-network', 'providers.json'),
     pool_paths: bogusPoolPaths

@@ -1,8 +1,10 @@
 #!/usr/bin/env bun
 // Fixture-network runner: executes the satellite-network leaf end to end inside a
-// synthesized project root. Script-kind steps call real producers; model/external
-// steps copy recorded bytes from test/fixture-network/. Report shape: kind/run per
-// step plus a D13 determinism compare across two runs.
+// synthesized project root. The ledger is seeded by the real init.ts, then the
+// real network-plan.ts producers emit persona, sitemap, schema, link plan,
+// dilutors and slot plan. Script-kind steps call real producers or validators;
+// model/external steps copy recorded bytes from test/fixture-network/. Report
+// shape: kind/run per step plus a D13 determinism compare across two runs.
 //
 // Usage:
 //   bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
@@ -18,9 +20,7 @@ export const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 export const NETWORK_ID = 'fixture-network-2026-q1';
 const FIXTURE_ROOT = join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'test', 'fixture-network');
 const RUNS_DIR = join(REPO, '.temp', 'fixture-network-runs');
-const NICHE = 'plumbing';
 const FROZEN = '2026-05-10T12:00:00.000Z';
-const CLIENT_URL = 'https://cottonwood-plumbing.example/';
 
 interface SiteSpec { site_id: string; site_type: string; city: string; region: string; country: string; domain: string }
 const CONTROL_CONFIG = JSON.parse(readFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), 'utf8')) as {
@@ -117,19 +117,6 @@ export interface FixtureStep {
 
 const siteRoot = (ctx: RunCtx, s: SiteSpec) => join(ctx.artifactRoot, s.site_id);
 const siteFixture = (s: SiteSpec) => join(FIXTURE_ROOT, 'sites', s.site_id);
-const poolsDir = (ctx: RunCtx) => join(ctx.artifactRoot, '00-network', 'pools');
-const geoKey = (s: SiteSpec) => s.city.toLowerCase() + '-' + s.region.toLowerCase();
-
-const poolPathsFor = (ctx: RunCtx, s: SiteSpec) => ({
-  name_pool_dir: join(REPO, '.claude', 'skills', 'arch-define-entity', 'data', 'name-pools'),
-  slug_pool_dir: join(poolsDir(ctx), 'slug-pools'),
-  name_topics: { kind: 'network' as const, name_topics_path: join(poolsDir(ctx), 'name-topics.json') },
-  qa_questions_path: join(poolsDir(ctx), 'qa-questions.json'),
-  qa_topics_path: join(poolsDir(ctx), 'qa-topics.json'),
-  neighborhoods_path: join(poolsDir(ctx), 'neighborhoods', geoKey(s) + '.json'),
-  qa_geo_scopes_path: join(poolsDir(ctx), 'qa-geo-scopes', geoKey(s) + '.json')
-});
-
 const copyRecorded = (ctx: RunCtx, s: SiteSpec, subdir: string) => {
   copyTree(join(siteFixture(s), subdir), join(siteRoot(ctx, s), subdir));
   return subdir + ' copied for ' + s.site_id;
@@ -148,6 +135,11 @@ const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string
   const dist = join(siteRoot(ctx, s), '07-build', 'dist');
   const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
   mkdirSync(evidenceDir, { recursive: true });
+  // design-tokens (theme_mode) decides the contrast scheme set: 'both' expects
+  // light and dark passes per sampled page, anything else light only.
+  const tokens = readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8');
+  const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
+  const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
   const lighthouse = {
     pages: sampled.map((f: string) => ({
       path: slugForFile(dist, f),
@@ -155,9 +147,9 @@ const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string
     }))
   };
   const contrast = {
-    pages: sampled.map((f: string) => ({
+    pages: sampled.flatMap((f: string) => schemes.map((scheme) => ({
       path: slugForFile(dist, f),
-      scheme: 'light',
+      scheme,
       records: [{
         selector: '.text-role-body',
         excerpt: 'sample text',
@@ -167,15 +159,13 @@ const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string
         opacity: 1,
         backgrounds: [{ selector: 'body', color: '#FAF6EF', image: 'none', opacity: 1 }]
       }]
-    }))
+    })))
   };
   writeJson(join(evidenceDir, 'lighthouse.json'), lighthouse);
   writeJson(join(evidenceDir, 'contrast.json'), contrast);
   writeJson(join(evidenceDir, 'exiftool.json'), { images: [] });
   return evidenceDir;
 };
-
-// ---------- step executors ----------
 
 export const execProviderBuild = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'build-providers.ts'));
@@ -207,43 +197,61 @@ export const execPoolBuild = async (ctx: RunCtx): Promise<string> => {
   return wrote.length + ' pool files + citations.json';
 };
 
+export const execNetworkInit = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'init.ts'));
+  const ledgerPath = await mod.runInit({
+    config: join(ctx.controlRoot, 'satellite-network-config.json'),
+    controlRoot: ctx.controlRoot,
+    artifactRoot: ctx.artifactRoot,
+    now: FROZEN
+  });
+  const ledger = readJson<any>(ledgerPath);
+  return 'ledger ' + ledger._schema_version + ', ' + ledger.sites.length + ' sites planned';
+};
+
+export const execNetworkPlan = async (ctx: RunCtx): Promise<string> => {
+  const mod = await import(join(REPO, '.claude', 'skills', 'arch-plan-satellite-network', 'scripts', 'network-plan.ts'));
+  const ledgerPath = await mod.runPlan({
+    config: join(ctx.controlRoot, 'satellite-network-config.json'),
+    controlRoot: ctx.controlRoot,
+    artifactRoot: ctx.artifactRoot,
+    now: FROZEN
+  });
+  const ledger = readJson<any>(ledgerPath);
+  const entry = ledger.phase_log[ledger.phase_log.length - 1];
+  return entry.status + ', ' + entry.deliverables.length + ' deliverables';
+};
+
+// D13: persona files are network-plan output; this step is the downstream
+// consumer's schema check on them, not the producer.
 export const execPersonas = async (ctx: RunCtx): Promise<string> => {
-  const mod = await import(join(REPO, '.claude', 'skills', 'arch-define-entity', 'scripts', 'generate-persona.ts'));
-  const blacklist: Array<{ brand_archetype: string; temperament: string }> = [];
   const names: string[] = [];
   for (const s of SITES) {
-    const outDir = join(siteRoot(ctx, s), '01-persona');
-    mod.generatePersona({
-      $schema: 'handoff-v1',
-      inputs: {
-        niche: NICHE, geography: s.city + ' ' + s.region, site_type: s.site_type,
-        seed: NETWORK_ID + ':' + s.site_id,
-        archetype_blacklist: blacklist,
-        pool_paths: poolPathsFor(ctx, s)
-      },
-      outputs: { persona_path: join(outDir, 'persona.json'), log_path: join(outDir, 'persona-log.json') }
-    });
-    const persona = readJson<any>(join(outDir, 'persona.json'));
+    const persona = readJson<any>(join(siteRoot(ctx, s), '01-persona', 'persona.json'));
     validateSchema(SKILL_SCHEMAS.persona, persona, s.site_id + ' persona');
-    blacklist.push({ brand_archetype: persona.brand_archetype, temperament: persona.temperament });
     names.push(persona.brand_archetype + '/' + persona.temperament);
   }
   return names.join(', ');
 };
 
+// D13: sitemaps are network-plan output; this step re-validates persona
+// vocabulary and sitemap structure like the downstream sitemap consumer.
 export const execSitemaps = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-differentiate-satellite-anatomy', 'scripts', 'generate-sitemap.ts'));
+  const personaMod = await import(join(REPO, '.claude', 'skills', 'arch-define-entity', 'scripts', 'generate-persona.ts'));
   const counts: string[] = [];
   for (const s of SITES) {
-    const sitemap = mod.generateSitemap({
-      site_type: s.site_type, niche: NICHE,
-      geography: { city: s.city, region: s.region, country: s.country },
-      seed: NETWORK_ID + ':' + s.site_id,
-      persona_path: join(siteRoot(ctx, s), '01-persona', 'persona.json'),
-      providers_path: join(ctx.artifactRoot, '00-network', 'providers.json'),
-      pool_paths: poolPathsFor(ctx, s)
-    });
-    writeJson(join(siteRoot(ctx, s), '03-ia', 'sitemap.json'), sitemap);
+    const persona = readJson<any>(join(siteRoot(ctx, s), '01-persona', 'persona.json'));
+    if (typeof persona.persona_id !== 'string' || persona.persona_id.length === 0) {
+      throw new mod.SitemapGenerationError('INVALID_PERSONA', { persona_path: join(siteRoot(ctx, s), '01-persona', 'persona.json'), reason: 'persona_id' });
+    }
+    if (typeof persona.brand_archetype !== 'string' || persona.brand_archetype.length === 0) {
+      throw new mod.SitemapGenerationError('INVALID_PERSONA', { persona_path: join(siteRoot(ctx, s), '01-persona', 'persona.json'), reason: 'brand_archetype' });
+    }
+    if (!(personaMod.BRAND_ARCHETYPES as readonly string[]).includes(persona.brand_archetype)) {
+      throw new mod.SitemapGenerationError('INVALID_PERSONA', { persona_path: join(siteRoot(ctx, s), '01-persona', 'persona.json'), reason: persona.brand_archetype });
+    }
+    const sitemap = readJson<any>(join(siteRoot(ctx, s), '03-ia', 'sitemap.json'));
     validateSchema(SKILL_SCHEMAS.sitemap, sitemap, s.site_id + ' sitemap');
     counts.push(s.site_id + '=' + sitemap.pages.length);
   }
@@ -254,6 +262,7 @@ export const execImageBootstrap = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'design-bootstrap-image-slots', 'scripts', 'run-bootstrap.mjs'));
   for (const s of SITES) {
     const root = siteRoot(ctx, s);
+    // slot-plan.json is network-plan output (D13); runBootstrap consumes it.
     await mod.runBootstrap({
       persona_path: join(root, '01-persona', 'persona.json'),
       page_schema_path: join(root, '02-schema', 'schema.json'),
@@ -299,7 +308,7 @@ export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
   const results: string[] = [];
   for (const s of SITES) {
     const evidenceDir = await writeToolEvidence(ctx, s, config);
-    const readiness = mod.runPerSite({
+    const readiness = await mod.runPerSite({
       $schema: 'handoff-v1',
       inputs: {
         mode: 'per-site', site_id: s.site_id, network_id: NETWORK_ID,
@@ -323,7 +332,7 @@ export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
 
 export const execNetworkComparison = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
-  const result = mod.runNetworkComparison({
+  const result = await mod.runNetworkComparison({
     $schema: 'handoff-v1',
     inputs: {
       mode: 'network-comparison', network_id: NETWORK_ID,
@@ -385,7 +394,12 @@ export const execDomainPurchase = async (ctx: RunCtx): Promise<string> => {
 
 export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'dev-cf-workers-deploy', 'scripts', 'deploy-core.ts'));
+  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
+  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   for (const s of SITES) {
+    // site_url comes from the ledger's planned domain name (D13), not the config.
+    const buildInputs = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s));
+    const canonicalHost = buildInputs.site_url.replace(/^https:\/\//, '').replace(/\/$/, '');
     const rel = 'seo/satellite-network/' + NETWORK_ID + '/' + s.site_id;
     const handoffPath = '.handoffs/deploy-prep-' + s.site_id + '.json';
     writeJson(join(ctx.runRoot, handoffPath), {
@@ -406,8 +420,8 @@ export const execDeployPrep = async (ctx: RunCtx): Promise<string> => {
         output_dir: 'dist',
         workers_dev_url: 'https://' + NETWORK_ID + '-' + s.site_id + '.fixture.workers.dev',
         zone_id: 'zone-fixture',
-        custom_domains: [s.domain],
-        canonical_host: s.domain
+        custom_domains: [canonicalHost],
+        canonical_host: canonicalHost
       },
       outputs: { log_path: rel + '/09-deploy/prep.log' }
     });
@@ -430,20 +444,22 @@ const execDesignSystem = (ctx: RunCtx): string => {
   }).join(' ');
 };
 
-const execSchemaDiscovery = (ctx: RunCtx): string => SITES.map((s) => {
-  copyRecorded(ctx, s, '02-schema');
-  validateSchema(SKILL_SCHEMAS.pageSchema, readJson(join(siteRoot(ctx, s), '02-schema', 'schema.json')), s.site_id + ' schema');
+// The recorded build ships under the ledger's planned domain name; verify the
+// site_url buildDevBuildAstroHandoffInputs would hand the real build.
+const execBuild = (ctx: RunCtx): string => SITES.map((s) => {
+  copyRecorded(ctx, s, '07-build');
+  copyRecorded(ctx, s, '07-project');
+  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
+  const site = ledger.sites.find((entry: any) => entry.site_id === s.site_id);
+  const siteUrl = 'https://' + site.domain.name;
+  const dist = join(siteRoot(ctx, s), '07-build', 'dist');
+  for (const file of ['sitemap.xml', 'robots.txt']) {
+    if (!readFileSync(join(dist, file), 'utf8').includes(siteUrl)) {
+      throw new Error('SITE_URL_MISMATCH: ' + s.site_id + '/' + file + ' does not carry ' + siteUrl);
+    }
+  }
   return s.site_id;
 }).join(' ');
-
-const execAuthorityLinks = (ctx: RunCtx): string => SITES.map((s) => {
-  copyRecorded(ctx, s, '04-content');
-  validateSchema(SKILL_SCHEMAS.linkPlan, readJson(join(siteRoot(ctx, s), '04-content', 'link-plan.json')), s.site_id + ' link-plan');
-  validateSchema(SKILL_SCHEMAS.dilutors, readJson(join(siteRoot(ctx, s), '04-content', 'dilutors.json')), s.site_id + ' dilutors');
-  return s.site_id;
-}).join(' ');
-
-const execBuild = (ctx: RunCtx): string => SITES.map((s) => copyRecorded(ctx, s, '07-build') && copyRecorded(ctx, s, '07-project')).map(() => 'ok').join(' ');
 
 // ---------- step table ----------
 
@@ -466,6 +482,11 @@ interface StepSpec {
 
 const steps: StepSpec[] = [
   {
+    name: 'network-init', kind: 'script', run: { mode: 'real' }, exec: execNetworkInit,
+    reads: [CTL + '/satellite-network-config.json'],
+    writes: [CTL + '/ledger.json', NET + '/00-network/persona-seeds.json']
+  },
+  {
     name: 'network-provider-discovery', kind: 'script', run: { mode: 'real' }, exec: execProviderBuild,
     reads: [FIXTURE + '/00-network/provider-observations.json', FIXTURE + '/00-network/operator-ranking.json', CTL + '/satellite-network-config.json'],
     writes: [NET + '/00-network/providers.json']
@@ -476,14 +497,23 @@ const steps: StepSpec[] = [
     writes: [NET + '/00-network/pools/', NET + '/00-network/citations.json']
   },
   {
+    name: 'network-plan', kind: 'script', run: { mode: 'real' }, exec: execNetworkPlan,
+    reads: [NET + '/00-network/providers.json', NET + '/00-network/citations.json', NET + '/00-network/pools/', CTL + '/satellite-network-config.json', CTL + '/ledger.json'],
+    writes: [
+      ...siteDirs('01-persona/'), ...siteDirs('03-ia/sitemap.json'), ...siteDirs('02-schema/schema.json'),
+      ...siteDirs('04-content/link-plan.json'), ...siteDirs('04-content/dilutors.json'), ...siteDirs('06-images/slot-plan.json'),
+      CTL + '/ledger.json'
+    ]
+  },
+  {
     name: 'per-site-persona', kind: 'script', run: { mode: 'real' }, exec: execPersonas,
-    reads: [NET + '/00-network/providers.json', NET + '/00-network/pools/'],
-    writes: siteDirs('01-persona/')
+    reads: siteDirs('01-persona/persona.json'),
+    writes: []
   },
   {
     name: 'per-site-ia', kind: 'script', run: { mode: 'real' }, exec: execSitemaps,
-    reads: [NET + '/00-network/providers.json', NET + '/00-network/pools/', ...siteDirs('01-persona/persona.json')],
-    writes: siteDirs('03-ia/sitemap.json')
+    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('03-ia/sitemap.json')],
+    writes: []
   },
   {
     name: 'per-site-design-system', kind: 'script', run: { mode: 'real' }, exec: execDesignSystem,
@@ -491,18 +521,8 @@ const steps: StepSpec[] = [
     writes: siteDirs('05-design-system/')
   },
   {
-    name: 'per-site-schema-discovery', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('02-schema') }, exec: execSchemaDiscovery,
-    reads: siteDirs('03-ia/sitemap.json'),
-    writes: siteDirs('02-schema/')
-  },
-  {
-    name: 'per-site-authority-links', kind: 'model', run: { mode: 'recorded', paths: siteFixtureDirs('04-content') }, exec: execAuthorityLinks,
-    reads: [NET + '/00-network/providers.json', CTL + '/satellite-network-config.json', ...siteDirs('03-ia/sitemap.json')],
-    writes: siteDirs('04-content/')
-  },
-  {
     name: 'per-site-image-bootstrap', kind: 'script', run: { mode: 'real' }, exec: execImageBootstrap,
-    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('02-schema/schema.json'), ...siteDirs('05-design-system/tokens.yaml')],
+    reads: [...siteDirs('01-persona/persona.json'), ...siteDirs('02-schema/schema.json'), ...siteDirs('06-images/slot-plan.json'), ...siteDirs('05-design-system/tokens.yaml')],
     writes: siteDirs('06-images/')
   },
   {
@@ -616,7 +636,6 @@ export const seedRun = (ctx: RunCtx) => {
   mkdirSync(ctx.controlRoot, { recursive: true });
   mkdirSync(ctx.artifactRoot, { recursive: true });
   copyFileSync(join(FIXTURE_ROOT, 'control', 'satellite-network-config.json'), join(ctx.controlRoot, 'satellite-network-config.json'));
-  copyFileSync(join(FIXTURE_ROOT, 'control', 'ledger.json'), join(ctx.controlRoot, 'ledger.json'));
   copyTree(join(FIXTURE_ROOT, '00-network'), join(ctx.artifactRoot, '00-network'));
 };
 
@@ -646,7 +665,7 @@ const D13_PREFIXES = [
   'seo/satellite-network/' + NETWORK_ID + '/00-network/pools/',
   'seo/satellite-network/' + NETWORK_ID + '/00-network/providers.json'
 ];
-const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json']; // anonymizer.log embeds run-root paths; excluded
+const D13_SITE_PATHS = ['01-persona/persona.json', '03-ia/sitemap.json', '02-schema/schema.json', '04-content/link-plan.json', '04-content/dilutors.json', '05-design-system/tokens.yaml', '06-images/', '07-build/dist/', '07-build/anonymizer-report.json', '07-build/anonymizer-summary.json']; // persona-log.json and anonymizer.log embed run-root paths; excluded
 
 const hashDir = (root: string): Map<string, string> => {
   const map = new Map<string, string>();

@@ -3,4 +3,4 @@
 // Halt codes: none; network mode reports NETWORK_COMPARISON_FAILED in output readiness.
 // Fixtures: run-fixtures network DOM similarity case.
 import { runCli } from './audit-core';
-runCli('check-dom-uniqueness-deferred');
+await runCli('check-dom-uniqueness-deferred');

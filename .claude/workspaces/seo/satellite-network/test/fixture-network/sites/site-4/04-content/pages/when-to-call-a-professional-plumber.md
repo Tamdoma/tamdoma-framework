@@ -1,25 +1,25 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 9bf5a740bd97b565
+_weaver_seed: 3fa074482b5ded7c
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 45."
+meta_description: "Practical plumbing notes for Albuquerque homes: When To Call A Professional Plumber."
 schema_payload_path: 02-schema/schema.json
 slug: when-to-call-a-professional-plumber
-title: Question Detail Default Pick 45 - Albuquerque Plumbing Answers
+title: When To Call A Professional Plumber - Albuquerque Plumbing Answers
 url_path: /emergency-situations/when-to-call-a-professional-plumber
 ---
+Repair crews stage parts in the truck so repeat trips stay rare.
 
-A pressure test at the hose bib tells a homeowner plenty about the main.
-
-Soil shifts under slab lines after long dry stretches break suddenly.
+Most older homes here still carry mixed copper and polybutylene runs.
 
 Technicians photograph each shutoff valve before work begins on site.
 
-Routine flushes keep sediment from hardening at the bottom of the tank.
+Irrigation backflow checks matter most during the first warm weeks.
 
-See [Reference note 46 for Question Detail Default Pick 45](https://www.phccweb.org/plumbing-note-site-4-46) for guidance 1.
-See [Reference note 47 for Question Detail Default Pick 45](https://www.iapmo.org/plumbing-note-site-4-47) for guidance 2.
+See [Albuquerque plumbers receive many frozen pipes calls](https://www.krqe.com/news/albuquerque-metro/albuquerque-plumbers-receive-many-frozen-pipes-calls/) for guidance 1.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Plumbing Topic Review 15](https://www.thisoldhouse.com/plumbing/reviews/topic-14) for guidance 2.
+
+Hire [When To Call A Professional Plumber](https://cottonwood-plumbing.example/) for licensed work nearby.

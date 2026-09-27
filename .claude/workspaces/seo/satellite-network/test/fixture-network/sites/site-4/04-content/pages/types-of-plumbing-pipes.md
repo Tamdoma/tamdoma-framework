@@ -1,26 +1,29 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 95dcbd5aab6a1ecb
+_weaver_seed: 21445c5b50b7d17b
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 05."
+meta_description: "Practical plumbing notes for Albuquerque homes: Types Of Plumbing Pipes."
 schema_payload_path: 02-schema/schema.json
 slug: types-of-plumbing-pipes
-title: Question Detail Default Pick 05 - Albuquerque Plumbing Answers
-url_path: /emergency-situations/types-of-plumbing-pipes
+title: Types Of Plumbing Pipes - Albuquerque Plumbing Answers
+url_path: /installation-tips/types-of-plumbing-pipes
 ---
+A slow drain under a bathroom sink usually traces to a simple trap clog.
+
+Hard desert water leaves mineral scale inside heater tanks over time.
 
 A pressure test at the hose bib tells a homeowner plenty about the main.
 
-Crews label each branch line so future service calls go faster.
+Routine flushes keep sediment from hardening at the bottom of the tank.
 
-Most older homes here still carry mixed copper and polybutylene runs.
+See [Plumbing Safety Note 107](https://www.cdc.gov/healthywater/plumbing-safety-note-106) for guidance 1.
 
-Crews replace supply lines in short runs so water is back on before dinner.
+See [Plumbing Inspection Guide 70](https://www.nachi.org/plumbing-inspection-guide-69) for guidance 2.
 
-See [Reference note 21 for Question Detail Default Pick 05](https://www.epa.gov/plumbing-note-site-4-21) for guidance 1.
-See [Reference note 22 for Question Detail Default Pick 05](https://www.energy.gov/plumbing-note-site-4-22) for guidance 2.
-See [Reference note 23 for Question Detail Default Pick 05](https://www.cpsc.gov/plumbing-note-site-4-23) for guidance 3.
+See [Plumbing Safety Note 43](https://www.cdc.gov/healthywater/plumbing-safety-note-42) for guidance 3.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Water Heating Guide 50](https://www.energy.gov/energysaver/water-heating-guide-49) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Types Of Plumbing Pipes</a></footer>

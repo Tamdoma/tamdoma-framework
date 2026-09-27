@@ -1,12 +1,10 @@
-import { mkdir, rm } from "fs/promises";
-import ledgerSchema from "../../../../workspaces/seo/satellite-network/schemas/ledger.schema.json";
+import { updateNetworkLedger, type NetworkLedger } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { canTransitionSiteState, type SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
 import { Ledger, SiteLedger } from "./contracts";
 import { halt } from "./halt-codes";
-import { readJsonFile, writeJsonAtomic } from "./atomic-write";
+import { readJsonFile } from "./atomic-write";
 
 export const readLedger = async (ledgerPath: string): Promise<Ledger> => readJsonFile<Ledger>(ledgerPath);
-const upgradeLedgerForWrite = (ledger: Ledger): Ledger => ({ ...ledger, _schema_version: "0.3.0" });
 
 export const readRecordedOutputHash = (ledger: Ledger, siteId: string): string | null =>
   ledger.phase_log
@@ -81,31 +79,12 @@ export const appendPhaseLog = (
   ],
 });
 
-const withLedgerLock = async <T>(ledgerPath: string, work: () => Promise<T>): Promise<T> => {
-  const lockPath = `${ledgerPath}.lock`;
-  for (let attempt = 0; attempt < 20; attempt += 1) {
-    try {
-      await mkdir(lockPath, { recursive: false });
-      try {
-        return await work();
-      } finally {
-        await rm(lockPath, { recursive: true, force: true });
-      }
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-      await Bun.sleep(50 * (attempt + 1));
-    }
-  }
-  halt("LEDGER_ILLEGAL_TRANSITION", "ledger lock acquisition timed out", "validation/post-deploy", { ledger_path: ledgerPath });
-  throw new Error("unreachable");
-};
-
+// The deploy Ledger contract is a structural subset of NetworkLedger; the schema gate
+// inside updateNetworkLedger is what enforces document shape on write.
 export const updateLedgerAtomic = async (
   ledgerPath: string,
   mutate: (ledger: Ledger) => Ledger,
-): Promise<Ledger> =>
-  withLedgerLock(ledgerPath, async () => {
-    const next = upgradeLedgerForWrite(mutate(upgradeLedgerForWrite(await readLedger(ledgerPath))));
-    await writeJsonAtomic(ledgerPath, next, ledgerSchema);
-    return next;
-  });
+): Promise<Ledger> => {
+  const next = await updateNetworkLedger(ledgerPath, (ledger) => mutate(ledger as unknown as Ledger) as unknown as NetworkLedger);
+  return next as unknown as Ledger;
+};

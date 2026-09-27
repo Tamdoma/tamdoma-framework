@@ -6,7 +6,7 @@ import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { fileURLToPath } from 'node:url';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import { BRAND_ARCHETYPES } from '../../arch-define-entity/scripts/generate-persona';
-import type { PoolNeed, PoolPaths, QuestionPool } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import type { PoolNeed, PoolPaths, QuestionPool, QuestionRecord } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { geoKey } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
@@ -288,6 +288,16 @@ function resolveParentUrl(pageKind: PageKind, pages: SitemapPage[], rules: Paren
   return candidates[index % candidates.length].url_path;
 }
 
+function resolveQuestionParentUrl(record: QuestionRecord, pages: SitemapPage[], rules: ParentChildRules, siteType: SiteType, siteId: string): string {
+  const parentRule = rules.site_types[siteType].parents['question_detail'];
+  if (parentRule === '/') return '/';
+  const parent = pages.find((page) => page.page_kind === parentRule && page.topic_slug === slugify(record.group));
+  if (parent === undefined) {
+    throw new SitemapGenerationError('QUESTION_GROUP_CLUSTER_MISSING', { site_id: siteId, group: record.group });
+  }
+  return parent.url_path;
+}
+
 function makeUrlPath(parentUrlPath: string | null, slug: string): string {
   if (parentUrlPath === null) return '/';
   return parentUrlPath === '/' ? `/${slug}` : `${parentUrlPath}/${slug}`;
@@ -395,7 +405,7 @@ export function requiredPoolCounts(input: GenerateInput, persona: PersonaRef): P
   return needsFromCounts(mix, persona, resolveCounts(random, mix));
 }
 
-function buildPages(input: GenerateInput, persona: PersonaRef, random: () => number, mix: PageMixForType, rules: ParentChildRules): SitemapPage[] {
+function buildPages(input: GenerateInput, persona: PersonaRef, random: () => number, mix: PageMixForType, rules: ParentChildRules, siteId: string): SitemapPage[] {
   const counts = resolveCounts(random, mix);
   const providerOrder = input.site_type === 'review_or_comparison'
     ? loadProviderOrder(input, counts.get('provider_review') ?? 0)
@@ -403,7 +413,14 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
   const geographyKey = geoKey(input.geography);
   const neighborhoods = readJson<NeighborhoodPool>(input.pool_paths.neighborhoods_path).neighborhoods;
   const qaQuestions = input.site_type === 'local_qa'
-    ? readJson<QuestionPool>(input.pool_paths.qa_questions_path).questions.map((record) => record.question)
+    ? readJson<QuestionPool>(input.pool_paths.qa_questions_path).questions.map((record, index) => {
+        for (const field of ['slug', 'group'] as const) {
+          if (typeof record[field] !== 'string' || record[field].length === 0) {
+            throw new SitemapGenerationError('QUESTION_RECORD_FIELD_MISSING', { record_index: index, field });
+          }
+        }
+        return record;
+      })
     : [];
   const qaTopics = input.site_type === 'local_qa'
     ? readJson<TopicClusterPool>(input.pool_paths.qa_topics_path).topics
@@ -429,11 +446,11 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         })();
     const serviceCities = drawWithoutReplacement(random, neighborhoods, Math.min(neighborhoods.length, count));
     const providerNames = providerOrder.slice(0, count);
-    const questionTexts = drawWithoutReplacement(random, qaQuestions, Math.min(qaQuestions.length, count));
+    const questionRecords = drawWithoutReplacement(random, qaQuestions, Math.min(qaQuestions.length, count));
     const topicNames = drawWithoutReplacement(random, qaTopics, Math.min(qaTopics.length, count));
     const geoScopes = drawWithoutReplacement(random, qaGeoScopes, Math.min(qaGeoScopes.length, count));
     assertPoolSize(serviceCities.length, entry.page_kind === 'service_city' ? count : 0, 'NEIGHBORHOOD_POOL_TOO_SMALL', { geography_key: geographyKey });
-    assertPoolSize(questionTexts.length, entry.page_kind === 'question_detail' ? count : 0, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
+    assertPoolSize(questionRecords.length, entry.page_kind === 'question_detail' ? count : 0, 'QA_QUESTION_POOL_TOO_SMALL', { niche: input.niche });
     assertPoolSize(topicNames.length, entry.page_kind === 'topic_cluster' ? count : 0, 'QA_TOPIC_POOL_TOO_SMALL', { niche: input.niche });
     assertPoolSize(geoScopes.length, entry.page_kind === 'geo_cluster' ? count : 0, 'QA_GEO_SCOPE_POOL_TOO_SMALL', { geography_key: geographyKey });
 
@@ -446,9 +463,13 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
             ? slugify(topicNames[index])
             : entry.page_kind === 'geo_cluster'
               ? slugify(geoScopes[index])
-              : slugs[index];
+              : entry.page_kind === 'question_detail'
+                ? questionRecords[index].slug
+                : slugs[index];
       if (reservedSlugs.has(rawSlug)) throw new SitemapGenerationError('RESERVED_SLUG', { slug: rawSlug });
-      const parentUrlPath = resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index);
+      const parentUrlPath = entry.page_kind === 'question_detail'
+        ? resolveQuestionParentUrl(questionRecords[index], pages, rules, input.site_type, siteId)
+        : resolveParentUrl(entry.page_kind, pages, rules, input.site_type, index);
       const urlPath = makeUrlPath(parentUrlPath, rawSlug);
       pages.push({
         url_path: urlPath,
@@ -460,7 +481,7 @@ function buildPages(input: GenerateInput, persona: PersonaRef, random: () => num
         ...(entry.page_kind === 'provider_review' ? { provider_name: providerNames[index] } : {}),
         ...(entry.page_kind === 'topn_list' ? { providers: providerOrder } : {}),
         ...(entry.page_kind === 'service_city' ? { city: serviceCities[index] } : {}),
-        ...(entry.page_kind === 'question_detail' ? { question_text: questionTexts[index] } : {}),
+        ...(entry.page_kind === 'question_detail' ? { question_text: questionRecords[index].question } : {}),
         ...(entry.page_kind === 'topic_cluster' ? { topic_slug: slugify(topicNames[index]) } : {}),
         ...(entry.page_kind === 'geo_cluster' ? { geo_scope: geoScopes[index] } : {})
       });
@@ -536,14 +557,15 @@ export function generateSitemap(input: GenerateInput): Sitemap {
   const rules = readJson<ParentChildRules>(path.join(skillRoot, 'data', 'parent-child-rules.json'));
   const digest = seedDigest(persona, input);
   const random = makePrng(digest);
+  const siteId = `${slugify(input.niche)}-${geoKey(input.geography)}-${slugify(persona.persona_id)}`;
   const sitemap: Sitemap = {
     _schema_version: '0.1.0',
-    site_id: `${slugify(input.niche)}-${geoKey(input.geography)}-${slugify(persona.persona_id)}`,
+    site_id: siteId,
     site_type: input.site_type,
     niche: input.niche,
     geography: input.geography,
     seed: input.seed,
-    pages: buildPages(input, persona, random, mixTables.site_types[input.site_type], rules)
+    pages: buildPages(input, persona, random, mixTables.site_types[input.site_type], rules, siteId)
   };
   validateSitemap(sitemap);
   return sitemap;

@@ -1,25 +1,27 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: de0506215a485f7a
+_weaver_seed: 4c66b8eef2adfa8d
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 40."
+meta_description: "Practical plumbing notes for Albuquerque homes: What Causes A High Water Bill."
 schema_payload_path: 02-schema/schema.json
 slug: what-causes-a-high-water-bill
-title: Question Detail Default Pick 40 - Albuquerque Plumbing Answers
-url_path: /kitchen-plumbing/what-causes-a-high-water-bill
+title: What Causes A High Water Bill - Albuquerque Plumbing Answers
+url_path: /leaks/what-causes-a-high-water-bill
 ---
+Crews label each branch line so future service calls go faster.
+
+Technicians check the anode rod during every standard heater visit.
 
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
-Crews replace supply lines in short runs so water is back on before dinner.
+Hard desert water leaves mineral scale inside heater tanks over time.
 
-Soil shifts under slab lines after long dry stretches break suddenly.
+See [Plumbing Safety Note 115](https://www.cdc.gov/healthywater/plumbing-safety-note-114) for guidance 1.
 
-Homeowners near the foothills often ask about expansion tank service.
+See [Conservation & Rebates - Rebates](https://www.abcwua.org/conservation-rebates-rebates/) for guidance 2.
 
-See [Reference note 28 for Question Detail Default Pick 40](https://www.nibs.org/plumbing-note-site-4-28) for guidance 1.
-See [Reference note 29 for Question Detail Default Pick 40](https://www.hud.gov/plumbing-note-site-4-29) for guidance 2.
+See [Uniform Plumbing Code (UPC)](https://iapmo.org/codes-standards-development/code-development/uniform-plumbing-code) for guidance 3.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

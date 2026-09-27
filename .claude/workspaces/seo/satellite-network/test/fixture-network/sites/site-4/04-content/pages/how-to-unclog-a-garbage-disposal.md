@@ -1,25 +1,27 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: ef90659cf6a458d6
+_weaver_seed: 22e0725def9a9255
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 12."
+meta_description: "Practical plumbing notes for Albuquerque homes: How To Unclog A Garbage Disposal."
 schema_payload_path: 02-schema/schema.json
 slug: how-to-unclog-a-garbage-disposal
-title: Question Detail Default Pick 12 - Albuquerque Plumbing Answers
-url_path: /emergency-situations/how-to-unclog-a-garbage-disposal
+title: How To Unclog A Garbage Disposal - Albuquerque Plumbing Answers
+url_path: /kitchen-plumbing/how-to-unclog-a-garbage-disposal
 ---
+Most older homes here still carry mixed copper and polybutylene runs.
+
+Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-Short visits for fixture swaps often finish inside a single morning window.
+Gate valves stick after years of sitting open in hot garages.
 
-A slow drain under a bathroom sink usually traces to a simple trap clog.
+See [Zanjero Program - Free Water Efficiency Checkup](https://www.tucsonaz.gov/Departments/Water/Conservation/Zanjero-Program-Free-Water-Efficiency-Audit) for guidance 1.
 
-Hard desert water leaves mineral scale inside heater tanks over time.
+See [Industry Brief 20](https://www.phccweb.org/resources/industry-brief-19) for guidance 2.
 
-See [Reference note 118 for Question Detail Default Pick 12](https://www.nibs.org/plumbing-note-site-4-118) for guidance 1.
-See [Reference note 119 for Question Detail Default Pick 12](https://www.hud.gov/plumbing-note-site-4-119) for guidance 2.
+See [Plumbing Fixture Facts 89](https://www.epa.gov/watersense/plumbing-fixture-facts-88) for guidance 3.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.

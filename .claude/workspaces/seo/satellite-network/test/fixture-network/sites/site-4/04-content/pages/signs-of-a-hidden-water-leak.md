@@ -1,27 +1,27 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: c22e973e424ae8c6
+_weaver_seed: 42ac6bc53e558a56
 _weaver_skill_version: 1.0.0
 kind: question_detail
-meta_description: "Practical plumbing notes for Albuquerque homes: Question Detail Default Pick 04."
+meta_description: "Practical plumbing notes for Albuquerque homes: Signs Of A Hidden Water Leak."
 schema_payload_path: 02-schema/schema.json
 slug: signs-of-a-hidden-water-leak
-title: Question Detail Default Pick 04 - Albuquerque Plumbing Answers
-url_path: /kitchen-plumbing/signs-of-a-hidden-water-leak
+title: Signs Of A Hidden Water Leak - Albuquerque Plumbing Answers
+url_path: /leaks/signs-of-a-hidden-water-leak
 ---
+Hard desert water leaves mineral scale inside heater tanks over time.
 
-Crews label each branch line so future service calls go faster.
+A pressure test at the hose bib tells a homeowner plenty about the main.
+
+Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-Irrigation backflow checks matter most during the first warm weeks.
+See [Water Heating Guide 26](https://www.energy.gov/energysaver/water-heating-guide-25) for guidance 1.
 
-Homeowners near the foothills often ask about expansion tank service.
+See [Water Heating Guide 18](https://www.energy.gov/energysaver/water-heating-guide-17) for guidance 2.
 
-See [Reference note 87 for Question Detail Default Pick 04](https://www.iapmo.org/plumbing-note-site-4-87) for guidance 1.
-See [Reference note 88 for Question Detail Default Pick 04](https://www.nibs.org/plumbing-note-site-4-88) for guidance 2.
-See [Reference note 89 for Question Detail Default Pick 04](https://www.hud.gov/plumbing-note-site-4-89) for guidance 3.
-See [Reference note 90 for Question Detail Default Pick 04](https://www.fema.gov/plumbing-note-site-4-90) for guidance 4.
+See [Water Heating Guide 98](https://www.energy.gov/energysaver/water-heating-guide-97) for guidance 3.
 
 <footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

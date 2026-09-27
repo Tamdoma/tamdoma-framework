@@ -106,6 +106,7 @@ const PERSONA_TS = SKILL('arch-define-entity/scripts/generate-persona.ts');
 const VOCAB_TS = '.claude/workspaces/seo/satellite-network/lib/satellite-vocabulary.ts';
 const SITE_STATE_TS = '.claude/workspaces/seo/satellite-network/lib/site-state.ts';
 const LEDGER_TS = '.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts';
+const UPDATE_CYCLE_TS = '.claude/workspaces/seo/satellite-network/lib/update-cycle.ts';
 const AUDIT_CORE_TS = SKILL('test-audit-satellite-network/scripts/audit-core.ts');
 const STATE_TYPES_TS = SKILL('cast-satellite-status-report/scripts/lib/state-types.ts');
 const SITEMAP_TS = SKILL('arch-differentiate-satellite-anatomy/scripts/generate-sitemap.ts');
@@ -138,6 +139,13 @@ const OWNER_TABLE: Record<string, Owner> = {
   [LEDGER + '/$defs/indexing_item/properties/status']: P('queued', 'submitted', 'failed'),
   [LEDGER + '/$defs/operator_intent_record/properties/intent_id']: P('init', 'status', 'resume', 'approve', 'reject_or_halt', 'mark_handoff', 'drip', 'teardown', 'republish'),
   [LEDGER + '/$defs/operator_intent_record/properties/status']: P('requested', 'completed', 'failed'),
+  [LEDGER + '/properties/_schema_version']: L(LEDGER_TS, 'LedgerSchemaVersion'),
+  // tear_down_state owner is teardown-core's LedgerState union, but it is unexported and
+  // double-quoted (the L extractor reads single-quoted literals), so the pin stands in.
+  [LEDGER + '/properties/tear_down_state']: P('none', 'stage_1_running', 'cooldown', 'stage_2_running', 'stage_2_failed', 'archived', 'aborted'),
+  [LEDGER + '/$defs/cycle_site/properties/state']: L(UPDATE_CYCLE_TS, 'CycleSite.state'),
+  [LEDGER + '/$defs/update_idea/oneOf/0/properties/page_kind']: SUB(VOCAB_TS, 'PAGE_KINDS'),
+  [LEDGER + '/$defs/idea_outcome/oneOf/2/properties/reason']: L(UPDATE_CYCLE_TS, 'RejectReason'),
   [CONFIG + '/properties/package/properties/size']: P(5, 10, 15),
   [CONFIG + '/properties/package/properties/tier']: P('starter', 'standard', 'authority'),
   [CONFIG + '/properties/client/properties/source']: P('manual', 'crm', 'import'),

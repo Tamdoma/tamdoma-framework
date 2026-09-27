@@ -1,6 +1,6 @@
 {
   "_fixture_source_schema": ".spec/workspaces/seo/satellite-network/satellite-network-config.schema.json target 0.4.0",
-  "network_id": "teardown-fixture",
+  "network_id": "teardown-fixture-2026-q2",
   "sites": [
     {
       "site_id": "site-a",

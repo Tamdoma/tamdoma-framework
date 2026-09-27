@@ -3,4 +3,4 @@
 // Halt codes: CLIENT_LINK_PAYLOAD_MISSING.
 // Fixtures: run-fixtures missingClientLink case.
 import { runCli } from './audit-core';
-runCli('check-link-payload');
+await runCli('check-link-payload');

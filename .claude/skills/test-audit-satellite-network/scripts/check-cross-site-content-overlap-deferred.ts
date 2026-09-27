@@ -3,4 +3,4 @@
 // Halt codes: none; network mode reports NETWORK_COMPARISON_FAILED in output readiness.
 // Fixtures: run-fixtures content overlap cases.
 import { runCli } from './audit-core';
-runCli('check-cross-site-content-overlap-deferred');
+await runCli('check-cross-site-content-overlap-deferred');
