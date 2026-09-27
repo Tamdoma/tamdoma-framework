@@ -1,20 +1,45 @@
-import { Ledger, NetworkConfig } from "../../../scripts/libraries/contracts";
+import { CfHostingPoolEntry } from "../../../scripts/libraries/contracts";
 import { halt } from "../../../scripts/libraries/halt-codes";
-import { findLedgerSite } from "../../../scripts/libraries/ledger";
 
-export type PickedHostingAccount = NetworkConfig["infrastructure"]["cf_hosting_pool"][number];
+export type PickedHostingAccount = CfHostingPoolEntry;
 
-const hostingOverride = (config: NetworkConfig, siteId: string): string | undefined =>
+// Minimal shapes so the same assignment rule serves both the deploy run's own
+// contract types and the satellite workspace's SatelliteNetworkConfig /
+// NetworkLedger (dev-cf-domain-purchase purchase-approval.ts calls this for
+// the renderer-contract account binding).
+export interface HostingPoolConfig {
+  infrastructure: {
+    cf_hosting_pool: CfHostingPoolEntry[];
+    cf_deploy_rotation_strategy?: "round_robin" | "sticky";
+  };
+  per_site_overrides?: Array<{
+    site_id: string;
+    overrides: { cf_hosting_label?: string };
+  }>;
+}
+
+export interface HostingAccountLedgerSite {
+  site_id: string;
+  cf_hosting_label?: string;
+  cf_account_id?: string;
+}
+
+export interface HostingAccountLedger {
+  sites: HostingAccountLedgerSite[];
+}
+
+const hostingOverride = (config: HostingPoolConfig, siteId: string): string | undefined =>
   config.per_site_overrides?.find((override) => override.site_id === siteId)?.overrides.cf_hosting_label;
 
-const byLabel = (config: NetworkConfig, label: string, driftCode: "INVALID_HOSTING_LABEL" | "POOL_ACCOUNT_DRIFT"): PickedHostingAccount =>
+const byLabel = (config: HostingPoolConfig, label: string, driftCode: "INVALID_HOSTING_LABEL" | "POOL_ACCOUNT_DRIFT"): PickedHostingAccount =>
   config.infrastructure.cf_hosting_pool.find((entry) => entry.cf_hosting_label === label)
   ?? halt(driftCode, label, "prep/pick-hosting-account", { cf_hosting_label: label });
 
-export const pickHostingAccount = (config: NetworkConfig, ledger: Ledger, siteId: string): PickedHostingAccount => {
+export const pickHostingAccount = (config: HostingPoolConfig, ledger: HostingAccountLedger, siteId: string): PickedHostingAccount => {
   const pool = config.infrastructure.cf_hosting_pool;
   if (pool.length === 0) halt("EMPTY_HOSTING_POOL", "infrastructure.cf_hosting_pool is empty", "prep/pick-hosting-account");
-  const site = findLedgerSite(ledger, siteId);
+  const site = ledger.sites.find((candidate) => candidate.site_id === siteId)
+    ?? halt("INVALID_HANDOFF", "site not found in ledger: " + siteId, "prep/pick-hosting-account", { site_id: siteId });
   const stickyLabel = site.cf_hosting_label ?? hostingOverride(config, siteId);
   if (stickyLabel) {
     const match = byLabel(config, stickyLabel, site.cf_hosting_label ? "POOL_ACCOUNT_DRIFT" : "INVALID_HOSTING_LABEL");

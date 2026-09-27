@@ -1,5 +1,8 @@
 import { redact, registerSecret } from "../secret-env";
 
+export { cloudflareTransport } from "./transport";
+export type { CloudflareTransport } from "./transport";
+
 export type CfTransportAuth = {
   apiToken: string;
   baseUrl: string;

@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
-import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, writeGateOpenedAt, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { BuildRecordHalt, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
@@ -67,7 +68,7 @@ const envelopeForApproval = async (networkId: string): Promise<RenderedReviewEnv
 // stale inputs, a fresh passing review_results entry, an empty repairs list,
 // and a p2_coverage entry for every pair sharing a sitemap page kind per
 // region with the covering site's entry fresh.
-const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, config: SatelliteNetworkConfig): Promise<void> => {
+const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, config: SatelliteNetworkConfig): Promise<RenderedReviewEnvelope> => {
   const networkRoot = networkArtifactRoot(networkId);
   const envelope = await envelopeForApproval(networkId);
   if (envelope.repairs.length > 0) {
@@ -135,9 +136,22 @@ const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, co
       }
     }
   }
+  return envelope;
 };
 
-export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString()): Promise<void> {
+// Renderer contract (D4, G7): the approval is written whenever any affected
+// site carrying a planned non-deferred domain still lacks a ready domain —
+// new-mode sites that will POST and existing-mode sites that will adopt.
+// Caps are required only when a pending site is 'new' (the only case where
+// purchase can POST); they are validated whenever the approval is written so
+// no NaN or partial pair reaches the ledger (exclusiveMinimum: 0). With every
+// affected domain ready the approval records without caps and writes no
+// purchase_approval.
+const capsValid = (caps: SpendCaps): boolean =>
+  Number.isFinite(caps.max_network_spend) && caps.max_network_spend > 0
+  && Number.isFinite(caps.max_account_spend) && caps.max_account_spend > 0;
+
+export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString(), caps?: SpendCaps): Promise<void> {
   const readiness = await readDeployReadiness(networkId);
   if (readiness.overall_status !== 'pass') {
     throw new Error(`SATELLITE_APPROVAL_BLOCKED: expected overall_status pass, got ${readiness.overall_status}`);
@@ -152,8 +166,11 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
   }
 
   const ledger = await readNetworkLedger(networkId);
-  if (ledgerBuildContract({ _schema_version: ledger._schema_version as LedgerSchemaVersion }) === 'renderer') {
-    await assertReviewedBuilds(networkId, ledger, config);
+  const rendererContract = ledgerBuildContract({ _schema_version: ledger._schema_version as LedgerSchemaVersion }) === 'renderer';
+  let gateHandoffId: string | null = null;
+  if (rendererContract) {
+    const envelope = await assertReviewedBuilds(networkId, ledger, config);
+    gateHandoffId = envelope.gate_handoff_id;
   }
 
   const gate = getCheckpointGate();
@@ -161,15 +178,54 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
     throw new Error(`SATELLITE_APPROVAL_GATE_MISSING: network_id=${networkId}`);
   }
 
-  await writeGateOpenedAt(networkId, nowIso);
+  // Purchase approval exists only on the renderer contract; a legacy ledger
+  // keeps the gate exactly as it was (Q12), matrix handled at purchase time.
+  const pendingDomainSites = rendererContract
+    ? sitesNeedingPurchase(ledger, config).filter((site) => !siteDomainReady(site)).map((site) => site.site_id)
+    : [];
+  const approval = pendingDomainSites.length === 0 ? null : (() => {
+    const capsRequired = pendingDomainSites.some((siteId) => ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.mode === 'new');
+    if ((capsRequired && caps === undefined) || (caps !== undefined && !capsValid(caps))) {
+      throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} sites=${pendingDomainSites.join(',')} need --max-network-spend and --max-account-spend as finite positive numbers`);
+    }
+    return purchaseApprovalFor(ledger, config, gateHandoffId ?? gate.phase, caps);
+  })();
+  if (approval !== null) {
+    process.stdout.write('purchase approval: ' + approval.sites.map((site) => site.site_id + '=' + site.name + '@' + site.account_id).join(' ') + ' caps network=' + (approval.max_network_spend ?? 'none') + ' account=' + (approval.max_account_spend ?? 'none') + '\n');
+  }
+
+  await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
+    if (!current.gate_opened_at) current.gate_opened_at = nowIso;
+    if (approval !== null) current.purchase_approval = approval;
+    return current;
+  });
   resolveCheckpointGate({ action: 'approve' });
   await writeNetworkState(networkId, 'approved');
 }
 
 if (require.main === module) {
-  const networkId = process.argv[2];
+  const args = process.argv.slice(2);
+  const networkId = args[0];
   if (!networkId) throw new Error('MISSING_INPUT: network_id');
-  approveSatelliteGate(networkId).then(() => {
+  const flagValue = (name: string): string | undefined => {
+    const index = args.indexOf(name);
+    return index === -1 ? undefined : args[index + 1];
+  };
+  const maxNetworkSpend = flagValue('--max-network-spend');
+  const maxAccountSpend = flagValue('--max-account-spend');
+  // Both flags must arrive together with finite positive values; anything else
+  // (a lone flag, a trailing flag, a non-number, a non-positive number) halts
+  // here instead of recording NaN/null into the ledger (B-F1).
+  const caps = maxNetworkSpend === undefined && maxAccountSpend === undefined
+    ? undefined
+    : (() => {
+        const parsed = { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
+        if (!capsValid(parsed)) {
+          throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} --max-network-spend and --max-account-spend must be given together as finite positive numbers`);
+        }
+        return parsed;
+      })();
+  approveSatelliteGate(networkId, new Date().toISOString(), caps).then(() => {
     process.stdout.write('DONE\n');
   });
 }

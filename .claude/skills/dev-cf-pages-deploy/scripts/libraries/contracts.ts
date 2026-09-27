@@ -105,6 +105,18 @@ export type SatelliteHandoff = BaseHandoff & {
   };
 };
 
+export type SatelliteNetworkHandoff = BaseHandoff & {
+  inputs: {
+    deploy_mode: "satellite-network";
+    network_config_path: string;
+    ledger_path: string;
+    network_root: string;
+    dry_run?: boolean;
+    skip_liveness_check?: boolean;
+    deploy_at_planned?: string;
+  };
+};
+
 export type PitchHandoff = BaseHandoff & {
   inputs: {
     deploy_mode: "pitch";
@@ -122,7 +134,7 @@ export type PitchHandoff = BaseHandoff & {
   };
 };
 
-export type Handoff = SatelliteHandoff | PitchHandoff;
+export type Handoff = SatelliteHandoff | SatelliteNetworkHandoff | PitchHandoff;
 
 export type ResolvedCloudflareAccount = CfHostingPoolEntry & {
   resolved_account_id: string;
@@ -153,6 +165,19 @@ export type LivenessCheck =
     reason: string;
   };
 
+// 09-deploy/deploy_pending.json: written before any activating wrangler call on
+// the satellite-network deploy route; the reconcile pass resolves it.
+export type DeployPending = {
+  attempt_id: string;
+  prior_state: "domain_ready" | "live";
+  previous_version_id: string | null;
+  attempted_dist_tree_hash: string;
+  attempted_build_record_hash: string;
+  worker_name: string;
+  started_at: string;
+  uploaded_version_id: string | null;
+};
+
 export type DeployLog = {
   _schema_version: "1.1.0";
   _deploy_run_id: string;
@@ -174,6 +199,7 @@ export type DeployLog = {
   domain: string;
   live_url: string;
   _deployed_dist_tree_hash: string;
+  _deployed_build_record_hash?: string | null;
   deploy_at_planned: string | null;
   deploy_at_actual: string;
   quota_check: {
@@ -242,6 +268,11 @@ export type DeploymentRun = {
   startedAt: string;
   dryRun: boolean;
   skipLiveness: boolean;
+  ledger: Ledger;
+  networkMode: boolean;
+  priorState: "domain_ready" | "live" | null;
+  pending: DeployPending | null;
+  activatedVersionId: string | null;
   wrangler: {
     invocations: WranglerInvocation[];
     json<T>(args: string[], phase: string, failureCode?: HaltCode): Promise<T>;

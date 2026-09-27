@@ -93,6 +93,11 @@ export async function writeBuildRecord(siteRoot: string, record: BuildRecord): P
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+// Identity of the record on disk; deploy pending records and snapshot revisions
+// key on this (deploy-core reads it where writeBuildRecord writes it).
+export const buildRecordFileHash = async (siteRoot: string): Promise<string> =>
+  hashFileBytes(buildRecordPath(siteRoot));
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === "object" && !Array.isArray(value);
 

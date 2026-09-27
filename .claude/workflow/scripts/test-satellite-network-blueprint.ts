@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
@@ -31,11 +32,13 @@ interface Result {
 interface BlueprintPhase {
   name: string;
   skill: string;
+  route?: string;
   checkpoint: boolean;
   actor?: string;
   scope?: string;
   parallelizable?: boolean;
   'parallel-with'?: string;
+  repairs_with?: string;
   inputs?: Record<string, string>;
 }
 
@@ -53,7 +56,7 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'network-provider-discovery', skill: 'arch-discover-providers', checkpoint: false },
   { name: 'per-site-persona', skill: 'arch-define-entity', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-ia' },
   { name: 'per-site-ia', skill: 'arch-differentiate-satellite-anatomy', checkpoint: false, parallelizable: true },
-  { name: 'per-site-design-system', skill: 'design-create-design-system', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
+  { name: 'per-site-design-system', skill: 'design-create-design-system', route: 'satellite', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-persona' },
   { name: 'per-site-design-system-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
   { name: 'per-site-schema-discovery', skill: 'arch-discover-page-schema', checkpoint: false, parallelizable: true, 'parallel-with': 'per-site-authority-links' },
   { name: 'per-site-authority-links', skill: 'write-network-link-plan', checkpoint: false, parallelizable: true },
@@ -68,6 +71,69 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', checkpoint: false },
   { name: 'per-site-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, parallelizable: true, inputs: { deploy_mode: 'satellite' } },
   { name: 'network-status-and-drip', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'final' }
+];
+
+// Field order in these literals must match the object normalizePhase builds:
+// name, skill, route, checkpoint, actor, scope, parallelizable, parallel-with,
+// repairs_with, inputs.
+const expectedPhasesV2: BlueprintPhase[] = [
+  { name: 'foundation-init', skill: 'arch-plan-satellite-network', route: 'init', checkpoint: false, actor: 'system' },
+  { name: 'network-research', skill: 'arch-discover-providers', checkpoint: false },
+  { name: 'network-plan', skill: 'arch-plan-satellite-network', route: 'plan', checkpoint: false },
+  { name: 'content-prep', skill: 'write-satellite-content', route: 'prep', checkpoint: false },
+  { name: 'content-writing', skill: 'write-satellite-batch', checkpoint: false, parallelizable: true },
+  { name: 'content-finalize', skill: 'write-satellite-content', route: 'finalize', checkpoint: false },
+  { name: 'content-verify', skill: 'write-satellite-content', route: 'verify', checkpoint: false, repairs_with: 'write-satellite-batch' },
+  { name: 'network-build', skill: 'dev-render-satellite', checkpoint: false },
+  { name: 'review-prep', skill: 'test-audit-satellite-network', route: 'rendered-review-prep', checkpoint: false },
+  { name: 'network-rendered-review', skill: 'test-rendered-satellite-batch', checkpoint: false, parallelizable: true },
+  { name: 'network-review-verify', skill: 'test-audit-satellite-network', route: 'rendered-review-verify', checkpoint: false, repairs_with: 'test-rendered-satellite-batch' },
+  { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
+  { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', route: 'default', checkpoint: false },
+  { name: 'network-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, inputs: { deploy_mode: 'satellite-network' } }
+];
+
+const satelliteV2SkillNames = [
+  'arch-plan-satellite-network',
+  'arch-discover-providers',
+  'write-satellite-content',
+  'write-satellite-batch',
+  'dev-render-satellite',
+  'test-audit-satellite-network',
+  'test-rendered-satellite-batch',
+  'dev-cf-domain-purchase',
+  'dev-cf-pages-deploy'
+];
+
+// Tokens that must not appear anywhere in the v2 manifest: retired v1 phase
+// names and skills, the dropped orchestrator hooks, and pre-gate status phases.
+const V2_ABSENT_TOKENS = [
+  'test-audit-design-impeccable',
+  'network-provider-discovery',
+  'per-site-persona',
+  'per-site-ia',
+  'per-site-design-system',
+  'per-site-schema-discovery',
+  'per-site-authority-links',
+  'per-site-image-bootstrap',
+  'per-site-content-weave',
+  'per-site-build',
+  'per-site-dom-anonymize',
+  'per-site-audit',
+  'per-site-deploy',
+  'network-preapproval-status',
+  'network-status-and-drip',
+  'dev-anonymize-dom',
+  'dev-build-astro',
+  'arch-discover-page-schema',
+  'arch-define-entity',
+  'arch-differentiate-satellite-anatomy',
+  'design-create-design-system',
+  'design-bootstrap-image-slots',
+  'write-network-link-plan',
+  'cast-satellite-status-report',
+  'admin-bootstrap-operator-ds',
+  'site-phase-handoffs'
 ];
 
 const satelliteSkillNames = [
@@ -231,17 +297,20 @@ function validateDebounceBehavior(): boolean {
   return beforeStable && atStable && debouncer.shouldFlush(30100);
 }
 
-// Field order must match expectedPhases exactly: validateBlueprint compares
-// normalized phases via JSON.stringify, which is insertion-order sensitive.
+// Field order must match expectedPhases and expectedPhasesV2 exactly: the
+// blueprint validators compare normalized phases via JSON.stringify, which is
+// insertion-order sensitive.
 function normalizePhase(phase: BlueprintPhase): BlueprintPhase {
   return {
     name: phase.name,
     skill: phase.skill,
+    ...(phase.route === undefined ? {} : { route: phase.route }),
     checkpoint: phase.checkpoint,
     ...(phase.actor === undefined ? {} : { actor: phase.actor }),
     ...(phase.scope === undefined ? {} : { scope: phase.scope }),
     ...(phase.parallelizable === undefined ? {} : { parallelizable: phase.parallelizable }),
     ...(phase['parallel-with'] === undefined ? {} : { 'parallel-with': phase['parallel-with'] }),
+    ...(phase.repairs_with === undefined ? {} : { repairs_with: phase.repairs_with }),
     ...(phase.inputs === undefined ? {} : { inputs: phase.inputs })
   };
 }
@@ -258,6 +327,64 @@ function validateBlueprint(): Result {
     && !content.includes('pbn-init')
     && !content.includes('network-init');
   return assertResult('blueprint-frontmatter', valid, actual.map((phase) => phase.name).join(','));
+}
+
+const v2ManifestPath = join('.claude', 'workspaces', 'seo', 'blueprints', 'satellite-network-v2.md');
+
+function validateBlueprintV2(): Result {
+  if (!existsSync(v2ManifestPath)) return assertResult('blueprint-v2-frontmatter', false, 'manifest missing');
+  const content = readText(v2ManifestPath);
+  const frontmatter = extractFrontmatter(content);
+  if (!frontmatter || isFrontmatterError(frontmatter)) return assertResult('blueprint-v2-frontmatter', false, 'invalid frontmatter');
+  const phases = (Array.isArray(frontmatter.phases) ? frontmatter.phases : []) as BlueprintPhase[];
+  const actual = phases.map((phase) => normalizePhase(phase));
+  const workflowMatch = content.match(/## Workflow\s*```text\n([\s\S]*?)```/);
+  const workflowText = workflowMatch === null ? '' : workflowMatch[1].trim();
+  const workflowCovers = workflowText === expectedPhasesV2.map((phase) => phase.name).join(' -> ');
+  const absent = V2_ABSENT_TOKENS.filter((token) => content.includes(token));
+  const postGate = phases.slice(11).map((phase) => phase.name);
+  const valid = frontmatter.name === 'satellite-network-v2'
+    && frontmatter.type === 'blueprint'
+    && frontmatter.version === '2.0.0'
+    && JSON.stringify(frontmatter.bindings) === JSON.stringify(['network_id'])
+    && JSON.stringify(frontmatter.entry_phases) === JSON.stringify(['review-prep'])
+    && JSON.stringify(actual) === JSON.stringify(expectedPhasesV2)
+    && workflowCovers
+    && absent.length === 0
+    && JSON.stringify(postGate) === JSON.stringify(['network-human-gate', 'per-site-domain-purchase', 'network-deploy']);
+  return assertResult('blueprint-v2-frontmatter', valid, 'phases=' + actual.length + ' absent=' + absent.join(',') + ' workflow=' + workflowCovers + ' postGate=' + postGate.join(','));
+}
+
+// Git checks run against the real worktree, not the temp project root, so the
+// comparison target comes from AKROGON_BASE (default HEAD for local runs).
+const AKROGON_BASE = process.env.AKROGON_BASE ?? 'HEAD';
+const REPO_ROOT = join(__dirname, '..', '..', '..');
+
+function gitOutput(args: string[]): string {
+  return execFileSync('git', ['-C', REPO_ROOT, ...args], { encoding: 'utf8' });
+}
+
+function validateLegacyManifestUnchanged(): Result {
+  const diff = gitOutput(['diff', AKROGON_BASE, '--', '.claude/workspaces/seo/blueprints/satellite-network.md']);
+  return assertResult('legacy-manifest-unchanged', diff.trim() === '', 'base=' + AKROGON_BASE + ' diff-bytes=' + String(diff.trim().length));
+}
+
+function pinLines(content: string): string {
+  return content.split('\n').filter((line) => /^(model|effort):\s/.test(line)).join('|');
+}
+
+function validateV2SkillPins(): Result {
+  const drifted = satelliteV2SkillNames.filter((name) => {
+    const relPath = '.claude/skills/' + name + '/SKILL.md';
+    const frontmatter = extractFrontmatter(readText(join(REPO_ROOT, relPath)));
+    const pinned = frontmatter !== null && !isFrontmatterError(frontmatter)
+      && frontmatter.model !== undefined
+      && frontmatter.effort !== undefined;
+    const drift = !pinned
+      || pinLines(readText(join(REPO_ROOT, relPath))) !== pinLines(gitOutput(['show', AKROGON_BASE + ':' + relPath]));
+    return drift;
+  });
+  return assertResult('v2-skill-pins', drifted.length === 0, 'drifted=' + drifted.join(','));
 }
 
 function validateHandoff(): Result {
@@ -707,6 +834,9 @@ async function validateCanonicalHash(): Promise<Result> {
 async function run(): Promise<void> {
   const results = [
     validateBlueprint(),
+    validateBlueprintV2(),
+    validateLegacyManifestUnchanged(),
+    validateV2SkillPins(),
     validateHandoff(),
     validateSkills(),
     validateImageBootstrapContracts(),

@@ -347,7 +347,7 @@ test("skill contract preserves deploy-mode implementation fields", async () => {
   const skill = await readFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../SKILL.md"), "utf8");
   expect(skill).toContain("Deploys satellite-network sites and pitch presentation artifacts to Cloudflare Workers");
   expect(skill).toContain("key: deploy_mode");
-  expect(skill).toContain("values: [satellite, pitch]");
+  expect(skill).toContain("values: [satellite, pitch, satellite-network]");
   expect(skill).toContain("deploy_mode: satellite");
   expect(skill).toContain("deploy_mode: pitch");
   expect(skill).toContain("`phases/per-site`");

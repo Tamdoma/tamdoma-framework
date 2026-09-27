@@ -8,6 +8,9 @@
 //
 // Usage:
 //   bun .claude/workspaces/seo/satellite-network/test/run-fixture-network.ts
+//   bun ... --to-gate              stop at network-human-gate: sets the pending
+//                                  checkpoint and keeps the pre-gate STATUS without
+//                                  approving or running post-gate steps
 //   bun ... --child <absRunRoot>   (internal: executes one run inside root)
 
 import { createHash } from 'node:crypto';
@@ -492,8 +495,20 @@ export const execStatusAndDrip = execStatusReport('STATUS.html');
 export const execGate = async (ctx: RunCtx): Promise<string> => {
   const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
   const gate = await import(join(REPO, '.claude', 'skills', 'admin-satellite-approve', 'scripts', 'resolve-gate.ts'));
+  // The renderer approval binds each site's assigned hosting account, so the
+  // fixture control config gains a pool at gate time (after pool-build, which
+  // hashes the config to plan pools).
+  const configPath = join(ctx.controlRoot, 'satellite-network-config.json');
+  const config = readJson<any>(configPath);
+  config.infrastructure.cf_hosting_pool = [{
+    cf_hosting_label: 'cf-fixture-a',
+    account_id: '00000000000000000000000000000001',
+    account_id_env: 'CF_FIXTURE_A_ACCOUNT_ID',
+    api_token_env: 'CF_FIXTURE_A_API_TOKEN'
+  }];
+  writeJson(configPath, config);
   hooks.setCheckpointGate({ blueprint: 'satellite-network', phase: 'network-human-gate', phaseIndex: 15, skill: 'manual' });
-  await gate.approveSatelliteGate(NETWORK_ID, FROZEN);
+  await gate.approveSatelliteGate(NETWORK_ID, FROZEN, { max_network_spend: 500, max_account_spend: 200 });
   return 'gate approved';
 };
 
@@ -678,8 +693,8 @@ const steps: StepSpec[] = [
   },
   {
     name: 'network-human-gate', kind: 'script', run: { mode: 'real' }, exec: execGate,
-    reads: [CTL + '/ledger.json'],
-    writes: [CTL + '/ledger.json', '.spec/orchestrator/.hook-state.json']
+    reads: [CTL + '/ledger.json', CTL + '/satellite-network-config.json'],
+    writes: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', '.spec/orchestrator/.hook-state.json']
   },
   {
     name: 'per-site-domain-purchase', kind: 'external', run: { mode: 'recorded', paths: siteFixtureDirs('08-domain') }, exec: execDomainPurchase,
@@ -762,6 +777,18 @@ export const seedRun = (ctx: RunCtx) => {
 
 // ---------- one run ----------
 
+const GATE_STEP = 'network-human-gate';
+const TO_GATE = process.argv.includes('--to-gate');
+
+// The v2 gate is a manual checkpoint: --to-gate runs the step list up to it,
+// leaves the pending checkpoint plus the pre-gate STATUS as evidence, and never
+// approves or runs post-gate steps (purchase, deploy-prep, final STATUS).
+const stepsForRun = (): FixtureStep[] => {
+  const all = buildSteps();
+  if (!TO_GATE) return all;
+  return all.slice(0, all.findIndex((step) => step.name === GATE_STEP));
+};
+
 const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
   seedRun(ctx);
   process.env.CLAUDE_PROJECT_DIR = ctx.runRoot;
@@ -772,7 +799,15 @@ const runOnce = async (ctx: RunCtx): Promise<StepRow[]> => {
   const prevCwd = process.cwd();
   try {
     process.chdir(ctx.runRoot);
-    await executeSteps(buildSteps(), ctx);
+    await executeSteps(stepsForRun(), ctx);
+    if (TO_GATE) {
+      const started = Date.now();
+      const hooks = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hook-state.ts'));
+      hooks.setCheckpointGate({ blueprint: 'satellite-network-v2', phase: GATE_STEP, phaseIndex: 11, skill: 'manual' });
+      const statusPath = join(ctx.artifactRoot, 'STATUS-preapproval.html');
+      if (!existsSync(statusPath)) throw new Error('PRE_GATE_STATUS_MISSING: ' + statusPath);
+      ctx.report.push({ id: GATE_STEP, kind: 'script', run: 'real', status: 'pass', detail: 'awaiting approval; pre-gate STATUS at ' + statusPath, duration_ms: Date.now() - started });
+    }
   } finally {
     process.chdir(prevCwd);
     restore();
@@ -845,7 +880,7 @@ if (!import.meta.main) {
   const reports: any[] = [];
   for (const n of [1, 2]) {
     const root = join(RUNS_DIR, 'run-' + n);
-    const proc = Bun.spawnSync({ cmd: ['bun', fileURLToPath(import.meta.url), '--child', root], stdout: 'pipe', stderr: 'pipe', env: process.env });
+    const proc = Bun.spawnSync({ cmd: ['bun', fileURLToPath(import.meta.url), '--child', root, ...(TO_GATE ? ['--to-gate'] : [])], stdout: 'pipe', stderr: 'pipe', env: process.env });
     const reportPath = join(root, 'report.json');
     if (existsSync(reportPath)) reports.push(readJson<any>(reportPath));
     if (proc.exitCode !== 0) {
@@ -857,6 +892,7 @@ if (!import.meta.main) {
   const det = compareRuns(join(RUNS_DIR, 'run-1'), join(RUNS_DIR, 'run-2'));
   const summary = {
     network_id: NETWORK_ID,
+    ...(TO_GATE ? { stopped_at: GATE_STEP + ' (awaiting approval)' } : {}),
     tool_checks: { lighthouse: 'not run', browser_core: 'not run', exiftool: 'not run' },
     steps: reports[0].steps,
     run2_status: reports[1].status,

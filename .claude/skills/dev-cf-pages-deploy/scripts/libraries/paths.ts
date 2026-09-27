@@ -4,6 +4,7 @@ export const BUILD_REPORT_PATH = "07-build/anonymizer-report.json";
 export const AUDIT_READINESS_PATH = "08-audit/deploy-readiness.json";
 export const DOMAIN_PURCHASE_LOG_PATH = "08-domain/purchase_log.json";
 export const DEPLOY_DIR_PATH = "09-deploy";
+export const DEPLOY_PENDING_PATH = "09-deploy/deploy_pending.json";
 export const DEPLOY_LOG_PATH = "09-deploy/deploy_log.json";
 export const DEPLOY_ERROR_PATH = "09-deploy/deploy_error.json";
 export const DEPLOY_INDEX_PATH = "09-network/deploy-index.json";

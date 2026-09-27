@@ -1804,6 +1804,7 @@ describe('input-manifest-vocabulary', () => {
     'dev-build-astro/targeted/missing-fields.inputs.required.output_path',
     'dev-cf-pages-deploy.inputs.optional.network_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=pitch].pitch_root',
+    'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite-network].network_root',
     'dev-cf-pages-deploy.inputs.variants[deploy_mode=satellite].site_root',
     'dev-cf-pages-deploy/phases/per-pitch.inputs.variants[deploy_mode=pitch].pitch_root',
     'dev-cf-pages-deploy/phases/per-site.inputs.optional.network_root',

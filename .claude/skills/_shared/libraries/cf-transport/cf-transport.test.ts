@@ -1,10 +1,48 @@
 import { afterEach, expect, test } from "bun:test";
-import { CfTransportError, requestCf } from "./index";
+import { CfTransportError, cloudflareTransport, requestCf } from "./index";
+import type { CloudflareTransport } from "./index";
 
 const originalFetch = globalThis.fetch;
+const TRANSPORT_KEY = Symbol.for("tamdoma.cloudflare.transport");
+const globalSymbols = globalThis as Record<symbol, unknown>;
+const hadRegisteredTransport = TRANSPORT_KEY in globalSymbols;
+const originalTransport = globalSymbols[TRANSPORT_KEY];
 
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  if (hadRegisteredTransport) {
+    globalSymbols[TRANSPORT_KEY] = originalTransport;
+  } else {
+    delete globalSymbols[TRANSPORT_KEY];
+  }
+});
+
+test("transport falls back to the current global fetch and node:dns without a preload", async () => {
+  const transport = cloudflareTransport();
+  let calls = 0;
+  globalThis.fetch = (async () => {
+    calls += 1;
+    return new Response("patched");
+  }) as unknown as typeof fetch;
+  const response = await transport.fetch("https://api.cloudflare.com/test");
+  expect(calls).toBe(1);
+  expect(await response.text()).toBe("patched");
+  await expect(transport.resolveNs("nonexistent.invalid")).rejects.toMatchObject({ code: "ENOTFOUND" });
+});
+
+test("transport returns the registered preload transport verbatim", async () => {
+  const registered: CloudflareTransport = {
+    fetch: (async () => new Response("offline")) as unknown as typeof fetch,
+    lookup: async () => [{ address: "198.51.100.1", family: 4 }],
+    resolveNs: async () => ["a.ns.cloudflare.com"],
+  };
+  globalSymbols[TRANSPORT_KEY] = registered;
+  const transport = cloudflareTransport();
+  expect(transport).toBe(registered);
+  const response = await transport.fetch("https://api.cloudflare.com/anything");
+  expect(await response.text()).toBe("offline");
+  expect(await transport.lookup("site.test")).toHaveLength(1);
+  expect(await transport.resolveNs("zone.test")).toEqual(["a.ns.cloudflare.com"]);
 });
 
 test("dry run returns shaped result without fetch", async () => {

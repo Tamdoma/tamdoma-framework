@@ -1,0 +1,187 @@
+import { expect, test } from "bun:test";
+import { existsSync } from "fs";
+import { mkdir, readFile, writeFile } from "fs/promises";
+import path from "path";
+import type { DeployPending } from "../scripts/libraries/contracts";
+const snapshotRoot = (fixture: NetFixture, siteId: string): string =>
+  path.join(fixture.specRoot, "workspaces", "seo", "satellite-network", NETWORK_ID, "deployed", siteId);
+import {
+  NETWORK_ID,
+  setupNetwork,
+  runNetworkDeploy,
+  setHandoffInputs,
+  readOfflineCalls,
+  readOfflineWorkers,
+  type NetFixture,
+} from "./_helpers/network-fixture";
+
+const deployCalls = async (fixture: NetFixture, kind: RegExp) =>
+  (await readOfflineCalls(fixture.offline)).filter((call) => call.kind === "wrangler" && kind.test(call.detail));
+
+const unmatched = async (fixture: NetFixture) =>
+  (await readOfflineCalls(fixture.offline)).filter((call) => call.unmatched);
+
+const siteState = async (fixture: NetFixture, siteId: string) =>
+  (await fixture.readLedger()).sites.find((site) => site.site_id === siteId)?.current_state;
+
+test("satellite-network deploys every domain-ready affected site in order and renders STATUS", async () => {
+  const fixture = await setupNetwork("deploy-all", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-3", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const ledger = await fixture.readLedger();
+  for (const siteId of ["site-1", "site-2", "site-3"]) {
+    expect(ledger.sites.find((site) => site.site_id === siteId)?.current_state).toBe("live");
+    expect(ledger.phase_log.some((entry) => entry.phase === "09-deploy" && entry.site_id === siteId && entry.status === "completed")).toBe(true);
+    expect(existsSync(path.join(fixture.siteRoot(siteId), "09-deploy", "deploy_log.json"))).toBe(true);
+  }
+  // First publications use wrangler deploy once each; no versions pipeline.
+  const deploys = await deployCalls(fixture, /^deploy /);
+  expect(deploys).toHaveLength(3);
+  expect(await deployCalls(fixture, /^versions/)).toHaveLength(0);
+  expect(await unmatched(fixture)).toHaveLength(0);
+  expect(existsSync(fixture.statusPath)).toBe(true);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+  // C16: first deploy publishes one snapshot revision per site, closing nothing.
+  for (const siteId of ["site-1", "site-2", "site-3"]) {
+    expect(existsSync(snapshotRoot(fixture, siteId))).toBe(true);
+  }
+});
+
+test("unready and halted sites are skipped, listed and fail the run with NETWORK_INCOMPLETE", async () => {
+  const fixture = await setupNetwork("skip-unready", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "planned", deployedVersionId: null },
+    { siteId: "site-3", state: "halted", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  expect(await siteState(fixture, "site-2")).toBe("domain_ready");
+  expect(await siteState(fixture, "site-3")).toBe("halted");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("FAILED");
+  expect(logText).toContain("site-2");
+  expect(logText).toContain("site-3");
+  expect(await deployCalls(fixture, /^deploy /)).toHaveLength(1);
+});
+
+test("a site failure appends a failed entry and completes no network", async () => {
+  const fixture = await setupNetwork("site-failure", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  // Mutate site-2 dist after its build record so preflight refuses it.
+  await writeFile(path.join(fixture.siteRoot("site-2"), "07-build", "dist", "index.html"), "<title>drift</title>");
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+  const ledger = await fixture.readLedger();
+  expect(ledger.phase_log.some((entry) => entry.phase === "09-deploy" && entry.site_id === "site-2" && entry.status === "failed" && entry.error === "STALE_BUILD_DETECTED")).toBe(true);
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  expect(await siteState(fixture, "site-2")).toBe("domain_ready");
+  expect(await deployCalls(fixture, /^deploy /)).toHaveLength(1);
+});
+
+test("rerun skips sites already deployed at their current dist hash", async () => {
+  const fixture = await setupNetwork("rerun-skip", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  expect((await runNetworkDeploy(fixture)).exitCode).toBe(0);
+  const before = await readFile(fixture.ledgerPath, "utf8");
+  const callsBefore = (await readOfflineCalls(fixture.offline)).length;
+  const rerun = await runNetworkDeploy(fixture);
+  expect(rerun.exitCode).toBe(0);
+  const calls = (await readOfflineCalls(fixture.offline)).slice(callsBefore).filter((call) => call.kind === "wrangler");
+  // Only read calls are expected on the second run; no activating commands.
+  expect(calls.filter((call) => /^(deploy|versions upload|versions deploy) /.test(call.detail))).toHaveLength(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: already_deployed");
+  expect(logText).toContain("site-2: already_deployed");
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(before);
+});
+
+test("post-gate ledger domain change refuses the site with STALE_BUILD_DETECTED naming site_url", async () => {
+  const fixture = await setupNetwork("domain-drift", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { sites: { domain: { name: string } | null }[] };
+  ledger.sites[0].domain = { ...(ledger.sites[0].domain as object), name: "moved." + "net-deploy.test" };
+  await writeFile(fixture.ledgerPath, JSON.stringify(ledger, null, 2));
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("STALE_BUILD_DETECTED");
+  const ledgerAfter = await fixture.readLedger();
+  expect(ledgerAfter.phase_log.some((entry) => entry.error === "STALE_BUILD_DETECTED")).toBe(true);
+  expect(await deployCalls(fixture, /^deploy /)).toHaveLength(0);
+});
+
+test("deploying site without pending record fails instead of blind redeploy", async () => {
+  const fixture = await setupNetwork("orphan-deploying", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: "ver-old-1" },
+  ]);
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+});
+
+
+test("network dry-run mutates no ledger, pending record, or remote state", async () => {
+  // site-1 holds a pending record and is not affected (only site-2's cycle
+  // entry is open): a dry run skips the reconcile loop, so it cannot reset the
+  // ledger, clear the pending file, or call remote status.
+  const fixture = await setupNetwork("dry-run", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: "ver-old-1" },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null, openCycle: "same" },
+  ]);
+  const pending: DeployPending = {
+    attempt_id: "attempt-dry-run",
+    prior_state: "live",
+    previous_version_id: "ver-old-1",
+    attempted_dist_tree_hash: await fixture.distHash("site-1"),
+    attempted_build_record_hash: "",
+    worker_name: fixture.workerName("site-1"),
+    started_at: "2026-05-09T00:00:00.000Z",
+    uploaded_version_id: null,
+  };
+  const site1PendingPath = path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_pending.json");
+  await mkdir(path.dirname(site1PendingPath), { recursive: true });
+  await writeFile(site1PendingPath, JSON.stringify(pending, null, 2));
+  await setHandoffInputs(fixture, { dry_run: true });
+  const ledgerBefore = await readFile(fixture.ledgerPath, "utf8");
+  const pendingBefore = await readFile(site1PendingPath, "utf8");
+  const workersBefore = await readOfflineWorkers(fixture.offline);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+  expect(logText).toContain("site-2: deployed");
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
+  expect(await readFile(site1PendingPath, "utf8")).toBe(pendingBefore);
+  expect(await siteState(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(path.join(fixture.siteRoot("site-2"), "09-deploy", "deploy_pending.json"))).toBe(false);
+  expect(await readOfflineWorkers(fixture.offline)).toEqual(workersBefore);
+  expect(await readOfflineCalls(fixture.offline)).toHaveLength(0);
+});
+
+test("a STATUS render failure is recorded in the run log instead of claiming the artifact", async () => {
+  const fixture = await setupNetwork("status-render-fails", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await mkdir(fixture.statusPath, { recursive: true });
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+  expect(logText).toContain("STATUS_RENDER_FAILED");
+  expect(logText).not.toContain("STATUS: ");
+});

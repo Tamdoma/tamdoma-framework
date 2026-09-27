@@ -1,0 +1,143 @@
+---
+name: satellite-network-v2
+version: "2.0.0"
+type: blueprint
+workspace_package: seo
+workspace_scope: named
+artifact_root: seo/
+planning_root: .spec/workspaces/seo/
+bindings: [network_id]
+entry_phases: [review-prep]
+phases:
+  - name: foundation-init
+    skill: arch-plan-satellite-network
+    route: init
+    checkpoint: false
+    actor: system
+  - name: network-research
+    skill: arch-discover-providers
+    checkpoint: false
+  - name: network-plan
+    skill: arch-plan-satellite-network
+    route: plan
+    checkpoint: false
+  - name: content-prep
+    skill: write-satellite-content
+    route: prep
+    checkpoint: false
+  - name: content-writing
+    skill: write-satellite-batch
+    checkpoint: false
+    parallelizable: true
+  - name: content-finalize
+    skill: write-satellite-content
+    route: finalize
+    checkpoint: false
+  - name: content-verify
+    skill: write-satellite-content
+    route: verify
+    checkpoint: false
+    repairs_with: write-satellite-batch
+  - name: network-build
+    skill: dev-render-satellite
+    checkpoint: false
+  - name: review-prep
+    skill: test-audit-satellite-network
+    route: rendered-review-prep
+    checkpoint: false
+  - name: network-rendered-review
+    skill: test-rendered-satellite-batch
+    checkpoint: false
+    parallelizable: true
+  - name: network-review-verify
+    skill: test-audit-satellite-network
+    route: rendered-review-verify
+    checkpoint: false
+    repairs_with: test-rendered-satellite-batch
+  - name: network-human-gate
+    skill: manual
+    checkpoint: true
+    actor: user
+  - name: per-site-domain-purchase
+    skill: dev-cf-domain-purchase
+    route: default
+    checkpoint: false
+  - name: network-deploy
+    skill: dev-cf-pages-deploy
+    checkpoint: false
+    inputs:
+      deploy_mode: satellite-network
+---
+
+# Satellite Network v2
+
+End-to-end workflow for taking a **client satellite network** from config to deploy in a linear fourteen-phase route: init, research, plan, content, build, rendered review, one human gate, domain purchase, deploy. Deterministic work runs in scripts; agents run only the judgment lanes (research, content units, rendered review). Business identity (NAP) is operator-supplied only and is never invented.
+
+## Entry
+
+Operators start with `/admin-activate-workspace seo`, then `/admin-select-blueprint satellite-network-v2`. The blueprint declares one binding: `network_id`. New networks enter at `foundation-init` (index 0); returning operators may enter at `review-prep` through the declared `entry_phases` and the `--at` flag on `enter-blueprint.ts`.
+
+Every v2 handoff carries `network_id` from `blueprint_bindings`; each phase derives `network_config_path`, `ledger_path`, and `network_root` from it through `lib/network-paths.ts`.
+
+## Workflow
+
+```text
+foundation-init -> network-research -> network-plan -> content-prep -> content-writing -> content-finalize -> content-verify -> network-build -> review-prep -> network-rendered-review -> network-review-verify -> network-human-gate -> per-site-domain-purchase -> network-deploy
+```
+
+## Dispatch
+
+Each phase's `route:` key names the skill's `routes:` entry; absent `route:` means the skill's default route. Tokens and image assets are produced inside `network-build`; there is no separate audit phase.
+
+## Close Branches
+
+Execution phases close on their completion record. `parallelizable` phases close through `bun .claude/workflow/scripts/advance-phase.ts --from <phase> --manifest <batch-manifest>`. Gate phases (`repairs_with`) close through `advance-phase --from <phase> --gate-handoff <handoff>` after their gate script accepts with an empty `repairs` list; a repair round runs inside the gate phase and re-dispatches the `repairs_with` worker. `network-human-gate` is the only checkpoint and advances on operator approval.
+
+## Human Gate
+
+`network-review-verify` writes the pre-gate STATUS as part of its gate run, including each site's planned domain name and assigned account. `/satellite-approve` resolves the checkpoint and records the purchase approval (planned names, assigned accounts, and the operator's spend caps). Nothing follows the gate except `per-site-domain-purchase` and `network-deploy`.
+
+## Domain Artifacts
+
+Schemas, examples, fixtures, scripts, and reference data live under `.claude/workspaces/seo/satellite-network/`, not beside this manifest in the `blueprints/` directory.
+
+## Runbook
+
+The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.md` so the `blueprints/` directory remains pure manifests only.
+
+## Verification
+
+The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates both this manifest and the legacy `satellite-network.md` manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills.
+
+## Phase Contracts
+
+### Blocking
+
+| id | produced_by | consumed_by | source_artifact | consumer_artifact | enforced_by | blocks_at_kind | blocks_at_target | failure_code | evidence |
+|---|---|---|---|---|---|---|---|---|---|
+| `satellite-v2-init-research-ledger` | foundation-init | network-research | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | .claude/workspaces/seo/satellite-network/schemas/satellite-network-config.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-001 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-research-plan-handoff` | network-research | network-plan | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-002 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-plan-prep-handoff` | network-plan | content-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-003 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-prep-writing-manifest` | content-prep | content-writing | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-004 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-writing-finalize-handoff` | content-writing | content-finalize | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-005 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-finalize-verify-handoff` | content-finalize | content-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-006 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-verify-build-handoff` | content-verify | network-build | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-007 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-build-review-prep-handoff` | network-build | review-prep | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-008 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-prep-rendered-review-manifest` | review-prep | network-rendered-review | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-009 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-rendered-review-verify-handoff` | network-rendered-review | network-review-verify | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-010 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-verify-gate-status` | network-review-verify | network-human-gate | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-011 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-gate-purchase-approval` | network-human-gate | per-site-domain-purchase | - | - | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-012 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-purchase-deploy-domains` | per-site-domain-purchase | network-deploy | .claude/workspaces/seo/satellite-network/schemas/site-domains.schema.json | .claude/workspaces/seo/satellite-network/schemas/ledger.schema.json | handoff-schema | hook | validate-handoff-schema | PCC-SAT2-013 | .claude/hooks/validation/validate-handoff-schema.ts |
+| `satellite-v2-writing-verify-barrier` | content-writing | content-verify | - | - | deterministic-deliverable-verification | phase | content-verify | PCC-SAT2-014 | .claude/workflow/orchestrator/verification.md |
+| `satellite-v2-rendered-review-verify-barrier` | network-rendered-review | network-review-verify | - | - | deterministic-deliverable-verification | phase | network-review-verify | PCC-SAT2-015 | .claude/workflow/orchestrator/verification.md |
+| `satellite-v2-build-deploy-hash-gate` | network-build | network-deploy | - | - | skill-gate-script | skill-gate-script | deploy-current-dist-hash | PCC-SAT2-016 | .claude/skills/dev-cf-pages-deploy/test/deploy-core.test.ts |
+
+### Advisory
+
+| id | produced_by | consumed_by | reason_blocking_not_owned |
+|---|---|---|---|
+
+### No Blocking Cross-Phase Contract
+
+| phase | reason_no_blocking_contract |
+|---|---|

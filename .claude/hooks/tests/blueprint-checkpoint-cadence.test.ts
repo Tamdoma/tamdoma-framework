@@ -24,6 +24,7 @@ const EXPECTED_CHECKPOINTS: Record<string, string[]> = {
     'pr-journalist-pitch'
   ],
   'seo/satellite-network': ['network-human-gate'],
+  'seo/satellite-network-v2': ['network-human-gate'],
   'seo/technical-seo-audit': ['seo-spider-preflight', 'seo-review'],
   'strategy/journey-strategy-audit': [
     'r0-substrate-verify',

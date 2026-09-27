@@ -27,10 +27,36 @@ export interface SiteLedgerDomain {
   status: 'planned' | 'purchased' | 'configured' | 'deferred';
 }
 
+export interface PurchaseApprovalSite {
+  site_id: string;
+  name: string;
+  mode: 'new' | 'existing';
+  account_id: string;
+}
+
+// 0.4.0 only: the gate-recorded domain approval written by
+// admin-satellite-approve's renderer branch (blueprint-route design.md,
+// "Purchase approval"). Read back by dev-cf-domain-purchase's
+// purchase-approval.ts; never present on a 0.3.0 ledger.
+export interface PurchaseApproval {
+  gate_handoff_id: string;
+  approved_at: string;
+  currency: 'USD';
+  // Absent when the gate approved an existing-only pending surface: adoption
+  // is free, so no spend caps were taken. Present (validated > 0) whenever a
+  // pending new-mode site can bill.
+  max_network_spend?: number;
+  max_account_spend?: number;
+  sites: PurchaseApprovalSite[];
+}
+
 export interface SiteLedger {
   site_id: string;
   current_state: string;
   domain: SiteLedgerDomain | null;
+  cf_hosting_label?: string;
+  cf_account_id?: string;
+  cf_api_token_env?: string;
   halt_reason?: string;
   handed_off?: boolean;
   [key: string]: string | number | boolean | null | object | undefined;
@@ -40,6 +66,7 @@ export interface NetworkLedger {
   network_id: string;
   current_state: string;
   gate_opened_at?: string;
+  purchase_approval?: PurchaseApproval;
   sites: SiteLedger[];
   phase_log: PhaseLogEntry[];
   [key: string]: string | number | boolean | null | object | undefined;
@@ -57,11 +84,26 @@ export interface SiteDomainConfig {
   preferred_name: string;
 }
 
+export interface SatelliteHostingPoolEntry {
+  cf_hosting_label: string;
+  account_id: string;
+  account_id_env: string;
+  api_token_env: string;
+}
+
 export interface SatelliteNetworkConfig {
   _schema_version: string;
   network_id: string;
   client: {
     industry: string;
+  };
+  // Required by satellite-network-config.schema.json; optional in the type so
+  // partial config fixtures keep compiling. Consumers treat a missing pool as
+  // an assignment failure, not an absent account source.
+  infrastructure?: {
+    cf_hosting_pool?: SatelliteHostingPoolEntry[];
+    cf_deploy_rotation_strategy?: 'round_robin' | 'sticky';
+    [key: string]: unknown;
   };
   geography: {
     region: string;

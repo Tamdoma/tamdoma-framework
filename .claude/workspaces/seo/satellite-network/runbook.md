@@ -147,3 +147,11 @@ bun run test:satellite-network-blueprint
 ```
 
 Stage B uses the real Astro builder and is reserved for nightly or labeled hardening verification.
+
+## Satellite Network v2 Route
+
+`.claude/workspaces/seo/blueprints/satellite-network-v2.md` (`version: "2.0.0"`) is the current route for new networks. Select it with `/admin-select-blueprint satellite-network-v2` and enter through `enter-blueprint.ts --bind network_id=<id>`; declared `entry_phases` allow re-entry at `review-prep` for an existing network.
+
+Networks already running under `satellite-network.md` (`version: "1.0.0"`) stay on v1. The legacy manifest, wrapper, phase-input map, and per-site CLIs are unchanged, and a recorded 1.0.0 state resumes its own phase list.
+
+In the v2 route the pre-gate STATUS (written by `network-review-verify`) shows each site's planned domain name and its assigned account. The operator approves those names and accounts together with the purchase spend caps at the human gate: `/satellite-approve` takes `--max-network-spend` and `--max-account-spend`, and the approval prints the sites and caps before recording them. `per-site-domain-purchase` buys exactly the approved names or halts, and nothing is rebuilt after the gate. Final STATUS is written by `network-deploy`.

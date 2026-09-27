@@ -1,14 +1,20 @@
+import { existsSync } from "fs";
 import { mkdir, readFile, rename, rm, writeFile } from "fs/promises";
 import path from "path";
 import { resolveRepoPathField } from "../../../hooks/infrastructure/paths";
 import deployErrorSchema from "../data/deploy-error.schema.json";
 import deployLogSchema from "../data/deploy-log.schema.json";
 import { readJsonFile, writeJsonAtomic } from "./libraries/atomic-write";
-import { DeploymentRun, DeployError, DeployLog, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, WranglerInvocation } from "./libraries/contracts";
+import { DeploymentRun, DeployError, DeployLog, DeployPending, Handoff, NetworkConfig, PitchDeployLog, PitchDeploymentRun, PitchHandoff, ResolvedCloudflareAccount, SatelliteHandoff, WranglerInvocation } from "./libraries/contracts";
 import { resolveAccount } from "./libraries/env-resolver";
 import { DeployHalt, halt } from "./libraries/halt-codes";
-import { readLedger } from "./libraries/ledger";
-import { BUILD_DIST_PATH, DEPLOY_DIR_PATH, DEPLOY_ERROR_PATH, DEPLOY_LOG_PATH } from "./libraries/paths";
+import { appendPhaseLog, findLedgerSite, readLedger, transitionSite, updateLedgerAtomic } from "./libraries/ledger";
+import { BUILD_DIST_PATH, DEPLOY_DIR_PATH, DEPLOY_ERROR_PATH, DEPLOY_LOG_PATH, DEPLOY_PENDING_PATH } from "./libraries/paths";
+import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord } from "../../_shared/libraries/build-record";
+import { treeHash } from "../../_shared/libraries/tree-hash";
+import { currentSnapshot, publishSnapshot } from "../../../workspaces/seo/satellite-network/lib/deployed-snapshot";
+import { closeCycleSite, openCycleSite } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import type { NetworkLedger } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { renderProjectName } from "./libraries/project-name";
 import { createWranglerRunner } from "./libraries/wrangler-runner";
 import { renderWorkersStaticAssetsConfig } from "../../_shared/libraries/cf-workers-deploy";
@@ -69,8 +75,7 @@ const normalizePitchTargetPath = (handoff: PitchHandoff): string => {
 const pitchLiveUrl = (domain: string, targetPath: string): string => `https://${domain}${targetPath}`;
 const wranglerConfigPath = (deployDir: string): string => path.join(deployDir, "wrangler.jsonc");
 
-const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
-  const handoff = await readJsonFile<SatelliteHandoff>(handoffPath);
+const assertSatelliteHandoff = (handoff: SatelliteHandoff): SatelliteHandoff => {
   if (handoff.$schema !== "handoff-v1") halt("INVALID_HANDOFF", "expected handoff-v1", "phases/per-site");
   if (handoff.inputs.deploy_mode !== "satellite") halt("INVALID_HANDOFF", "expected deploy_mode satellite", "phases/per-site");
   if (!handoff.inputs.site_id || !handoff.inputs.site_root || !handoff.inputs.network_config_path || !handoff.inputs.ledger_path) {
@@ -79,6 +84,9 @@ const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> => {
   if (!handoff.outputs.log_path) halt("INVALID_HANDOFF", "missing outputs.log_path", "phases/per-site");
   return handoff;
 };
+
+const parseHandoff = async (handoffPath: string): Promise<SatelliteHandoff> =>
+  assertSatelliteHandoff(await readJsonFile<SatelliteHandoff>(handoffPath));
 
 const parsePitchHandoff = async (handoffPath: string): Promise<PitchHandoff> => {
   const handoff = await readJsonFile<PitchHandoff>(handoffPath);
@@ -136,8 +144,8 @@ const resolvePitchHandoffPaths = (handoff: PitchHandoff): PitchHandoff => ({
   },
 });
 
-const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
-  const handoff = resolveSatelliteHandoffPaths(await parseHandoff(handoffPath));
+const prepareRun = async (handoffInput: string | SatelliteHandoff, networkMode: boolean): Promise<DeploymentRun> => {
+  const handoff = resolveSatelliteHandoffPaths(typeof handoffInput === "string" ? await parseHandoff(handoffInput) : assertSatelliteHandoff(handoffInput));
   const config = await readConfig(handoff.inputs.network_config_path);
   const ledger = await readLedger(handoff.inputs.ledger_path);
   const picked = pickHostingAccount(config, ledger, handoff.inputs.site_id);
@@ -163,6 +171,11 @@ const prepareRun = async (handoffPath: string): Promise<DeploymentRun> => {
     startedAt: new Date().toISOString(),
     dryRun: handoff.inputs.dry_run === true,
     skipLiveness: handoff.inputs.skip_liveness_check === true,
+    ledger,
+    networkMode,
+    priorState: null,
+    pending: null,
+    activatedVersionId: null,
     wrangler: createWranglerRunner(account, handoff.inputs.dry_run === true),
     wranglerVersion: await requiredWranglerVersion(),
     compatibilityDate: resolveWorkersCompatibilityDate(config),
@@ -228,16 +241,42 @@ const writeWorkersWranglerConfig = async (
   }), null, 2)}\n`);
 };
 
+const wranglerRetry = (config: NetworkConfig): { retries: number; initialBackoffSeconds: number; maxBackoffSeconds: number } => ({
+  retries: config.infrastructure.cf_api_max_retries ?? 5,
+  initialBackoffSeconds: config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
+  maxBackoffSeconds: config.infrastructure.cf_api_max_backoff_seconds ?? 60,
+});
+
 const deployWorker = async (
   run: DeploymentRun | PitchDeploymentRun,
   configPath: string,
-): Promise<void> => {
-  await run.wrangler.text(["deploy", "--config", configPath], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", {
-    retries: run.config.infrastructure.cf_api_max_retries ?? 5,
-    initialBackoffSeconds: run.config.infrastructure.cf_api_initial_backoff_seconds ?? 2,
-    maxBackoffSeconds: run.config.infrastructure.cf_api_max_backoff_seconds ?? 60,
-  });
+): Promise<string> =>
+  run.wrangler.text(["deploy", "--config", configPath], "connectors/wrangler-deploy", "WRANGLER_DEPLOY_FAILED", wranglerRetry(run.config));
+
+// Redeploy of a live Worker goes through the versions pipeline because
+// wrangler 4.54.0 deploy carries no --tag: upload tags the attempt, deploy
+// activates it, and reconciliation reads the tag back (design, "Redeploy").
+const uploadWorkerVersion = async (run: DeploymentRun, configPath: string, attemptId: string): Promise<string> => {
+  const stdout = await run.wrangler.text(
+    ["versions", "upload", "--config", configPath, "--tag", attemptId, "--message", attemptId],
+    "connectors/wrangler-deploy",
+    "WRANGLER_DEPLOY_FAILED",
+    wranglerRetry(run.config),
+  );
+  return stdout.match(/Worker Version ID: (\S+)/)?.[1]
+    ?? halt("WRANGLER_DEPLOY_FAILED", "versions upload returned no Worker Version ID", "connectors/wrangler-deploy");
 };
+
+const activateWorkerVersion = async (run: DeploymentRun, versionId: string, attemptId: string): Promise<void> => {
+  await run.wrangler.text(
+    ["versions", "deploy", versionId + "@100%", "--name", run.projectName, "--yes", "--message", attemptId],
+    "connectors/wrangler-deploy",
+    "WRANGLER_DEPLOY_FAILED",
+    wranglerRetry(run.config),
+  );
+};
+
+const deployedVersionId = (stdout: string): string | null => stdout.match(/Current Version ID: (\S+)/)?.[1] ?? null;
 
 const makePitchDeployLog = (run: PitchDeploymentRun, deploymentId: string | null, livenessCheck: DeployLog["liveness_check"]): PitchDeployLog => ({
   _schema_version: "1.1.0",
@@ -334,15 +373,147 @@ const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Pro
   return log;
 };
 
-export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> => {
+export const readDeployPending = async (siteRoot: string): Promise<DeployPending | null> => {
+  const pendingPath = path.join(siteRoot, DEPLOY_PENDING_PATH);
+  if (!existsSync(pendingPath)) return null;
+  return readJsonFile<DeployPending>(pendingPath);
+};
+
+const writeDeployPending = async (run: DeploymentRun, pending: DeployPending): Promise<void> => {
+  const pendingPath = path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH);
+  await writeFile(`${pendingPath}.${process.pid}.tmp`, `${JSON.stringify(pending, null, 2)}\n`);
+  await rename(`${pendingPath}.${process.pid}.tmp`, pendingPath);
+  run.pending = pending;
+};
+
+// Hash-identical update (design, "Redeploy"): the approved dist equals the open
+// cycle entry's baseline, so no wrangler call runs; the deploy publishes the
+// snapshot and closes the entry. Returns the recorded deploy log, or null when
+// the site is not in that state.
+const maybeHashIdenticalUpdate = async (run: DeploymentRun): Promise<DeployLog | null> => {
+  const ledger = run.ledger as unknown as NetworkLedger;
+  if (ledgerBuildContract(run.ledger) !== "renderer") return null;
+  const site = findLedgerSite(run.ledger, run.handoff.inputs.site_id);
+  if (site.current_state !== "live") return null;
+  const openEntry = openCycleSite(ledger, site.site_id);
+  if (openEntry === null) return null;
+  const distHash = await treeHash(run.distPath, []);
+  if (openEntry.site.baseline_dist_tree_hash !== distHash) return null;
+  const buildRecordHash = await buildRecordFileHash(run.handoff.inputs.site_root);
+  const priorLog = await readJsonFile<DeployLog>(path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)).catch(() => null);
+  const snapshot = await currentSnapshot(run.config.network_id, site.site_id);
+  if (snapshot === null || snapshot.meta.revision !== buildRecordHash) {
+    await publishSnapshot(run.config.network_id, site.site_id, run.handoff.inputs.site_root, {
+      revision: buildRecordHash,
+      dist_tree_hash: distHash,
+      version_id: priorLog?._deployment_id ?? null,
+      deployed_at: new Date().toISOString(),
+    });
+  }
+  await updateLedgerAtomic(run.handoff.inputs.ledger_path, (current) =>
+    closeCycleSite(current as unknown as NetworkLedger, openEntry.cycle_id, site.site_id, "deployed") as unknown as typeof current);
+  if (priorLog !== null) return priorLog;
+  return halt("INVALID_DEPLOY_LOG", "hash-identical update has no deploy log to report", "phases/per-network", { site_id: site.site_id });
+};
+
+// Finishing steps after an attempt activated, keyed by attempt_id and shared
+// by the normal path and reconciliation (design, "Redeploy and
+// reconciliation"). Each step checks before it writes so a crash rerun never
+// repeats a completed step: log, live transition, snapshot, cycle close, then
+// the pending file goes last.
+const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending, versionId: string | null): Promise<DeployLog> => {
+  const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
+  const deployErrorPath = path.join(run.handoff.inputs.site_root, DEPLOY_ERROR_PATH);
+  const priorLog = await readJsonFile<DeployLog>(deployLogPath).catch(() => null);
+  // A log written under skip_liveness_check does not count as recorded (plan
+  // D7, review B-F3): the rerun performs liveness, or re-halts LIVENESS_SKIPPED
+  // when the flag is still passed.
+  const recorded = priorLog !== null
+    && priorLog.liveness_check.skipped !== true
+    && priorLog._deployment_id === versionId
+    && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
+  let log = priorLog;
+  if (!recorded) {
+    const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
+    log = {
+      ...makeDeployLog(run, versionId, pending.attempted_dist_tree_hash, livenessCheck),
+      _deployed_build_record_hash: pending.attempted_build_record_hash === "" ? null : pending.attempted_build_record_hash,
+    };
+    await writeJsonAtomic(deployLogPath, log, deployLogSchema);
+    if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
+    if (run.networkMode) await rm(deployErrorPath, { force: true });
+  }
+  const settledLog = log ?? halt("INVALID_DEPLOY_LOG", "deploy log vanished during finish", "phases/per-network", { site_id: run.handoff.inputs.site_id });
+  if (!run.dryRun) {
+    const ledger = await readLedger(run.handoff.inputs.ledger_path);
+    const siteState = findLedgerSite(ledger, run.handoff.inputs.site_id).current_state;
+    if (siteState === "deploying") await transitionToLive(run, settledLog, deployLogPath);
+    if (run.networkMode && pending.attempted_build_record_hash !== "") {
+      const snapshot = await currentSnapshot(run.config.network_id, run.handoff.inputs.site_id);
+      if (snapshot === null || snapshot.meta.revision !== pending.attempted_build_record_hash) {
+        await publishSnapshot(run.config.network_id, run.handoff.inputs.site_id, run.handoff.inputs.site_root, {
+          revision: pending.attempted_build_record_hash,
+          dist_tree_hash: pending.attempted_dist_tree_hash,
+          version_id: versionId,
+          deployed_at: new Date().toISOString(),
+        });
+      }
+      const openEntry = openCycleSite(ledger as unknown as NetworkLedger, run.handoff.inputs.site_id);
+      if (openEntry !== null) {
+        await updateLedgerAtomic(run.handoff.inputs.ledger_path, (current) =>
+          closeCycleSite(current as unknown as NetworkLedger, openEntry.cycle_id, run.handoff.inputs.site_id, "deployed") as unknown as typeof current);
+      }
+    }
+    await updateDeployIndex(run, deployLogPath, settledLog);
+    if (run.pending !== null) {
+      await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
+      run.pending = null;
+    }
+  }
+  await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${deployLogPath}\n`);
+  return settledLog;
+};
+
+// One satellite site deploy, shared by run-per-site.ts (networkMode off) and
+// scripts/run-network.ts (networkMode on). Network mode adds the pending
+// record, the versions-pipeline redeploy path for live sites, and the
+// snapshot/cycle finishing steps; per-site behavior is unchanged.
+export const runSingleSiteDeploy = async (
+  handoffInput: string | SatelliteHandoff,
+  options: { network?: boolean } = {},
+): Promise<DeployLog> => {
+  const networkMode = options.network === true;
   let run: DeploymentRun | null = null;
   try {
-    run = await prepareRun(handoffPath);
+    run = await prepareRun(handoffInput, networkMode);
     await mkdir(run.deployDir, { recursive: true });
     const followUpLog = await existingSkippedDeployLog(run);
     if (followUpLog) return await finishLivenessFollowUp(run, followUpLog);
+    if (networkMode && !run.dryRun) {
+      const identical = await maybeHashIdenticalUpdate(run);
+      if (identical !== null) {
+        await writeFile(run.handoff.outputs.log_path, `DONE\nLog: ${path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)}\n`);
+        return identical;
+      }
+    }
     const preflight = await runPreflight(run, run.wranglerVersion);
     run.quotaCheck = preflight.quotaCheck;
+    const siteId = run.handoff.inputs.site_id;
+    run.priorState = run.ledger.sites.find((site) => site.site_id === siteId)?.current_state === "live" ? "live" : "domain_ready";
+    const attemptId = crypto.randomUUID();
+    if (networkMode && !run.dryRun) {
+      const priorLog = await readJsonFile<DeployLog>(path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH)).catch(() => null);
+      await writeDeployPending(run, {
+        attempt_id: attemptId,
+        prior_state: run.priorState,
+        previous_version_id: run.priorState === "live" ? priorLog?._deployment_id ?? null : null,
+        attempted_dist_tree_hash: preflight.distHash,
+        attempted_build_record_hash: preflight.buildRecordHash ?? "",
+        worker_name: run.projectName,
+        started_at: run.startedAt,
+        uploaded_version_id: null,
+      });
+    }
     await transitionToDeploying(run);
     const configPath = wranglerConfigPath(run.deployDir);
     await writeWorkersWranglerConfig(configPath, {
@@ -351,9 +522,25 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
       assetsDirectory: run.distPath,
       customDomains: [run.domain],
     });
-    await deployWorker(run, configPath);
+    if (networkMode && run.priorState === "live") {
+      const uploadedId = await uploadWorkerVersion(run, configPath, attemptId);
+      await writeDeployPending(run, { ...run.pending as DeployPending, uploaded_version_id: uploadedId });
+      await activateWorkerVersion(run, uploadedId, attemptId);
+      run.activatedVersionId = uploadedId;
+      const log = await finishActivatedDeploy(run, run.pending as DeployPending, uploadedId);
+      return log;
+    }
+    const deployStdout = await deployWorker(run, configPath);
+    run.activatedVersionId = deployedVersionId(deployStdout);
+    if (networkMode && !run.dryRun && run.activatedVersionId !== null) {
+      await writeDeployPending(run, { ...run.pending as DeployPending, uploaded_version_id: run.activatedVersionId });
+    }
+    if (networkMode && run.pending !== null) {
+      const log = await finishActivatedDeploy(run, run.pending, run.activatedVersionId ?? run.pending.uploaded_version_id);
+      return log;
+    }
     const livenessCheck = await checkLiveness({ domain: run.domain, url: `https://${run.domain}/`, config: run.config, skipLiveness: run.skipLiveness, dryRun: run.dryRun });
-    const log = makeDeployLog(run, null, preflight.distHash, livenessCheck);
+    const log = makeDeployLog(run, run.activatedVersionId, preflight.distHash, livenessCheck);
     const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
     await writeJsonAtomic(deployLogPath, log, deployLogSchema);
     if (run.skipLiveness) halt("LIVENESS_SKIPPED", "operator requested liveness follow-up", "validation/liveness", { deploy_log_path: deployLogPath });
@@ -366,11 +553,143 @@ export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> 
       if (run) {
         await writeFailure(run, error, run.wrangler.invocations);
         await recordDeployFailure(run, error);
-      } else {
-        await writeEarlyFailure(handoffPath, error);
+      } else if (typeof handoffInput === "string") {
+        await writeEarlyFailure(handoffInput, error);
       }
-      if (error.code !== "LIVENESS_SKIPPED" && run) await renameTerminalDeployDir(run);
+      if (error.code !== "LIVENESS_SKIPPED" && run && run.pending === null) await renameTerminalDeployDir(run);
     }
+    throw error;
+  }
+};
+
+export const runPerSiteDeploy = async (handoffPath: string): Promise<DeployLog> => runSingleSiteDeploy(handoffPath);
+
+type ActiveDeployment = { version_id: string; percentage: number; created_on: string } | null;
+
+const readActiveDeployment = async (run: DeploymentRun, workerName: string): Promise<ActiveDeployment> => {
+  try {
+    const status = await run.wrangler.json<{ versions?: { version_id?: string; percentage?: number }[]; created_on?: string }>(
+      ["deployments", "status", "--name", workerName, "--json"], "phases/per-network");
+    const version = status.versions?.[0];
+    if (version === undefined || typeof version.version_id !== "string") return null;
+    return { version_id: version.version_id, percentage: version.percentage ?? 100, created_on: status.created_on ?? "" };
+  } catch (error) {
+    if (error instanceof DeployHalt && error.message.includes("no deployments")) return null;
+    throw error;
+  }
+};
+
+const readVersionTag = async (run: DeploymentRun, workerName: string, versionId: string): Promise<string | null> => {
+  const view = await run.wrangler.json<{ annotations?: Record<string, string | null> }>(
+    ["versions", "view", versionId, "--name", workerName, "--json"], "phases/per-network");
+  return view.annotations?.["workers/tag"] ?? null;
+};
+
+// The attempt never activated: reset the site to its recorded prior state and
+// clear the pending record so the normal loop deploys it fresh.
+const resetPendingAttempt = async (run: DeploymentRun, pending: DeployPending): Promise<void> => {
+  const now = new Date().toISOString();
+  await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
+    const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
+    const next = site.current_state === pending.prior_state
+      ? ledger
+      : transitionSite(ledger, run.handoff.inputs.site_id, pending.prior_state, now);
+    return appendPhaseLog(next, {
+      phase: "09-deploy",
+      site_id: run.handoff.inputs.site_id,
+      started_at: pending.started_at,
+      completed_at: now,
+      status: "failed",
+      deliverables: [],
+      error: "DEPLOY_PENDING_RECONCILIATION",
+    }, now);
+  });
+  await rm(path.join(run.handoff.inputs.site_root, DEPLOY_PENDING_PATH), { force: true });
+};
+
+// Reconcile one deploy_pending.json holder against the real Worker state
+// (design, "Redeploy and reconciliation"). The tag is the redeploy identity;
+// first publication is identified by the recorded version id. Ambiguity halts
+// rather than guessing which actor published.
+export const reconcilePendingSite = async (
+  handoffInput: string | SatelliteHandoff,
+  pending: DeployPending,
+): Promise<"finished" | "reset"> => {
+  const run = await prepareRun(handoffInput, true);
+  run.pending = pending;
+  const siteId = run.handoff.inputs.site_id;
+  const recordReconcileHalt = async (error: DeployHalt): Promise<void> => {
+    const now = new Date().toISOString();
+    await writeFailure(run, error, run.wrangler.invocations);
+    // Plan D7 convention, shared with recordDeployFailure: post-pending halts
+    // record DEPLOY_PENDING_RECONCILIATION in the ledger; the specific code
+    // stays in deploy_error.json (writeFailure above).
+    await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) =>
+      appendPhaseLog(ledger, {
+        phase: "09-deploy",
+        site_id: siteId,
+        started_at: pending.started_at,
+        completed_at: now,
+        status: "failed",
+        deliverables: [],
+        error: "DEPLOY_PENDING_RECONCILIATION",
+      }, now));
+  };
+  try {
+    const active = await readActiveDeployment(run, pending.worker_name);
+    const activated = async (): Promise<"finished"> => {
+      const distNow = await treeHash(run.distPath, []);
+      const recordNow = pending.attempted_build_record_hash === ""
+        ? ""
+        : await buildRecordFileHash(run.handoff.inputs.site_root);
+      if (distNow !== pending.attempted_dist_tree_hash || recordNow !== pending.attempted_build_record_hash) {
+        halt("DEPLOY_RECONCILE_DIST_CHANGED", "dist or build record changed since the pending attempt", "phases/per-network", {
+          site_id: siteId,
+          worker_name: pending.worker_name,
+        });
+      }
+      await finishActivatedDeploy(run, pending, (active as { version_id: string }).version_id);
+      return "finished";
+    };
+    if (active === null) {
+      await resetPendingAttempt(run, pending);
+      return "reset";
+    }
+    if (pending.previous_version_id !== null) {
+      const tag = active.percentage === 100 ? await readVersionTag(run, pending.worker_name, active.version_id) : null;
+      if (tag === pending.attempt_id) return await activated();
+      if (active.version_id === pending.previous_version_id) {
+        await resetPendingAttempt(run, pending);
+        return "reset";
+      }
+      halt("DEPLOY_RECONCILE_UNRELATED_VERSION", "active version is neither the pending attempt nor its predecessor", "phases/per-network", {
+        site_id: siteId,
+        worker_name: pending.worker_name,
+        active_version_id: active.version_id,
+        expected_attempt: pending.attempt_id,
+        previous_version_id: pending.previous_version_id,
+      });
+    }
+    if (pending.uploaded_version_id !== null) {
+      if (active.version_id === pending.uploaded_version_id) return await activated();
+      halt("DEPLOY_RECONCILE_UNRESOLVED", "first publication recorded a version id but a different version is active", "phases/per-network", {
+        site_id: siteId,
+        worker_name: pending.worker_name,
+        active_version_id: active.version_id,
+        recorded_version_id: pending.uploaded_version_id,
+      });
+    }
+    if (active.created_on <= pending.started_at) {
+      await resetPendingAttempt(run, pending);
+      return "reset";
+    }
+    return halt("DEPLOY_RECONCILE_UNRESOLVED", "unrecorded first publication cannot be reconciled without a version id", "phases/per-network", {
+      site_id: siteId,
+      worker_name: pending.worker_name,
+      active_version_id: active.version_id,
+    });
+  } catch (error) {
+    if (error instanceof DeployHalt) await recordReconcileHalt(error);
     throw error;
   }
 };

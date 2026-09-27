@@ -16,7 +16,7 @@ inputs:
   required:
     - key: deploy_mode
       type: enum
-      values: [satellite, pitch]
+      values: [satellite, pitch, satellite-network]
       description: "Deployment lane to execute. Required; no default."
   variants:
     - when:
@@ -35,6 +35,23 @@ inputs:
         - key: ledger_path
           type: path
           description: "Network ledger JSON."
+    - when:
+        deploy_mode: satellite-network
+      required:
+        - key: network_config_path
+          type: path
+          description: "Satellite network configuration JSON (0.4.0 renderer contract)."
+        - key: ledger_path
+          type: path
+          description: "Network ledger JSON."
+        - key: network_root
+          type: path
+          path_class: workspace-artifact-root
+          description: "Network artifact root seo/satellite-network/<network_id> containing the site folders."
+      optional:
+        - key: deploy_at_planned
+          type: string
+          description: "Operator-approved planned deploy timestamp recorded on each site's deploy log."
     - when:
         deploy_mode: pitch
       required:
@@ -132,9 +149,10 @@ Run startup before dispatch. A resolved route with entries executes exact target
 2. Require `$schema: handoff-v1`.
 3. Resolve required `handoff.inputs.deploy_mode`.
 4. For `deploy_mode: satellite`, resolve `site_id`, `site_root`, `network_config_path`, `ledger_path`, optional `network_root`, `dry_run`, and `skip_liveness_check`.
-5. For `deploy_mode: pitch`, resolve `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, optional `target_path`, and optional `pitch_ledger_path`.
-6. Resolve `handoff.outputs.log_path`.
-7. Halt with `INVALID_HANDOFF` before mutation if any required field is missing.
+5. For `deploy_mode: satellite-network`, resolve `network_config_path`, `ledger_path`, `network_root`, optional `dry_run`, `skip_liveness_check`, and `deploy_at_planned`.
+6. For `deploy_mode: pitch`, resolve `pitch_id`, `pitch_root`, `pitch_deploy_mode`, `target_project_name`, `hosting_account_label`, `cf_account_id_env`, `cf_api_token_env`, `target_host`, optional `target_path`, and optional `pitch_ledger_path`.
+7. Resolve `handoff.outputs.log_path`.
+8. Halt with `INVALID_HANDOFF` before mutation if any required field is missing.
 
 ## Process
 
@@ -145,6 +163,14 @@ bun .claude/skills/dev-cf-pages-deploy/scripts/run-per-site.ts "$ARGUMENTS"
 ```
 
 Targeted subroutine invocations use the matching `subroutines/<partition>/<name>.md` procedure for inspection or step-level repair, but production deployment stays owned by `scripts/deploy-core.ts` so all Wrangler calls, REST calls, atomic writes, halt codes, and redaction pass through one implementation.
+
+For `deploy_mode: satellite-network` (v2 networks), run:
+
+```bash
+bun .claude/skills/dev-cf-pages-deploy/scripts/run-network.ts "$ARGUMENTS"
+```
+
+The network route reconciles every `09-deploy/deploy_pending.json` holder in config order first, then deploys each domain-ready site in `affectedSites` order through the same per-site code. A live site with an open update cycle redeploys through the tagged versions pipeline; a hash-identical update publishes the snapshot and closes the cycle entry without a wrangler call. Sites left halted, unready, or undeployed exit `NETWORK_INCOMPLETE` naming each one and its reason. The run ends by rendering the network STATUS through the status-report skill's `runPerNetwork`.
 
 For pitch `phases/per-pitch`, run:
 

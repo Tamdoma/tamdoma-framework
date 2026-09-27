@@ -1,5 +1,5 @@
-import { lookup } from "node:dns/promises";
 import { DeployLog, NetworkConfig } from "../../../scripts/libraries/contracts";
+import { cloudflareTransport } from "../../../../_shared/libraries/cf-transport";
 import { halt } from "../../../scripts/libraries/halt-codes";
 
 const SETTLE_POLL_SECONDS = 5;
@@ -14,6 +14,7 @@ export type LivenessInput = {
 
 export type LivenessDeps = {
   lookup?: (hostname: string) => Promise<unknown[]>;
+  fetch?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
 };
 
@@ -26,7 +27,9 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
   const { domain, url, config } = input;
   if (input.skipLiveness) return { skipped: true, reason: "operator requested liveness follow-up" };
   if (input.dryRun) return { skipped: false, attempts: 0, status_code: 200, url, title: "dry-run", duration_seconds: 0 };
-  const lookupHost = deps.lookup ?? ((hostname: string) => lookup(hostname, { all: true }));
+  const transport = cloudflareTransport();
+  const lookupHost = deps.lookup ?? transport.lookup;
+  const fetcher = deps.fetch ?? transport.fetch;
   const sleep = deps.sleep ?? ((ms: number) => Bun.sleep(ms));
   const settleTimeoutSeconds = config.infrastructure.liveness_settle_timeout_sec ?? 1800;
   const deadline = Date.now() + settleTimeoutSeconds * 1000;
@@ -45,7 +48,7 @@ export const checkLiveness = async (input: LivenessInput, deps: LivenessDeps = {
   for (let attempt = 1; attempt <= attempts; attempt += 1) {
     const started = performance.now();
     try {
-      const response = await fetch(url, { signal: AbortSignal.timeout(timeoutSeconds * 1000) });
+      const response = await fetcher(url, { signal: AbortSignal.timeout(timeoutSeconds * 1000) });
       const duration = Math.max(0, (performance.now() - started) / 1000);
       const contentType = response.headers.get("content-type") ?? "";
       if (response.status !== 200) halt("LIVENESS_HTTP_ERROR", `expected HTTP 200 from ${url}, got ${response.status}`, "validation/liveness", { status_code: response.status });
