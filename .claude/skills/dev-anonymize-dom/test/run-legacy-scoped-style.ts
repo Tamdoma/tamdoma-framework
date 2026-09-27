@@ -221,6 +221,25 @@ const writeAuditSite = async (siteRoot: string): Promise<void> => {
   await writeJson(path.join(siteRoot, "04-content", "dilutors.json"), {
     urls: [{ url: "https://dilutor.example/", status: 200, live: true }],
   });
+  // The per-site audit shingles only weave-manifest pages; derive the slugs
+  // from the built dist with the same rule the audit applies.
+  const distDir = path.join(siteRoot, "07-build", "dist");
+  let manifestSlugs = ["index"];
+  if (existsSync(distDir)) {
+    const htmlFiles = (await listFiles(distDir, [])).filter((file) => file.endsWith(".html"));
+    if (htmlFiles.length > 0) {
+      manifestSlugs = [...new Set(htmlFiles.map((file) => {
+        const relative = path.relative(distDir, file).split(path.sep).join("/").replace(/\/index\.html$/, "").replace(/\.html$/, "");
+        return relative === "index" || relative.length === 0 ? "index" : relative;
+      }))];
+    }
+  }
+  await writeJson(path.join(siteRoot, "04-content", "weave-manifest.json"), {
+    _schema_version: "1.0.0",
+    site_id: SITE_ID,
+    placed_dilutor_urls: [],
+    pages: manifestSlugs.map((slug) => ({ slug })),
+  });
   await writeJson(path.join(siteRoot, "05-design-system", "chosen-ds.json"), {
     design_system_slug: `ds-${SITE_ID}`,
   });

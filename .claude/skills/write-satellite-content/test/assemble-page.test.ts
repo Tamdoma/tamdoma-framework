@@ -1,0 +1,791 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import Ajv2020 from 'ajv/dist/2020';
+import {
+  bodyLinks,
+  injectClientLink,
+  injectDilutors,
+  parseMarkdownDocument,
+  serializeMarkdownDocument,
+  sha256,
+  type AnchorJudgment,
+  type Dilutor,
+  type LinkPlanPage,
+} from '../scripts/content-weaver-contract';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const ASSEMBLE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/assemble-page.ts');
+const DATA_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content/data');
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateFrontmatter = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'page-frontmatter.schema.json'), 'utf8')) as object
+);
+const validateEvidence = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'page-evidence.schema.json'), 'utf8')) as object
+);
+const validateManifest = ajv.compile(
+  JSON.parse(fs.readFileSync(path.join(DATA_DIR, 'weave-manifest.schema.json'), 'utf8')) as object
+);
+
+const tmpRoots: string[] = [];
+afterEach(() => {
+  for (const dir of tmpRoots.splice(0)) fs.rmSync(dir, { recursive: true, force: true });
+});
+
+const SLUG = 'frozen-pipes';
+const SITE = 'site-1';
+const CLIENT = { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home' };
+const DILUTOR: Dilutor = { url: 'https://gov.example/permits', title: 'Permit Guide' };
+
+interface Fixture {
+  root: string;
+  contentDir: string;
+  briefPath: string;
+  bodyPath: string;
+  evidencePath: string;
+  pagePath: string;
+}
+
+function makeSite(): Fixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'assemble-page-')));
+  tmpRoots.push(root);
+  const contentDir = path.join(root, SITE, '04-content');
+  return {
+    root,
+    contentDir,
+    briefPath: path.join(contentDir, 'briefs', SLUG + '.json'),
+    bodyPath: path.join(contentDir, 'bodies', SLUG + '.body.md'),
+    evidencePath: path.join(contentDir, 'evidence', SLUG + '.json'),
+    pagePath: path.join(contentDir, 'pages', SLUG + '.md'),
+  };
+}
+
+function write(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+function writeJson(file: string, value: unknown): void {
+  write(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function baseBrief(overrides: Record<string, unknown> = {}): Record<string, unknown> {
+  return {
+    _schema_version: '1.0.0',
+    site_id: SITE,
+    slug: SLUG,
+    page_kind: 'article',
+    url_path: '/' + SLUG,
+    title: 'Why Pipes Burst',
+    schema_payload_path: '02-schema/schema.json',
+    client_link: { ...CLIENT, position: 'footer' },
+    dilutors: [DILUTOR],
+    proper_noun_allowlist: ['Tucson', 'Pima County'],
+    banned_tokens: ['best-in-class'],
+    provider_context: null,
+    ...overrides,
+  };
+}
+
+const CLEAN_BODY = [
+  'Cold mornings strain old pipe joints in Tucson homes.',
+  '',
+  'See [[DILUTOR_PLACEHOLDER_1]] for the permit checklist.',
+  '',
+  'Crews photograph each shutoff before work begins.',
+  '',
+].join('\n');
+
+function planPage(brief: ReturnType<typeof baseBrief>): LinkPlanPage {
+  const clientLink = brief.client_link as LinkPlanPage['client_link'] & { qa_client_cta?: boolean };
+  return {
+    slug: brief.slug as string,
+    page_kind: brief.page_kind as string,
+    client_link: { url: clientLink.url, anchor_type: clientLink.anchor_type, anchor_text: clientLink.anchor_text, position: clientLink.position },
+    qa_client_cta: clientLink.qa_client_cta,
+    cross_links: [],
+  };
+}
+
+// The final body exactly as assembly produces it: session body through the
+// contract injectors, then serialized and re-parsed so hashes match the page file.
+function expectedFinalBody(sessionBody: string, brief: ReturnType<typeof baseBrief>): string {
+  const linked = injectClientLink(sessionBody, planPage(brief));
+  if (linked.refusal !== null) throw new Error('fixture must place the client link');
+  const injected = injectDilutors(linked.body, brief.dilutors as Dilutor[], SLUG, 0, 10);
+  return parseMarkdownDocument(serializeMarkdownDocument({ slug: SLUG }, injected)).body;
+}
+
+function judgmentsFor(finalBody: string): AnchorJudgment[] {
+  return bodyLinks(finalBody).map((link, index) => ({
+    anchor_text: link.anchor_text,
+    target_url: link.target_url,
+    verdict: 'YES',
+    rationale: 'Anchor ' + index + ' fits the surrounding sentence.',
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+  }));
+}
+
+function writeDraft(fx: Fixture, finalBody: string, overrides: Record<string, unknown> = {}): string {
+  const judgedHash = sha256(finalBody);
+  const draft = {
+    _schema_version: '1.0.0',
+    slug: SLUG,
+    meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+    anchor_judgments_body_sha256: judgedHash,
+    anchor_judgments: judgmentsFor(finalBody),
+    applied_ideas: [],
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+    ...overrides,
+  };
+  writeJson(fx.evidencePath, draft);
+  return judgedHash;
+}
+
+function assemble(briefPath: string, bodyPath: string): { exit: number; stdout: string; stderr: string } {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, ASSEMBLE, briefPath, bodyPath],
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  return { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function seedClean(fx: Fixture, body = CLEAN_BODY): { finalBody: string; judgedHash: string } {
+  const brief = baseBrief();
+  writeJson(fx.briefPath, brief);
+  write(fx.bodyPath, body);
+  const finalBody = expectedFinalBody(body, brief);
+  const judgedHash = writeDraft(fx, finalBody);
+  return { finalBody, judgedHash };
+}
+
+describe('AC5.1 findings refuse with page and paragraph', () => {
+  test('banned token reports the paragraph and writes nothing', () => {
+    const fx = makeSite();
+    const dirty = CLEAN_BODY.replace('Crews photograph', 'Crews do best-in-class work and photograph');
+    seedClean(fx, dirty);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-3');
+    expect(res.stdout).toContain('best-in-class');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('off-allowlist proper noun reports the paragraph', () => {
+    const fx = makeSite();
+    const dirty = CLEAN_BODY.replace('Crews photograph', 'The Acme Consortium rates crews and photograph');
+    seedClean(fx, dirty);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING paragraphs ' + SLUG + ' paragraph-3');
+    expect(res.stdout).toContain('unknown_proper_noun');
+    expect(res.stdout).toContain('Acme Consortium');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a missing anchor judgment names the link paragraph', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, CLEAN_BODY);
+    const finalBody = expectedFinalBody(CLEAN_BODY, brief);
+    const judgments = judgmentsFor(finalBody).filter((j) => j.target_url !== DILUTOR.url);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgments,
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-2');
+    expect(res.stdout).toContain(DILUTOR.url);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+describe('AC5.2 clean assembly writes contract output', () => {
+  test('exits 0, prints ASSEMBLY_OK, and writes page plus evidence', () => {
+    const fx = makeSite();
+    const { finalBody, judgedHash } = seedClean(fx);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.stderr).toBe('');
+    expect(res.exit).toBe(0);
+    expect(res.stdout.trim()).toBe('ASSEMBLY_OK ' + SLUG + ' ' + sha256(finalBody));
+
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toBe(finalBody);
+    expect(validateFrontmatter(page.frontmatter), JSON.stringify(validateFrontmatter.errors)).toBe(true);
+    expect(page.frontmatter.title).toBe('Why Pipes Burst');
+    expect(page.frontmatter.meta_description).toBe('Practical notes on frozen pipes for Tucson homes.');
+    expect(page.frontmatter.kind).toBe('article');
+    expect(page.frontmatter.placed_links).toBeUndefined();
+
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as Record<string, unknown>;
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+    expect(evidence.anchor_judgments_body_sha256).toBe(judgedHash);
+    const generation = evidence.generation as Record<string, unknown>;
+    expect(generation.body_sha256).toBe(sha256(finalBody));
+    expect(generation.source).toBe('session');
+
+    const manifest = {
+      _schema_version: '1.0.0',
+      site_id: SITE,
+      placed_dilutor_urls: [],
+      pages: [
+        {
+          slug: SLUG,
+          kind: 'article',
+          generation,
+          links: [
+            { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: CLIENT.anchor_type, target_url: CLIENT.url, position: 'footer' },
+            { kind: 'dilutor', anchor_text: DILUTOR.title, anchor_type: 'dilutor', target_url: DILUTOR.url, position: 'dilutor' },
+          ],
+          anchor_judgments_body_sha256: evidence.anchor_judgments_body_sha256,
+          anchor_judgments: evidence.anchor_judgments,
+        },
+      ],
+    };
+    expect(validateManifest(manifest), JSON.stringify(validateManifest.errors)).toBe(true);
+  });
+
+  test('body-position client link replaces the sentinel and stays judged', () => {
+    const fx = makeSite();
+    const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
+    writeJson(fx.briefPath, brief);
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk [[BODY_LINK_HOST]] about shutoffs.\n';
+    write(fx.bodyPath, body);
+    const finalBody = expectedFinalBody(body, brief);
+    writeDraft(fx, finalBody);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+  });
+});
+
+describe('AC5.3 prose is never rewritten', () => {
+  test('every non-link body line is byte-identical in the final page', () => {
+    const fx = makeSite();
+    const sessionBody = [
+      'Pipe walls thin out after decades of mineral wear.',
+      '',
+      'See [[DILUTOR_PLACEHOLDER_1]] for the permit checklist.',
+      '',
+      'Ask [[BODY_LINK_HOST]] for a pressure reading.',
+    ].join('\n');
+    const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [DILUTOR] });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, sessionBody);
+    writeDraft(fx, expectedFinalBody(sessionBody, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(0);
+    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
+    const proseLines = sessionBody
+      .split('\n')
+      .filter((line) => !line.includes('[[') && !line.includes(']]'));
+    for (const line of proseLines) {
+      expect(pageBody.split('\n')).toContain(line);
+    }
+  });
+});
+
+describe('AC5.4 stale evidence and retargeted links refuse with a links diagnostic', () => {
+  function setup(fx: Fixture, mutateBody: (body: string) => string, mutateEvidence?: (e: Record<string, unknown>) => void) {
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const originalFinal = expectedFinalBody(CLEAN_BODY, brief);
+    write(fx.bodyPath, mutateBody(CLEAN_BODY));
+    const draft: Record<string, unknown> = {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: sha256(originalFinal),
+      anchor_judgments: judgmentsFor(originalFinal),
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      ...(mutateEvidence ? mutateEvidence(draftSeed(originalFinal)) : {}),
+    };
+    writeJson(fx.evidencePath, draft);
+    return originalFinal;
+  }
+  function draftSeed(finalBody: string): Record<string, unknown> {
+    return { anchor_judgments: judgmentsFor(finalBody) };
+  }
+
+  test('edited judged body with old evidence refuses', () => {
+    const fx = makeSite();
+    setup(fx, (body) => body + 'One more sentence on valves.\n');
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('recomputed generation hash with stale judgment hash refuses', () => {
+    const fx = makeSite();
+    const brief = baseBrief();
+    writeJson(fx.briefPath, brief);
+    const edited = CLEAN_BODY + 'One more sentence on valves.\n';
+    const originalFinal = expectedFinalBody(CLEAN_BODY, brief);
+    const editedFinal = expectedFinalBody(edited, brief);
+    write(fx.bodyPath, edited);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: sha256(originalFinal),
+      anchor_judgments: judgmentsFor(editedFinal),
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: sha256(editedFinal) },
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+
+  test('a changed link target refuses', () => {
+    const fx = makeSite();
+    const brief = baseBrief({ dilutors: [{ url: 'https://gov.example/permits-v2', title: 'Permit Guide' }] });
+    writeJson(fx.briefPath, brief);
+    const originalBrief = baseBrief();
+    const staleFinal = expectedFinalBody(CLEAN_BODY, originalBrief);
+    write(fx.bodyPath, CLEAN_BODY);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: sha256(expectedFinalBody(CLEAN_BODY, brief)),
+      anchor_judgments: judgmentsFor(staleFinal),
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+describe('AC5.5 SOURCE_CHANGED guard', () => {
+  const REFRESH_IDEA = {
+    idea: { kind: 'refresh', idea_id: 'idea-1', slug: SLUG, source_body_sha256: 'a'.repeat(64), angle: 'seasonal', rationale: 'stale' },
+    outcome: { status: 'pending' },
+    planned_slug: null,
+  };
+
+  function existingPage(fx: Fixture, body: string): string {
+    write(fx.pagePath, serializeMarkdownDocument({
+      slug: SLUG,
+      kind: 'article',
+      _schema_version: '2.0.0',
+      title: 'Old Title',
+      meta_description: 'Old description.',
+      schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + SLUG,
+      _weaver_seed: 'seedabc',
+      _weaver_skill_version: '0.1.0',
+      _weave_run_id: 'run-9',
+    }, body));
+    return sha256(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body);
+  }
+
+  test('bound hash plus a changed on-disk page refuses with no write', () => {
+    const fx = makeSite();
+    const oldBody = 'Old page body about pipes.\n';
+    existingPage(fx, oldBody);
+    const boundHash = sha256('\n' + oldBody);
+    const brief = baseBrief({
+      update: { cycle_id: 'cycle-1', bound_body_sha256: boundHash, ideas: [{ ...REFRESH_IDEA, idea: { ...REFRESH_IDEA.idea, source_body_sha256: boundHash } }] },
+    });
+    writeJson(fx.briefPath, brief);
+    // On-disk page differs from the bound hash.
+    write(fx.pagePath, serializeMarkdownDocument({
+      slug: SLUG, kind: 'article', _schema_version: '2.0.0', title: 'Old Title',
+      meta_description: 'Old description.', schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + SLUG, _weaver_seed: 'seedabc', _weaver_skill_version: '0.1.0', _weave_run_id: 'run-9',
+    }, 'Someone else edited this page.\n'));
+    write(fx.bodyPath, CLEAN_BODY);
+    const { finalBody } = { finalBody: expectedFinalBody(CLEAN_BODY, brief) };
+    writeDraft(fx, finalBody);
+    const before = fs.readFileSync(fx.pagePath, 'utf8');
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING SOURCE_CHANGED ' + SLUG);
+    expect(fs.readFileSync(fx.pagePath, 'utf8')).toBe(before);
+  });
+
+  test('a new page with a null bound hash skips the check', () => {
+    const fx = makeSite();
+    const brief = baseBrief({
+      update: { cycle_id: 'cycle-1', bound_body_sha256: null, ideas: [REFRESH_IDEA] },
+    });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, CLEAN_BODY);
+    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(0);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
+  });
+
+  test('bound hash matching the on-disk page proceeds', () => {
+    const fx = makeSite();
+    const oldBody = 'Old page body about pipes.\n';
+    const boundHash = existingPage(fx, oldBody);
+    const brief = baseBrief({
+      update: { cycle_id: 'cycle-1', bound_body_sha256: boundHash, ideas: [{ ...REFRESH_IDEA, idea: { ...REFRESH_IDEA.idea, source_body_sha256: boundHash } }] },
+    });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, CLEAN_BODY);
+    writeDraft(fx, expectedFinalBody(CLEAN_BODY, brief));
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(0);
+    const fm = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).frontmatter;
+    expect(fm._weave_run_id).toBe('run-9');
+    expect(fm._weaver_seed).toBe('seedabc');
+  });
+});
+
+describe('F2 refusals pipeline', () => {
+  const CLIENT_REFUSAL = {
+    page_slug: SLUG,
+    planned_anchor: CLIENT.anchor_text,
+    planned_position: 'body',
+    planned_target_url: CLIENT.url,
+    reason: 'anchor_text_mismatch',
+    candidate_section_excerpt: 'Ask about shutoffs.',
+    probe_response: 'NO',
+    weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.',
+  };
+
+  test('F2.2 a NO verdict records an anchor_text_mismatch refusal and the page completes', () => {
+    const fx = makeSite();
+    const { finalBody } = seedClean(fx);
+    const judgments = judgmentsFor(finalBody).map((j, i) =>
+      i === 0 ? { ...j, verdict: 'NO' as const, rationale: 'Anchor does not fit.' } : j
+    );
+    writeDraft(fx, finalBody, { anchor_judgments: judgments });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.stderr).toBe('');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    expect(res.stdout).toContain('ASSEMBLY_OK ' + SLUG);
+    expect(fs.existsSync(fx.pagePath)).toBe(true);
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as {
+      refusals: { planned_target_url: string; reason: string }[];
+    };
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+    expect(evidence.refusals.length).toBe(1);
+    expect(evidence.refusals[0].reason).toBe('anchor_text_mismatch');
+    expect(evidence.refusals[0].planned_target_url).toBe(judgments[0].target_url);
+  });
+
+  test('F2.3 a draft refusal matching the client-link URL omits the link and completes', () => {
+    const fx = makeSite();
+    const brief = baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] });
+    writeJson(fx.briefPath, brief);
+    // No sentinel in the session body: the worker writes prose around the link.
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk about shutoff valves early.\n';
+    write(fx.bodyPath, body);
+    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: SLUG }, body)).body;
+    writeDraft(fx, finalBody, { refusals: [CLIENT_REFUSAL] });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.stderr).toBe('');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).not.toContain(CLIENT.url);
+    expect(page.body).not.toContain('[[BODY_LINK_HOST]]');
+    const evidence = JSON.parse(fs.readFileSync(fx.evidencePath, 'utf8')) as {
+      refusals: { reason: string; planned_target_url: string }[];
+    };
+    expect(validateEvidence(evidence), JSON.stringify(validateEvidence.errors)).toBe(true);
+    expect(evidence.refusals).toEqual([CLIENT_REFUSAL]);
+  });
+
+  test('F2.3 without a matching refusal the missing body host stays a blocking links finding', () => {
+    const fx = makeSite();
+    writeJson(fx.briefPath, baseBrief({ client_link: { ...CLIENT, position: 'body' }, dilutors: [] }));
+    const body = 'Cold mornings strain old pipe joints.\n\nAsk about shutoff valves early.\n';
+    write(fx.bodyPath, body);
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+      anchor_judgments_body_sha256: 'a'.repeat(64),
+      anchor_judgments: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
+    expect(res.stdout).toContain('no_natural_host');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+describe('F3.1 qa_client_cta on question_detail body links', () => {
+  const QA_BODY = 'Short cycling wears the compressor.\n\nAsk [[BODY_LINK_HOST]] about diagnostics.\n';
+
+  function qaFixture(cta: unknown): { fx: Fixture; res: { exit: number; stdout: string; stderr: string } } {
+    const fx = makeSite();
+    const brief = baseBrief({
+      page_kind: 'question_detail',
+      dilutors: [],
+      client_link: { ...CLIENT, position: 'body', ...(cta === undefined ? {} : { qa_client_cta: cta }) },
+    });
+    writeJson(fx.briefPath, brief);
+    write(fx.bodyPath, QA_BODY);
+    if (cta === true) {
+      writeDraft(fx, expectedFinalBody(QA_BODY, brief));
+    } else {
+      writeJson(fx.evidencePath, {
+        _schema_version: '1.0.0',
+        slug: SLUG,
+        meta_description: 'Practical notes on frozen pipes for Tucson homes.',
+        anchor_judgments_body_sha256: 'a'.repeat(64),
+        anchor_judgments: [],
+        applied_ideas: [],
+        session_id: 'session-1',
+        tool_use_id: 'toolu-1',
+      });
+    }
+    return { fx, res: assemble(fx.briefPath, fx.bodyPath) };
+  }
+
+  test('question_detail body link completes when qa_client_cta is true', () => {
+    const { fx, res } = qaFixture(true);
+    expect(res.stderr).toBe('');
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const page = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8'));
+    expect(page.body).toContain('[' + CLIENT.anchor_text + '](' + CLIENT.url + ')');
+  });
+
+  test('question_detail body link refuses exactly as today without the flag', () => {
+    const { fx, res } = qaFixture(undefined);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-0');
+    expect(res.stdout).toContain('planned_position_impossible');
+    expect(fs.existsSync(fx.pagePath)).toBe(false);
+  });
+});
+
+describe('AC5.6 swap-repair assembly', () => {
+  const OLD_URL = 'https://old.example/guide';
+  const NEW_URL = 'https://new.example/guide';
+
+  const PUBLISHED_BODY = [
+    'Hard water shortens heater life.',
+    '',
+    'See [Old Guide](' + OLD_URL + ') for the checklist.',
+    '',
+    'Crews document each valve.',
+    '',
+  ].join('\n');
+
+  function swapBrief(): Record<string, unknown> {
+    return baseBrief({
+      update: {
+        cycle_id: 'cycle-1',
+        bound_body_sha256: null,
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: OLD_URL, candidate_urls: [NEW_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL },
+            planned_slug: null,
+          },
+        ],
+      },
+    });
+  }
+
+  function writeSwapPage(fx: Fixture, body: string): void {
+    write(fx.pagePath, serializeMarkdownDocument({
+      slug: SLUG, kind: 'article', _schema_version: '2.0.0', title: 'Pipes',
+      meta_description: 'Notes.', schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + SLUG, _weaver_seed: 'seedabc', _weaver_skill_version: '0.1.0', _weave_run_id: 'run-9',
+    }, body));
+  }
+
+  function swapDraft(fx: Fixture, rawBody: string): void {
+    const finalBody = '\n' + rawBody;
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Notes on pipes.',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      applied_ideas: [{ cycle_id: 'cycle-1', idea_id: 'd1' }],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+  }
+
+  const REPAIRED_BODY = PUBLISHED_BODY.replace(
+    '[Old Guide](' + OLD_URL + ')',
+    '[Fresh Guide](' + NEW_URL + ')'
+  );
+
+  const OLD2_URL = 'https://old.example/checklist';
+  const NEW2_URL = 'https://new.example/checklist';
+
+  const DUAL_BODY = [
+    'Hard water shortens heater life.',
+    '',
+    'See [Old Guide](' + OLD_URL + ') and [Old Checklist](' + OLD2_URL + ') for details.',
+    '',
+    'Crews document each valve.',
+    '',
+  ].join('\n');
+
+  const BOTH_FIXED_BODY = DUAL_BODY
+    .replace('[Old Guide](' + OLD_URL + ')', '[Fresh Guide](' + NEW_URL + ')')
+    .replace('[Old Checklist](' + OLD2_URL + ')', '[Fresh Checklist](' + NEW2_URL + ')');
+
+  const ONE_FIXED_BODY = DUAL_BODY.replace(
+    '[Old Guide](' + OLD_URL + ')',
+    '[Fresh Guide](' + NEW_URL + ')'
+  );
+
+  function dualSwapBrief(): Record<string, unknown> {
+    return baseBrief({
+      update: {
+        cycle_id: 'cycle-1',
+        bound_body_sha256: null,
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: OLD_URL, candidate_urls: [NEW_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL },
+            planned_slug: null,
+          },
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd2', replace_url: OLD2_URL, candidate_urls: [NEW2_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW2_URL },
+            planned_slug: null,
+          },
+        ],
+        sources: [{ slug: SLUG, body_sha256: sha256(DUAL_BODY), body: DUAL_BODY }],
+      },
+    });
+  }
+
+  function dualSwapDraft(fx: Fixture, rawBody: string): void {
+    const finalBody = '\n' + rawBody;
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Notes on pipes.',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      applied_ideas: [
+        { cycle_id: 'cycle-1', idea_id: 'd1' },
+        { cycle_id: 'cycle-1', idea_id: 'd2' },
+      ],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+  }
+
+  test('a clean swap repair writes the retargeted body verbatim', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, PUBLISHED_BODY);
+    writeJson(fx.briefPath, swapBrief());
+    write(fx.bodyPath, REPAIRED_BODY);
+    swapDraft(fx, REPAIRED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(0);
+    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
+    expect(pageBody).toBe('\n' + REPAIRED_BODY);
+    expect(pageBody).not.toContain(OLD_URL);
+  });
+
+  test('a body still linking replace_url refuses', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, PUBLISHED_BODY);
+    writeJson(fx.briefPath, swapBrief());
+    write(fx.bodyPath, PUBLISHED_BODY);
+    swapDraft(fx, PUBLISHED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG + ' paragraph-');
+    expect(res.stdout).toContain(OLD_URL);
+  });
+
+  test('a missing dilutor_url link refuses', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, PUBLISHED_BODY);
+    writeJson(fx.briefPath, swapBrief());
+    const noSwap = PUBLISHED_BODY.replace('[Old Guide](' + OLD_URL + ')', 'the permit checklist');
+    write(fx.bodyPath, noSwap);
+    swapDraft(fx, noSwap);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
+  });
+
+  test('a two-swap repair body fixing only one swap refuses the residual link', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, DUAL_BODY);
+    writeJson(fx.briefPath, dualSwapBrief());
+    write(fx.bodyPath, ONE_FIXED_BODY);
+    dualSwapDraft(fx, ONE_FIXED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('dilutor_swap_pending: Old Checklist -> ' + OLD2_URL);
+    expect(res.stdout).not.toContain('dilutor_swap_pending: Fresh Guide');
+    // Refusal writes nothing: the published pre-repair page stays verbatim.
+    expect(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body).toBe('\n' + DUAL_BODY);
+  });
+
+  test('a two-swap repair body fixing both swaps writes the page', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, DUAL_BODY);
+    writeJson(fx.briefPath, dualSwapBrief());
+    write(fx.bodyPath, BOTH_FIXED_BODY);
+    dualSwapDraft(fx, BOTH_FIXED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
+    expect(pageBody).toBe('\n' + BOTH_FIXED_BODY);
+    expect(pageBody).not.toContain(OLD_URL);
+    expect(pageBody).not.toContain(OLD2_URL);
+  });
+
+  test('concurrent assemblies leave link-plan and dilutors untouched', () => {
+    const fxA = makeSite();
+    const fxB = makeSite();
+    fs.cpSync(fxA.root, fxB.root, { recursive: true });
+    writeJson(path.join(fxA.contentDir, 'link-plan.json'), { pages: [] });
+    writeJson(path.join(fxA.contentDir, 'dilutors.json'), { pages: [] });
+    writeJson(path.join(fxB.contentDir, 'link-plan.json'), { pages: [] });
+    writeJson(path.join(fxB.contentDir, 'dilutors.json'), { pages: [] });
+    const beforeA = fs.readFileSync(path.join(fxA.contentDir, 'link-plan.json'));
+    const beforeD = fs.readFileSync(path.join(fxA.contentDir, 'dilutors.json'));
+    const { finalBody } = { finalBody: expectedFinalBody(CLEAN_BODY, baseBrief()) };
+    writeJson(fxA.briefPath, baseBrief());
+    write(fxA.bodyPath, CLEAN_BODY);
+    writeDraft(fxA, finalBody);
+    writeJson(fxB.briefPath, baseBrief());
+    write(fxB.bodyPath, CLEAN_BODY);
+    writeDraft(fxB, finalBody);
+    const [a, b] = [assemble(fxA.briefPath, fxA.bodyPath), assemble(fxB.briefPath, fxB.bodyPath)];
+    expect(a.exit).toBe(0);
+    expect(b.exit).toBe(0);
+    expect(fs.readFileSync(path.join(fxA.contentDir, 'link-plan.json'))).toEqual(beforeA);
+    expect(fs.readFileSync(path.join(fxA.contentDir, 'dilutors.json'))).toEqual(beforeD);
+  });
+});

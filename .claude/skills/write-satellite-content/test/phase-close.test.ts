@@ -1,0 +1,407 @@
+import { afterAll, beforeAll, expect, test } from 'bun:test';
+import { spawnSync } from 'node:child_process';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+
+// Follows .claude/hooks/tests/phase-advance-replays.test.ts isolation: a TEMP_ROOT
+// posing as the repo (CLAUDE_PROJECT_DIR) with its own spec root. No live .spec
+// mutation; the previous cwd is restored in afterAll.
+const SOURCE_ROOT = process.cwd();
+const TEMP_ROOT = fs.mkdtempSync(path.join(os.tmpdir(), 'content-batch-phase-close-'));
+const TEST_SPEC_ROOT = path.join(TEMP_ROOT, '.spec');
+process.env.CLAUDE_PROJECT_DIR = TEMP_ROOT;
+process.env.TAMDOMA_TEST_SPEC_ROOT = TEST_SPEC_ROOT;
+
+const { readHookState } = require('../../../hooks/infrastructure/hook-state');
+const { resetWorkspaceCache } = require('../../../hooks/infrastructure/paths');
+const { parseWorkspaceStateSnapshot } = require('../../../hooks/infrastructure/phase-actor');
+
+const SKILL_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/pretool/pretool-skill.ts');
+const POST_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/posttool-skill.ts');
+const STOP_HOOK = path.join(SOURCE_ROOT, '.claude/hooks/posttool/subagentstop-skill.ts');
+const ADVANCE_CLI = path.join(SOURCE_ROOT, '.claude/workflow/scripts/advance-phase.ts');
+const BATCH_LANE = path.join(SOURCE_ROOT, '.claude/skills/_shared/scripts/batch-lane.ts');
+
+const SESSION = 'session-cb-close';
+const BP_CLOSE = 'satellite-network-v2-close';
+const BP_PLAIN = 'satellite-network-v2-plain';
+let seq = 0;
+let handoffSeq = 0;
+
+function nextId(prefix: string): string {
+  return prefix + '-' + (++seq) + '-' + Math.random().toString(36).slice(2, 8);
+}
+
+function childEnv(): NodeJS.ProcessEnv {
+  return { ...process.env, CLAUDE_PROJECT_DIR: TEMP_ROOT, TAMDOMA_TEST_SPEC_ROOT: TEST_SPEC_ROOT };
+}
+
+function runHook(script: string, payload: Record<string, unknown>, timeout = 30000) {
+  return spawnSync('bun', [script], {
+    input: JSON.stringify(payload),
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout
+  });
+}
+
+function advance(args: string[]) {
+  return spawnSync('bun', [ADVANCE_CLI, ...args], {
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+}
+
+const BP_DIR = path.join(TEMP_ROOT, '.claude/workspaces/global/blueprints');
+
+function skillMd(name: string): void {
+  const dir = path.join(TEMP_ROOT, '.claude/skills', name);
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'SKILL.md'), [
+    '---',
+    'name: ' + name,
+    'description: phase-close fixture skill',
+    'argument-kind: handoff',
+    'output-type: log',
+    '---',
+    '# ' + name,
+    ''
+  ].join('\n'));
+}
+
+function writeBlueprint(file: string, frontmatter: string): void {
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(BP_DIR, file), '---\n' + frontmatter + '---\n# body\n');
+}
+
+let previousCwd = '';
+
+beforeAll(() => {
+  previousCwd = process.cwd();
+  process.chdir(TEMP_ROOT);
+  spawnSync('git', ['init', '-q'], { cwd: TEMP_ROOT });
+  fs.cpSync(path.join(SOURCE_ROOT, '.claude', 'schemas'), path.join(TEMP_ROOT, '.claude', 'schemas'), { recursive: true });
+  fs.cpSync(
+    path.join(SOURCE_ROOT, '.claude', 'workflow', '.spec-template'),
+    path.join(TEMP_ROOT, '.claude', 'workflow', '.spec-template'),
+    { recursive: true }
+  );
+  const lensDir = path.join(TEMP_ROOT, '.claude/skills/dev-lens-connector/data');
+  fs.mkdirSync(lensDir, { recursive: true });
+  fs.copyFileSync(
+    path.join(SOURCE_ROOT, '.claude/skills/dev-lens-connector/data/lens-connector-handoff.schema.json'),
+    path.join(lensDir, 'lens-connector-handoff.schema.json')
+  );
+  const pkgDir = path.join(TEMP_ROOT, '.claude', 'workspaces', 'global');
+  fs.mkdirSync(BP_DIR, { recursive: true });
+  fs.writeFileSync(
+    path.join(pkgDir, 'manifest.yaml'),
+    'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n'
+  );
+  resetWorkspaceCache();
+
+  skillMd('test-cb-batch');
+  skillMd('test-cb-content');
+
+  writeBlueprint(BP_CLOSE + '.md', [
+    'blueprint: ' + BP_CLOSE,
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: content-writing',
+    '    skill: test-cb-batch',
+    '    parallelizable: true',
+    '  - name: content-verify',
+    '    skill: test-cb-content',
+    '    repairs_with: test-cb-batch',
+    '  - name: done',
+    '    skill: test-cb-content',
+    ''
+  ].join('\n'));
+
+  writeBlueprint(BP_PLAIN + '.md', [
+    'blueprint: ' + BP_PLAIN,
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: content-prep',
+    '    skill: test-cb-content',
+    '  - name: content-finalize',
+    '    skill: test-cb-content',
+    '  - name: end',
+    '    skill: test-cb-content',
+    ''
+  ].join('\n'));
+});
+
+afterAll(() => {
+  process.chdir(previousCwd);
+  resetWorkspaceCache();
+  fs.rmSync(TEMP_ROOT, { recursive: true, force: true });
+});
+
+function orchestratorDir(): string {
+  return path.join(TEST_SPEC_ROOT, 'orchestrator');
+}
+
+function statePath(): string {
+  return path.join(orchestratorDir(), 'state.md');
+}
+
+function resetAll(): void {
+  fs.rmSync(TEST_SPEC_ROOT, { recursive: true, force: true });
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(path.join(TEST_SPEC_ROOT, 'config.md'), [
+    '---',
+    '_schema_version: "1.0.0"',
+    '_created_with: "tamdoma-framework/1.0.0"',
+    'mode: direct',
+    'started: null',
+    '---',
+    '# Project Configuration',
+    ''
+  ].join('\n'));
+}
+
+function blueprintState(blueprintName: string, phase: string, index: number): void {
+  fs.mkdirSync(orchestratorDir(), { recursive: true });
+  fs.writeFileSync(statePath(), '---\n' +
+    'mode: blueprint\n' +
+    'blueprint: ' + blueprintName + '\n' +
+    'phase: ' + phase + '\n' +
+    'current_phase_index: ' + index + '\n' +
+    'phase_entered_at: ' + Date.now() + '\n' +
+    '---\n# state\n');
+}
+
+function readState(): { phase: string; currentPhaseIndex: number } {
+  return parseWorkspaceStateSnapshot(fs.readFileSync(statePath(), 'utf8'), statePath()) as {
+    phase: string;
+    currentPhaseIndex: number;
+  };
+}
+
+function dispatches(): Record<string, { handoff_path: string }> {
+  return (readHookState(true).skill_dispatches ?? {}) as Record<string, { handoff_path: string }>;
+}
+
+interface HandoffOpts {
+  manifestPath?: string;
+  units?: string[];
+  reportDir?: string;
+}
+
+function phaseHandoff(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}): {
+  abs: string;
+  handoff: Record<string, unknown>;
+} {
+  const n = ++handoffSeq;
+  const outputs: Record<string, string> = { log_path: '/.spec/testing/logs/' + phase + '-' + n + '.md' };
+  if (opts.units || opts.manifestPath) outputs.deliverable_dir = '/.temp/outputs/' + phase + '-' + n;
+  if (opts.reportDir) outputs.report_dir = opts.reportDir;
+  const inputs: Record<string, unknown> = {};
+  if (opts.manifestPath) inputs.manifest_path = opts.manifestPath;
+  const handoff: Record<string, unknown> = {
+    $schema: 'handoff-v1',
+    id: 'h-' + n,
+    mode: 'blueprint',
+    skill,
+    blueprint: blueprintName,
+    phase,
+    objective: 'phase ' + phase + ' work',
+    inputs,
+    outputs
+  };
+  if (opts.units) {
+    handoff.work = { items: opts.units.map((unitId) => ({ unit_id: unitId })) };
+  }
+  const abs = path.join(orchestratorDir(), 'handoffs', 'h-' + n + '-' + phase + '.json');
+  return { abs, handoff };
+}
+
+function writeHandoff(abs: string, handoff: Record<string, unknown>): void {
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, JSON.stringify(handoff, null, 2));
+}
+
+function handoffArg(handoffAbs: string): string {
+  return '/.spec/' + path.relative(TEST_SPEC_ROOT, handoffAbs).split(path.sep).join('/');
+}
+
+function admit(skill: string, handoffAbs: string, toolUseId: string) {
+  const r = runHook(SKILL_HOOK, {
+    hook_event_name: 'PreToolUse',
+    session_id: SESSION,
+    tool_name: 'Skill',
+    tool_use_id: toolUseId,
+    tool_input: { skill, args: handoffArg(handoffAbs) }
+  });
+  if (r.status !== 0) throw new Error('pretool refused: ' + r.stderr + r.stdout);
+  return r;
+}
+
+function forkedReceipt(agentId: string, skill: string, handoffAbs: string, toolUseId: string) {
+  return runHook(POST_HOOK, {
+    hook_event_name: 'PostToolUse',
+    session_id: SESSION,
+    tool_name: 'Skill',
+    tool_use_id: toolUseId,
+    tool_input: { skill, args: handoffArg(handoffAbs) },
+    tool_response: { status: 'forked', agentId, result: 'running' }
+  });
+}
+
+function stopAgent(agentId: string, extra: Record<string, unknown> = {}) {
+  return runHook(STOP_HOOK, {
+    hook_event_name: 'SubagentStop',
+    session_id: SESSION,
+    agent_id: agentId,
+    agent_type: 'worker',
+    last_assistant_message: 'done',
+    ...extra
+  });
+}
+
+function writeLogFor(handoff: Record<string, { log_path: string }>): void {
+  const abs = path.join(TEST_SPEC_ROOT, handoff.outputs.log_path.slice('/.spec/'.length));
+  fs.mkdirSync(path.dirname(abs), { recursive: true });
+  fs.writeFileSync(abs, '# log\nworked\n');
+}
+
+function completeDispatch(skill: string, phase: string, blueprintName: string, opts: HandoffOpts = {}) {
+  const { abs, handoff } = phaseHandoff(skill, phase, blueprintName, opts);
+  writeHandoff(abs, handoff);
+  const toolUseId = nextId('tu');
+  const agentId = nextId('agent');
+  admit(skill, abs, toolUseId);
+  writeLogFor(handoff as Record<string, { log_path: string }>);
+  const rec = forkedReceipt(agentId, skill, abs, toolUseId);
+  if (rec.status !== 0) throw new Error('receipt failed: ' + rec.stderr);
+  const stop = stopAgent(agentId);
+  if (stop.status !== 0) throw new Error('stop failed: ' + stop.stderr + stop.stdout);
+  return { abs, handoff };
+}
+
+function specRef(absInSpec: string): string {
+  return '/.spec/' + path.relative(TEST_SPEC_ROOT, absInSpec).split(path.sep).join('/');
+}
+
+// Prep's canonical manifest style: column-0 unit items, 2-space keys, status lines.
+function writeContentManifest(name: string, units: Array<{ unit_id: string; path: string }>): string {
+  const dir = path.join(TEST_SPEC_ROOT, 'testing', 'manifests');
+  fs.mkdirSync(dir, { recursive: true });
+  const abs = path.join(dir, name);
+  const lines = [
+    'blueprint: ' + BP_CLOSE,
+    "output_dir: ''",
+    'units_per_batch: 8',
+    "updated: '2026-09-27T00:00:00Z'",
+    'units:'
+  ];
+  for (const unit of units) {
+    lines.push('- unit_id: ' + unit.unit_id, '  path: ' + unit.path, '  status: pending');
+  }
+  fs.writeFileSync(abs, lines.join('\n') + '\n');
+  return abs;
+}
+
+function writeUnitFiles(dirAbs: string, units: Array<{ path: string }>): void {
+  for (const unit of units) {
+    const target = path.join(dirAbs, unit.path);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, 'unit file\n');
+  }
+}
+
+function runSync(manifestAbs: string) {
+  return spawnSync('bun', [BATCH_LANE, 'sync', manifestAbs], {
+    env: childEnv(),
+    cwd: TEMP_ROOT,
+    encoding: 'utf8',
+    timeout: 30000
+  });
+}
+
+function writeRepairs(dirAbs: string, gateHandoffId: string, repairs: unknown[]): void {
+  fs.mkdirSync(dirAbs, { recursive: true });
+  fs.writeFileSync(path.join(dirAbs, 'repairs.json'), JSON.stringify({
+    blueprint: BP_CLOSE,
+    output_dir: '',
+    units_per_batch: 8,
+    gate_handoff_id: gateHandoffId,
+    repairs
+  }, null, 2));
+}
+
+test('content-writing closes through the parallelizable branch with the manifest', () => {
+  resetAll();
+  blueprintState(BP_CLOSE, 'content-writing', 0);
+  const units = [
+    { unit_id: 'site-1/drains-101', path: 'pages/drains-101.md' },
+    { unit_id: 'site-1/clog-diary', path: 'pages/clog-diary.md' }
+  ];
+  const manifestAbs = writeContentManifest('content-manifest.yaml', units);
+  const manifestText = fs.readFileSync(manifestAbs, 'utf8');
+  expect(manifestText).toMatch(/^- unit_id: site-1\/drains-101$/m);
+
+  // The manifest is genuinely sync-shaped: real sync flips pending to complete.
+  const before = runSync(manifestAbs);
+  expect(before.status).toBe(0);
+  expect(before.stdout).toContain('pending');
+  writeUnitFiles(path.dirname(manifestAbs), units);
+  const after = runSync(manifestAbs);
+  expect(after.status).toBe(0);
+  expect(after.stdout).toContain('2 complete');
+
+  const manifestRef = specRef(manifestAbs);
+  completeDispatch('test-cb-batch', 'content-writing', BP_CLOSE, {
+    manifestPath: manifestRef,
+    units: units.map((u) => u.unit_id)
+  });
+  const close = advance(['--from', 'content-writing', '--manifest', manifestRef]);
+  expect(close.status, close.stderr + close.stdout).toBe(0);
+  expect(close.stdout).toContain('content-writing -> content-verify');
+  expect(readState().phase).toBe('content-verify');
+});
+
+test('content-verify closes through the repairs_with branch with the gate handoff', () => {
+  resetAll();
+  blueprintState(BP_CLOSE, 'content-verify', 1);
+  const gate = completeDispatch('test-cb-content', 'content-verify', BP_CLOSE, {
+    reportDir: '/.spec/testing/gates/verify-1'
+  });
+  const gateId = (gate.handoff as { id: string }).id;
+  writeRepairs(path.join(TEST_SPEC_ROOT, 'testing/gates/verify-1'), gateId, []);
+  const close = advance(['--from', 'content-verify', '--gate-handoff', specRef(gate.abs)]);
+  expect(close.status, close.stderr + close.stdout).toBe(0);
+  expect(close.stdout).toContain('content-verify -> done');
+  expect(readState().phase).toBe('done');
+});
+
+test('prep closes from completion, not via the CLI', () => {
+  resetAll();
+  blueprintState(BP_PLAIN, 'content-prep', 0);
+  const refused = advance(['--from', 'content-prep']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('refused:');
+  expect(refused.stderr).toContain('completion');
+  completeDispatch('test-cb-content', 'content-prep', BP_PLAIN);
+  expect(readState().phase).toBe('content-finalize');
+});
+
+test('finalize closes from completion, not via the CLI', () => {
+  resetAll();
+  blueprintState(BP_PLAIN, 'content-finalize', 1);
+  const refused = advance(['--from', 'content-finalize']);
+  expect(refused.status).toBe(1);
+  expect(refused.stderr).toContain('refused:');
+  expect(refused.stderr).toContain('completion');
+});

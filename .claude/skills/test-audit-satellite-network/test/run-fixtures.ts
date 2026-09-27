@@ -450,6 +450,12 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     cross_links: []
   })));
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
+  writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: pages.map((page) => ({ slug: page.slug, kind: page.page_kind, links: [] }))
+  });
   if (!options.renderer) {
     writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
   }
@@ -577,14 +583,14 @@ function makeLocalQaSite(siteId: string, input: LocalQaSiteOptions = {}): string
     _schema_version: '1.0.0',
     site_id: siteId,
     placed_dilutor_urls: [{ site_id: siteId, page_slug: 'page-2', url: options.manifestDilutorUrl }],
-    pages: [{
-      slug: 'page-2',
-      kind: 'question_detail',
-      links: [
+    pages: pages.map((page) => ({
+      slug: page.slug,
+      kind: page.page_kind,
+      links: page.slug === 'page-2' ? [
         { kind: 'client', target_url: 'https://client.example/', position: 'body' },
         { kind: 'dilutor', target_url: 'https://dilutor.example/', position: 'dilutor' }
-      ]
-    }]
+      ] : []
+    }))
   });
   return siteRoot;
 }
@@ -1201,6 +1207,39 @@ async function emptyContentOverlapCase(): Promise<CaseResult> {
   };
 }
 
+
+async function manifestShingleSelectionCase(): Promise<CaseResult> {
+  reset();
+  writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
+  const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
+  const site2 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, warranties, and seasonal leak prevention.' });
+  const identical404 = '<html><head><script type="application/ld+json">{"@context":"https://schema.org","@type":"WebPage","name":"404"}</script></head><body class="bg-surface-base"><main><p class="text-role-body">Page not found. Return to the homepage.</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>';
+  writeText(join(site1, '07-build', 'dist', '404.html'), identical404);
+  writeText(join(site2, '07-build', 'dist', '404.html'), identical404);
+  await runPerSite(perSiteHandoff('site-1', site1));
+  await runPerSite(perSiteHandoff('site-2', site2));
+  const payloadPath1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
+  const payloadPath2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
+  const payload1 = readJsonFile<{ content_shingles: Array<{ page_slug: string }>; structural_digests: Array<{ page_slug: string }>; url_slugs: string[] }>(payloadPath1);
+  const pass = await runNetworkComparison(networkHandoff([payloadPath1, payloadPath2], 'manifest-clean')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
+
+  writeText(join(site2, '07-build', 'dist', 'index.html'), readFileSync(join(site1, '07-build', 'dist', 'index.html'), 'utf8'));
+  await runPerSite(perSiteHandoff('site-2', site2));
+  const copied = await runNetworkComparison(networkHandoff([payloadPath1, join(site2, '08-audit', 'per-site-comparison-payload.json')], 'manifest-copied')) as { overall_status: string; pairwise: Array<{ metric: string; status: string }> };
+  const copiedOverlap = copied.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
+  return {
+    name: 'overlap audit shingles only weave-manifest pages; identical 404s pass, copied editorial fails',
+    status: pass.overall_status === 'pass'
+      && payload1.content_shingles.every((page) => page.page_slug === 'index')
+      && payload1.structural_digests.some((page) => page.page_slug === '404')
+      && payload1.url_slugs.includes('404')
+      && copied.overall_status === 'blocked'
+      && copiedOverlap?.status === 'fail'
+      ? 'pass'
+      : 'fail'
+  };
+}
+
 async function run(): Promise<CaseResult[]> {
   const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
 
@@ -1219,7 +1258,7 @@ async function run(): Promise<CaseResult[]> {
     await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
-  results.push(await contentOverlapSensitivityCase(), await contentShingleSuppressionCase(), await emptyContentOverlapCase());
+  results.push(await contentOverlapSensitivityCase(), await contentShingleSuppressionCase(), await emptyContentOverlapCase(), await manifestShingleSelectionCase());
 
   results.push(await expectHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', 'PAYLOAD_SCHEMA_VERSION_MISMATCH', async () => {
     const fixture = await runPassingNetwork();
@@ -1624,6 +1663,13 @@ async function run(): Promise<CaseResult[]> {
       return result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES' ? 'pass' : 'fail';
     })()
   });
+
+  results.push(await expectHalt('WEAVE_MANIFEST_MISSING', 'WEAVE_MANIFEST_MISSING', async () => {
+    reset();
+    const site = makeSite('site-1');
+    rmSync(join(site, '04-content', 'weave-manifest.json'));
+    await runPerSite(perSiteHandoff('site-1', site));
+  }));
 
   results.push(await expectHalt('POST_AUDIT_VALIDATION_FAILED', 'POST_AUDIT_VALIDATION_FAILED', async () => {
     reset();

@@ -50,6 +50,8 @@ phases:
   - name: per-site-content-weave
     skill: write-satellite-content
     checkpoint: false
+    inputs:
+      mode: per-site
   - name: per-site-build
     skill: dev-build-astro
     checkpoint: false

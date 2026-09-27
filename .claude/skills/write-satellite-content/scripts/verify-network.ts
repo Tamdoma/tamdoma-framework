@@ -1,0 +1,783 @@
+#!/usr/bin/env bun
+// verify-network.ts <network_id> <gate_handoff_path>
+//
+// Content-verify gate for one satellite network: reruns the assembly check
+// set over every finalized page (weave-manifest slugs of each affected site)
+// plus update-cycle findings, writes one repair brief per repair unit under
+// <site>/04-content/briefs/repairs/, then shells the findings doc to
+// gate-repairs.ts emit, which owns all envelope writes.
+//
+// Findings doc: route content-verify, verdict pass|fail|halt, blueprint
+// satellite-network-v2, output_dir /seo/satellite-network/<network_id>,
+// units_per_batch 8, gate_handoff_id from the gate handoff. One entry per
+// unit: unit_id, kind (first present of paragraphs, review, links; a finding
+// with no mapped kind keeps its code and emit blocks on it), path, items,
+// group (site id), spec_path (the repair brief).
+//
+// Exit 0 when emit succeeds (repairs: [] on pass, repair entries on fail);
+// exit 1 on halt (no file written), on an unmappable finding, or on an emit
+// error; exit 2 is usage.
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  renameSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import { repoRoot, resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import {
+  affectedSites,
+  effectiveIdeas,
+  openCycleSite,
+  type CycleIdea,
+} from '../../../workspaces/seo/satellite-network/lib/update-cycle';
+import {
+  readNetworkLedger,
+  readSatelliteConfig,
+  type NetworkLedger,
+  type SatelliteNetworkConfig,
+} from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { buildBannedWordFragment } from './banned-word-fragment';
+import {
+  bodyLinks,
+  buildReviewProperNounAllowlist,
+  isReviewPageKind,
+  loadProvidersDossier,
+  parseMarkdownDocument,
+  runReviewPageChecks,
+  sha256,
+  validateAnchorJudgments,
+  type AnchorJudgment,
+  type DossierGeography,
+  type Refusal,
+  type LinkPlanPage,
+  type MarkdownDocument,
+} from './content-weaver-contract';
+import { ideaSlug, isValidChoiceFile, slugify, type ChoiceFile } from './update-units';
+import { paragraphs, unknownProperNoun } from './assemble-page';
+
+const ROUTE = 'content-verify';
+const BLUEPRINT = 'satellite-network-v2';
+const UNITS_PER_BATCH = 8;
+const KIND_ORDER = ['paragraphs', 'review', 'links'] as const;
+const SKILL_DIR = join(dirname(fileURLToPath(import.meta.url)), '..');
+const SHARED_SCRIPTS = join(SKILL_DIR, '..', '_shared', 'scripts');
+const BANNED_TOKEN_PATH = join(
+  SKILL_DIR, '..', 'arch-differentiate-satellite-anatomy', 'data', 'llm-tic-bans.json'
+);
+const UNIVERSAL_BANS_PATH = join(
+  SKILL_DIR, '..', 'arch-define-entity', 'data', 'voice-pools', 'universal-bans.json'
+);
+
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateManifest = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as object
+);
+
+// Every produced item code maps to a repair kind; anything else on a unit is
+// emitted verbatim and emit's fail-closed rule blocks it (AC7.2).
+const ITEM_KIND: Record<string, string> = {
+  banned_token: 'paragraphs',
+  unknown_proper_noun: 'paragraphs',
+  unsourced_number: 'paragraphs',
+  update_idea_pending: 'paragraphs',
+  methodology_note_missing: 'review',
+  meta_description_missing_or_invalid: 'review',
+  provider_context_missing: 'review',
+  evidence_missing: 'links',
+  evidence_slug_mismatch: 'links',
+  body_hash_mismatch: 'links',
+  anchor_judgment_body_mismatch: 'links',
+  anchor_judgments_missing: 'links',
+  anchor_judgment_missing: 'links',
+  anchor_judgment_unmatched: 'links',
+  anchor_text_mismatch: 'links',
+  link_target_missing: 'links',
+  dilutor_choice_stale: 'links',
+  dilutor_swap_pending: 'links',
+};
+
+type JsonRecord = Record<string, unknown>;
+type Item = { code: string; detail: string };
+
+interface Bucket {
+  unit_id: string;
+  path: string;
+  site_id: string;
+  slug: string;
+  unit_type: string;
+  page_unit: boolean;
+  cycle_id: string | null;
+  items: Item[];
+}
+
+interface ManifestLink {
+  target_url: string;
+}
+
+interface ManifestPage {
+  slug: string;
+  kind: string;
+  generation: { body_sha256: string };
+  links: ManifestLink[];
+  anchor_judgments_body_sha256: string;
+  anchor_judgments: AnchorJudgment[];
+}
+
+interface WeaveManifest {
+  pages: ManifestPage[];
+}
+
+interface EvidenceDoc {
+  slug?: string;
+  meta_description?: unknown;
+  generation?: { body_sha256?: string };
+  anchor_judgments_body_sha256?: string;
+  anchor_judgments?: AnchorJudgment[];
+  refusals?: Refusal[];
+}
+
+interface SiteCtx {
+  siteId: string;
+  contentDir: string;
+  city: string;
+  allowlist: string[];
+  geography: DossierGeography | null;
+  manifest: WeaveManifest;
+  bodies: Map<string, MarkdownDocument | null>;
+  briefsBySlug: Map<string, JsonRecord> | null;
+}
+
+function haltErr(detail: string): Error {
+  return new Error('VERIFY_' + detail);
+}
+
+function atomicWrite(file: string, content: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = file + '.' + process.pid + '.tmp';
+  writeFileSync(tmp, content);
+  renameSync(tmp, file);
+}
+
+// ---------- inputs ----------
+
+interface Handoff {
+  id: string;
+  outputs: { report_dir?: string; run_dir?: string; log_path?: string };
+}
+
+function readHandoff(file: string): Handoff {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch (error) {
+    throw haltErr('GATE_HANDOFF: ' + file + ': ' + (error instanceof Error ? error.message : String(error)));
+  }
+  const doc = parsed as { id?: unknown; outputs?: unknown };
+  if (typeof doc?.id !== 'string' || doc.id === '') {
+    throw haltErr('GATE_HANDOFF: ' + file + ': missing id');
+  }
+  const outputs = (typeof doc.outputs === 'object' && doc.outputs !== null ? doc.outputs : {}) as Handoff['outputs'];
+  return { id: doc.id, outputs };
+}
+
+// The gate run dir: report_dir or run_dir when declared, else the log dir;
+// advance-phase's repairs_with candidates search the same fields.
+function resolveOutDir(outputs: Handoff['outputs']): { outDir: string; logPath: string | null } {
+  const dirField = typeof outputs.report_dir === 'string' && outputs.report_dir !== ''
+    ? outputs.report_dir
+    : typeof outputs.run_dir === 'string' && outputs.run_dir !== ''
+      ? outputs.run_dir
+      : null;
+  const logPath = typeof outputs.log_path === 'string' && outputs.log_path !== '' ? outputs.log_path : null;
+  const outDir = dirField ?? (logPath === null ? null : dirname(resolveRepoPathField(logPath)));
+  if (outDir === null) throw haltErr('GATE_HANDOFF_OUTPUTS: need report_dir, run_dir, or log_path');
+  return { outDir, logPath };
+}
+
+interface Inputs {
+  config: SatelliteNetworkConfig;
+  ledger: NetworkLedger;
+  dossier: ReturnType<typeof loadProvidersDossier>;
+  bannedTokens: string[];
+}
+
+async function loadInputs(networkId: string, artifactRoot: string): Promise<Inputs> {
+  const config = await readSatelliteConfig(networkId).catch((e) => { throw haltErr('CONFIG: ' + (e as Error).message); });
+  const ledger = await readNetworkLedger(networkId).catch((e) => { throw haltErr('LEDGER: ' + (e as Error).message); });
+  const dossier = (() => {
+    try {
+      return loadProvidersDossier(join(artifactRoot, '00-network', 'providers.json'));
+    } catch (error) {
+      throw haltErr('PROVIDERS: ' + (error as Error).message);
+    }
+  })();
+  const bannedTokens = (() => {
+    try {
+      return buildBannedWordFragment(BANNED_TOKEN_PATH, UNIVERSAL_BANS_PATH).tokens;
+    } catch (error) {
+      throw haltErr('BANNED_TOKENS: ' + (error as Error).message);
+    }
+  })();
+  return { config, ledger, dossier, bannedTokens };
+}
+
+function siteCity(config: SatelliteNetworkConfig, siteId: string): string | null {
+  const site = config.sites.find((s) => s.site_id === siteId);
+  if (!site) return null;
+  const override = config.per_site_overrides.find((o) => o.site_id === siteId)?.overrides;
+  return (override?.target_city as string | undefined) ?? site.target_city;
+}
+
+// ---------- per-site context ----------
+
+function loadSite(artifactRoot: string, siteId: string, inputs: Inputs, config: SatelliteNetworkConfig): SiteCtx {
+  const siteRoot = join(artifactRoot, siteId);
+  const contentDir = join(siteRoot, '04-content');
+  const manifestFile = join(contentDir, 'weave-manifest.json');
+  if (!existsSync(manifestFile)) throw haltErr('WEAVE_MANIFEST_MISSING: ' + manifestFile);
+  let manifest: unknown;
+  try {
+    manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
+  } catch (error) {
+    throw haltErr('WEAVE_MANIFEST_INVALID: ' + manifestFile + ': ' + (error as Error).message);
+  }
+  if (!validateManifest(manifest)) {
+    throw haltErr('WEAVE_MANIFEST_INVALID: ' + manifestFile + ': ' + JSON.stringify(validateManifest.errors));
+  }
+  const city = siteCity(config, siteId) ?? '';
+  const geography = inputs.dossier.geographies.find((g) => g.target_city === city) ?? null;
+  const personaPath = join(siteRoot, '01-persona', 'persona.json');
+  const persona = existsSync(personaPath) ? JSON.parse(readFileSync(personaPath, 'utf8')) : null;
+  const allowlist = geography === null
+    ? [inputs.dossier.client.name, city].sort()
+    : buildReviewProperNounAllowlist(geography, persona);
+  return {
+    siteId,
+    contentDir,
+    city,
+    allowlist,
+    geography,
+    manifest: manifest as WeaveManifest,
+    bodies: new Map(),
+    briefsBySlug: null,
+  };
+}
+
+function siteBody(site: SiteCtx, slug: string): MarkdownDocument | null {
+  if (!site.bodies.has(slug)) {
+    const file = join(site.contentDir, 'pages', slug + '.md');
+    let doc: MarkdownDocument | null = null;
+    if (existsSync(file)) {
+      try {
+        doc = parseMarkdownDocument(readFileSync(file, 'utf8'));
+      } catch {
+        doc = null;
+      }
+    }
+    site.bodies.set(slug, doc);
+  }
+  return site.bodies.get(slug) ?? null;
+}
+
+function briefsOf(site: SiteCtx): Map<string, JsonRecord> {
+  if (site.briefsBySlug === null) {
+    site.briefsBySlug = new Map();
+    const dir = join(site.contentDir, 'briefs');
+    if (existsSync(dir)) {
+      for (const file of readdirSync(dir).filter((name) => name.endsWith('.json')).sort()) {
+        site.briefsBySlug.set(file.slice(0, -'.json'.length), JSON.parse(readFileSync(join(dir, file), 'utf8')) as JsonRecord);
+      }
+    }
+  }
+  return site.briefsBySlug;
+}
+
+// ---------- checks ----------
+
+// The repair-entry unit_type for a page unit: the kind the batch worker needs
+// to pick its subroutine. Same resolution order as the synthesized repair
+// brief (prep brief, then frontmatter), defaulting to article like it does.
+function pageUnitType(site: SiteCtx, slug: string): string {
+  const prep = briefsOf(site).get(slug);
+  if (typeof prep?.page_kind === 'string') return prep.page_kind;
+  const kind = siteBody(site, slug)?.frontmatter.kind;
+  return typeof kind === 'string' ? kind : 'article';
+}
+
+function pageBucket(buckets: Map<string, Bucket>, site: SiteCtx, slug: string): Bucket {
+  const unitId = site.siteId + '/' + slug;
+  let bucket = buckets.get(unitId);
+  if (bucket === undefined) {
+    bucket = {
+      unit_id: unitId,
+      path: site.siteId + '/04-content/pages/' + slug + '.md',
+      site_id: site.siteId,
+      slug,
+      unit_type: pageUnitType(site, slug),
+      page_unit: true,
+      cycle_id: null,
+      items: [],
+    };
+    buckets.set(unitId, bucket);
+  }
+  return bucket;
+}
+
+function add(buckets: Map<string, Bucket>, site: SiteCtx, slug: string, code: string, detail: string): void {
+  pageBucket(buckets, site, slug).items.push({ code, detail });
+}
+
+function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestPage, inputs: Inputs): void {
+  const slug = entry.slug;
+  const file = join(site.contentDir, 'pages', slug + '.md');
+  if (!existsSync(file)) {
+    add(buckets, site, slug, 'page_unreadable', 'page file missing: ' + file);
+    return;
+  }
+  let doc: MarkdownDocument;
+  try {
+    doc = parseMarkdownDocument(readFileSync(file, 'utf8'));
+  } catch (error) {
+    add(buckets, site, slug, 'page_unreadable', (error as Error).message);
+    return;
+  }
+  site.bodies.set(slug, doc);
+  const bodyHash = sha256(doc.body);
+
+  const evidenceFile = join(site.contentDir, 'evidence', slug + '.json');
+  let evidence: EvidenceDoc | null = null;
+  if (existsSync(evidenceFile)) {
+    try {
+      evidence = JSON.parse(readFileSync(evidenceFile, 'utf8')) as EvidenceDoc;
+    } catch (error) {
+      add(buckets, site, slug, 'evidence_missing', 'unreadable evidence: ' + (error as Error).message);
+    }
+  } else {
+    add(buckets, site, slug, 'evidence_missing', evidenceFile);
+  }
+  if (evidence !== null && evidence.slug !== undefined && evidence.slug !== slug) {
+    add(buckets, site, slug, 'evidence_slug_mismatch', String(evidence.slug));
+  }
+  if (evidence !== null && (typeof evidence.meta_description !== 'string' || evidence.meta_description.length === 0 || evidence.meta_description.length > 180)) {
+    add(buckets, site, slug, 'meta_description_missing_or_invalid', 'meta_description');
+  }
+
+  const staleGen = [
+    ...(evidence !== null && evidence.generation?.body_sha256 !== bodyHash ? ['evidence'] : []),
+    ...(entry.generation.body_sha256 !== bodyHash ? ['manifest'] : []),
+  ];
+  if (staleGen.length > 0) {
+    add(buckets, site, slug, 'body_hash_mismatch', staleGen.join(',') + ' body_sha256 stale: body=' + bodyHash);
+  }
+  const staleJudgments = [
+    ...(evidence !== null && evidence.anchor_judgments_body_sha256 !== bodyHash ? ['evidence'] : []),
+    ...(entry.anchor_judgments_body_sha256 !== bodyHash ? ['manifest'] : []),
+  ];
+  if (staleJudgments.length > 0) {
+    add(buckets, site, slug, 'anchor_judgment_body_mismatch', staleJudgments.join(',') + ' anchor_judgments_body_sha256 stale: body=' + bodyHash);
+  }
+
+  const judgments = evidence?.anchor_judgments ?? entry.anchor_judgments;
+  if (!Array.isArray(judgments)) {
+    add(buckets, site, slug, 'anchor_judgments_missing', slug);
+  } else {
+    try {
+      validateAnchorJudgments(doc.body, bodyHash, judgments);
+    } catch (error) {
+      const message = (error as Error).message;
+      const detail = message.replace(/^ANCHOR_JUDGMENT_LINK_MISMATCH: /, '');
+      const hasMissing = /unjudged links: (?!none)/.test(detail);
+      add(buckets, site, slug, hasMissing ? 'anchor_judgment_missing' : 'anchor_judgment_unmatched', detail);
+    }
+    // A NO verdict already recorded as a refusal is terminal: assembly
+    // completed the page carrying it, so verify does not re-flag it. A bare
+    // NO with no matching refusal is still a finding.
+    const recorded = new Set(
+      (evidence?.refusals ?? [])
+        .filter((refusal) => refusal.reason === 'anchor_text_mismatch')
+        .map((refusal) => refusal.planned_anchor + ' -> ' + refusal.planned_target_url)
+    );
+    for (const judgment of judgments) {
+      if (judgment.verdict === 'NO' && !recorded.has(judgment.anchor_text + ' -> ' + judgment.target_url)) {
+        add(buckets, site, slug, 'anchor_text_mismatch', judgment.anchor_text + ' -> ' + judgment.target_url);
+      }
+    }
+  }
+
+  const bodyTargets = new Set(bodyLinks(doc.body).map((link) => link.target_url));
+  for (const link of entry.links) {
+    if (!bodyTargets.has(link.target_url)) {
+      add(buckets, site, slug, 'link_target_missing', link.target_url);
+    }
+  }
+
+  // The assembly scan ran pre-injection; the injected footer is not prose, so
+  // it is stripped before the per-paragraph checks.
+  paragraphs(doc.body.replace(/<footer>[\s\S]*?<\/footer>/g, ' ')).forEach((para, index) => {
+    for (const token of inputs.bannedTokens) {
+      if (para.toLowerCase().includes(token.toLowerCase())) {
+        add(buckets, site, slug, 'banned_token', 'paragraph-' + (index + 1) + ': ' + token);
+      }
+    }
+    const noun = unknownProperNoun(para, site.allowlist);
+    if (noun !== null) {
+      add(buckets, site, slug, 'unknown_proper_noun', 'paragraph-' + (index + 1) + ': ' + noun);
+    }
+  });
+
+  if (isReviewPageKind(entry.kind)) {
+    if (site.geography === null) {
+      add(buckets, site, slug, 'provider_context_missing', entry.kind);
+    } else {
+      const planPage: LinkPlanPage = {
+        slug,
+        page_kind: entry.kind,
+        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
+        cross_links: [],
+      };
+      const written = '---\nslug: ' + slug + '\n---\n' + doc.body;
+      for (const failure of runReviewPageChecks(planPage, written, { geography: site.geography, allowlist: site.allowlist })) {
+        if (failure.reason === 'unknown_proper_noun') continue;
+        const detail = failure.message.replace(/^[A-Z_]+: /, '');
+        add(buckets, site, slug, failure.reason, detail);
+      }
+    }
+  }
+}
+
+// ---------- update-cycle findings ----------
+
+function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideaId: string): Bucket {
+  const slug = 'dilutor-choice-' + slugify(cycleId) + '-' + slugify(ideaId);
+  const unitId = site.siteId + '/' + slug;
+  let bucket = buckets.get(unitId);
+  if (bucket === undefined) {
+    bucket = {
+      unit_id: unitId,
+      path: site.siteId + '/04-content/update-choices/' + cycleId + '/' + ideaId + '.json',
+      site_id: site.siteId,
+      slug,
+      unit_type: 'dilutor_choice',
+      page_unit: false,
+      cycle_id: cycleId,
+      items: [],
+    };
+    buckets.set(unitId, bucket);
+  }
+  return bucket;
+}
+
+function hashOfPage(site: SiteCtx, slug: string): string | null {
+  const doc = siteBody(site, slug);
+  return doc === null ? null : sha256(doc.body);
+}
+
+// Source pages of a dilutor idea resolved from current content: manifest slugs
+// whose parsed body links replace_url.
+function swapSources(site: SiteCtx, replaceUrl: string): string[] {
+  return site.manifest.pages
+    .map((page) => page.slug)
+    .sort()
+    .filter((slug) => {
+      const doc = siteBody(site, slug);
+      return doc !== null && bodyLinks(doc.body).some((link) => link.target_url === replaceUrl);
+    });
+}
+
+function updateFindings(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: string, ideas: CycleIdea[]): void {
+  const choiceFor = (entry: CycleIdea): ChoiceFile | null => {
+    if (entry.idea.kind !== 'dilutor_refresh') return null;
+    const file = join(site.contentDir, 'update-choices', cycleId, entry.idea.idea_id + '.json');
+    if (!existsSync(file)) return null;
+    try {
+      return JSON.parse(readFileSync(file, 'utf8')) as ChoiceFile;
+    } catch {
+      return null;
+    }
+  };
+  const choiceValid = (entry: CycleIdea, choice: ChoiceFile | null): boolean => {
+    if (entry.idea.kind !== 'dilutor_refresh' || choice === null) return false;
+    return isValidChoiceFile(
+      choice,
+      { cycle_id: cycleId, idea_id: entry.idea.idea_id, candidate_urls: entry.idea.candidate_urls },
+      (slug) => hashOfPage(site, slug)
+    );
+  };
+
+  for (const entry of ideas) {
+    if (entry.outcome.status !== 'pending') continue;
+    if (entry.idea.kind === 'dilutor_refresh') {
+      const choice = choiceFor(entry);
+      if (!choiceValid(entry, choice) || choice === null || choice.dilutor_url === null) {
+        choiceBucket(buckets, site, cycleId, entry.idea.idea_id).items.push({ code: 'dilutor_choice_stale', detail: 'choice ' + entry.idea.idea_id });
+        continue;
+      }
+      for (const source of choice.judged_sources) {
+        const doc = siteBody(site, source.slug);
+        if (doc === null) {
+          add(buckets, site, source.slug, 'page_unreadable', 'swap source missing: ' + source.slug);
+          continue;
+        }
+        if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
+          add(buckets, site, source.slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + choice.dilutor_url);
+        }
+      }
+      continue;
+    }
+    add(buckets, site, ideaSlug(entry), 'update_idea_pending', entry.idea.idea_id);
+  }
+
+  for (const entry of ideas) {
+    if (entry.idea.kind !== 'dilutor_refresh' || entry.outcome.status !== 'applied') continue;
+    const dilutorUrl = entry.outcome.dilutor_url;
+    if (typeof dilutorUrl !== 'string') continue;
+    for (const slug of entry.outcome.slugs ?? []) {
+      const doc = siteBody(site, slug);
+      if (doc === null) continue;
+      if (bodyLinks(doc.body).some((link) => link.target_url === entry.idea.replace_url)) {
+        add(buckets, site, slug, 'dilutor_swap_pending', entry.idea.replace_url + ' -> ' + dilutorUrl);
+      }
+    }
+  }
+}
+
+// ---------- repair briefs ----------
+
+// Repair brief = the prep brief's copy with the update block refreshed from
+// the open cycle's outcomes and pre-repair source bodies under update.sources.
+function repairBrief(
+  bucket: Bucket,
+  site: SiteCtx,
+  siteId: string,
+  inputs: Inputs,
+  cycleIdeas: CycleIdea[] | null,
+  cycleId: string | null
+): JsonRecord {
+  const base: JsonRecord = (() => {
+    const prep = briefsOf(site).get(bucket.slug);
+    if (prep !== undefined) return { ...prep };
+    if (!bucket.page_unit) {
+      return {
+        _schema_version: '1.0.0',
+        site_id: siteId,
+        slug: bucket.slug,
+        page_kind: 'dilutor_choice',
+        url_path: '/',
+        title: 'Dilutor choice ' + bucket.slug,
+        schema_payload_path: '02-schema/schema.json',
+        client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
+        dilutors: [],
+        proper_noun_allowlist: site.allowlist,
+        banned_tokens: inputs.bannedTokens,
+        provider_context: site.geography,
+      };
+    }
+    const doc = siteBody(site, bucket.slug);
+    const fm = doc?.frontmatter ?? {};
+    return {
+      _schema_version: '1.0.0',
+      site_id: siteId,
+      slug: bucket.slug,
+      page_kind: typeof fm.kind === 'string' ? fm.kind : 'article',
+      url_path: typeof fm.url_path === 'string' ? fm.url_path : '/' + bucket.slug,
+      title: typeof fm.title === 'string' ? fm.title : bucket.slug,
+      schema_payload_path: '02-schema/schema.json',
+      client_link: { url: inputs.dossier.client.website, anchor_type: 'branded', anchor_text: inputs.dossier.client.name, position: 'footer' },
+      dilutors: [],
+      proper_noun_allowlist: site.allowlist,
+      banned_tokens: inputs.bannedTokens,
+      provider_context: site.geography,
+    };
+  })();
+
+  delete base.update;
+  if (cycleIdeas === null || cycleId === null) return base;
+
+  let update: JsonRecord;
+  if (bucket.page_unit) {
+    const pageIdeas = cycleIdeas.filter((entry) => {
+      if (entry.outcome.status === 'rejected') return false;
+      if (entry.idea.kind === 'dilutor_refresh') {
+        if (entry.outcome.status === 'applied' && (entry.outcome.slugs ?? []).includes(bucket.slug)) return true;
+        if (entry.outcome.status === 'pending') return swapSources(site, entry.idea.replace_url).includes(bucket.slug);
+        return false;
+      }
+      return ideaSlug(entry) === bucket.slug;
+    });
+    const doc = siteBody(site, bucket.slug);
+    update = {
+      cycle_id: cycleId,
+      ideas: pageIdeas,
+      bound_body_sha256: doc === null ? null : sha256(doc.body),
+      sources: doc === null ? [] : [{ slug: bucket.slug, body_sha256: sha256(doc.body), body: doc.body }],
+    };
+  } else {
+    const entry = cycleIdeas.find((e) => bucket.unit_id === site.siteId + '/dilutor-choice-' + slugify(cycleId) + '-' + slugify(e.idea.idea_id));
+    const sources = entry !== undefined && entry.idea.kind === 'dilutor_refresh'
+      ? swapSources(site, entry.idea.replace_url).map((slug) => {
+          const doc = siteBody(site, slug);
+          return { slug, body_sha256: doc === null ? '' : sha256(doc.body), body: doc === null ? '' : doc.body };
+        }).filter((s) => s.body_sha256 !== '')
+      : [];
+    update = {
+      cycle_id: cycleId,
+      ideas: entry === undefined ? [] : [entry],
+      bound_body_sha256: null,
+      sources,
+    };
+  }
+  return { ...base, update };
+}
+
+// ---------- main ----------
+
+async function main(): Promise<void> {
+  const networkId = process.argv[2];
+  const gateHandoffArg = process.argv[3];
+  if (!networkId || !gateHandoffArg || process.argv.length !== 4) {
+    process.stderr.write('usage: verify-network.ts <network_id> <gate_handoff_path>\n');
+    process.exit(2);
+  }
+  const root = repoRoot();
+  const artifactRoot = networkArtifactRoot(networkId);
+  const handoffPath = resolveRepoPathField(gateHandoffArg);
+  const handoff = readHandoff(handoffPath);
+  const { outDir, logPath } = resolveOutDir(handoff.outputs);
+  const findingsFile = join(outDir, 'findings.json');
+  const repairsFile = join(outDir, 'repairs.json');
+  const outputDirField = '/seo/satellite-network/' + networkId;
+
+  let verdict: 'pass' | 'fail' | 'halt' = 'pass';
+  let haltDetail: string | null = null;
+  const buckets = new Map<string, Bucket>();
+  const sites: SiteCtx[] = [];
+  const cyclesBySite = new Map<string, { cycle_id: string; ideas: CycleIdea[] } | null>();
+
+  let inputs: Inputs | null = null;
+  try {
+    inputs = await loadInputs(networkId, artifactRoot);
+    const affected = affectedSites(inputs.ledger, inputs.config);
+    for (const siteId of affected) {
+      const site = loadSite(artifactRoot, siteId, inputs, inputs.config);
+      sites.push(site);
+      const cycle = openCycleSite(inputs.ledger, siteId);
+      cyclesBySite.set(siteId, cycle === null ? null : { cycle_id: cycle.cycle_id, ideas: cycle.site.ideas });
+      for (const entry of site.manifest.pages) {
+        checkPage(buckets, site, entry, inputs);
+      }
+      if (cycle !== null) {
+        updateFindings(buckets, site, cycle.cycle_id, cycle.site.ideas);
+      }
+    }
+  } catch (error) {
+    verdict = 'halt';
+    haltDetail = error instanceof Error ? error.message : String(error);
+  }
+
+  const specRel = (siteId: string, slug: string): string =>
+    'seo/satellite-network/' + networkId + '/' + siteId + '/04-content/briefs/repairs/' + slug + '.json';
+  // A page repair's evidence draft lands at evidence/<slug>.json; a choice
+  // repair's output is the choice file itself (its path).
+  const evidenceRel = (bucket: Bucket): string =>
+    'seo/satellite-network/' + networkId + '/' +
+    (bucket.page_unit ? bucket.site_id + '/04-content/evidence/' + bucket.slug + '.json' : bucket.path);
+
+  if (verdict !== 'halt') {
+    for (const bucket of buckets.values()) {
+      const unmapped = bucket.items.some((item) => !(item.code in ITEM_KIND));
+      if (unmapped) continue;
+      const site = sites.find((s) => s.siteId === bucket.site_id) as SiteCtx;
+      const cycle = cyclesBySite.get(bucket.site_id) ?? null;
+      const brief = repairBrief(
+        bucket,
+        site,
+        bucket.site_id,
+        inputs as Inputs,
+        cycle === null ? null : effectiveIdeas(inputs.ledger, bucket.site_id),
+        cycle === null ? null : cycle.cycle_id
+      );
+      atomicWrite(join(artifactRoot, bucket.site_id, '04-content', 'briefs', 'repairs', bucket.slug + '.json'), JSON.stringify(brief, null, 2) + '\n');
+    }
+  }
+
+  const findings = [...buckets.values()].map((bucket) => {
+    const unmapped = bucket.items.find((item) => !(item.code in ITEM_KIND));
+    const kind = unmapped !== undefined
+      ? unmapped.code
+      : KIND_ORDER.find((k) => bucket.items.some((item) => ITEM_KIND[item.code] === k)) as string;
+    return {
+      unit_id: bucket.unit_id,
+      unit_type: bucket.unit_type,
+      kind,
+      path: bucket.path,
+      items: bucket.items.map((item) => item.code + ': ' + item.detail),
+      group: bucket.site_id,
+      spec_path: specRel(bucket.site_id, bucket.slug),
+      evidence_path: evidenceRel(bucket),
+    };
+  });
+  if (verdict !== 'halt') verdict = findings.length > 0 ? 'fail' : 'pass';
+
+  const doc: JsonRecord = {
+    route: ROUTE,
+    verdict,
+    blueprint: BLUEPRINT,
+    output_dir: outputDirField,
+    units_per_batch: UNITS_PER_BATCH,
+    gate_handoff_id: handoff.id,
+    findings,
+    ...(haltDetail === null ? {} : { detail: haltDetail }),
+  };
+
+  if (logPath !== null) {
+    const logAbs = resolveRepoPathField(logPath);
+    mkdirSync(dirname(logAbs), { recursive: true });
+    writeFileSync(logAbs, [
+      '# content-verify ' + networkId,
+      '',
+      '## Summary',
+      '',
+      'verdict: ' + verdict,
+      'pages: ' + sites.reduce((n, s) => n + s.manifest.pages.length, 0),
+      'findings: ' + findings.length,
+      ...(haltDetail === null ? [] : ['halt_detail: ' + haltDetail]),
+      '',
+    ].join('\n'));
+  }
+
+  // Emit owns every write rule; on halt the findings doc lives in a temp dir so
+  // the gate run directory keeps neither file (AC7.3).
+  let tempFindings: string | null = null;
+  if (verdict === 'halt') {
+    mkdirSync(join(root, '.temp'), { recursive: true });
+    tempFindings = mkdtempSync(join(root, '.temp', 'verify-findings-'));
+  }
+  const emitFindingsFile = tempFindings === null ? findingsFile : join(tempFindings, 'findings.json');
+  atomicWrite(emitFindingsFile, JSON.stringify(doc, null, 2) + '\n');
+  const emit = Bun.spawnSync({
+    cmd: [process.execPath, join(SHARED_SCRIPTS, 'gate-repairs.ts'), 'emit', emitFindingsFile, repairsFile],
+    cwd: root,
+    stdout: 'pipe',
+    stderr: 'pipe',
+  });
+  process.stdout.write(emit.stdout.toString());
+  process.stderr.write(emit.stderr.toString());
+  if (tempFindings !== null) rmSync(tempFindings, { recursive: true, force: true });
+  if (emit.exitCode !== 0) process.exit(emit.exitCode ?? 1);
+  process.exit(verdict === 'halt' ? 1 : 0);
+}
+
+if (import.meta.main) {
+  main().catch((error) => {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    process.exit(1);
+  });
+}

@@ -2,11 +2,14 @@
 // Usage: bun check-batch-reads.ts <skill> <items-json-file>
 // Exit 0 on pass or passthrough (missing SKILL.md/batch/reads); exit 1 on failure.
 // Imports for library use have no side effects; the CLI body runs only as main.
+import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { extractFrontmatter, isFrontmatterError } from '../../../hooks/infrastructure/frontmatter-utils';
 
-const root: string = join(import.meta.dir, '..', '..', '..', '..');
+// Same repo root as batch-lane (git rev-parse): handoffs resolve paths against
+// the repo the command runs in, not the tree the script file lives in.
+const root: string = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 
 type Mode = 'create' | 'review' | 'repair';
 
@@ -53,13 +56,19 @@ const checkItems = (readsByMode: Record<string, unknown>, items: unknown[]): voi
     const keys: unknown = readsByMode[mode];
     if (keys === undefined) continue;
     if (!Array.isArray(keys)) continue;
+    // dilutor_choice repair units produce a file that does not exist yet:
+    // their path is the repair output (the stale-choice case exists exactly
+    // because the file is absent), so the existence check does not apply.
+    // Presence of the key is still required.
+    const pathOptional = mode === 'repair' && item.unit_type === 'dilutor_choice';
     for (const k of keys) {
       if (typeof k !== 'string') continue;
       if (!(k in item) || item[k] === undefined) fail(item.unit_id, mode, k);
       const v: unknown = item[k];
       if (v === null) continue;
       if (typeof v === 'string') {
-        if (v.trim() === '' || !existsSync(resolveUnderRepo(v))) fail(item.unit_id, mode, k, v);
+        const existenceChecked = !(pathOptional && k === 'path');
+        if (v.trim() === '' || (existenceChecked && !existsSync(resolveUnderRepo(v)))) fail(item.unit_id, mode, k, v);
       } else if (Array.isArray(v)) {
         for (const e of v) {
           if (e === null || e === undefined) continue;

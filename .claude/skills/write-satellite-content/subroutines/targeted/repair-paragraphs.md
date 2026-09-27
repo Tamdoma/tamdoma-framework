@@ -1,0 +1,48 @@
+---
+name: repair-paragraphs
+parent_skill: write-satellite-content
+inputs:
+  required:
+  - key: path
+    type: path
+    description: Published page or choice file this unit rewrites.
+  - key: spec_path
+    type: path
+    description: Repair brief written by verify; the prep brief plus a refreshed update block.
+  - key: output_path
+    type: path
+    description: Output path the unit resolves to.
+---
+
+# Targeted Repair: Paragraphs
+
+A repair unit whose `repair.kind` is `paragraphs`. Paragraph findings — `banned_token`, `unknown_proper_noun`, `unsourced_number`, `update_idea_pending` — are the usual load, but the entry carries every finding of the page.
+
+One repair entry per page: `repair.items` lists every finding of this page as `<code>: <detail>` strings; resolve every item whatever its kind, then end by re-judging every anchor of the final body.
+
+## Item resolutions
+
+- `banned_token: <token>` — rewrite the named paragraph so the token is gone; keep its facts and the surrounding prose unchanged.
+- `unknown_proper_noun: <name>` — rewrite the named paragraph to use only names in the brief's `proper_noun_allowlist`.
+- `unsourced_number: <detail>` — re-source the number from the brief's `provider_context` or remove it.
+- `update_idea_pending: <idea_id>` — the idea is in the brief's `update.ideas`; apply it to the body and record `{ cycle_id, idea_id }` in the draft's `applied_ideas`.
+- `meta_description_missing_or_invalid`, `methodology_note_missing`, `provider_context_missing` — rewrite the draft's `meta_description` (1-180 chars), add or fix the methodology note naming the ranking criterion, keep provider wording inside `provider_context` and the allowlist.
+- `evidence_missing`, `evidence_slug_mismatch`, `body_hash_mismatch`, `anchor_judgment_body_mismatch`, `anchor_judgments_missing`, `anchor_judgment_missing`, `anchor_judgment_unmatched`, `anchor_text_mismatch`, `link_target_missing` — evidence and link findings. Fix through the draft conversion and fresh anchor judgments below; a missing link target means the injected link never landed — give the client link a `[[BODY_LINK_HOST]]` host or record a refusal.
+- `dilutor_swap_pending: <replace_url> -> <dilutor_url>` — a swap repair; see below.
+- `dilutor_choice_stale: <idea_id>` — the unit is a dilutor choice, not a page; follow `units/dilutor-choice` against the refreshed `update.sources` and rewrite only the choice file.
+
+## Draft conversion and swap repairs
+
+Any page repair other than a swap works in draft form: the session body carries sentinels and assembly re-injects links. Convert the published body at `path` by dropping the injected footer line, replacing the body-position client link with `[[BODY_LINK_HOST]]`, and replacing each link matching a `dilutors[]` entry of the brief with `[[DILUTOR_PLACEHOLDER_<N>]]` in order. Then resolve the items on the draft.
+
+A swap repair — the brief's `update.ideas` holds a `dilutor_refresh` idea with `outcome.status` `applied` — works on the published body with no conversion and no sentinels: rewrite every Markdown link to `replace_url` so it links `dilutor_url`, choosing an anchor that fits its paragraph. Assembly refuses the repair unless no `replace_url` link remains, the `dilutor_url` link count equals the pre-repair `replace_url` count, and every body link has a judgment.
+
+## Evidence, judgments, assembly
+
+Write the repaired body to `bodies/<slug>.body.md` and the evidence draft to `evidence/<slug>.json`, both under the `04-content` ancestor of the repair brief. Keep the prior `meta_description` when still valid, and preserve `session_id`/`tool_use_id` fields per the evidence schema. Compute the assembled final body and its hash with the final-body command in ## Work — for a swap repair the published-body variant, since nothing is injected — then write one `anchor_judgments` entry per link it carries (injected client and dilutor links for a draft repair; all existing links for a swap repair) plus the new `anchor_judgments_body_sha256`. A `verdict` of `NO` is for an anchor truly incompatible with its target; otherwise `YES` with a short `rationale`.
+
+Run `assemble-page.ts <spec_path> <body_path>`; rewrite the flagged paragraph or draft field and rerun until `ASSEMBLY_OK`.
+
+## Refusals
+
+When a finding is genuinely unfixable, record a refusal entry in the evidence draft — `reason`, `planned_anchor`, `planned_position`, `planned_target_url`, `candidate_section_excerpt`, `probe_response`, `weaver_recommended_action` — and rerun assembly. A refusal whose `planned_target_url` is the client-link URL makes assembly omit that link instead of finding it missing. Never invent a different fix to force a pass.

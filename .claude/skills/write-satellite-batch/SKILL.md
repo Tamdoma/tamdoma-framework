@@ -1,0 +1,127 @@
+---
+name: write-satellite-batch
+description: Forked batch writer for write-satellite-content. Handles every unit named in a satellite content batch handoff, one page or dilutor choice per unit, with the parent's kit and only the unit and repair subroutines the batch actually carries. Runs assemble-page.ts over each page unit and fixes flagged paragraphs in-session. Invoke with the handoff path as the argument.
+context: fork
+agent: general-purpose
+background: true
+model: claude-opus-5-5
+effort: medium
+allowed-tools: [Read, Write, Bash]
+argument-hint: "[handoff-json-path]"
+argument-kind: handoff
+output-type: log
+batch:
+  parent: write-satellite-content
+  units:
+    home: targeted/page-kind-home
+    service: targeted/page-kind-service
+    service_city: targeted/page-kind-service_city
+    about: targeted/page-kind-about
+    contact: targeted/page-kind-contact
+    blog_post: targeted/page-kind-blog_post
+    topn_list: targeted/page-kind-topn_list
+    provider_review: targeted/page-kind-provider_review
+    comparison: targeted/page-kind-comparison
+    article: targeted/page-kind-article
+    topic_hub: targeted/page-kind-topic_hub
+    question_detail: targeted/page-kind-question_detail
+    topic_cluster: targeted/page-kind-topic_cluster
+    geo_cluster: targeted/page-kind-geo_cluster
+    dilutor_choice: units/dilutor-choice
+  repairs:
+    paragraphs: targeted/repair-paragraphs
+    links: targeted/repair-links
+    review: targeted/repair-review
+  reads:
+    create: [spec_path]
+    review: [spec_path, path]
+    repair: [path, spec_path]
+---
+
+# Write Satellite Batch (forked)
+
+Handoff path: $ARGUMENTS
+
+## Handoff
+
+```json
+```
+
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" write-satellite-batch "$ARGUMENTS"`
+
+
+## Work
+
+Everything you need is above. The injected context carries the parent's quickref and one `## Subroutine:` section per distinct `unit_type` and `repair.kind` present in `work.items`. Do not read any file other than the paths named in `work.items`.
+
+**Turn 1.** Read every path named by the `batch.reads` keys for each unit's mode in one message (one Read call per path, all in parallel). Mode per item: `repair` field present -> repair; `review_only: true` -> review; else create. Read string fields and every entry of list fields, skipping `null`. `path` is read only for review and repair units; for create units it is the future output, not an input.
+
+**Then per unit**, until every unit is resolved:
+
+- Page unit (any `unit_type` that is not `dilutor_choice`): compose the body per its injected subroutine and the brief at `spec_path` — new prose for create, edit the existing page body at `path` applying every `update`-block idea for review, or resolve every string in `repair.items` for repair — then Write it to `<site>/04-content/bodies/<slug>.body.md`, where `<site>/04-content` is the ancestor directory of the brief's `briefs/` and `<slug>` is the brief basename without `.json`. Write the evidence draft to the unit's `evidence_path`: `meta_description`, `applied_ideas`, `session_id`, `tool_use_id`, one anchor judgment for every link the final body will carry — including the injected client link and dilutor links — and `anchor_judgments_body_sha256`, the sha256 of that final body. The final body is the assembled form: run
+
+```bash
+ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const body=readFileSync(process.argv[2],"utf8");const p={slug:b.slug,page_kind:b.page_kind,client_link:b.client_link,qa_client_cta:b.client_link.qa_client_cta,cross_links:[]};const l=m.injectClientLink(body,p);const inj=l.refusal?m.injectDilutors(body,b.dilutors,b.slug,0,10):m.injectDilutors(l.body,b.dilutors,b.slug,0,10);const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},inj)).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
+```
+
+  Swap repair units — a `repair` whose items carry `dilutor_swap_pending` — work on the published body and inject nothing: hash that body as-is with this variant instead. The command above always injects links, so on a published page it double-injects footer links and, when the client link sits body-position, crashes on `DILUTOR_COUNT_MISMATCH`.
+
+```bash
+ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},readFileSync(process.argv[2],"utf8"))).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
+```
+
+  Then run assembly from the repo root:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <spec_path> <body_path>
+```
+
+  `ASSEMBLY_OK` writes the page and final evidence. `ASSEMBLY_FINDING` lines name the kind and paragraph: rewrite the flagged paragraph or evidence draft in-session and rerun until clean. A genuinely unfixable finding is recorded as a refusal entry in the evidence draft and rerun once; if it still fails, log the unit failed and continue. Assembly and this loop never touch `link-plan.json` or `dilutors.json`.
+
+- `dilutor_choice` unit: read the brief at `spec_path` for the idea, `candidate_urls`, and source bodies with their hashes. Choose one candidate URL that fits every source page, or `null`. Write the choice file to `output_path` as `{ cycle_id, idea_id, candidate_urls, judged_sources, dilutor_url, session_id, tool_use_id }`, copying `judged_sources` from the brief. Edit no page; do not run assembly. A `dilutor_choice` repair unit re-judges against the current bodies in its refreshed repair brief.
+
+Never read or write the manifest, batch assignments, business folder, IA, directives or library files unless a `work.items` field names them. Bash is only for `assemble-page.ts` and hashing. If a Write or Bash is blocked by a hook, stop and report `HALT` with the exact hook message. A unit whose `unit_type` has no injected subroutine is failed; log it and continue.
+
+Log format:
+
+```markdown
+---
+skill: write-satellite-batch
+task: "batch [batch_id]"
+started: "[ISO8601]"
+completed: "[ISO8601]"
+status: success | partial | failed
+result: DONE | PARTIAL | FAILED
+written: <n>
+failed: <n>
+warnings: <n>
+---
+
+# Batch [batch_id] Execution Log
+
+Route: whole-skill
+
+## Summary
+
+<Wrote N of M units.>
+
+Coverage: complete | residue: <unit_id: reason>[; ...]
+
+## Units
+
+- Written units: unit_id -> output_path, one per line
+- Failed: unit_id: reason, one per line
+```
+
+A residue `Coverage:` line means `status: partial`, `result: PARTIAL`. A fully failed batch is `status: failed`, `result: FAILED`, `Coverage: complete`.
+
+Reply with exactly:
+
+```
+DONE | PARTIAL | FAILED
+Log: [outputs.log_path]
+Coverage: <complete | residue: <obligation>[; <obligation>]>
+```
+
+The `Coverage:` line matches the log's `## Summary` Coverage line and is the final line. A residue run returns `PARTIAL`; a fully failed run returns `FAILED`.

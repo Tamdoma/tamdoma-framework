@@ -38,12 +38,6 @@ inputs:
   - key: drift_acceptances
     type: array
     description: Structured per-axis drift acceptance records.
-  - key: llm_provider
-    type: enum
-    values:
-    - anthropic
-    - replay
-    description: Defaults to anthropic for production and replay for tests.
 ---
 
 # Banned-Word System Prompt
@@ -58,7 +52,7 @@ Convert handoff-provided banned-token files into a deterministic system-prompt f
 2. `banned_token_path` is the tic-ban list shaped `{_schema_version, banned_tokens: string[], phrase_patterns: string[], phrase_repetition_threshold: number}`; only `banned_tokens` feeds the fragment.
 3. `universal_voice_bans_path` is the universal voice-ban list shaped `{_schema_version, phrases: string[]}`; only `phrases` feeds the fragment.
 4. A missing or unreadable file halts with `HALT: BANNED_WORD_LIST_NOT_FOUND: [<path>]`; a file missing its key, holding a non-`string[]` key, or holding unparseable JSON halts with `HALT: BANNED_WORD_LIST_INVALID: [<file>] ...`.
-5. Pass `fragment` to the provider call as the banned-word system prompt and `tokens` to the paragraph scan.
+5. `fragment` is the banned-word constraint text a writing session keeps beside each body; `tokens` is the list the session avoids and the assembly paragraph scan enforces.
 
 ## Output
 

@@ -1,0 +1,153 @@
+#!/usr/bin/env bun
+// One pool smell gate for every text-bearing pool derived from a PoolPaths,
+// plus the providers file. Empty result means clean. The phrase key is the
+// first five non-numeric word tokens; only copy fields are keyed, never
+// source URLs or other provenance fields.
+//
+// Usage: pool-smell.ts <pool-paths-json> <providers-path>
+// Prints one 'POOL_SMELL_FAILED <pool>: <reason>' line per failure; exit 0
+// when clean, 1 on failures, 2 on usage error.
+import * as fs from 'node:fs';
+import * as path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import type { PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+
+export interface PoolSmellFailure {
+  pool: string;
+  reason: string;
+}
+
+interface BanFile {
+  banned_tokens: string[];
+  phrase_patterns: string[];
+  phrase_repetition_threshold: number;
+}
+
+interface PoolFileEntry {
+  pool: string;
+  filePath: string;
+}
+
+const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..');
+const bansPath = path.join(repoRoot, '.claude', 'skills', 'arch-differentiate-satellite-anatomy', 'data', 'llm-tic-bans.json');
+const copyFields = ['topics', 'question', 'neighborhoods', 'scopes', 'slugs', 'stems', 'descriptors', 'geo_suffixes', 'type_suffixes', 'publication_suffixes'];
+
+export function poolPhraseKey(value: string): string {
+  return value
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length > 0 && !/^[0-9]+$/.test(token))
+    .slice(0, 5)
+    .join(' ');
+}
+
+function walkJsonFiles(dir: string): string[] {
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = path.join(dir, entry.name);
+    return entry.isDirectory() ? walkJsonFiles(fullPath) : entry.name.endsWith('.json') ? [fullPath] : [];
+  });
+}
+
+function poolLabel(filePath: string): string {
+  const relative = path.relative(repoRoot, filePath).replace(/\\/g, '/');
+  return relative.startsWith('..') ? path.basename(filePath) : relative;
+}
+
+function derivePoolFiles(poolPaths: PoolPaths, providersPath: string): PoolFileEntry[] {
+  const files = walkJsonFiles(poolPaths.name_pool_dir)
+    .map((filePath) => ({ pool: 'name-pools/' + path.basename(filePath), filePath }));
+  files.push(...walkJsonFiles(poolPaths.slug_pool_dir).map((filePath) => ({
+    pool: 'slug-pools/' + path.relative(poolPaths.slug_pool_dir, filePath).replace(/\\/g, '/'),
+    filePath
+  })));
+  if (poolPaths.name_topics.kind === 'network') {
+    files.push({ pool: 'name-topics', filePath: poolPaths.name_topics.name_topics_path });
+  }
+  files.push(
+    { pool: 'qa-questions', filePath: poolPaths.qa_questions_path },
+    { pool: 'qa-topics', filePath: poolPaths.qa_topics_path },
+    { pool: 'neighborhoods', filePath: poolPaths.neighborhoods_path },
+    { pool: 'qa-geo-scopes', filePath: poolPaths.qa_geo_scopes_path },
+    { pool: 'providers', filePath: providersPath }
+  );
+  return files;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function copyGroups(filePath: string): Array<{ field: string; values: string[] }> {
+  const data = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Record<string, unknown>;
+  const groups: Array<{ field: string; values: string[] }> = [];
+  for (const field of copyFields) {
+    const fieldValue = data[field];
+    if (Array.isArray(fieldValue)) groups.push({ field, values: fieldValue.filter((entry): entry is string => typeof entry === 'string') });
+  }
+  if (Array.isArray(data.questions)) {
+    const records = data.questions.filter(isRecord);
+    groups.push({ field: 'question', values: records.flatMap((record) => typeof record.question === 'string' ? [record.question] : []) });
+    groups.push({ field: 'slug', values: records.flatMap((record) => typeof record.slug === 'string' ? [record.slug] : []) });
+  }
+  if (Array.isArray(data.geographies)) {
+    const names = data.geographies.flatMap((geography) => isRecord(geography) && Array.isArray(geography.providers)
+      ? geography.providers.flatMap((provider) => isRecord(provider) && typeof provider.name === 'string' ? [provider.name] : [])
+      : []);
+    groups.push({ field: 'provider name', values: [...new Set(names)] });
+  }
+  return groups;
+}
+
+export function smellPoolValues(values: string[], bans: BanFile): string[] {
+  const failures: string[] = [];
+  const patterns = bans.phrase_patterns.map((pattern) => new RegExp(pattern));
+  const seen = new Set<string>();
+  for (const value of values) {
+    const normalized = value.toLowerCase();
+    if (seen.has(normalized)) failures.push('duplicate pool phrase: ' + value);
+    seen.add(normalized);
+    for (const token of bans.banned_tokens) {
+      if (normalized.includes(token)) failures.push('banned token: ' + token);
+    }
+    for (const pattern of patterns) {
+      if (pattern.test(normalized.replace(/\s+/g, '-'))) failures.push('formulaic pattern: ' + value);
+    }
+  }
+  if (values.length > 0) {
+    const repetition = 1 - new Set(values.map(poolPhraseKey)).size / values.length;
+    if (repetition > bans.phrase_repetition_threshold) failures.push('phrase repetition above threshold: ' + repetition.toFixed(3) + ' > ' + bans.phrase_repetition_threshold);
+  }
+  return [...new Set(failures)];
+}
+
+export function scanPools(poolPaths: PoolPaths, providersPath: string): PoolSmellFailure[] {
+  const bans = JSON.parse(fs.readFileSync(bansPath, 'utf8')) as BanFile;
+  const failures: PoolSmellFailure[] = [];
+  if (!fs.existsSync(poolPaths.name_pool_dir)) failures.push({ pool: 'name-pools', reason: 'pool dir missing: ' + poolLabel(poolPaths.name_pool_dir) });
+  if (!fs.existsSync(poolPaths.slug_pool_dir)) failures.push({ pool: 'slug-pools', reason: 'pool dir missing: ' + poolLabel(poolPaths.slug_pool_dir) });
+  for (const entry of derivePoolFiles(poolPaths, providersPath)) {
+    if (!fs.existsSync(entry.filePath)) {
+      failures.push({ pool: entry.pool, reason: 'pool file missing: ' + poolLabel(entry.filePath) });
+      continue;
+    }
+    for (const group of copyGroups(entry.filePath)) {
+      for (const reason of smellPoolValues(group.values, bans)) {
+        failures.push({ pool: entry.pool, reason: group.field + ': ' + reason });
+      }
+    }
+  }
+  return failures;
+}
+
+if (import.meta.main) {
+  const argv: string[] = process.argv.slice(2);
+  if (argv.length !== 2) {
+    console.error('usage: pool-smell.ts <pool-paths-json> <providers-path>');
+    process.exit(2);
+  }
+  const poolPaths = JSON.parse(fs.readFileSync(argv[0], 'utf8')) as PoolPaths;
+  const failures = scanPools(poolPaths, argv[1]);
+  for (const failure of failures) console.log('POOL_SMELL_FAILED ' + failure.pool + ': ' + failure.reason);
+  process.exit(failures.length === 0 ? 0 : 1);
+}

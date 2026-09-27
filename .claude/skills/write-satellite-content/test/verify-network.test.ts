@@ -1,0 +1,813 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as yaml from 'js-yaml';
+import {
+  bodyLinks,
+  injectClientLink,
+  parseMarkdownDocument,
+  serializeMarkdownDocument,
+  sha256,
+  type AnchorJudgment,
+  type LinkPlanPage,
+} from '../scripts/content-weaver-contract';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
+const VERIFY = path.join(SCRIPTS, 'verify-network.ts');
+const FINALIZE = path.join(SCRIPTS, 'finalize-network.ts');
+const ASSEMBLE = path.join(SCRIPTS, 'assemble-page.ts');
+const GATE_REPAIRS = path.join(WORKTREE, '.claude/skills/_shared/scripts/gate-repairs.ts');
+const BATCH_LANE = path.join(WORKTREE, '.claude/skills/_shared/scripts/batch-lane.ts');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+const NETWORK_ID = 'verify-test-2026-01';
+const CLIENT = { url: 'https://client.example/', anchor_type: 'branded', anchor_text: 'Client Home', position: 'footer' };
+const OLD_URL = 'https://old.example/res';
+const OLD2_URL = 'https://old.example/res-2';
+const NEW_A = 'https://new.example/a';
+const NEW_B = 'https://new.example/b';
+const BODY = 'intro paragraph one.\n\nmiddle paragraph two.\n';
+const FOOTER = '<footer><a href="https://client.example/">Client Home</a></footer>';
+const LINKED_BODY = BODY + '\n' + FOOTER + '\n';
+
+const tmpRoots: string[] = [];
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+function hash(seed: string): string {
+  return seed.replace(/[^0-9a-f]/g, 'a').padEnd(64, '0').slice(0, 64);
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+}
+
+function makeRepo(): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'verify-network-')));
+  tmpRoots.push(root);
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  return { root, control, artifact };
+}
+
+function contentDir(repo: RepoFixture, siteId: string): string {
+  return path.join(repo.artifact, siteId, '04-content');
+}
+
+function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  writeJson(path.join(repo.control, 'satellite-network-config.json'), {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'live',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      current_state: 'live',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-09-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: cycles
+  });
+}
+
+function cycleSite(siteId: string, ideas: Record<string, unknown>[], state = 'open'): Record<string, unknown> {
+  return {
+    site_id: siteId,
+    state,
+    suggestions_sha256: hash('suggestions-' + siteId),
+    baseline_revision: hash('rev-' + siteId),
+    baseline_dist_tree_hash: hash('dist-' + siteId),
+    ideas
+  };
+}
+
+function pendingIdea(idea: Record<string, unknown>): Record<string, unknown> {
+  return { idea, outcome: { status: 'pending' }, planned_slug: null };
+}
+
+function writeProviders(repo: RepoFixture): void {
+  writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: false,
+    client: { name: 'Client Co', website: 'https://client.example/' },
+    geographies: []
+  });
+}
+
+function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string, body: string): string {
+  const pagePath = path.join(contentDir(repo, siteId), 'pages', slug + '.md');
+  writeFile(
+    pagePath,
+    serializeMarkdownDocument({
+      slug,
+      kind,
+      _schema_version: '2.0.0',
+      title: slug,
+      meta_description: 'Description for ' + slug,
+      schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + slug,
+      _weaver_seed: 'seed',
+      _weaver_skill_version: '0.1.0',
+      _weave_run_id: 'run-1'
+    }, body)
+  );
+  return pagePath;
+}
+
+function judgmentsFor(body: string): AnchorJudgment[] {
+  return bodyLinks(body).map((link, index) => ({
+    anchor_text: link.anchor_text,
+    target_url: link.target_url,
+    verdict: 'YES',
+    rationale: 'Anchor ' + index + ' fits the sentence.',
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1'
+  }));
+}
+
+function pageHash(repo: RepoFixture, siteId: string, slug: string): string {
+  return sha256(parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, siteId), 'pages', slug + '.md'), 'utf8')).body);
+}
+
+interface EvidenceOpts {
+  bodyHash?: string;
+  judgmentsHash?: string;
+  judgments?: AnchorJudgment[];
+  cycleId?: string;
+  ideaIds?: string[];
+  refusals?: unknown[];
+}
+
+function writeEvidence(repo: RepoFixture, siteId: string, slug: string, opts: EvidenceOpts = {}): void {
+  const body = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, siteId), 'pages', slug + '.md'), 'utf8')).body;
+  const bodyHash = opts.bodyHash ?? sha256(body);
+  writeJson(path.join(contentDir(repo, siteId), 'evidence', slug + '.json'), {
+    _schema_version: '1.0.0',
+    slug,
+    meta_description: 'Description for ' + slug,
+    anchor_judgments_body_sha256: opts.judgmentsHash ?? bodyHash,
+    anchor_judgments: opts.judgments ?? judgmentsFor(body),
+    applied_ideas: (opts.ideaIds ?? []).map((idea_id) => ({ cycle_id: opts.cycleId ?? 'cycle-1', idea_id })),
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1',
+    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: bodyHash },
+    ...(opts.refusals === undefined ? {} : { refusals: opts.refusals })
+  });
+}
+
+function writeBrief(repo: RepoFixture, siteId: string, slug: string, kind: string): void {
+  writeJson(path.join(contentDir(repo, siteId), 'briefs', slug + '.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    slug,
+    page_kind: kind,
+    url_path: '/' + slug,
+    title: slug,
+    schema_payload_path: '02-schema/schema.json',
+    client_link: CLIENT,
+    dilutors: [],
+    proper_noun_allowlist: [],
+    banned_tokens: [],
+    provider_context: null
+  });
+}
+
+interface ManifestPageSpec {
+  slug: string;
+  kind: string;
+  bodyHash?: string;
+  judgmentsHash?: string;
+  judgments?: AnchorJudgment[];
+  links?: Record<string, unknown>[];
+}
+
+function writeWeaveManifest(repo: RepoFixture, siteId: string, pages: ManifestPageSpec[]): void {
+  writeJson(path.join(contentDir(repo, siteId), 'weave-manifest.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: pages.map((p) => {
+      const pageFile = path.join(contentDir(repo, siteId), 'pages', p.slug + '.md');
+      const body = fs.existsSync(pageFile) ? parseMarkdownDocument(fs.readFileSync(pageFile, 'utf8')).body : '';
+      const h = fs.existsSync(pageFile) ? sha256(body) : hash('absent-' + p.slug);
+      return {
+        slug: p.slug,
+        kind: p.kind,
+        generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu-1', body_sha256: p.bodyHash ?? h },
+        links: p.links ?? [{ kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'footer' }],
+        anchor_judgments_body_sha256: p.judgmentsHash ?? h,
+        anchor_judgments: p.judgments ?? judgmentsFor(body)
+      };
+    })
+  });
+}
+
+function writeContentManifest(repo: RepoFixture, units: Record<string, unknown>[]): string {
+  const file = path.join(repo.artifact, '_content-manifest.yaml');
+  writeFile(file, yaml.dump({
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/' + NETWORK_ID,
+    units_per_batch: 8,
+    units
+  }));
+  return file;
+}
+
+function writeLinkPlan(repo: RepoFixture, siteId: string, slugs: string[]): void {
+  writeJson(path.join(contentDir(repo, siteId), 'link-plan.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    client_url: CLIENT.url,
+    total_pages: slugs.length,
+    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    pages: slugs.map((slug) => ({ slug, page_kind: 'article', client_link: CLIENT, cross_links: [] }))
+  });
+}
+
+function writeDilutors(repo: RepoFixture, siteId: string, bySlug: Record<string, { url: string; title: string }[]>): void {
+  writeJson(path.join(contentDir(repo, siteId), 'dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    dilutor_count_range: { min: 0, max: 10 },
+    pages: Object.entries(bySlug).map(([slug, dilutors]) => ({ slug, dilutors }))
+  });
+}
+
+function writeChoice(repo: RepoFixture, siteId: string, cycleId: string, ideaId: string, choice: Record<string, unknown>): string {
+  const file = path.join(contentDir(repo, siteId), 'update-choices', cycleId, ideaId + '.json');
+  writeJson(file, choice);
+  return file;
+}
+
+function writeGateHandoff(repo: RepoFixture, id = 'gate-1'): string {
+  const file = path.join(repo.control, 'verify', 'handoff.json');
+  writeJson(file, {
+    $schema: 'handoff-v1',
+    id,
+    phase: 'content-verify',
+    blueprint: 'satellite-network-v2',
+    outputs: { log_path: '/.spec/workspaces/seo/satellite-network/' + NETWORK_ID + '/verify/verify.log' }
+  });
+  return file;
+}
+
+function repairsPath(repo: RepoFixture): string {
+  return path.join(repo.control, 'verify', 'repairs.json');
+}
+
+function findingsPath(repo: RepoFixture): string {
+  return path.join(repo.control, 'verify', 'findings.json');
+}
+
+interface RunResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function runScript(repo: RepoFixture, script: string, args: string[]): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, script, ...args],
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function runVerify(repo: RepoFixture, handoffArg: string): RunResult {
+  return runScript(repo, VERIFY, [NETWORK_ID, handoffArg]);
+}
+
+function readRepairs(repo: RepoFixture): { blueprint: string; output_dir: string; units_per_batch: number; gate_handoff_id: string; repairs: Record<string, unknown>[] } {
+  return JSON.parse(fs.readFileSync(repairsPath(repo), 'utf8'));
+}
+
+function repairSpecAbs(repo: RepoFixture, entry: Record<string, unknown>): string {
+  return path.join(repo.root, String(entry.spec_path));
+}
+
+describe('verify-network', () => {
+  test('AC7.1 full pass writes repairs: []; a content finding writes one repair entry for that page', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', LINKED_BODY + '\nthis realm matters.\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const failRun = runVerify(repo, handoff);
+    expect(failRun.code, 'exit ' + failRun.code + ': ' + failRun.stderr + failRun.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.blueprint).toBe('satellite-network-v2');
+    expect(envelope.output_dir).toBe('/seo/satellite-network/' + NETWORK_ID);
+    expect(envelope.units_per_batch).toBe(8);
+    expect(envelope.gate_handoff_id).toBe('gate-1');
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/page-02');
+    expect(entry.kind).toBe('paragraphs');
+    expect(entry.group).toBe('site-1');
+    expect(entry.path).toBe('site-1/04-content/pages/page-02.md');
+    expect(entry.evidence_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-02.json');
+    expect((entry.items as string[]).some((item) => item.startsWith('banned_token:'))).toBe(true);
+    const spec = repairSpecAbs(repo, entry);
+    expect(fs.existsSync(spec), 'repair brief written at spec_path').toBe(true);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as Record<string, unknown>;
+    expect(repairBrief.slug).toBe('page-02');
+    expect(repairBrief.site_id).toBe('site-1');
+    expect('update' in repairBrief).toBe(false);
+
+    // Fix the banned paragraph plus fresh judgments, then verify passes.
+    const cleanBody = BODY + '\nplain details paragraph.\n' + '\n' + FOOTER + '\n';
+    writePage(repo, 'site-1', 'page-02', 'article', cleanBody);
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const passRun = runVerify(repo, handoff);
+    expect(passRun.code, 'exit ' + passRun.code + ': ' + passRun.stderr + passRun.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('AC7.2 a finding with no mapped kind blocks: no envelope, error names the finding', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    // Manifest lists a page whose file was never written: no repair kind covers it.
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-03', kind: 'article', bodyHash: hash('ghost'), judgmentsHash: hash('ghost'), judgments: [], links: [] }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('UNMAPPABLE_FINDING:content-verify:page_unreadable:site-1/page-03');
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+  });
+
+  test('AC7.3 missing weave-manifest halts with no repairs file; missing handoff exits nonzero', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code).toBe(1);
+    expect(fs.existsSync(repairsPath(repo))).toBe(false);
+    expect(fs.existsSync(findingsPath(repo))).toBe(false);
+
+    const missingHandoff = runVerify(repo, path.join(repo.control, 'verify', 'nope.json'));
+    expect(missingHandoff.code).not.toBe(0);
+    expect(missingHandoff.stderr).toContain('VERIFY_GATE_HANDOFF');
+  });
+
+  test('AC7.4 banned prose plus stale judgments is one paragraphs entry; repair, finalize, verify rerun clean', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeLinkPlan(repo, 'site-1', ['page-01']);
+    writeDilutors(repo, 'site-1', { 'page-01': [] });
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article' }]);
+    writeContentManifest(repo, [{
+      unit_id: 'site-1/page-01',
+      unit_type: 'article',
+      group: 'site-1',
+      path: 'site-1/04-content/pages/page-01.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/page-01.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-01.json',
+      status: 'pending'
+    }]);
+    const handoff = writeGateHandoff(repo);
+
+    // Corrupt: banned token lands in the body; generation stays current but the
+    // judgment hash still covers the clean body (stale anchor judgments).
+    const staleHash = hash('clean-body');
+    const bannedBody = BODY + '\nthis realm matters.\n\n' + FOOTER + '\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bannedBody);
+    const cur = pageHash(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-01', { bodyHash: cur, judgmentsHash: staleHash });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', bodyHash: cur, judgmentsHash: staleHash }]);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.repairs.length).toBe(1);
+    const entry = envelope.repairs[0];
+    expect(entry.unit_id).toBe('site-1/page-01');
+    expect(entry.kind).toBe('paragraphs');
+    expect(entry.unit_type).toBe('article');
+    const items = entry.items as string[];
+    expect(items.length).toBe(2);
+    expect(items.some((item) => item.startsWith('banned_token:'))).toBe(true);
+    expect(items.some((item) => item.startsWith('anchor_judgment_body_mismatch:'))).toBe(true);
+
+    // One repair: the worker resolves every item in draft form (injection
+    // re-runs through assembly), records fresh judgments, and assembly runs
+    // against the repair brief under briefs/repairs/.
+    const spec = repairSpecAbs(repo, entry);
+    const repairBrief = JSON.parse(fs.readFileSync(spec, 'utf8')) as { slug: string };
+    const draft = 'intro paragraph one.\n\nmiddle paragraph two.\n\ndetails on service.\n';
+    const planPage: LinkPlanPage = { slug: 'page-01', page_kind: 'article', client_link: CLIENT, cross_links: [] };
+    const injected = injectClientLink(draft, planPage).body;
+    const finalBody = '\n' + injected.trimStart();
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', repairBrief.slug + '.body.md');
+    writeFile(bodyPath, draft);
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      applied_ideas: [],
+      session_id: 'session-2',
+      tool_use_id: 'toolu-2'
+    });
+    const asm = runScript(repo, ASSEMBLE, [spec, bodyPath]);
+    expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
+
+    const fin = runScript(repo, FINALIZE, [NETWORK_ID]);
+    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
+    const rerun = runVerify(repo, handoff);
+    expect(rerun.code, 'rerun: ' + rerun.stderr + rerun.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('R1.1 a refused client link assembles, finalizes without it, and verifies clean', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const bodyPath = path.join(contentDir(repo, 'site-1'), 'bodies', 'page-01.body.md');
+    writeFile(bodyPath, BODY);
+    const refusal = {
+      page_slug: 'page-01',
+      planned_anchor: 'Client Home',
+      planned_position: 'body',
+      planned_target_url: CLIENT.url,
+      reason: 'no_natural_host',
+      candidate_section_excerpt: 'intro paragraph one.',
+      probe_response: null,
+      weaver_recommended_action: 'Re-run link planning with this slug excluded.'
+    };
+    // The draft the worker wrote: no client link in the body, refusal recorded.
+    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: 'page-01' }, BODY)).body;
+    writeJson(path.join(contentDir(repo, 'site-1'), 'evidence', 'page-01.json'), {
+      _schema_version: '1.0.0',
+      slug: 'page-01',
+      meta_description: 'Description for page-01',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: [],
+      applied_ideas: [],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+      refusals: [refusal]
+    });
+    const spec = path.join(contentDir(repo, 'site-1'), 'briefs', 'page-01.json');
+
+    const asm = runScript(repo, ASSEMBLE, [spec, bodyPath]);
+    expect(asm.code, 'assembly: ' + asm.stderr + asm.stdout).toBe(0);
+    expect(asm.stdout).toContain('ASSEMBLY_OK page-01');
+    const writtenBody = parseMarkdownDocument(
+      fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-01.md'), 'utf8')
+    ).body;
+    expect(writtenBody).not.toContain(CLIENT.url);
+
+    writeContentManifest(repo, [{
+      unit_id: 'site-1/page-01',
+      unit_type: 'article',
+      group: 'site-1',
+      path: 'site-1/04-content/pages/page-01.md',
+      spec_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/briefs/page-01.json',
+      evidence_path: 'seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-01.json',
+      status: 'pending'
+    }]);
+    const fin = runScript(repo, FINALIZE, [NETWORK_ID]);
+    expect(fin.code, 'finalize: ' + fin.stderr + fin.stdout).toBe(0);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: { kind: string; target_url: string }[] }[];
+    };
+    expect(manifest.pages[0].links.some((link) => link.kind === 'client')).toBe(false);
+    const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as {
+      refusals: { planned_target_url: string }[];
+    };
+    expect(refusals.refusals.length).toBe(1);
+    expect(refusals.refusals[0].planned_target_url).toBe(CLIENT.url);
+
+    const handoff = writeGateHandoff(repo);
+    const v = runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('R1.2 a NO verdict with a matching recorded refusal verifies clean', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const noJudgment: AnchorJudgment = {
+      anchor_text: 'Client Home',
+      target_url: CLIENT.url,
+      verdict: 'NO',
+      rationale: 'Anchor truly incompatible.',
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    };
+    writeEvidence(repo, 'site-1', 'page-01', {
+      judgments: [noJudgment],
+      refusals: [{
+        page_slug: 'page-01',
+        planned_anchor: 'Client Home',
+        planned_position: 'footer',
+        planned_target_url: CLIENT.url,
+        reason: 'anchor_text_mismatch',
+        candidate_section_excerpt: '',
+        probe_response: 'Anchor truly incompatible.',
+        weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.'
+      }]
+    });
+    // Finalize omitted the client link because the refusal targets its URL.
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [noJudgment], links: [] }]);
+    const handoff = writeGateHandoff(repo);
+
+    const v = runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+    expect(readRepairs(repo).repairs).toEqual([]);
+  });
+
+  test('R1.2 a bare NO verdict with no matching refusal still flags anchor_text_mismatch', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    writeProviders(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    const noJudgment: AnchorJudgment = {
+      anchor_text: 'Client Home',
+      target_url: CLIENT.url,
+      verdict: 'NO',
+      rationale: 'Anchor truly incompatible.',
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    };
+    writeEvidence(repo, 'site-1', 'page-01', { judgments: [noJudgment] });
+    writeWeaveManifest(repo, 'site-1', [{ slug: 'page-01', kind: 'article', judgments: [noJudgment] }]);
+    const handoff = writeGateHandoff(repo);
+
+    const v = runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(1);
+    expect(repairs[0].unit_id).toBe('site-1/page-01');
+    expect(repairs[0].unit_type).toBe('article');
+    expect(repairs[0].kind).toBe('links');
+    expect((repairs[0].items as string[]).some((item) => item === 'anchor_text_mismatch: Client Home -> ' + CLIENT.url)).toBe(true);
+  });
+
+  test('AC7.5 update findings: pending idea, stale choice file, unswapped dilutor link', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    const dilutorBody = 'intro.\n\nsee [Old Resource](' + OLD_URL + ') here.\n\n' + FOOTER + '\n';
+    writePage(repo, 'site-1', 'page-01', 'article', dilutorBody);
+    writePage(repo, 'site-1', 'page-02', 'article', LINKED_BODY);
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01');
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeWeaveManifest(repo, 'site-1', [
+      { slug: 'page-01', kind: 'article' },
+      { slug: 'page-02', kind: 'article' }
+    ]);
+    const bound = pageHash(repo, 'site-1', 'page-02');
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'refresh', idea_id: 'idea-r1', slug: 'page-02', source_body_sha256: bound, angle: 'seasonal', rationale: 'stale' }),
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] }),
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-d2', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] }, outcome: { status: 'applied', slugs: ['page-01'], dilutor_url: NEW_A }, planned_slug: null }
+        ])],
+        gate_intent: null
+      }
+    ]);
+    // idea-d1 has a choice file with swapped candidate order: invalid.
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d1', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d1',
+      candidate_urls: [NEW_B, NEW_A],
+      judged_sources: [{ slug: 'page-01', body_sha256: pageHash(repo, 'site-1', 'page-01') }],
+      dilutor_url: NEW_B,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    const handoff = writeGateHandoff(repo);
+
+    const r = runVerify(repo, handoff);
+    expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+    const repairs = readRepairs(repo).repairs;
+    expect(repairs.length).toBe(3);
+
+    const pending = repairs.find((e) => e.unit_id === 'site-1/page-02')!;
+    expect(pending.kind).toBe('paragraphs');
+    expect(pending.unit_type).toBe('article');
+    expect(pending.evidence_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/evidence/page-02.json');
+    expect((pending.items as string[]).some((item) => item === 'update_idea_pending: idea-r1')).toBe(true);
+    const pendingBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, pending), 'utf8')) as {
+      update: { cycle_id: string; ideas: { idea: { idea_id: string } }[]; bound_body_sha256: string; sources: { slug: string }[] };
+    };
+    expect(pendingBrief.update.cycle_id).toBe('cycle-1');
+    expect(pendingBrief.update.ideas.map((i) => i.idea.idea_id)).toEqual(['idea-r1']);
+    expect(pendingBrief.update.bound_body_sha256).toBe(pageHash(repo, 'site-1', 'page-02'));
+    expect(pendingBrief.update.sources[0].slug).toBe('page-02');
+
+    const stale = repairs.find((e) => e.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1')!;
+    expect(stale.kind).toBe('links');
+    expect(stale.unit_type).toBe('dilutor_choice');
+    expect(stale.path).toBe('site-1/04-content/update-choices/cycle-1/idea-d1.json');
+    expect(stale.evidence_path).toBe('seo/satellite-network/' + NETWORK_ID + '/site-1/04-content/update-choices/cycle-1/idea-d1.json');
+    expect((stale.items as string[]).some((item) => item.startsWith('dilutor_choice_stale:'))).toBe(true);
+    const choiceBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, stale), 'utf8')) as {
+      update: { cycle_id: string; bound_body_sha256: string | null; sources: { slug: string; body: string }[] };
+    };
+    expect(choiceBrief.update.cycle_id).toBe('cycle-1');
+    expect(choiceBrief.update.bound_body_sha256).toBe(null);
+    expect(choiceBrief.update.sources.map((s) => s.slug)).toEqual(['page-01']);
+    expect(choiceBrief.update.sources[0].body).toContain(OLD_URL);
+
+    const swap = repairs.find((e) => e.unit_id === 'site-1/page-01')!;
+    expect(swap.kind).toBe('links');
+    expect(swap.unit_type).toBe('article');
+    expect((swap.items as string[]).some((item) => item === 'dilutor_swap_pending: ' + OLD_URL + ' -> ' + NEW_A)).toBe(true);
+    const swapBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, swap), 'utf8')) as {
+      update: { ideas: { idea: { idea_id: string }; outcome: { status: string } }[]; sources: { slug: string; body: string }[] };
+    };
+    const swapIdea = swapBrief.update.ideas.find((i) => i.idea.idea_id === 'idea-d2')!;
+    expect(swapIdea.outcome.status).toBe('applied');
+    expect(swapBrief.update.sources[0].body).toContain(OLD_URL);
+  });
+
+  test('R2.2 swap repairs for spanning ideas chunk at eight units per batch', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeProviders(repo);
+    const inD1 = (slug: string) => slug <= 'page-08';
+    const inD2 = (slug: string) => slug >= 'page-08';
+    const slugs = Array.from({ length: 15 }, (_, i) => 'page-' + String(i + 1).padStart(2, '0'));
+    for (const slug of slugs) {
+      const links = [];
+      if (inD1(slug)) links.push('see [Old Resource](' + OLD_URL + ') here.');
+      if (inD2(slug)) links.push('also [Old Two](' + OLD2_URL + ') there.');
+      const body = 'intro paragraph one.\n\n' + links.join('\n\n') + '\n\n' + FOOTER + '\n';
+      writePage(repo, 'site-1', slug, 'article', body);
+      writeBrief(repo, 'site-1', slug, 'article');
+      writeEvidence(repo, 'site-1', slug);
+    }
+    writeWeaveManifest(repo, 'site-1', slugs.map((slug) => ({
+      slug,
+      kind: 'article',
+      links: [
+        { kind: 'client', anchor_text: CLIENT.anchor_text, anchor_type: 'branded', target_url: CLIENT.url, position: 'footer' },
+        ...(inD1(slug) ? [{ kind: 'dilutor', anchor_text: 'Old Resource', anchor_type: 'dilutor', target_url: OLD_URL, position: 'dilutor' }] : []),
+        ...(inD2(slug) ? [{ kind: 'dilutor', anchor_text: 'Old Two', anchor_type: 'dilutor', target_url: OLD2_URL, position: 'dilutor' }] : [])
+      ]
+    })));
+    // Post-finalize shape: both swaps applied to the plan files, bodies not
+    // yet rewritten by the repair pass.
+    const d1 = Array.from({ length: 8 }, (_, i) => 'page-' + String(i + 1).padStart(2, '0'));
+    const d2 = Array.from({ length: 8 }, (_, i) => 'page-' + String(i + 8).padStart(2, '0'));
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] }, outcome: { status: 'applied', slugs: d1, dilutor_url: NEW_A }, planned_slug: null },
+          { idea: { kind: 'dilutor_refresh', idea_id: 'idea-d2', replace_url: OLD2_URL, candidate_urls: [NEW_B, NEW_A] }, outcome: { status: 'applied', slugs: d2, dilutor_url: NEW_B }, planned_slug: null }
+        ])],
+        gate_intent: null
+      }
+    ]);
+    const handoff = writeGateHandoff(repo);
+
+    const v = runVerify(repo, handoff);
+    expect(v.code, 'verify: ' + v.stderr + v.stdout).toBe(0);
+    const envelope = readRepairs(repo);
+    expect(envelope.units_per_batch).toBe(8);
+    expect(envelope.repairs.length).toBe(15);
+    expect(envelope.repairs.every((e) => e.group === 'site-1')).toBe(true);
+    expect(envelope.repairs.every((e) => e.kind === 'links')).toBe(true);
+    const shared = envelope.repairs.find((e) => e.unit_id === 'site-1/page-08')!;
+    expect(shared.items as string[]).toContain('dilutor_swap_pending: ' + OLD_URL + ' -> ' + NEW_A);
+    expect(shared.items as string[]).toContain('dilutor_swap_pending: ' + OLD2_URL + ' -> ' + NEW_B);
+    // The shared page's repair brief carries both applied ideas so assembly's
+    // per-idea swap check can see them.
+    const sharedBrief = JSON.parse(fs.readFileSync(repairSpecAbs(repo, shared), 'utf8')) as {
+      update: { ideas: { idea: { idea_id: string } }[] };
+    };
+    expect(sharedBrief.update.ideas.map((i) => i.idea.idea_id).sort()).toEqual(['idea-d1', 'idea-d2']);
+
+    // Drive the real repair chunking: batch-lane repair partitions the 15
+    // site-1 repairs into two batches capped at eight.
+    writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+    const objective = path.join(repo.control, 'verify', 'objective.txt');
+    writeFile(objective, 'Repair each unit per its spec_path brief.\n');
+    const handoffDir = path.join(repo.control, 'repair-handoffs');
+    const repairRun = runScript(repo, BATCH_LANE, [
+      'repair', repairsPath(repo), handoffDir, 'content-' + NETWORK_ID, '1',
+      objective, '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch', handoff
+    ]);
+    expect(repairRun.code, 'batch-lane repair: ' + repairRun.stderr + repairRun.stdout).toBe(0);
+    const handoffs = fs.readdirSync(handoffDir).filter((f) => f.endsWith('.json')).sort();
+    expect(handoffs.length).toBe(2);
+    const itemCounts = handoffs.map((f) =>
+      (JSON.parse(fs.readFileSync(path.join(handoffDir, f), 'utf8')) as { work: { items: unknown[] } }).work.items.length
+    ).sort();
+    expect(itemCounts).toEqual([7, 8]);
+  });
+
+  test('AC7.6 the content-verify route row exists with the three repair kinds', () => {
+    const source = fs.readFileSync(GATE_REPAIRS, 'utf8');
+    expect(source).toContain("'content-verify': ['paragraphs', 'review', 'links']");
+  });
+});

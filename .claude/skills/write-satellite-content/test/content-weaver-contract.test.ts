@@ -14,6 +14,7 @@ const {
   assertNoSilentlyDroppedClientLinks,
   assertRefusalsRenderingMatches,
   bannedWordSystemPrompt,
+  bodyLinks,
   buildDryRunReport,
   canonicalJson,
   DRIFT_HALT_CODES,
@@ -29,16 +30,15 @@ const {
   renderRefusals,
   scanBannedParagraphs,
   serializeMarkdownDocument,
+  sha256,
   voiceSeedPromptFragment
 } = require("../scripts/content-weaver-contract.ts");
 const { haltContentDir } = require("../scripts/halt-handler.ts");
-const { captureReplayResponse, generateReplay, replayKey, writeReplayResponse } = require("../scripts/llm/replay.ts");
-const { buildAnthropicRequestBody, generateAnthropic, mapAnthropicText } = require("../scripts/llm/anthropic.ts");
-const { GenerationModelMismatchError } = require("../scripts/llm/provider.ts");
-const { runPerSiteDispatch } = require("../scripts/per-site-dispatch.ts");
 
 const root = process.cwd();
 const skillDir = path.join(root, ".claude", "skills", "write-satellite-content");
+const assembleScript = path.join(skillDir, "scripts", "assemble-page.ts");
+const recordedBodiesDir = path.join(skillDir, "test", "fixtures", "bodies");
 
 function readJson(relativePath: string) {
   return JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
@@ -54,10 +54,10 @@ async function assertAsyncTest(name: string, fn: () => Promise<void>): Promise<v
   console.log(`ok - ${name}`);
 }
 
-assertTest("skill scaffold exposes 24 catalogued subroutines", () => {
+assertTest("skill scaffold exposes 31 catalogued subroutines", () => {
   const skill = fs.readFileSync(path.join(skillDir, "SKILL.md"), "utf8");
   const catalogued = [...skill.matchAll(/\| `([^`]+)` \|/g)].map((match) => match[1]);
-  assert.equal(catalogued.length, 24);
+  assert.equal(catalogued.length, 31);
   for (const id of catalogued) {
     const [partition, name] = id.split("/");
     assert.equal(fs.existsSync(path.join(skillDir, "subroutines", partition, `${name}.md`)), true, id);
@@ -536,184 +536,141 @@ assertTest("per-axis drift halts until a matching structured acceptance is prese
   }
 });
 
-await assertAsyncTest("replay fixture cache contains one canonical response per page kind", async () => {
-  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
-  process.env.LLM_REPLAY_CACHE_PATH = path.join(skillDir, "test", "fixtures", "llm", "replay-cache.json");
-  for (const kind of CANONICAL_PAGE_KINDS) {
-    const response = await generateReplay({
-      prompt: `prompt:${kind}`,
-      system: "system:content-weaver-fixture",
-      seed: `seed:${kind}`,
-      max_tokens: 512,
-      banned_tokens: []
-    });
-    assert.match(response.text, new RegExp(`page_kind: ${kind}`));
-  }
-  if (previousCachePath === undefined) {
-    delete process.env.LLM_REPLAY_CACHE_PATH;
-  } else {
-    process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
-  }
-});
+function judgmentsFor(finalBody: string) {
+  return bodyLinks(finalBody).map((link: { anchor_text: string; target_url: string }, index: number) => ({
+    anchor_text: link.anchor_text,
+    target_url: link.target_url,
+    verdict: "YES",
+    rationale: "Anchor " + index + " fits the surrounding sentence.",
+    session_id: "session-1",
+    tool_use_id: "toolu-1"
+  }));
+}
 
-assertTest("per-site dispatch success path invokes both post-weave client-link guards", () => {
-  const dispatchSource = fs.readFileSync(path.join(skillDir, "scripts", "per-site-dispatch.ts"), "utf8");
-  const dropGuardCall = "assertNoSilentlyDroppedClientLinks(handoff.pages, manifestLinksBySlug, refusals);";
-  const parityGuardCall = "assertClientLinkSourceParity(handoff.pages, emittedSourceBySlug, refusals);";
-  const serializedSourceRead = "fs.readFileSync(path.join(pagesDir, `${page.slug}.md`), \"utf8\")";
-  assert.equal(dispatchSource.split(dropGuardCall).length - 1, 1);
-  assert.equal(dispatchSource.split(parityGuardCall).length - 1, 1);
-  assert.equal(dispatchSource.indexOf(dropGuardCall) > dispatchSource.indexOf(serializedSourceRead), true);
-  assert.equal(dispatchSource.indexOf(parityGuardCall) > dispatchSource.indexOf(dropGuardCall), true);
-});
-
-await assertAsyncTest("per-site dispatch fixture uses replay provider and writes weave outputs", async () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-dispatch-"));
-  const outputDir = path.join(tempDir, "04-content");
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  const request = {
-    prompt: "dispatch:home",
-    system: "system:content-weaver-fixture",
-    seed: "dispatch-seed",
-    max_tokens: 512,
-    banned_tokens: []
-  };
-  writeReplayResponse(cachePath, request, {
-    text: `## hero\nLocal service intro.\n\n## about-snippet\nEditorial host ${BODY_LINK_SENTINEL}.\n\n[[DILUTOR_PLACEHOLDER_1]]\n[[DILUTOR_PLACEHOLDER_2]]`,
-    model_id: "replay",
-    model_version_snapshot: "fixture",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  });
-  const providersPath = path.join(tempDir, "providers.json");
-  fs.writeFileSync(providersPath, `${JSON.stringify({
+// Stage one site directory the way a batch worker leaves it: the recorded
+// session body, the prep-written brief, and the evidence draft judged against
+// the post-injection final body.
+function stageAssembly(rootDir: string, fixtureName: string, overrides: Record<string, unknown> = {}) {
+  const contentDir = path.join(rootDir, "site-1", "04-content");
+  const slug = fixtureName.replace(/\.body\.md$/, "");
+  const sessionBody = fs.readFileSync(path.join(recordedBodiesDir, fixtureName), "utf8");
+  const brief = {
     _schema_version: "1.0.0",
-    network_id: "network-1",
-    active: false,
-    client: { name: "Client", website: "https://client.example" },
-    geographies: []
-  }, null, 2)}\n`);
-  const handoffPath = path.join(tempDir, "handoff.json");
-  fs.writeFileSync(handoffPath, `${JSON.stringify({
-    mode: "per-site",
     site_id: "site-1",
-    output_dir: outputDir,
-    providers_path: providersPath,
-    pages: [
-      {
-        slug: "home",
-        page_kind: "home",
-        client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-        cross_links: []
-      }
+    slug,
+    page_kind: "home",
+    url_path: "/" + slug,
+    title: "Recorded body page",
+    schema_payload_path: "03-schema/" + slug + ".json",
+    client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
+    dilutors: [
+      { title: "Authority One", url: "https://authority.example/one" },
+      { title: "Authority Two", url: "https://authority.example/two" }
     ],
-    generation_requests_by_slug: { home: request },
-    dilutors_by_slug: {
-      home: [
-        { title: "Authority One", url: "https://authority.example/one" },
-        { title: "Authority Two", url: "https://authority.example/two" }
-      ]
-    },
-    frontmatter_by_slug: {
-      home: {
-        _schema_version: "2.0.0",
-        title: "Home",
-        meta_description: "Home description",
-        schema_payload_path: "03-schema/home.json",
-        url_path: "/",
-        _weaver_seed: "dispatch-seed",
-        _weaver_skill_version: "0.1.0",
-        _weave_run_id: "run-1"
-      }
-    }
-  }, null, 2)}\n`);
-  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  await runPerSiteDispatch(handoffPath);
-  assert.equal(fs.existsSync(path.join(outputDir, "pages", "home.md")), true);
-  assert.equal(fs.existsSync(path.join(outputDir, "weave-manifest.json")), true);
-  assert.equal(fs.existsSync(path.join(outputDir, "refusals.json")), true);
-  const manifest = JSON.parse(fs.readFileSync(path.join(outputDir, "weave-manifest.json"), "utf8"));
-  assertNoSilentlyDroppedClientLinks(JSON.parse(fs.readFileSync(handoffPath, "utf8")).pages, { home: manifest.pages[0].links }, []);
-  if (previousCachePath === undefined) {
-    delete process.env.LLM_REPLAY_CACHE_PATH;
-  } else {
-    process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
+    proper_noun_allowlist: [],
+    banned_tokens: [],
+    provider_context: null,
+    ...overrides
+  };
+  const planPage = {
+    slug,
+    page_kind: brief.page_kind,
+    client_link: brief.client_link,
+    cross_links: []
+  };
+  const linked = injectClientLink(sessionBody, planPage);
+  assert.equal(linked.refusal, null, "recorded body must place the client link");
+  const injected = injectDilutors(linked.body, brief.dilutors, slug, 0, 10);
+  const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug }, injected)).body;
+  const briefPath = path.join(contentDir, "briefs", slug + ".json");
+  const bodyPath = path.join(contentDir, "bodies", slug + ".body.md");
+  const evidencePath = path.join(contentDir, "evidence", slug + ".json");
+  const pagePath = path.join(contentDir, "pages", slug + ".md");
+  fs.mkdirSync(path.dirname(briefPath), { recursive: true });
+  fs.mkdirSync(path.dirname(bodyPath), { recursive: true });
+  fs.mkdirSync(path.dirname(evidencePath), { recursive: true });
+  fs.writeFileSync(briefPath, JSON.stringify(brief, null, 2) + "\n");
+  fs.writeFileSync(bodyPath, sessionBody);
+  fs.writeFileSync(evidencePath, JSON.stringify({
+    _schema_version: "1.0.0",
+    slug,
+    meta_description: "Recorded body description",
+    anchor_judgments_body_sha256: sha256(finalBody),
+    anchor_judgments: judgmentsFor(finalBody),
+    applied_ideas: [],
+    session_id: "session-1",
+    tool_use_id: "toolu-1"
+  }, null, 2) + "\n");
+  return { contentDir, briefPath, bodyPath, evidencePath, pagePath, slug, brief, planPage, finalBody };
+}
+
+function runAssembly(briefPath: string, bodyPath: string) {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, assembleScript, briefPath, bodyPath],
+    stdout: "pipe",
+    stderr: "pipe"
+  });
+  return { exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+assertTest("recorded body fixtures contain one canonical body per page kind", () => {
+  const anatomy = readJson(".claude/skills/write-satellite-content/test/fixtures/page-kind-anatomies.example.json");
+  for (const kind of CANONICAL_PAGE_KINDS) {
+    const bodyPath = path.join(recordedBodiesDir, kind + ".body.md");
+    assert.equal(fs.existsSync(bodyPath), true, kind);
+    validateGeneratedBodyForKind(kind, fs.readFileSync(bodyPath, "utf8"), anatomy);
   }
 });
 
-await assertAsyncTest("per-site dispatch resolves canonical output_dir under repo root", async () => {
+assertTest("assembly success path places every planned link on the recorded home body", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-assembly-"));
+  const staged = stageAssembly(tempDir, "home.body.md");
+  const result = runAssembly(staged.briefPath, staged.bodyPath);
+  assert.equal(result.exit, 0, result.stdout + result.stderr);
+  assert.equal(result.stdout.trim(), "ASSEMBLY_OK " + staged.slug + " " + sha256(staged.finalBody));
+  assert.equal(fs.existsSync(staged.pagePath), true);
+  assert.equal(fs.existsSync(staged.evidencePath), true);
+  const page = parseMarkdownDocument(fs.readFileSync(staged.pagePath, "utf8"));
+  assert.equal(page.body, staged.finalBody);
+  // The same two post-weave client-link guards the deleted dispatch ran now
+  // run against the assembled page source and its manifest-shaped link list.
+  const manifestLinksBySlug = {
+    [staged.slug]: [
+      { kind: "client" },
+      ...staged.brief.dilutors.map(() => ({ kind: "dilutor" }))
+    ]
+  };
+  const emittedSourceBySlug = { [staged.slug]: fs.readFileSync(staged.pagePath, "utf8") };
+  assertNoSilentlyDroppedClientLinks([staged.planPage], manifestLinksBySlug, []);
+  assertClientLinkSourceParity([staged.planPage], emittedSourceBySlug, []);
+  const evidence = JSON.parse(fs.readFileSync(staged.evidencePath, "utf8"));
+  assert.deepEqual(evidence.refusals ?? [], []);
+});
+
+assertTest("assembly writes under the 04-content dir derived from the brief path", () => {
   const tempDir = path.join(root, ".temp", "write-satellite-content", "canonical-output-dir");
   fs.rmSync(tempDir, { recursive: true, force: true });
   fs.mkdirSync(tempDir, { recursive: true });
-  const outputDir = path.join(tempDir, "04-content");
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  const request = {
-    prompt: "dispatch:canonical-home",
-    system: "system:content-weaver-fixture",
-    seed: "dispatch-canonical-seed",
-    max_tokens: 512,
-    banned_tokens: []
-  };
-  writeReplayResponse(cachePath, request, {
-    text: `## hero\nLocal service intro.\n\n## about-snippet\nEditorial host ${BODY_LINK_SENTINEL}.\n\n[[DILUTOR_PLACEHOLDER_1]]`,
-    model_id: "replay",
-    model_version_snapshot: "fixture",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  });
-  const providersPath = path.join(tempDir, "providers.json");
-  fs.writeFileSync(providersPath, `${JSON.stringify({
-    _schema_version: "1.0.0",
-    network_id: "network-canonical",
-    active: false,
-    client: { name: "Client", website: "https://client.example" },
-    geographies: []
-  }, null, 2)}\n`);
-  const handoffPath = path.join(tempDir, "handoff.json");
-  fs.writeFileSync(handoffPath, `${JSON.stringify({
-    mode: "per-site",
-    site_id: "site-canonical",
-    output_dir: "/.temp/write-satellite-content/canonical-output-dir/04-content",
-    providers_path: providersPath,
-    pages: [
-      {
-        slug: "home",
-        page_kind: "home",
-        client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-        cross_links: []
-      }
-    ],
-    generation_requests_by_slug: { home: request },
-    dilutors_by_slug: {
-      home: [
-        { title: "Authority One", url: "https://authority.example/one" }
-      ]
-    },
-    frontmatter_by_slug: {
-      home: {
-        _schema_version: "2.0.0",
-        title: "Home",
-        meta_description: "Home description",
-        schema_payload_path: "03-schema/home.json",
-        url_path: "/",
-        _weaver_seed: "dispatch-canonical-seed",
-        _weaver_skill_version: "0.1.0",
-        _weave_run_id: "run-canonical"
-      }
-    }
-  }, null, 2)}\n`);
-  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  await runPerSiteDispatch(handoffPath);
-  assert.equal(fs.existsSync(path.join(outputDir, "pages", "home.md")), true);
-  assert.equal(fs.existsSync(path.join(outputDir, "weave-manifest.json")), true);
-  if (previousCachePath === undefined) {
-    delete process.env.LLM_REPLAY_CACHE_PATH;
-  } else {
-    process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
-  }
+  const staged = stageAssembly(tempDir, "home.body.md");
+  const result = runAssembly(staged.briefPath, staged.bodyPath);
+  assert.equal(result.exit, 0, result.stdout + result.stderr);
+  assert.equal(staged.pagePath, path.join(tempDir, "site-1", "04-content", "pages", "home.md"));
+  assert.equal(fs.existsSync(staged.pagePath), true);
+  assert.equal(fs.existsSync(path.join(tempDir, "site-1", "04-content", "evidence", "home.json")), true);
 });
+
+assertTest("assembly writes no page when anchor judgments mismatch the body", () => {
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-assembly-block-"));
+  const staged = stageAssembly(tempDir, "home.body.md");
+  const evidence = JSON.parse(fs.readFileSync(staged.evidencePath, "utf8"));
+  evidence.anchor_judgments_body_sha256 = sha256(staged.finalBody + " drifted");
+  fs.writeFileSync(staged.evidencePath, JSON.stringify(evidence, null, 2) + "\n");
+  const result = runAssembly(staged.briefPath, staged.bodyPath);
+  assert.equal(result.exit, 1);
+  assert.match(result.stdout, /ASSEMBLY_FINDING links home paragraph-0 anchor_judgment_body_mismatch/);
+  assert.equal(fs.existsSync(staged.pagePath), false);
+});
+
 
 assertTest("dry-run report records feasibility blockers without prose generation", () => {
   const report = buildDryRunReport({
@@ -732,271 +689,8 @@ assertTest("dry-run report records feasibility blockers without prose generation
   assert.deepEqual(report.blocking_codes, ["BODY_LINK_HOST_INFEASIBLE", "DILUTOR_URL_COLLISION"]);
 });
 
-assertTest("canonical JSON is stable across key order and replay key is seed-sensitive", () => {
+assertTest("canonical JSON is stable across key order", () => {
   assert.equal(canonicalJson({ b: 2, a: 1 }), canonicalJson({ a: 1, b: 2 }));
-  const request = {
-    prompt: "Prompt",
-    system: "System",
-    seed: "seed",
-    max_tokens: 100,
-    banned_tokens: ["delve"]
-  };
-  assert.notEqual(replayKey(request), replayKey({ ...request, seed: "seed-2" }));
-  assert.equal(replayKey(request), replayKey({ ...request }));
-});
-
-await assertAsyncTest("replay provider reads canonical cache entries", async () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-replay-"));
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  const request = {
-    prompt: "Prompt",
-    system: "System",
-    seed: "seed",
-    max_tokens: 100,
-    banned_tokens: []
-  };
-  writeReplayResponse(cachePath, request, {
-    text: "Generated body",
-    model_id: "replay",
-    model_version_snapshot: "fixture",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  });
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  const response = await generateReplay(request);
-  assert.equal(response.text, "Generated body");
-});
-
-await assertAsyncTest("replay capture mode writes live response into cache", async () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-capture-"));
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  const request = {
-    prompt: "Prompt",
-    system: "System",
-    seed: "seed",
-    max_tokens: 100,
-    banned_tokens: []
-  };
-  const captured = await captureReplayResponse(cachePath, request, async () => ({
-    text: "Live body",
-    model_id: "anthropic-test",
-    model_version_snapshot: "snapshot",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  }));
-  assert.equal(captured.text, "Live body");
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  const replayed = await generateReplay(request);
-  assert.equal(replayed.text, "Live body");
-});
-
-assertTest("anthropic request body carries only model, effort, and prompt", () => {
-  const request = {
-    prompt: "Write the page.",
-    system: "System prompt.",
-    seed: "seed-1",
-    max_tokens: 512,
-    banned_tokens: ["delve"]
-  };
-  const body = buildAnthropicRequestBody(request);
-  assert.equal(body.model, "claude-opus-5-5");
-  assert.equal(body.output_config.effort, "low");
-  assert.deepEqual(body.messages, [{ role: "user", content: request.prompt }]);
-  for (const key of ["temperature", "top_p", "top_k", "logit_bias", "seed", "banned_tokens"]) {
-    assert.equal(Object.prototype.hasOwnProperty.call(body, key), false, key);
-  }
-});
-
-assertTest("anthropic text mapping concatenates text blocks and throws on zero text", () => {
-  const message = {
-    content: [
-      { type: "thinking", thinking: "reasoning" },
-      { type: "text", text: "A" },
-      { type: "text", text: "B" }
-    ],
-    model: "claude-opus-5-5"
-  };
-  assert.equal(mapAnthropicText(message), "AB");
-  assert.throws(
-    () => mapAnthropicText({ content: [{ type: "thinking" }, { type: "tool_use" }], model: "claude-opus-5-5" }),
-    /ANTHROPIC_NO_TEXT_BLOCKS model=claude-opus-5-5 block_types=thinking,tool_use/
-  );
-});
-
-async function withStubbedAnthropic(status: number, responseBody: string, run: () => Promise<void>): Promise<void> {
-  const previousFetch = globalThis.fetch;
-  const previousApiKey = process.env.ANTHROPIC_API_KEY;
-  globalThis.fetch = (async () => ({ ok: status >= 200 && status < 300, status, text: async () => responseBody })) as unknown as typeof fetch;
-  process.env.ANTHROPIC_API_KEY = "test-dummy";
-  try {
-    await run();
-  } finally {
-    globalThis.fetch = previousFetch;
-    if (previousApiKey === undefined) {
-      delete process.env.ANTHROPIC_API_KEY;
-    } else {
-      process.env.ANTHROPIC_API_KEY = previousApiKey;
-    }
-  }
-}
-
-await assertAsyncTest("generateAnthropic returns text and evidence from a stubbed response", async () => {
-  const request = { prompt: "Prompt", system: "System", seed: "seed", max_tokens: 100, banned_tokens: [] };
-  await withStubbedAnthropic(200, JSON.stringify({ content: [{ type: "text", text: "Body" }], model: "claude-opus-5-5" }), async () => {
-    const result = await generateAnthropic(request);
-    assert.equal(result.text, "Body");
-    assert.deepEqual(result.evidence, {
-      source: "anthropic",
-      requested_model: "claude-opus-5-5",
-      requested_effort: "low",
-      returned_model: "claude-opus-5-5"
-    });
-  });
-  await withStubbedAnthropic(200, JSON.stringify({ content: [{ type: "text", text: "Body" }], model: "claude-opus-5-5-20260901" }), async () => {
-    const result = await generateAnthropic(request);
-    assert.equal(result.evidence.returned_model, "claude-opus-5-5-20260901");
-  });
-});
-
-await assertAsyncTest("generateAnthropic rejects mismatched returned models with structured fields", async () => {
-  const request = { prompt: "Prompt", system: "System", seed: "seed", max_tokens: 100, banned_tokens: [] };
-  for (const returnedModel of ["claude-sonnet-5", "claude-opus-5-5-preview"]) {
-    await withStubbedAnthropic(200, JSON.stringify({ content: [{ type: "text", text: "Body" }], model: returnedModel }), async () => {
-      await assert.rejects(generateAnthropic(request), (error: unknown) => {
-        assert.equal(error instanceof GenerationModelMismatchError, true);
-        const mismatch = error as InstanceType<typeof GenerationModelMismatchError>;
-        assert.equal(mismatch.requested_model, "claude-opus-5-5");
-        assert.equal(mismatch.requested_effort, "low");
-        assert.equal(mismatch.returned_model, returnedModel);
-        return true;
-      });
-    });
-  }
-});
-
-await assertAsyncTest("generateAnthropic surfaces non-2xx status and body", async () => {
-  const request = { prompt: "Prompt", system: "System", seed: "seed", max_tokens: 100, banned_tokens: [] };
-  await withStubbedAnthropic(400, "invalid request body", async () => {
-    await assert.rejects(generateAnthropic(request), /ANTHROPIC_GENERATE_FAILED status=400 body=invalid request body/);
-  });
-});
-
-await assertAsyncTest("capture mode writes no cache entry when the live response mismatches", async () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-capture-block-"));
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  writeReplayResponse(cachePath, { prompt: "other", system: "System", seed: "other", max_tokens: 100, banned_tokens: [] }, {
-    text: "Existing body",
-    model_id: "replay",
-    model_version_snapshot: "fixture",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  });
-  const before = fs.readFileSync(cachePath, "utf8");
-  const request = { prompt: "Prompt", system: "System", seed: "seed", max_tokens: 100, banned_tokens: [] };
-  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
-  const previousCapture = process.env.LLM_CAPTURE;
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  process.env.LLM_CAPTURE = "1";
-  try {
-    await withStubbedAnthropic(200, JSON.stringify({ content: [{ type: "text", text: "Body" }], model: "claude-sonnet-5" }), async () => {
-      await assert.rejects(generateReplay(request), /ANTHROPIC_MODEL_MISMATCH/);
-    });
-    assert.equal(fs.readFileSync(cachePath, "utf8"), before);
-  } finally {
-    if (previousCachePath === undefined) {
-      delete process.env.LLM_REPLAY_CACHE_PATH;
-    } else {
-      process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
-    }
-    if (previousCapture === undefined) {
-      delete process.env.LLM_CAPTURE;
-    } else {
-      process.env.LLM_CAPTURE = previousCapture;
-    }
-  }
-});
-
-await assertAsyncTest("per-site dispatch writes no page or manifest when generation mismatches", async () => {
-  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "content-weaver-dispatch-block-"));
-  const outputDir = path.join(tempDir, "04-content");
-  const cachePath = path.join(tempDir, "replay-cache.json");
-  const request = {
-    prompt: "dispatch:mismatched-home",
-    system: "system:content-weaver-fixture",
-    seed: "dispatch-mismatched-seed",
-    max_tokens: 512,
-    banned_tokens: []
-  };
-  writeReplayResponse(cachePath, { prompt: "other", system: "System", seed: "other", max_tokens: 100, banned_tokens: [] }, {
-    text: "Existing body",
-    model_id: "replay",
-    model_version_snapshot: "fixture",
-    wall_clock_seconds: 0,
-    evidence: { source: "replay-fixture" }
-  });
-  const providersPath = path.join(tempDir, "providers.json");
-  fs.writeFileSync(providersPath, `${JSON.stringify({
-    _schema_version: "1.0.0",
-    network_id: "network-1",
-    active: false,
-    client: { name: "Client", website: "https://client.example" },
-    geographies: []
-  }, null, 2)}\n`);
-  const handoffPath = path.join(tempDir, "handoff.json");
-  fs.writeFileSync(handoffPath, `${JSON.stringify({
-    mode: "per-site",
-    site_id: "site-1",
-    output_dir: outputDir,
-    providers_path: providersPath,
-    pages: [
-      {
-        slug: "home",
-        page_kind: "home",
-        client_link: { url: "https://client.example", anchor_type: "branded", anchor_text: "Client", position: "body" },
-        cross_links: []
-      }
-    ],
-    generation_requests_by_slug: { home: request },
-    dilutors_by_slug: {
-      home: [
-        { title: "Authority One", url: "https://authority.example/one" }
-      ]
-    },
-    frontmatter_by_slug: {
-      home: {
-        _schema_version: "2.0.0",
-        title: "Home",
-        meta_description: "Home description",
-        schema_payload_path: "03-schema/home.json",
-        url_path: "/",
-        _weaver_seed: "dispatch-mismatched-seed",
-        _weaver_skill_version: "0.1.0",
-        _weave_run_id: "run-1"
-      }
-    }
-  }, null, 2)}\n`);
-  const previousCachePath = process.env.LLM_REPLAY_CACHE_PATH;
-  const previousCapture = process.env.LLM_CAPTURE;
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  process.env.LLM_CAPTURE = "1";
-  try {
-    await withStubbedAnthropic(200, JSON.stringify({ content: [{ type: "text", text: "Body" }], model: "claude-sonnet-5" }), async () => {
-      await assert.rejects(runPerSiteDispatch(handoffPath), /ANTHROPIC_MODEL_MISMATCH/);
-    });
-    assert.equal(fs.existsSync(path.join(outputDir, "pages", "home.md")), false);
-    assert.equal(fs.existsSync(path.join(outputDir, "weave-manifest.json")), false);
-  } finally {
-    if (previousCachePath === undefined) {
-      delete process.env.LLM_REPLAY_CACHE_PATH;
-    } else {
-      process.env.LLM_REPLAY_CACHE_PATH = previousCachePath;
-    }
-    if (previousCapture === undefined) {
-      delete process.env.LLM_CAPTURE;
-    } else {
-      process.env.LLM_CAPTURE = previousCapture;
-    }
-  }
 });
 
 assertTest("empty refusals artifact is emitted as canonical JSON shape", () => {
