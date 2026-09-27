@@ -304,9 +304,24 @@ export const execAnonymize = async (ctx: RunCtx): Promise<string> => {
 
 export const execAuditSites = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
+  const buildRecord = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'build-record.ts'));
+  const wrapper = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'orchestrator-wrapper.ts'));
   const config = readJson<any>(join(ctx.controlRoot, 'satellite-network-config.json'));
+  const ledger = readJson<any>(join(ctx.controlRoot, 'ledger.json'));
   const results: string[] = [];
   for (const s of SITES) {
+    // The 0.4.0 ledger puts this fixture under the renderer contract: the audit
+    // requires 07-build/build-record.json, so the build step writes a real one.
+    const siteUrl = wrapper.buildDevBuildAstroHandoffInputs(ledger, s.site_id, siteRoot(ctx, s)).site_url;
+    await buildRecord.writeBuildRecord(siteRoot(ctx, s), {
+      _schema_version: '1.0.0',
+      site_id: s.site_id,
+      renderer_version: '1.0.0',
+      site_url: siteUrl,
+      dist_tree_hash: await (await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'))).treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
+      input_hashes: await buildRecord.currentBuildInputHashes(siteRoot(ctx, s)),
+      built_at: FROZEN
+    });
     const evidenceDir = await writeToolEvidence(ctx, s, config);
     const readiness = await mod.runPerSite({
       $schema: 'handoff-v1',

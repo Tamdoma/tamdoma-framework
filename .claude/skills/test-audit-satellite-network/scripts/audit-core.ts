@@ -4,19 +4,25 @@
 // Halt codes: all test-audit-satellite-network halt codes are owned here and surfaced by the thin wrapper scripts.
 // Fixtures: .claude/skills/test-audit-satellite-network/test/run-fixtures.ts recorded Lighthouse and ExifTool evidence.
 
-import { existsSync, readFileSync, renameSync, rmSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
 import { distRoute, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
+import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { auditRuleFor } from './audit-rules';
 import {
+  checkSatellitePairs,
   evaluateTextStyleEvidence,
   parseContrastTokens,
+  parseLegacyContrastTokens,
   schemePasses,
   validateStaticSemanticCarrier,
   type ContrastFinding,
@@ -24,26 +30,32 @@ import {
   type Scheme,
   type TextStyleEvidence
 } from './contrast-core';
+import { treeHash } from '../../_shared/libraries/tree-hash';
+import {
+  buildRecordPath,
+  ledgerBuildContract,
+  parseBuildRecord,
+  BuildRecordHalt,
+  type BuildContract
+} from '../../_shared/libraries/build-record';
+import { serveStatic } from '../../_shared/libraries/static-http.mjs';
 import {
   appendPhaseLogEvent,
   commandOutput,
-  commandResult,
+  commandResultAsync,
   hashFile,
-  hashTree,
   readConfig,
   readHandoff,
   readJson,
   runtimePackageVersion,
   sha256,
   stableJson,
-  walkFiles,
   writeJson,
   writeText
 } from './audit-io';
 
 declare const Bun: {
   argv: string[];
-  spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
 };
 declare const process: { env: Record<string, string | undefined> };
 
@@ -95,7 +107,15 @@ export interface AuditConfig {
   sitemap_lastmod_band_days_max?: number;
   dilutor_liveness_concurrency?: number;
   network_comparison_min_sites?: number;
-  sites?: Array<{ site_id: string; site_type?: string; page_kinds?: string[] }>;
+  geography?: { region?: string; country?: string };
+  sites?: Array<{
+    site_id: string;
+    site_type?: string;
+    page_kinds?: string[];
+    target_city?: string;
+    region?: string;
+    entity_intake?: EntityIntake | null;
+  }>;
 }
 
 export interface CheckResult {
@@ -190,13 +210,14 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '2.0.0';
+  _schema_version: '2.0.0' | '3.0.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
     dist_tree_hash: string;
     image_manifest_hash: string;
-    anonymizer_summary_hash: string;
+    anonymizer_summary_hash?: string;
+    build_record_hash?: string;
     link_plan_hash: string;
     persona_hash: string;
   };
@@ -260,6 +281,7 @@ export class CheckResultHalt extends AuditHalt {
 }
 
 const skillVersion = '1.0.0';
+const payloadSchemaVersions = new Set(['2.0.0', '3.0.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
@@ -284,6 +306,20 @@ function majorInRange(version: string, minimum: number, maximum: number): boolea
   return major >= minimum && major <= maximum;
 }
 
+// One contract branch per reader (D4): the ledger _schema_version decides.
+// 0.3.0 -> legacy anonymizer summary, 0.4.0 -> renderer build record. No fallback.
+export function auditContract(handoff: AuditHandoff): BuildContract {
+  if (handoff.inputs.ledger_path === undefined) throw new AuditHalt('MISSING_INPUTS', 'ledger_path');
+  const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
+  if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
+  try {
+    return ledgerBuildContract(readJson<{ _schema_version: LedgerSchemaVersion }>(ledgerPath));
+  } catch (error) {
+    if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, ledgerPath + ': ' + error.field + ': ' + error.message);
+    throw error;
+  }
+}
+
 export function preflight(handoff: AuditHandoff): void {
   resolvePreflight(handoff);
 }
@@ -304,7 +340,7 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   if (handoff.inputs.mode === 'per-site') {
     if (!handoff.inputs.site_root) throw new AuditHalt('MISSING_INPUTS', 'site_root');
     const siteRoot = resolveRepoPathField(handoff.inputs.site_root);
-    const missing = requiredInputPaths(siteRoot);
+    const missing = requiredInputPaths(siteRoot, auditContract(handoff));
     if (missing.length > 0) throw new AuditHalt('MISSING_INPUTS', missing.join(','));
     const pageKindCount = new Set(pageKindEntries(siteRoot).map((entry) => entry.page_kind)).size;
     if ((config.lighthouse_sample_size_per_site || 0) < pageKindCount) throw new AuditHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', `${config.lighthouse_sample_size_per_site || 0} < ${pageKindCount}`);
@@ -320,18 +356,19 @@ function resolvePreflight(handoff: AuditHandoff): PreflightContext {
   };
 }
 
-export function runNamedCheck(checkId: string, handoff: AuditHandoff): CheckResult {
+export async function runNamedCheck(checkId: string, handoff: AuditHandoff): Promise<CheckResult> {
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
   const config = readConfig(handoff);
   const siteId = resolveSiteId(handoff, siteRoot, config);
+  const contract = auditContract(handoff);
   if (checkId === 'check-link-payload') return checkLinkPayload(siteRoot, siteId);
   if (checkId === 'check-dilutor-liveness') checkDilutorLiveness(siteRoot);
   if (checkId === 'check-llm-tic') checkLlmTic(siteRoot, config);
   if (checkId === 'check-generator-metadata') checkGeneratorMetadata(siteRoot);
   if (checkId === 'check-image-slots-and-exif') checkImageSlotsAndExif(siteRoot, handoff);
-  if (checkId === 'check-lighthouse') checkLighthouse(siteRoot, handoff, config);
-  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config);
-  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config);
+  if (checkId === 'check-lighthouse') await checkLighthouse(siteRoot, handoff, config);
+  if (checkId === 'check-rendered-contrast') return checkRenderedContrast(siteRoot, handoff, config, contract);
+  if (checkId === 'check-schema-validity') checkSchemaValidity(siteRoot, siteId, config, handoff, contract);
   if (checkId === 'check-sitemap-and-robots') checkSitemapAndRobots(siteRoot);
   return genericCheckResult(checkId);
 }
@@ -366,7 +403,9 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   const siteAuditDir = resolveRepoPathField(handoff.outputs.site_audit_dir || join(siteRoot, '08-audit'));
   const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
   const auditRunId = sha256(`per-site|${networkId}|${siteId}|${skillVersion}|${auditInputHash}`);
-  const checks = perSiteCheckIds().map((checkId) => runNamedCheck(checkId, handoff));
+  const contract = auditContract(handoff);
+  const checks: CheckResult[] = [];
+  for (const checkId of perSiteCheckIds()) checks.push(await runNamedCheck(checkId, handoff));
   const readiness: Readiness = {
     _schema_version: '2.0.0',
     audit_skill_version: skillVersion,
@@ -382,7 +421,7 @@ async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
     checks,
     overall_status: 'pass'
   };
-  const payload = buildPayload(siteRoot, siteId, auditRunId);
+  const payload = await buildPayload(siteRoot, siteId, auditRunId, contract);
   const readinessPath = join(siteAuditDir, 'deploy-readiness.json');
   const payloadPath = join(siteAuditDir, 'per-site-comparison-payload.json');
   const reportPath = join(siteAuditDir, 'audit-report.md');
@@ -482,29 +521,50 @@ function readinessVersion(envValue: string | undefined, command: string[], halt:
   return commandOutput(command, haltCode);
 }
 
-function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Payload {
+// D10: the renderer contract emits schema 3.0.0 with build_record_hash; the legacy
+// contract keeps 2.0.0 with anonymizer_summary_hash. Consumers accept both.
+async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
   const dist = siteDist(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
     page_slug: slugForHtml(dist, filePath),
     shingle_hashes: contentShingles(stripHtml(readFileSync(filePath, 'utf8')))
   })));
   const persona = readJson<{ archetype?: string; voice_seed?: string | object }>(join(siteRoot, '01-persona', 'persona.json'));
-  return {
-    _schema_version: '2.0.0',
+  const shared = {
     site_id: siteId,
     audit_run_id: auditRunId,
-    source_artifact_hashes: {
-      dist_tree_hash: hashTree(dist),
-      image_manifest_hash: hashFile(join(siteRoot, '06-images', 'image-manifest.json')),
-      anonymizer_summary_hash: hashFile(join(siteRoot, '07-build', 'anonymizer-summary.json')),
-      link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
-      persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
-    },
     content_shingles: pageShingles,
     structural_digests: htmlFiles(dist).map((filePath) => ({ page_slug: slugForHtml(dist, filePath), hash: structuralHash(readFileSync(filePath, 'utf8')) })),
     url_slugs: htmlFiles(dist).map((filePath) => slugForHtml(dist, filePath)),
     archetype: persona.archetype || 'unspecified',
-    voice_seed: typeof persona.voice_seed === 'string' ? persona.voice_seed : stableJson(persona.voice_seed || {}),
+    voice_seed: typeof persona.voice_seed === 'string' ? persona.voice_seed : stableJson(persona.voice_seed || {})
+  };
+  const distHash = await treeHash(dist, []);
+  const baseHashes = {
+    dist_tree_hash: distHash,
+    image_manifest_hash: hashFile(join(siteRoot, '06-images', 'image-manifest.json')),
+    link_plan_hash: hashFile(join(siteRoot, '04-content', 'link-plan.json')),
+    persona_hash: hashFile(join(siteRoot, '01-persona', 'persona.json'))
+  };
+  if (contract === 'renderer') {
+    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
+    try {
+      record = await parseBuildRecord(siteRoot);
+    } catch (error) {
+      if (error instanceof BuildRecordHalt) throw new AuditHalt(error.code, error.message);
+      throw error;
+    }
+    return {
+      _schema_version: '3.0.0',
+      ...shared,
+      source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
+      design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
+    };
+  }
+  return {
+    _schema_version: '2.0.0',
+    ...shared,
+    source_artifact_hashes: { ...baseHashes, anonymizer_summary_hash: hashFile(join(siteRoot, '07-build', 'anonymizer-summary.json')) },
     design_system_slug: designSystemSlug(siteRoot, siteId)
   };
 }
@@ -515,10 +575,10 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
-    if (payload._schema_version !== '2.0.0') throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', `${payloadPath}: expected 2.0.0, received ${payload._schema_version}`);
+    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 2.0.0 or 3.0.0, received ' + payload._schema_version);
     return payload;
   });
-  verifyPayloadFreshness(payloadPaths, payloads);
+  await verifyPayloadFreshness(payloadPaths, payloads, auditContract(handoff));
   networkQAChecks(payloadPaths, payloads, config);
   const minSites = config.network_comparison_min_sites || 2;
   const networkDir = resolveRepoPathField(handoff.outputs.network_dir || join(resolveRepoPathField(handoff.inputs.network_root || '.'), '09-network'));
@@ -568,7 +628,7 @@ function siteDist(siteRoot: string): string {
   return join(siteRoot, '07-build', 'dist');
 }
 
-function requiredInputPaths(siteRoot: string): string[] {
+function requiredInputPaths(siteRoot: string, contract: BuildContract): string[] {
   return [
     join(siteDist(siteRoot), 'index.html'),
     join(siteDist(siteRoot), 'robots.txt'),
@@ -579,8 +639,17 @@ function requiredInputPaths(siteRoot: string): string[] {
     join(siteRoot, '04-content', 'dilutors.json'),
     join(siteRoot, '05-design-system', 'tokens.yaml'),
     join(siteRoot, '06-images', 'image-manifest.json'),
-    join(siteRoot, '07-build', 'anonymizer-summary.json')
+    contract === 'renderer' ? buildRecordPath(siteRoot) : join(siteRoot, '07-build', 'anonymizer-summary.json')
   ].filter((filePath) => !existsSync(filePath));
+}
+
+function walkFiles(rootPath: string): string[] {
+  if (!existsSync(rootPath)) return [];
+  return readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
+    const fullPath = join(rootPath, entry.name);
+    if (entry.isDirectory()) return walkFiles(fullPath);
+    return statSync(fullPath).isFile() ? [fullPath] : [];
+  });
 }
 
 function htmlFiles(dist: string): string[] {
@@ -768,9 +837,9 @@ function checkImageSlotsAndExif(siteRoot: string, handoff: AuditHandoff): void {
   if (metadataKeys.length > 0) throw new AuditHalt('IMAGE_EXIF_NOT_STRIPPED', metadataKeys.join(','));
 }
 
-function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): void {
+async function checkLighthouse(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): Promise<void> {
   const recordedPath = handoff.inputs.lighthouse_recorded_output || process.env.LIGHTHOUSE_TEST_RECORDED_OUTPUT;
-  const recorded = recordedPath === undefined || recordedPath.length === 0 ? runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
+  const recorded = recordedPath === undefined || recordedPath.length === 0 ? await runLighthouse(siteRoot, config) : readJson<LighthouseRecordedOutput>(resolveRepoPathField(recordedPath));
   const sampleFiles = sampledPageFiles(siteRoot, config);
   const sampleSlugs = sampleFiles.map((filePath) => slugForHtml(siteDist(siteRoot), filePath));
   const recordedSlugs = recorded.pages.map((page) => page.path);
@@ -829,32 +898,28 @@ function contrastRecordedOutput(value: unknown, evidencePath: string): ContrastR
   return { pages: value.pages };
 }
 
-function liveContrastEvidence(filePath: string, scheme: Scheme): TextStyleEvidence[] {
-  const result = Bun.spawnSync({
-    cmd: [
-      'node',
-      '.claude/browser-core/scripts/browser-core.mjs',
-      'extract_text_style_evidence',
-      pathToFileURL(resolve(filePath)).href,
-      '--color-scheme',
-      scheme
-    ],
-    stdout: 'pipe',
-    stderr: 'pipe'
-  });
-  const stdout = new TextDecoder().decode(result.stdout);
-  const stderr = new TextDecoder().decode(result.stderr);
+async function liveContrastEvidence(pageUrl: string, route: string, scheme: Scheme): Promise<TextStyleEvidence[]> {
+  const result = await commandResultAsync([
+    'node',
+    '.claude/browser-core/scripts/browser-core.mjs',
+    'extract_text_style_evidence',
+    pageUrl,
+    '--color-scheme',
+    scheme
+  ], 'CONTRAST_BACKGROUND_UNRESOLVED');
+  const stdout = result.stdout;
+  const stderr = result.stderr;
   if (result.exitCode !== 0) {
-    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ exitCode: result.exitCode, stdout, stderr }), [filePath]);
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', route, scheme, stableJson({ exitCode: result.exitCode, stdout, stderr }), [route]);
   }
   let payload: { records: TextStyleEvidence[] };
   try {
     payload = JSON.parse(stdout) as { records: TextStyleEvidence[] };
   } catch (error) {
-    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ stdout, stderr, error: error instanceof Error ? error.message : String(error) }), [filePath]);
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', route, scheme, stableJson({ stdout, stderr, error: error instanceof Error ? error.message : String(error) }), [route]);
   }
   if (!Array.isArray(payload.records) || !validTextStyleEvidence(payload.records)) {
-    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', filePath, scheme, stableJson({ stdout, stderr, error: 'text style evidence shape is invalid' }), [filePath]);
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', route, scheme, stableJson({ stdout, stderr, error: 'text style evidence shape is invalid' }), [route]);
   }
   return payload.records;
 }
@@ -885,11 +950,34 @@ function throwContrastInfrastructureHalt(code: string, route: string, scheme: Sc
   }], evidencePaths);
 }
 
-function readContrastTokenModel(tokenPath: string): ContrastTokenModel {
+// D11: renderer tokens parse strictly through parseContrastTokens plus the satellite
+// pair table; legacy tokens parse through the #59 superset parser. No mode flag.
+function readContrastTokenModel(tokenPath: string, tokensYaml: string, contract: BuildContract): ContrastTokenModel {
   try {
-    return parseContrastTokens(loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0]);
+    const parsed = (contract === 'renderer' ? parseContrastTokens : parseLegacyContrastTokens)(loadYaml(tokensYaml) as Parameters<typeof parseContrastTokens>[0]);
+    return parsed;
   } catch (error) {
     throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
+  }
+}
+
+function assertSatellitePairs(tokensYaml: string, tokenPath: string): void {
+  let findings: ReturnType<typeof checkSatellitePairs>;
+  try {
+    findings = checkSatellitePairs(loadYaml(tokensYaml) as Parameters<typeof checkSatellitePairs>[0]);
+  } catch (error) {
+    throwContrastInfrastructureHalt('CONTRAST_BACKGROUND_UNRESOLVED', 'tokens.yaml', 'light', error instanceof Error ? error.message : String(error), [tokenPath]);
+  }
+  if (findings.length > 0) {
+    throwContrastHalt('CONTRAST_BELOW_AA', findings.map((finding) => ({
+      route: 'tokens.yaml',
+      scheme: finding.scheme,
+      selector: finding.pair.use,
+      excerpt: finding.pair.foreground + ' on ' + finding.pair.background + ' @ ' + finding.pair.state,
+      foreground: finding.pair.foreground,
+      measuredRatio: Number(finding.ratio.toFixed(3)),
+      requiredRatio: finding.required
+    })), [tokenPath]);
   }
 }
 
@@ -938,9 +1026,15 @@ function expectedContrastPages(siteRoot: string, config: AuditConfig, model: Con
   })));
 }
 
-function loadContrastPages(expected: ExpectedContrastPage[], recordedPath: string | undefined): ContrastRecordedOutput['pages'] {
+async function loadContrastPages(siteRoot: string, dist: string, expected: ExpectedContrastPage[], recordedPath: string | undefined): Promise<ContrastRecordedOutput['pages']> {
   if (recordedPath === undefined || recordedPath.length === 0) {
-    return expected.map((page) => ({ path: page.path, scheme: page.scheme, records: liveContrastEvidence(page.filePath, page.scheme) }));
+    return withDistHttp(siteRoot, async (origin) => {
+      const pages: ContrastRecordedOutput['pages'] = [];
+      for (const page of expected) {
+        pages.push({ path: page.path, scheme: page.scheme, records: await liveContrastEvidence(origin + distRoute(dist, page.filePath), page.path, page.scheme) });
+      }
+      return pages;
+    });
   }
   const evidencePath = resolveRepoPathField(recordedPath);
   return contrastRecordedOutput(readJson<object>(evidencePath), evidencePath).pages;
@@ -969,15 +1063,17 @@ function renderedContrastResult(pages: ContrastRecordedOutput['pages'], tokenPat
   return contrastCheckResult('pass', { pages: pages.length, records: pages.reduce((sum, page) => sum + page.records.length, 0) }, [tokenPath, ...samples]);
 }
 
-function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig): CheckResult {
+async function checkRenderedContrast(siteRoot: string, handoff: AuditHandoff, config: AuditConfig, contract: BuildContract): Promise<CheckResult> {
   const tokenPath = join(siteRoot, '05-design-system', 'tokens.yaml');
-  const model = readContrastTokenModel(tokenPath);
+  const tokensYaml = readFileSync(tokenPath, 'utf8');
+  const model = readContrastTokenModel(tokenPath, tokensYaml, contract);
+  if (contract === 'renderer') assertSatellitePairs(tokensYaml, tokenPath);
   const dist = siteDist(siteRoot);
   assertSchemeEmission(dist, model, tokenPath);
   assertStaticContrastCarrier(dist, model, tokenPath);
   const expected = expectedContrastPages(siteRoot, config, model);
   const recordedPath = handoff.inputs.contrast_recorded_output || process.env.CONTRAST_TEST_RECORDED_OUTPUT;
-  const pages = loadContrastPages(expected, recordedPath);
+  const pages = await loadContrastPages(siteRoot, dist, expected, recordedPath);
   assertContrastSample(expected, pages, tokenPath, recordedPath);
   return renderedContrastResult(pages, tokenPath, sampledPageFiles(siteRoot, config));
 }
@@ -1054,20 +1150,34 @@ export function assertRuntimePackageMajor(packageName: string, expectedMajor: st
   return version;
 }
 
-function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecordedOutput {
+// Page evidence crosses a process boundary through the shared static server: the
+// audit hands the server URL to the child (spawnSync would starve an in-process
+// server, so the spawn is async) and the server closes on any halt.
+async function withDistHttp<T>(siteRoot: string, fn: (origin: string) => Promise<T>): Promise<T> {
+  const server = await serveStatic(siteDist(siteRoot), null);
+  try {
+    return await fn(server.origin);
+  } finally {
+    await server.close();
+  }
+}
+
+async function runLighthouse(siteRoot: string, config: AuditConfig): Promise<LighthouseRecordedOutput> {
   const dist = siteDist(siteRoot);
-  return {
-    pages: sampledPageFiles(siteRoot, config).map((filePath) => {
-      const result = commandResult(['lighthouse', `file://${resolve(filePath)}`, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
-      if (result.exitCode !== 0) console.error(`warning: lighthouse exited ${result.exitCode} for ${filePath}`);
+  return withDistHttp(siteRoot, async (origin) => {
+    const pages: LighthouseRecordedOutput['pages'] = [];
+    for (const filePath of sampledPageFiles(siteRoot, config)) {
+      const pageUrl = origin + distRoute(dist, filePath);
+      const result = await commandResultAsync(['lighthouse', pageUrl, '--output=json', '--quiet', '--chrome-flags=--headless --disable-crash-reporter'], 'LIGHTHOUSE_RUN_FAILED');
+      if (result.exitCode !== 0) console.error('warning: lighthouse exited ' + result.exitCode + ' for ' + pageUrl);
       let parsed: { categories: Record<string, { score: number | null }> };
       try {
         parsed = JSON.parse(result.stdout) as { categories: Record<string, { score: number | null }> };
       } catch (error) {
-        if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', filePath);
+        if (error instanceof SyntaxError) throw new AuditHalt('LIGHTHOUSE_RUN_FAILED', pageUrl);
         throw error;
       }
-      return {
+      pages.push({
         path: slugForHtml(dist, filePath),
         scores: {
           performance: score(parsed, 'performance'),
@@ -1075,9 +1185,10 @@ function runLighthouse(siteRoot: string, config: AuditConfig): LighthouseRecorde
           accessibility: score(parsed, 'accessibility'),
           best_practices: score(parsed, 'best-practices')
         }
-      };
-    })
-  };
+      });
+    }
+    return { pages };
+  });
 }
 
 function score(parsed: { categories: Record<string, { score: number | null }> }, key: string): number {
@@ -1092,12 +1203,13 @@ function coefficientOfVariation(values: number[]): number {
   return Number((Math.sqrt(variance) / mean).toFixed(6));
 }
 
-function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig): void {
+function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff, contract: BuildContract): void {
   const siteType = config.sites?.find((site) => site.site_id === siteId)?.site_type;
   const sitemap = readJson<SitemapDocument>(join(siteRoot, '03-ia', 'sitemap.json'));
   const pageKindByRoute = pageKindMap(sitemap);
   const clientOrigin = config.client?.primary_site === undefined ? undefined : normalizeOrigin(config.client.primary_site);
   const dist = siteDist(siteRoot);
+  const expectedBindingHash = contract === 'renderer' ? identityBindingFor(siteRoot, siteId, config, handoff) : undefined;
   for (const filePath of htmlFiles(dist)) {
     const pageKind = pageKindByRoute[distRoute(dist, filePath)];
     for (const match of readFileSync(filePath, 'utf8').matchAll(/<script[^>]+type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
@@ -1108,10 +1220,42 @@ function checkSchemaValidity(siteRoot: string, siteId: string, config: AuditConf
         if (error instanceof SyntaxError) throw new AuditHalt('JSON_LD_PARSE_FAILED', filePath);
         throw error;
       }
+      if (expectedBindingHash !== undefined) assertIdentityBinding(payload, expectedBindingHash, filePath);
       if (siteType === 'local_qa' && pageKind !== undefined) {
         checkLocalQaSchema(payload, pageKind, filePath, clientOrigin);
       }
     }
+  }
+}
+
+// #50.1: the renderer binds emitted JSON-LD to intake-or-null, persona_id, geography
+// and seed. The audit re-derives it with the plan script's live identityBindingHash;
+// legacy hashes are never re-derived (D11).
+function identityBindingFor(siteRoot: string, siteId: string, config: AuditConfig, handoff: AuditHandoff): string {
+  const schemaPath = join(siteRoot, '02-schema', 'schema.json');
+  if (!existsSync(schemaPath)) throw new AuditHalt('MISSING_INPUTS', schemaPath);
+  const site = (config.sites || []).find((entry) => entry.site_id === siteId);
+  const persona = readJson<{ persona_id?: string }>(join(siteRoot, '01-persona', 'persona.json'));
+  if (site === undefined || typeof site.target_city !== 'string' || typeof config.geography?.country !== 'string' || typeof persona.persona_id !== 'string') {
+    throw new AuditHalt('IDENTITY_BINDING_MISMATCH', siteId + ': config site, geography or persona_id unavailable for re-derivation');
+  }
+  const configHash = sha256(stableJsonForHash(readJson<object>(resolveRepoPathField(handoff.inputs.network_config_path)) as never));
+  const geography: SiteGeography = { city: site.target_city, region: site.region as string, country: config.geography.country };
+  const derived = identityBindingHash(site.entity_intake ?? null, persona.persona_id, geography, siteSeed(configHash, siteId));
+  const recorded = readJson<{ _identity_binding_hash?: string }>(schemaPath)._identity_binding_hash;
+  if (recorded !== derived) throw new AuditHalt('IDENTITY_BINDING_MISMATCH', schemaPath + ': ' + String(recorded) + ' != ' + derived);
+  return derived;
+}
+
+function assertIdentityBinding(payload: unknown, expected: string, filePath: string): void {
+  if (Array.isArray(payload)) {
+    for (const entry of payload) assertIdentityBinding(entry, expected, filePath);
+    return;
+  }
+  if (!isRecord(payload)) return;
+  for (const [key, value] of Object.entries(payload)) {
+    if (key === '_identity_binding_hash' && value !== expected) throw new AuditHalt('IDENTITY_BINDING_MISMATCH', filePath + ': ' + String(value) + ' != ' + expected);
+    if (key !== '_identity_binding_hash') assertIdentityBinding(value, expected, filePath);
   }
 }
 
@@ -1186,13 +1330,13 @@ function inferSiteRootFromPayloadPath(payloadPath: string): string {
   return dirname(dirname(resolve(payloadPath)));
 }
 
-function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[]): void {
-  payloads.forEach((payload, index) => {
+async function verifyPayloadFreshness(payloadPaths: string[], payloads: Payload[], contract: BuildContract): Promise<void> {
+  for (const [index, payload] of payloads.entries()) {
     const siteRoot = inferSiteRootFromPayloadPath(payloadPaths[index]);
-    const current = buildPayload(siteRoot, payload.site_id, payload.audit_run_id).source_artifact_hashes;
+    const current = (await buildPayload(siteRoot, payload.site_id, payload.audit_run_id, contract)).source_artifact_hashes;
     const stale = Object.entries(payload.source_artifact_hashes).filter(([key, value]) => current[key as keyof Payload['source_artifact_hashes']] !== value).map(([key]) => key);
     if (stale.length > 0) throw new AuditHalt('STALE_PAYLOAD_DETECTED', `${payload.site_id}:${stale.join(',')}`);
-  });
+  }
 }
 
 
@@ -1367,5 +1511,5 @@ export async function runCli(kind: 'per-site' | 'network-comparison' | 'prefligh
   else if (kind === 'network-comparison') await runNetworkComparison(handoff);
   else if (kind === 'preflight') preflight(handoff);
   else if (kind === 'post-audit') postAudit(handoff);
-  else runNamedCheck(kind, handoff);
+  else await runNamedCheck(kind, handoff);
 }

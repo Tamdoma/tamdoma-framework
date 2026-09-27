@@ -1,0 +1,899 @@
+#!/usr/bin/env bun
+/**
+ * Child runner for dev-render-satellite tests. Builds a run root with real
+ * network producers (init, providers, pools, plan), copies fixture content,
+ * fabricates audit evidence, then runs renderSites. Spawned as a subprocess so
+ * repo-root resolution and env vars isolate per run.
+ *
+ * Usage: bun render-fixture-run.ts <runRoot> [--variant-fixture siteId:slot=module,...]
+ *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--sites a,b]
+ *        [--dev-source] [--pin-version <v>:siteId] [--cycle]
+ *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
+ *
+ * --two-version-upgrade runs inside a sandboxed skill copy with an injected
+ * second frozen renderer: renders the site pinned to the old version, proves a
+ * removed target module halts the upgrade migration, then upgrades green.
+ *
+ * --cycle re-renders after opening an update cycle on site-1, reporting site-2's
+ * before/after hashes and the second run's comparison pairwise rows.
+ * --deploy runs the real dry-run deploy preflight on the site; --deploy-mutate
+ * then refuses a baseline deploy plus each recorded-input mutation.
+ */
+
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+	buildFixtureSites,
+	copyTree,
+	linkOrSandboxClaude,
+	makeRunRoot,
+	readJson,
+	sha256,
+	siteRootOf,
+	walk,
+	writeJson,
+} from "./fixture-ctx";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..", "..", "..");
+const NETWORK_ID = "fixture-network-2026-q1";
+const FROZEN = "2026-05-10T12:00:00.000Z";
+
+interface Args {
+	root: string;
+	variantFixture: string | null;
+	badEvidence: string | null;
+	upgrade: string | null;
+	rerender: boolean;
+	sites: string[] | null;
+	devSource: boolean;
+	pinVersion: string | null;
+	cycle: boolean;
+	deploy: string | null;
+	deployMutate: boolean;
+	twoVersionUpgrade: string | null;
+}
+
+function args(): Args {
+	const argv = process.argv.slice(2);
+	const out: Args = {
+		root: "",
+		variantFixture: null,
+		badEvidence: null,
+		upgrade: null,
+		rerender: false,
+		sites: null,
+		devSource: false,
+		pinVersion: null,
+		cycle: false,
+		deploy: null,
+		deployMutate: false,
+		twoVersionUpgrade: null,
+	};
+	for (let index = 0; index < argv.length; index += 1) {
+		const arg = argv[index] as string;
+		if (arg === "--variant-fixture")
+			out.variantFixture = argv[++index] as string;
+		else if (arg === "--bad-evidence")
+			out.badEvidence = argv[++index] as string;
+		else if (arg === "--upgrade") out.upgrade = argv[++index] as string;
+		else if (arg === "--rerender") out.rerender = true;
+		else if (arg === "--dev-source") out.devSource = true;
+		else if (arg === "--pin-version") out.pinVersion = argv[++index] as string;
+		else if (arg === "--cycle") out.cycle = true;
+		else if (arg === "--deploy") out.deploy = argv[++index] as string;
+		else if (arg === "--deploy-mutate") out.deployMutate = true;
+		else if (arg === "--two-version-upgrade")
+			out.twoVersionUpgrade = argv[++index] as string;
+		else if (arg === "--sites")
+			out.sites = (argv[++index] as string).split(",");
+		else out.root = arg;
+	}
+	return out;
+}
+
+/** Audit-internal sampling, replicated so evidence files line up with what runPerSite expects. */
+function predictedSampleFiles(siteRoot: string, sampleSize: number): string[] {
+	const dist = join(siteRoot, "07-build", "dist");
+	const sitemap = readJson<{
+		pages: Array<{ slug: string; url_path?: string; page_kind?: string }>;
+	}>(join(siteRoot, "03-ia", "sitemap.json"));
+	const entries = (sitemap.pages || [])
+		.filter((page) => page.url_path !== undefined)
+		.map((page) => {
+			const route = page.url_path as string;
+			const rel = route === "/" ? "index.html" : `${route.slice(1)}/index.html`;
+			return {
+				slug: page.slug,
+				page_kind: page.page_kind ?? page.slug,
+				route,
+				file_path: join(dist, rel),
+			};
+		});
+	const byKind = new Map<string, (typeof entries)[number]>();
+	for (const entry of entries) {
+		if (!byKind.has(entry.page_kind)) byKind.set(entry.page_kind, entry);
+	}
+	const home = entries.find(
+		(entry) =>
+			entry.route === "/" ||
+			entry.slug === "index" ||
+			entry.page_kind === "home",
+	);
+	const required = [
+		home,
+		...[...byKind.values()].filter((entry) => entry !== home),
+	].filter((entry): entry is (typeof entries)[number] => entry !== undefined);
+	const remaining = entries
+		.filter(
+			(entry) =>
+				!required.some(
+					(requiredEntry) => requiredEntry.file_path === entry.file_path,
+				),
+		)
+		.sort((left, right) =>
+			sha256(left.file_path).localeCompare(sha256(right.file_path)),
+		);
+	return [...required, ...remaining]
+		.slice(0, sampleSize)
+		.map((entry) => entry.file_path);
+}
+
+const slugForFile = (dist: string, filePath: string): string => {
+	const rel = filePath
+		.slice(dist.length + 1)
+		.replace(/\\/g, "/")
+		.replace(/\/index\.html$/, "")
+		.replace(/\.html$/, "");
+	return rel === "index" || rel.length === 0 ? "index" : rel;
+};
+
+async function writeToolEvidence(
+	ctx: ReturnType<typeof makeRunRoot>,
+	siteId: string,
+	config: Record<string, unknown>,
+): Promise<void> {
+	const root = siteRootOf(ctx, siteId);
+	const dist = join(root, "07-build", "dist");
+	const sampled = predictedSampleFiles(
+		root,
+		Number(config.lighthouse_sample_size_per_site ?? 6),
+	);
+	const tokens = readFileSync(
+		join(root, "05-design-system", "tokens.yaml"),
+		"utf8",
+	);
+	const themeMode = tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? "light";
+	const schemes = themeMode === "both" ? ["light", "dark"] : ["light"];
+	const evidenceDir = join(ctx.runRoot, ".fixture-evidence", siteId);
+	mkdirSync(evidenceDir, { recursive: true });
+	writeJson(join(evidenceDir, "lighthouse.json"), {
+		pages: sampled.map((f) => ({
+			path: slugForFile(dist, f),
+			scores: {
+				performance: 96,
+				seo: 98,
+				accessibility: 97,
+				best_practices: 96,
+			},
+		})),
+	});
+	writeJson(join(evidenceDir, "contrast.json"), {
+		pages: sampled.flatMap((f) =>
+			schemes.map((scheme) => ({
+				path: slugForFile(dist, f),
+				scheme,
+				records: [
+					{
+						selector: ".text-role-body",
+						excerpt: "sample text",
+						foreground: "#1F2937",
+						fontSizePx: 16,
+						fontWeight: 400,
+						opacity: 1,
+						backgrounds: [
+							{ selector: "body", color: "#FAF6EF", image: "none", opacity: 1 },
+						],
+					},
+				],
+			})),
+		),
+	});
+	writeJson(join(evidenceDir, "exiftool.json"), { images: [] });
+}
+
+/** Copy renderers/<src> as renderers/<dst> inside the sandboxed skill, resealed to claim <dst>. */
+function injectRendererVersion(
+	runRoot: string,
+	srcVersion: string,
+	dstVersion: string,
+): void {
+	const renderersDir = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+	);
+	const dstDir = join(renderersDir, dstVersion);
+	copyTree(join(renderersDir, srcVersion), dstDir);
+	const modulesPath = join(dstDir, "modules.json");
+	writeJson(modulesPath, {
+		...readJson<Record<string, unknown>>(modulesPath),
+		renderer_version: dstVersion,
+	});
+	writeJson(join(dstDir, "runtimes.json"), { bun: [Bun.version] });
+	const closure: Record<string, string> = {};
+	for (const rel of walk(dstDir)
+		.filter((name) => name !== "closure.json" && name !== "runtimes.json")
+		.sort()) {
+		closure[rel.split(sep).join("/")] = sha256(
+			readFileSync(join(dstDir, rel)),
+		);
+	}
+	writeJson(join(dstDir, "closure.json"), {
+		renderer_version: dstVersion,
+		files: closure,
+	});
+}
+
+/**
+ * A-F3: render a site pinned to an injected old renderer, prove a module the
+ * target dropped halts the upgrade migration naming site/slot/module, then
+ * restore the table and upgrade green: slots and source survive, the file and
+ * build record carry the target renderer_version.
+ */
+async function runTwoVersionUpgrade(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: {
+		renderSites: (
+			networkId: string,
+			siteIds: string[] | undefined,
+			options: Record<string, unknown>,
+		) => Promise<{ sites: unknown[]; comparisonStatus: string }>;
+	},
+	siteId: string,
+): Promise<Record<string, unknown>> {
+	const evidence = join(ctx.runRoot, ".fixture-evidence");
+	const siteRoot = siteRootOf(ctx, siteId);
+	const OLD = "0.9.0";
+	const CURRENT = "1.0.0";
+	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
+	const outcome = (error: unknown): Record<string, unknown> => ({
+		ok: false,
+		code: (error as { code?: string }).code ?? "UNKNOWN",
+		message: (error as Error).message,
+	});
+	const call = async (
+		toVersion: string,
+	): Promise<Record<string, unknown>> => {
+		try {
+			const summary = await render.renderSites(NETWORK_ID, [siteId], {
+				audit_evidence_dir: evidence,
+				frozen_time_iso: FROZEN,
+				renderer_upgrade: { to_version: toVersion, site_ids: [siteId] },
+			});
+			return { ok: true, sites: summary.sites, comparison: summary.comparisonStatus };
+		} catch (error) {
+			return outcome(error);
+		}
+	};
+	const prior = await call(OLD);
+	if (!prior.ok) return { ok: false, stage: "pin-old", ...prior };
+	const priorFile = readJson<{
+		renderer_version: string;
+		source: string;
+		slots: Record<string, string>;
+	}>(join(siteRoot, "07-build", "variant-assignment.json"));
+	const removedModule = priorFile.slots.hero;
+	const modulesPath = join(
+		ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+		CURRENT,
+		"modules.json",
+	);
+	const modules = readJson<{
+		renderer_version: string;
+		variant_modules: Record<string, string[]>;
+	}>(modulesPath);
+	const keptHero = modules.variant_modules.hero.filter(
+		(id) => id !== removedModule,
+	);
+	writeJson(modulesPath, {
+		...modules,
+		variant_modules: { ...modules.variant_modules, hero: keptHero },
+	});
+	const removed = await call(CURRENT);
+	writeJson(modulesPath, modules);
+	// Target version != file version without an upgrade: pin the record to
+	// 1.0.0 while the assignment still says 0.9.0; the render must halt.
+	const recordPath = join(siteRoot, "07-build", "build-record.json");
+	const recordMut = readJson<Record<string, unknown>>(recordPath);
+	recordMut.renderer_version = CURRENT;
+	writeJson(recordPath, recordMut);
+	let noUpgrade: Record<string, unknown>;
+	try {
+		await render.renderSites(NETWORK_ID, [siteId], {
+			audit_evidence_dir: evidence,
+			frozen_time_iso: FROZEN,
+		});
+		noUpgrade = { ok: true };
+	} catch (error) {
+		noUpgrade = outcome(error);
+	}
+	const upgraded = await call(CURRENT);
+	const afterFile = readJson<{
+		renderer_version: string;
+		source: string;
+		slots: Record<string, string>;
+	}>(join(siteRoot, "07-build", "variant-assignment.json"));
+	const record = readJson<{ renderer_version: string }>(
+		join(siteRoot, "07-build", "build-record.json"),
+	);
+	const message = String(removed.message ?? "");
+	const removedOk =
+		!removed.ok &&
+		removed.code === "VARIANT_ASSIGNMENT_INVALID" &&
+		message.includes(siteId) &&
+		message.includes("hero") &&
+		message.includes(removedModule);
+	const noUpgradeMessage = String(noUpgrade.message ?? "");
+	const noUpgradeOk =
+		noUpgrade.ok === false &&
+		noUpgradeMessage.includes("0.9.0") &&
+		noUpgradeMessage.includes("1.0.0");
+	return {
+		ok:
+			removedOk &&
+			noUpgradeOk &&
+			upgraded.ok === true &&
+			afterFile.renderer_version === CURRENT &&
+			record.renderer_version === CURRENT &&
+			JSON.stringify(afterFile.slots) === JSON.stringify(priorFile.slots) &&
+			afterFile.source === priorFile.source,
+		pinOld: prior,
+		removedModule: {
+			...removed,
+			module: removedModule,
+			asserted: removedOk,
+		},
+		targetMismatchNoUpgrade: { ...noUpgrade, asserted: noUpgradeOk },
+		upgrade: upgraded,
+		priorAssignment: priorFile,
+		afterAssignment: afterFile,
+		recordVersion: record.renderer_version,
+	};
+}
+
+async function main(): Promise<void> {
+	const opts = args();
+	const ctx = makeRunRoot(resolve(opts.root));
+	mkdirSync(ctx.runRoot, { recursive: true });
+	// Two-version tests mutate the skill's renderer set, so the skill must be a
+	// real copy inside the run root, not a symlink back to the checkout.
+	linkOrSandboxClaude(
+		ctx,
+		REPO,
+		opts.twoVersionUpgrade === null ? null : ["dev-render-satellite"],
+	);
+	process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
+	process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
+
+	const buildIds = opts.sites ?? ["site-1", "site-2", "site-3", "site-4"];
+	await buildFixtureSites(ctx, REPO, buildIds);
+	// Without --sites the renderer target list is unset so affectedSites decides.
+	const renderIds = opts.sites ?? undefined;
+	const config = readJson<Record<string, unknown>>(
+		join(ctx.controlRoot, "satellite-network-config.json"),
+	);
+
+	if (opts.variantFixture !== null) {
+		const [siteId, pairs] = opts.variantFixture.split(":") as [string, string];
+		const assignment = Object.fromEntries(
+			pairs.split(",").map((pair) => pair.split("=") as [string, string]),
+		);
+		writeJson(
+			join(siteRootOf(ctx, siteId), "07-build", "variant-assignment.json"),
+			{
+				_schema_version: "1.0.0",
+				site_id: siteId,
+				renderer_version: "1.0.0",
+				source: "fixture",
+				slots: assignment,
+			},
+		);
+	}
+
+	if (opts.pinVersion !== null) {
+		const [version, siteId] = opts.pinVersion.split(":") as [string, string];
+		writeJson(join(siteRootOf(ctx, siteId), "07-build", "build-record.json"), {
+			_schema_version: "1.0.0",
+			site_id: siteId,
+			renderer_version: version,
+			site_url: `https://${siteId}.fixture.test`,
+			dist_tree_hash: sha256(`${siteId}|prior-dist`),
+			input_hashes: Object.fromEntries(
+				[
+					"persona",
+					"sitemap",
+					"page_schema",
+					"link_plan",
+					"dilutors",
+					"content",
+					"weave_manifest",
+					"tokens",
+					"images",
+					"variant_assignment",
+				].map((k) => [k, sha256(`${siteId}|${k}`)]),
+			),
+			built_at: FROZEN,
+		});
+	}
+
+	// Sandboxed runs must execute the copied render-sites so the injected
+	// renderers/<v>/ set and mutated modules.json are what the render sees.
+	const renderModulePath = join(
+		opts.twoVersionUpgrade === null ? REPO : ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"scripts",
+		"render-sites.ts",
+	);
+	const render = await import(renderModulePath);
+	const tokenGen = await import(
+		join(
+			REPO,
+			".claude",
+			"skills",
+			"design-create-design-system",
+			"scripts",
+			"generate-satellite-tokens.ts",
+		)
+	);
+	// Pre-seed tokens (identical bytes renderSiteDist will regenerate) so evidence files exist before render.
+	for (const siteId of buildIds) {
+		const persona = readJson<Record<string, unknown>>(
+			join(siteRootOf(ctx, siteId), "01-persona", "persona.json"),
+		);
+		const tokensDir = join(siteRootOf(ctx, siteId), "05-design-system");
+		mkdirSync(tokensDir, { recursive: true });
+		writeFileSync(
+			join(tokensDir, "tokens.yaml"),
+			tokenGen.generateSatelliteTokens(persona),
+		);
+		await writeToolEvidence(ctx, siteId, config);
+	}
+	if (opts.badEvidence !== null) {
+		writeJson(
+			join(
+				ctx.runRoot,
+				".fixture-evidence",
+				opts.badEvidence,
+				"lighthouse.json",
+			),
+			{
+				pages: [
+					{
+						path: "index",
+						scores: {
+							performance: 10,
+							seo: 10,
+							accessibility: 10,
+							best_practices: 10,
+						},
+					},
+				],
+			},
+		);
+	}
+
+	const upgrade =
+		opts.upgrade === null
+			? undefined
+			: readJson<{ to_version: string; site_ids: string[] }>(opts.upgrade);
+	const result: Record<string, unknown> = {};
+	if (opts.twoVersionUpgrade !== null) {
+		result.first = await runTwoVersionUpgrade(ctx, render, opts.twoVersionUpgrade);
+	} else {
+		try {
+			const summary = await render.renderSites(NETWORK_ID, renderIds, {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+				renderer_upgrade: upgrade,
+				dev_source: opts.devSource,
+			});
+			result.first = {
+				ok: true,
+				sites: summary.sites,
+				comparison: summary.comparisonStatus,
+				reportPath: summary.reportPath,
+			};
+		} catch (error) {
+			result.first = {
+				ok: false,
+				code: (error as { code?: string }).code ?? "UNKNOWN",
+				message: (error as Error).message,
+				siteId: (error as { siteId?: string | null }).siteId ?? null,
+			};
+		}
+	}
+	if (opts.rerender && (result.first as { ok: boolean }).ok) {
+		const hashes: Record<string, string> = {};
+		for (const siteId of buildIds) {
+			const dist = join(siteRootOf(ctx, siteId), "07-build", "dist");
+			hashes[siteId] = await (
+				await import(
+					join(
+						REPO,
+						".claude",
+						"skills",
+						"_shared",
+						"libraries",
+						"tree-hash.ts",
+					)
+				)
+			).treeHash(dist, []);
+		}
+		result.firstHashes = hashes;
+		try {
+			const summary2 = await render.renderSites(NETWORK_ID, renderIds, {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+			});
+			result.second = {
+				ok: true,
+				sites: summary2.sites,
+				comparison: summary2.comparisonStatus,
+			};
+			const hashes2: Record<string, string> = {};
+			for (const siteId of buildIds) {
+				const dist = join(siteRootOf(ctx, siteId), "07-build", "dist");
+				hashes2[siteId] = await (
+					await import(
+						join(
+							REPO,
+							".claude",
+							"skills",
+							"_shared",
+							"libraries",
+							"tree-hash.ts",
+						)
+					)
+				).treeHash(dist, []);
+			}
+			result.secondHashes = hashes2;
+		} catch (error) {
+			result.second = {
+				ok: false,
+				code: (error as { code?: string }).code ?? "UNKNOWN",
+				message: (error as Error).message,
+			};
+		}
+	}
+	const treeHashMod = await import(
+		join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts")
+	);
+	const ledgerMod = await import(
+		join(
+			REPO,
+			".claude",
+			"workspaces",
+			"seo",
+			"satellite-network",
+			"scripts",
+			"satellite-ledger.ts",
+		)
+	);
+	const pathsMod = await import(
+		join(
+			REPO,
+			".claude",
+			"workspaces",
+			"seo",
+			"satellite-network",
+			"lib",
+			"network-paths.ts",
+		)
+	);
+	const ledgerFilePath = pathsMod.networkLedgerPath(NETWORK_ID);
+
+	// --cycle: open an update cycle on site-1, then render again with no explicit
+	// site list so affectedSites picks the open site. Report site-2 hashes and
+	// ledger entries around the second run plus the comparison's pairwise rows.
+	if (opts.cycle && (result.first as { ok: boolean }).ok) {
+		const firstLedger = readJson<{
+			phase_log: Array<Record<string, unknown>>;
+		}>(ledgerFilePath);
+		const firstDist = await treeHashMod.treeHash(
+			join(siteRootOf(ctx, "site-1"), "07-build", "dist"),
+			[],
+		);
+		const site2Before = {
+			distHash: await treeHashMod.treeHash(
+				join(siteRootOf(ctx, "site-2"), "07-build", "dist"),
+				[],
+			),
+			entries: firstLedger.phase_log.filter(
+				(entry) => entry.site_id === "site-2",
+			),
+		};
+		await ledgerMod.updateNetworkLedger(ledgerFilePath, (ledger: Record<string, unknown>) => ({
+			...ledger,
+			update_cycles: [
+				{
+					cycle_id: "cycle-1",
+					opened_at: FROZEN,
+					sites: [
+						{
+							site_id: "site-1",
+							suggestions_sha256: sha256("cycle-1|suggestions"),
+							baseline_revision: sha256("cycle-1|site-1|revision"),
+							baseline_dist_tree_hash: firstDist,
+							ideas: [],
+							state: "open",
+						},
+					],
+					gate_intent: null,
+				},
+			],
+		}));
+		try {
+			const cycleSummary = await render.renderSites(NETWORK_ID, undefined, {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+			});
+			const secondLedger = readJson<{
+				phase_log: Array<Record<string, unknown>>;
+			}>(ledgerFilePath);
+			const comparison = readJson<{
+				pairwise: Array<{ left_site_id: string; right_site_id: string }>;
+			}>(
+				join(
+					ctx.artifactRoot,
+					"09-network",
+					"network-comparison.json",
+				),
+			);
+			result.cycle = {
+				ok: true,
+				renderedSites: cycleSummary.sites.map((site: { siteId: string }) => site.siteId),
+				comparison: cycleSummary.comparisonStatus,
+				site2: {
+					distBefore: site2Before.distHash,
+					distAfter: await treeHashMod.treeHash(
+						join(siteRootOf(ctx, "site-2"), "07-build", "dist"),
+						[],
+					),
+					entriesBefore: site2Before.entries,
+					entriesAfter: secondLedger.phase_log.filter(
+						(entry) => entry.site_id === "site-2",
+					),
+				},
+				pairSites: comparison.pairwise.flatMap((row) => [
+					row.left_site_id,
+					row.right_site_id,
+				]),
+				site1SiteRenderCompleted: secondLedger.phase_log.some(
+					(entry) =>
+						entry.phase === "site-render" &&
+						entry.site_id === "site-1" &&
+						entry.status === "completed",
+				),
+				site1Record: existsSync(
+					join(siteRootOf(ctx, "site-1"), "07-build", "build-record.json"),
+				),
+			};
+		} catch (error) {
+			result.cycle = {
+				ok: false,
+				code: (error as { code?: string }).code ?? "UNKNOWN",
+				message: (error as Error).message,
+			};
+		}
+	}
+
+	// --deploy: real dry-run deploy on the built site. --deploy-mutate then
+	// refuses a baseline deploy plus one mutation per recorded input, restoring
+	// bytes between cases so each refusal is independent.
+	if (opts.deploy !== null && (result.first as { ok: boolean }).ok) {
+		const siteRoot = siteRootOf(ctx, opts.deploy);
+		const siteDomain = `${opts.deploy === "site-1" ? "valleyrouteplumbing" : opts.deploy}.example`;
+		const ledgerNow = readJson<{
+			sites: Array<{ site_id: string; domain?: { name?: string } | null }>;
+		}>(ledgerFilePath);
+		const domainName =
+			ledgerNow.sites.find((site) => site.site_id === opts.deploy)?.domain
+				?.name ?? siteDomain;
+		writeJson(join(siteRoot, "08-domain", "purchase_log.json"), {
+			domain: domainName,
+			cf_assigned_hosting_account_id: "acc-1",
+			propagation_check: { all_resolved: true },
+		});
+		for (const state of ["built", "audited", "domain_ready"] as const) {
+			await ledgerMod.writeSiteState(NETWORK_ID, opts.deploy, state);
+		}
+		const deployConfigPath = join(ctx.runRoot, "deploy-config.json");
+		writeJson(deployConfigPath, {
+			network_id: NETWORK_ID,
+			infrastructure: {
+				cf_hosting_pool: [
+					{
+						cf_hosting_label: "fixture-pool",
+						account_id: "acc-1",
+						account_id_env: "CF_TEST_ACCOUNT_ID",
+						api_token_env: "CF_TEST_API_TOKEN",
+					},
+				],
+				cf_deploy_rotation_strategy: "round_robin",
+				cf_worker_name_template: "<network_id>-<site_id>",
+				cf_api_max_retries: 1,
+				cf_api_initial_backoff_seconds: 1,
+				cf_api_max_backoff_seconds: 1,
+			},
+			per_site_overrides: [],
+		});
+		process.env.CF_TEST_ACCOUNT_ID = "acc-1";
+		process.env.CF_TEST_API_TOKEN = "fixture-token";
+		const handoffPath = join(ctx.runRoot, "deploy-handoff.json");
+		writeJson(handoffPath, {
+			$schema: "handoff-v1",
+			objective: "Deploy rendered site",
+			inputs: {
+				deploy_mode: "satellite",
+				site_id: opts.deploy,
+				site_root: siteRoot,
+				network_root: ctx.artifactRoot,
+				network_config_path: deployConfigPath,
+				ledger_path: ledgerFilePath,
+				dry_run: true,
+				skip_liveness_check: false,
+			},
+			outputs: { log_path: join(siteRoot, "09-deploy", "deploy.log") },
+		});
+		const deployMod = await import(
+			join(
+				REPO,
+				".claude",
+				"skills",
+				"dev-cf-pages-deploy",
+				"scripts",
+				"deploy-core.ts",
+			)
+		);
+		const deployAttempt = async (): Promise<Record<string, unknown>> => {
+			try {
+				const log = await deployMod.runPerSiteDeploy(handoffPath);
+				return {
+					ok: true,
+					distHash: (log as { _deployed_dist_tree_hash?: string })
+						._deployed_dist_tree_hash,
+				};
+			} catch (error) {
+				return {
+					ok: false,
+					code: (error as { code?: string }).code ?? "UNKNOWN",
+					message: (error as Error).message,
+				};
+			}
+		};
+		result.deploy = await deployAttempt();
+		if (opts.deployMutate) {
+			const append = async (rel: string): Promise<() => Promise<void>> => {
+				const file = join(siteRoot, rel);
+				const prior = readFileSync(file, "utf8");
+				writeFileSync(file, prior + "\n");
+				return async () => writeFileSync(file, prior);
+			};
+			const editLedger = async (
+				mutate: (ledger: Record<string, unknown>) => void,
+			): Promise<() => Promise<void>> => {
+				const prior = readFileSync(ledgerFilePath, "utf8");
+				await ledgerMod.updateNetworkLedger(ledgerFilePath, (ledger: Record<string, unknown>) => {
+					mutate(ledger as unknown as Record<string, unknown>);
+					return ledger;
+				});
+				return async () => writeFileSync(ledgerFilePath, prior);
+			};
+			const cases: Array<{
+				kind: string;
+				apply: () => Promise<() => Promise<void>>;
+			}> = [
+				{ kind: "dist-byte", apply: () => append("07-build/dist/index.html") },
+				{
+					kind: "record-hash",
+					apply: async () => {
+						const file = join(siteRoot, "07-build", "build-record.json");
+						const prior = readFileSync(file, "utf8");
+						const record = readJson<Record<string, unknown>>(file);
+						record.dist_tree_hash = "0".repeat(64);
+						writeJson(file, record);
+						return async () => writeFileSync(file, prior);
+					},
+				},
+				{ kind: "tokens", apply: () => append("05-design-system/tokens.yaml") },
+				{
+					kind: "variant-assignment",
+					apply: () => append("07-build/variant-assignment.json"),
+				},
+				{
+					kind: "page-schema",
+					apply: () => append("02-schema/schema.json"),
+				},
+				{
+					kind: "content",
+					apply: async () => {
+						const dir = join(siteRoot, "04-content", "pages");
+						const first = readdirSync(dir)
+							.filter((name) => name.endsWith(".md"))
+							.sort()[0] as string;
+						return append("04-content/pages/" + first);
+					},
+				},
+				{
+					kind: "image",
+					apply: () => append("06-images/image-manifest.json"),
+				},
+				{
+					kind: "domain",
+					apply: () =>
+						editLedger((ledger) => {
+							const sites = ledger.sites as Array<{
+								site_id: string;
+								domain: { name: string } | null;
+							}>;
+							for (const site of sites) {
+								if (site.site_id === opts.deploy && site.domain !== null) {
+									site.domain.name = "mutated-" + site.domain.name;
+								}
+							}
+						}),
+				},
+				{
+					kind: "ledger-hash",
+					apply: () =>
+						editLedger((ledger) => {
+							const log = ledger.phase_log as Array<Record<string, unknown>>;
+							const entry = [...log].reverse().find(
+								(item) =>
+									item.phase === "site-render" &&
+									item.site_id === opts.deploy &&
+									item.status === "completed",
+							);
+							if (entry !== undefined) entry.output_hash = "0".repeat(64);
+						}),
+				},
+				{
+					kind: "record-missing",
+					apply: async () => {
+						const file = join(siteRoot, "07-build", "build-record.json");
+						const prior = readFileSync(file, "utf8");
+						rmSync(file);
+						return async () => writeFileSync(file, prior);
+					},
+				},
+			];
+			const mutations: Record<string, unknown> = {};
+			for (const entry of cases) {
+				const restore = await entry.apply();
+				mutations[entry.kind] = await deployAttempt();
+				await restore();
+			}
+			result.deployMutations = mutations;
+		}
+	}
+	writeJson(join(ctx.runRoot, "render-result.json"), result);
+}
+
+await main();

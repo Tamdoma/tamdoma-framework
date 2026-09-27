@@ -8,7 +8,7 @@ import { getAttr, parseHtml, parseHtmlFragment, serializeHtmlChecked, setAttr, w
 import { haltAssetReferenceCycle, haltResidualAstroReference, haltResidualInnerFilenameReference } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { sha8 } from "../libraries/site-prng";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 
 type BabelPath = {
   node: {

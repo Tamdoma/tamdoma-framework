@@ -1,15 +1,20 @@
 import { updateNetworkLedger, type NetworkLedger } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { canTransitionSiteState, type SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
+import { ledgerBuildContract, SITE_RENDER_PHASE, LEGACY_BUILD_PHASE } from "../../../_shared/libraries/build-record";
 import { Ledger, SiteLedger } from "./contracts";
 import { halt } from "./halt-codes";
 import { readJsonFile } from "./atomic-write";
 
 export const readLedger = async (ledgerPath: string): Promise<Ledger> => readJsonFile<Ledger>(ledgerPath);
 
-export const readRecordedOutputHash = (ledger: Ledger, siteId: string): string | null =>
-  ledger.phase_log
-    .filter((entry) => entry.site_id === siteId && entry.phase === "per-site-dom-anonymize" && entry.status === "completed")
+// D12: renderer-contract sites bind to the latest completed site-render receipt;
+// legacy sites bind to the per-site-dom-anonymize output hash. No fallback between contracts.
+export const readRecordedOutputHash = (ledger: Ledger, siteId: string): string | null => {
+  const phase = ledgerBuildContract(ledger) === "renderer" ? SITE_RENDER_PHASE : LEGACY_BUILD_PHASE;
+  return ledger.phase_log
+    .filter((entry) => entry.site_id === siteId && entry.phase === phase && entry.status === "completed")
     .at(-1)?.output_hash ?? null;
+};
 
 export const findLedgerSite = (ledger: Ledger, siteId: string): SiteLedger => {
   const site = ledger.sites.find((candidate) => candidate.site_id === siteId);

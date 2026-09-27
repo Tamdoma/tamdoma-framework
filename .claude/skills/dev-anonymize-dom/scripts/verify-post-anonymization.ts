@@ -7,7 +7,7 @@ import failureSchema from "../schemas/anonymizer-failure.schema.json";
 import { collectStructuralSignature, getAttr, HtmlNode, parseHtml, parseHtmlFragment, StructuralSignature, walkHtml } from "../libraries/dom-utils";
 import { ErrorContext, haltPipelineFailed } from "../libraries/halt";
 import { validateWithSchema } from "../libraries/json-schema";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
 
 type FingerprintPatterns = {

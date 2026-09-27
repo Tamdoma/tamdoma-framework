@@ -1,0 +1,606 @@
+#!/usr/bin/env bun
+
+/**
+ * Renderer expectations runner.
+ *
+ * Default mode verifies every shipped renderers/<v>/: closure.json matches the
+ * directory bytes, render.js imports nothing but node: builtins, and each
+ * fixture site reproduces the recorded dist/tokens/manifest hashes on the
+ * running Bun (which must be listed in runtimes.json). A verified Bun missing
+ * from runtimes.json is appended only when every expectation reproduces.
+ *
+ * --record <v>   run once by freeze-renderer.ts to write expectations.
+ * --scenario old-pin | removed-module  sandboxed regressions (see brief C14).
+ *
+ * Usage: bun record-expectations.ts [runRoot] [--record v | --scenario name]
+ */
+
+import { spawnSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+import {
+	buildFixtureSites,
+	copyTree,
+	fixtureSiteUrl,
+	linkOrSandboxClaude,
+	makeRunRoot,
+	type RunRoot,
+	readJson,
+	sha256,
+	siteRootOf,
+	walk,
+	writeJson,
+} from "./fixture-ctx";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SKILL_DIR = resolve(HERE, "..");
+const REPO = resolve(SKILL_DIR, "..", "..", "..");
+const SITE_IDS = ["site-1", "site-2", "site-3", "site-4"];
+
+interface SiteExpectation {
+	dist_tree_hash: string;
+	tokens_sha256: string;
+	manifest_sha256: string;
+}
+
+interface ExpectationsFile {
+	renderer_version: string;
+	recorded_with_bun: string;
+	site_url_pattern: string;
+	sites: Record<string, SiteExpectation>;
+}
+
+const distHash = async (siteRoot: string): Promise<string> => {
+	const { treeHash } = await import(
+		join(REPO, ".claude", "skills", "_shared", "libraries", "tree-hash.ts")
+	);
+	return treeHash(join(siteRoot, "07-build", "dist"), []);
+};
+
+const fileSha = (p: string): string => sha256(readFileSync(p));
+
+const siteSeed = (siteRoot: string, siteId: string): string =>
+	readJson<{ seed?: string }>(join(siteRoot, "03-ia", "sitemap.json")).seed ??
+	siteId;
+
+async function renderWithVersion(
+	versionDir: string,
+	siteRoot: string,
+	siteId: string,
+): Promise<string> {
+	const requestPath = join(siteRoot, "07-build", ".render-request.json");
+	mkdirSync(dirname(requestPath), { recursive: true });
+	writeFileSync(
+		requestPath,
+		JSON.stringify({
+			site_root: siteRoot,
+			site_id: siteId,
+			site_url: fixtureSiteUrl(siteId),
+			seed: siteSeed(siteRoot, siteId),
+		}),
+	);
+	const proc = spawnSync("bun", [join(versionDir, "render.js"), requestPath], {
+		encoding: "utf8",
+	});
+	rmSync(requestPath, { force: true });
+	if (proc.status !== 0)
+		throw new Error(
+			`render.js failed for ${siteId}: ${proc.stderr.slice(-800)}`,
+		);
+	const out = JSON.parse(proc.stdout.trim().split("\n").pop() ?? "") as {
+		renderer_version?: string;
+	};
+	return out.renderer_version ?? "";
+}
+
+/** Remove outputs the renderer writes; slot-plan.json is an input and stays. */
+function cleanRenderOutputs(siteRoot: string, keepAssignment: boolean): void {
+	rmSync(join(siteRoot, "05-design-system"), { recursive: true, force: true });
+	const imagesDir = join(siteRoot, "06-images");
+	if (existsSync(imagesDir)) {
+		for (const entry of readdirSync(imagesDir)) {
+			if (entry === "slot-plan.json") continue;
+			rmSync(join(imagesDir, entry), { recursive: true, force: true });
+		}
+	}
+	const buildDir = join(siteRoot, "07-build");
+	if (existsSync(buildDir)) {
+		for (const entry of readdirSync(buildDir)) {
+			if (keepAssignment && entry === "variant-assignment.json") continue;
+			rmSync(join(buildDir, entry), { recursive: true, force: true });
+		}
+	}
+}
+
+function closureCheck(versionDir: string): void {
+	const closure = readJson<{ files: Record<string, string> }>(
+		join(versionDir, "closure.json"),
+	);
+	const actual = walk(versionDir)
+		.filter((name) => name !== "closure.json" && name !== "runtimes.json")
+		.map((name) => name.split(sep).join("/"))
+		.sort();
+	const listed = Object.keys(closure.files).sort();
+	if (JSON.stringify(actual) !== JSON.stringify(listed)) {
+		throw new Error(
+			`closure.json file list drifted: on-disk=${JSON.stringify(actual)} listed=${JSON.stringify(listed)}`,
+		);
+	}
+	for (const rel of listed) {
+		if (fileSha(join(versionDir, rel)) !== closure.files[rel])
+			throw new Error(`closure.json hash mismatch for ${rel}`);
+	}
+}
+
+function importCheck(versionDir: string): void {
+	const src = readFileSync(join(versionDir, "render.js"), "utf8");
+	const babel = require("@babel/parser") as typeof import("@babel/parser");
+	const traverse = (require("@babel/traverse") as { default: unknown })
+		.default as (
+		ast: unknown,
+		visitors: Record<string, (path: { node: Record<string, unknown> }) => void>,
+	) => void;
+	const ast = babel.parse(src, { sourceType: "unambiguous" });
+	const specifiers = new Set<string>();
+
+	traverse(ast, {
+		ImportDeclaration(path) {
+			const value = (path.node.source as { value?: unknown }).value;
+			if (typeof value === "string") specifiers.add(value);
+		},
+		CallExpression(path) {
+			const callee = path.node.callee as { type?: string; name?: string };
+			const args = path.node.arguments as Array<{
+				type?: string;
+				value?: unknown;
+			}>;
+			if (callee.name === "require" && typeof args[0]?.value === "string")
+				specifiers.add(String(args[0].value));
+		},
+		ImportExpression(path) {
+			const source = path.node.source as { value?: unknown };
+			if (typeof source.value === "string") specifiers.add(source.value);
+		},
+	});
+	const { builtinModules } =
+		require("node:module") as typeof import("node:module");
+	const builtins = new Set([
+		...builtinModules,
+		...builtinModules.map((m) => `node:${m}`),
+	]);
+	const bad = [...specifiers].filter((spec) => !builtins.has(spec));
+	if (bad.length > 0)
+		throw new Error(
+			`render.js imports non-builtin specifiers: ${bad.join(", ")}`,
+		);
+}
+
+async function renderAllAndHash(
+	versionDir: string,
+	ctx: RunRoot,
+): Promise<Record<string, SiteExpectation>> {
+	const out: Record<string, SiteExpectation> = {};
+	for (const siteId of SITE_IDS) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		cleanRenderOutputs(siteRoot, false);
+		await renderWithVersion(versionDir, siteRoot, siteId);
+		out[siteId] = {
+			dist_tree_hash: await distHash(siteRoot),
+			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
+			manifest_sha256: fileSha(
+				join(siteRoot, "06-images", "image-manifest.json"),
+			),
+		};
+	}
+	return out;
+}
+
+/** Rewrite an injected renderers/<v>/ copy to claim <v> and reseal its closure. */
+function resealVersionDir(versionDir: string, version: string): void {
+	const modulesPath = join(versionDir, "modules.json");
+	writeJson(modulesPath, {
+		...readJson<Record<string, unknown>>(modulesPath),
+		renderer_version: version,
+	});
+	writeJson(join(versionDir, "runtimes.json"), { bun: [Bun.version] });
+	const closure: Record<string, string> = {};
+	for (const rel of walk(versionDir)
+		.filter((n) => n !== "closure.json" && n !== "runtimes.json")
+		.sort()) {
+		closure[rel.split(sep).join("/")] = fileSha(join(versionDir, rel));
+	}
+	writeJson(join(versionDir, "closure.json"), {
+		renderer_version: version,
+		files: closure,
+	});
+}
+
+/** Copy renderers/<src> as renderers/<dst> inside a sandboxed .claude. */
+function injectVersion(
+	runRoot: string,
+	srcVersion: string,
+	dstVersion: string,
+): string {
+	const srcDir = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+		srcVersion,
+	);
+	const dstDir = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+		dstVersion,
+	);
+	copyTree(srcDir, dstDir);
+	resealVersionDir(dstDir, dstVersion);
+	return dstDir;
+}
+
+/** Extend site-1 with one page (content + sitemap + schema + image slots). */
+function extendSite(siteRoot: string): void {
+	const sitemapPath = join(siteRoot, "03-ia", "sitemap.json");
+	const sitemap = readJson<{ pages: Array<Record<string, unknown>> }>(
+		sitemapPath,
+	);
+	sitemap.pages.push({
+		url_path: "/leak-detection-basics",
+		slug: "leak-detection-basics",
+		page_kind: "service_city",
+		parent_url_path: "/",
+		display_title: "Leak Detection Basics",
+		depth: 1,
+	});
+	writeJson(sitemapPath, sitemap);
+	writeFileSync(
+		join(siteRoot, "04-content", "pages", "leak-detection-basics.md"),
+		"---\nslug: leak-detection-basics\nkind: service_city\nurl_path: /leak-detection-basics\ntitle: Leak Detection Basics\nmeta_description: How technicians locate hidden leaks without tearing up walls.\n---\n\nModern acoustic sensors and thermal cameras find pressurized-line leaks quickly.\n\n## What a visit covers\n\n- Pressure test of the supply lines\n- Acoustic scan along slab runs\n- Written findings with photos\n",
+	);
+	const schemaPath = join(siteRoot, "02-schema", "schema.json");
+	const schema = readJson<{ pages: Record<string, Record<string, unknown>> }>(
+		schemaPath,
+	);
+	const templateSlug = Object.keys(schema.pages)[0] as string;
+	schema.pages["leak-detection-basics"] = JSON.parse(
+		JSON.stringify(schema.pages[templateSlug]),
+	) as Record<string, unknown>;
+	writeJson(schemaPath, schema);
+	const planPath = join(siteRoot, "06-images", "slot-plan.json");
+	const plan = readJson<{ pages: Array<Record<string, unknown>> }>(planPath);
+	const templatePage = plan.pages[0] as Record<string, unknown>;
+	plan.pages.push({
+		...JSON.parse(JSON.stringify(templatePage)),
+		slug: "leak-detection-basics",
+	});
+	writeJson(planPath, plan);
+}
+
+async function verifyVersion(versionDir: string, ctx: RunRoot): Promise<void> {
+	closureCheck(versionDir);
+	importCheck(versionDir);
+	const version = versionDir.split(sep).pop() as string;
+	const expectations = readJson<ExpectationsFile>(
+		join(
+			SKILL_DIR,
+			"test",
+			"fixtures",
+			"renderer-expectations",
+			`${version}.json`,
+		),
+	);
+	const produced = await renderAllAndHash(versionDir, ctx);
+	for (const siteId of SITE_IDS) {
+		const expected = expectations.sites[siteId];
+		if (expected === undefined)
+			throw new Error(`expectations ${version} lacks ${siteId}`);
+		if (JSON.stringify(expected) !== JSON.stringify(produced[siteId])) {
+			throw new Error(
+				`expectation mismatch ${version} ${siteId}: got ${JSON.stringify(produced[siteId])}`,
+			);
+		}
+	}
+	const runtimesPath = join(versionDir, "runtimes.json");
+	const runtimes = readJson<{ bun: string[] }>(runtimesPath);
+	if (!runtimes.bun.includes(Bun.version)) {
+		runtimes.bun.push(Bun.version);
+		writeJson(runtimesPath, runtimes);
+	}
+}
+
+/** Source output must reproduce the current frozen version; drift without a bump fails. */
+async function verifySourceDrift(ctx: RunRoot, version: string): Promise<void> {
+	const { renderSiteDist } = await import(
+		join(SKILL_DIR, "scripts", "site-dist.ts")
+	);
+	const expectations = readJson<ExpectationsFile>(
+		join(
+			SKILL_DIR,
+			"test",
+			"fixtures",
+			"renderer-expectations",
+			`${version}.json`,
+		),
+	);
+	for (const siteId of SITE_IDS) {
+		const siteRoot = siteRootOf(ctx, siteId);
+		cleanRenderOutputs(siteRoot, false);
+		await renderSiteDist({
+			siteId,
+			siteRoot,
+			siteUrl: fixtureSiteUrl(siteId),
+			seed: siteSeed(siteRoot, siteId),
+		});
+		const got: SiteExpectation = {
+			dist_tree_hash: await distHash(siteRoot),
+			tokens_sha256: fileSha(join(siteRoot, "05-design-system", "tokens.yaml")),
+			manifest_sha256: fileSha(
+				join(siteRoot, "06-images", "image-manifest.json"),
+			),
+		};
+		const expected = expectations.sites[siteId];
+		if (expected === undefined)
+			throw new Error(`expectations ${version} lacks ${siteId}`);
+		if (JSON.stringify(expected) !== JSON.stringify(got)) {
+			throw new Error(
+				`source output drifted from frozen ${version} for ${siteId} (bump RENDERER_VERSION): ${JSON.stringify(got)}`,
+			);
+		}
+	}
+}
+
+async function scenarioOldPin(runRoot: string): Promise<void> {
+	const ctx = makeRunRoot(runRoot);
+	linkOrSandboxClaude(ctx, REPO, [
+		"dev-render-satellite",
+		"design-create-design-system",
+	]);
+	await buildFixtureSites(ctx, REPO, SITE_IDS);
+	const oldDir = injectVersion(runRoot, "1.0.0", "0.9.0");
+	const site1 = siteRootOf(ctx, "site-1");
+	const site2 = siteRootOf(ctx, "site-2");
+	// baseline renders under the pinned old version
+	cleanRenderOutputs(site1, false);
+	cleanRenderOutputs(site2, false);
+	await renderWithVersion(oldDir, site1, "site-1");
+	await renderWithVersion(oldDir, site2, "site-2");
+	const h2baseline = await distHash(site2);
+	// extend site-1 (page + image slot) and record the pinned baseline
+	extendSite(site1);
+	await renderWithVersion(oldDir, site1, "site-1");
+	const h1extended = await distHash(site1);
+	const tokensExtended = fileSha(
+		join(site1, "05-design-system", "tokens.yaml"),
+	);
+	// mutate sandboxed current source (templates + token gen) without a version bump
+	const stylesPath = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"templates",
+		"styles.ts",
+	);
+	const stylesSrc = readFileSync(stylesPath, "utf8");
+	const stylesMutated = stylesSrc.replace(
+		".hero { padding: 2rem 0; }",
+		".hero { padding: 9rem 0; }",
+	);
+	if (stylesMutated === stylesSrc)
+		throw new Error("old-pin: styles mutation did not apply");
+	writeFileSync(stylesPath, stylesMutated);
+	const tokenPath = join(
+		runRoot,
+		".claude",
+		"skills",
+		"design-create-design-system",
+		"scripts",
+		"generate-satellite-tokens.ts",
+	);
+	const tokenSrc = readFileSync(tokenPath, "utf8");
+	const personRef = '\${persona.persona_id}';
+	const tokenMutated = tokenSrc.replace(
+		`name: \`satellite-${personRef}\``,
+		`name: \`satellite-drift-${personRef}\``,
+	);
+	if (tokenMutated === tokenSrc)
+		throw new Error("old-pin: token mutation did not apply");
+	writeFileSync(tokenPath, tokenMutated);
+	// re-render pinned site under the old bundle: bytes equal the extended baseline
+	cleanRenderOutputs(site1, false);
+	await renderWithVersion(oldDir, site1, "site-1");
+	const h1after = await distHash(site1);
+	if (h1after !== h1extended)
+		throw new Error(
+			"old-pin: pinned site-1 dist drifted after source mutation",
+		);
+	if (
+		fileSha(join(site1, "05-design-system", "tokens.yaml")) !== tokensExtended
+	)
+		throw new Error("old-pin: pinned site-1 tokens drifted after mutation");
+	// untouched site-2 stays byte-identical to its original baseline
+	cleanRenderOutputs(site2, false);
+	await renderWithVersion(oldDir, site2, "site-2");
+	const h2after = await distHash(site2);
+	if (h2after !== h2baseline)
+		throw new Error("old-pin: untouched site-2 dist drifted");
+	// prove the mutation was live: dev-source render of site-1 must differ
+	const { renderSiteDist } = await import(
+		join(
+			runRoot,
+			".claude",
+			"skills",
+			"dev-render-satellite",
+			"scripts",
+			"site-dist.ts",
+		)
+	);
+	cleanRenderOutputs(site1, false);
+	await renderSiteDist({
+		siteId: "site-1",
+		siteRoot: site1,
+		siteUrl: fixtureSiteUrl("site-1"),
+		seed: siteSeed(site1, "site-1"),
+	});
+	const h1dev = await distHash(site1);
+	const t1dev = fileSha(join(site1, "05-design-system", "tokens.yaml"));
+	if (h1dev === h1after && t1dev === tokensExtended)
+		throw new Error(
+			"old-pin: dev-source render ignored the mutation (all hashes unchanged)",
+		);
+	if (h1dev === h1after)
+		throw new Error("old-pin: dev-source styles mutation had no dist effect");
+	console.log(
+		"[PASS] old-pin: pinned bytes stable across source mutation; mutation proven live via dev-source",
+	);
+}
+
+async function scenarioRemovedModule(runRoot: string): Promise<void> {
+	const ctx = makeRunRoot(runRoot);
+	linkOrSandboxClaude(ctx, REPO, ["dev-render-satellite"]);
+	await buildFixtureSites(ctx, REPO, SITE_IDS);
+	const oldDir = injectVersion(runRoot, "1.0.0", "0.9.0");
+	// remove 'hero-split' from the sandboxed current modules.json
+	const currentModules = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"modules.json",
+	);
+	const table = readJson<{ variant_modules: Record<string, string[]> }>(
+		currentModules,
+	);
+	table.variant_modules.hero = (table.variant_modules.hero ?? []).filter(
+		(id) => id !== "hero-split",
+	);
+	writeJson(currentModules, table);
+	const site3 = siteRootOf(ctx, "site-3");
+	mkdirSync(join(site3, "07-build"), { recursive: true });
+	writeJson(join(site3, "07-build", "variant-assignment.json"), {
+		_schema_version: "1.0.0",
+		site_id: "site-3",
+		renderer_version: "0.9.0",
+		source: "fixture",
+		slots: {
+			header_nav: "brand-left",
+			hero: "hero-split",
+			hierarchy: "standard",
+			columns: "single",
+			footer: "single-line",
+		},
+	});
+	cleanRenderOutputs(site3, true);
+	const version = await renderWithVersion(oldDir, site3, "site-3");
+	if (version !== "0.9.0")
+		throw new Error(`removed-module: renderer_version ${version} != 0.9.0`);
+	const html = readFileSync(
+		join(site3, "07-build", "dist", "index.html"),
+		"utf8",
+	);
+	if (!html.includes("hero-split"))
+		throw new Error(
+			"removed-module: emitted HTML lacks hero-split module markup",
+		);
+	console.log(
+		"[PASS] removed-module: pinned site renders a module absent from current modules.json",
+	);
+}
+
+async function recordExpectations(
+	version: string,
+	runRoot: string,
+): Promise<void> {
+	const ctx = makeRunRoot(runRoot);
+	linkOrSandboxClaude(ctx, REPO, null);
+	await buildFixtureSites(ctx, REPO, SITE_IDS);
+	const versionDir = join(SKILL_DIR, "renderers", version);
+	const produced = await renderAllAndHash(versionDir, ctx);
+	const expectations: ExpectationsFile = {
+		renderer_version: version,
+		recorded_with_bun: Bun.version,
+		site_url_pattern: "https://<site_id>.fixture.test",
+		sites: produced,
+	};
+	writeJson(
+		join(
+			SKILL_DIR,
+			"test",
+			"fixtures",
+			"renderer-expectations",
+			`${version}.json`,
+		),
+		expectations,
+	);
+	console.log(`recorded expectations for ${version}`);
+}
+
+async function main(): Promise<number> {
+	const argv = process.argv.slice(2);
+	const valueFlags = new Set(["--record", "--scenario"]);
+	const positional = argv.filter(
+		(a, i) => !a.startsWith("--") && !valueFlags.has(argv[i - 1] ?? ""),
+	);
+	const runRoot = resolve(
+		positional[0] ?? join(REPO, ".temp", "renderer-expectations"),
+	);
+	const recordIdx = argv.indexOf("--record");
+	const scenarioIdx = argv.indexOf("--scenario");
+	rmSync(runRoot, { recursive: true, force: true });
+	mkdirSync(runRoot, { recursive: true });
+	try {
+		if (recordIdx >= 0) {
+			await recordExpectations(argv[recordIdx + 1] as string, runRoot);
+			return 0;
+		}
+		if (scenarioIdx >= 0) {
+			const name = argv[scenarioIdx + 1];
+			if (name === "old-pin") await scenarioOldPin(runRoot);
+			else if (name === "removed-module") await scenarioRemovedModule(runRoot);
+			else throw new Error(`unknown scenario ${String(name)}`);
+			return 0;
+		}
+		const ctx = makeRunRoot(runRoot);
+		linkOrSandboxClaude(ctx, REPO, null);
+		await buildFixtureSites(ctx, REPO, SITE_IDS);
+		const renderersDir = join(SKILL_DIR, "renderers");
+		const versions = readdirSync(renderersDir)
+			.filter((name) => existsSync(join(renderersDir, name, "render.js")))
+			.sort();
+		if (versions.length === 0)
+			throw new Error(`no frozen versions under ${renderersDir}`);
+		for (const version of versions) {
+			await verifyVersion(join(renderersDir, version), ctx);
+			console.log(
+				`[PASS] expectations ${version} reproduce on Bun ${Bun.version}`,
+			);
+		}
+		const currentVersion = readJson<{ renderer_version: string }>(
+			join(SKILL_DIR, "modules.json"),
+		).renderer_version;
+		await verifySourceDrift(ctx, currentVersion);
+		console.log(`[PASS] current source reproduces frozen ${currentVersion}`);
+		return 0;
+	} finally {
+		process.chdir(REPO);
+	}
+}
+
+try {
+	process.exitCode = await main();
+} catch (error) {
+	console.error(`[FAIL] ${(error as Error).message}`);
+	process.exitCode = 1;
+}

@@ -301,10 +301,19 @@ const writeEarlyFailure = async (handoffPath: string, error: DeployHalt): Promis
 };
 
 const renameTerminalDeployDir = async (run: DeploymentRun): Promise<void> => {
-  const failedDir = `${run.deployDir}.failed.${new Date().toISOString().replace(/[:]/g, "-")}`;
-  await rename(run.deployDir, failedDir).catch((error: NodeJS.ErrnoException) => {
-    if (error.code !== "ENOENT") throw error;
-  });
+  const stamp = new Date().toISOString().replace(/[:]/g, "-");
+  for (let attempt = 0; ; attempt += 1) {
+    const failedDir = attempt === 0 ? `${run.deployDir}.failed.${stamp}` : `${run.deployDir}.failed.${stamp}.${attempt}`;
+    try {
+      await rename(run.deployDir, failedDir);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (code === "ENOENT") return;
+      if ((code === "ENOTEMPTY" || code === "EEXIST") && attempt < 100) continue;
+      throw error;
+    }
+  }
 };
 
 const finishLivenessFollowUp = async (run: DeploymentRun, prior: DeployLog): Promise<DeployLog> => {

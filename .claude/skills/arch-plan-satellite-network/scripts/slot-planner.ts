@@ -6,7 +6,6 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import type { Persona } from '../../arch-define-entity/scripts/generate-persona';
 import type { SiteSchema } from './schema-mapper';
 
@@ -122,11 +121,11 @@ const slotSpecs: Record<string, SlotSpec> = {
   }
 };
 
-const imageSkillDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'design-bootstrap-image-slots');
+const imageSkillData = '.claude/skills/design-bootstrap-image-slots/data';
 
 function loadSlotPlannerSources(): SlotPlannerSources {
   return {
-    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillDir, 'data', 'page-kind-slot-rules.json'), 'utf8')) as SlotRulesFile
+    slotRules: JSON.parse(fs.readFileSync(path.join(imageSkillData, 'page-kind-slot-rules.json'), 'utf8')) as SlotRulesFile
   };
 }
 

@@ -1,0 +1,149 @@
+---
+name: dev-render-satellite
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: |
+  Deterministic satellite-network site renderer. Converts upstream artifacts (persona, sitemap, schema, content markdown, link plan) into a zero-JS static dist per site, seeds variant assignments, emits tokens and image manifests, then hands off to the unmodified per-site audit. Records site-render and network-build ledger receipts.
+model: claude-opus-5-5
+effort: medium
+tools: Read, Write, Glob, Grep, Bash
+output-type: artifact
+workspace: dev
+context: fork
+allowed-tools: [Read, Write, Glob, Grep, Bash]
+argument-hint: "[handoff-json-path]"
+argument-kind: handoff
+inputs:
+  required:
+    - key: network_id
+      type: string
+      description: "Satellite network id under the satellite-network workspace."
+  optional:
+    - key: site_ids
+      type: array
+      description: "Explicit site list; defaults to affectedSites(ledger, config)."
+    - key: renderer_upgrade_path
+      type: path
+      description: "JSON file {to_version, site_ids[]} to pin a renderer upgrade."
+    - key: audit_evidence_dir
+      type: path
+      description: "Directory of recorded audit tool outputs keyed by site id (tests)."
+produces:
+  - key: site_dist_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/dist"
+    format: directory
+    description: "Rendered zero-JS static site tree"
+  - key: build_record_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/[site_id]/07-build/build-record.json"
+    format: json
+    description: "Per-site build record with dist tree hash and input hashes"
+  - key: network_deploy_readiness_path
+    output_path_pattern: "/seo/satellite-network/[network_id]/09-network/network-deploy-readiness.json"
+    format: json
+    description: "Network comparison readiness artifact"
+kit:
+  quickref: kit/quickref.md
+libraries:
+  required: []
+routes:
+  default:
+    - phases/run
+---
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" dev-render-satellite "$ARGUMENTS"`
+
+# Satellite Renderer
+
+## Purpose
+
+Render each affected satellite site into a semantic-carrier, zero-JS static dist, run the shared per-site audit against it as-is, and leave ledger receipts (site-render per site, network-build for the batch). Site handoff shape stays legacy-compatible: sitemap.xml, robots.txt, JSON-LD payloads, and link-plan footer links all match what the existing audit and deploy pipeline reads.
+
+## Subroutines
+
+| id | purpose | use when | multi-fit | key inputs | key outputs |
+|---|---|---|---|---|---|
+| `phases/run` | Render all affected sites and audit them end to end. | A network build runs and dist output is needed per site. | no | network_id, optional site_ids, renderer_upgrade_path | dist trees, build records, audit receipts, network-build ledger entry |
+
+When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the best advertised subroutine, run an ordered set, run the whole-skill/default path, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Dispatch
+
+Run Step 0 and startup validation before dispatch. A resolved route with entries executes exact targets in order, including the length-1 case `subroutines: ["partition/name"]`; never use a singular target field. A resolved route with no entries delegates local planning to this `SKILL.md`; `handoff.mode` does not decide dispatch behavior. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
+
+## Input
+
+This skill receives all inputs via a handoff JSON file passed as `$ARGUMENTS`.
+
+Required handoff inputs:
+- `network_id`: Satellite network id.
+
+Optional handoff inputs:
+- `site_ids`: explicit site list.
+- `renderer_upgrade_path`: JSON upgrade pin file.
+- `audit_evidence_dir`: recorded tool outputs for test runs.
+
+## Process
+
+### Step 0: Load Handoff (BLOCKING)
+
+1. Read handoff JSON from `$ARGUMENTS`.
+2. If `$ARGUMENTS` is empty: `HALT: MISSING_INPUT: handoff_path`.
+3. Validate `$schema` is `handoff-v1`.
+4. Extract `handoff.inputs.*`.
+5. If handoff is invalid or missing required fields: `HALT: INVALID_HANDOFF`.
+
+### Step 1: Validate Inputs (BLOCKING)
+
+- `network_id` must resolve to a control root with ledger + config.
+- Missing inputs halt with `HALT: MISSING_INPUT: [list]`.
+
+### Step 2: Dispatch or Plan
+
+Execute `phases/run` via the CLI with the resolved inputs.
+
+### Step 3: Run Selected Work
+
+`phases/run` shells the CLI; do not reimplement pipeline steps inline.
+
+### Final Step: Report
+
+The CLI writes the render report under the network artifact root and appends the network-build ledger entry. Report the report path plus per-site audit statuses.
+
+## Output
+
+- `07-build/dist/` per rendered site (HTML, hashed assets, sitemap.xml, robots.txt, 404.html).
+- `07-build/build-record.json`, `07-build/variant-assignment.json` per site.
+- `08-audit/` per site (produced by the audit skill during the run).
+- `09-network/` network comparison artifacts and `reports/<network>-render-sites.md`.
+- Ledger: `site-render` entry per site, `network-build` entry per run.
+
+## Validation Checklist
+
+- [ ] Every emitted page carries exactly one bg-surface ancestor and one text-role class per text element.
+- [ ] No JS is emitted; only JSON-LD script tags.
+- [ ] Every referenced asset (css, svg) exists under dist/assets/ with content-hash naming.
+- [ ] variant-assignment.json is written before dist emission; fixture files are honored verbatim.
+- [ ] runPerSite is called unmodified with legacy-compatible handoffs.
+- [ ] site-render and network-build ledger entries exist with output hashes.
+- [ ] Failures write failed ledger entries and exit non-zero.
+
+## Quality Criteria
+
+Good outputs:
+- Render is deterministic given identical inputs and renderer version.
+- Audit passes without skill edits on the audit side.
+- Halts are typed and named (RAW_HTML_IN_PAGE, SCHEMA_PAYLOAD_MISSING, VARIANT_ASSIGNMENT_INVALID, SEMANTIC_CONTRAST, RENDERER_VERSION_UNAVAILABLE).
+
+Bad outputs:
+- Silently skipping raw HTML, missing schema payloads, or contrast failures.
+- Mutating audit code to fit renderer output.
+- Writing renderer state outside the site artifact root.
+
+## Handoff Requirements
+
+Return only:
+
+```text
+DONE
+Report: <report path>
+```

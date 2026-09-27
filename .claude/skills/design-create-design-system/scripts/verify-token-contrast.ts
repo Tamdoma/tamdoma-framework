@@ -98,6 +98,12 @@ function stampFile(tokensPath: string): number {
   return 0;
 }
 
+// stampTokensFile stamps a tokens file in place and throws on contract failure;
+// used by site-dist.ts so the render pipeline cannot ship unstamped tokens.
+export function stampTokensFile(tokensPath: string): void {
+  if (stampFile(tokensPath) !== 0) throw new Error('HALT: TOKEN_CONTRACT_FAILED: ' + tokensPath);
+}
+
 function resolveTokensPath(arg: string): string | null {
   if (!existsSync(arg)) return null;
   if (statSync(arg).isDirectory()) {
@@ -284,4 +290,4 @@ function main(args: string[]): number {
   return flag === '--stamp' ? stampFile(tokensPath) : verifyFile(tokensPath);
 }
 
-process.exitCode = main(process.argv.slice(2));
+if (import.meta.main) process.exitCode = main(process.argv.slice(2));

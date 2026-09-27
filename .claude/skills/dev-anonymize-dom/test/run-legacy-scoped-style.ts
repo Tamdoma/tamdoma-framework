@@ -15,7 +15,7 @@ import selectorParser from "postcss-selector-parser";
 import { runPipelineFromParts } from "../scripts/run-pipeline";
 import { AnonymizerHaltError } from "../libraries/halt";
 import type { NetworkConfig } from "../libraries/contracts";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 import { runPerSite, type AuditHandoff } from "../../test-audit-satellite-network/scripts/audit-core";
 import { assertBuildFresh } from "../../dev-cf-pages-deploy/subroutines/validation/preflight/index";
 import { DeployHalt } from "../../dev-cf-pages-deploy/scripts/libraries/halt-codes";
@@ -298,8 +298,10 @@ const writeAuditInputs = async (): Promise<void> => {
     dilutor_liveness_concurrency: 4,
     network_comparison_min_sites: 2,
   });
+  // The anonymizer output is a legacy-contract build: the audit resolves the
+  // contract from the ledger, so the fixture ledger must declare 0.3.0.
   await writeJson(auditLedgerPath(), {
-    _schema_version: "0.4.0",
+    _schema_version: "0.3.0",
     network_id: NETWORK_ID,
     config_hash: "fixture",
     current_state: "building",

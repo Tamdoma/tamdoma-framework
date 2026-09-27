@@ -4,7 +4,7 @@ import { NetworkConfig, PassResult } from "../libraries/contracts";
 import { getAttr, HtmlNode, parseHtml, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { haltPermutationBreaksSemantic } from "../libraries/halt";
 import { derivePRNG } from "../libraries/site-prng";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 
 const hasPermutationRisk = (source: string): boolean => source.includes(":first-child") || source.includes(":last-child");
 

@@ -4,7 +4,9 @@ import { fileURLToPath } from "url";
 import { NetworkConfig } from "../../../dev-anonymize-dom/libraries/contracts";
 import { runPipelineFromParts } from "../../../dev-anonymize-dom/scripts/run-pipeline";
 import { networkLedgerPath } from "../../../../workspaces/seo/satellite-network/lib/network-paths";
-import { writeSiteState } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { updateNetworkLedger, writeSiteState } from "../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { buildRecordPath, currentBuildInputHashes, writeBuildRecord } from "../../../_shared/libraries/build-record";
+import { treeHash } from "../../../_shared/libraries/tree-hash";
 import type { SiteState } from "../../../../workspaces/seo/satellite-network/lib/site-state";
 
 export type Fixture = {
@@ -168,4 +170,41 @@ export const createFixture = async (name: string, options: { dryRun?: boolean; s
   await writeFile(shimWrapperPath, `#!/usr/bin/env sh\nbun "${shimPath}" "$@"\n`);
   await chmod(shimWrapperPath, 0o755);
   return { root, siteRoot, networkRoot, configPath, ledgerPath, handoffPath, binDir };
+};
+
+// Renderer-contract (ledger 0.4.0) fixture: a real build record over the dist
+// tree and a completed site-render receipt replace the anonymizer artifacts.
+export const createRendererFixture = async (name: string, options: Parameters<typeof createFixture>[1] = {}): Promise<Fixture> => {
+  const fixture = await createFixture(name, options);
+  const siteId = options.siteId ?? "site-1";
+  const dist = path.join(fixture.siteRoot, "07-build", "dist");
+  const record = {
+    _schema_version: "1.0.0" as const,
+    site_id: siteId,
+    renderer_version: "1.0.0",
+    site_url: `https://${siteId}.example.test`,
+    dist_tree_hash: await treeHash(dist, []),
+    input_hashes: await currentBuildInputHashes(fixture.siteRoot),
+    built_at: "2026-05-09T00:00:00.000Z",
+  };
+  await writeBuildRecord(fixture.siteRoot, record);
+  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as Record<string, unknown>;
+  ledger._schema_version = "0.4.0";
+  ledger.phase_log = [
+    {
+      phase: "site-render",
+      site_id: siteId,
+      started_at: "2026-05-09T00:00:00.000Z",
+      completed_at: "2026-05-09T00:00:01.000Z",
+      status: "completed",
+      input_hash: "",
+      output_hash: record.dist_tree_hash,
+      deliverables: [buildRecordPath(fixture.siteRoot)],
+      error: null,
+    },
+  ];
+  await writeJson(fixture.ledgerPath, ledger);
+  // updateNetworkLedger validates the flipped 0.4.0 document on write.
+  await updateNetworkLedger(fixture.ledgerPath, (current) => current);
+  return fixture;
 };

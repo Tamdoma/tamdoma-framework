@@ -59,6 +59,7 @@
 | dev-extract-batch | no_libraries | 0 | 0 | - |
 | dev-index-urls | no_libraries | 0 | 0 | - |
 | dev-lens-connector | no_libraries | 0 | 0 | - |
+| dev-render-satellite | no_libraries | 0 | 0 | - |
 | digital-pr-angles | no_libraries | 0 | 0 | - |
 | humanizer | no_libraries | 0 | 0 | - |
 | humanizer-validator | no_libraries | 0 | 0 | - |

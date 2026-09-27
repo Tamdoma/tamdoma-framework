@@ -1109,7 +1109,8 @@
             "mark_handoff",
             "drip",
             "teardown",
-            "republish"
+            "republish",
+            "renderer_upgrade"
           ]
         },
         "requested_at": {
