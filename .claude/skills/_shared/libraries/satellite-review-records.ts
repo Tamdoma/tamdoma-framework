@@ -1,0 +1,729 @@
+// Review records for the rendered-site review (satellite-review design.md,
+// "Site review and envelope"). The rendered-satellite-review phase subroutine is
+// the single writer of site-review.json; verify-rendered-review is the single
+// writer of repairs.json; blueprint-route and live-replay read both verbatim.
+
+import { createHash } from "node:crypto";
+import { existsSync, readFileSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  PAGE_KINDS,
+  type PageKind,
+} from "../../../workspaces/seo/satellite-network/lib/satellite-vocabulary";
+import {
+  VARIANT_SLOTS,
+  type VariantSlot,
+} from "../../dev-render-satellite/scripts/variant-assignment";
+import { writeJsonAtomic } from "./atomic-write";
+import { buildRecordPath } from "./build-record";
+import siteReviewSchema from "./site-review.schema.json";
+import { treeHash, treeHashSync } from "./tree-hash";
+
+export const REVIEW_RECORD_SCHEMA_VERSION = "1.0.0";
+
+export interface Evidence {
+  capture_path: string;
+  selector: string | null;
+  note: string;
+}
+
+export interface P1Result {
+  url_path: string;
+  width: 360 | 1440;
+  result: "pass" | "fail";
+  evidence: Evidence[]; // a fail has one or more entries
+}
+
+export type ReviewRegion = "chrome" | "main";
+
+export interface P2Comparison {
+  site_id: string;
+  capture_manifest_hash: string;
+}
+
+export interface P2Result {
+  page_kind: PageKind;
+  region: ReviewRegion;
+  result: "pass" | "fail";
+  compared_with: P2Comparison[];
+  evidence: Evidence[];
+}
+
+export interface PairCoverage {
+  sites: [string, string]; // site ids in config order
+  page_kind: PageKind;
+  region: ReviewRegion;
+  covered_by: string; // the site whose fresh review holds the covering P2 result
+}
+
+export type ReviewFinding =
+  | {
+      kind: "assignment";
+      slots: Partial<Record<VariantSlot, string>>;
+      failure: string;
+    }
+  | {
+      kind: "module_defect";
+      slot: VariantSlot;
+      module: string;
+      url_path: string;
+      failure: string;
+    }
+  | { kind: "page_content"; url_path: string; failure: string };
+
+export interface SiteReview {
+  _schema_version: typeof REVIEW_RECORD_SCHEMA_VERSION;
+  site_id: string;
+  build_record_hash: string; // sha256 of 07-build/build-record.json bytes
+  dist_tree_hash: string;
+  capture_manifest_hash: string;
+  review_session_id: string;
+  p1: P1Result[];
+  p2: P2Result[];
+  result: "pass" | "fail";
+  findings: ReviewFinding[];
+}
+
+export interface ReviewResult {
+  site_id: string;
+  result: "pass" | "fail";
+  evidence_path: string; // the site review
+  build_record_hash: string;
+  dist_tree_hash: string;
+  capture_manifest_hash: string;
+}
+
+export interface RenderedReviewEnvelope {
+  blueprint: "satellite-network-v2";
+  output_dir: string;
+  units_per_batch: 10;
+  gate_handoff_id: string;
+  repairs: {
+    unit_id: string;
+    path: string;
+    kind: "assignment";
+    items: Extract<ReviewFinding, { kind: "assignment" }>[];
+    spec_path: string;
+  }[];
+  review_results: ReviewResult[]; // one entry per site, peers included
+  p2_coverage: PairCoverage[]; // top-level, one entry per covered pair, kind and region
+}
+
+export type ReviewFreshness = "fresh" | "missing" | "stale" | "failed";
+
+export type ReviewRecordHaltCode =
+  | "SITE_REVIEW_INVALID"
+  | "REVIEW_ENVELOPE_INVALID";
+
+export class ReviewRecordHalt extends Error {
+  readonly code: ReviewRecordHaltCode;
+  readonly field: string;
+
+  constructor(code: ReviewRecordHaltCode, field: string, detail: string) {
+    super(`${code}: ${field}: ${detail}`);
+    this.name = "ReviewRecordHalt";
+    this.code = code;
+    this.field = field;
+  }
+}
+
+export function siteReviewPath(siteRoot: string): string {
+  return path.join(siteRoot, "08-review", "site-review.json");
+}
+
+const captureManifestPath = (siteRoot: string): string =>
+  path.join(siteRoot, "08-review", "capture", "manifest.json");
+
+const reviewEnvelopePath = (networkRoot: string): string =>
+  path.join(networkRoot, "08-review", "repairs.json");
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const isSha256 = (value: unknown): value is string =>
+  typeof value === "string" && /^[0-9a-f]{64}$/.test(value);
+
+const requireString = (
+  value: Record<string, unknown>,
+  key: string,
+  field: string,
+): string => {
+  const entry = value[key];
+  if (typeof entry !== "string" || entry === "") {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      field,
+      entry === undefined
+        ? "missing"
+        : `expected non-empty string, got ${JSON.stringify(entry)}`,
+    );
+  }
+  return entry;
+};
+
+const requireSha256 = (
+  value: Record<string, unknown>,
+  key: string,
+  field: string,
+): string => {
+  const entry = value[key];
+  if (!isSha256(entry)) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      field,
+      entry === undefined
+        ? "missing"
+        : `expected sha256 hex, got ${JSON.stringify(entry)}`,
+    );
+  }
+  return entry;
+};
+
+const requireResult = (
+  value: Record<string, unknown>,
+  key: string,
+  field: string,
+): "pass" | "fail" => {
+  const entry = value[key];
+  if (entry !== "pass" && entry !== "fail") {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      field,
+      `expected pass|fail, got ${JSON.stringify(entry)}`,
+    );
+  }
+  return entry;
+};
+
+const parseEvidence = (value: unknown, field: string): Evidence[] => {
+  if (!Array.isArray(value)) {
+    throw new ReviewRecordHalt("SITE_REVIEW_INVALID", field, "expected array");
+  }
+  return value.map((entry, index): Evidence => {
+    const itemField = `${field}[${index}]`;
+    if (!isRecord(entry))
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        itemField,
+        "expected object",
+      );
+    const capturePath = entry.capture_path;
+    if (typeof capturePath !== "string" || capturePath === "") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${itemField}.capture_path`,
+        "missing",
+      );
+    }
+    const selector = entry.selector;
+    if (selector !== null && typeof selector !== "string") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${itemField}.selector`,
+        `expected string|null, got ${JSON.stringify(selector)}`,
+      );
+    }
+    const note = entry.note;
+    if (typeof note !== "string") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${itemField}.note`,
+        "missing",
+      );
+    }
+    return { capture_path: capturePath, selector: selector ?? null, note };
+  });
+};
+
+const requireEvidenceOnFail = (
+  result: "pass" | "fail",
+  evidence: Evidence[],
+  field: string,
+): void => {
+  if (result === "fail" && evidence.length === 0) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      field,
+      "a fail requires one or more evidence entries",
+    );
+  }
+};
+
+const parseP1 = (value: unknown): P1Result[] => {
+  if (!Array.isArray(value))
+    throw new ReviewRecordHalt("SITE_REVIEW_INVALID", "p1", "expected array");
+  return value.map((entry, index): P1Result => {
+    const field = `p1[${index}]`;
+    if (!isRecord(entry))
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        field,
+        "expected object",
+      );
+    const urlPath = entry.url_path;
+    if (typeof urlPath !== "string" || urlPath === "") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.url_path`,
+        "missing",
+      );
+    }
+    if (entry.width !== 360 && entry.width !== 1440) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.width`,
+        `expected 360|1440, got ${JSON.stringify(entry.width)}`,
+      );
+    }
+    const result = requireResult(entry, "result", `${field}.result`);
+    const evidence = parseEvidence(entry.evidence, `${field}.evidence`);
+    requireEvidenceOnFail(result, evidence, `${field}.evidence`);
+    return { url_path: urlPath, width: entry.width, result, evidence };
+  });
+};
+
+const parseP2 = (value: unknown): P2Result[] => {
+  if (!Array.isArray(value))
+    throw new ReviewRecordHalt("SITE_REVIEW_INVALID", "p2", "expected array");
+  return value.map((entry, index): P2Result => {
+    const field = `p2[${index}]`;
+    if (!isRecord(entry))
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        field,
+        "expected object",
+      );
+    const pageKind = entry.page_kind;
+    if (
+      typeof pageKind !== "string" ||
+      !(PAGE_KINDS as readonly string[]).includes(pageKind)
+    ) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.page_kind`,
+        `unknown kind ${JSON.stringify(pageKind)}`,
+      );
+    }
+    const region = entry.region;
+    if (region !== "chrome" && region !== "main") {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.region`,
+        `expected chrome|main, got ${JSON.stringify(region)}`,
+      );
+    }
+    const result = requireResult(entry, "result", `${field}.result`);
+    const comparedWith = entry.compared_with;
+    if (!Array.isArray(comparedWith)) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.compared_with`,
+        "expected array",
+      );
+    }
+    const comparisons = comparedWith.map((comparison, cIndex): P2Comparison => {
+      const cField = `${field}.compared_with[${cIndex}]`;
+      if (!isRecord(comparison))
+        throw new ReviewRecordHalt(
+          "SITE_REVIEW_INVALID",
+          cField,
+          "expected object",
+        );
+      return {
+        site_id: requireString(comparison, "site_id", `${cField}.site_id`),
+        capture_manifest_hash: requireSha256(
+          comparison,
+          "capture_manifest_hash",
+          `${cField}.capture_manifest_hash`,
+        ),
+      };
+    });
+    const evidence = parseEvidence(entry.evidence, `${field}.evidence`);
+    requireEvidenceOnFail(result, evidence, `${field}.evidence`);
+    return {
+      page_kind: pageKind as PageKind,
+      region,
+      result,
+      compared_with: comparisons,
+      evidence,
+    };
+  });
+};
+
+const parseFinding = (entry: unknown, index: number): ReviewFinding => {
+  const field = `findings[${index}]`;
+  if (!isRecord(entry))
+    throw new ReviewRecordHalt("SITE_REVIEW_INVALID", field, "expected object");
+  const kind = entry.kind;
+  if (kind === "assignment") {
+    const slots = entry.slots;
+    if (!isRecord(slots))
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.slots`,
+        "missing",
+      );
+    const parsed: Partial<Record<VariantSlot, string>> = {};
+    for (const [slot, module] of Object.entries(slots)) {
+      if (!(VARIANT_SLOTS as readonly string[]).includes(slot)) {
+        throw new ReviewRecordHalt(
+          "SITE_REVIEW_INVALID",
+          `${field}.slots.${slot}`,
+          `unknown slot ${slot}`,
+        );
+      }
+      if (typeof module !== "string" || module === "") {
+        throw new ReviewRecordHalt(
+          "SITE_REVIEW_INVALID",
+          `${field}.slots.${slot}`,
+          `expected non-empty module id, got ${JSON.stringify(module)}`,
+        );
+      }
+      parsed[slot as VariantSlot] = module;
+    }
+    return {
+      kind: "assignment",
+      slots: parsed,
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  if (kind === "module_defect") {
+    const slot = entry.slot;
+    if (
+      typeof slot !== "string" ||
+      !(VARIANT_SLOTS as readonly string[]).includes(slot)
+    ) {
+      throw new ReviewRecordHalt(
+        "SITE_REVIEW_INVALID",
+        `${field}.slot`,
+        `unknown slot ${JSON.stringify(slot)}`,
+      );
+    }
+    return {
+      kind: "module_defect",
+      slot: slot as VariantSlot,
+      module: requireString(entry, "module", `${field}.module`),
+      url_path: requireString(entry, "url_path", `${field}.url_path`),
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  if (kind === "page_content") {
+    return {
+      kind: "page_content",
+      url_path: requireString(entry, "url_path", `${field}.url_path`),
+      failure: requireString(entry, "failure", `${field}.failure`),
+    };
+  }
+  throw new ReviewRecordHalt(
+    "SITE_REVIEW_INVALID",
+    `${field}.kind`,
+    `unknown kind ${JSON.stringify(kind)}`,
+  );
+};
+
+export async function writeSiteReview(
+  siteRoot: string,
+  review: SiteReview,
+): Promise<void> {
+  await writeJsonAtomic(siteReviewPath(siteRoot), review, siteReviewSchema);
+}
+
+export async function parseSiteReview(siteRoot: string): Promise<SiteReview> {
+  const filePath = siteReviewPath(siteRoot);
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(filePath, "utf8"));
+  } catch (error) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      "file",
+      `${filePath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return parseSiteReviewValue(value);
+}
+
+export function parseSiteReviewValue(value: unknown): SiteReview {
+  if (!isRecord(value))
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      "root",
+      "expected object",
+    );
+  if (value._schema_version !== REVIEW_RECORD_SCHEMA_VERSION) {
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      "_schema_version",
+      `expected ${REVIEW_RECORD_SCHEMA_VERSION}, got ${JSON.stringify(value._schema_version)}`,
+    );
+  }
+  const findings = value.findings;
+  if (!Array.isArray(findings))
+    throw new ReviewRecordHalt(
+      "SITE_REVIEW_INVALID",
+      "findings",
+      "expected array",
+    );
+  return {
+    _schema_version: REVIEW_RECORD_SCHEMA_VERSION,
+    site_id: requireString(value, "site_id", "site_id"),
+    build_record_hash: requireSha256(
+      value,
+      "build_record_hash",
+      "build_record_hash",
+    ),
+    dist_tree_hash: requireSha256(value, "dist_tree_hash", "dist_tree_hash"),
+    capture_manifest_hash: requireSha256(
+      value,
+      "capture_manifest_hash",
+      "capture_manifest_hash",
+    ),
+    review_session_id: requireString(
+      value,
+      "review_session_id",
+      "review_session_id",
+    ),
+    p1: parseP1(value.p1),
+    p2: parseP2(value.p2),
+    result: requireResult(value, "result", "result"),
+    findings: findings.map((entry, index) => parseFinding(entry, index)),
+  };
+}
+
+const requireEnvelopeField = (
+  value: Record<string, unknown>,
+  field: string,
+): unknown => {
+  const entry = value[field];
+  if (entry === undefined)
+    throw new ReviewRecordHalt("REVIEW_ENVELOPE_INVALID", field, "missing");
+  return entry;
+};
+
+const parseReviewResult = (entry: unknown, index: number): ReviewResult => {
+  const field = `review_results[${index}]`;
+  if (!isRecord(entry))
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      field,
+      "expected object",
+    );
+  const result = entry.result;
+  if (result !== "pass" && result !== "fail") {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.result`,
+      `expected pass|fail, got ${JSON.stringify(result)}`,
+    );
+  }
+  const evidencePath = entry.evidence_path;
+  if (typeof evidencePath !== "string" || evidencePath === "") {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.evidence_path`,
+      "missing",
+    );
+  }
+  const siteId = entry.site_id;
+  if (typeof siteId !== "string" || siteId === "") {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.site_id`,
+      "missing",
+    );
+  }
+  for (const hashField of [
+    "build_record_hash",
+    "dist_tree_hash",
+    "capture_manifest_hash",
+  ] as const) {
+    if (!isSha256(entry[hashField])) {
+      throw new ReviewRecordHalt(
+        "REVIEW_ENVELOPE_INVALID",
+        `${field}.${hashField}`,
+        `expected sha256 hex, got ${JSON.stringify(entry[hashField])}`,
+      );
+    }
+  }
+  return entry as unknown as ReviewResult;
+};
+
+const parsePairCoverage = (entry: unknown, index: number): PairCoverage => {
+  const field = `p2_coverage[${index}]`;
+  if (!isRecord(entry))
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      field,
+      "expected object",
+    );
+  const sites = entry.sites;
+  if (
+    !Array.isArray(sites) ||
+    sites.length !== 2 ||
+    sites.some((site) => typeof site !== "string" || site === "")
+  ) {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.sites`,
+      "expected [site_id, site_id]",
+    );
+  }
+  const pageKind = entry.page_kind;
+  if (
+    typeof pageKind !== "string" ||
+    !(PAGE_KINDS as readonly string[]).includes(pageKind)
+  ) {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.page_kind`,
+      `unknown kind ${JSON.stringify(pageKind)}`,
+    );
+  }
+  const region = entry.region;
+  if (region !== "chrome" && region !== "main") {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.region`,
+      `expected chrome|main, got ${JSON.stringify(region)}`,
+    );
+  }
+  const coveredBy = entry.covered_by;
+  if (typeof coveredBy !== "string" || coveredBy === "") {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      `${field}.covered_by`,
+      "missing",
+    );
+  }
+  return {
+    sites: sites as [string, string],
+    page_kind: pageKind as PageKind,
+    region,
+    covered_by: coveredBy,
+  };
+};
+
+// Validates only the domain-owned top-level keys review_results and p2_coverage;
+// the C3 fields are validated by repairs-envelope.ts and pass through here.
+export function parseReviewEnvelopeValue(
+  value: unknown,
+): RenderedReviewEnvelope {
+  if (!isRecord(value))
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      "root",
+      "expected object",
+    );
+  const reviewResults = requireEnvelopeField(value, "review_results");
+  if (!Array.isArray(reviewResults))
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      "review_results",
+      "expected array",
+    );
+  const p2Coverage = requireEnvelopeField(value, "p2_coverage");
+  if (!Array.isArray(p2Coverage))
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      "p2_coverage",
+      "expected array",
+    );
+  return {
+    ...value,
+    review_results: reviewResults.map((entry, index) =>
+      parseReviewResult(entry, index),
+    ),
+    p2_coverage: p2Coverage.map((entry, index) =>
+      parsePairCoverage(entry, index),
+    ),
+  } as RenderedReviewEnvelope;
+}
+
+export async function parseReviewEnvelope(
+  networkRoot: string,
+): Promise<RenderedReviewEnvelope> {
+  const filePath = reviewEnvelopePath(networkRoot);
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(filePath, "utf8"));
+  } catch (error) {
+    throw new ReviewRecordHalt(
+      "REVIEW_ENVELOPE_INVALID",
+      "file",
+      `${filePath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  return parseReviewEnvelopeValue(value);
+}
+
+const hashFileBytes = async (filePath: string): Promise<string> => {
+  const bytes = existsSync(filePath)
+    ? await readFile(filePath)
+    : Buffer.from("");
+  return createHash("sha256").update(bytes).digest("hex");
+};
+
+const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
+  existsSync(dirPath)
+    ? treeHash(dirPath, [])
+    : createHash("sha256").update("").digest("hex");
+
+export async function reviewFreshness(
+  siteRoot: string,
+  result: ReviewResult | null,
+): Promise<ReviewFreshness> {
+  if (result === null) return "missing";
+  if (!existsSync(siteReviewPath(siteRoot))) return "missing";
+  if (result.result === "fail") return "failed";
+  const [buildRecordHash, distTreeHash, captureManifestHash] =
+    await Promise.all([
+      hashFileBytes(buildRecordPath(siteRoot)),
+      treeHashOrEmpty(path.join(siteRoot, "07-build", "dist")),
+      hashFileBytes(captureManifestPath(siteRoot)),
+    ]);
+  return freshnessFromHashes(result, {
+    buildRecordHash,
+    distTreeHash,
+    captureManifestHash,
+  });
+}
+
+const freshnessFromHashes = (
+  result: ReviewResult,
+  current: {
+    buildRecordHash: string;
+    distTreeHash: string;
+    captureManifestHash: string;
+  },
+): ReviewFreshness =>
+  current.buildRecordHash === result.build_record_hash &&
+  current.distTreeHash === result.dist_tree_hash &&
+  current.captureManifestHash === result.capture_manifest_hash
+    ? "fresh"
+    : "stale";
+
+const hashFileBytesSync = (filePath: string): string =>
+  createHash("sha256")
+    .update(existsSync(filePath) ? readFileSync(filePath) : Buffer.from(""))
+    .digest("hex");
+
+const treeHashOrEmptySync = (dirPath: string): string =>
+  existsSync(dirPath)
+    ? treeHashSync(dirPath, [])
+    : createHash("sha256").update("").digest("hex");
+
+// Synchronous twin of reviewFreshness for the status-report gather path.
+export function reviewFreshnessSync(
+  siteRoot: string,
+  result: ReviewResult | null,
+): ReviewFreshness {
+  if (result === null) return "missing";
+  if (!existsSync(siteReviewPath(siteRoot))) return "missing";
+  if (result.result === "fail") return "failed";
+  return freshnessFromHashes(result, {
+    buildRecordHash: hashFileBytesSync(buildRecordPath(siteRoot)),
+    distTreeHash: treeHashOrEmptySync(path.join(siteRoot, "07-build", "dist")),
+    captureManifestHash: hashFileBytesSync(captureManifestPath(siteRoot)),
+  });
+}

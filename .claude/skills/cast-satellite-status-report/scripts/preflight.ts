@@ -7,15 +7,11 @@ import addFormats from 'ajv-formats';
 import { foundationSchemaPaths } from './lib/paths';
 import { haltCodes, StatusHalt } from './lib/halt-codes';
 import { readHandoff, resolvePaths, type StatusHandoff } from './lib/state-types';
-import { readTokens, assertTokenVersion } from './lib/tokens';
 
 export function preflight(handoff: StatusHandoff): void {
   const paths = resolvePaths(handoff);
   validateJson(paths.networkConfigPath, foundationSchemaPaths().networkConfig, haltCodes.invalidNetworkConfig);
   validateJson(paths.ledgerPath, foundationSchemaPaths().ledger, haltCodes.invalidLedger);
-  const missingDs = [paths.designSystemPath, paths.tokensPath].filter((path) => !existsSync(path));
-  if (missingDs.length > 0) throw new StatusHalt(haltCodes.operatorDsMissing, missingDs.join(','));
-  assertTokenVersion(readTokens(paths.tokensPath));
   assertOutputDirWritable(paths.outputPath);
 }
 

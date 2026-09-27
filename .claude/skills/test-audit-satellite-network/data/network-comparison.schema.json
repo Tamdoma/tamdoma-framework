@@ -39,6 +39,22 @@
         }
       }
     },
+    "advisory_near_similarity": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["left_site_id", "right_site_id", "page_kind", "region", "jaccard", "containment"],
+        "properties": {
+          "left_site_id": { "type": "string" },
+          "right_site_id": { "type": "string" },
+          "page_kind": { "type": "string" },
+          "region": { "type": "string", "enum": ["chrome", "main"] },
+          "jaccard": { "type": "number" },
+          "containment": { "type": "number" }
+        }
+      }
+    },
     "overall_status": { "type": "string", "enum": ["pass", "fail", "blocked", "skipped"] },
     "failed_pairs": { "type": "array", "items": { "type": "object" } },
     "halt_code": { "type": "string" }

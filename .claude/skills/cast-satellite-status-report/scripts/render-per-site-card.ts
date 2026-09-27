@@ -44,8 +44,25 @@ function renderCard(site: SiteState): string {
     `<section id="${id}-card-deploy"><h3>Deploy</h3><p>${escapeHtml(site.deploy_summary)}</p></section>`,
     `<section id="${id}-card-audit"><h3>Audit</h3><p>${escapeHtml(site.audit_status)}</p></section>`,
     `<section id="${id}-card-drip"><h3>Drip</h3><p>${escapeHtml(site.drip_summary)}</p></section>`,
+    renderReviewBlock(id, site),
     `<section id="${id}-card-next"><h3>Next</h3><p>${escapeHtml(site.next_recommended_action)}</p></section>`,
     '</details>'
+  ].join('');
+}
+
+function renderReviewBlock(id: string, site: SiteState): string {
+  const review = site.review;
+  if (review === null) {
+    return `<section id="${id}-card-review"><h3>Review</h3><p>no rendered review recorded</p></section>`;
+  }
+  const failures = review.failures.map((failure) => `<li>${escapeHtml(failure)}</li>`).join('');
+  return [
+    `<section id="${id}-card-review"><h3>Review</h3><dl>`,
+    `<dt>Result</dt><dd>${escapeHtml(review.result)}</dd>`,
+    `<dt>Evidence</dt><dd><a href="${escapeHtml(review.evidence_path)}">${escapeHtml(review.evidence_path)}</a></dd>`,
+    `<dt>Freshness</dt><dd>${escapeHtml(review.freshness)}</dd>`,
+    `<dt>Domain</dt><dd>${escapeHtml(review.domain_name || 'not planned')}</dd>`,
+    `</dl>${failures.length === 0 ? '' : `<ul>${failures}</ul>`}</section>`
   ].join('');
 }
 

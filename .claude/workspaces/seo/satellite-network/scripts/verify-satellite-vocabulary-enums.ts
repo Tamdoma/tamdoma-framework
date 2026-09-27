@@ -202,7 +202,11 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/metric']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.metric'),
   [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/properties/_schema_version']: L(AUDIT_CORE_TS, 'Payload._schema_version'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/status']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.status'),
-  [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/overall_status']: L(AUDIT_CORE_TS, 'AuditStatus')
+  [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/overall_status']: L(AUDIT_CORE_TS, 'AuditStatus'),
+  // review region owner is ReviewRegion in satellite-review-records.ts, but it is
+  // double-quoted (the L extractor reads single-quoted literals), so the pin stands in.
+  [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/properties/tag_shingles/items/properties/region']: P('chrome', 'main'),
+  [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/advisory_near_similarity/items/properties/region']: P('chrome', 'main')
 };
 
 // ---------- enum discovery ----------

@@ -1,5 +1,6 @@
 #!/usr/bin/env bun
 
+import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, rmdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { runDryRun } from '../scripts/run-dry-run';
@@ -11,12 +12,12 @@ import { stableJson } from '../scripts/lib/hash';
 import { assertXssProbeEscaped } from './asserters/xss-probe-escaped';
 import { wallClockMedian } from './asserters/wall-clock-median';
 import type { StatusHandoff } from '../scripts/lib/state-types';
+import { treeHashSync } from '../../_shared/libraries/tree-hash';
 
 const tempRoot = '.temp/cast-satellite-status-report';
 const repoRoot = process.cwd();
 const networkId = 'fixture-network-2026-q2';
 const networkRoot = join(tempRoot, 'network');
-const dsRoot = join(tempRoot, 'operator-ds');
 const artifactRoot = join('seo', 'satellite-network', networkId);
 const outputPath = join(artifactRoot, 'STATUS.html');
 
@@ -86,28 +87,9 @@ function reset(siteCount = 10): void {
   rmSync(tempRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
   mkdirSync(networkRoot, { recursive: true });
-  writeDs('1.0.0');
   writeConfig(siteCount);
   writeLedger(siteCount);
   for (let index = 1; index <= siteCount; index += 1) writeSite(`site-${index}`, index);
-}
-
-function writeDs(version: string): void {
-  writeText(join(dsRoot, 'design-system.md'), '# Operator DS\n');
-  writeText(join(dsRoot, 'tokens.yaml'), [
-    `schema_version: "${version}"`,
-    'light:',
-    '  colors:',
-    '    text: "#17202a"',
-    '    bg: "#ffffff"',
-    '    border: "#d8dee4"',
-    'dark:',
-    '  colors:',
-    '    text: "#f6f8fa"',
-    '    bg: "#111827"',
-    '    border: "#4b5563"',
-    ''
-  ].join('\n'));
 }
 
 function writeConfig(siteCount: number): void {
@@ -195,6 +177,73 @@ function writeSite(siteId: string, index: number): void {
   writeJson(join(root, '09-maintenance', 'drip-suggestions.json'), { next_topics: [`Topic ${index}`, `Refresh ${index}`], next_article_due_at: '2026-06-01T00:00:00.000Z' });
 }
 
+// Fresh envelope plus site-review bound to the site's current build record,
+// dist tree and capture manifest bytes; the stale variant edits one dist byte
+// after the envelope lands so freshness reads stale.
+function writeReviewEvidence(siteId: string, opts: { result: 'pass' | 'fail'; stale?: boolean }): void {
+  const siteRoot = join(artifactRoot, siteId);
+  const distDir = join(siteRoot, '07-build', 'dist');
+  mkdirSync(distDir, { recursive: true });
+  writeText(join(distDir, 'index.html'), '<html><body>' + siteId + '</body></html>');
+  writeJson(join(siteRoot, '08-review', 'capture', 'manifest.json'), { site_id: siteId, pages: [] });
+  const record = {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: '1.0.0',
+    site_url: 'https://demo-' + siteId + '.example.test',
+    dist_tree_hash: treeHashSync(distDir, []),
+    input_hashes: {
+      persona: 'x',
+      sitemap: 'x',
+      page_schema: 'x',
+      link_plan: 'x',
+      dilutors: 'x',
+      content: 'x',
+      weave_manifest: 'x',
+      tokens: 'x',
+      images: 'x',
+      variant_assignment: 'x'
+    },
+    built_at: '2026-05-02T00:00:00.000Z'
+  };
+  writeJson(join(siteRoot, '07-build', 'build-record.json'), record);
+  const recordHash = createHash('sha256').update(readFileSync(join(siteRoot, '07-build', 'build-record.json'))).digest('hex');
+  const manifestHash = createHash('sha256').update(readFileSync(join(siteRoot, '08-review', 'capture', 'manifest.json'))).digest('hex');
+  const distHash = treeHashSync(distDir, []);
+  writeJson(join(siteRoot, '08-review', 'site-review.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    build_record_hash: recordHash,
+    dist_tree_hash: distHash,
+    capture_manifest_hash: manifestHash,
+    review_session_id: 'fixture-' + siteId,
+    p1: opts.result === 'fail'
+      ? [{ url_path: '/', width: 360, result: 'fail', evidence: [{ capture_path: 'home-360.png', selector: null, note: 'horizontal overflow at 360' }] }]
+      : [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+    p2: [],
+    result: opts.result,
+    findings: []
+  });
+  mkdirSync(join(artifactRoot, '08-review'), { recursive: true });
+  writeJson(join(artifactRoot, '08-review', 'repairs.json'), {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/' + artifactRoot,
+    units_per_batch: 10,
+    gate_handoff_id: 'gate',
+    repairs: [],
+    review_results: [{
+      site_id: siteId,
+      result: opts.result,
+      evidence_path: siteId + '/08-review/site-review.json',
+      build_record_hash: recordHash,
+      dist_tree_hash: distHash,
+      capture_manifest_hash: manifestHash
+    }],
+    p2_coverage: []
+  });
+  if (opts.stale) writeText(join(distDir, 'index.html'), 'post-review edit');
+}
+
 function handoff(overrides: Partial<StatusHandoff['inputs']> = {}, output = outputPath): StatusHandoff {
   return {
     $schema: 'handoff-v1',
@@ -202,7 +251,6 @@ function handoff(overrides: Partial<StatusHandoff['inputs']> = {}, output = outp
       mode: 'per-network',
       network_id: networkId,
       network_root: networkRoot,
-      ds_root_override: dsRoot,
       frozen_time_iso: '2026-05-10T00:00:00.000Z',
       ...overrides
     },
@@ -220,7 +268,6 @@ function absoluteHandoff(overrides: Partial<StatusHandoff['inputs']> = {}, outpu
       mode: 'per-network',
       network_id: networkId,
       network_root: resolve(repoRoot, networkRoot),
-      ds_root_override: resolve(repoRoot, dsRoot),
       frozen_time_iso: '2026-05-10T00:00:00.000Z',
       ...overrides
     },
@@ -241,7 +288,6 @@ function canonicalHandoff(): StatusHandoff {
       network_root: canonicalRepoPath(networkRoot),
       network_config_path: canonicalRepoPath(join(networkRoot, 'network-config.json')),
       ledger_path: canonicalRepoPath(join(networkRoot, 'ledger.json')),
-      ds_root_override: canonicalRepoPath(dsRoot),
       frozen_time_iso: '2026-05-10T00:00:00.000Z'
     },
     outputs: {
@@ -324,12 +370,47 @@ function run(): CaseResult[] {
   results.push(expectHalt('MALFORMED_LEDGER', 'INVALID_LEDGER', () => runDryRun(handoff({ mode: 'dry-run' }))));
 
   reset();
-  rmSync(dsRoot, { recursive: true, force: true });
-  results.push(expectHalt('OPERATOR_DS_MISSING', 'OPERATOR_DS_MISSING', () => runDryRun(handoff({ mode: 'dry-run' }))));
+  results.push({ name: 'NO_DS_RENDER', status: runDryRun(handoff({ mode: 'dry-run' })).includes('section-risk-register') ? 'pass' : 'fail' });
 
   reset();
-  writeDs('2.0.0');
-  results.push(expectHalt('OPERATOR_DS_TOKEN_VERSION_DRIFT', 'OPERATOR_DS_TOKEN_VERSION_DRIFT', () => runDryRun(handoff({ mode: 'dry-run' }))));
+  writeReviewEvidence('site-1', { result: 'pass' });
+  const freshHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({
+    name: 'REVIEW_BLOCK_FRESH',
+    status: freshHtml.includes('site-1-card-review') && freshHtml.includes('<dd>pass</dd>') && freshHtml.includes('site-1/08-review/site-review.json') && freshHtml.includes('<dd>fresh</dd>') && freshHtml.includes('site-1.example') ? 'pass' : 'fail'
+  });
+
+  reset();
+  writeReviewEvidence('site-1', { result: 'fail' });
+  const failHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({
+    name: 'REVIEW_BLOCK_FAIL_EVIDENCE',
+    status: failHtml.includes('<dd>fail</dd>') && failHtml.includes('horizontal overflow at 360') ? 'pass' : 'fail'
+  });
+
+  reset();
+  writeReviewEvidence('site-1', { result: 'pass', stale: true });
+  const staleHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'REVIEW_STALE_MARKING', status: staleHtml.includes('<dd>stale</dd>') ? 'pass' : 'fail' });
+
+  reset();
+  const legacyHtml = runDryRun(handoff({ mode: 'dry-run' }));
+  results.push({ name: 'LEGACY_NETWORK_NO_REVIEW', status: legacyHtml.includes('no rendered review recorded') ? 'pass' : 'fail' });
+
+  {
+    const scanned = [
+      'scripts/preflight.ts',
+      'scripts/assemble-html.ts',
+      'scripts/lib/state-types.ts',
+      'scripts/lib/halt-codes.ts',
+      'scripts/run-per-network.ts',
+      'scripts/run-dry-run.ts'
+    ].map((rel) => readFileSync(join('.claude/skills/cast-satellite-status-report', rel), 'utf8')).join('');
+    results.push({
+      name: 'OPERATOR_DS_REMOVAL',
+      status: !scanned.includes('OPERATOR_DS_') && !scanned.includes('lib/tokens') && !scanned.includes('operator_ds_root') && existsSync('.claude/skills/cast-satellite-status-report/data/status.css') ? 'pass' : 'fail'
+    });
+  }
 
   reset();
   writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: '<script>alert(1)</script>', tone: '"><img src=x onerror=alert(1)>', biography: 'javascript:alert(1)' });
@@ -354,7 +435,7 @@ function run(): CaseResult[] {
   reset();
   writeJson(join(artifactRoot, 'site-1', '01-persona', 'persona.json'), { business_name: 'trigger-typeerror', tone: 'safe', biography: 'safe' });
   results.push(withNodeEnv(undefined, () => {
-    const html = runDryRun(handoff({ mode: 'dry-run', ds_root_override: undefined, operator_ds_root: dsRoot }));
+    const html = runDryRun(handoff({ mode: 'dry-run' }));
     return { name: 'PRODUCTION_TRIGGER_TEXT_ESCAPED', status: html.includes('trigger-typeerror') ? 'pass' : 'fail' };
   }));
 
@@ -392,7 +473,7 @@ function run(): CaseResult[] {
   reset();
   results.push(withNodeEnv(undefined, () => (
     expectHalt('SIMULATE_LOCKED_WRITE_OUTSIDE_TEST_MODE', 'SIMULATE_LOCKED_WRITE_OUTSIDE_TEST_MODE', () => (
-      runPerNetwork(handoff({ simulate_locked_write: true, ds_root_override: undefined, operator_ds_root: dsRoot }))
+      runPerNetwork(handoff({ simulate_locked_write: true }))
     ))
   )));
 

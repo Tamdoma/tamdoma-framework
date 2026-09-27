@@ -3,7 +3,7 @@ name: cast-satellite-status-report
 aliases:
   - cast-pbn-status-report
 description: |
-  Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip artifacts and the operator-tooling design system, then composes network header, site table, per-site cards, maintenance suggestions, and risk-register summary. Atomic write, content-hash no-op, no scripts, no external resources.
+  Renders one self-contained HTML status report per satellite-network at STATUS.html for direct browser open. Reads ledger plus per-site purchase, deploy, audit, drip and rendered-review artifacts, then composes network header, site table, per-site cards with a per-site review block, maintenance suggestions, and risk-register summary against the shipped data/status.css stylesheet. Atomic write, content-hash no-op, no scripts, no external resources.
 version: "1.0.0"
 _schema_version: "3.0.1"
 model: claude-opus-5-5
@@ -35,8 +35,8 @@ routes:
 
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |----|---------|----------|-----------|------------|-------------|
-| `phases/per-network` | Run the full status-report pipeline and write STATUS.html. | The operator wants the canonical report refreshed. | ordered-only | network_id, ledger, DS tokens | STATUS.html, log |
-| `phases/dry-run` | Render the report string without writing STATUS.html. | Tests or orchestrator preview need HTML only. | ordered-only | network_id, ledger, DS tokens | rendered HTML |
+| `phases/per-network` | Run the full status-report pipeline and write STATUS.html. | The operator wants the canonical report refreshed. | ordered-only | network_id, ledger | STATUS.html, log |
+| `phases/dry-run` | Render the report string without writing STATUS.html. | Tests or orchestrator preview need HTML only. | ordered-only | network_id, ledger | rendered HTML |
 | `prep/gather-network-state` | Normalize ledger, config, and per-site artifacts into typed report state. | Rendering needs current network state. | ordered-only | ledger, config, artifacts | network-state object |
 | `mapping/render-network-header` | Render the report header section. | The network summary block is needed. | yes | network-state | HTML fragment |
 | `mapping/render-site-table` | Render the sortable-by-source site table. | The operator needs site scanability. | yes | network-state | HTML fragment |
@@ -45,7 +45,7 @@ routes:
 | `mapping/render-risk-register` | Render static and runtime risk entries. | Risk summary is needed. | yes | network-state | HTML fragment |
 | `finalize/assemble-html` | Compose document shell, CSS, icon sprite, metadata, and sections. | Blocks have been rendered. | ordered-only | fragments, state | HTML document |
 | `finalize/atomic-write` | Write STATUS.html atomically with content-hash no-op. | Per-network mode produced validated HTML. | ordered-only | HTML, output path | write result |
-| `validation/preflight` | Validate inputs, schemas, output directory, and DS presence. | Every invocation before gather/render. | ordered-only | handoff | preflight evidence |
+| `validation/preflight` | Validate inputs, schemas, and output directory. | Every invocation before gather/render. | ordered-only | handoff | preflight evidence |
 | `validation/post-render` | Parse rendered HTML and enforce no-JS/no-external-resource rules. | HTML has been assembled. | ordered-only | HTML | validation result |
 
 When the resolved route carries no entries, use `handoff.inputs.mode` or the operator objective to select `phases/per-network` or `phases/dry-run`. A resolved route with entries executes exact targets in order. Never use `Agent` from inside this leaf skill.
@@ -68,8 +68,6 @@ Optional handoff inputs:
 - `mode`: `per-network` or `dry-run`
 - `ledger_path`
 - `network_config_path`
-- `operator_ds_root` — owned by `admin-bootstrap-operator-ds` (writes `.claude/shared/design-systems/_operator/`)
-- `ds_root_override` only when `NODE_ENV=test`
 - `frozen_time_iso` for deterministic tests
 
 Required outputs for per-network mode:
@@ -91,9 +89,10 @@ Optional outputs:
 ## Validation Checklist
 
 - [ ] Handoff JSON was read before work began.
-- [ ] Preflight halts on malformed ledger, malformed config, missing DS files, or unwritable output.
+- [ ] Preflight halts on malformed ledger, malformed config, or unwritable output.
 - [ ] Rendered HTML contains all five section ids.
 - [ ] No `<script>`, inline event handlers, iframe/object/embed, external resource URLs, `javascript:` URLs, or `data:` image URLs are present.
+- [ ] Per-site review blocks show result, evidence link, freshness, and the ledger domain name.
 - [ ] Partial render emits banner, header count, warning cards, and `partial_render_active`.
 - [ ] Content-hash no-op preserves existing mtime.
 - [ ] `bun run test:cast-satellite-status-report` passes.

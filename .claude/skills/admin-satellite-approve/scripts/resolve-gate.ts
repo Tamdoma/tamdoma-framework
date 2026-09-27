@@ -1,5 +1,141 @@
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
-import { readDeployReadiness, readSatelliteConfig, writeGateOpenedAt, writeNetworkState } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { networkArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, writeGateOpenedAt, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { BuildRecordHalt, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
+import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
+import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
+import { treeHash } from '../../_shared/libraries/tree-hash';
+
+const REVIEW_REGIONS = ['chrome', 'main'] as const;
+
+// Audited dist hash rides in the per-site comparison payload the audit phase
+// writes; the approval's own readiness read stays the network deploy-readiness
+// file (unchanged for the legacy contract).
+interface AuditPayloadHashes {
+  source_artifact_hashes?: { dist_tree_hash?: unknown };
+}
+
+const readAuditedDistHash = async (siteRoot: string, siteId: string): Promise<string> => {
+  const payloadPath = path.join(siteRoot, '08-audit', 'per-site-comparison-payload.json');
+  let value: AuditPayloadHashes;
+  try {
+    value = JSON.parse(await readFile(payloadPath, 'utf8')) as AuditPayloadHashes;
+  } catch (error) {
+    throw new Error(`SATELLITE_APPROVAL_AUDIT_PAYLOAD_INVALID: site=${siteId} ${payloadPath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const audited = value.source_artifact_hashes?.dist_tree_hash;
+  if (typeof audited !== 'string' || audited === '') {
+    throw new Error(`SATELLITE_APPROVAL_AUDIT_PAYLOAD_INVALID: site=${siteId} source_artifact_hashes.dist_tree_hash missing`);
+  }
+  return audited;
+};
+
+const recordedRenderHash = (ledger: NetworkLedger, siteId: string): string => {
+  const recorded = ledger.phase_log
+    .filter((entry) => entry.site_id === siteId && entry.phase === SITE_RENDER_PHASE && entry.status === 'completed')
+    .at(-1)?.output_hash;
+  if (!recorded) {
+    throw new Error(`SATELLITE_APPROVAL_RECORD_MISSING: site=${siteId} no completed site-render output_hash`);
+  }
+  return recorded;
+};
+
+// site_url mirrors the renderer writer: the ledger's planned domain name.
+const rendererSiteUrl = (ledger: NetworkLedger, siteId: string): string => {
+  const name = ledger.sites.find((site) => site.site_id === siteId)?.domain?.name;
+  if (!name) {
+    throw new Error(`SATELLITE_APPROVAL_DOMAIN_MISSING: site=${siteId} no ledger domain name`);
+  }
+  return 'https://' + name.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+};
+
+const envelopeForApproval = async (networkId: string): Promise<RenderedReviewEnvelope> => {
+  try {
+    return await parseReviewEnvelope(networkArtifactRoot(networkId));
+  } catch (error) {
+    if (error instanceof ReviewRecordHalt) {
+      throw new Error(`SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID: ${error.field}: ${error.message}`);
+    }
+    throw error;
+  }
+};
+
+// D15 renderer branch: approval binds to the reviewed bytes. Every site needs
+// audited == recorded == current dist hashes, a parsing build record with no
+// stale inputs, a fresh passing review_results entry, an empty repairs list,
+// and a p2_coverage entry for every pair sharing a sitemap page kind per
+// region with the covering site's entry fresh.
+const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, config: SatelliteNetworkConfig): Promise<void> => {
+  const networkRoot = networkArtifactRoot(networkId);
+  const envelope = await envelopeForApproval(networkId);
+  if (envelope.repairs.length > 0) {
+    throw new Error(`SATELLITE_APPROVAL_REPAIRS_PENDING: repairs=${envelope.repairs.map((repair) => repair.unit_id).join(',')}`);
+  }
+  const resultsBySite = new Map<string, ReviewResult>(envelope.review_results.map((result) => [result.site_id, result]));
+  const freshnessBySite = new Map<string, string>();
+  const sharedKinds = new Map<string, Set<string>>();
+  for (const site of config.sites) {
+    const siteId = site.site_id;
+    const siteRoot = path.join(networkRoot, siteId);
+    let record: Awaited<ReturnType<typeof parseBuildRecord>>;
+    try {
+      record = await parseBuildRecord(siteRoot);
+    } catch (error) {
+      if (error instanceof BuildRecordHalt) {
+        throw new Error(`SATELLITE_APPROVAL_BUILD_RECORD_INVALID: site=${siteId} ${error.field}: ${error.message}`);
+      }
+      throw error;
+    }
+    const [auditedHash, currentHash] = await Promise.all([
+      readAuditedDistHash(siteRoot, siteId),
+      treeHash(path.join(siteRoot, '07-build', 'dist'), [])
+    ]);
+    const recordedHash = recordedRenderHash(ledger, siteId);
+    if (auditedHash !== currentHash || recordedHash !== currentHash || record.dist_tree_hash !== currentHash) {
+      throw new Error(`SATELLITE_APPROVAL_DIST_STALE: site=${siteId} audited=${auditedHash} recorded=${recordedHash} record=${record.dist_tree_hash} current=${currentHash}`);
+    }
+    const stale = await staleBuildInputs(siteRoot, record, rendererSiteUrl(ledger, siteId));
+    if (stale.length > 0) {
+      throw new Error(`SATELLITE_APPROVAL_BUILD_INPUTS_STALE: site=${siteId} changed=${stale.join(',')}`);
+    }
+    const result = resultsBySite.get(siteId);
+    if (result === undefined) {
+      throw new Error(`SATELLITE_APPROVAL_REVIEW_MISSING: site=${siteId} no review_results entry`);
+    }
+    if (result.result !== 'pass') {
+      throw new Error(`SATELLITE_APPROVAL_REVIEW_FAILING: site=${siteId} result=${result.result}`);
+    }
+    const freshness = await reviewFreshness(siteRoot, result);
+    if (freshness !== 'fresh') {
+      throw new Error(`SATELLITE_APPROVAL_REVIEW_STALE: site=${siteId} review ${freshness}`);
+    }
+    freshnessBySite.set(siteId, freshness);
+    const pages = await readSitemap(siteRoot, siteId);
+    sharedKinds.set(siteId, new Set(pages.map((page) => page.page_kind)));
+  }
+  const siteIds = config.sites.map((site) => site.site_id);
+  const coversPair = (a: string, b: string, pageKind: string, region: string): PairCoverage | undefined =>
+    envelope.p2_coverage.find((entry) => entry.page_kind === pageKind && entry.region === region && entry.sites.includes(a) && entry.sites.includes(b));
+  for (let left = 0; left < siteIds.length; left += 1) {
+    for (let right = left + 1; right < siteIds.length; right += 1) {
+      const a = siteIds[left];
+      const b = siteIds[right];
+      for (const pageKind of [...(sharedKinds.get(a) ?? new Set<string>())].filter((kind) => sharedKinds.get(b)?.has(kind))) {
+        for (const region of REVIEW_REGIONS) {
+          const coverage = coversPair(a, b, pageKind, region);
+          if (coverage === undefined) {
+            throw new Error(`SATELLITE_APPROVAL_P2_COVERAGE_MISSING: sites=${a},${b} page_kind=${pageKind} region=${region}`);
+          }
+          if (freshnessBySite.get(coverage.covered_by) !== 'fresh') {
+            throw new Error(`SATELLITE_APPROVAL_P2_COVERAGE_MISSING: sites=${a},${b} page_kind=${pageKind} region=${region} covered_by=${coverage.covered_by} not fresh`);
+          }
+        }
+      }
+    }
+  }
+};
 
 export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString()): Promise<void> {
   const readiness = await readDeployReadiness(networkId);
@@ -13,6 +149,11 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
   const ttlMs = config.strategy.audit_evidence_ttl_days * 24 * 60 * 60 * 1000;
   if (now - completedAt > ttlMs) {
     throw new Error(`SATELLITE_APPROVAL_STALE_AUDIT: network_id=${networkId} completed_at=${readiness.network_audit_completed_at} ttl_days=${config.strategy.audit_evidence_ttl_days}`);
+  }
+
+  const ledger = await readNetworkLedger(networkId);
+  if (ledgerBuildContract({ _schema_version: ledger._schema_version as LedgerSchemaVersion }) === 'renderer') {
+    await assertReviewedBuilds(networkId, ledger, config);
   }
 
   const gate = getCheckpointGate();

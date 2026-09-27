@@ -137,6 +137,165 @@ afterAll(() => {
   project.cleanup();
 });
 
+// ---------- renderer-contract approval (brief-5) ----------
+// A 0.4.0 ledger routes approveSatelliteGate through the reviewed-bytes
+// branch: staged sites carry audited payload, build record, capture manifest,
+// fresh schema-valid site reviews and the envelope before the gate is called.
+
+const { networkArtifactRoot } = require('../../workspaces/seo/satellite-network/lib/network-paths') as typeof import('../../workspaces/seo/satellite-network/lib/network-paths');
+const { buildRecordPath, currentBuildInputHashes, writeBuildRecord } = require('../../skills/_shared/libraries/build-record') as typeof import('../../skills/_shared/libraries/build-record');
+const { treeHash } = require('../../skills/_shared/libraries/tree-hash') as typeof import('../../skills/_shared/libraries/tree-hash');
+const { writeSiteReview } = require('../../skills/_shared/libraries/satellite-review-records') as typeof import('../../skills/_shared/libraries/satellite-review-records');
+const { createHash } = require('node:crypto') as typeof import('node:crypto');
+
+const sha256File = (p: string): string =>
+  createHash('sha256').update(require('node:fs').existsSync(p) ? readFileSync(p) : Buffer.from('')).digest('hex');
+
+const RENDERER_SITES = ['site-1', 'site-2'];
+const REVIEW_REGIONS = ['chrome', 'main'] as const;
+
+async function writeRendererSite(siteId: string): Promise<string> {
+  const siteRoot = join(networkArtifactRoot(networkId), siteId);
+  const dist = join(siteRoot, '07-build', 'dist');
+  writeJson(join(siteRoot, '01-persona', 'persona.json'), { business_name: siteId });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), {
+    site_id: siteId,
+    pages: [{ url_path: '/', page_kind: 'home' }]
+  });
+  writeJson(join(siteRoot, '02-schema', 'schema.json'), {});
+  writeJson(join(siteRoot, '04-content', 'link-plan.json'), {});
+  writeJson(join(siteRoot, '04-content', 'dilutors.json'), {});
+  writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), {});
+  writeJson(join(siteRoot, '04-content', 'pages', 'home.json'), { url_path: '/' });
+  writeJson(join(siteRoot, '05-design-system', 'tokens.yaml'), {});
+  writeJson(join(siteRoot, '06-images', 'image-manifest.json'), {});
+  writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {});
+  require('node:fs').mkdirSync(dist, { recursive: true });
+  writeFileSync(join(dist, 'index.html'), '<html><body>' + siteId + '</body></html>', 'utf8');
+  const distHash = await treeHash(dist, []);
+  await writeBuildRecord(siteRoot, {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: '1.0.0',
+    site_url: 'https://' + siteId + '.renderer.example',
+    dist_tree_hash: distHash,
+    input_hashes: await currentBuildInputHashes(siteRoot),
+    built_at: '2026-05-10T00:00:00.000Z'
+  });
+  writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), {
+    _schema_version: '3.1.0',
+    source_artifact_hashes: { dist_tree_hash: distHash }
+  });
+  writeJson(join(siteRoot, '08-review', 'capture', 'manifest.json'), { site_id: siteId });
+  return siteRoot;
+}
+
+async function writeRendererNetwork(): Promise<void> {
+  rmSync(networkArtifactRoot(networkId), { recursive: true, force: true });
+  const distHashes: Record<string, string> = {};
+  for (const siteId of RENDERER_SITES) distHashes[siteId] = await treeHash(join(await writeRendererSite(siteId), '07-build', 'dist'), []);
+  writeJson(networkLedgerPath(networkId), {
+    _schema_version: '0.4.0',
+    network_id: networkId,
+    config_hash: 'hash',
+    current_state: 'awaiting_approval',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: RENDERER_SITES.map((siteId) => ({
+      site_id: siteId,
+      site_type: 'info_or_blog',
+      current_state: 'audited',
+      artifact_root: 'seo/satellite-network/' + networkId + '/' + siteId,
+      domain: { mode: 'new', name: siteId + '.renderer.example', status: 'planned' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z'
+    })),
+    phase_log: RENDERER_SITES.map((siteId) => ({
+      phase: 'site-render',
+      site_id: siteId,
+      started_at: '2026-05-10T00:00:00.000Z',
+      completed_at: '2026-05-10T00:00:00.000Z',
+      status: 'completed',
+      input_hash: 'recorded',
+      output_hash: distHashes[siteId],
+      deliverables: [],
+      error: null
+    })),
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: [],
+    update_cycles: []
+  });
+  writeJson(networkConfigPath(networkId), satelliteConfigFixture({
+    network_id: networkId,
+    audit_evidence_ttl_days: 30,
+    sites: RENDERER_SITES.map((siteId) => ({
+      site_id: siteId,
+      site_type: 'info_or_blog' as const,
+      working_title: siteId,
+      persona_angle: 'fixture',
+      target_city: 'Tucson',
+      region: 'AZ',
+      target_keywords: ['fixture'],
+      domain: { mode: 'new' as const, preferred_name: siteId + '.renderer.example' }
+    }))
+  }));
+  writeJson(networkDeployReadinessPath(networkId), {
+    overall_status: 'pass',
+    network_audit_completed_at: '2026-05-10T00:00:00.000Z'
+  });
+}
+
+async function writeRendererReviews(overrides: { omitCoverageRegion?: string } = {}): Promise<void> {
+  const roots: Record<string, string> = {};
+  for (const siteId of RENDERER_SITES) roots[siteId] = join(networkArtifactRoot(networkId), siteId);
+  const manifestHash = (siteId: string) => sha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json'));
+  for (const siteId of RENDERER_SITES) {
+    const peer = RENDERER_SITES.find((id) => id !== siteId)!;
+    await writeSiteReview(roots[siteId], {
+      _schema_version: '1.0.0',
+      site_id: siteId,
+      build_record_hash: sha256File(buildRecordPath(roots[siteId])),
+      dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
+      capture_manifest_hash: manifestHash(siteId),
+      review_session_id: 'renderer-' + siteId,
+      p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+      p2: REVIEW_REGIONS.map((region) => ({
+        page_kind: 'home' as const,
+        region,
+        result: 'pass' as const,
+        compared_with: [{ site_id: peer, capture_manifest_hash: manifestHash(peer) }],
+        evidence: [{ capture_path: '08-review/capture/home-360.png', selector: null, note: 'peer capture' }]
+      })),
+      result: 'pass',
+      findings: []
+    });
+  }
+  writeJson(join(networkArtifactRoot(networkId), '08-review', 'repairs.json'), {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/' + networkId,
+    units_per_batch: 10,
+    gate_handoff_id: 'gate',
+    repairs: [],
+    review_results: RENDERER_SITES.map((siteId) => ({
+      site_id: siteId,
+      result: 'pass',
+      evidence_path: siteId + '/08-review/site-review.json',
+      build_record_hash: sha256File(buildRecordPath(roots[siteId])),
+      dist_tree_hash: JSON.parse(readFileSync(join(roots[siteId], '08-review', 'site-review.json'), 'utf8')).dist_tree_hash as string,
+      capture_manifest_hash: manifestHash(siteId)
+    })),
+    p2_coverage: REVIEW_REGIONS.filter((region) => region !== overrides.omitCoverageRegion).map((region) => ({
+      sites: RENDERER_SITES,
+      page_kind: 'home',
+      region,
+      covered_by: RENDERER_SITES[0]
+    }))
+  });
+}
+
 test('approve clears gate and advances to domain purchase', async () => {
   setCheckpointGate({
     blueprint: 'satellite-network',
@@ -197,4 +356,55 @@ test('reject all leaves stopped gate active', async () => {
   expect(readHookState(true).checkpoint_gate?.status === 'stopped', 'gate should be stopped').toBe(true);
   const result = checkpointGateRule.run(invocationForDomainPurchase() as never, { phase: 'pre' } as never);
   expect(result.blocks.some((block) => block.code === 'checkpoint-stopped'), 'expected checkpoint-stopped block').toBe(true);
+});
+
+test('renderer approval binds to reviewed bytes and approves when fresh', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
+  expect(getCheckpointGate() === null).toBe(true);
+});
+
+test('renderer approval refuses when a dist byte changed after the envelope', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  const distFile = join(networkArtifactRoot(networkId), 'site-1', '07-build', 'dist', 'index.html');
+  writeFileSync(distFile, readFileSync(distFile, 'utf8') + '<!-- post-review edit -->', 'utf8');
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_DIST_STALE');
+  expect(getCheckpointGate() !== null).toBe(true);
+});
+
+test('renderer approval refuses without a review envelope', async () => {
+  await writeRendererNetwork();
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_REVIEW_ENVELOPE_INVALID');
+});
+
+test('renderer approval refuses on missing pair coverage', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews({ omitCoverageRegion: 'main' });
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('SATELLITE_APPROVAL_P2_COVERAGE_MISSING');
 });

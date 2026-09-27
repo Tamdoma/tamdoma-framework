@@ -24,7 +24,7 @@ file:///absolute/path/to/seo/satellite-network/<network_id>/STATUS.html
 
 ## Refresh
 
-Re-run the skill after ledger, deploy, audit, drip, teardown, or operator-DS token changes. The writer compares `_renderer_content_hash`; unchanged report content returns `written: false` and preserves the existing file mtime.
+Re-run the skill after ledger, deploy, audit, drip, teardown, or rendered-review changes. The writer compares `_renderer_content_hash`; unchanged report content returns `written: false` and preserves the existing file mtime.
 
 ## Dry Run
 
@@ -40,24 +40,18 @@ Use dry-run when checking a network before a write, testing renderer changes, or
 
 - Network header: network id, current ledger state, geography, package tier, generated time, and partial-render count.
 - Site table: one row per site with state, type, domain/live URL, audit status, halt reason, and next action.
-- Per-site detail: expandable cards for persona, domain, deploy, audit, drip, and recommended next action.
+- Per-site detail: expandable cards for persona, domain, deploy, audit, drip, rendered-review result plus staleness and evidence link, and recommended next action.
 - Maintenance: network-level maintenance posture and drip cadence signals.
 - Risk register: static framework risks plus render-time entries such as `partial_render_active`.
 
 ## Troubleshooting
 
 ```text
-OPERATOR_DS_MISSING
-  Run the operator-tooling DS bootstrap first.
-
 OUTPUT_DIR_NOT_WRITABLE
   Fix permissions or choose a writable output path, then re-run.
 
 INVALID_LEDGER / INVALID_NETWORK_CONFIG
   Fix the source JSON against the foundation schema. JSON parse errors include the parser message; schema errors include Ajv detail.
-
-OPERATOR_DS_TOKEN_VERSION_DRIFT
-  Regenerate or update the operator DS tokens. A browser may show a report that looks unstyled if the DS artifact is stale or incompatible.
 
 Partial-render banner
   Read the listed site ids, open their warning cards, then inspect the named `source_artifact`.
@@ -70,7 +64,6 @@ Expected local timing is under 5 seconds for the 50-site fixture after warm cach
 ## Test-Only Inputs
 
 - `frozen_time_iso`: freezes generated timestamps for byte-stable assertions.
-- `ds_root_override`: redirects DS lookup in fixtures. This halts outside `NODE_ENV === "test"`.
 - `simulate_locked_write`: forces the Windows locked-file retry path in fixtures. This halts outside `NODE_ENV === "test"`.
 
 ## Visual Smoke Test

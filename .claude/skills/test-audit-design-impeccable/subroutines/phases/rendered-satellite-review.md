@@ -1,0 +1,113 @@
+---
+name: phases/rendered-satellite-review
+parent_skill: test-audit-design-impeccable
+version: "1.0.0"
+description: |
+  Rendered review of one satellite site when it arrives as a batch unit.
+  Judges P1 functional per captured page (rendered-variant-review fields plus
+  impeccable rules with binds_to_pass == 1) and P2 distinctness per like page
+  kind per region against the site's peers, then writes site-review.json
+  through the satellite-review-records module.
+inputs:
+  required:
+    - key: spec_path
+      type: path
+      description: "The site's capture manifest at <site_root>/08-review/capture/manifest.json."
+  optional:
+    - key: path
+      type: path
+      description: "Review units only: the previous site-review.json, read for context and overwritten."
+outputs:
+  - key: site_review
+    type: path
+    description: "<site_root>/08-review/site-review.json written through satellite-review-records."
+---
+
+# Subroutine: phases/rendered-satellite-review
+
+## Purpose
+
+Judge one rendered satellite site from its captured pages. The unit's `spec_path` is the capture manifest the prep route wrote; its `path` is the review file this subroutine writes. P1 measures whether each captured page functions; P2 measures whether this site is distinct from its peers. The review never edits an assignment, a page, or a dist.
+
+## Inputs Resolved From the Unit
+
+| Input | Resolution |
+|---|---|
+| `site_root` | `spec_path` with the `08-review/capture/manifest.json` tail removed. |
+| `network_id` | The directory two levels above `site_root`. |
+| peer manifests | Every sibling `*/08-review/capture/manifest.json` under the network root except this site's. Peers are read-only comparison inputs. |
+
+## Process
+
+### Step 1: Load the manifest plus bindings
+
+Read the unit's capture manifest. Derive:
+
+- `capture_manifest_hash` = sha256 of the manifest file bytes.
+- `build_record_hash` = sha256 of `<site_root>/07-build/build-record.json` bytes.
+- `dist_tree_hash` = treeHash of `<site_root>/07-build/dist`.
+
+Compute all three with one Bash call:
+
+```bash
+bun -e 'import { createHash } from "node:crypto"; import { readFileSync } from "node:fs"; import { treeHash } from "./.claude/skills/_shared/libraries/tree-hash.ts"; const r = process.argv.at(-1); console.log(JSON.stringify({ capture: createHash("sha256").update(readFileSync(r + "/08-review/capture/manifest.json")).digest("hex"), build: createHash("sha256").update(readFileSync(r + "/07-build/build-record.json")).digest("hex"), dist: await treeHash(r + "/07-build/dist", []) }))' <site_root>
+```
+
+Read every peer manifest and compute each peer's `capture_manifest_hash` the same way (manifest bytes only; a peer's dist is never hashed or judged).
+
+### Step 2: Judge P1 (functional, per captured page)
+
+Each manifest `pages[]` entry holds one `captures[]` entry per width (360 and 1440) naming a PNG and a measured JSON under the manifest's directory. For every page at every width, read the measured JSON and look at the PNG. P1 fails that page at that width on any of:
+
+- `overflow_x_px` greater than 0 (unreadable layout).
+- `console_errors` non-empty, or `failed_requests` non-empty (assets not loaded).
+- `fonts_rendered` entries stuck non-loaded.
+- `contrast_pairs` entries whose `ratio` fails readable contrast for the text they carry.
+- `focus_order` empty or not reaching the page's controls (keyboard/touch broken).
+- `js_off_visibility.text_chars_delta` showing content lost with JS off.
+- `reduced_motion_visibility.newly_hidden` showing content hidden under reduced motion.
+- `root_absolute_refs` is ignored: satellites serve at their own domain root (the build record `site_url`), where root-absolute refs are the correct form. The Lens-prefix rule from rendered-variant-review does not apply here.
+- Rules from the already-loaded impeccable-design-contract INDEX where `binds_to_pass == 1`, applied to the rendered page: an unwaived `hard-fail` match fails the page; `density-capped` and `advisory` findings are reported in the note only, never a fail.
+
+The 404 capture (`page_kind: not_found`) is judged for P1 like every other page; it never enters P2.
+
+### Step 3: Judge P2 (distinctness across peers)
+
+For every `page_kind` this site's manifest shares with at least one peer manifest (excluding `not_found`), compare the captured page at 1440 (PNG plus measured JSON, and the 360 PNG when layout shape is unclear) against every peer's capture of that kind, separately for the `chrome` region (header, nav, footer) and the `main` region (everything else). Fail the kind-region pair only when the overlap is concrete enough to name: identical section order, identical header/nav/footer layout and styling, identical grid or column structure in main, or near-identical visual composition. A fail without named capture evidence is never emitted: no named evidence means no P2 fail.
+
+Every P2 result lists every compared peer in `compared_with` with that peer's current `capture_manifest_hash`; pairs the review omits from `compared_with` fail the gate's coverage check.
+
+### Step 4: Findings and write
+
+Findings map:
+
+| verdict | finding kind | fields |
+|---|---|---|
+| P2 fail | `assignment` | `slots`: the proposed module ids for the divergent slots on this site; `failure` names the peer, kind, region, and evidence |
+| P1 fail caused by one variant module | `module_defect` | `slot`, `module`, `url_path`, `failure` |
+| any other P1 fail | `page_content` | `url_path`, `failure` |
+
+`result` is `fail` when any P1 or P2 entry fails. Write the review through the records module (the writer validates the schema and writes atomically). Write the review JSON to a scratch file under the capture directory (for example `08-review/capture/.site-review.pending.json`), then:
+
+```bash
+bun -e 'import { readFileSync } from "node:fs"; import { writeSiteReview } from "./.claude/skills/_shared/libraries/satellite-review-records.ts"; const [root, file] = process.argv.slice(-2); await writeSiteReview(root, JSON.parse(readFileSync(file, "utf8")))' <site_root> <scratch-file>
+```
+
+A non-zero exit means the review violated the record schema: fix the record and retry; never hand-edit `site-review.json` directly. Delete the scratch file afterward. The review object is:
+
+```json
+{
+  "_schema_version": "1.0.0",
+  "site_id": "<unit_id>",
+  "build_record_hash": "...",
+  "dist_tree_hash": "...",
+  "capture_manifest_hash": "...",
+  "review_session_id": "<handoff.id>/<unit_id>",
+  "p1": [{ "url_path": "/", "width": 360, "result": "pass|fail", "evidence": [] }],
+  "p2": [{ "page_kind": "<kind>", "region": "chrome|main", "result": "pass|fail", "compared_with": [{ "site_id": "<peer>", "capture_manifest_hash": "..." }], "evidence": [] }],
+  "result": "pass|fail",
+  "findings": []
+}
+```
+
+Every `fail` entry carries one or more `evidence` items: `{ "capture_path": "<repo-rooted png or measured json>", "selector": "<css selector or null>", "note": "<what the capture shows>" }`. `review_session_id` is the running handoff `id` joined to the `unit_id`. A review unit (one carrying `review_only: true` or a `path` that already holds a review) runs the identical judgment and overwrites the file; the old verdict is never reused.

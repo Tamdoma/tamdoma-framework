@@ -58,7 +58,8 @@
           "drip_summary",
           "next_recommended_action",
           "halt_reason",
-          "warnings"
+          "warnings",
+          "review"
         ],
         "properties": {
           "site_id": { "type": "string", "pattern": "^site-[1-9][0-9]*$" },
@@ -92,7 +93,19 @@
           "drip_summary": { "type": "string" },
           "next_recommended_action": { "type": "string" },
           "halt_reason": { "type": ["string", "null"] },
-          "warnings": { "type": "array", "items": { "type": "string" } }
+          "warnings": { "type": "array", "items": { "type": "string" } },
+          "review": {
+            "type": ["object", "null"],
+            "additionalProperties": false,
+            "required": ["result", "evidence_path", "freshness", "domain_name", "failures"],
+            "properties": {
+              "result": { "enum": ["pass", "fail"] },
+              "evidence_path": { "type": "string" },
+              "freshness": { "enum": ["fresh", "missing", "stale", "failed"] },
+              "domain_name": { "type": ["string", "null"] },
+              "failures": { "type": "array", "items": { "type": "string" } }
+            }
+          }
         }
       }
     },
