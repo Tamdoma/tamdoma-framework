@@ -64,8 +64,9 @@ const sha256File = async (filePath: string): Promise<string> =>
 const distFile = (urlPath: string): string =>
   urlPath === "/" ? "index.html" : `${urlPath.slice(1)}/index.html`;
 
-// Home plus one page per emitted kind; the first depth>=2 page and /404 (when
-// dist emits 404.html) are added on top (satellite-review plan D4).
+// Home (the `/` entry when present, else the first `home`-kind page) plus one
+// page per emitted kind; the first depth>=2 page and /404 (when dist emits
+// 404.html) are added on top (satellite-review plan D4).
 export const capturePageSet = (
   pages: SitemapPage[],
   has404: boolean,
@@ -78,6 +79,11 @@ export const capturePageSet = (
     seenPaths.add(page.url_path);
     out.push({ url_path: page.url_path, page_kind: page.page_kind });
   };
+  const home = pages.find((page) => page.url_path === "/") ?? pages.find((page) => page.page_kind === "home");
+  if (home !== undefined) {
+    seenKinds.add(home.page_kind);
+    push(home);
+  }
   for (const page of pages) {
     if (seenKinds.has(page.page_kind)) continue;
     seenKinds.add(page.page_kind);

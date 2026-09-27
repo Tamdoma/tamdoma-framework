@@ -1691,13 +1691,6 @@ function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: 
   });
 }
 
-const reviewDebug = (label: string, error: unknown): void => {
-  if (process.env.REVIEW_DEBUG === '1') {
-    const message = error instanceof Error ? error.stack ?? error.message : String(error);
-    console.error('REVIEW_DEBUG ' + label + ': ' + message);
-  }
-};
-
 async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void): Promise<CaseResult> {
   const { networkId, networkRoot, controlRoot } = reviewNet(netId);
   try {
@@ -1705,18 +1698,13 @@ async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSp
     if (mutate !== undefined) mutate(networkRoot);
     try {
       await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
-      reviewDebug(name, new Error('verify returned without halting'));
       return { name, status: 'fail' };
     } catch (error) {
       const message = (error as Error).message;
       const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
-      if (!(details.every((detail) => message.includes(detail)) && envelopeAbsent)) {
-        reviewDebug(name + ' (envelopeAbsent=' + String(envelopeAbsent) + ')', error);
-      }
       return { name, status: details.every((detail) => message.includes(detail)) && envelopeAbsent ? 'pass' : 'fail' };
     }
-  } catch (error) {
-    reviewDebug(name + ' staging', error);
+  } catch {
     return { name, status: 'fail' };
   } finally {
     cleanupReviewNets();
@@ -1823,11 +1811,6 @@ async function advancePhaseCase(name: string, repairsBody: Record<string, unknow
   const status = expectAdvance
     ? (run.status === 0 && unchanged ? 'pass' : 'fail')
     : (run.status !== 0 && String(run.stderr).includes(detail) && unchanged ? 'pass' : 'fail');
-  if (status === 'fail') {
-    reviewDebug(name, 'exit=' + String(run.status) + ' stdout=' + String(run.stdout) + ' stderr=' + String(run.stderr));
-    reviewDebug(name + ' state.md', readFileSync(join(orchestrator, 'state.md'), 'utf8'));
-    reviewDebug(name + ' hookstate', readFileSync(join(orchestrator, '.hook-state.json'), 'utf8'));
-  }
   return { name, status };
 }
 
@@ -2567,7 +2550,36 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep captures / when another home-kind page precedes it',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          {
+            siteId: 'site-1',
+            pages: [
+              { url_path: '/later', page_kind: 'home' },
+              { url_path: '/', page_kind: 'home' }
+            ]
+          },
+          {
+            siteId: 'site-2',
+            pages: [{ url_path: '/', page_kind: 'home' }]
+          }
+        ]);
+        const outcome = await prepareRenderedReview(networkId);
+        if (outcome.units !== 2) return 'fail' as const;
+        const m1 = captureManifest(networkRoot, 'site-1');
+        if (m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home') return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2608,7 +2620,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2631,7 +2643,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    }).then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2650,7 +2662,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2678,7 +2690,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2732,7 +2744,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   // ---------- rendered-review gate and repair (brief-3, recovered) ----------
@@ -2785,7 +2797,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2817,7 +2829,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push(await expectVerifyHalt('gate halts ASSIGNMENT_CONFLICT naming the site and slot', 'gate-conflict-2026-q2',
@@ -2867,7 +2879,6 @@ async function run(): Promise<CaseResult[]> {
         const gatePath = reviewGateHandoff(networkId, controlRoot);
         const envelope = await verifyRenderedReview(networkId, gatePath);
         if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1' || envelope.repairs[0].kind !== 'assignment') {
-          reviewDebug('dispatch gate1', JSON.stringify(envelope));
           return 'fail' as const;
         }
         const peerReviewPath = join(networkRoot, 'site-2', '08-review', 'site-review.json');
@@ -2883,7 +2894,7 @@ async function run(): Promise<CaseResult[]> {
           'network-rendered-review', 'test-rendered-satellite-batch',
           gatePath
         ], { encoding: 'utf8', timeout: 60000 });
-        if (repair.status !== 0) { reviewDebug('dispatch batch-lane repair', String(repair.stderr)); return 'fail' as const; }
+        if (repair.status !== 0) { return 'fail' as const; }
         const repairHandoffs = readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json'));
         if (repairHandoffs.length !== 1) return 'fail' as const;
         const repairHandoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'repair-handoffs', repairHandoffs[0]));
@@ -2902,14 +2913,14 @@ async function run(): Promise<CaseResult[]> {
         await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
 
         const second = await verifyRenderedReview(networkId, gatePath);
-        if (second.repairs.length !== 0) { reviewDebug('dispatch gate2', JSON.stringify(second.repairs)); return 'fail' as const; }
+        if (second.repairs.length !== 0) { return 'fail' as const; }
         if (second.review_results.some((entry) => entry.result !== 'pass')) return 'fail' as const;
         if (second.p2_coverage.length !== 2) return 'fail' as const;
         return readFileSync(peerReviewPath).equals(peerBytes) ? 'pass' as const : 'fail' as const;
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -2943,7 +2954,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push(await advancePhaseCase('advance-phase keeps domain keys byte-identical on a failed envelope and refuses close', {
@@ -3067,7 +3078,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -3140,7 +3151,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push({
@@ -3229,7 +3240,7 @@ async function run(): Promise<CaseResult[]> {
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   results.push(await expectVerifyHalt('peer capture drift under an open cycle halts PEER_REVIEW_STALE', 'cycle-stale-2026-q2',
@@ -3271,14 +3282,14 @@ async function run(): Promise<CaseResult[]> {
         ]);
         await withCaptureStub(() => prepareRenderedReview(networkId));
         const manifest = reviewManifest(networkRoot);
-        if (manifest.units.length !== 3) { reviewDebug('no-cycle units', JSON.stringify(manifest.units)); return 'fail' as const; }
+        if (manifest.units.length !== 3) { return 'fail' as const; }
         if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3') return 'fail' as const;
         if (manifest.units.some((unit) => 'review_only' in unit)) return 'fail' as const;
         return 'pass' as const;
       } finally {
         cleanupReviewNets();
       }
-    })().then((result) => result, (err) => { reviewDebug('case', err); cleanupReviewNets(); return 'fail' as const; })
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   return results;
