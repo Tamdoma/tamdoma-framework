@@ -10,7 +10,7 @@ import { haltAmbiguousJS } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { derivePRNG, sha8 } from "../libraries/site-prng";
 import { listFiles } from "../../_shared/libraries/tree-hash";
-import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
+import { isSemanticCarrierToken, repairLegacyCarrierClasses } from "../../_shared/schemas/semantic-carrier-contract";
 
 type BabelNode = {
   type: string;
@@ -43,8 +43,13 @@ const traverse = (traverseModule as { default?: typeof traverseModule }).default
 
 const classTokens = (value: string): string[] => value.split(/\s+/).filter(Boolean);
 
+// #59: a legacy dist may carry bg-surface-<other> classes the carrier contract
+// does not admit. This pass is the production stage that preserves semantic
+// carrier classes, so the repair runs here: carrier attributes rewrite onto the
+// closed roles before hashing, and stray carrier selectors follow suit. The
+// whole list is repaired first so a duplicate role collapses to one class.
 const rewriteClassValue = (value: string, mapping: Record<string, string>): string =>
-  classTokens(value).map((token) => mapping[token] ?? token).join(" ");
+  repairLegacyCarrierClasses(classTokens(value)).map((token) => mapping[token] ?? token).join(" ");
 
 const collectCssClasses = (source: string, counts: Map<string, number>): void => {
   const root = postcss.parse(source);
@@ -58,12 +63,15 @@ const collectCssClasses = (source: string, counts: Map<string, number>): void =>
   });
 };
 
+const repairCarrierToken = (token: string): string => repairLegacyCarrierClasses([token])[0] ?? token;
+
 const rewriteCssClasses = (source: string, mapping: Record<string, string>): string => {
   const root = postcss.parse(source);
   root.walkRules((rule) => {
     const processor = selectorParser((selectors) => {
       selectors.walkClasses((classNode) => {
-        classNode.value = mapping[classNode.value] ?? classNode.value;
+        const repaired = repairCarrierToken(classNode.value);
+        classNode.value = mapping[repaired] ?? repaired;
       });
     });
     rule.selector = processor.processSync(rule.selector);
@@ -74,7 +82,8 @@ const rewriteCssClasses = (source: string, mapping: Record<string, string>): str
 const rewriteSelectorClasses = (selector: string, mapping: Record<string, string>, context: JsRewriteContext): string => {
   const processor = selectorParser((selectors) => {
     selectors.walkClasses((classNode) => {
-      classNode.value = mapping[classNode.value] ?? classNode.value;
+      const repaired = repairCarrierToken(classNode.value);
+      classNode.value = mapping[repaired] ?? repaired;
     });
   });
   try {

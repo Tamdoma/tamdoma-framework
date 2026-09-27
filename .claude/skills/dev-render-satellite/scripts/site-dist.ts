@@ -23,7 +23,11 @@ import type { PageContext, RenderedPage } from "../templates/context";
 import { tokensToStylesheet } from "../templates/styles";
 import { type PageSource, render404, renderPage } from "./render-page";
 import { parseTokensYaml } from "./tokens-css";
-import { resolveVariantAssignment } from "./variant-assignment";
+import {
+	loadVariantModuleFile,
+	ownModulesPath,
+	resolveVariantAssignment,
+} from "./variant-assignment";
 
 export class SiteRenderHalt extends Error {
 	constructor(
@@ -303,14 +307,14 @@ export interface SiteDistResult {
  * Steps 1, 3 and 4 of the production sequence against one site root. Writes
  * tokens.yaml, 06-images outputs, variant-assignment.json (when absent) and
  * 07-build/dist. Writes no build record, ledger entry or audit artifact.
- * modulesPath is the modules.json of the renderer version actually emitting.
+ * The modules.json of the renderer version actually emitting is located from
+ * this file's own layout (frozen dir in a bundle, skill root in source).
  */
 export async function renderSiteDist(input: {
 	siteId: string;
 	siteRoot: string;
 	siteUrl: string;
 	seed: string;
-	modulesPath: string;
 }): Promise<SiteDistResult> {
 	const siteId = input.siteId;
 	const loaded = loadSiteInputs(
@@ -369,14 +373,12 @@ export async function renderSiteDist(input: {
 		written.push("06-images/");
 	}
 
-	const buildDir = loaded.buildDir;
-	const { assignment, rendererVersion, wroteAssignment } =
-		resolveVariantAssignment({
-			siteId,
-			seed: loaded.seed,
-			modulesPath: input.modulesPath,
-			buildDir,
-		});
+	const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+	const { assignment, wroteAssignment } = await resolveVariantAssignment({
+		siteId,
+		siteRoot: input.siteRoot,
+		seed: loaded.seed,
+	});
 	if (wroteAssignment) written.push("07-build/variant-assignment.json");
 
 	const distDir = loaded.distDir;

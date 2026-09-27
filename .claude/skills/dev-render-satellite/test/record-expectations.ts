@@ -175,7 +175,6 @@ function importCheck(versionDir: string): void {
 	const builtins = new Set([
 		...builtinModules,
 		...builtinModules.map((m) => `node:${m}`),
-		"bun",
 	]);
 	const bad = [...specifiers].filter((spec) => !builtins.has(spec));
 	if (bad.length > 0)
@@ -343,7 +342,6 @@ async function verifySourceDrift(ctx: RunRoot, version: string): Promise<void> {
 			siteRoot,
 			siteUrl: fixtureSiteUrl(siteId),
 			seed: siteSeed(siteRoot, siteId),
-			modulesPath: join(SKILL_DIR, "modules.json"),
 		});
 		const got: SiteExpectation = {
 			dist_tree_hash: await distHash(siteRoot),
@@ -455,13 +453,6 @@ async function scenarioOldPin(runRoot: string): Promise<void> {
 		siteRoot: site1,
 		siteUrl: fixtureSiteUrl("site-1"),
 		seed: siteSeed(site1, "site-1"),
-		modulesPath: join(
-			runRoot,
-			".claude",
-			"skills",
-			"dev-render-satellite",
-			"modules.json",
-		),
 	});
 	const h1dev = await distHash(site1);
 	const t1dev = fileSha(join(site1, "05-design-system", "tokens.yaml"));
@@ -501,23 +492,15 @@ async function scenarioRemovedModule(runRoot: string): Promise<void> {
 	writeJson(join(site3, "07-build", "variant-assignment.json"), {
 		_schema_version: "1.0.0",
 		site_id: "site-3",
-		seed: "fixture-seed",
 		renderer_version: "0.9.0",
-		variant_modules: {
-			header_nav: ["brand-left", "brand-center", "nav-minimal"],
-			hero: ["hero-lede", "hero-split", "hero-plain"],
-			hierarchy: ["standard", "deep-nav"],
-			columns: ["single", "two-col"],
-			footer: ["single-line", "grid"],
-		},
-		assignment: {
+		source: "fixture",
+		slots: {
 			header_nav: "brand-left",
 			hero: "hero-split",
 			hierarchy: "standard",
 			columns: "single",
 			footer: "single-line",
 		},
-		source: "fixture",
 	});
 	cleanRenderOutputs(site3, true);
 	const version = await renderWithVersion(oldDir, site3, "site-3");

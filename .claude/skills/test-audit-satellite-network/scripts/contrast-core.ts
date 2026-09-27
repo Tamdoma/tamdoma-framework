@@ -238,15 +238,9 @@ export function isLargeText(fontSizePx: number, fontWeight: number): boolean {
   return fontSizePx >= 24 || (fontWeight >= 700 && fontSizePx >= 18.67);
 }
 
-// #59 legacy build path: repair replaces a carrier the contract does not admit
-// (bg-surface-<other>, e.g. tint) with one of the closed surface roles. Only
-// base, card and elevated may be produced; a token already on a role survives.
-export function repairLegacyCarrierClasses(tokens: string[]): string[] {
-  return [...new Set(tokens.map((token) => {
-    if (!token.startsWith(SEMANTIC_SURFACE_PREFIX) || SEMANTIC_SURFACE_CLASS_PATTERN.test(token)) return token;
-    return SEMANTIC_SURFACE_PREFIX + 'base';
-  }))];
-}
+// #59 lives on the shared contract: the anonymizer pipeline applies it when
+// rewriting classes, this module re-exports it for audit consumers.
+export { repairLegacyCarrierClasses } from '../../_shared/schemas/semantic-carrier-contract';
 
 function cssColor(color: Rgba): string {
   return `rgba(${Math.round(color.red)}, ${Math.round(color.green)}, ${Math.round(color.blue)}, ${Number(color.alpha.toFixed(4))})`;

@@ -42,15 +42,16 @@ export interface ExtractedFooter {
 const AUTHORED_FOOTER_RE = /<footer[^>]*>([\s\S]*?)<\/footer>\s*$/;
 const AUTHORED_ANCHOR_RE = /<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
 const FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;
+const CODE_SPAN_RE = /`+[^`]*`+/g;
 const RAW_TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g;
 
-/** Strip fenced code before raw-HTML scanning so examples never false-positive. */
-function bodyWithoutFences(body: string): string {
-  return body.replace(FENCE_RE, '');
+/** Strip fenced code and inline code spans before raw-HTML scanning so examples never false-positive. */
+function bodyWithoutCode(body: string): string {
+  return body.replace(FENCE_RE, '').replace(CODE_SPAN_RE, '');
 }
 
 /** Remove the authored footer block; extract its client anchor for re-emission. */
-export function extractAuthoredFooter(body: string): ExtractedFooter {
+export function extractAuthoredFooter(body: string, urlPath: string): ExtractedFooter {
   const match = body.match(AUTHORED_FOOTER_RE);
   if (!match) return { body, authoredLink: null };
   const inner = match[1] ?? '';
@@ -60,17 +61,17 @@ export function extractAuthoredFooter(body: string): ExtractedFooter {
     : null;
   const stripped = inner.replace(AUTHORED_ANCHOR_RE, '');
   if (/<[a-zA-Z]/.test(stripped)) {
-    halt('RAW_HTML_IN_PAGE', 'authored footer contains markup beyond a single <a>');
+    halt('RAW_HTML_IN_PAGE', 'page ' + urlPath + ': authored footer contains markup beyond a single <a>');
   }
   return { body: body.slice(0, match.index).trimEnd(), authoredLink };
 }
 
-/** Halts RAW_HTML_IN_PAGE on any raw tag outside fenced code and the authored footer. */
-export function assertNoRawHtml(body: string): void {
-  const scan = bodyWithoutFences(body);
+/** Halts RAW_HTML_IN_PAGE naming the page url_path on any raw tag outside code and the authored footer. */
+export function assertNoRawHtml(body: string, urlPath: string): void {
+  const scan = bodyWithoutCode(body);
   for (const match of scan.matchAll(RAW_TAG_RE)) {
     const tag = (match[2] as string).toLowerCase();
-    halt('RAW_HTML_IN_PAGE', 'raw <' + tag + '> markup is not allowed in satellite pages');
+    halt('RAW_HTML_IN_PAGE', 'page ' + urlPath + ': raw <' + tag + '> markup is not allowed in satellite pages');
   }
 }
 
@@ -198,8 +199,8 @@ export function renderPage(
   source: PageSource,
   titleByPath: Map<string, string>
 ): { page: RenderedPage; authoredLink: { url: string; text: string } | null } {
-  const extracted = extractAuthoredFooter(source.bodyMarkdown);
-  assertNoRawHtml(extracted.body);
+  const extracted = extractAuthoredFooter(source.bodyMarkdown, source.urlPath);
+  assertNoRawHtml(extracted.body, source.urlPath);
   const bodyHtml = markdownBodyToHtml(extracted.body);
   const head =
     '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' +

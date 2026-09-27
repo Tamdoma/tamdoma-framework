@@ -11094,11 +11094,17 @@ function schemeValue(scheme, reference, field) {
   const value = reference.split(".").reduce((current, segment) => asMap(current, field)[segment], scheme);
   return asString(value, `${field}.${reference}`);
 }
-function parseScheme(root, schemeName) {
+function assertSupersetKeys(map, expected, field) {
+  const missing = expected.filter((key) => !(key in map));
+  if (missing.length > 0) {
+    throw new Error(`Expected ${field} keys to include ${expected.join(",")}; missing ${missing.join(",")}`);
+  }
+}
+function parseScheme(root, schemeName, strictSurfaces) {
   const scheme = asMap(root[schemeName], `semantic.colors.${schemeName}`);
   const surfaces = asMap(scheme.surface, `semantic.colors.${schemeName}.surface`);
   const roleMap = asMap(scheme.surface_foreground, `semantic.colors.${schemeName}.surface_foreground`);
-  assertExactKeys(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
+  (strictSurfaces ? assertExactKeys : assertSupersetKeys)(surfaces, surfaceRoles, `semantic.colors.${schemeName}.surface`);
   assertExactKeys(roleMap, surfaceRoles, `semantic.colors.${schemeName}.surface_foreground`);
   const tokens = {
     scheme: schemeName,
@@ -11119,6 +11125,9 @@ function parseScheme(root, schemeName) {
   return tokens;
 }
 function parseContrastTokens(value) {
+  return parseTokensWithSurfaceRule(value, true);
+}
+function parseTokensWithSurfaceRule(value, strictSurfaces) {
   const root = asMap(value, "tokens.yaml");
   const meta = asMap(root.meta, "meta");
   const mode = themeMode(meta.theme_mode);
@@ -11126,7 +11135,7 @@ function parseContrastTokens(value) {
   const requiredSchemes = mode === "both" ? ["light", "dark"] : [mode];
   return {
     themeMode: mode,
-    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme)]))
+    schemes: Object.fromEntries(requiredSchemes.map((scheme) => [scheme, parseScheme(colors, scheme, strictSurfaces)]))
   };
 }
 function channel(value) {
@@ -11214,6 +11223,7 @@ var surfaceRoles, textRoles, SATELLITE_CONTRAST_MARGIN = 0.5, textPairRows = (su
   { state: "rest", use: "inverse", foreground: "text.inverse", background: `surface.${surface}`, min: 4.5 }
 ]), SATELLITE_COLOUR_PAIRS;
 var init_contrast_core = __esm(() => {
+  init_semantic_carrier_contract();
   init_semantic_carrier_contract();
   surfaceRoles = [...SEMANTIC_SURFACE_ROLES];
   textRoles = [...SEMANTIC_TEXT_ROLES];
@@ -17063,10 +17073,10 @@ function escAttr(value) {
 function halt2(code, message) {
   throw new RenderPageHalt(code, message);
 }
-function bodyWithoutFences(body) {
-  return body.replace(FENCE_RE, "");
+function bodyWithoutCode(body) {
+  return body.replace(FENCE_RE, "").replace(CODE_SPAN_RE, "");
 }
-function extractAuthoredFooter(body) {
+function extractAuthoredFooter(body, urlPath) {
   const match = body.match(AUTHORED_FOOTER_RE);
   if (!match)
     return { body, authoredLink: null };
@@ -17075,15 +17085,15 @@ function extractAuthoredFooter(body) {
   const authoredLink = anchorMatch ? { url: anchorMatch[1], text: anchorMatch[2].replace(/<[^>]+>/g, "").trim() } : null;
   const stripped = inner.replace(AUTHORED_ANCHOR_RE, "");
   if (/<[a-zA-Z]/.test(stripped)) {
-    halt2("RAW_HTML_IN_PAGE", "authored footer contains markup beyond a single <a>");
+    halt2("RAW_HTML_IN_PAGE", "page " + urlPath + ": authored footer contains markup beyond a single <a>");
   }
   return { body: body.slice(0, match.index).trimEnd(), authoredLink };
 }
-function assertNoRawHtml(body) {
-  const scan = bodyWithoutFences(body);
+function assertNoRawHtml(body, urlPath) {
+  const scan = bodyWithoutCode(body);
   for (const match of scan.matchAll(RAW_TAG_RE)) {
     const tag = match[2].toLowerCase();
-    halt2("RAW_HTML_IN_PAGE", "raw <" + tag + "> markup is not allowed in satellite pages");
+    halt2("RAW_HTML_IN_PAGE", "page " + urlPath + ": raw <" + tag + "> markup is not allowed in satellite pages");
   }
 }
 function markdownBodyToHtml(body) {
@@ -17181,8 +17191,8 @@ function canonicalUrl(siteUrl, urlPath) {
   return siteUrl + urlPath;
 }
 function renderPage(ctx, source, titleByPath) {
-  const extracted = extractAuthoredFooter(source.bodyMarkdown);
-  assertNoRawHtml(extracted.body);
+  const extracted = extractAuthoredFooter(source.bodyMarkdown, source.urlPath);
+  assertNoRawHtml(extracted.body, source.urlPath);
   const bodyHtml = markdownBodyToHtml(extracted.body);
   const head = '<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">' + "<title>" + esc(source.title) + " | " + esc(ctx.businessName) + "</title>" + '<meta name="description" content="' + escAttr(source.metaDescription) + '">' + '<link rel="stylesheet" href="' + escAttr(ctx.assets.stylesheet) + '">' + '<link rel="icon" type="image/svg+xml" href="' + escAttr(ctx.assets.logo) + '">' + '<link rel="canonical" href="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' + '<meta property="og:title" content="' + escAttr(source.title) + '">' + '<meta property="og:description" content="' + escAttr(source.metaDescription) + '">' + '<meta property="og:url" content="' + escAttr(canonicalUrl(ctx.siteUrl, source.urlPath)) + '">' + '<meta property="og:image" content="' + escAttr(ctx.siteUrl + ctx.assets.ogCard) + '">' + jsonLdBlock(source.schemaGraph);
   const html = '<!doctype html><html lang="en"><head>' + head + "</head>" + '<body class="bg-surface-base">' + '<a class="skip-link text-role-link" href="#main">Skip to content</a>' + headerModule(ctx) + heroModule(ctx, source) + '<main id="main" class="container">' + breadcrumbs(ctx, source, titleByPath) + contentModule(ctx, source, bodyHtml) + "</main>" + footerModule(ctx, extracted.authoredLink) + "</body></html>";
@@ -17210,7 +17220,7 @@ function render404(ctx) {
   };
   return renderPage(ctx, source, new Map).page;
 }
-var RenderPageHalt, AUTHORED_FOOTER_RE, AUTHORED_ANCHOR_RE, FENCE_RE, RAW_TAG_RE;
+var RenderPageHalt, AUTHORED_FOOTER_RE, AUTHORED_ANCHOR_RE, FENCE_RE, CODE_SPAN_RE, RAW_TAG_RE;
 var init_render_page = __esm(() => {
   init_markdown_it();
   RenderPageHalt = class RenderPageHalt extends Error {
@@ -17224,17 +17234,39 @@ var init_render_page = __esm(() => {
   AUTHORED_FOOTER_RE = /<footer[^>]*>([\s\S]*?)<\/footer>\s*$/;
   AUTHORED_ANCHOR_RE = /<a\s+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/;
   FENCE_RE = /(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n\1/g;
+  CODE_SPAN_RE = /`+[^`]*`+/g;
   RAW_TAG_RE = /<(\/?)([a-zA-Z][a-zA-Z0-9]*)[^>]*>/g;
 });
 
 // .claude/skills/dev-render-satellite/scripts/variant-assignment.ts
 import { existsSync as existsSync3, mkdirSync as mkdirSync2, readFileSync as readFileSync5, writeFileSync as writeFileSync2 } from "fs";
 import path9 from "path";
+import { fileURLToPath as fileURLToPath2 } from "url";
 function halt3(code, message) {
   throw new VariantAssignmentHalt(code, message);
 }
 function isRecord3(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function modulesPathFor(version) {
+  const sourceLayout = path9.join(SELF_DIR, "..", "renderers", version, "modules.json");
+  if (existsSync3(sourceLayout))
+    return sourceLayout;
+  const bundleLayout = path9.join(SELF_DIR, "..", version, "modules.json");
+  if (existsSync3(bundleLayout))
+    return bundleLayout;
+  halt3("RENDERER_VERSION_UNAVAILABLE", "modules.json missing for renderer " + version);
+}
+function ownModulesPath() {
+  const adjacent = path9.join(SELF_DIR, "modules.json");
+  if (existsSync3(adjacent))
+    return adjacent;
+  const sourceRoot = path9.join(SELF_DIR, "..", "modules.json");
+  if (existsSync3(sourceRoot)) {
+    const frozen = path9.join(SELF_DIR, "..", "renderers", loadVariantModuleFile(sourceRoot).rendererVersion, "modules.json");
+    return existsSync3(frozen) ? frozen : sourceRoot;
+  }
+  halt3("RENDERER_VERSION_UNAVAILABLE", "no modules.json found beside " + SELF_DIR);
 }
 function loadVariantModuleFile(modulesPath) {
   if (!existsSync3(modulesPath)) {
@@ -17264,79 +17296,91 @@ function loadVariantModuleFile(modulesPath) {
   }
   return { rendererVersion, moduleTable: resolved };
 }
-function seededAssignment(siteId, seed, rendererVersion, moduleTable) {
-  const assignment = {};
+function loadVariantModuleTable(version) {
+  const { rendererVersion, moduleTable } = loadVariantModuleFile(modulesPathFor(version));
+  if (rendererVersion !== version) {
+    halt3("RENDERER_MODULES_MALFORMED", "modules.json renderer_version " + rendererVersion + " is not " + version);
+  }
+  return moduleTable;
+}
+function variantAssignmentPath(siteRoot) {
+  return path9.join(siteRoot, "07-build", "variant-assignment.json");
+}
+function seededAssignment(siteId, seed, rendererVersion) {
+  const moduleTable = loadVariantModuleTable(rendererVersion);
+  const slots = {};
   for (const slot of VARIANT_SLOTS) {
     const modules = moduleTable[slot];
     const digest = sha256(siteId + "|" + seed + "|" + slot + "|" + rendererVersion);
-    assignment[slot] = modules[Number.parseInt(digest.slice(0, 8), 16) % modules.length];
+    slots[slot] = modules[Number.parseInt(digest.slice(0, 8), 16) % modules.length];
   }
-  return assignment;
+  return {
+    _schema_version: SCHEMA_VERSION,
+    site_id: siteId,
+    renderer_version: rendererVersion,
+    source: "seed",
+    slots
+  };
 }
-function parseVariantAssignment(raw, expected) {
+async function parseVariantAssignment(siteRoot) {
+  const filePath = variantAssignmentPath(siteRoot);
+  let raw;
+  try {
+    raw = JSON.parse(readFileSync5(filePath, "utf8"));
+  } catch (error) {
+    halt3("VARIANT_ASSIGNMENT_INVALID", filePath + ": " + error.message);
+  }
   if (!isRecord3(raw))
-    halt3("VARIANT_ASSIGNMENT_INVALID", "assignment file is not a JSON object");
+    halt3("VARIANT_ASSIGNMENT_INVALID", filePath + ": assignment file is not a JSON object");
   const file = raw;
   if (file._schema_version !== SCHEMA_VERSION)
     halt3("VARIANT_ASSIGNMENT_INVALID", "_schema_version must be " + SCHEMA_VERSION);
-  if (file.site_id !== expected.siteId)
-    halt3("VARIANT_ASSIGNMENT_INVALID", "site_id " + String(file.site_id) + " does not match " + expected.siteId);
-  if (typeof file.seed !== "string" || file.seed.length === 0)
-    halt3("VARIANT_ASSIGNMENT_INVALID", "seed missing");
-  if (file.renderer_version !== expected.rendererVersion) {
-    halt3("VARIANT_ASSIGNMENT_INVALID", "renderer_version " + String(file.renderer_version) + " does not match " + expected.rendererVersion);
+  const siteName = path9.basename(siteRoot);
+  if (file.site_id !== siteName)
+    halt3("VARIANT_ASSIGNMENT_INVALID", "site_id " + String(file.site_id) + " does not match site root " + siteName);
+  if (typeof file.renderer_version !== "string" || file.renderer_version.length === 0) {
+    halt3("VARIANT_ASSIGNMENT_INVALID", "renderer_version missing");
   }
-  const modules = file.variant_modules;
-  if (!isRecord3(modules))
-    halt3("VARIANT_ASSIGNMENT_INVALID", "variant_modules missing");
-  const assignment = file.assignment;
-  if (!isRecord3(assignment))
-    halt3("VARIANT_ASSIGNMENT_INVALID", "assignment missing");
-  const keys = Object.keys(assignment);
+  const rendererVersion = file.renderer_version;
+  if (file.source !== "seed" && file.source !== "fixture" && file.source !== "review") {
+    halt3("VARIANT_ASSIGNMENT_INVALID", "source must be seed|fixture|review, got " + String(file.source));
+  }
+  const slots = file.slots;
+  if (!isRecord3(slots))
+    halt3("VARIANT_ASSIGNMENT_INVALID", "slots missing");
+  const keys = Object.keys(slots);
   if (keys.length !== VARIANT_SLOTS.length || !VARIANT_SLOTS.every((slot) => keys.includes(slot))) {
-    halt3("VARIANT_ASSIGNMENT_INVALID", "assignment must name exactly: " + VARIANT_SLOTS.join(", "));
+    halt3("VARIANT_ASSIGNMENT_INVALID", "slots must name exactly: " + VARIANT_SLOTS.join(", "));
   }
+  const table = loadVariantModuleTable(rendererVersion);
   for (const slot of VARIANT_SLOTS) {
-    const picked = assignment[slot];
-    const allowed = modules[slot];
-    if (typeof picked !== "string" || !Array.isArray(allowed) || !allowed.includes(picked)) {
-      halt3("VARIANT_ASSIGNMENT_INVALID", "slot " + slot + " module " + String(picked) + " is not in its modules.json list");
+    const picked = slots[slot];
+    if (typeof picked !== "string" || !table[slot].includes(picked)) {
+      halt3("VARIANT_ASSIGNMENT_INVALID", "slot " + slot + " module " + String(picked) + " is not in renderer " + rendererVersion + " modules.json");
     }
-  }
-  if (file.source !== "fixture" && file.source !== "seeded") {
-    halt3("VARIANT_ASSIGNMENT_INVALID", "source must be fixture|seeded, got " + String(file.source));
   }
   return file;
 }
-function resolveVariantAssignment(input) {
-  const { rendererVersion, moduleTable } = loadVariantModuleFile(input.modulesPath);
-  const assignmentPath = path9.join(input.buildDir, "variant-assignment.json");
-  if (existsSync3(assignmentPath)) {
-    let raw;
-    try {
-      raw = JSON.parse(readFileSync5(assignmentPath, "utf8"));
-    } catch (error) {
-      halt3("VARIANT_ASSIGNMENT_INVALID", "existing variant-assignment.json is unparseable: " + error.message);
+async function resolveVariantAssignment(input) {
+  const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+  const filePath = variantAssignmentPath(input.siteRoot);
+  if (existsSync3(filePath)) {
+    const file = await parseVariantAssignment(input.siteRoot);
+    if (file.site_id !== input.siteId) {
+      halt3("VARIANT_ASSIGNMENT_INVALID", "site_id " + file.site_id + " does not match " + input.siteId);
     }
-    const file = parseVariantAssignment(raw, { siteId: input.siteId, rendererVersion, moduleTable });
-    return { assignment: file.assignment, source: file.source, rendererVersion, wroteAssignment: false };
+    if (file.renderer_version !== rendererVersion) {
+      halt3("VARIANT_ASSIGNMENT_INVALID", "variant-assignment.json renderer_version " + file.renderer_version + " does not match renderer " + rendererVersion + " for site " + input.siteId + " (pin the old renderer or request renderer_upgrade)");
+    }
+    return { assignment: file.slots, wroteAssignment: false };
   }
-  const assignment = seededAssignment(input.siteId, input.seed, rendererVersion, moduleTable);
-  const file = {
-    _schema_version: SCHEMA_VERSION,
-    site_id: input.siteId,
-    seed: input.seed,
-    renderer_version: rendererVersion,
-    variant_modules: moduleTable,
-    assignment,
-    source: "seeded"
-  };
-  mkdirSync2(input.buildDir, { recursive: true });
-  writeFileSync2(assignmentPath, JSON.stringify(file, null, 2) + `
+  const seeded = seededAssignment(input.siteId, input.seed, rendererVersion);
+  mkdirSync2(path9.dirname(filePath), { recursive: true });
+  writeFileSync2(filePath, JSON.stringify(seeded, null, 2) + `
 `);
-  return { assignment, source: "seeded", rendererVersion, wroteAssignment: true };
+  return { assignment: seeded.slots, wroteAssignment: true };
 }
-var VARIANT_SLOTS, VariantAssignmentHalt, SCHEMA_VERSION = "1.0.0";
+var VARIANT_SLOTS, VariantAssignmentHalt, SCHEMA_VERSION = "1.0.0", SELF_DIR, VARIANT_MODULES;
 var init_variant_assignment = __esm(() => {
   init_hash_canonical();
   VARIANT_SLOTS = ["header_nav", "hero", "hierarchy", "columns", "footer"];
@@ -17348,6 +17392,8 @@ var init_variant_assignment = __esm(() => {
       this.name = "VariantAssignmentHalt";
     }
   };
+  SELF_DIR = path9.dirname(fileURLToPath2(import.meta.url));
+  VARIANT_MODULES = loadVariantModuleFile(ownModulesPath()).moduleTable;
 });
 
 // .claude/skills/dev-render-satellite/scripts/site-dist.ts
@@ -17541,12 +17587,11 @@ async function renderSiteDist(input) {
     }
     written.push("06-images/");
   }
-  const buildDir = loaded.buildDir;
-  const { assignment, rendererVersion, wroteAssignment } = resolveVariantAssignment({
+  const { rendererVersion } = loadVariantModuleFile(ownModulesPath());
+  const { assignment, wroteAssignment } = await resolveVariantAssignment({
     siteId,
-    seed: loaded.seed,
-    modulesPath: input.modulesPath,
-    buildDir
+    siteRoot: input.siteRoot,
+    seed: loaded.seed
   });
   if (wroteAssignment)
     written.push("07-build/variant-assignment.json");
@@ -17628,7 +17673,7 @@ var init_site_dist = __esm(async () => {
 
 // .claude/skills/dev-render-satellite/scripts/render-bundle-entry.ts
 import { dirname as dirname2, join as join3 } from "path";
-import { fileURLToPath as fileURLToPath2 } from "url";
+import { fileURLToPath as fileURLToPath3 } from "url";
 async function main() {
   const requestPath = process.argv[2];
   if (requestPath === undefined) {
@@ -17636,7 +17681,7 @@ async function main() {
 `);
     return 1;
   }
-  const bundleDir = dirname2(fileURLToPath2(import.meta.url));
+  const bundleDir = dirname2(fileURLToPath3(import.meta.url));
   process.chdir(join3(bundleDir, "assets"));
   await init_site_dist();
   const request = JSON.parse(await Bun.file(requestPath).text());
@@ -17644,8 +17689,7 @@ async function main() {
     siteId: request.site_id,
     siteRoot: request.site_root,
     siteUrl: request.site_url,
-    seed: request.seed,
-    modulesPath: join3(bundleDir, "modules.json")
+    seed: request.seed
   });
   process.stdout.write(`${JSON.stringify({ renderer_version: rendererVersion, written })}
 `);

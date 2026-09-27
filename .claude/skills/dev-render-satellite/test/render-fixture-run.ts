@@ -8,7 +8,11 @@
  * Usage: bun render-fixture-run.ts <runRoot> [--variant-fixture siteId:slot=module,...]
  *        [--bad-evidence siteId] [--upgrade <json>] [--rerender] [--sites a,b]
  *        [--dev-source] [--pin-version <v>:siteId] [--cycle]
- *        [--deploy siteId] [--deploy-mutate]
+ *        [--deploy siteId] [--deploy-mutate] [--two-version-upgrade siteId]
+ *
+ * --two-version-upgrade runs inside a sandboxed skill copy with an injected
+ * second frozen renderer: renders the site pinned to the old version, proves a
+ * removed target module halts the upgrade migration, then upgrades green.
  *
  * --cycle re-renders after opening an update cycle on site-1, reporting site-2's
  * before/after hashes and the second run's comparison pairwise rows.
@@ -24,15 +28,17 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
 	buildFixtureSites,
+	copyTree,
 	linkOrSandboxClaude,
 	makeRunRoot,
 	readJson,
 	sha256,
 	siteRootOf,
+	walk,
 	writeJson,
 } from "./fixture-ctx";
 
@@ -53,6 +59,7 @@ interface Args {
 	cycle: boolean;
 	deploy: string | null;
 	deployMutate: boolean;
+	twoVersionUpgrade: string | null;
 }
 
 function args(): Args {
@@ -69,6 +76,7 @@ function args(): Args {
 		cycle: false,
 		deploy: null,
 		deployMutate: false,
+		twoVersionUpgrade: null,
 	};
 	for (let index = 0; index < argv.length; index += 1) {
 		const arg = argv[index] as string;
@@ -83,6 +91,8 @@ function args(): Args {
 		else if (arg === "--cycle") out.cycle = true;
 		else if (arg === "--deploy") out.deploy = argv[++index] as string;
 		else if (arg === "--deploy-mutate") out.deployMutate = true;
+		else if (arg === "--two-version-upgrade")
+			out.twoVersionUpgrade = argv[++index] as string;
 		else if (arg === "--sites")
 			out.sites = (argv[++index] as string).split(",");
 		else out.root = arg;
@@ -200,11 +210,183 @@ async function writeToolEvidence(
 	writeJson(join(evidenceDir, "exiftool.json"), { images: [] });
 }
 
+/** Copy renderers/<src> as renderers/<dst> inside the sandboxed skill, resealed to claim <dst>. */
+function injectRendererVersion(
+	runRoot: string,
+	srcVersion: string,
+	dstVersion: string,
+): void {
+	const renderersDir = join(
+		runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+	);
+	const dstDir = join(renderersDir, dstVersion);
+	copyTree(join(renderersDir, srcVersion), dstDir);
+	const modulesPath = join(dstDir, "modules.json");
+	writeJson(modulesPath, {
+		...readJson<Record<string, unknown>>(modulesPath),
+		renderer_version: dstVersion,
+	});
+	writeJson(join(dstDir, "runtimes.json"), { bun: [Bun.version] });
+	const closure: Record<string, string> = {};
+	for (const rel of walk(dstDir)
+		.filter((name) => name !== "closure.json" && name !== "runtimes.json")
+		.sort()) {
+		closure[rel.split(sep).join("/")] = sha256(
+			readFileSync(join(dstDir, rel)),
+		);
+	}
+	writeJson(join(dstDir, "closure.json"), {
+		renderer_version: dstVersion,
+		files: closure,
+	});
+}
+
+/**
+ * A-F3: render a site pinned to an injected old renderer, prove a module the
+ * target dropped halts the upgrade migration naming site/slot/module, then
+ * restore the table and upgrade green: slots and source survive, the file and
+ * build record carry the target renderer_version.
+ */
+async function runTwoVersionUpgrade(
+	ctx: ReturnType<typeof makeRunRoot>,
+	render: {
+		renderSites: (
+			networkId: string,
+			siteIds: string[] | undefined,
+			options: Record<string, unknown>,
+		) => Promise<{ sites: unknown[]; comparisonStatus: string }>;
+	},
+	siteId: string,
+): Promise<Record<string, unknown>> {
+	const evidence = join(ctx.runRoot, ".fixture-evidence");
+	const siteRoot = siteRootOf(ctx, siteId);
+	const OLD = "0.9.0";
+	const CURRENT = "1.0.0";
+	injectRendererVersion(ctx.runRoot, CURRENT, OLD);
+	const outcome = (error: unknown): Record<string, unknown> => ({
+		ok: false,
+		code: (error as { code?: string }).code ?? "UNKNOWN",
+		message: (error as Error).message,
+	});
+	const call = async (
+		toVersion: string,
+	): Promise<Record<string, unknown>> => {
+		try {
+			const summary = await render.renderSites(NETWORK_ID, [siteId], {
+				audit_evidence_dir: evidence,
+				frozen_time_iso: FROZEN,
+				renderer_upgrade: { to_version: toVersion, site_ids: [siteId] },
+			});
+			return { ok: true, sites: summary.sites, comparison: summary.comparisonStatus };
+		} catch (error) {
+			return outcome(error);
+		}
+	};
+	const prior = await call(OLD);
+	if (!prior.ok) return { ok: false, stage: "pin-old", ...prior };
+	const priorFile = readJson<{
+		renderer_version: string;
+		source: string;
+		slots: Record<string, string>;
+	}>(join(siteRoot, "07-build", "variant-assignment.json"));
+	const removedModule = priorFile.slots.hero;
+	const modulesPath = join(
+		ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"renderers",
+		CURRENT,
+		"modules.json",
+	);
+	const modules = readJson<{
+		renderer_version: string;
+		variant_modules: Record<string, string[]>;
+	}>(modulesPath);
+	const keptHero = modules.variant_modules.hero.filter(
+		(id) => id !== removedModule,
+	);
+	writeJson(modulesPath, {
+		...modules,
+		variant_modules: { ...modules.variant_modules, hero: keptHero },
+	});
+	const removed = await call(CURRENT);
+	writeJson(modulesPath, modules);
+	// Target version != file version without an upgrade: pin the record to
+	// 1.0.0 while the assignment still says 0.9.0; the render must halt.
+	const recordPath = join(siteRoot, "07-build", "build-record.json");
+	const recordMut = readJson<Record<string, unknown>>(recordPath);
+	recordMut.renderer_version = CURRENT;
+	writeJson(recordPath, recordMut);
+	let noUpgrade: Record<string, unknown>;
+	try {
+		await render.renderSites(NETWORK_ID, [siteId], {
+			audit_evidence_dir: evidence,
+			frozen_time_iso: FROZEN,
+		});
+		noUpgrade = { ok: true };
+	} catch (error) {
+		noUpgrade = outcome(error);
+	}
+	const upgraded = await call(CURRENT);
+	const afterFile = readJson<{
+		renderer_version: string;
+		source: string;
+		slots: Record<string, string>;
+	}>(join(siteRoot, "07-build", "variant-assignment.json"));
+	const record = readJson<{ renderer_version: string }>(
+		join(siteRoot, "07-build", "build-record.json"),
+	);
+	const message = String(removed.message ?? "");
+	const removedOk =
+		!removed.ok &&
+		removed.code === "VARIANT_ASSIGNMENT_INVALID" &&
+		message.includes(siteId) &&
+		message.includes("hero") &&
+		message.includes(removedModule);
+	const noUpgradeMessage = String(noUpgrade.message ?? "");
+	const noUpgradeOk =
+		noUpgrade.ok === false &&
+		noUpgradeMessage.includes("0.9.0") &&
+		noUpgradeMessage.includes("1.0.0");
+	return {
+		ok:
+			removedOk &&
+			noUpgradeOk &&
+			upgraded.ok === true &&
+			afterFile.renderer_version === CURRENT &&
+			record.renderer_version === CURRENT &&
+			JSON.stringify(afterFile.slots) === JSON.stringify(priorFile.slots) &&
+			afterFile.source === priorFile.source,
+		pinOld: prior,
+		removedModule: {
+			...removed,
+			module: removedModule,
+			asserted: removedOk,
+		},
+		targetMismatchNoUpgrade: { ...noUpgrade, asserted: noUpgradeOk },
+		upgrade: upgraded,
+		priorAssignment: priorFile,
+		afterAssignment: afterFile,
+		recordVersion: record.renderer_version,
+	};
+}
+
 async function main(): Promise<void> {
 	const opts = args();
 	const ctx = makeRunRoot(resolve(opts.root));
 	mkdirSync(ctx.runRoot, { recursive: true });
-	linkOrSandboxClaude(ctx, REPO, null);
+	// Two-version tests mutate the skill's renderer set, so the skill must be a
+	// real copy inside the run root, not a symlink back to the checkout.
+	linkOrSandboxClaude(
+		ctx,
+		REPO,
+		opts.twoVersionUpgrade === null ? null : ["dev-render-satellite"],
+	);
 	process.env.AUDIT_SATELLITE_LIGHTHOUSE_VERSION = "12.4.0";
 	process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = "13.10";
 
@@ -226,17 +408,9 @@ async function main(): Promise<void> {
 			{
 				_schema_version: "1.0.0",
 				site_id: siteId,
-				seed: "fixture-seed",
 				renderer_version: "1.0.0",
-				variant_modules: {
-					header_nav: ["brand-left", "brand-center", "nav-minimal"],
-					hero: ["hero-lede", "hero-split", "hero-plain"],
-					hierarchy: ["standard", "deep-nav"],
-					columns: ["single", "two-col"],
-					footer: ["single-line", "grid"],
-				},
-				assignment,
 				source: "fixture",
+				slots: assignment,
 			},
 		);
 	}
@@ -267,16 +441,17 @@ async function main(): Promise<void> {
 		});
 	}
 
-	const render = await import(
-		join(
-			REPO,
-			".claude",
-			"skills",
-			"dev-render-satellite",
-			"scripts",
-			"render-sites.ts",
-		)
+	// Sandboxed runs must execute the copied render-sites so the injected
+	// renderers/<v>/ set and mutated modules.json are what the render sees.
+	const renderModulePath = join(
+		opts.twoVersionUpgrade === null ? REPO : ctx.runRoot,
+		".claude",
+		"skills",
+		"dev-render-satellite",
+		"scripts",
+		"render-sites.ts",
 	);
+	const render = await import(renderModulePath);
 	const tokenGen = await import(
 		join(
 			REPO,
@@ -329,26 +504,30 @@ async function main(): Promise<void> {
 			? undefined
 			: readJson<{ to_version: string; site_ids: string[] }>(opts.upgrade);
 	const result: Record<string, unknown> = {};
-	try {
-		const summary = await render.renderSites(NETWORK_ID, renderIds, {
-			audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
-			frozen_time_iso: FROZEN,
-			renderer_upgrade: upgrade,
-			dev_source: opts.devSource,
-		});
-		result.first = {
-			ok: true,
-			sites: summary.sites,
-			comparison: summary.comparisonStatus,
-			reportPath: summary.reportPath,
-		};
-	} catch (error) {
-		result.first = {
-			ok: false,
-			code: (error as { code?: string }).code ?? "UNKNOWN",
-			message: (error as Error).message,
-			siteId: (error as { siteId?: string | null }).siteId ?? null,
-		};
+	if (opts.twoVersionUpgrade !== null) {
+		result.first = await runTwoVersionUpgrade(ctx, render, opts.twoVersionUpgrade);
+	} else {
+		try {
+			const summary = await render.renderSites(NETWORK_ID, renderIds, {
+				audit_evidence_dir: join(ctx.runRoot, ".fixture-evidence"),
+				frozen_time_iso: FROZEN,
+				renderer_upgrade: upgrade,
+				dev_source: opts.devSource,
+			});
+			result.first = {
+				ok: true,
+				sites: summary.sites,
+				comparison: summary.comparisonStatus,
+				reportPath: summary.reportPath,
+			};
+		} catch (error) {
+			result.first = {
+				ok: false,
+				code: (error as { code?: string }).code ?? "UNKNOWN",
+				message: (error as Error).message,
+				siteId: (error as { siteId?: string | null }).siteId ?? null,
+			};
+		}
 	}
 	if (opts.rerender && (result.first as { ok: boolean }).ok) {
 		const hashes: Record<string, string> = {};

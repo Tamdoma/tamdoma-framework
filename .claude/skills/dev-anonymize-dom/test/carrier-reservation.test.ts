@@ -30,7 +30,10 @@ test("carriers survive anonymization in html, css, svg and inline scripts while 
 
   expect(html).toContain("bg-surface-base");
   expect(html).toContain("text-role-heading");
-  expect(html).toContain("bg-surface-unknown");
+  // #59: an inadmissible surface carrier repairs onto the closed role set;
+  // other semantic carriers outside the closed roles still pass through.
+  expect(html).toContain('class="bg-surface-base text-role-custom"');
+  expect(html).not.toContain("bg-surface-unknown");
   expect(html).not.toContain("bg-red");
   expect(html).toContain(`class="${result.mapping.icon} bg-surface-elevated"`);
   expect(html).toContain(`setAttribute("class", "bg-surface-base ${result.mapping.card}")`);

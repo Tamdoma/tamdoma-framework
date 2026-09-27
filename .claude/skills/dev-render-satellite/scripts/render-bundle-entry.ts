@@ -38,7 +38,6 @@ async function main(): Promise<number> {
 		siteRoot: request.site_root,
 		siteUrl: request.site_url,
 		seed: request.seed,
-		modulesPath: join(bundleDir, "modules.json"),
 	});
 	process.stdout.write(
 		`${JSON.stringify({ renderer_version: rendererVersion, written })}\n`,

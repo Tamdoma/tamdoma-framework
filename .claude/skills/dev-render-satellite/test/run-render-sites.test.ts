@@ -212,9 +212,9 @@ describe("dev-render-satellite e2e", () => {
 				join(siteDir(root, "site-2"), "07-build", "variant-assignment.json"),
 				"utf8",
 			),
-		) as { source: string; assignment: Record<string, string> };
+		) as { source: string; slots: Record<string, string> };
 		expect(file.source).toBe("fixture");
-		expect(file.assignment.hero).toBe("hero-plain");
+		expect(file.slots.hero).toBe("hero-plain");
 		const html = readFileSync(
 			join(siteDir(root, "site-2"), "07-build", "dist", "index.html"),
 			"utf8",
@@ -284,6 +284,51 @@ describe("dev-render-satellite e2e", () => {
 			),
 		) as { renderer_version: string };
 		expect(record.renderer_version).toBe("1.0.0");
+	}, 300_000);
+
+	test("renderer_upgrade migrates the assignment: removed module halts, upgrade renders", () => {
+		const { root, result } = runChild("upgrade-migrate", [
+			"--sites",
+			"site-3",
+			"--two-version-upgrade",
+			"site-3",
+		]);
+		expect(result.first.ok).toBe(true);
+		const twoVersion = result.first as unknown as {
+			pinOld: { ok: boolean };
+			removedModule: {
+				ok: boolean;
+				code?: string;
+				message?: string;
+				module: string;
+				asserted: boolean;
+			};
+			upgrade: { ok: boolean };
+			priorAssignment: { renderer_version: string; source: string; slots: Record<string, string> };
+			afterAssignment: { renderer_version: string; source: string; slots: Record<string, string> };
+			recordVersion: string;
+		};
+		expect(twoVersion.pinOld.ok).toBe(true);
+		expect(twoVersion.removedModule.ok).toBe(false);
+		expect(twoVersion.removedModule.code).toBe("VARIANT_ASSIGNMENT_INVALID");
+		expect(twoVersion.removedModule.message ?? "").toContain("site-3");
+		expect(twoVersion.removedModule.message ?? "").toContain("hero");
+		expect(twoVersion.removedModule.message ?? "").toContain(
+			twoVersion.removedModule.module,
+		);
+		const mismatch = (twoVersion as unknown as { targetMismatchNoUpgrade: { ok: boolean; message?: string; asserted: boolean } }).targetMismatchNoUpgrade;
+		expect(mismatch.ok).toBe(false);
+		expect(mismatch.message ?? "").toContain("0.9.0");
+		expect(mismatch.message ?? "").toContain("1.0.0");
+		expect(twoVersion.upgrade.ok).toBe(true);
+		expect(twoVersion.afterAssignment.renderer_version).toBe("1.0.0");
+		expect(twoVersion.recordVersion).toBe("1.0.0");
+		expect(twoVersion.afterAssignment.slots).toEqual(
+			twoVersion.priorAssignment.slots,
+		);
+		expect(twoVersion.afterAssignment.source).toBe(
+			twoVersion.priorAssignment.source,
+		);
 	}, 300_000);
 
 	test("recorded renderer_version pins the site; missing frozen dir halts RENDERER_VERSION_UNAVAILABLE", () => {

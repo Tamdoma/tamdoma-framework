@@ -26,14 +26,42 @@ describe('markdown body', () => {
 
   test('authored footer is stripped and link extracted', () => {
     const body = 'Text.\n\n<footer>\n<a href="https://c.example/">Cottonwood</a>\n</footer>\n';
-    const out = extractAuthoredFooter(body);
+    const out = extractAuthoredFooter(body, '/');
     expect(out.body).not.toContain('<footer');
     expect(out.authoredLink).toEqual({ url: 'https://c.example/', text: 'Cottonwood' });
   });
 
-  test('raw non-footer HTML halts RAW_HTML_IN_PAGE', () => {
-    expect(() => assertNoRawHtml('text <div>x</div> more')).toThrow(RenderPageHalt);
-    expect(() => assertNoRawHtml('text <section>x</section>')).toThrow(RenderPageHalt);
+  test('authored footer markup halt names the page url_path', () => {
+    const body = 'Text.\n\n<footer>\n<span>x</span>\n</footer>\n';
+    try {
+      extractAuthoredFooter(body, '/pricing');
+      expect.unreachable();
+    } catch (error) {
+      expect(error).toBeInstanceOf(RenderPageHalt);
+      expect((error as RenderPageHalt).code).toBe('RAW_HTML_IN_PAGE');
+      expect((error as Error).message).toContain('/pricing');
+    }
+  });
+
+  test('raw non-footer HTML halts RAW_HTML_IN_PAGE naming the page url_path', () => {
+    for (const body of ['text <div>x</div> more', 'text <section>x</section>']) {
+      try {
+        assertNoRawHtml(body, '/services/leak-repair');
+        expect.unreachable();
+      } catch (error) {
+        expect(error).toBeInstanceOf(RenderPageHalt);
+        expect((error as RenderPageHalt).code).toBe('RAW_HTML_IN_PAGE');
+        expect((error as Error).message).toContain('/services/leak-repair');
+      }
+    }
+  });
+
+  test('markup inside code spans and fences does not halt', () => {
+    const fence = String.fromCharCode(96, 96, 96);
+    const tick = String.fromCharCode(96);
+    expect(() => assertNoRawHtml('use ' + tick + '<div>' + tick + ' and ' + tick + tick + '<span>' + tick + tick + ' tags', '/p')).not.toThrow();
+    expect(() => assertNoRawHtml('before\n' + fence + '\n<div>escaped</div>\n' + fence + '\nafter', '/p')).not.toThrow();
+    expect(() => assertNoRawHtml('code ' + tick + '<div>' + tick + ' then <table>raw</table>', '/p')).toThrow(RenderPageHalt);
   });
 
   test('markdown links render with text-role-link', () => {

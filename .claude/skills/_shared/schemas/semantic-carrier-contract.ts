@@ -15,3 +15,13 @@ export const SEMANTIC_SURFACE_CLASS_PATTERN = new RegExp(`^${SEMANTIC_SURFACE_PR
 export const SEMANTIC_TEXT_CLASS_PATTERN = new RegExp(`^${SEMANTIC_TEXT_PREFIX}(?:${SEMANTIC_TEXT_ROLES.join("|")})$`);
 
 export const isSemanticCarrierToken = (token: string): boolean => SEMANTIC_CARRIER_PREFIXES.some((prefix) => token.startsWith(prefix));
+
+// #59 legacy build path: repair replaces a carrier the contract does not admit
+// (bg-surface-<other>, e.g. tint) with one of the closed surface roles. Only
+// base, card and elevated may be produced; a token already on a role survives.
+// Whole attribute lists are repaired so a duplicate role collapses to one class.
+export const repairLegacyCarrierClasses = (tokens: string[]): string[] =>
+  [...new Set(tokens.map((token) => {
+    if (!token.startsWith(SEMANTIC_SURFACE_PREFIX) || SEMANTIC_SURFACE_CLASS_PATTERN.test(token)) return token;
+    return SEMANTIC_SURFACE_PREFIX + 'base';
+  }))];

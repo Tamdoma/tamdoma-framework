@@ -24,7 +24,7 @@ Write deterministic DOM structural digests for later network pairwise comparison
 ## Inputs
 
 - `07-build/dist/**/*.html`
-- `07-build/anonymizer-summary.json`
+- Build record per contract: `07-build/anonymizer-summary.json` (legacy contract) or `07-build/build-record.json` (renderer contract)
 
 ## Steps
 

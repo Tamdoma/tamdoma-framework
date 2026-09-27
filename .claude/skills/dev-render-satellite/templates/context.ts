@@ -1,6 +1,6 @@
 /** Shared render context passed to every module. */
 
-import type { VariantAssignment } from '../scripts/variant-assignment';
+import type { VariantSlot } from '../scripts/variant-assignment';
 
 export interface NavEntry {
   urlPath: string;
@@ -21,7 +21,7 @@ export interface PageContext {
   businessName: string;
   clientLink: { url: string; text: string } | null;
   nav: NavEntry[]; // depth-0 sitemap routes
-  assignment: VariantAssignment;
+  assignment: Record<VariantSlot, string>; // resolved slot -> module id map
   assets: SiteAssets;
   rendererVersion: string;
 }

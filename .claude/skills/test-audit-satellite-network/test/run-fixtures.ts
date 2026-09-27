@@ -31,6 +31,8 @@ import {
   type Scheme,
   type TextStyleEvidence
 } from '../scripts/contrast-core';
+import { runPipelineFromParts } from '../../dev-anonymize-dom/scripts/run-pipeline';
+import type { NetworkConfig as AnonymizerNetworkConfig } from '../../dev-anonymize-dom/libraries/contracts';
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
@@ -308,6 +310,19 @@ function writeBaseConfig(overrides: object): void {
   });
 }
 
+// Anonymizer pipeline config for the #59 legacy dist repair path.
+function anonymizerConfigFor(): AnonymizerNetworkConfig {
+  return {
+    structural_similarity_threshold: 0.6,
+    class_hash_length: 8,
+    asset_dir_prefix_format: '_a-<site-hash>',
+    reversibility_map_emit: false,
+    dom_permutation_enabled: false,
+    network_filename_ledger_path: join(tempRoot, 'network-filename-ledger.json'),
+    idempotency_exclusion_extra: []
+  };
+}
+
 function writeLinkPlan(siteRoot: string, siteId: string, pages: ClientLinkPlanPage[]): void {
   writeJson(join(siteRoot, '04-content', 'link-plan.json'), {
     schema_version: '0.1.0',
@@ -343,7 +358,9 @@ function siteFixtureHtml(siteId: string, options: SiteOptions, bodyText: string 
   const schema = options.invalidSchema ? '{"@context":' : '{"@context":"https://schema.org","@type":"WebPage","name":"Fixture"}';
   const generator = options.generatorMetadata ? '<meta name="generator" content="Astro">' : '';
   const darkMedia = options.themeMode === 'both' || options.forceDarkMedia ? '<style>@media (prefers-color-scheme: dark) { body { background:#111; color:#fff; } }</style>' : '';
-  return `<html><head>${generator}${darkMedia}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main><p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
+  const tintStyle = options.legacyTint ? '<style>.bg-surface-tint { background: #F8EEE1; }</style>' : '';
+  const tintSection = options.legacyTint ? '<section class="bg-surface-tint"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>' : '';
+  return `<html><head>${generator}${darkMedia}${tintStyle}<script type="application/ld+json">${schema}</script></head><body class="bg-surface-base"><main>${tintSection}<p class="text-role-body">${bodyText}${tic}</p><a class="text-role-link" href="https://client.example/">Client</a><img src="/logo.jpg"></main></body></html>`;
 }
 
 function writeSiteDist(siteRoot: string, siteId: string, options: SiteOptions): SiteFixturePage[] {
@@ -1668,6 +1685,7 @@ async function run(): Promise<CaseResult[]> {
       sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
     });
     const site = makeSite('site-1', { renderer: true });
+    writeJson(join(site, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
     rmSync(join(site, '07-build', 'build-record.json'));
     await runPerSite(perSiteHandoff('site-1', site));
   }));
@@ -1715,8 +1733,9 @@ async function run(): Promise<CaseResult[]> {
   });
 
   // C21 / #59: legacy tokens ship surface.tint; the legacy parser tolerates the
-  // extra fill-only key while the strict parser halts; the legacy carrier repair
-  // rewrites bg-surface-tint to a legal role and the site passes end to end.
+  // extra fill-only key while the strict parser halts; the real anonymizer
+  // pipeline repairs bg-surface-tint onto a legal carrier role in dist, and the
+  // site passes end to end.
   results.push({
     name: '#59 legacy surface.tint end to end',
     status: await (async () => {
@@ -1735,14 +1754,20 @@ async function run(): Promise<CaseResult[]> {
       } catch {
         return 'fail' as const;
       }
-      const repaired = repairLegacyCarrierClasses(['bg-surface-tint', 'bg-surface-base']);
-      if (JSON.stringify(repaired) !== JSON.stringify(['bg-surface-base'])) return 'fail' as const;
-      // legacy build path: repair rewrites a tint carrier to base before dist lands
-      const indexPath = join(site, '07-build', 'dist', 'index.html');
-      const html = readFileSync(indexPath, 'utf8');
-      writeText(indexPath, html.replace('<body class="bg-surface-base">', '<body class="bg-surface-base"><style>.hero--home { background: var(--surface-tint); }</style>').replace('<main>', '<main><section class="hero--home"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>'));
-      const carrierClasses = repairLegacyCarrierClasses(['bg-surface-tint']);
-      writeText(indexPath, readFileSync(indexPath, 'utf8').replace('<section class="hero--home">', `<section class="hero--home ${carrierClasses[0]}">`));
+      if (JSON.stringify(repairLegacyCarrierClasses(['bg-surface-tint', 'bg-surface-base'])) !== JSON.stringify(['bg-surface-base'])) return 'fail' as const;
+      const dist = join(site, '07-build', 'dist');
+      if (!readFileSync(join(dist, 'index.html'), 'utf8').includes('bg-surface-tint')) return 'fail' as const;
+      // the real legacy build path: the astro asset dir must exist even when the
+      // build inlined every stylesheet
+      mkdirSync(join(dist, '_astro'), { recursive: true });
+      const pipeline = await runPipelineFromParts(dist, 'seed-site-1', anonymizerConfigFor(), 'site-1');
+      if (pipeline.status !== 'ok') return 'fail' as const;
+      const shipped = readFileSync(join(dist, 'index.html'), 'utf8');
+      const surfaceClasses = [...shipped.matchAll(/class="([^"]*)"/g)]
+        .flatMap((match) => (match[1] ?? '').split(/\s+/))
+        .filter((token) => token.startsWith('bg-surface-'));
+      if (shipped.includes('bg-surface-tint')) return 'fail' as const;
+      if (!surfaceClasses.every((token) => /^bg-surface-(base|card|elevated)$/.test(token))) return 'fail' as const;
       await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
     })().then((result) => result, () => 'fail' as const)
