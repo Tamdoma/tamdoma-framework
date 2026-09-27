@@ -63,8 +63,6 @@ const validateRefusals = ajv.compile(
   JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'refusals.schema.json'), 'utf8')) as object
 );
 
-const EMPTY_REFUSALS_MD = '# Refusals\n\nNone.\n';
-
 function fail(detail: string): never {
   throw new Error('FINALIZE_' + detail);
 }
@@ -194,7 +192,13 @@ function manifestEntry(siteId: string, slug: string, site: SiteContent, plan: Li
   if (kind === undefined) fail('PAGE_KIND_MISSING: ' + siteId + '/' + slug);
   const clientLink = brief?.client_link ?? planPage?.client_link;
   const links: ManifestLink[] = [];
-  if (clientLink !== undefined) {
+  // Assembly's rule: a draft refusal whose planned_target_url is the client
+  // link means the link was deliberately left out of the body; the manifest
+  // must not list it or verify re-flags it as link_target_missing.
+  const clientRefused = (evidence.refusals ?? []).some(
+    (refusal) => clientLink !== undefined && refusal.planned_target_url === clientLink.url
+  );
+  if (clientLink !== undefined && !clientRefused) {
     links.push({
       kind: 'client',
       anchor_text: clientLink.anchor_text,
@@ -384,7 +388,7 @@ async function main(): Promise<void> {
     }
     atomicWrite(join(site.contentDir, 'weave-manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
     atomicWrite(join(site.contentDir, 'refusals.json'), JSON.stringify(refusalsDoc, null, 2) + '\n');
-    atomicWrite(join(site.contentDir, 'refusals-explained.md'), refusals.length === 0 ? EMPTY_REFUSALS_MD : renderRefusals(refusals));
+    atomicWrite(join(site.contentDir, 'refusals-explained.md'), renderRefusals(refusals));
 
     // The update-cycle slice: choice application plus outcome computation.
     const cycle = openCycleSite(ledger, siteId);

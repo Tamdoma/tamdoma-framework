@@ -65,6 +65,12 @@ Everything you need is above. The injected context carries the parent's quickref
 ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const body=readFileSync(process.argv[2],"utf8");const p={slug:b.slug,page_kind:b.page_kind,client_link:b.client_link,qa_client_cta:b.client_link.qa_client_cta,cross_links:[]};const l=m.injectClientLink(body,p);const inj=l.refusal?m.injectDilutors(body,b.dilutors,b.slug,0,10):m.injectDilutors(l.body,b.dilutors,b.slug,0,10);const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},inj)).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
 ```
 
+  Swap repair units — a `repair` whose items carry `dilutor_swap_pending` — work on the published body and inject nothing: hash that body as-is with this variant instead. The command above always injects links, so on a published page it double-injects footer links and, when the client link sits body-position, crashes on `DILUTOR_COUNT_MISMATCH`.
+
+```bash
+ROOT=$(git rev-parse --show-toplevel) bun -e 'const m=await import(process.env.ROOT+"/.claude/skills/write-satellite-content/scripts/content-weaver-contract.ts");const{readFileSync}=await import("node:fs");const b=JSON.parse(readFileSync(process.argv[1],"utf8"));const fin=m.parseMarkdownDocument(m.serializeMarkdownDocument({slug:b.slug},readFileSync(process.argv[2],"utf8"))).body;process.stdout.write(JSON.stringify({final_body:fin,hash:m.sha256(fin)}))' <spec_path> <body_path>
+```
+
   Then run assembly from the repo root:
 
 ```bash

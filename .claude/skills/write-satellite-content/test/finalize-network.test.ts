@@ -8,12 +8,15 @@ import {
   bodyLinks,
   pageBodySha256,
   parseMarkdownDocument,
+  renderRefusals,
   serializeMarkdownDocument,
   type AnchorJudgment,
+  type Refusal,
 } from '../scripts/content-weaver-contract';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const FINALIZE = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/finalize-network.ts');
+const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
 const DATA_DIR = path.join(WORKTREE, '.claude/skills/write-satellite-content/data');
 const FIXTURE_CONFIG = path.join(
   WORKTREE,
@@ -319,6 +322,52 @@ interface RunResult {
   stderr: string;
 }
 
+// Prep needs the network pools for the smell gate plus the slot pool for the
+// batch-lane create it shells to.
+function writePools(repo: RepoFixture): void {
+  const pools = path.join(repo.artifact, '00-network/pools');
+  fs.mkdirSync(path.join(pools, 'slug-pools'), { recursive: true });
+  writeJson(path.join(pools, 'name-topics.json'), { topics: ['Drain Notes', 'Pipe Guides'] });
+  writeJson(path.join(pools, 'qa-questions.json'), {
+    questions: [
+      { question: 'Why does water hammer happen?', slug: 'why-does-water-hammer-happen', group: 'Pipes' }
+    ]
+  });
+  writeJson(path.join(pools, 'qa-topics.json'), { topics: ['Pipe Repair'] });
+  writeJson(path.join(pools, 'neighborhoods/tucson-az.json'), {
+    neighborhoods: ['Downtown', 'Midtown', 'Northside', 'Oldtown']
+  });
+  writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: false,
+    client: { name: 'Client Co', website: 'https://client.example/' },
+    geographies: []
+  });
+  writeJson(path.join(repo.root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+}
+
+function runPrep(repo: RepoFixture): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, PREP, NETWORK_ID],
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function readManifest(repo: RepoFixture): { units: Record<string, unknown>[] } {
+  const file = path.join(repo.artifact, '_content-manifest.yaml');
+  return yaml.load(fs.readFileSync(file, 'utf8')) as { units: Record<string, unknown>[] };
+}
+
 function runFinalize(repo: RepoFixture): RunResult {
   const proc = Bun.spawnSync({
     cmd: [process.execPath, FINALIZE, NETWORK_ID],
@@ -413,7 +462,9 @@ describe('finalize-network', () => {
     const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as { refusals: unknown[] };
     expect(validateRefusals(refusals), JSON.stringify(validateRefusals.errors)).toBe(true);
     expect(refusals.refusals).toEqual([]);
-    expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8').length).toBeGreaterThan(0);
+    // The contract helper renders empty refusals as the empty string; finalize
+    // writes its output verbatim.
+    expect(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8')).toBe(renderRefusals([]));
   });
 
   test('AC6.1 a refusal recorded in evidence lands in refusals.json', () => {
@@ -448,11 +499,48 @@ describe('finalize-network', () => {
     expect(refusals.refusals[0].reason).toBe('no_natural_host');
     expect(refusals.refusals[0].planned_target_url).toBe('https://client.example/');
     const explained = fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals-explained.md'), 'utf8');
-    expect(explained).toContain('## page-01');
-    expect(explained).toContain('Planned anchor: Client Home');
-    expect(explained).toContain('Planned target URL: https://client.example/');
-    expect(explained).toContain('Reason: no_natural_host');
-    expect(explained).toContain('Recommended action: Re-run link planning with this slug excluded.');
+    expect(explained).toBe(renderRefusals(refusals.refusals as Refusal[]));
+  });
+
+  test('R1.1 a client-link refusal matching the brief URL omits the client link from the manifest', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeLedger(repo, ['site-1'], null);
+    const pages = [{ slug: 'page-01', page_kind: 'article' }, { slug: 'page-02', page_kind: 'article' }];
+    writeSitemap(repo, 'site-1', pages);
+    writeLinkPlan(repo, 'site-1', pages);
+    writeDilutors(repo, 'site-1', { 'page-01': [], 'page-02': [] });
+    // page-01: assembly left the client link out and recorded the refusal.
+    writePage(repo, 'site-1', 'page-01', 'article', BODY);
+    writePage(repo, 'site-1', 'page-02', 'article', BODY + '\n<footer><a href="https://client.example/">Client Home</a></footer>\n');
+    writeBrief(repo, 'site-1', 'page-01', 'article');
+    writeBrief(repo, 'site-1', 'page-02', 'article');
+    writeEvidence(repo, 'site-1', 'page-01', {
+      refusals: [{
+        page_slug: 'page-01',
+        planned_anchor: 'Client Home',
+        planned_position: 'body',
+        planned_target_url: 'https://client.example/',
+        reason: 'no_natural_host',
+        candidate_section_excerpt: 'Intro paragraph one.',
+        probe_response: null,
+        weaver_recommended_action: 'Re-run link planning with this slug excluded.'
+      }]
+    });
+    writeEvidence(repo, 'site-1', 'page-02');
+    writeContentManifest(repo, [pageUnit('site-1', 'page-01'), pageUnit('site-1', 'page-02')]);
+
+    const r = runFinalize(repo);
+    expectOk(r);
+    const manifest = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'weave-manifest.json'), 'utf8')) as {
+      pages: { slug: string; links: { kind: string; target_url: string }[] }[];
+    };
+    const p1 = manifest.pages.find((p) => p.slug === 'page-01')!;
+    expect(p1.links.some((l) => l.kind === 'client')).toBe(false);
+    const p2 = manifest.pages.find((p) => p.slug === 'page-02')!;
+    expect(p2.links.some((l) => l.kind === 'client' && l.target_url === 'https://client.example/')).toBe(true);
+    const refusals = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'refusals.json'), 'utf8')) as { refusals: { page_slug: string }[] };
+    expect(refusals.refusals.map((entry) => entry.page_slug)).toEqual(['page-01']);
   });
 
   test('AC6.2 skips a site with no page evidence and writes nothing for it', () => {
@@ -674,6 +762,108 @@ describe('finalize-network', () => {
       slugs: ['page-01'],
       dilutor_url: NEW_A
     });
+  });
+
+  test('R2.2 two spanning dilutor ideas: two choice units, finalize applies both swaps, shared page carries both URLs', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    const OLD2_URL = 'https://old.example/res-2';
+    const sitePages = Array.from({ length: 15 }, (_, i) => ({
+      slug: 'page-' + String(i + 1).padStart(2, '0'),
+      page_kind: 'article'
+    }));
+    writeSitemap(repo, 'site-1', sitePages);
+    writeLinkPlan(repo, 'site-1', sitePages);
+    writeJson(path.join(repo.artifact, 'site-1', '01-persona/persona.json'), {
+      credentials: ['Licensed Plumber'],
+      affiliations: []
+    });
+    writeJson(path.join(repo.artifact, 'site-1', '02-schema/schema.json'), { pages: {} });
+    const inD1 = (slug: string) => slug <= 'page-08';
+    const inD2 = (slug: string) => slug >= 'page-08';
+    writeDilutors(repo, 'site-1', Object.fromEntries(sitePages.map((p) => {
+      const dilutors = [];
+      if (inD1(p.slug)) dilutors.push({ url: OLD_URL, title: 'Old Resource' });
+      if (inD2(p.slug)) dilutors.push({ url: OLD2_URL, title: 'Old Resource Two' });
+      return [p.slug, dilutors];
+    })));
+    for (const p of sitePages) {
+      const links = [];
+      if (inD1(p.slug)) links.push('See [Old Resource](' + OLD_URL + ') here.');
+      if (inD2(p.slug)) links.push('Also [Old Two](' + OLD2_URL + ') there.');
+      writePage(repo, 'site-1', p.slug, 'article', 'Intro.\n\n' + links.join('\n\n') + '\n');
+      writeEvidence(repo, 'site-1', p.slug);
+    }
+    writeWeaveManifest(repo, 'site-1', sitePages.map((p) => p.slug));
+    writePools(repo);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [cycleSite('site-1', [
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d1', replace_url: OLD_URL, candidate_urls: [NEW_A, NEW_B] }),
+          pendingIdea({ kind: 'dilutor_refresh', idea_id: 'idea-d2', replace_url: OLD2_URL, candidate_urls: [NEW_B, NEW_A] })
+        ])],
+        gate_intent: null
+      }
+    ]);
+
+    const prep = runPrep(repo);
+    expectOk(prep);
+    const manifest = readManifest(repo);
+    const choiceUnits = manifest.units.filter((u) => u.unit_type === 'dilutor_choice');
+    expect(choiceUnits.length).toBe(2);
+    expect(new Set(choiceUnits.map((u) => u.unit_id))).toEqual(new Set([
+      'site-1/dilutor-choice-cycle-1-idea-d1',
+      'site-1/dilutor-choice-cycle-1-idea-d2'
+    ]));
+    const idea1Sources = ['page-01', 'page-02', 'page-03', 'page-04', 'page-05', 'page-06', 'page-07', 'page-08'];
+    const idea2Sources = ['page-08', 'page-09', 'page-10', 'page-11', 'page-12', 'page-13', 'page-14', 'page-15'];
+    const brief1 = JSON.parse(fs.readFileSync(path.join(
+      repo.artifact, 'site-1/04-content/briefs/dilutor-choice-cycle-1-idea-d1.json'
+    ), 'utf8')) as { update: { sources: { slug: string }[] } };
+    const brief2 = JSON.parse(fs.readFileSync(path.join(
+      repo.artifact, 'site-1/04-content/briefs/dilutor-choice-cycle-1-idea-d2.json'
+    ), 'utf8')) as { update: { sources: { slug: string }[] } };
+    expect(brief1.update.sources.map((s) => s.slug)).toEqual(idea1Sources);
+    expect(brief2.update.sources.map((s) => s.slug)).toEqual(idea2Sources);
+
+    const hashOf = (slug: string) => pageBodySha256(path.join(contentDir(repo, 'site-1'), 'pages', slug + '.md'));
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d1', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d1',
+      candidate_urls: [NEW_A, NEW_B],
+      judged_sources: idea1Sources.map((slug) => ({ slug, body_sha256: hashOf(slug) })),
+      dilutor_url: NEW_A,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+    writeChoice(repo, 'site-1', 'cycle-1', 'idea-d2', {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d2',
+      candidate_urls: [NEW_B, NEW_A],
+      judged_sources: idea2Sources.map((slug) => ({ slug, body_sha256: hashOf(slug) })),
+      dilutor_url: NEW_B,
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1'
+    });
+
+    const fin = runFinalize(repo);
+    expectOk(fin);
+    const dilutors = JSON.parse(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'dilutors.json'), 'utf8')) as {
+      pages: { slug: string; dilutors: { url: string }[] }[];
+    };
+    const urlsOf = (slug: string) => dilutors.pages.find((p) => p.slug === slug)!.dilutors.map((d) => d.url);
+    expect(urlsOf('page-08')).toEqual([NEW_A, NEW_B]);
+    expect(urlsOf('page-01')).toEqual([NEW_A]);
+    expect(urlsOf('page-15')).toEqual([NEW_B]);
+    // Bodies are untouched by finalize: page-08 still links both replace_urls.
+    const body8 = parseMarkdownDocument(fs.readFileSync(path.join(contentDir(repo, 'site-1'), 'pages', 'page-08.md'), 'utf8')).body;
+    expect(bodyLinks(body8).filter((l) => l.target_url === OLD_URL).length).toBe(1);
+    expect(bodyLinks(body8).filter((l) => l.target_url === OLD2_URL).length).toBe(1);
+    const outcomes = outcomesFor(repo);
+    expect(outcomes.get('idea-d1')).toMatchObject({ status: 'pending' });
+    expect(outcomes.get('idea-d2')).toMatchObject({ status: 'pending' });
   });
 
   test('AC6.5 all outcome writes go through updateNetworkLedger; no direct ledger write', () => {

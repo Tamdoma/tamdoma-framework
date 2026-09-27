@@ -18,6 +18,7 @@ import { expect, test } from 'bun:test';
 const repoRoot = path.resolve(__dirname, '../../..');
 const scriptsDir = path.join(repoRoot, '.claude/skills/_shared/scripts');
 const batchLane = path.join(scriptsDir, 'batch-lane.ts');
+const injectContext = path.join(scriptsDir, 'inject-context.ts');
 const validator = path.join(repoRoot, '.claude/hooks/scripts/validate-handoff.ts');
 
 const fixtureRoot = path.join(repoRoot, '.temp/batch-lane-fixtures-test');
@@ -212,6 +213,65 @@ repairs:
   const repair = u?.repair as Record<string, unknown> | undefined;
   expect(repair !== undefined && repair.kind === 'missing_fields', 'repair unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
   for (const f of emittedIn(dir)) expectValid('dev-extract-batch', path.join(dir, f));
+});
+
+test('write-satellite-batch repair dispatches a dilutor_choice unit whose path does not exist yet', () => {
+  writeFixture('sc/specs/dilutor-choice-cycle-1-idea-d1.json', '{ "slug": "dilutor-choice-cycle-1-idea-d1" }\n');
+  // The choice file the entry points at is absent on disk by construction:
+  // that is the stale-choice case this repair exists for.
+  writeFixture('sc/repairs.yaml', `blueprint: satellite-network-v2
+output_dir: out
+units_per_batch: 8
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: site-1/dilutor-choice-cycle-1-idea-d1
+  unit_type: dilutor_choice
+  path: site-1/04-content/update-choices/cycle-1/idea-d1.json
+  spec_path: ${rootRef('sc/specs/dilutor-choice-cycle-1-idea-d1.json')}
+  kind: links
+  items:
+  - dilutor_choice_stale: choice idea-d1
+  group: site-1
+`);
+  const dir = path.join(fixtureRoot, 'sc/handoffs-repair');
+  const r = runRepair('.temp/batch-lane-fixtures-test/sc/repairs.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+  expect(r.code === 0, 'write-satellite-batch repair exited ' + r.code + ': ' + r.stderr).toBe(true);
+  const items = firstItems(dir);
+  const u = items.find((i) => i.unit_id === 'site-1/dilutor-choice-cycle-1-idea-d1');
+  const repair = u?.repair as Record<string, unknown> | undefined;
+  expect(repair !== undefined && repair.kind === 'links', 'choice unit must carry repair.kind: ' + JSON.stringify(u)).toBe(true);
+  for (const f of emittedIn(dir)) expectValid('write-satellite-batch', path.join(dir, f));
+
+  // inject-context on the emitted handoff injects both the unit subroutine
+  // and the repair subroutine for a repair item carrying unit_type.
+  const emitted = emittedIn(dir);
+  const ctx = run(['bun', injectContext, 'write-satellite-batch', '/' + rel(path.join(dir, emitted[0]))]);
+  expect(ctx.code === 0, 'inject-context exited ' + ctx.code + ': ' + ctx.stderr).toBe(true);
+  expect(ctx.stdout.includes('## Subroutine: units/dilutor-choice'), 'missing unit subroutine').toBe(true);
+  expect(ctx.stdout.includes('## Subroutine: targeted/repair-links'), 'missing repair subroutine').toBe(true);
+});
+
+test('write-satellite-batch repair still blocks a page unit whose path is missing', () => {
+  writeFixture('sc/specs/page-01.json', '{ "slug": "page-01" }\n');
+  writeFixture('sc/repairs-page-missing.yaml', `blueprint: satellite-network-v2
+output_dir: out
+units_per_batch: 8
+gate_handoff_id: gate-fixture-1
+repairs:
+- unit_id: site-1/page-01
+  unit_type: article
+  path: site-1/04-content/pages/page-01.md
+  spec_path: ${rootRef('sc/specs/page-01.json')}
+  kind: links
+  items:
+  - link_target_missing: https://client.example/
+  group: site-1
+`);
+  const dir = path.join(fixtureRoot, 'sc/handoffs-repair-page');
+  const r = runRepair('.temp/batch-lane-fixtures-test/sc/repairs-page-missing.yaml', dir, 'scrp', '.spec/testing/logs/write-satellite-batch', 'write-satellite-batch');
+  expect(r.code === 1, 'page repair with missing path must exit 1: ' + r.stdout).toBe(true);
+  expect(r.stderr.includes('mode repair key path path not found'), 'stderr names the missing path: ' + r.stderr).toBe(true);
+  expect(emittedIn(dir).length === 0, 'no handoff emitted: ' + emittedIn(dir).join(', ')).toBe(true);
 });
 
 test('design-variant-batch create handoff validates', () => {

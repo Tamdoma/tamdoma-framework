@@ -56,13 +56,19 @@ const checkItems = (readsByMode: Record<string, unknown>, items: unknown[]): voi
     const keys: unknown = readsByMode[mode];
     if (keys === undefined) continue;
     if (!Array.isArray(keys)) continue;
+    // dilutor_choice repair units produce a file that does not exist yet:
+    // their path is the repair output (the stale-choice case exists exactly
+    // because the file is absent), so the existence check does not apply.
+    // Presence of the key is still required.
+    const pathOptional = mode === 'repair' && item.unit_type === 'dilutor_choice';
     for (const k of keys) {
       if (typeof k !== 'string') continue;
       if (!(k in item) || item[k] === undefined) fail(item.unit_id, mode, k);
       const v: unknown = item[k];
       if (v === null) continue;
       if (typeof v === 'string') {
-        if (v.trim() === '' || !existsSync(resolveUnderRepo(v))) fail(item.unit_id, mode, k, v);
+        const existenceChecked = !(pathOptional && k === 'path');
+        if (v.trim() === '' || (existenceChecked && !existsSync(resolveUnderRepo(v)))) fail(item.unit_id, mode, k, v);
       } else if (Array.isArray(v)) {
         for (const e of v) {
           if (e === null || e === undefined) continue;

@@ -69,10 +69,6 @@ const BANNED_TOKEN_PATH = join(
 const UNIVERSAL_BANS_PATH = join(
   SKILL_DIR, '..', 'arch-define-entity', 'data', 'voice-pools', 'universal-bans.json'
 );
-// File-relative like network-plan.ts so test sandboxes and spawned runs match.
-const PERSONA_NAME_POOL_DIR = join(
-  SKILL_DIR, '..', 'arch-define-entity', 'data', 'name-pools'
-);
 
 function halt(code: string, detail: string): never {
   throw new Error('PREP_' + code + ': ' + detail);
@@ -359,14 +355,7 @@ function resolveSiteIdeas(
     const unitIdeas = pendingForSlug;
     const isNew = pendingForSlug.every((entry) => entry.idea.kind === 'new_article');
     const exists = pageExists(siteRootAbs, slug);
-    const evidence = evidenceFor(siteRootAbs, slug);
     const currentHash = exists ? pageHash(siteRootAbs, slug) : null;
-    const covered = new Set(unitIdeas.map((entry) => entry.idea.idea_id));
-    const applied = evidencedIds(evidence, cycleId);
-    const satisfied = exists
-      && [...covered].every((id) => applied.has(id))
-      && evidence?.generation?.body_sha256 === currentHash;
-    if (satisfied) continue;
 
     const fields = exists
       ? (() => {
@@ -462,7 +451,7 @@ function smellGate(artifactRoot: string, sites: string[], siteGeos: Map<string, 
       const key = geo.city + '|' + geo.region + '|' + geo.country;
       if (seen.has(key)) continue;
       seen.add(key);
-      const poolPaths = { ...networkPoolPaths(artifactRoot, geo), name_pool_dir: PERSONA_NAME_POOL_DIR };
+      const poolPaths = networkPoolPaths(artifactRoot, geo);
       const pathsFile = join(stage, 'pool-paths-' + seen.size + '.json');
       writeFileSync(pathsFile, JSON.stringify(poolPaths));
       const res = Bun.spawnSync({

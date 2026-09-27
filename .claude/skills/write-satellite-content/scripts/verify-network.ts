@@ -56,6 +56,7 @@ import {
   validateAnchorJudgments,
   type AnchorJudgment,
   type DossierGeography,
+  type Refusal,
   type LinkPlanPage,
   type MarkdownDocument,
 } from './content-weaver-contract';
@@ -111,6 +112,7 @@ interface Bucket {
   path: string;
   site_id: string;
   slug: string;
+  unit_type: string;
   page_unit: boolean;
   cycle_id: string | null;
   items: Item[];
@@ -139,6 +141,7 @@ interface EvidenceDoc {
   generation?: { body_sha256?: string };
   anchor_judgments_body_sha256?: string;
   anchor_judgments?: AnchorJudgment[];
+  refusals?: Refusal[];
 }
 
 interface SiteCtx {
@@ -299,6 +302,16 @@ function briefsOf(site: SiteCtx): Map<string, JsonRecord> {
 
 // ---------- checks ----------
 
+// The repair-entry unit_type for a page unit: the kind the batch worker needs
+// to pick its subroutine. Same resolution order as the synthesized repair
+// brief (prep brief, then frontmatter), defaulting to article like it does.
+function pageUnitType(site: SiteCtx, slug: string): string {
+  const prep = briefsOf(site).get(slug);
+  if (typeof prep?.page_kind === 'string') return prep.page_kind;
+  const kind = siteBody(site, slug)?.frontmatter.kind;
+  return typeof kind === 'string' ? kind : 'article';
+}
+
 function pageBucket(buckets: Map<string, Bucket>, site: SiteCtx, slug: string): Bucket {
   const unitId = site.siteId + '/' + slug;
   let bucket = buckets.get(unitId);
@@ -308,6 +321,7 @@ function pageBucket(buckets: Map<string, Bucket>, site: SiteCtx, slug: string): 
       path: site.siteId + '/04-content/pages/' + slug + '.md',
       site_id: site.siteId,
       slug,
+      unit_type: pageUnitType(site, slug),
       page_unit: true,
       cycle_id: null,
       items: [],
@@ -383,8 +397,16 @@ function checkPage(buckets: Map<string, Bucket>, site: SiteCtx, entry: ManifestP
       const hasMissing = /unjudged links: (?!none)/.test(detail);
       add(buckets, site, slug, hasMissing ? 'anchor_judgment_missing' : 'anchor_judgment_unmatched', detail);
     }
+    // A NO verdict already recorded as a refusal is terminal: assembly
+    // completed the page carrying it, so verify does not re-flag it. A bare
+    // NO with no matching refusal is still a finding.
+    const recorded = new Set(
+      (evidence?.refusals ?? [])
+        .filter((refusal) => refusal.reason === 'anchor_text_mismatch')
+        .map((refusal) => refusal.planned_anchor + ' -> ' + refusal.planned_target_url)
+    );
     for (const judgment of judgments) {
-      if (judgment.verdict === 'NO') {
+      if (judgment.verdict === 'NO' && !recorded.has(judgment.anchor_text + ' -> ' + judgment.target_url)) {
         add(buckets, site, slug, 'anchor_text_mismatch', judgment.anchor_text + ' -> ' + judgment.target_url);
       }
     }
@@ -443,6 +465,7 @@ function choiceBucket(buckets: Map<string, Bucket>, site: SiteCtx, cycleId: stri
       path: site.siteId + '/04-content/update-choices/' + cycleId + '/' + ideaId + '.json',
       site_id: site.siteId,
       slug,
+      unit_type: 'dilutor_choice',
       page_unit: false,
       cycle_id: cycleId,
       items: [],
@@ -661,6 +684,11 @@ async function main(): Promise<void> {
 
   const specRel = (siteId: string, slug: string): string =>
     'seo/satellite-network/' + networkId + '/' + siteId + '/04-content/briefs/repairs/' + slug + '.json';
+  // A page repair's evidence draft lands at evidence/<slug>.json; a choice
+  // repair's output is the choice file itself (its path).
+  const evidenceRel = (bucket: Bucket): string =>
+    'seo/satellite-network/' + networkId + '/' +
+    (bucket.page_unit ? bucket.site_id + '/04-content/evidence/' + bucket.slug + '.json' : bucket.path);
 
   if (verdict !== 'halt') {
     for (const bucket of buckets.values()) {
@@ -687,11 +715,13 @@ async function main(): Promise<void> {
       : KIND_ORDER.find((k) => bucket.items.some((item) => ITEM_KIND[item.code] === k)) as string;
     return {
       unit_id: bucket.unit_id,
+      unit_type: bucket.unit_type,
       kind,
       path: bucket.path,
       items: bucket.items.map((item) => item.code + ': ' + item.detail),
       group: bucket.site_id,
       spec_path: specRel(bucket.site_id, bucket.slug),
+      evidence_path: evidenceRel(bucket),
     };
   });
   if (verdict !== 'halt') verdict = findings.length > 0 ? 'fail' : 'pass';

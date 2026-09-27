@@ -640,6 +640,66 @@ describe('AC5.6 swap-repair assembly', () => {
     '[Fresh Guide](' + NEW_URL + ')'
   );
 
+  const OLD2_URL = 'https://old.example/checklist';
+  const NEW2_URL = 'https://new.example/checklist';
+
+  const DUAL_BODY = [
+    'Hard water shortens heater life.',
+    '',
+    'See [Old Guide](' + OLD_URL + ') and [Old Checklist](' + OLD2_URL + ') for details.',
+    '',
+    'Crews document each valve.',
+    '',
+  ].join('\n');
+
+  const BOTH_FIXED_BODY = DUAL_BODY
+    .replace('[Old Guide](' + OLD_URL + ')', '[Fresh Guide](' + NEW_URL + ')')
+    .replace('[Old Checklist](' + OLD2_URL + ')', '[Fresh Checklist](' + NEW2_URL + ')');
+
+  const ONE_FIXED_BODY = DUAL_BODY.replace(
+    '[Old Guide](' + OLD_URL + ')',
+    '[Fresh Guide](' + NEW_URL + ')'
+  );
+
+  function dualSwapBrief(): Record<string, unknown> {
+    return baseBrief({
+      update: {
+        cycle_id: 'cycle-1',
+        bound_body_sha256: null,
+        ideas: [
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd1', replace_url: OLD_URL, candidate_urls: [NEW_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW_URL },
+            planned_slug: null,
+          },
+          {
+            idea: { kind: 'dilutor_refresh', idea_id: 'd2', replace_url: OLD2_URL, candidate_urls: [NEW2_URL] },
+            outcome: { status: 'applied', slugs: [SLUG], dilutor_url: NEW2_URL },
+            planned_slug: null,
+          },
+        ],
+        sources: [{ slug: SLUG, body_sha256: sha256(DUAL_BODY), body: DUAL_BODY }],
+      },
+    });
+  }
+
+  function dualSwapDraft(fx: Fixture, rawBody: string): void {
+    const finalBody = '\n' + rawBody;
+    writeJson(fx.evidencePath, {
+      _schema_version: '1.0.0',
+      slug: SLUG,
+      meta_description: 'Notes on pipes.',
+      anchor_judgments_body_sha256: sha256(finalBody),
+      anchor_judgments: judgmentsFor(finalBody),
+      applied_ideas: [
+        { cycle_id: 'cycle-1', idea_id: 'd1' },
+        { cycle_id: 'cycle-1', idea_id: 'd2' },
+      ],
+      session_id: 'session-1',
+      tool_use_id: 'toolu-1',
+    });
+  }
+
   test('a clean swap repair writes the retargeted body verbatim', () => {
     const fx = makeSite();
     writeSwapPage(fx, PUBLISHED_BODY);
@@ -675,6 +735,34 @@ describe('AC5.6 swap-repair assembly', () => {
     const res = assemble(fx.briefPath, fx.bodyPath);
     expect(res.exit).toBe(1);
     expect(res.stdout).toContain('ASSEMBLY_FINDING links ' + SLUG);
+  });
+
+  test('a two-swap repair body fixing only one swap refuses the residual link', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, DUAL_BODY);
+    writeJson(fx.briefPath, dualSwapBrief());
+    write(fx.bodyPath, ONE_FIXED_BODY);
+    dualSwapDraft(fx, ONE_FIXED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit).toBe(1);
+    expect(res.stdout).toContain('dilutor_swap_pending: Old Checklist -> ' + OLD2_URL);
+    expect(res.stdout).not.toContain('dilutor_swap_pending: Fresh Guide');
+    // Refusal writes nothing: the published pre-repair page stays verbatim.
+    expect(parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body).toBe('\n' + DUAL_BODY);
+  });
+
+  test('a two-swap repair body fixing both swaps writes the page', () => {
+    const fx = makeSite();
+    writeSwapPage(fx, DUAL_BODY);
+    writeJson(fx.briefPath, dualSwapBrief());
+    write(fx.bodyPath, BOTH_FIXED_BODY);
+    dualSwapDraft(fx, BOTH_FIXED_BODY);
+    const res = assemble(fx.briefPath, fx.bodyPath);
+    expect(res.exit, res.stdout + res.stderr).toBe(0);
+    const pageBody = parseMarkdownDocument(fs.readFileSync(fx.pagePath, 'utf8')).body;
+    expect(pageBody).toBe('\n' + BOTH_FIXED_BODY);
+    expect(pageBody).not.toContain(OLD_URL);
+    expect(pageBody).not.toContain(OLD2_URL);
   });
 
   test('concurrent assemblies leave link-plan and dilutors untouched', () => {

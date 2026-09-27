@@ -7,6 +7,7 @@ import {
   pageBodySha256,
   serializeMarkdownDocument,
 } from '../scripts/content-weaver-contract';
+import { networkPoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
 const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
@@ -288,6 +289,21 @@ function runSync(repo: RepoFixture): RunResult {
   return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
 }
 
+function runScript(repo: RepoFixture, args: string[]): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, ...args],
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
 function runPrep(repo: RepoFixture): RunResult {
   const proc = Bun.spawnSync({
     cmd: [process.execPath, PREP, NETWORK_ID],
@@ -345,6 +361,17 @@ function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; ou
 }
 
 const PAGE_BODY = 'Intro paragraph one.\n\nMiddle paragraph two.\n\nClosing paragraph three.\n';
+
+// The smell gate feeds pool-smell.ts whatever networkPoolPaths returns; its
+// name_pool_dir already resolves to the persona name-pool dir under
+// arch-define-entity/data.
+test('networkPoolPaths name_pool_dir resolves to the shared persona name-pool dir', () => {
+  const expected = path.join(
+    WORKTREE,
+    '.claude/skills/arch-define-entity/data/name-pools'
+  );
+  expect(networkPoolPaths('/any/root', { city: 'Tucson', region: 'AZ', country: 'US' }).name_pool_dir).toBe(expected);
+});
 
 function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
   const repo = makeRepo();
@@ -415,6 +442,57 @@ describe('prepare-briefs', () => {
         'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
       );
     }
+  });
+
+  test('AC4.2 literal design manifest: one unit through create resolves once-prefixed paths', () => {
+    const repo = makeRepo();
+    const manifestFile = path.join(repo.artifact, '_content-manifest.yaml');
+    const unitPath = 'site-3/04-content/pages/best-botox-clinics.md';
+    writeFile(manifestFile, [
+      'blueprint: satellite-network-v2',
+      'output_dir: /seo/satellite-network/' + NETWORK_ID,
+      'units_per_batch: 8',
+      'units:',
+      '- unit_id: site-3/best-botox-clinics',
+      '  unit_type: topn_list',
+      '  group: site-3',
+      '  path: ' + unitPath,
+      '  spec_path: seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/briefs/best-botox-clinics.json',
+      '  evidence_path: seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/evidence/best-botox-clinics.json',
+      ''
+    ].join('\n'));
+    const assignmentsFile = path.join(repo.artifact, '_batch-assignments.yaml');
+    writeFile(assignmentsFile, yaml.dump({
+      batches: [{ batch_id: 1, unit_ids: ['site-3/best-botox-clinics'] }]
+    }));
+    writeJson(path.join(repo.artifact, 'site-3/04-content/briefs/best-botox-clinics.json'), { slug: 'best-botox-clinics' });
+    const objective = path.join(repo.control, 'objective.txt');
+    writeFile(objective, 'Write each unit body and evidence draft per its spec_path brief.\n');
+    const handoffsDir = path.join(repo.control, 'content-handoffs', 'round-1');
+
+    const r = runScript(repo, [
+      BATCH_LANE, 'create',
+      manifestFile, assignmentsFile, handoffsDir,
+      'content-' + NETWORK_ID, '1', objective,
+      '.spec/writing/logs/write-satellite-batch', 'content-writing', 'write-satellite-batch'
+    ]);
+    expect(r.code, 'batch-lane create: ' + r.stderr + r.stdout).toBe(0);
+
+    const files = fs.readdirSync(handoffsDir).filter((f) => f.endsWith('.json'));
+    expect(files.length).toBe(1);
+    const handoff = JSON.parse(fs.readFileSync(path.join(handoffsDir, files[0]), 'utf8')) as {
+      work: { items: Record<string, unknown>[] };
+    };
+    expect(handoff.work.items.length).toBe(1);
+    const item = handoff.work.items[0];
+    const resolved = '/seo/satellite-network/' + NETWORK_ID + '/' + unitPath;
+    expect(item.path).toBe(resolved);
+    expect(item.output_path).toBe(resolved);
+    expect(String(item.path).split('seo/satellite-network').length).toBe(2);
+    expect(path.join(repo.root, resolved.slice(1))).toBe(path.join(repo.artifact, unitPath));
+    expect(item.evidence_path).toBe(
+      'seo/satellite-network/' + NETWORK_ID + '/site-3/04-content/evidence/best-botox-clinics.json'
+    );
   });
 
   test('AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments', () => {
@@ -848,5 +926,105 @@ describe('prepare-briefs', () => {
     expectOk(rerun);
     expect(rerun.stdout).toContain('NO_UNITS');
     expect(fs.existsSync(choicePath)).toBe(true);
+  });
+
+  test('R2.3 a refresh idea and a dilutor idea on one page yield one page unit plus one choice unit', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'seasonal',
+              rationale: 'stale'
+            }),
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-d1',
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a', 'https://new.example/b']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(2);
+    const pageUnit = manifest.units.find((u) => u.unit_id === 'site-1/page-01')!;
+    expect(pageUnit.unit_type).toBe('article');
+    expect(pageUnit.review_only).toBe(true);
+    const choiceUnit = manifest.units.find((u) => u.unit_type === 'dilutor_choice')!;
+    expect(choiceUnit.unit_id).toBe('site-1/dilutor-choice-cycle-1-idea-d1');
+    const pageBrief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
+    ) as { update: { ideas: { idea: { idea_id: string } }[] } };
+    expect(pageBrief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
+  });
+
+  test('R2.4 a dilutor idea with zero source occurrences rejects SOURCE_MISSING', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    // Page bodies carry no link to either replace_url. The manifest still
+    // lists OLD_URL on page-01, covering a link present in the manifest but
+    // absent from every current body; PLACEHOLDER_URL never appears anywhere.
+    const PLACEHOLDER_URL = 'https://old-dilutor.example/resource';
+    const MANIFEST_ONLY_URL = 'https://old.example/manifest-only';
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    writeJson(path.join(repo.artifact, 'site-1/04-content/weave-manifest.json'), {
+      _schema_version: '1.0.0',
+      site_id: 'site-1',
+      placed_dilutor_urls: [],
+      pages: [{ slug: 'page-01', links: [{ target_url: MANIFEST_ONLY_URL }] }]
+    });
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-placeholder',
+              replace_url: PLACEHOLDER_URL,
+              candidate_urls: ['https://new.example/a']
+            }),
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-manifest-only',
+              replace_url: MANIFEST_ONLY_URL,
+              candidate_urls: ['https://new.example/b']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const ideas = readLedgerIdeas(repo);
+    const byId = new Map(ideas.map((entry) => [entry.idea.idea_id as string, entry.outcome]));
+    expect(byId.get('idea-placeholder')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
+    expect(byId.get('idea-manifest-only')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(0);
+    expect(r.stdout).toContain('NO_UNITS');
   });
 });

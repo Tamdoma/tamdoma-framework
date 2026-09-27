@@ -41,7 +41,6 @@ import {
   runReviewPageChecks,
   serializeMarkdownDocument,
   sha256,
-  validateAnchorJudgments,
   type AnchorJudgment,
   type Dilutor,
   type DossierGeography,
@@ -164,17 +163,20 @@ function linkParagraph(bodyParas: string[], anchor: string, url: string): number
   return index < 0 ? 0 : index + 1;
 }
 
-function swapContext(update: UpdateBlock | undefined, slug: string): { replaceUrl: string; dilutorUrl: string; sourceBody: string | null } | null {
-  if (update === undefined) return null;
+// One context per applied dilutor idea: a multi-swap repair body must clear
+// every idea's replace_url, not just the first.
+function swapContexts(update: UpdateBlock | undefined, slug: string): { replaceUrl: string; dilutorUrl: string; sourceBody: string | null }[] {
+  if (update === undefined) return [];
+  const swaps: { replaceUrl: string; dilutorUrl: string; sourceBody: string | null }[] = [];
   for (const entry of update.ideas) {
     if (entry.idea.kind !== 'dilutor_refresh') continue;
     if (entry.outcome.status !== 'applied' || typeof entry.outcome.dilutor_url !== 'string') continue;
     if (typeof entry.idea.replace_url !== 'string') continue;
     const sources = (update.sources ?? []).filter((source) => source.slug === slug);
     const sourceBody = sources.length > 0 ? sources[0].body : null;
-    return { replaceUrl: entry.idea.replace_url, dilutorUrl: entry.outcome.dilutor_url, sourceBody };
+    swaps.push({ replaceUrl: entry.idea.replace_url, dilutorUrl: entry.outcome.dilutor_url, sourceBody });
   }
-  return null;
+  return swaps;
 }
 
 function countTarget(body: string, url: string): number {
@@ -289,10 +291,10 @@ function main(): void {
   const clientLinkRefused = draftRefusals.some(
     (refusal) => refusal.planned_target_url === brief.client_link.url
   );
-  const swap = swapContext(update, slug);
+  const swaps = swapContexts(update, slug);
   let injected = sessionBody;
   let clientRefused = false;
-  if (swap === null && clientLinkRefused) {
+  if (swaps.length === 0 && clientLinkRefused) {
     clientRefused = true;
     if (injected.includes(BODY_LINK_SENTINEL)) {
       addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
@@ -307,7 +309,7 @@ function main(): void {
         throw error;
       }
     }
-  } else if (swap === null) {
+  } else if (swaps.length === 0) {
     const planPage: LinkPlanPage = {
       slug,
       page_kind: brief.page_kind,
@@ -335,10 +337,12 @@ function main(): void {
       }
     }
   } else {
-    const sourceBody = swap.sourceBody ?? (existsSync(pagePath) ? parseMarkdownDocument(readFileSync(pagePath, 'utf8')).body : null);
-    if (sourceBody === null) {
-      addFinding('links', 0, 'dilutor_swap_source_missing: no pre-repair body for ' + slug);
-    } else {
+    for (const swap of swaps) {
+      const sourceBody = swap.sourceBody ?? (existsSync(pagePath) ? parseMarkdownDocument(readFileSync(pagePath, 'utf8')).body : null);
+      if (sourceBody === null) {
+        addFinding('links', 0, 'dilutor_swap_source_missing: no pre-repair body for ' + slug);
+        continue;
+      }
       const replaceCount = countTarget(sourceBody, swap.replaceUrl);
       const newParas = paragraphs(injected);
       bodyLinks(injected)
@@ -384,11 +388,6 @@ function main(): void {
     for (let index = 0; index < count; index += 1) {
       addFinding('links', paras[index] ?? paras[paras.length - 1] ?? 0, 'anchor_judgment_missing: ' + key);
     }
-  }
-  try {
-    validateAnchorJudgments(finalBody, draft.anchor_judgments_body_sha256, judgments);
-  } catch {
-    // Findings above carry the paragraph detail; this reuses the shared check.
   }
   // A NO verdict does not block: it records an anchor_text_mismatch refusal
   // into the final evidence. One entry per judgment, deduped against refusals

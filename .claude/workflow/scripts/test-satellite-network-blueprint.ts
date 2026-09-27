@@ -36,6 +36,7 @@ interface BlueprintPhase {
   scope?: string;
   parallelizable?: boolean;
   'parallel-with'?: string;
+  inputs?: Record<string, string>;
 }
 
 interface RegistryRow {
@@ -58,14 +59,14 @@ const expectedPhases: BlueprintPhase[] = [
   { name: 'per-site-authority-links', skill: 'write-network-link-plan', checkpoint: false, parallelizable: true },
   { name: 'per-site-image-bootstrap', skill: 'design-bootstrap-image-slots', checkpoint: false },
   { name: 'per-site-image-bootstrap-impeccable-audit', skill: 'test-audit-design-impeccable', checkpoint: false },
-  { name: 'per-site-content-weave', skill: 'write-satellite-content', checkpoint: false },
+  { name: 'per-site-content-weave', skill: 'write-satellite-content', checkpoint: false, inputs: { mode: 'per-site' } },
   { name: 'per-site-build', skill: 'dev-build-astro', checkpoint: false, scope: 'satellite-network', parallelizable: true, 'parallel-with': 'per-site-dom-anonymize' },
   { name: 'per-site-dom-anonymize', skill: 'dev-anonymize-dom', checkpoint: false, parallelizable: true },
   { name: 'per-site-audit', skill: 'test-audit-satellite-network', checkpoint: false, scope: 'per-site', parallelizable: true },
   { name: 'network-preapproval-status', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'preapproval' },
   { name: 'network-human-gate', skill: 'manual', checkpoint: true, actor: 'user' },
   { name: 'per-site-domain-purchase', skill: 'dev-cf-domain-purchase', checkpoint: false },
-  { name: 'per-site-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, parallelizable: true },
+  { name: 'per-site-deploy', skill: 'dev-cf-pages-deploy', checkpoint: false, parallelizable: true, inputs: { deploy_mode: 'satellite' } },
   { name: 'network-status-and-drip', skill: 'cast-satellite-status-report', checkpoint: false, scope: 'final' }
 ];
 
@@ -240,7 +241,8 @@ function normalizePhase(phase: BlueprintPhase): BlueprintPhase {
     ...(phase.actor === undefined ? {} : { actor: phase.actor }),
     ...(phase.scope === undefined ? {} : { scope: phase.scope }),
     ...(phase.parallelizable === undefined ? {} : { parallelizable: phase.parallelizable }),
-    ...(phase['parallel-with'] === undefined ? {} : { 'parallel-with': phase['parallel-with'] })
+    ...(phase['parallel-with'] === undefined ? {} : { 'parallel-with': phase['parallel-with'] }),
+    ...(phase.inputs === undefined ? {} : { inputs: phase.inputs })
   };
 }
 
