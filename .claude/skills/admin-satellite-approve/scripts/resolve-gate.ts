@@ -3,8 +3,7 @@ import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
-import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
-import { purchaseApprovalFor, siteDomainReady, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
+import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
 import { BuildRecordHalt, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
@@ -140,10 +139,18 @@ const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, co
   return envelope;
 };
 
-// Renderer contract (D4, G7): caps are required only when an affected 'new'
-// site still lacks a ready domain; that is the only case where purchase will
-// POST. With every affected domain ready the approval records without caps and
-// writes no purchase_approval.
+// Renderer contract (D4, G7): the approval is written whenever any affected
+// site carrying a planned non-deferred domain still lacks a ready domain —
+// new-mode sites that will POST and existing-mode sites that will adopt.
+// Caps are required only when a pending site is 'new' (the only case where
+// purchase can POST); they are validated whenever the approval is written so
+// no NaN or partial pair reaches the ledger (exclusiveMinimum: 0). With every
+// affected domain ready the approval records without caps and writes no
+// purchase_approval.
+const capsValid = (caps: SpendCaps): boolean =>
+  Number.isFinite(caps.max_network_spend) && caps.max_network_spend > 0
+  && Number.isFinite(caps.max_account_spend) && caps.max_account_spend > 0;
+
 export async function approveSatelliteGate(networkId: string, nowIso = new Date().toISOString(), caps?: SpendCaps): Promise<void> {
   const readiness = await readDeployReadiness(networkId);
   if (readiness.overall_status !== 'pass') {
@@ -173,20 +180,18 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
 
   // Purchase approval exists only on the renderer contract; a legacy ledger
   // keeps the gate exactly as it was (Q12), matrix handled at purchase time.
-  const pendingNewSites = rendererContract
-    ? affectedSites(ledger, config).filter((siteId) => {
-        const site = ledger.sites.find((entry) => entry.site_id === siteId);
-        return site !== undefined && site.domain !== null && site.domain.mode === 'new' && !siteDomainReady(site);
-      })
+  const pendingDomainSites = rendererContract
+    ? sitesNeedingPurchase(ledger, config).filter((site) => !siteDomainReady(site)).map((site) => site.site_id)
     : [];
-  const approval = pendingNewSites.length === 0 ? null : (() => {
-    if (caps === undefined) {
-      throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} sites=${pendingNewSites.join(',')} need --max-network-spend and --max-account-spend`);
+  const approval = pendingDomainSites.length === 0 ? null : (() => {
+    const capsRequired = pendingDomainSites.some((siteId) => ledger.sites.find((entry) => entry.site_id === siteId)?.domain?.mode === 'new');
+    if ((capsRequired && caps === undefined) || (caps !== undefined && !capsValid(caps))) {
+      throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} sites=${pendingDomainSites.join(',')} need --max-network-spend and --max-account-spend as finite positive numbers`);
     }
     return purchaseApprovalFor(ledger, config, gateHandoffId ?? gate.phase, caps);
   })();
   if (approval !== null) {
-    process.stdout.write('purchase approval: ' + approval.sites.map((site) => site.site_id + '=' + site.name + '@' + site.account_id).join(' ') + ' caps network=' + caps?.max_network_spend + ' account=' + caps?.max_account_spend + '\n');
+    process.stdout.write('purchase approval: ' + approval.sites.map((site) => site.site_id + '=' + site.name + '@' + site.account_id).join(' ') + ' caps network=' + (approval.max_network_spend ?? 'none') + ' account=' + (approval.max_account_spend ?? 'none') + '\n');
   }
 
   await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
@@ -208,9 +213,18 @@ if (require.main === module) {
   };
   const maxNetworkSpend = flagValue('--max-network-spend');
   const maxAccountSpend = flagValue('--max-account-spend');
+  // Both flags must arrive together with finite positive values; anything else
+  // (a lone flag, a trailing flag, a non-number, a non-positive number) halts
+  // here instead of recording NaN/null into the ledger (B-F1).
   const caps = maxNetworkSpend === undefined && maxAccountSpend === undefined
     ? undefined
-    : { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
+    : (() => {
+        const parsed = { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
+        if (!capsValid(parsed)) {
+          throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} --max-network-spend and --max-account-spend must be given together as finite positive numbers`);
+        }
+        return parsed;
+      })();
   approveSatelliteGate(networkId, new Date().toISOString(), caps).then(() => {
     process.stdout.write('DONE\n');
   });

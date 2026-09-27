@@ -1,14 +1,17 @@
 import { expect, test } from "bun:test";
 import { existsSync } from "fs";
-import { readFile, writeFile } from "fs/promises";
+import { mkdir, readFile, writeFile } from "fs/promises";
 import path from "path";
+import type { DeployPending } from "../scripts/libraries/contracts";
 const snapshotRoot = (fixture: NetFixture, siteId: string): string =>
   path.join(fixture.specRoot, "workspaces", "seo", "satellite-network", NETWORK_ID, "deployed", siteId);
 import {
   NETWORK_ID,
   setupNetwork,
   runNetworkDeploy,
+  setHandoffInputs,
   readOfflineCalls,
+  readOfflineWorkers,
   type NetFixture,
 } from "./_helpers/network-fixture";
 
@@ -126,4 +129,59 @@ test("deploying site without pending record fails instead of blind redeploy", as
   const run = await runNetworkDeploy(fixture);
   expect(run.exitCode).toBe(1);
   expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
+});
+
+
+test("network dry-run mutates no ledger, pending record, or remote state", async () => {
+  // site-1 holds a pending record and is not affected (only site-2's cycle
+  // entry is open): a dry run skips the reconcile loop, so it cannot reset the
+  // ledger, clear the pending file, or call remote status.
+  const fixture = await setupNetwork("dry-run", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: "ver-old-1" },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null, openCycle: "same" },
+  ]);
+  const pending: DeployPending = {
+    attempt_id: "attempt-dry-run",
+    prior_state: "live",
+    previous_version_id: "ver-old-1",
+    attempted_dist_tree_hash: await fixture.distHash("site-1"),
+    attempted_build_record_hash: "",
+    worker_name: fixture.workerName("site-1"),
+    started_at: "2026-05-09T00:00:00.000Z",
+    uploaded_version_id: null,
+  };
+  const site1PendingPath = path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_pending.json");
+  await mkdir(path.dirname(site1PendingPath), { recursive: true });
+  await writeFile(site1PendingPath, JSON.stringify(pending, null, 2));
+  await setHandoffInputs(fixture, { dry_run: true });
+  const ledgerBefore = await readFile(fixture.ledgerPath, "utf8");
+  const pendingBefore = await readFile(site1PendingPath, "utf8");
+  const workersBefore = await readOfflineWorkers(fixture.offline);
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+  expect(logText).toContain("site-2: deployed");
+  expect(await readFile(fixture.ledgerPath, "utf8")).toBe(ledgerBefore);
+  expect(await readFile(site1PendingPath, "utf8")).toBe(pendingBefore);
+  expect(await siteState(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(path.join(fixture.siteRoot("site-2"), "09-deploy", "deploy_pending.json"))).toBe(false);
+  expect(await readOfflineWorkers(fixture.offline)).toEqual(workersBefore);
+  expect(await readOfflineCalls(fixture.offline)).toHaveLength(0);
+});
+
+test("a STATUS render failure is recorded in the run log instead of claiming the artifact", async () => {
+  const fixture = await setupNetwork("status-render-fails", [
+    { siteId: "site-1", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await mkdir(fixture.statusPath, { recursive: true });
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(0);
+  expect(await siteState(fixture, "site-1")).toBe("live");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("DONE");
+  expect(logText).toContain("STATUS_RENDER_FAILED");
+  expect(logText).not.toContain("STATUS: ");
 });

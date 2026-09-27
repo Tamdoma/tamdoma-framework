@@ -302,6 +302,48 @@ test('planned candidate list is exactly the ledger name and never generated', ()
   expect(candidate.slugType).toBe('operator-supplied');
 });
 
+test('existing-only pending surface adopts every site through a caps-free approval', async () => {
+  const config = configFixture(['site-1', 'site-2'], { 'site-1': 'existing', 'site-2': 'existing' });
+  const ledger = ledgerFixture([siteRow('site-1', 'existing', 'approved'), siteRow('site-2', 'existing', 'approved')]);
+  ledger.purchase_approval = purchaseApprovalFor(ledger, config, 'gate-handoff-1');
+  expect(!('max_network_spend' in ledger.purchase_approval), 'approval recorded without caps').toBe(true);
+  const stub: RegistrarStub = { availability: {}, calls: [] };
+  const result = await runRendererPurchase({ ledger, config, fetcher: registrarFetcher(stub), resolveToken, deps: deps(stub) });
+  expect(result.outcomes.every((outcome) => outcome.status === 'adopted')).toBe(true);
+  expect(result.approval).not.toBeNull();
+  expect(stub.calls.filter((call) => call.method === 'POST' && call.url.includes('/registrar/registrations')).length).toBe(0, 'adoption never POSTs a registration');
+  expect(stub.calls.filter((call) => call.url.includes('/zones?')).length).toBe(2);
+  const complete = assertNetworkPurchaseComplete(ledger, config, result.outcomes);
+  expect(complete.ok).toBe(true);
+});
+
+test('caps-free approval with a pending new site halts PURCHASE_CAPS_MISSING instead of billing uncapped', async () => {
+  const config = configFixture(['site-1', 'site-2'], { 'site-2': 'existing' });
+  const ledger = ledgerFixture([siteRow('site-1', 'new', 'approved'), siteRow('site-2', 'existing', 'approved')]);
+  // Hand-built caps-free record: the gate can only produce this with no
+  // pending new-mode site, so reaching a new-mode purchase with it means the
+  // ledger drifted and must not bill.
+  ledger.purchase_approval = purchaseApprovalFor(ledgerFixture([siteRow('site-2', 'existing', 'approved')]), configFixture(['site-2'], { 'site-2': 'existing' }), 'gate-handoff-1');
+  ledger.purchase_approval.sites = [
+    { site_id: 'site-1', name: 'site-1.example', mode: 'new', account_id: 'acct-a' },
+    { site_id: 'site-2', name: 'site-2.example', mode: 'existing', account_id: 'acct-b' }
+  ];
+  const stub: RegistrarStub = { availability: { 'site-1.example': { registrable: true, cost: 10 } }, calls: [] };
+  const result = await runRendererPurchase({ ledger, config, fetcher: registrarFetcher(stub), resolveToken, deps: deps(stub) });
+  const bySite = new Map(result.outcomes.map((outcome) => [outcome.site_id, outcome]));
+  expect(bySite.get('site-1')?.status === 'halted' && (bySite.get('site-1') as { code: string }).code === 'PURCHASE_CAPS_MISSING').toBe(true);
+  expect(stub.calls.some((call) => call.method === 'POST' && call.url.includes('/registrar/registrations'))).toBe(false);
+});
+
+test('checkPurchaseApproval halts PURCHASE_APPROVAL_STALE when a site mode drifted after approval', () => {
+  const config = configFixture(['site-1'], { 'site-1': 'existing' });
+  const ledger = ledgerFixture([siteRow('site-1', 'existing', 'approved')]);
+  const approval = recordedApproval(config, ledger);
+  approval.sites[0].mode = 'new';
+  const result = checkPurchaseApproval(approval, ledger, config);
+  expect(!result.ok && result.error.code === 'PURCHASE_APPROVAL_STALE').toBe(true);
+});
+
 test('0.3.0 ledgers keep the legacy contract and matrix math byte-identical', () => {
   const legacy = ledgerFixture([siteRow('site-1', 'new', 'audited')]);
   legacy._schema_version = '0.3.0';

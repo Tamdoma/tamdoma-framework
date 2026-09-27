@@ -425,7 +425,11 @@ const finishActivatedDeploy = async (run: DeploymentRun, pending: DeployPending,
   const deployLogPath = path.join(run.handoff.inputs.site_root, DEPLOY_LOG_PATH);
   const deployErrorPath = path.join(run.handoff.inputs.site_root, DEPLOY_ERROR_PATH);
   const priorLog = await readJsonFile<DeployLog>(deployLogPath).catch(() => null);
+  // A log written under skip_liveness_check does not count as recorded (plan
+  // D7, review B-F3): the rerun performs liveness, or re-halts LIVENESS_SKIPPED
+  // when the flag is still passed.
   const recorded = priorLog !== null
+    && priorLog.liveness_check.skipped !== true
     && priorLog._deployment_id === versionId
     && (pending.attempted_build_record_hash === "" || priorLog._deployed_build_record_hash === pending.attempted_build_record_hash);
   let log = priorLog;
@@ -617,6 +621,9 @@ export const reconcilePendingSite = async (
   const recordReconcileHalt = async (error: DeployHalt): Promise<void> => {
     const now = new Date().toISOString();
     await writeFailure(run, error, run.wrangler.invocations);
+    // Plan D7 convention, shared with recordDeployFailure: post-pending halts
+    // record DEPLOY_PENDING_RECONCILIATION in the ledger; the specific code
+    // stays in deploy_error.json (writeFailure above).
     await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) =>
       appendPhaseLog(ledger, {
         phase: "09-deploy",
@@ -625,7 +632,7 @@ export const reconcilePendingSite = async (
         completed_at: now,
         status: "failed",
         deliverables: [],
-        error: error.code,
+        error: "DEPLOY_PENDING_RECONCILIATION",
       }, now));
   };
   try {

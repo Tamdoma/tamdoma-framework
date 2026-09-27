@@ -490,8 +490,6 @@
         "gate_handoff_id",
         "approved_at",
         "currency",
-        "max_network_spend",
-        "max_account_spend",
         "sites"
       ],
       "properties": {

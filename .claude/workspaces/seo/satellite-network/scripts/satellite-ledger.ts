@@ -42,8 +42,11 @@ export interface PurchaseApproval {
   gate_handoff_id: string;
   approved_at: string;
   currency: 'USD';
-  max_network_spend: number;
-  max_account_spend: number;
+  // Absent when the gate approved an existing-only pending surface: adoption
+  // is free, so no spend caps were taken. Present (validated > 0) whenever a
+  // pending new-mode site can bill.
+  max_network_spend?: number;
+  max_account_spend?: number;
   sites: PurchaseApprovalSite[];
 }
 

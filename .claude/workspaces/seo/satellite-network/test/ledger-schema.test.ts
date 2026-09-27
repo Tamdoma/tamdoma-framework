@@ -115,11 +115,14 @@ test('schema rejects purchase_approval on a 0.3.0 ledger', () => {
   expect(validate(ledger) === false, '0.3.0 must not carry purchase_approval').toBe(true);
 });
 
-test('schema rejects a purchase_approval missing caps', () => {
+test('schema accepts a caps-free purchase_approval and rejects non-positive caps', () => {
   const approval = purchaseApprovalFixture();
   delete approval.max_network_spend;
-  const ledger = fixtureLedger('0.4.0', { purchase_approval: approval });
-  expect(validate(ledger) === false, 'caps are required fields').toBe(true);
+  delete approval.max_account_spend;
+  expect(validate(fixtureLedger('0.4.0', { purchase_approval: approval })) === true, 'existing-only approval carries no caps').toBe(true);
+  const bad = purchaseApprovalFixture();
+  bad.max_network_spend = 0;
+  expect(validate(fixtureLedger('0.4.0', { purchase_approval: bad })) === false, 'present caps must be positive').toBe(true);
 });
 
 test('schema rejects a _schema_version outside the accepted set', () => {

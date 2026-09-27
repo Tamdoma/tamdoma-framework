@@ -139,27 +139,52 @@ const republishMissingSnapshot = async (
   });
 };
 
+// DeployHalt.message already carries "<CODE>: <detail>"; the context adds the
+// halt's structured fields so codes like DEPLOY_RECONCILE_UNRELATED_VERSION
+// still name their ids once the halt is captured into a per-site outcome.
+const failureReason = (error: DeployHalt): string =>
+  Object.keys(error.context).length === 0
+    ? error.message
+    : `${error.message} ${JSON.stringify(error.context)}`;
+
 export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome[]> => {
   const handoff = await parseNetworkHandoff(handoffPath);
   const config = await readNetworkConfig(handoff.inputs.network_config_path);
   const ledgerPath = handoff.inputs.ledger_path;
   const networkRoot = handoff.inputs.network_root;
+  const dryRun = handoff.inputs.dry_run === true;
+  const outcomes: SiteOutcome[] = [];
+  const failedIds = new Set<string>();
+  const captureSiteHalt = async (siteId: string, error: DeployHalt): Promise<void> => {
+    if (!dryRun) await recordSiteDeployFailure(ledgerPath, siteId, error.code);
+    failedIds.add(siteId);
+    outcomes.push({ site_id: siteId, status: "failed", reason: failureReason(error) });
+  };
 
   // Reconcile every pending holder first, in config order, including sites
-  // outside affectedSites (design, "Redeploy and reconciliation").
-  for (const configSite of config.sites) {
-    const pending = await readDeployPending(siteRootFor(networkRoot, configSite.site_id));
-    if (pending !== null) {
-      await reconcilePendingSite(siteHandoff(handoff, configSite.site_id), pending);
+  // outside affectedSites (design, "Redeploy and reconciliation"). A halted
+  // reconcile is captured as that site's failed outcome; the run continues
+  // with the remaining sites and ends NETWORK_INCOMPLETE naming it.
+  if (!dryRun) {
+    for (const configSite of config.sites) {
+      const pending = await readDeployPending(siteRootFor(networkRoot, configSite.site_id));
+      if (pending !== null) {
+        try {
+          await reconcilePendingSite(siteHandoff(handoff, configSite.site_id), pending);
+        } catch (error) {
+          if (!(error instanceof DeployHalt)) throw error;
+          await captureSiteHalt(configSite.site_id, error);
+        }
+      }
     }
   }
 
   const ledger = await readLedger(ledgerPath);
   const networkLedger = ledger as unknown as NetworkLedger;
   const rendererContract = ledgerBuildContract(ledger) === "renderer";
-  const outcomes: SiteOutcome[] = [];
 
   for (const siteId of affectedSites(networkLedger, config)) {
+    if (failedIds.has(siteId)) continue;
     const site = ledger.sites.find((entry) => entry.site_id === siteId);
     if (site === undefined || !domainReadyForDeploy(site) || !DEPLOYABLE_STATES.has(site.current_state)) {
       const reason = site === undefined
@@ -174,9 +199,17 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
     if (site.current_state === "live" && openCycleSite(networkLedger, siteId) === null) {
       const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
       if (lastCompletedDeployHash(ledger, siteId) === distHash) {
-        if (rendererContract) {
+        if (rendererContract && !dryRun) {
           const snapshot = await currentSnapshot(config.network_id, siteId);
-          if (snapshot === null) await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger, distHash);
+          if (snapshot === null) {
+            try {
+              await republishMissingSnapshot(config.network_id, siteId, siteRoot, ledger, distHash);
+            } catch (error) {
+              if (!(error instanceof DeployHalt)) throw error;
+              await captureSiteHalt(siteId, error);
+              continue;
+            }
+          }
         }
         outcomes.push({ site_id: siteId, status: "already_deployed", reason: null });
         continue;
@@ -187,12 +220,12 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
       outcomes.push({ site_id: siteId, status: "deployed", reason: null });
     } catch (error) {
       if (!(error instanceof DeployHalt)) throw error;
-      await recordSiteDeployFailure(ledgerPath, siteId, error.code);
-      outcomes.push({ site_id: siteId, status: "failed", reason: error.message });
+      await captureSiteHalt(siteId, error);
     }
   }
 
   const statusOutput = path.join(networkRoot, "STATUS.html");
+  let statusNote = `STATUS: ${statusOutput}`;
   try {
     runPerNetwork({
       $schema: "handoff-v1",
@@ -208,20 +241,22 @@ export const runNetworkDeploy = async (handoffPath: string): Promise<SiteOutcome
         log_path: path.join(networkRoot, "09-network", "STATUS.log.json"),
       },
     });
-  } catch {
-    // STATUS is evidence, not a deploy gate; an incomplete network still reports below.
+  } catch (error) {
+    // STATUS is evidence, not a deploy gate; the log records the failure
+    // instead of claiming an artifact that does not exist.
+    statusNote = `STATUS_RENDER_FAILED: ${error instanceof Error ? error.message : String(error)}`;
   }
 
   await mkdir(path.dirname(handoff.outputs.log_path), { recursive: true });
   const pendingSites = outcomes.filter((outcome) => outcome.status === "failed" || outcome.status === "not_ready");
   const lines = outcomes.map((outcome) => `${outcome.site_id}: ${outcome.status}${outcome.reason === null ? "" : " (" + outcome.reason + ")"}`);
   if (pendingSites.length > 0) {
-    await writeFile(handoff.outputs.log_path, `FAILED\n${lines.join("\n")}\nSTATUS: ${statusOutput}\n`);
+    await writeFile(handoff.outputs.log_path, `FAILED\n${lines.join("\n")}\n${statusNote}\n`);
     halt("NETWORK_INCOMPLETE", `network deploy incomplete: ${pendingSites.map((outcome) => outcome.site_id).join(", ")}`, "phases/per-network", {
       sites: pendingSites.map((outcome) => `${outcome.site_id}:${outcome.reason ?? outcome.status}`).join(","),
     });
   }
-  await writeFile(handoff.outputs.log_path, `DONE\n${lines.join("\n")}\nSTATUS: ${statusOutput}\n`);
+  await writeFile(handoff.outputs.log_path, `DONE\n${lines.join("\n")}\n${statusNote}\n`);
   return outcomes;
 };
 

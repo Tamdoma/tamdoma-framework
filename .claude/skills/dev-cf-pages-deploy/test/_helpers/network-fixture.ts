@@ -346,5 +346,13 @@ export const runNetworkDeploy = async (fixture: NetFixture): Promise<RunResult> 
   return { exitCode, stdout, stderr };
 };
 
+// Merge optional inputs (dry_run, skip_liveness_check, ...) into the fixture
+// handoff; pass undefined to remove a key.
+export const setHandoffInputs = async (fixture: NetFixture, inputs: Record<string, boolean | string | undefined>): Promise<void> => {
+  const handoff = JSON.parse(await readFile(fixture.handoffPath, "utf8")) as { inputs: Record<string, unknown> };
+  handoff.inputs = { ...handoff.inputs, ...inputs };
+  await writeFile(fixture.handoffPath, JSON.stringify(handoff, null, 2) + "\n");
+};
+
 export { readOfflineCalls, readOfflineWorkers };
 export type { OfflineCloudflare, OfflineControls };

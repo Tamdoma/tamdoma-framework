@@ -9,7 +9,7 @@ import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
 import type { CfHostingPoolEntry } from '../../dev-cf-pages-deploy/scripts/libraries/contracts';
 import { pickHostingAccount } from '../../dev-cf-pages-deploy/subroutines/prep/pick-hosting-account';
 import { DeployHalt } from '../../dev-cf-pages-deploy/scripts/libraries/halt-codes';
-import type { NetworkLedger, PurchaseApproval, SatelliteNetworkConfig, SiteLedger, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { NetworkLedger, PurchaseApproval, PurchaseApprovalSite, SatelliteNetworkConfig, SiteLedger, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { affectedSites } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import {
   DomainPurchaseHalt,
@@ -33,14 +33,7 @@ export interface SpendCaps {
   max_account_spend: number;
 }
 
-export type { PurchaseApproval };
-
-export interface PurchaseApprovalSite {
-  site_id: string;
-  name: string;
-  mode: 'new' | 'existing';
-  account_id: string;
-}
+export type { PurchaseApproval, PurchaseApprovalSite };
 
 export interface RendererPurchaseDeps {
   checkAvailability(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<AvailabilityResult[], DomainPurchaseHalt>>;
@@ -120,7 +113,10 @@ export function assignedHostingAccounts(config: SatelliteNetworkConfig, ledger: 
   return assigned;
 }
 
-export function purchaseApprovalFor(ledger: NetworkLedger, config: SatelliteNetworkConfig, gateHandoffId: string, caps: SpendCaps): PurchaseApproval {
+// Caps ride the record only when the operator supplied them at the gate;
+// an existing-only pending surface is approved without caps (adoption is
+// free), so the fields stay absent rather than fabricated.
+export function purchaseApprovalFor(ledger: NetworkLedger, config: SatelliteNetworkConfig, gateHandoffId: string, caps?: SpendCaps): PurchaseApproval {
   const needing = sitesNeedingPurchase(ledger, config);
   const accounts = assignedHostingAccounts(config, ledger, needing.map((site) => site.site_id));
   const sites = needing.map((site): PurchaseApprovalSite => ({
@@ -133,8 +129,7 @@ export function purchaseApprovalFor(ledger: NetworkLedger, config: SatelliteNetw
     gate_handoff_id: gateHandoffId,
     approved_at: new Date().toISOString(),
     currency: 'USD',
-    max_network_spend: caps.max_network_spend,
-    max_account_spend: caps.max_account_spend,
+    ...(caps === undefined ? {} : { max_network_spend: caps.max_network_spend, max_account_spend: caps.max_account_spend }),
     sites
   };
 }
@@ -148,13 +143,15 @@ export function checkPurchaseApproval(approval: PurchaseApproval | null, ledger:
   for (const site of needing) {
     const recorded = approval.sites.find((entry) => entry.site_id === site.site_id);
     const assigned = accounts.get(site.site_id) as CfHostingPoolEntry;
-    if (recorded === undefined || recorded.name !== site.domain.name || recorded.account_id !== assigned.account_id) {
+    if (recorded === undefined || recorded.name !== site.domain.name || recorded.mode !== site.domain.mode || recorded.account_id !== assigned.account_id) {
       return {
         ok: false,
         error: new DomainPurchaseHalt('PURCHASE_APPROVAL_STALE', 'Recorded purchase approval no longer matches the ledger plan or the config assignment.', {
           site_id: site.site_id,
           recorded_name: recorded?.name ?? '',
           planned_name: site.domain.name,
+          recorded_mode: recorded?.mode ?? '',
+          planned_mode: site.domain.mode,
           recorded_account_id: recorded?.account_id ?? '',
           assigned_account_id: assigned.account_id
         })
@@ -203,7 +200,6 @@ export async function runRendererPurchase(options: RendererPurchaseOptions): Pro
   if (!approvalCheck.ok) throw approvalCheck.error;
   const approval = approvalCheck.value;
   const accounts = assignedHostingAccounts(options.config, options.ledger, needing.map((site) => site.site_id));
-  const caps: SpendCaps = { max_network_spend: approval.max_network_spend, max_account_spend: approval.max_account_spend };
   const selections: PurchaseSelection[] = [];
   const outcomes: PurchaseSiteOutcome[] = [];
   for (const site of needing) {
@@ -220,6 +216,13 @@ export async function runRendererPurchase(options: RendererPurchaseOptions): Pro
         outcomes.push({ site_id: site.site_id, status: 'adopted', domain: site.domain.name, zone: adopted.value.zone, propagation: adopted.value.propagation });
         continue;
       }
+      // Caps are recorded by the gate whenever a pending site is new-mode; a
+      // new-mode site reaching this branch without them means the record was
+      // written under a different rule and cannot safely bill.
+      if (approval.max_network_spend === undefined || approval.max_account_spend === undefined) {
+        throw new DomainPurchaseHalt('PURCHASE_CAPS_MISSING', 'Recorded purchase approval carries no spend caps for a new-mode purchase.', { site_id: site.site_id });
+      }
+      const caps: SpendCaps = { max_network_spend: approval.max_network_spend, max_account_spend: approval.max_account_spend };
       const candidate = plannedDomainCandidate(site.domain);
       const availability = await options.deps.checkAvailability(fetcher, token, account, candidate.domain);
       if (!availability.ok) throw availability.error;
@@ -272,6 +275,13 @@ interface RegistrationStatusPayload {
   result?: { status?: unknown; workflow_id?: string | null; expires_at?: string | null };
 }
 
+// A-N1 (2026-09-28): no request-level idempotency key is wired. The
+// Cloudflare v4 API surface used here takes no idempotency key or header on
+// this endpoint, and the repo's local helper (persistIdempotencyKey) writes a
+// purchase-log path this route does not own. The existing replay guard is
+// registrationRequestWithLookupRetry: on a network-error POST it looks the
+// domain up in the account's registration list and adopts that result instead
+// of re-POSTing.
 async function registerDomainRequest(fetcher: FetchLike, token: string, account: CfHostingPoolEntry, name: string): Promise<Result<{ terminal_status: string; payload: unknown }, DomainPurchaseHalt>> {
   const endpoint = '/accounts/' + account.account_id + '/registrar/registrations';
   const posted = await registrationRequestWithLookupRetry<{ result?: unknown }>(fetcher, token, account.account_id, name, endpoint, { method: 'POST', body: JSON.stringify({ domain_name: name, auto_renew: true }) }, { maxRetries: 2, initialBackoffSeconds: 2, sleep });

@@ -10,6 +10,7 @@ import {
   NETWORK_ID,
   setupNetwork,
   runNetworkDeploy,
+  setHandoffInputs,
   readOfflineCalls,
   readOfflineWorkers,
   type NetFixture,
@@ -227,6 +228,7 @@ test("unrelated active version halts DEPLOY_RECONCILE_UNRELATED_VERSION naming b
   const run = await runNetworkDeploy(fixture);
   expect(run.exitCode).toBe(1);
   const output = run.stderr + run.stdout;
+  expect(output).toContain("NETWORK_INCOMPLETE");
   expect(output).toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
   expect(output).toContain(foreign);
   expect(output).toContain(OLD_VERSION);
@@ -262,6 +264,7 @@ test("dist change while pending halts DEPLOY_RECONCILE_DIST_CHANGED", async () =
 
   const run = await runNetworkDeploy(fixture);
   expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
   expect(run.stderr + run.stdout).toContain("DEPLOY_RECONCILE_DIST_CHANGED");
   expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
 });
@@ -285,6 +288,7 @@ test("recorded-id first publication reconciles; unrecorded and foreign ones halt
   const unresolved = await runNetworkDeploy(unrecorded);
   expect(unresolved.exitCode).toBe(1);
   expect(unresolved.stderr + unresolved.stdout).toContain("DEPLOY_RECONCILE_UNRESOLVED");
+  expect(unresolved.stderr + unresolved.stdout).toContain("NETWORK_INCOMPLETE");
 
   const foreign = await setupNetwork("reconcile-foreign", [
     { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: null },
@@ -294,6 +298,7 @@ test("recorded-id first publication reconciles; unrecorded and foreign ones halt
   const unresolvedForeign = await runNetworkDeploy(foreign);
   expect(unresolvedForeign.exitCode).toBe(1);
   expect(unresolvedForeign.stderr + unresolvedForeign.stdout).toContain("DEPLOY_RECONCILE_UNRESOLVED");
+  expect(unresolvedForeign.stderr + unresolvedForeign.stdout).toContain("NETWORK_INCOMPLETE");
 });
 
 test("pending with no deployment resets and publishes normally", async () => {
@@ -365,8 +370,12 @@ test("edited source with missing snapshot halts SNAPSHOT_SOURCE_CHANGED naming t
   await writeFile(path.join(fixture.siteRoot("site-1"), "01-persona", "persona.json"), JSON.stringify({ business_name: "edited post-deploy" }));
   const run = await runNetworkDeploy(fixture);
   expect(run.exitCode).toBe(1);
+  expect(run.stderr + run.stdout).toContain("NETWORK_INCOMPLETE");
   expect(run.stderr + run.stdout).toContain("SNAPSHOT_SOURCE_CHANGED");
   expect(run.stderr + run.stdout).toContain("persona");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: failed");
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
   expect(await wranglerCalls(fixture, /^(deploy|versions) /)).toHaveLength(0);
 });
 
@@ -405,4 +414,105 @@ test("interrupted first build resumes unfinished sites only", async () => {
   const site2 = workers.find((worker) => worker.name === fixture.workerName("site-2"));
   expect(site2?.deployments).toHaveLength(1);
   expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(0);
+});
+
+
+test("a reconcile-halted site is captured while remaining sites still deploy", async () => {
+  // No cycle: both sites are affected. site-1's pending reconcile halts on an
+  // unrelated active version; site-2 still first-deploys. The run ends
+  // NETWORK_INCOMPLETE naming site-1 with its specific code.
+  const fixture = await setupNetwork("reconcile-capture", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION },
+    { siteId: "site-2", state: "domain_ready", domainStatus: "configured", deployedVersionId: null },
+  ]);
+  await writePending(fixture, "site-1");
+  const foreign = "55555555-5555-5555-5555-555555555555";
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), foreign, null));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  const output = run.stderr + run.stdout;
+  expect(output).toContain("NETWORK_INCOMPLETE");
+  expect(output).toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
+  expect(output).toContain(foreign);
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  expect(await siteStateOf(fixture, "site-2")).toBe("live");
+  expect(await wranglerCalls(fixture, /^deploy /)).toHaveLength(1);
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: failed");
+  expect(logText).toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
+  expect(logText).toContain("site-2: deployed");
+  const ledger = await fixture.readLedger();
+  expect(deployEntriesFor(ledger, "site-1", "failed").at(-1)?.error).toBe("DEPLOY_PENDING_RECONCILIATION");
+  expect(await wranglerCalls(fixture, /^(deploy|versions upload|versions deploy) .*site-1/)).toHaveLength(0);
+});
+
+test("a reconcile-halted pending holder outside the affected set forces NETWORK_INCOMPLETE", async () => {
+  // Only site-2's cycle entry is open, so site-1 is not affected. Its pending
+  // file still reconciles first, halts on the unrelated active version, and
+  // the run can never report DONE with a site left deploying + pending.
+  const fixture = await setupNetwork("pending-holder-halt", [
+    { siteId: "site-1", state: "deploying", domainStatus: "configured", deployedVersionId: OLD_VERSION },
+    { siteId: "site-2", state: "live", domainStatus: "configured", deployedVersionId: "33333333-3333-3333-3333-333333333333", openCycle: "older" },
+  ]);
+  await writePending(fixture, "site-1");
+  const foreign = "55555555-5555-5555-5555-555555555555";
+  await mutateWorkerState(fixture, (workers) => activateVersion(workers, fixture.workerName("site-1"), foreign, null));
+
+  const run = await runNetworkDeploy(fixture);
+  expect(run.exitCode).toBe(1);
+  const output = run.stderr + run.stdout;
+  expect(output).toContain("NETWORK_INCOMPLETE");
+  expect(output).toContain("DEPLOY_RECONCILE_UNRELATED_VERSION");
+  expect(output).not.toContain("DONE");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  expect(await siteStateOf(fixture, "site-2")).toBe("live");
+  // The unaffected deployable site still completed its tagged redeploy.
+  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites.find((site) => site.site_id === "site-2")?.state).toBe("deployed");
+  const logText = await readFile(path.join(fixture.root, "network-deploy.log"), "utf8");
+  expect(logText).toContain("site-1: failed");
+});
+
+test("skip-liveness halt rerun performs liveness without the flag and re-halts with it", async () => {
+  const fixture = await setupNetwork("skipped-rerun", [
+    { siteId: "site-1", state: "live", domainStatus: "configured", deployedVersionId: OLD_VERSION, openCycle: "older" },
+  ]);
+  await setHandoffInputs(fixture, { skip_liveness_check: true });
+
+  const first = await runNetworkDeploy(fixture);
+  expect(first.exitCode).toBe(1);
+  expect(first.stderr + first.stdout).toContain("LIVENESS_SKIPPED");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+
+  // Rerun still passing the flag: the skipped prior log is not recorded, so
+  // the reconcile finishes the log and re-halts LIVENESS_SKIPPED.
+  const second = await runNetworkDeploy(fixture);
+  expect(second.exitCode).toBe(1);
+  expect(second.stderr + second.stdout).toContain("LIVENESS_SKIPPED");
+  expect(second.stderr + second.stdout).toContain("NETWORK_INCOMPLETE");
+  expect(await siteStateOf(fixture, "site-1")).toBe("deploying");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(true);
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+
+  // Rerun without the flag: real liveness runs and the deploy completes.
+  await setHandoffInputs(fixture, { skip_liveness_check: undefined });
+  const third = await runNetworkDeploy(fixture);
+  expect(third.exitCode).toBe(0);
+  expect(await siteStateOf(fixture, "site-1")).toBe("live");
+  expect(existsSync(pendingPath(fixture, "site-1"))).toBe(false);
+  const log = JSON.parse(await readFile(path.join(fixture.siteRoot("site-1"), "09-deploy", "deploy_log.json"), "utf8")) as {
+    liveness_check: { skipped: boolean; status_code?: number };
+  };
+  expect(log.liveness_check.skipped).toBe(false);
+  expect(log.liveness_check.status_code).toBe(200);
+  expect(await wranglerCalls(fixture, /^versions upload /)).toHaveLength(1);
+  expect(await wranglerCalls(fixture, /^versions deploy /)).toHaveLength(1);
+  const ledger = await fixture.readLedger();
+  expect(ledger.update_cycles?.[0].sites[0].state).toBe("deployed");
 });
