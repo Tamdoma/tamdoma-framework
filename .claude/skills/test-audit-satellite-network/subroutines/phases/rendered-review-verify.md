@@ -1,0 +1,54 @@
+---
+name: phases/rendered-review-verify
+parent_skill: test-audit-satellite-network
+version: "1.0.0"
+description: |
+  Rendered-review gate route. Reruns the network comparison over current
+  dists, verifies every site review against current build, dist and capture
+  hashes, checks P2 pair coverage, writes the repairs envelope carrying
+  review_results and p2_coverage, renders the pre-gate STATUS.html, and stamps
+  the gate handoff log.
+inputs:
+  required:
+    - key: network_id
+      type: string
+      description: "Satellite network id; resolves the ledger, config, and <repo>/seo/satellite-network/<network_id> artifact root."
+    - key: gate_handoff_path
+      type: path
+      description: "Gate handoff JSON whose id the envelope binds to and whose outputs.log_path receives the completion stamp. outputs.report_dir should name <network_root>/08-review so the advance-phase C3 search finds repairs.json."
+outputs:
+  - key: repairs_envelope
+    type: path
+    description: "<network_root>/08-review/repairs.json (absent on any HALT)."
+  - key: status_report
+    type: path
+    description: "<network_root>/09-network/STATUS.html plus .status-report.json."
+---
+
+# Subroutine: phases/rendered-review-verify
+
+## Purpose
+
+Gate the rendered review: compare, parse, freshness, coverage, merge. Deterministic work only.
+
+## Process
+
+1. Run from the repository root:
+
+```bash
+bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
+```
+
+2. The script reruns the network comparison in-process over every existing `08-audit/per-site-comparison-payload.json`; anything but `overall_status: pass` halts before a review is read.
+3. It parses every site review and checks freshness: affected sites halt `SITE_REVIEW_MISSING`/`SITE_REVIEW_STALE`, unchanged out-of-cycle sites halt `PEER_REVIEW_STALE`. Failed-but-current affected reviews continue to the merge.
+4. It checks P2 pair coverage: every pair of sites sharing a sitemap page kind, per region, must be covered by a review holding a P2 result naming the other site at its current capture hash while the covering site's own capture is current. A miss halts `P2_COVERAGE_MISSING: sites=<a>,<b> page_kind=<k> region=<r>`.
+5. It merges findings: assignment findings give one repair entry per site with every finding in `items`; a module defect halts `RENDERED_MODULE_DEFECT`; a page_content finding halts `PAGE_CONTENT_REPAIR_REQUIRED`; conflicting slot proposals halt `ASSIGNMENT_CONFLICT`; a failed review with no findings halts `REVIEW_FINDINGS_MISSING`.
+6. On success it writes the envelope atomically at `08-review/repairs.json` (C3 fields plus `review_results` and `p2_coverage`), renders the pre-gate STATUS through the status skill's per-network runner, and writes the gate handoff's `outputs.log_path`. No file is written on any HALT.
+
+## Halts
+
+- `HALT: INVALID_GATE_HANDOFF`: handoff unreadable or missing id.
+- `HALT: SITE_REVIEW_MISSING` / `SITE_REVIEW_STALE` / `SITE_REVIEW_INVALID` / `PEER_REVIEW_STALE`.
+- `HALT: P2_COVERAGE_MISSING: sites=<a>,<b> page_kind=<k> region=<r>`.
+- `HALT: ASSIGNMENT_CONFLICT` / `RENDERED_MODULE_DEFECT` / `PAGE_CONTENT_REPAIR_REQUIRED` / `REVIEW_FINDINGS_MISSING`.
+- `HALT: MISSING_INPUTS` / `NETWORK_COMPARISON_FAILED` / `INSUFFICIENT_SITES` from the comparison rerun; `HALT: LEDGER_SCHEMA_INVALID` from the STATUS render's phase-log append.

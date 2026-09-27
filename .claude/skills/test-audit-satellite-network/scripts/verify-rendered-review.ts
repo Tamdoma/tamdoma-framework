@@ -1,0 +1,468 @@
+#!/usr/bin/env bun
+// Rendered-review gate (satellite-review plan D11-D14). Reruns the network
+// comparison over current dists, parses every site review, checks each review
+// against current build/dist/capture hashes, checks P2 pair coverage, merges
+// findings into the C3 envelope and writes <network_root>/08-review/repairs.json
+// atomically, then renders the pre-gate STATUS.html through runPerNetwork and
+// stamps the gate handoff log. No envelope is written on any HALT.
+//
+// Usage: bun .claude/skills/test-audit-satellite-network/scripts/verify-rendered-review.ts <network_id> <gate_handoff_path>
+
+import { existsSync, readFileSync } from "node:fs";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
+import path from "node:path";
+import {
+  networkArtifactRoot,
+  networkConfigPath,
+  networkLedgerPath,
+  siteArtifactRoot,
+} from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import {
+  readNetworkLedger,
+  readSatelliteConfig,
+} from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { writeJsonAtomic } from "../../_shared/libraries/atomic-write";
+import { resolveRepoPathField } from "../../_shared/libraries/repo-paths/index";
+import {
+  type PairCoverage,
+  parseSiteReview,
+  type RenderedReviewEnvelope,
+  type ReviewFinding,
+  ReviewRecordHalt,
+  type ReviewResult,
+  reviewFreshness,
+  type SiteReview,
+  siteReviewPath,
+} from "../../_shared/libraries/satellite-review-records";
+import { readSitemap } from "../../_shared/libraries/satellite-site-capture";
+import type { StatusHandoff } from "../../cast-satellite-status-report/scripts/lib/state-types";
+import { runPerNetwork } from "../../cast-satellite-status-report/scripts/run-per-network";
+import { type AuditHandoff, runNetworkComparison } from "./audit-core";
+import { hashFile } from "./audit-io";
+
+class GateHalt extends Error {
+  constructor(
+    public readonly code: string,
+    detail: string,
+  ) {
+    super(`HALT: ${code}: ${detail}`);
+    this.name = "GateHalt";
+  }
+}
+
+type GateHandoff = {
+  $schema?: string;
+  id?: unknown;
+  inputs?: Record<string, unknown>;
+  outputs?: Record<string, unknown>;
+};
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const ENVELOPE_SCHEMA = {
+  type: "object",
+  required: [
+    "blueprint",
+    "output_dir",
+    "units_per_batch",
+    "gate_handoff_id",
+    "repairs",
+    "review_results",
+    "p2_coverage",
+  ],
+  properties: {
+    blueprint: { const: "satellite-network-v2" },
+    output_dir: { type: "string", minLength: 1 },
+    units_per_batch: { const: 10 },
+    gate_handoff_id: { type: "string", minLength: 1 },
+    repairs: { type: "array" },
+    review_results: { type: "array" },
+    p2_coverage: { type: "array" },
+  },
+};
+
+const REVIEW_REGIONS = ["chrome", "main"] as const;
+
+interface GateInput {
+  networkId: string;
+  networkRoot: string;
+  gateId: string;
+  gateHandoff: GateHandoff;
+  gateHandoffPath: string;
+}
+
+const readGateHandoff = (gateHandoffPath: string): GateHandoff => {
+  let value: unknown;
+  try {
+    value = JSON.parse(readFileSync(gateHandoffPath, "utf8"));
+  } catch (error) {
+    throw new GateHalt(
+      "INVALID_GATE_HANDOFF",
+      `${gateHandoffPath}: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+  if (
+    !isRecord(value) ||
+    value.$schema !== "handoff-v1" ||
+    typeof value.id !== "string" ||
+    value.id === ""
+  ) {
+    throw new GateHalt(
+      "INVALID_GATE_HANDOFF",
+      `${gateHandoffPath}: missing id`,
+    );
+  }
+  return value;
+};
+
+// Criterion-2 order: comparison rerun first; a non-passing comparison blocks
+// the gate before any review is read.
+const rerunComparison = async (input: GateInput): Promise<void> => {
+  const config = await readSatelliteConfig(input.networkId);
+  const payloadPaths = config.sites
+    .map((site) =>
+      path.join(
+        siteArtifactRoot(input.networkId, site.site_id),
+        "08-audit",
+        "per-site-comparison-payload.json",
+      ),
+    )
+    .filter((payloadPath) => existsSync(payloadPath));
+  const networkDir = path.join(input.networkRoot, "09-network");
+  const handoff: AuditHandoff = {
+    $schema: "handoff-v1",
+    inputs: {
+      mode: "network-comparison",
+      network_id: input.networkId,
+      network_root: input.networkRoot,
+      network_config_path: networkConfigPath(input.networkId),
+      ledger_path: networkLedgerPath(input.networkId),
+      payload_paths: payloadPaths,
+    },
+    outputs: {
+      network_dir: networkDir,
+      log_path: path.join(
+        input.networkRoot,
+        "08-review",
+        "logs",
+        "network-comparison.log.json",
+      ),
+    },
+  };
+  const comparison = (await runNetworkComparison(handoff)) as {
+    overall_status: string;
+    halt_code?: string;
+  };
+  if (comparison.overall_status !== "pass") {
+    throw new GateHalt(
+      comparison.halt_code ?? "NETWORK_COMPARISON_FAILED",
+      `network-comparison ${comparison.overall_status}`,
+    );
+  }
+};
+
+// Hash currency for coverage (D12): the review's capture binding equals the
+// current capture manifest bytes. A failed review still covers when current.
+const captureCurrent = (siteRoot: string, review: SiteReview): boolean =>
+  hashFile(path.join(siteRoot, "08-review", "capture", "manifest.json")) ===
+  review.capture_manifest_hash;
+
+export async function verifyRenderedReview(
+  networkId: string,
+  gateHandoffPath: string,
+): Promise<RenderedReviewEnvelope> {
+  const networkRoot = networkArtifactRoot(networkId);
+  const gateHandoff = readGateHandoff(gateHandoffPath);
+  const gateId = gateHandoff.id as string;
+  const input: GateInput = {
+    networkId,
+    networkRoot,
+    gateId,
+    gateHandoff,
+    gateHandoffPath,
+  };
+
+  await rerunComparison(input);
+
+  const [ledger, config] = await Promise.all([
+    readNetworkLedger(networkId),
+    readSatelliteConfig(networkId),
+  ]);
+  const affected = new Set(affectedSites(ledger, config));
+  const siteIds = config.sites.map((site) => site.site_id);
+
+  // Parse every site review and check freshness (D11 step 2). Affected sites
+  // get SITE_REVIEW_* names; peers halt PEER_REVIEW_STALE (D12).
+  const reviews = new Map<string, { siteRoot: string; review: SiteReview }>();
+  for (const siteId of siteIds) {
+    const siteRoot = siteArtifactRoot(networkId, siteId);
+    if (!existsSync(siteReviewPath(siteRoot))) {
+      if (affected.has(siteId)) {
+        throw new GateHalt(
+          "SITE_REVIEW_MISSING",
+          `site=${siteId}: no site-review.json`,
+        );
+      }
+      throw new GateHalt(
+        "PEER_REVIEW_STALE",
+        `site=${siteId}: no site-review.json`,
+      );
+    }
+    let review: SiteReview;
+    try {
+      review = await parseSiteReview(siteRoot);
+    } catch (error) {
+      if (error instanceof ReviewRecordHalt) {
+        throw new GateHalt(
+          "SITE_REVIEW_INVALID",
+          `site=${siteId} ${error.field}: ${error.message}`,
+        );
+      }
+      throw error;
+    }
+    const result: ReviewResult = {
+      site_id: siteId,
+      result: review.result,
+      evidence_path: `${siteId}/08-review/site-review.json`,
+      build_record_hash: review.build_record_hash,
+      dist_tree_hash: review.dist_tree_hash,
+      capture_manifest_hash: review.capture_manifest_hash,
+    };
+    const freshness = await reviewFreshness(siteRoot, result);
+    if (!affected.has(siteId)) {
+      if (freshness !== "fresh") {
+        throw new GateHalt(
+          "PEER_REVIEW_STALE",
+          `site=${siteId}: peer review ${freshness}`,
+        );
+      }
+    } else if (freshness === "missing" || freshness === "stale") {
+      throw new GateHalt(
+        freshness === "missing" ? "SITE_REVIEW_MISSING" : "SITE_REVIEW_STALE",
+        `site=${siteId}: review ${freshness}`,
+      );
+    }
+    reviews.set(siteId, { siteRoot, review });
+  }
+
+  // Pair coverage (D12): every pair of sites sharing a sitemap page kind, per
+  // region, is covered by a review holding a P2 result for that kind and region
+  // whose compared_with names the other site at its current capture hash while
+  // the covering site's own capture is current.
+  const sitemapKinds = new Map<string, Set<string>>();
+  for (const siteId of siteIds) {
+    const pages = await readSitemap(
+      siteArtifactRoot(networkId, siteId),
+      siteId,
+    );
+    sitemapKinds.set(siteId, new Set(pages.map((page) => page.page_kind)));
+  }
+  const currentCaptureHash = new Map<string, string>();
+  for (const siteId of siteIds) {
+    currentCaptureHash.set(
+      siteId,
+      hashFile(
+        path.join(
+          siteArtifactRoot(networkId, siteId),
+          "08-review",
+          "capture",
+          "manifest.json",
+        ),
+      ),
+    );
+  }
+  const p2Coverage: PairCoverage[] = [];
+  for (let left = 0; left < siteIds.length; left += 1) {
+    for (let right = left + 1; right < siteIds.length; right += 1) {
+      const a = siteIds[left];
+      const b = siteIds[right];
+      const shared = [...(sitemapKinds.get(a) ?? new Set<string>())].filter(
+        (kind) => sitemapKinds.get(b)?.has(kind),
+      );
+      for (const pageKind of shared) {
+        for (const region of REVIEW_REGIONS) {
+          const covering = [a, b].find((candidate) => {
+            const entry = reviews.get(candidate);
+            if (entry === undefined) return false;
+            if (!captureCurrent(entry.siteRoot, entry.review)) return false;
+            return entry.review.p2.some(
+              (p2) =>
+                p2.page_kind === pageKind &&
+                p2.region === region &&
+                p2.compared_with.some(
+                  (peer) =>
+                    peer.site_id === (candidate === a ? b : a) &&
+                    peer.capture_manifest_hash ===
+                      currentCaptureHash.get(candidate === a ? b : a),
+                ),
+            );
+          });
+          if (covering === undefined) {
+            throw new GateHalt(
+              "P2_COVERAGE_MISSING",
+              `sites=${a},${b} page_kind=${pageKind} region=${region}`,
+            );
+          }
+          p2Coverage.push({
+            sites: [a, b],
+            page_kind: pageKind as PairCoverage["page_kind"],
+            region,
+            covered_by: covering,
+          });
+        }
+      }
+    }
+  }
+
+  // Merge (D13): all assignment findings for a site give one repair entry with
+  // every finding in items; a module defect halts, a page_content finding
+  // blocks with no file, conflicting slot proposals halt ASSIGNMENT_CONFLICT.
+  const repairs: RenderedReviewEnvelope["repairs"] = [];
+  for (const siteId of siteIds) {
+    const entry = reviews.get(siteId);
+    if (entry === undefined) continue;
+    if (entry.review.result !== "fail") continue;
+    const defect = entry.review.findings.find(
+      (finding): finding is Extract<ReviewFinding, { kind: "module_defect" }> =>
+        finding.kind === "module_defect",
+    );
+    if (defect !== undefined) {
+      throw new GateHalt(
+        "RENDERED_MODULE_DEFECT",
+        `site=${siteId} slot=${defect.slot} module=${defect.module} url_path=${defect.url_path}: ${defect.failure}`,
+      );
+    }
+    const pageContent = entry.review.findings.find(
+      (finding) => finding.kind === "page_content",
+    );
+    if (pageContent !== undefined) {
+      throw new GateHalt(
+        "PAGE_CONTENT_REPAIR_REQUIRED",
+        `site=${siteId} url_path=${pageContent.url_path}: ${pageContent.failure}`,
+      );
+    }
+    const assignments = entry.review.findings.filter(
+      (finding): finding is Extract<ReviewFinding, { kind: "assignment" }> =>
+        finding.kind === "assignment",
+    );
+    if (assignments.length === 0) {
+      throw new GateHalt(
+        "REVIEW_FINDINGS_MISSING",
+        `site=${siteId}: failed review carries no findings`,
+      );
+    }
+    const bySlot = new Map<string, Set<string>>();
+    for (const finding of assignments) {
+      for (const [slot, module] of Object.entries(finding.slots)) {
+        const seen = bySlot.get(slot) ?? new Set<string>();
+        seen.add(module);
+        bySlot.set(slot, seen);
+      }
+    }
+    for (const [slot, modules] of bySlot) {
+      if (modules.size > 1) {
+        throw new GateHalt(
+          "ASSIGNMENT_CONFLICT",
+          `site=${siteId} slot=${slot} modules=${[...modules].join(",")}`,
+        );
+      }
+    }
+    repairs.push({
+      unit_id: siteId,
+      path: `${siteId}/08-review/site-review.json`,
+      kind: "assignment",
+      items: assignments,
+      spec_path: `seo/satellite-network/${networkId}/${siteId}/08-review/capture/manifest.json`,
+    });
+  }
+
+  const reviewResults: ReviewResult[] = siteIds.map((siteId) => {
+    const review = reviews.get(siteId)!.review;
+    return {
+      site_id: siteId,
+      result: review.result,
+      evidence_path: `${siteId}/08-review/site-review.json`,
+      build_record_hash: review.build_record_hash,
+      dist_tree_hash: review.dist_tree_hash,
+      capture_manifest_hash: review.capture_manifest_hash,
+    };
+  });
+
+  const envelope: RenderedReviewEnvelope = {
+    blueprint: "satellite-network-v2",
+    output_dir: `/seo/satellite-network/${networkId}`,
+    units_per_batch: 10,
+    gate_handoff_id: gateId,
+    repairs,
+    review_results: reviewResults,
+    p2_coverage: p2Coverage,
+  };
+  const envelopePath = path.join(networkRoot, "08-review", "repairs.json");
+  await writeJsonAtomic(envelopePath, envelope, ENVELOPE_SCHEMA);
+
+  // Pre-gate STATUS through the status skill's own runner (D11); the report
+  // ships its own stylesheet and reads no operator DS input.
+  const statusHandoff: StatusHandoff = {
+    $schema: "handoff-v1",
+    inputs: {
+      mode: "per-network",
+      network_id: networkId,
+      network_root: networkRoot,
+      network_config_path: networkConfigPath(networkId),
+      ledger_path: networkLedgerPath(networkId),
+    },
+    outputs: {
+      log_path: path.join(
+        networkRoot,
+        "08-review",
+        "logs",
+        "status-report.log.json",
+      ),
+    },
+  };
+  runPerNetwork(statusHandoff);
+
+  const gateLog = isRecord(gateHandoff.outputs)
+    ? gateHandoff.outputs.log_path
+    : undefined;
+  if (typeof gateLog === "string" && gateLog !== "") {
+    const logPath = resolveRepoPathField(gateLog);
+    await mkdir(path.dirname(logPath), { recursive: true });
+    await writeFile(
+      logPath,
+      JSON.stringify({
+        status: "completed",
+        gate: "network-review-verify",
+        gate_handoff_id: gateId,
+        repairs: repairs.length,
+      }) + "\n",
+    );
+  }
+
+  return envelope;
+}
+
+const main = async (): Promise<void> => {
+  const [networkId, gateHandoffPath] = process.argv.slice(2);
+  if (!networkId || !gateHandoffPath) {
+    process.stderr.write(
+      "usage: verify-rendered-review.ts <network_id> <gate_handoff_path>\n",
+    );
+    process.exit(2);
+  }
+  const envelope = await verifyRenderedReview(networkId, gateHandoffPath);
+  process.stdout.write(
+    `repairs=${envelope.repairs.length} review_results=${envelope.review_results.length} p2_coverage=${envelope.p2_coverage.length}\n`,
+  );
+};
+
+if (import.meta.main) {
+  main().catch((error) => {
+    process.stderr.write(
+      (error instanceof Error ? error.message : String(error)) + "\n",
+    );
+    process.exit(1);
+  });
+}

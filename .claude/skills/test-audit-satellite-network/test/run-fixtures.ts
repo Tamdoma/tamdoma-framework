@@ -1,12 +1,14 @@
 #!/usr/bin/env bun
 
-import { chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { appendFileSync, chmodSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { dirname, join, resolve } from 'node:path';
 import { load as loadYaml } from 'js-yaml';
 import {
   AuditHalt,
   CheckResultHalt,
   assertRuntimePackageMajor,
+  buildPayload,
   postAudit,
   preflight,
   runNetworkComparison,
@@ -36,12 +38,25 @@ import type { NetworkConfig as AnonymizerNetworkConfig } from '../../dev-anonymi
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { satelliteConfigFixture } from '../../../hooks/tests/harness/satellite-config-fixture';
+import { networkArtifactRoot, networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { repoRoot } from '../../../hooks/infrastructure/paths';
+import { parseReviewEnvelopeValue, writeSiteReview, type P2Result, type RenderedReviewEnvelope, type ReviewFinding, type SiteReview } from '../../_shared/libraries/satellite-review-records';
+import { captureSite, readSitemap } from '../../_shared/libraries/satellite-site-capture';
+import { currentBuildInputHashes, writeBuildRecord } from '../../_shared/libraries/build-record';
+import { treeHash } from '../../_shared/libraries/tree-hash';
+import type { PageKind } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { prepareRenderedReview } from '../scripts/prepare-rendered-review';
+import { applyReviewRepair } from '../../dev-render-satellite/scripts/apply-review-repair';
+import { advisoryPairs, nearSimilarity, tagRegions } from '../scripts/network-near-similarity';
+import { calibrateCandidates } from '../scripts/calibrate-similarity';
+import { verifyRenderedReview } from '../scripts/verify-rendered-review';
 import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
 import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
-declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never };
+declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never; execPath: string };
 declare const Bun: {
   argv: string[];
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe' }) => { exitCode: number };
@@ -1207,7 +1222,6 @@ async function emptyContentOverlapCase(): Promise<CaseResult> {
   };
 }
 
-
 async function manifestShingleSelectionCase(): Promise<CaseResult> {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
@@ -1238,6 +1252,566 @@ async function manifestShingleSelectionCase(): Promise<CaseResult> {
       ? 'pass'
       : 'fail'
   };
+}
+
+// ---------- rendered-review gate negatives (brief-5) ----------
+// verifyRenderedReview resolves network paths through repoRoot /
+// TAMDOMA_TEST_SPEC_ROOT, so these cases stage a real network under
+// seo/satellite-network/<id>/ and a spec root under tempRoot, then clean the
+// artifact root up. captureSite(null) writes deterministic stub captures.
+
+export const REVIEW_GAP_NETWORK = 'fixture-review-gaps-2026-05';
+const REVIEW_GAP_REGIONS = ['chrome', 'main'] as const;
+
+const reviewSha256File = (filePath: string): string => sha256(existsSync(filePath) ? readFileSync(filePath, 'utf8') : '');
+
+const writeReviewGapSite = async (siteId: string, bodyText: string): Promise<string> => {
+  const siteRoot = join(networkArtifactRoot(REVIEW_GAP_NETWORK), siteId);
+  const dist = join(siteRoot, '07-build', 'dist');
+  writeText(join(dist, 'index.html'), '<html><body><header><nav><a href="/">Home</a></nav></header><main><h1>' + siteId + '</h1><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>');
+  writeText(join(dist, 'articles', 'guide', 'index.html'), '<html><body><main><p>' + siteId + ' ' + bodyText + ' guide.</p></main></body></html>');
+  writeText(join(dist, 'robots.txt'), 'User-agent: *' + '\n' + 'Allow: /' + '\n');
+  writeText(join(dist, 'sitemap.xml'), '<urlset><url><loc>/</loc></url></urlset>');
+  writeJson(join(siteRoot, '01-persona', 'persona.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    business_name: 'Gap ' + siteId,
+    tone: 'plain',
+    biography: 'fixture',
+    archetype: 'guide',
+    voice_seed: 'v1'
+  });
+  writeJson(join(siteRoot, '03-ia', 'sitemap.json'), {
+    site_id: siteId,
+    pages: [
+      { url_path: '/', page_kind: 'home', depth: 1 },
+      { url_path: '/articles/guide', page_kind: 'article', depth: 2 }
+    ]
+  });
+  writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
+  writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
+  writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
+  writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: ' + JSON.stringify('1.0.0') + ' site ' + siteId + String.fromCharCode(10));
+  writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
+  writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: '1.0.0',
+    source: 'fixture',
+    slots: { header_nav: 'm1', hero: 'm1', hierarchy: 'm1', columns: 'm1', footer: 'm1' }
+  });
+  const buildRecord = await import('../../_shared/libraries/build-record');
+  await buildRecord.writeBuildRecord(siteRoot, {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: '1.0.0',
+    site_url: 'https://' + siteId + '-gap.example',
+    dist_tree_hash: await treeHash(dist, []),
+    input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
+    built_at: '2026-05-10T00:00:00.000Z'
+  });
+  return siteRoot;
+};
+
+// Stages control files plus per-site artifacts, audits payloads, captures stub
+// manifests and writes fresh reviews, then hands the case a verified network
+// whose site reviews carry the caller's findings.
+export async function stageReviewGapNetwork(findingsBySite: Record<string, { kind: string }[]>): Promise<void> {
+  const networkRoot = networkArtifactRoot(REVIEW_GAP_NETWORK);
+  rmSync(networkRoot, { recursive: true, force: true });
+  const specRoot = join(tempRoot, '.spec');
+  process.env.TAMDOMA_TEST_SPEC_ROOT = specRoot;
+  const siteIds = ['site-1', 'site-2'];
+  const controlDir = join(specRoot, 'workspaces', 'seo', 'satellite-network', REVIEW_GAP_NETWORK);
+  const gapConfig = satelliteConfigFixture({
+    network_id: REVIEW_GAP_NETWORK,
+    sites: siteIds.map((siteId) => ({
+      site_id: siteId,
+      site_type: 'info_or_blog' as const,
+      working_title: siteId + ' Fixture',
+      persona_angle: 'Pair fixture publisher',
+      target_city: 'Tucson',
+      region: 'AZ',
+      target_keywords: ['fixture pair'],
+      domain: { mode: 'new' as const, preferred_name: siteId + '-gap.example' }
+    }))
+  });
+  Object.assign(gapConfig, {
+    cross_site_content_overlap_threshold: 1,
+    url_slug_jaccard_threshold: 1,
+    dom_structural_similarity_threshold: 1,
+    banned_word_threshold_per_1k_words: 0.5,
+    sentence_length_variance_min: 0,
+    sentence_length_variance_max: 100,
+    network_comparison_min_sites: 2
+  });
+  writeJson(join(controlDir, 'satellite-network-config.json'), gapConfig);
+  writeJson(join(controlDir, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: REVIEW_GAP_NETWORK,
+    config_hash: 'hash',
+    current_state: 'audited',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: siteIds.map((siteId) => ({
+      site_id: siteId,
+      site_type: 'info_or_blog',
+      current_state: 'audited',
+      artifact_root: 'seo/satellite-network/' + REVIEW_GAP_NETWORK + '/' + siteId,
+      domain: { mode: 'new', name: siteId + '-gap.example', status: 'planned' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z'
+    })),
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: [],
+    update_cycles: []
+  });
+  const roots: Record<string, string> = {};
+  for (const siteId of siteIds) {
+    const siteRoot = await writeReviewGapSite(siteId, siteId === 'site-1' ? 'Cottonwood monsoon drain checks for midtown blocks.' : 'Silverbell water heater notes for foothill homes.');
+    roots[siteId] = siteRoot;
+    const payload = await buildPayloadForReview(siteRoot, siteId);
+    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+  }
+  for (const siteId of siteIds) await captureSite(roots[siteId], null);
+  for (const siteId of siteIds) {
+    const peerId = siteIds.find((id) => id !== siteId)!;
+    const peerManifestHash = reviewSha256File(join(roots[peerId], '08-review', 'capture', 'manifest.json'));
+    const p2 = REVIEW_GAP_REGIONS.flatMap((region) => (['home', 'article'] as const).map((kind) => ({
+      page_kind: kind,
+      region,
+      result: 'pass' as const,
+      compared_with: [{ site_id: peerId, capture_manifest_hash: peerManifestHash }],
+      evidence: [{ capture_path: '08-review/capture/home-1440.png', selector: null, note: 'capture evidence' }]
+    })));
+    await writeSiteReview(roots[siteId], {
+      _schema_version: '1.0.0',
+      site_id: siteId,
+      build_record_hash: reviewSha256File(join(roots[siteId], '07-build', 'build-record.json')),
+      dist_tree_hash: await treeHash(join(roots[siteId], '07-build', 'dist'), []),
+      capture_manifest_hash: reviewSha256File(join(roots[siteId], '08-review', 'capture', 'manifest.json')),
+      review_session_id: 'gap-' + siteId,
+      p1: [{ url_path: '/', width: 360, result: 'pass', evidence: [] }],
+      p2,
+      result: (findingsBySite[siteId]?.length ?? 0) > 0 ? 'fail' : 'pass',
+      findings: (findingsBySite[siteId] ?? []) as never[]
+    });
+  }
+}
+
+const buildPayloadForReview = async (siteRoot: string, siteId: string): Promise<object> =>
+  (await import('../scripts/audit-core')).buildPayload(siteRoot, siteId, sha256('gap|' + siteId), 'renderer');
+
+export function reviewGapGateHandoff(): string {
+  const gatePath = join(networkControlRoot(REVIEW_GAP_NETWORK), '08-review-gate.json');
+  writeJson(gatePath, {
+    $schema: 'handoff-v1',
+    id: 'review-gap-gate',
+    inputs: {
+      network_id: REVIEW_GAP_NETWORK,
+      network_root: networkArtifactRoot(REVIEW_GAP_NETWORK)
+    },
+    outputs: {
+      log_path: join(networkArtifactRoot(REVIEW_GAP_NETWORK), '08-review', 'logs', 'gate.log.json')
+    }
+  });
+  return gatePath;
+}
+
+export async function expectVerifyGapHalt(name: string, expected: string, findings: Record<string, { kind: string }[]>, expectNoEnvelope = false): Promise<CaseResult> {
+  try {
+    await stageReviewGapNetwork(findings);
+    await verifyRenderedReview(REVIEW_GAP_NETWORK, reviewGapGateHandoff());
+    return { name, status: 'fail' };
+  } catch (error) {
+    const message = (error as Error).message;
+    const envelopeAbsent = !existsSync(join(networkArtifactRoot(REVIEW_GAP_NETWORK), '08-review', 'repairs.json'));
+    return { name, status: message.includes(expected) && (!expectNoEnvelope || envelopeAbsent) ? 'pass' : 'fail' };
+  } finally {
+    rmSync(networkArtifactRoot(REVIEW_GAP_NETWORK), { recursive: true, force: true });
+  }
+}
+
+// ---------- rendered-review prep, gate and repair fixtures (brief-7) ----------
+// Same staging contract as the brief-5 helpers: artifacts land under
+// <repo>/seo/satellite-network/<id>, control files under
+// <tempRoot>/.spec/workspaces/seo/satellite-network/<id> via
+// TAMDOMA_TEST_SPEC_ROOT. SATELLITE_REVIEW_CAPTURE_STUB=1 covers every capture
+// except the gated real-Chrome case.
+
+const REVIEW_NET_PREFIX = 'fixture-review-';
+const reviewNets: string[] = [];
+const REVIEW_SPEC_ROOT = join(tempRoot, '.spec');
+
+function reviewNet(id: string): { networkId: string; networkRoot: string; controlRoot: string } {
+  const networkId = REVIEW_NET_PREFIX + id;
+  reviewNets.push(networkId);
+  process.env.TAMDOMA_TEST_SPEC_ROOT = REVIEW_SPEC_ROOT;
+  return { networkId, networkRoot: networkArtifactRoot(networkId), controlRoot: networkControlRoot(networkId) };
+}
+
+function cleanupReviewNets(): void {
+  for (const networkId of reviewNets) {
+    rmSync(networkArtifactRoot(networkId), { recursive: true, force: true });
+    rmSync(join(REVIEW_SPEC_ROOT, 'workspaces', 'seo', 'satellite-network', networkId), { recursive: true, force: true });
+  }
+  reviewNets.length = 0;
+}
+
+interface ReviewSitePage { url_path: string; page_kind: string; depth?: number; html?: string }
+interface ReviewSiteSpec { siteId: string; pages: ReviewSitePage[]; with404?: boolean; bodyText?: string }
+interface ReviewNetSpec { ledgerVersion?: '0.4.0' | '0.3.0'; updateCycles?: object[]; prepare?: boolean }
+
+const reviewPageHtml = (siteId: string, page: ReviewSitePage, bodyText: string): string =>
+  page.html ?? '<html><head><title>' + siteId + ' ' + page.url_path + '</title></head><body><header><nav><a href="/">Home</a></nav></header><main><p>' + siteId + ' ' + bodyText + '</p></main><footer>F</footer></body></html>';
+
+async function writeReviewNetwork(networkId: string, controlRoot: string, sites: ReviewSiteSpec[], options: ReviewNetSpec = {}): Promise<void> {
+  const networkIdRoot = networkArtifactRoot(networkId);
+  rmSync(networkIdRoot, { recursive: true, force: true });
+  const config = satelliteConfigFixture({
+    network_id: networkId,
+    sites: sites.map((site, index) => ({
+      site_id: site.siteId,
+      site_type: 'info_or_blog' as const,
+      working_title: site.siteId + ' Fixture',
+      persona_angle: 'Fixture publisher',
+      target_city: 'Tucson',
+      region: 'AZ',
+      target_keywords: ['fixture keyword'],
+      domain: { mode: 'new' as const, preferred_name: site.siteId + '-' + index + '.example' }
+    }))
+  });
+  // Loose thresholds keep the gate's comparison rerun green over fixture pages.
+  Object.assign(config, {
+    cross_site_content_overlap_threshold: 1,
+    url_slug_jaccard_threshold: 1,
+    dom_structural_similarity_threshold: 1,
+    banned_word_threshold_per_1k_words: 0.5,
+    sentence_length_variance_min: 0,
+    sentence_length_variance_max: 100,
+    network_comparison_min_sites: 2
+  });
+  writeJson(join(controlRoot, 'satellite-network-config.json'), config);
+  const ledgerVersion = options.ledgerVersion ?? '0.4.0';
+  const ledger: Record<string, unknown> = {
+    _schema_version: ledgerVersion,
+    network_id: networkId,
+    config_hash: 'hash',
+    current_state: 'audited',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
+    sites: sites.map((site, index) => ({
+      site_id: site.siteId,
+      site_type: 'info_or_blog',
+      current_state: 'audited',
+      artifact_root: 'seo/satellite-network/' + networkId + '/' + site.siteId,
+      domain: { mode: 'new', name: site.siteId + '-' + index + '.example', status: 'planned' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-10T00:00:00.000Z'
+    })),
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
+  };
+  if (ledgerVersion !== '0.3.0') ledger.update_cycles = options.updateCycles ?? [];
+  writeJson(join(controlRoot, 'ledger.json'), ledger);
+  const buildRecord = { currentBuildInputHashes, writeBuildRecord };
+  for (const site of sites) {
+    const siteRoot = join(networkIdRoot, site.siteId);
+    const dist = join(siteRoot, '07-build', 'dist');
+    const bodyText = site.bodyText ?? 'fixture body';
+    for (const page of site.pages) {
+      const file = page.url_path === '/' ? 'index.html' : page.url_path.slice(1) + '/index.html';
+      writeText(join(dist, file), reviewPageHtml(site.siteId, page, bodyText));
+    }
+    if (site.with404 !== false) writeText(join(dist, '404.html'), '<html><body><p>not found</p></body></html>');
+    writeText(join(dist, 'robots.txt'), 'User-agent: *\nAllow: /\n');
+    writeText(join(dist, 'sitemap.xml'), '<urlset><url><loc>/</loc></url></urlset>');
+    writeJson(join(siteRoot, '01-persona', 'persona.json'), {
+      _schema_version: '1.0.0',
+      site_id: site.siteId,
+      business_name: 'Gap ' + site.siteId,
+      tone: 'plain',
+      biography: 'fixture',
+      archetype: 'guide',
+      voice_seed: 'v1'
+    });
+    writeJson(join(siteRoot, '03-ia', 'sitemap.json'), {
+      site_id: site.siteId,
+      pages: site.pages.map((page) => ({ url_path: page.url_path, page_kind: page.page_kind, depth: page.depth ?? 0, slug: page.url_path === '/' ? 'home' : page.url_path.split('/').pop() }))
+    });
+    writeJson(join(siteRoot, '02-schema', 'schema.json'), { pages: [] });
+    writeJson(join(siteRoot, '04-content', 'link-plan.json'), { links: [] });
+    writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [] });
+    writeJson(join(siteRoot, '04-content', 'weave-manifest.json'), { pages: [] });
+    writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), 'schema_version: "1.0.0" site ' + site.siteId + '\n');
+    writeJson(join(siteRoot, '06-images', 'image-manifest.json'), { _schema_version: '1.0.0', images: [] });
+    writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { status: 'already_anonymized' });
+    writeJson(join(siteRoot, '07-build', 'variant-assignment.json'), {
+      _schema_version: '1.0.0',
+      site_id: site.siteId,
+      renderer_version: '1.0.0',
+      source: 'fixture',
+      slots: { header_nav: 'brand-left', hero: 'hero-lede', hierarchy: 'standard', columns: 'single', footer: 'single-line' }
+    });
+    await buildRecord.writeBuildRecord(siteRoot, {
+      _schema_version: '1.0.0',
+      site_id: site.siteId,
+      renderer_version: '1.0.0',
+      site_url: 'https://' + site.siteId + '.fixture.test',
+      dist_tree_hash: await treeHash(dist, []),
+      input_hashes: await buildRecord.currentBuildInputHashes(siteRoot),
+      built_at: '2026-05-10T00:00:00.000Z'
+    });
+  }
+}
+
+function withCaptureStub<T>(fn: () => Promise<T>): Promise<T> {
+  const prior = process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+  process.env.SATELLITE_REVIEW_CAPTURE_STUB = '1';
+  return fn().finally(() => {
+    if (prior === undefined) delete process.env.SATELLITE_REVIEW_CAPTURE_STUB;
+    else process.env.SATELLITE_REVIEW_CAPTURE_STUB = prior;
+  });
+}
+
+interface ReviewManifest { blueprint: string; output_dir: string; units_per_batch: number; units: Array<Record<string, unknown>> }
+interface CaptureManifest { _schema_version: string; site_id: string; build_record_hash: string; dist_tree_hash: string; pages: Array<{ url_path: string; page_kind: string; captures: Array<{ width: number; png: string; measured_json: string; png_sha256: string }> }> }
+
+const reviewManifest = (networkRoot: string): ReviewManifest =>
+  loadYaml(readFileSync(join(networkRoot, '08-review', 'review-manifest.yaml'), 'utf8')) as ReviewManifest;
+const reviewAssignments = (networkRoot: string): { batches: Array<{ batch_id: number; unit_ids: string[] }> } =>
+  loadYaml(readFileSync(join(networkRoot, '08-review', '_batch-assignments.yaml'), 'utf8')) as { batches: Array<{ batch_id: number; unit_ids: string[] }> };
+const reviewHandoffs = (networkRoot: string): string[] =>
+  existsSync(join(networkRoot, '08-review', 'handoffs')) ? readdirSync(join(networkRoot, '08-review', 'handoffs')).filter((name) => name.endsWith('.json')).sort() : [];
+const captureManifest = (networkRoot: string, siteId: string): CaptureManifest =>
+  readJsonFile<CaptureManifest>(join(networkRoot, siteId, '08-review', 'capture', 'manifest.json'));
+
+// The gate handoff the worker's verify call consumes: outputs.log_path is
+// repo-relative so batch-lane repair resolves the gate log with its own
+// git-root path rules.
+export function reviewGateHandoff(networkId: string, controlRoot: string): string {
+  const gatePath = join(controlRoot, '08-review-gate.json');
+  writeJson(gatePath, {
+    $schema: 'handoff-v1',
+    id: 'rendered-review-gate-' + networkId,
+    inputs: {
+      network_id: networkId,
+      network_root: networkArtifactRoot(networkId)
+    },
+    outputs: {
+      log_path: join('seo', 'satellite-network', networkId, '08-review', 'logs', 'gate.log.json')
+    }
+  });
+  return gatePath;
+}
+
+interface ReviewSpec { result: 'pass' | 'fail'; findings: ReviewFinding[]; comparePeers?: string[] }
+
+async function writeFreshSiteReview(networkId: string, siteId: string, peers: string[], spec: ReviewSpec): Promise<void> {
+  const networkRoot = networkArtifactRoot(networkId);
+  const siteRoot = join(networkRoot, siteId);
+  const manifest = readJsonFile<CaptureManifest>(join(siteRoot, '08-review', 'capture', 'manifest.json'));
+  const peerManifestHash = (peerId: string): string => reviewSha256File(join(networkRoot, peerId, '08-review', 'capture', 'manifest.json'));
+  const p1 = manifest.pages.flatMap((page) => page.captures.map((capture) => ({
+    url_path: page.url_path,
+    width: capture.width as 360 | 1440,
+    result: 'pass' as const,
+    evidence: [{ capture_path: '08-review/capture/' + capture.png, selector: null, note: 'capture evidence' }]
+  })));
+  const pages = await readSitemap(siteRoot, siteId);
+  const kinds = [...new Set(pages.map((page) => page.page_kind))] as PageKind[];
+  const comparePeers = spec.comparePeers ?? peers;
+  const p2: P2Result[] = kinds.flatMap((kind) => REVIEW_GAP_REGIONS.map((region) => ({
+    page_kind: kind,
+    region,
+    result: spec.result,
+    compared_with: comparePeers.map((peerId) => ({ site_id: peerId, capture_manifest_hash: peerManifestHash(peerId) })),
+    evidence: [{ capture_path: '08-review/capture/home-1440.png', selector: null, note: 'capture evidence' }]
+  })));
+  const review: SiteReview = {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    build_record_hash: reviewSha256File(join(siteRoot, '07-build', 'build-record.json')),
+    dist_tree_hash: await treeHash(join(siteRoot, '07-build', 'dist'), []),
+    capture_manifest_hash: reviewSha256File(join(siteRoot, '08-review', 'capture', 'manifest.json')),
+    review_session_id: 'review-' + siteId,
+    p1,
+    p2,
+    result: spec.result,
+    findings: spec.findings
+  };
+  await writeSiteReview(siteRoot, review);
+}
+
+// Stage control, artifacts, audit payloads, stub captures and fresh site
+// reviews for every configured site. Payloads follow the ledger contract.
+async function stageReviewNetwork(networkId: string, controlRoot: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, options: ReviewNetSpec = {}): Promise<string> {
+  const networkRoot = networkArtifactRoot(networkId);
+  await writeReviewNetwork(networkId, controlRoot, sites, options);
+  const contract = options.ledgerVersion === '0.3.0' ? 'legacy-anonymizer' : 'renderer';
+  for (const site of sites) {
+    const siteRoot = join(networkRoot, site.siteId);
+    const payload = await buildPayload(siteRoot, site.siteId, sha256('review|' + networkId + '|' + site.siteId), contract);
+    writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+  }
+  if (options.prepare === true) {
+    // Real prep: captures affected sites through captureSite and emits the
+    // manifest, batch assignments, objective and lane handoffs.
+    await withCaptureStub(() => prepareRenderedReview(networkId));
+  } else {
+    for (const site of sites) await captureSite(join(networkRoot, site.siteId), null);
+  }
+  const allIds = sites.map((site) => site.siteId);
+  for (const site of sites) {
+    await writeFreshSiteReview(networkId, site.siteId, allIds.filter((id) => id !== site.siteId), reviews[site.siteId] ?? { result: 'pass', findings: [] });
+  }
+  return networkRoot;
+}
+
+// A failing site envelope written straight to 08-review/repairs.json for the
+// apply-review-repair cases; review_results and p2_coverage stay schema-valid.
+function writeRepairEnvelope(networkId: string, gateHandoffId: string, repairs: Array<Record<string, unknown>>): void {
+  writeJson(join(networkArtifactRoot(networkId), '08-review', 'repairs.json'), {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/' + networkId,
+    units_per_batch: 10,
+    gate_handoff_id: gateHandoffId,
+    repairs,
+    review_results: [],
+    p2_coverage: []
+  });
+}
+
+async function expectVerifyHalt(name: string, netId: string, sites: ReviewSiteSpec[], reviews: Record<string, ReviewSpec>, details: string[], options: ReviewNetSpec = {}, mutate?: (networkRoot: string) => void): Promise<CaseResult> {
+  const { networkId, networkRoot, controlRoot } = reviewNet(netId);
+  try {
+    await stageReviewNetwork(networkId, controlRoot, sites, reviews, options);
+    if (mutate !== undefined) mutate(networkRoot);
+    try {
+      await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+      return { name, status: 'fail' };
+    } catch (error) {
+      const message = (error as Error).message;
+      const envelopeAbsent = !existsSync(join(networkRoot, '08-review', 'repairs.json'));
+      return { name, status: details.every((detail) => message.includes(detail)) && envelopeAbsent ? 'pass' : 'fail' };
+    }
+  } catch {
+    return { name, status: 'fail' };
+  } finally {
+    cleanupReviewNets();
+  }
+}
+
+async function expectRepairHalt(name: string, netId: string, repairs: Array<Record<string, unknown>>, detail: string): Promise<CaseResult> {
+  const { networkId, controlRoot } = reviewNet(netId);
+  try {
+    await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
+    writeRepairEnvelope(networkId, 'gate-' + netId, repairs);
+    try {
+      await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+      return { name, status: 'fail' };
+    } catch (error) {
+      const message = (error as Error).message;
+      return { name, status: message.includes(detail) ? 'pass' : 'fail' };
+    }
+  } finally {
+    cleanupReviewNets();
+  }
+}
+
+// Minimal hook sandbox for advance-phase.ts: the phase sequence comes from a
+// fixture blueprint, and the gate dispatch record is seeded in hook state. The
+// envelope lives where the gate handoff's outputs.report_dir points.
+async function advancePhaseCase(name: string, repairsBody: Record<string, unknown>, expectAdvance: boolean, detail: string): Promise<CaseResult> {
+  // Absolute: the child resolves repo paths from CLAUDE_PROJECT_DIR verbatim.
+  const sandbox = resolve(tempRoot, 'advance-phase');
+  rmSync(sandbox, { recursive: true, force: true });
+  const specRoot = join(sandbox, '.spec');
+  const orchestrator = join(specRoot, 'orchestrator');
+  const gateDir = join(sandbox, 'seo', 'satellite-network', 'fixture-review-advance', '08-review');
+  mkdirSync(join(sandbox, '.claude', 'workspaces', 'global', 'blueprints'), { recursive: true });
+  mkdirSync(orchestrator, { recursive: true });
+  mkdirSync(gateDir, { recursive: true });
+  cpSync(join(repoRoot(), '.claude', 'schemas'), join(sandbox, '.claude', 'schemas'), { recursive: true });
+  cpSync(join(repoRoot(), '.claude', 'workflow', '.spec-template'), join(sandbox, '.claude', 'workflow', '.spec-template'), { recursive: true });
+  writeText(join(specRoot, 'config.md'), '---\n_schema_version: "1.0.0"\n_created_with: "tamdoma-framework/1.0.0"\nmode: direct\nstarted: null\n---\n# Project Configuration\n');
+  writeText(join(sandbox, '.claude', 'workspaces', 'global', 'manifest.yaml'), 'name: global\nscope: global\ndefault_planning_root: .spec/workspaces/global/\n');
+  writeText(join(sandbox, '.claude', 'workspaces', 'global', 'blueprints', 'satellite-network-v2.md'), [
+    '---',
+    'blueprint: satellite-network-v2',
+    'workspace_package: global',
+    'workspace_scope: global',
+    'artifact_root: testing/',
+    'planning_root: /testing/plans/',
+    'phases:',
+    '  - name: network-rendered-review',
+    '    skill: test-rendered-satellite-batch',
+    '  - name: network-review-verify',
+    '    skill: test-rendered-satellite-batch',
+    '    repairs_with: test-rendered-satellite-batch',
+    '  - name: network-preapproval-status',
+    '    skill: cast-satellite-status-report',
+    '---',
+    '# fixture'
+  ].join('\n'));
+  for (const skill of ['test-rendered-satellite-batch', 'cast-satellite-status-report']) {
+    writeText(join(sandbox, '.claude', 'skills', skill, 'SKILL.md'), '---\nname: ' + skill + '\noutput-type: log\n---\n# ' + skill + '\n');
+  }
+  writeText(join(orchestrator, 'state.md'), '---\nmode: blueprint\nblueprint: satellite-network-v2\nphase: network-review-verify\ncurrent_phase_index: 1\nphase_entered_at: 1\n---\n# state\n');
+  const gateHandoffRel = '.spec/orchestrator/handoffs/gate-1.json';
+  const gateHandoffAbs = join(specRoot, 'orchestrator', 'handoffs', 'gate-1.json');
+  writeJson(gateHandoffAbs, {
+    $schema: 'handoff-v1',
+    id: 'gate-1',
+    mode: 'blueprint',
+    skill: 'test-rendered-satellite-batch',
+    blueprint: 'satellite-network-v2',
+    phase: 'network-review-verify',
+    objective: 'verify the rendered review',
+    inputs: {},
+    outputs: {
+      log_path: '/.spec/orchestrator/handoffs/gate-1.log.md',
+      report_dir: '/seo/satellite-network/fixture-review-advance/08-review'
+    }
+  });
+  const gateHandoffField = '/' + gateHandoffRel;
+  writeText(join(specRoot, 'orchestrator', 'handoffs', 'gate-1.log.md'), '# gate log\nstatus: completed\n');
+  writeJson(join(orchestrator, '.hook-state.json'), {
+    skill_dispatches: {
+      [gateHandoffRel]: {
+        session_id: 's1',
+        skill: 'test-rendered-satellite-batch',
+        handoff_path: gateHandoffField,
+        log_path: '/.spec/orchestrator/handoffs/gate-1.log.md',
+        window_key: 'w1',
+        opened_at: 10,
+        completed_at: 20
+      }
+    }
+  });
+  const repairsPath = join(gateDir, 'repairs.json');
+  writeJson(repairsPath, repairsBody);
+  const before = readFileSync(repairsPath, 'utf8');
+  const run = spawnSync(process.execPath, [resolve(repoRoot(), '.claude/workflow/scripts/advance-phase.ts'), '--from', 'network-review-verify', '--gate-handoff', gateHandoffField], {
+    encoding: 'utf8',
+    cwd: sandbox,
+    timeout: 60000,
+    env: { ...process.env, CLAUDE_PROJECT_DIR: sandbox, TAMDOMA_TEST_SPEC_ROOT: specRoot }
+  });
+  const unchanged = readFileSync(repairsPath, 'utf8') === before;
+  const status = expectAdvance
+    ? (run.status === 0 && unchanged ? 'pass' : 'fail')
+    : (run.status !== 0 && String(run.stderr).includes(detail) && unchanged ? 'pass' : 'fail');
+  return { name, status };
 }
 
 async function run(): Promise<CaseResult[]> {
@@ -1705,7 +2279,7 @@ async function run(): Promise<CaseResult[]> {
         join(site1, '08-audit', 'per-site-comparison-payload.json'),
         join(site2, '08-audit', 'per-site-comparison-payload.json')
       ], 'renderer-pass')) as { overall_status: string };
-      return payload._schema_version === '3.0.0'
+      return payload._schema_version === '3.1.0'
         && payload.source_artifact_hashes.build_record_hash === recordHash
         && payload.source_artifact_hashes.anonymizer_summary_hash === undefined
         && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
@@ -1822,6 +2396,900 @@ async function run(): Promise<CaseResult[]> {
   results.push({
     name: 'audit source serves pages over http, no file urls',
     status: readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://') ? 'fail' : 'pass'
+  });
+
+  // brief-5 negative gaps for the rendered-review gate and batch lane.
+  results.push({
+    name: 'site review without evidence rejected by its parser',
+    status: await (async () => {
+      try {
+        const mod = await import('../../_shared/libraries/satellite-review-records');
+        mod.parseSiteReviewValue({
+          _schema_version: '1.0.0',
+          site_id: 'site-1',
+          build_record_hash: sha256('x'),
+          dist_tree_hash: sha256('y'),
+          capture_manifest_hash: sha256('z'),
+          review_session_id: 's1',
+          p1: [{ url_path: '/', width: 360, result: 'fail', evidence: [] }],
+          p2: [],
+          result: 'fail',
+          findings: []
+        });
+        return 'fail';
+      } catch (error) {
+        return error instanceof Error && error.message.includes('SITE_REVIEW_INVALID') ? 'pass' : 'fail';
+      }
+    })().then((v) => v, () => 'fail')
+  });
+
+  // A handoff with 11 site units must be refused before judgment: the
+  // batch-lane cap validation fails create, and the worker skill documents
+  // the same refusal.
+  results.push({
+    name: 'eleven-site handoff refused',
+    status: (() => {
+      const dir = join(tempRoot, 'batch-cap');
+      mkdirSync(dir, { recursive: true });
+      const manifestPath = join(dir, 'review-manifest.yaml');
+      const assignmentsPath = join(dir, 'batch-assignments.yaml');
+      const ids = Array.from({ length: 11 }, (_, i) => 'site-' + (i + 1));
+      const nl = String.fromCharCode(10);
+      writeText(manifestPath, [
+        'blueprint: satellite-network-v2',
+        'output_dir: /seo/satellite-network/' + REVIEW_GAP_NETWORK,
+        'units_per_batch: 10',
+        'units:',
+        ...ids.map((id) => '  - unit_id: ' + id + nl + '    unit_type: site' + nl + '    path: ' + id + '/08-review/site-review.json'),
+        ''
+      ].join(nl));
+      writeText(assignmentsPath, 'batches:' + nl + '  - batch_id: 1' + nl + '    unit_ids: [' + ids.join(', ') + ']' + nl);
+      writeText(join(dir, 'objective.md'), '# review' + nl);
+      const proc = Bun.spawnSync({
+        cmd: [
+          'bun',
+          '.claude/skills/_shared/scripts/batch-lane.ts',
+          'create',
+          '/' + '.temp/test-audit-satellite-network/batch-cap/review-manifest.yaml',
+          '/' + '.temp/test-audit-satellite-network/batch-cap/batch-assignments.yaml',
+          '/' + '.temp/test-audit-satellite-network/batch-cap/handoffs',
+          'rendered-review',
+          '1',
+          '/' + '.temp/test-audit-satellite-network/batch-cap/objective.md',
+          '/.spec/testing/logs/test-rendered-satellite-batch',
+          'network-rendered-review',
+          'test-rendered-satellite-batch'
+        ],
+        stdout: 'pipe',
+        stderr: 'pipe'
+      });
+      const skillSaysRefusal = readFileSync(join('.', '.claude', 'skills', 'test-rendered-satellite-batch', 'SKILL.md'), 'utf8').includes('11 or more units is refused');
+      return proc.exitCode !== 0 && skillSaysRefusal ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push(await expectVerifyGapHalt('module_defect halts naming the module', 'RENDERED_MODULE_DEFECT', {
+    'site-1': [{ kind: 'module_defect', slot: 'header_nav', module: 'broken-nav', url_path: '/', failure: 'nav overlaps at 360' }]
+  }));
+
+  results.push(await expectVerifyGapHalt('page_content finding leaves no envelope', 'PAGE_CONTENT_REPAIR_REQUIRED', {
+    'site-1': [{ kind: 'page_content', url_path: '/', failure: 'thin hero copy' }]
+  }, true));
+
+  results.push(await expectVerifyGapHalt('unknown finding kind leaves no envelope', 'SITE_REVIEW_INVALID', {
+    'site-1': [{ kind: 'bogus_kind' }]
+  }, true));
+
+  // ---------- rendered-review prep (brief-2, recovered by brief-7) ----------
+
+  results.push({
+    name: 'rendered-review prep captures page set and writes manifests plus handoffs',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('capture-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          {
+            siteId: 'site-1',
+            pages: [
+              { url_path: '/', page_kind: 'home' },
+              { url_path: '/about', page_kind: 'about' },
+              { url_path: '/posts/a', page_kind: 'article', depth: 2 },
+              { url_path: '/posts/b', page_kind: 'article', depth: 2 }
+            ]
+          },
+          {
+            siteId: 'site-2',
+            pages: [{ url_path: '/', page_kind: 'home' }],
+            with404: false
+          }
+        ]);
+        const outcome = await prepareRenderedReview(networkId);
+        if (outcome.units !== 2 || outcome.handoffs.length !== 1) return 'fail' as const;
+
+        const m1 = captureManifest(networkRoot, 'site-1');
+        if (m1._schema_version !== '1.0.0' || m1.site_id !== 'site-1') return 'fail' as const;
+        if (!/^[0-9a-f]{64}$/.test(m1.build_record_hash) || !/^[0-9a-f]{64}$/.test(m1.dist_tree_hash)) return 'fail' as const;
+        const paths = m1.pages.map((page) => page.url_path);
+        const expected = ['/', '/about', '/posts/a', '/404'];
+        if (JSON.stringify(paths) !== JSON.stringify(expected)) return 'fail' as const;
+        for (const page of m1.pages) {
+          const slug = page.url_path === '/' ? 'home' : page.url_path === '/404' ? '404' : page.url_path.slice(1).replace(/\//g, '-');
+          for (const capture of page.captures) {
+            if (capture.png !== slug + '-' + capture.width + '.png') return 'fail' as const;
+            if (capture.measured_json !== slug + '-' + capture.width + '.json') return 'fail' as const;
+            const capDir = join(networkRoot, 'site-1', '08-review', 'capture');
+            if (!existsSync(join(capDir, capture.png)) || !existsSync(join(capDir, capture.measured_json))) return 'fail' as const;
+            if (capture.png_sha256 !== sha256(readFileSync(join(capDir, capture.png)))) return 'fail' as const;
+          }
+        }
+        if (m1.pages[2].page_kind !== 'article' || m1.pages[3].page_kind !== 'not_found') return 'fail' as const;
+
+        const m2 = captureManifest(networkRoot, 'site-2');
+        if (JSON.stringify(m2.pages.map((page) => page.url_path)) !== JSON.stringify(['/'])) return 'fail' as const;
+
+        const manifest = reviewManifest(networkRoot);
+        if (manifest.blueprint !== 'satellite-network-v2' || manifest.units_per_batch !== 10) return 'fail' as const;
+        if (manifest.output_dir !== '/seo/satellite-network/' + networkId) return 'fail' as const;
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2') return 'fail' as const;
+        if (manifest.units.some((unit) => 'review_only' in unit || unit.unit_type !== 'site')) return 'fail' as const;
+        if (manifest.units[0].path !== 'site-1/08-review/site-review.json') return 'fail' as const;
+        if (manifest.units[0].spec_path !== 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json') return 'fail' as const;
+
+        const assignments = reviewAssignments(networkRoot);
+        if (assignments.batches.length !== 1 || JSON.stringify(assignments.batches[0].unit_ids) !== JSON.stringify(['site-1', 'site-2'])) return 'fail' as const;
+        if (!existsSync(join(networkRoot, '08-review', 'review-objective.md'))) return 'fail' as const;
+
+        const handoffFiles = reviewHandoffs(networkRoot);
+        if (handoffFiles.length !== 1) return 'fail' as const;
+        const handoff = readJsonFile<Record<string, unknown>>(join(networkRoot, '08-review', 'handoffs', handoffFiles[0]));
+        if (handoff.phase !== 'network-rendered-review' || handoff.skill !== 'test-rendered-satellite-batch' || handoff.id !== 'rendered-review-r1-b1') return 'fail' as const;
+        const items = ((handoff.work as Record<string, unknown>).items ?? []) as Array<Record<string, unknown>>;
+        if (items.length !== 2) return 'fail' as const;
+        if (!String(items[0].output_path).endsWith('site-1/08-review/site-review.json')) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep captures / when another home-kind page precedes it',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('home-order-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          {
+            siteId: 'site-1',
+            pages: [
+              { url_path: '/later', page_kind: 'home' },
+              { url_path: '/', page_kind: 'home' }
+            ]
+          },
+          {
+            siteId: 'site-2',
+            pages: [{ url_path: '/', page_kind: 'home' }]
+          }
+        ]);
+        const outcome = await prepareRenderedReview(networkId);
+        if (outcome.units !== 2) return 'fail' as const;
+        const m1 = captureManifest(networkRoot, 'site-1');
+        if (m1.pages[0].url_path !== '/' || m1.pages[0].page_kind !== 'home') return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep splits 23 sites into 3 handoffs and reprep reviews afresh',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('batch23-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, Array.from({ length: 23 }, (_, index) => ({
+          siteId: 'site-' + (index + 1),
+          pages: [{ url_path: '/', page_kind: 'home' }]
+        })));
+        const first = await prepareRenderedReview(networkId);
+        if (first.handoffs.length !== 3 || first.units !== 23) return 'fail' as const;
+        const assignments = reviewAssignments(networkRoot);
+        const counts = assignments.batches.map((batch) => batch.unit_ids.length);
+        if (JSON.stringify(counts) !== JSON.stringify([10, 10, 3])) return 'fail' as const;
+        if (assignments.batches[0].unit_ids[0] !== 'site-1' || assignments.batches[2].unit_ids[2] !== 'site-23') return 'fail' as const;
+        const expectedIds = ['rendered-review-r1-b1.json', 'rendered-review-r1-b2.json', 'rendered-review-r1-b3.json'];
+        if (JSON.stringify(reviewHandoffs(networkRoot)) !== JSON.stringify(expectedIds)) return 'fail' as const;
+
+        // Mark one review done, change another site's dist, reprep: every
+        // affected site is emitted again (existing reviews never suppress).
+        writeJson(join(networkRoot, 'site-1', '08-review', 'site-review.json'), { marker: 'reviewed' });
+        const hashBefore = captureManifest(networkRoot, 'site-2').dist_tree_hash;
+        appendFileSync(join(networkRoot, 'site-2', '07-build', 'dist', 'index.html'), '<!--rebuilt-->');
+        const second = await prepareRenderedReview(networkId);
+        if (second.handoffs.length !== 3 || second.units !== 23) return 'fail' as const;
+        const units2 = reviewManifest(networkRoot).units;
+        if (units2.length !== 23) return 'fail' as const;
+        if (units2.find((unit) => unit.unit_id === 'site-1')?.review_only !== true) return 'fail' as const;
+        if (units2.some((unit) => unit.unit_id !== 'site-1' && 'review_only' in unit)) return 'fail' as const;
+        const items = reviewHandoffs(networkRoot)
+          .flatMap((file) => readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'handoffs', file)).work.items);
+        if (items.length !== 23) return 'fail' as const;
+        if (!items.some((item) => item.unit_id === 'site-1' && item.review_only === true)) return 'fail' as const;
+        if (captureManifest(networkRoot, 'site-2').dist_tree_hash === hashBefore) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep halts naming site and path when sitemap page is missing from dist',
+    status: await withCaptureStub(async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('missing-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [{
+          siteId: 'site-1',
+          pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/gone', page_kind: 'about' }]
+        }]);
+        rmSync(join(networkRoot, 'site-1', '07-build', 'dist', 'gone'), { recursive: true, force: true });
+        try {
+          await prepareRenderedReview(networkId);
+          return 'fail' as const;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          return message.includes('SITEMAP_PAGE_MISSING') && message.includes('site-1') && message.includes('/gone') ? 'pass' as const : 'fail' as const;
+        }
+      } finally {
+        cleanupReviewNets();
+      }
+    }).then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep halts BROWSER_UNAVAILABLE with no browser',
+    status: await (async () => {
+      const { networkId, controlRoot } = reviewNet('nobrowser-2026-q2');
+      try {
+        await writeReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }]);
+        const env = { ...process.env, PATH: '', CDP_BROWSER_BINARY: '', CHROME_PATH: '', TAMDOMA_TEST_SPEC_ROOT: REVIEW_SPEC_ROOT };
+        delete env.SATELLITE_REVIEW_CAPTURE_STUB;
+        const run = spawnSync(process.execPath, [
+          resolve(repoRoot(), '.claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts'),
+          networkId
+        ], { encoding: 'utf8', timeout: 120000, env });
+        return run.status !== 0 && String(run.stderr).includes('BROWSER_UNAVAILABLE') ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review prep captures real pages through headless chrome',
+    status: await (async () => {
+      const chromeBinary = ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser']
+        .find((name) => spawnSync('which', [name], { encoding: 'utf8' }).status === 0);
+      if (chromeBinary === undefined) return 'pass' as const; // no chrome on this host; stub cases cover the write path
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('chrome-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [{
+          siteId: 'site-1',
+          pages: [{ url_path: '/', page_kind: 'home' }]
+        }]);
+        await prepareRenderedReview(networkId);
+        const manifest = captureManifest(networkRoot, 'site-1');
+        const capDir = join(networkRoot, 'site-1', '08-review', 'capture');
+        const png = readFileSync(join(capDir, 'home-360.png'));
+        const measured = readJsonFile<Record<string, unknown>>(join(capDir, 'home-360.json'));
+        return manifest.pages.length === 2
+          && png.length > 8 && png.readUInt32BE(0) === 0x89504e47
+          && typeof measured.overflow_x_px === 'number'
+          && Array.isArray(measured.focus_order)
+          ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review worker maps units and repairs and batch lane refuses 11-plus batches',
+    status: await (async () => {
+      try {
+        const { networkId, networkRoot, controlRoot } = reviewNet('inject-2026-q2');
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        const handoffFile = join(networkRoot, '08-review', 'handoffs', reviewHandoffs(networkRoot)[0]);
+        const handoff = JSON.parse(readFileSync(handoffFile, 'utf8')) as { work: { items: Array<Record<string, unknown>> } };
+        handoff.work.items.push({
+          unit_id: 'site-1-repair',
+          unit_type: 'site',
+          path: handoff.work.items[0].path,
+          output_path: handoff.work.items[0].output_path,
+          spec_path: handoff.work.items[0].spec_path,
+          repair: { kind: 'assignment', items: [] }
+        });
+        writeFileSync(handoffFile, JSON.stringify(handoff, null, 2));
+        const injected = execFileSync(process.execPath, [
+          resolve(repoRoot(), '.claude/skills/_shared/scripts/inject-context.ts'), 'test-rendered-satellite-batch', handoffFile
+        ], { encoding: 'utf8' });
+        if (!injected.includes('Subroutine: phases/rendered-satellite-review') || !injected.includes('Subroutine: repairs/rendered-satellite-repair')) return 'fail' as const;
+
+        const skillMd = readFileSync('.claude/skills/test-rendered-satellite-batch/SKILL.md', 'utf8');
+        for (const pin of ['model: claude-opus-5-5', 'effort: medium', 'parent: test-audit-design-impeccable', 'site: phases/rendered-satellite-review', 'assignment: repairs/rendered-satellite-repair', 'create: [spec_path]', 'review: [path, spec_path]', 'repair: [path, spec_path]', '11 or more']) {
+          if (!skillMd.includes(pin)) return 'fail' as const;
+        }
+
+        // batch-lane create refuses a batch over the 10-unit cap before reads.
+        const overRoot = join(tempRoot, 'over-cap');
+        writeText(join(overRoot, 'manifest.yaml'), 'blueprint: test-blueprint\noutput_dir: /.temp/test-audit-satellite-network/over-cap/out\nunits_per_batch: 10\nunits:\n' + Array.from({ length: 11 }, (_, index) => '  - unit_id: u' + (index + 1) + '\n    unit_type: site\n    path: u' + (index + 1) + '.json\n    spec_path: .temp/test-audit-satellite-network/over-cap/spec.yaml\n').join(''));
+        writeText(join(overRoot, 'spec.yaml'), 'spec: true\n');
+        writeText(join(overRoot, 'assignments.yaml'), 'batches:\n  - batch_id: 1\n    unit_ids: [u1, u2, u3, u4, u5, u6, u7, u8, u9, u10, u11]\n');
+        writeText(join(overRoot, 'objective.md'), 'cap test\n');
+        const over = spawnSync(process.execPath, [
+          resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'create',
+          '/.temp/test-audit-satellite-network/over-cap/manifest.yaml',
+          '/.temp/test-audit-satellite-network/over-cap/assignments.yaml',
+          '/.temp/test-audit-satellite-network/over-cap/handoffs',
+          'captest', '1',
+          '/.temp/test-audit-satellite-network/over-cap/objective.md',
+          '.spec/testing/logs/test-rendered-satellite-batch',
+          'network-rendered-review', 'test-rendered-satellite-batch'
+        ], { encoding: 'utf8' });
+        return over.status !== 0 && String(over.stderr).includes('over cap') ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  // ---------- rendered-review gate and repair (brief-3, recovered) ----------
+
+  results.push(await expectRepairHalt('apply-review-repair halts without a repair entry', 'repair-missing-2026-q2', [], 'REPAIR_ENTRY_MISSING'));
+  results.push(await expectRepairHalt('apply-review-repair rejects a non-assignment repair kind', 'repair-kind-2026-q2', [
+    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'page_content', items: [], spec_path: 'x' }
+  ], 'REVIEW_REPAIR_INVALID'));
+  results.push(await expectRepairHalt('apply-review-repair rejects an unknown slot', 'repair-slot-2026-q2', [
+    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { bogus_slot: 'hero-plain' }, failure: 'x' }], spec_path: 'x' }
+  ], 'REVIEW_REPAIR_INVALID'));
+  results.push(await expectRepairHalt('apply-review-repair halts conflicting slot proposals naming the slot', 'repair-conflict-2026-q2', [
+    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [
+      { kind: 'assignment', slots: { hero: 'hero-plain' }, failure: 'a' },
+      { kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'b' }
+    ], spec_path: 'x' }
+  ], 'ASSIGNMENT_CONFLICT'));
+  results.push(await expectRepairHalt('apply-review-repair halts an unknown module naming site and slot', 'repair-module-2026-q2', [
+    { unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-nonexistent' }, failure: 'x' }], spec_path: 'x' }
+  ], 'VARIANT_ASSIGNMENT_INVALID'));
+
+  results.push({
+    name: 'apply-review-repair writes the merged assignment before the render halt',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('repair-order-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }], {}, {});
+        writeRepairEnvelope(networkId, 'gate-repair-order', [{
+          unit_id: 'site-1',
+          path: 'site-1/08-review/site-review.json',
+          kind: 'assignment',
+          items: [{ kind: 'assignment', slots: { hero: 'hero-split', footer: 'grid' }, failure: 'p2 distinctness' }],
+          spec_path: 'seo/satellite-network/' + networkId + '/site-1/08-review/capture/manifest.json'
+        }]);
+        // Fixture sites carry no 04-content/pages or 07-project, so the render
+        // halts; the assignment write must land before it.
+        // Fixture sites carry no 04-content/pages or 07-project, so the render
+        // halts; the assignment write must land before it.
+        try {
+          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+        } catch {
+          // any render halt is fine; the write must already exist
+        }
+        const written = readJsonFile<{ source: string; slots: Record<string, string>; renderer_version: string }>(join(networkRoot, 'site-1', '07-build', 'variant-assignment.json'));
+        return written.source === 'review'
+          && written.slots.hero === 'hero-split'
+          && written.slots.footer === 'grid'
+          && written.slots.header_nav === 'brand-left'
+          ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'rendered-review gate accepts failing reviews into one repair entry per site',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('gate-accept-2026-q2');
+      try {
+        const finding = (site: string, module: string): ReviewFinding => ({ kind: 'assignment', slots: { hero: module }, failure: site + ' shares chrome with a peer' });
+        await stageReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/articles/guide', page_kind: 'article', depth: 2 }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }, { url_path: '/articles/guide', page_kind: 'article', depth: 2 }] }
+        ], {
+          'site-1': { result: 'fail', findings: [finding('site-1', 'hero-split')] },
+          'site-2': { result: 'fail', findings: [finding('site-2', 'hero-plain')] }
+        });
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        if (envelope.repairs.length !== 2) return 'fail' as const;
+        if (envelope.repairs.some((entry) => entry.kind !== 'assignment' || entry.items.length !== 1)) return 'fail' as const;
+        const byUnit = Object.fromEntries(envelope.repairs.map((entry) => [entry.unit_id, entry.items[0].slots?.hero]));
+        if (byUnit['site-1'] !== 'hero-split' || byUnit['site-2'] !== 'hero-plain') return 'fail' as const;
+        if (envelope.review_results.length !== 2 || envelope.review_results.some((result) => result.result !== 'fail')) return 'fail' as const;
+        if (envelope.p2_coverage.length !== 4) return 'fail' as const;
+        if (!existsSync(join(networkRoot, '08-review', 'repairs.json'))) return 'fail' as const;
+        if (!existsSync(join(networkRoot, 'STATUS.html'))) return 'fail' as const;
+        const gateLog = readJsonFile<{ status: string; gate: string; repairs: number }>(join(networkRoot, '08-review', 'logs', 'gate.log.json'));
+        if (gateLog.status !== 'completed' || gateLog.repairs !== 2) return 'fail' as const;
+        const written = readJsonFile<RenderedReviewEnvelope>(join(networkRoot, '08-review', 'repairs.json'));
+        return written.gate_handoff_id === 'rendered-review-gate-' + networkId && written.repairs.length === 2 ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push(await expectVerifyHalt('gate halts ASSIGNMENT_CONFLICT naming the site and slot', 'gate-conflict-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    { 'site-1': { result: 'fail', findings: [
+      { kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'a' },
+      { kind: 'assignment', slots: { hero: 'hero-plain' }, failure: 'b' }
+    ] } },
+    ['ASSIGNMENT_CONFLICT', 'site-1', 'hero']));
+
+  results.push(await expectVerifyHalt('gate halts SITE_REVIEW_STALE on capture drift for an affected site', 'gate-stale-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['SITE_REVIEW_STALE', 'site-1'], {},
+    (root) => appendFileSync(join(root, 'site-1', '08-review', 'capture', 'manifest.json'), ' ')));
+
+  results.push(await expectVerifyHalt('gate halts SITE_REVIEW_MISSING when the review file is absent', 'gate-missing-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['SITE_REVIEW_MISSING', 'site-1'], {},
+    (root) => rmSync(join(root, 'site-1', '08-review', 'site-review.json'))));
+
+  results.push(await expectVerifyHalt('gate halts P2_COVERAGE_MISSING naming both sites kind and region', 'gate-coverage-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {
+      'site-1': { result: 'pass', findings: [], comparePeers: [] },
+      'site-2': { result: 'pass', findings: [], comparePeers: [] }
+    },
+    ['P2_COVERAGE_MISSING', 'site-1', 'site-2', 'home', 'chrome']));
+
+  results.push(await expectVerifyHalt('gate halts REVIEW_FINDINGS_MISSING on a bare failed review', 'gate-findings-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    { 'site-1': { result: 'fail', findings: [] } },
+    ['REVIEW_FINDINGS_MISSING', 'site-1']));
+
+  // ---------- dispatch and envelope passthrough (brief-3, recovered) ----------
+
+  results.push({
+    name: 'seeded P2 fail flows gate1 envelope through batch-lane repair to gate2 accepted-empty',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('dispatch-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ], {
+          'site-1': { result: 'fail', findings: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'p2 chrome identical to site-2' }] }
+        }, { prepare: true });
+        const gatePath = reviewGateHandoff(networkId, controlRoot);
+        const envelope = await verifyRenderedReview(networkId, gatePath);
+        if (envelope.repairs.length !== 1 || envelope.repairs[0].unit_id !== 'site-1' || envelope.repairs[0].kind !== 'assignment') {
+          return 'fail' as const;
+        }
+        const peerReviewPath = join(networkRoot, 'site-2', '08-review', 'site-review.json');
+        const peerBytes = readFileSync(peerReviewPath);
+
+        const repair = spawnSync(process.execPath, [
+          resolve(repoRoot(), '.claude/skills/_shared/scripts/batch-lane.ts'), 'repair',
+          join(networkRoot, '08-review', 'repairs.json'),
+          join(networkRoot, '08-review', 'repair-handoffs'),
+          'rendered-review-repair', '1',
+          join(networkRoot, '08-review', 'review-objective.md'),
+          '.spec/testing/logs/test-rendered-satellite-batch',
+          'network-rendered-review', 'test-rendered-satellite-batch',
+          gatePath
+        ], { encoding: 'utf8', timeout: 60000 });
+        if (repair.status !== 0) { return 'fail' as const; }
+        const repairHandoffs = readdirSync(join(networkRoot, '08-review', 'repair-handoffs')).filter((name) => name.endsWith('.json'));
+        if (repairHandoffs.length !== 1) return 'fail' as const;
+        const repairHandoff = readJsonFile<{ work: { items: Array<Record<string, unknown>> } }>(join(networkRoot, '08-review', 'repair-handoffs', repairHandoffs[0]));
+        const item = repairHandoff.work.items[0];
+        if (item.unit_id !== 'site-1' || (item.repair as { kind: string }).kind !== 'assignment') return 'fail' as const;
+        if (!String(item.path).endsWith('/site-1/08-review/site-review.json')) return 'fail' as const;
+
+        // Emulated worker: apply the assignment repair (render halts on the
+        // fixture inputs), recapture, then re-review site-1 passing.
+        try {
+          await withCaptureStub(() => applyReviewRepair(networkId, 'site-1'));
+        } catch {
+          // render halt on fixture inputs; assignment write already landed
+        }
+        await captureSite(join(networkRoot, 'site-1'), null);
+        await writeFreshSiteReview(networkId, 'site-1', ['site-2'], { result: 'pass', findings: [] });
+
+        const second = await verifyRenderedReview(networkId, gatePath);
+        if (second.repairs.length !== 0) { return 'fail' as const; }
+        if (second.review_results.some((entry) => entry.result !== 'pass')) return 'fail' as const;
+        if (second.p2_coverage.length !== 2) return 'fail' as const;
+        return readFileSync(peerReviewPath).equals(peerBytes) ? 'pass' as const : 'fail' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'parseReviewEnvelope rejects malformed domain keys',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('envelope-2026-q2');
+      try {
+        await stageReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ], {});
+        await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        const envelopePath = join(networkRoot, '08-review', 'repairs.json');
+        const base = readJsonFile<Record<string, unknown>>(envelopePath);
+        const badResults = { ...base, review_results: [{ site_id: 'site-1' }] };
+        const badCoverage = { ...base, p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'chrome' }] };
+        writeJson(envelopePath, badResults);
+        try {
+          parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
+          return 'fail' as const;
+        } catch (error) {
+          if (!(error as Error).message.includes('REVIEW_ENVELOPE_INVALID')) return 'fail' as const;
+        }
+        writeJson(envelopePath, badCoverage);
+        try {
+          parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
+          return 'fail' as const;
+        } catch (error) {
+          return (error as Error).message.includes('REVIEW_ENVELOPE_INVALID') ? 'pass' as const : 'fail' as const;
+        }
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push(await advancePhaseCase('advance-phase keeps domain keys byte-identical on a failed envelope and refuses close', {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/fixture-review-advance',
+    units_per_batch: 10,
+    gate_handoff_id: 'gate-1',
+    repairs: [{ unit_id: 'site-1', path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [{ kind: 'assignment', slots: { hero: 'hero-split' }, failure: 'x' }] }],
+    review_results: [{ site_id: 'site-1', result: 'fail', evidence_path: 'site-1/08-review/site-review.json', build_record_hash: sha256('a'), dist_tree_hash: sha256('b'), capture_manifest_hash: sha256('c') }],
+    p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'chrome', covered_by: 'site-1' }]
+  }, false, 'did not accept'));
+
+  results.push(await advancePhaseCase('advance-phase accepts the empty envelope keeping domain keys byte-identical', {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/fixture-review-advance',
+    units_per_batch: 10,
+    gate_handoff_id: 'gate-1',
+    repairs: [],
+    review_results: [
+      { site_id: 'site-1', result: 'pass', evidence_path: 'site-1/08-review/site-review.json', build_record_hash: sha256('a'), dist_tree_hash: sha256('b'), capture_manifest_hash: sha256('c') },
+      { site_id: 'site-2', result: 'pass', evidence_path: 'site-2/08-review/site-review.json', build_record_hash: sha256('d'), dist_tree_hash: sha256('e'), capture_manifest_hash: sha256('f') }
+    ],
+    p2_coverage: [{ sites: ['site-1', 'site-2'], page_kind: 'home', region: 'main', covered_by: 'site-2' }]
+  }, true, ''));
+
+  results.push(await advancePhaseCase('advance-phase refuses a malformed C3 envelope naming the field', {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/fixture-review-advance',
+    units_per_batch: 10,
+    gate_handoff_id: 'gate-1',
+    repairs: [{ path: 'site-1/08-review/site-review.json', kind: 'assignment', items: [] }],
+    review_results: [],
+    p2_coverage: []
+  }, false, 'repairs.json'));
+
+  // ---------- advisory metric plus calibration (brief-4, recovered) ----------
+
+  results.push({
+    name: 'near similarity scores identical DOMs 1 and disjoint tags 0 per region',
+    status: (() => {
+      const html = '<html><body><header><nav><a>Home</a></nav></header><main><article><h1>T</h1><p>text</p></article></main><footer><span>F</span></footer></body></html>';
+      const regions = tagRegions(html);
+      if (regions.chrome.length === 0 || regions.main.length === 0) return 'fail' as const;
+      if (nearSimilarity(regions.chrome, regions.chrome, 'jaccard', 3) !== 1) return 'fail' as const;
+      if (nearSimilarity(regions.main, regions.main, 'containment', 3) !== 1) return 'fail' as const;
+      if (nearSimilarity(regions.chrome, regions.main, 'jaccard', 1) >= 1) return 'fail' as const;
+      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'jaccard', 1) !== 0) return 'fail' as const;
+      if (nearSimilarity(['a', 'b'], ['c', 'd'], 'containment', 1) !== 0) return 'fail' as const;
+      return 'pass' as const;
+    })()
+  });
+
+  results.push({
+    name: 'advisory pairs score duplicated skeletons 1 and differentiated below 1',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('advisory-2026-q2');
+      try {
+        const skeletonA = (title: string, text: string): string =>
+          '<html><head><title>' + title + '</title></head><body><header><nav><a href="/">Home</a><a href="/articles/guide">Guide</a></nav></header>' +
+          '<main><article><h1>' + title + '</h1><p>' + text + '</p><ul><li>one</li><li>two</li></ul></article></main>' +
+          '<footer><span>Footer</span></footer></body></html>';
+        const skeletonB = (title: string, text: string): string =>
+          '<html><head><title>' + title + '</title></head><body><header><div><a href="/">Home</a></div></header>' +
+          '<article><h2>' + title + '</h2><p>' + text + '</p><img src="/logo.svg"></article><aside><ul><li>side</li></ul></aside>' +
+          '<footer><a href="/">Back</a></footer></body></html>';
+        const pagesFor = (title: string, prose: string, alt: boolean): ReviewSitePage[] => [
+          { url_path: '/', page_kind: 'home', html: skeletonA(title, prose) },
+          { url_path: alt ? '/guides/checklist' : '/articles/guide', page_kind: 'article', depth: 2, html: (alt ? skeletonB : skeletonA)(title + ' guide', prose) }
+        ];
+        const sites: ReviewSiteSpec[] = [
+          { siteId: 'site-1', pages: pagesFor('site-1 home', 'Cottonwood monsoon drain checks for midtown blocks.', false) },
+          { siteId: 'site-2', pages: pagesFor('site-2 home', 'Silverbell water heater notes for foothill homes.', false) },
+          { siteId: 'site-3', pages: pagesFor('site-3 home', 'Sabino canyon fixture care reminders.', false) },
+          { siteId: 'site-4', pages: pagesFor('site-4 home', 'Rincon ridge shutoff valve checklist.', true) }
+        ];
+        // Only the shared home kind intersects across both skeletons; the
+        // article kind intersects inside the A-skeleton sites only.
+        for (const site of sites) {
+          site.pages = [
+            { url_path: '/', page_kind: 'home', html: (site.siteId === 'site-4' ? skeletonB : skeletonA)(site.siteId + ' home', site.siteId + ' prose body words.') },
+            { url_path: site.siteId === 'site-4' ? '/guides/checklist' : '/articles/guide', page_kind: 'article', depth: 2, html: (site.siteId === 'site-4' ? skeletonB : skeletonA)(site.siteId + ' guide', site.siteId + ' article body words.') }
+          ];
+        }
+        await writeReviewNetwork(networkId, controlRoot, sites);
+        const payloadPaths: string[] = [];
+        for (const site of sites) {
+          const siteRoot = join(networkRoot, site.siteId);
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('advisory|' + site.siteId), 'renderer');
+          writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+          payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
+        }
+        const comparison = await runNetworkComparison({
+          $schema: 'handoff-v1',
+          inputs: {
+            mode: 'network-comparison',
+            network_id: networkId,
+            network_root: networkRoot,
+            network_config_path: join(controlRoot, 'satellite-network-config.json'),
+            ledger_path: join(controlRoot, 'ledger.json'),
+            payload_paths: payloadPaths
+          },
+          outputs: {
+            network_dir: join(networkRoot, '09-network'),
+            log_path: join(networkRoot, '09-network', 'network-audit.log.json')
+          }
+        }) as { overall_status: string; pairwise: Array<{ left_site_id: string; right_site_id: string; metric: string; value: number }>; advisory_near_similarity: ReturnType<typeof advisoryPairs> };
+        if (comparison.overall_status !== 'pass') return 'fail' as const;
+        const exactFor = (left: string, right: string): number | undefined =>
+          comparison.pairwise.find((row) => row.left_site_id === left && row.right_site_id === right && row.metric === 'dom_structural_similarity')?.value;
+        const advisoryFor = (left: string, right: string, kind: string, region: string): number | undefined =>
+          comparison.advisory_near_similarity.find((row) => row.left_site_id === left && row.right_site_id === right && row.page_kind === kind && row.region === region)?.jaccard;
+        if (exactFor('site-1', 'site-2') !== 1) return 'fail' as const;
+        if (advisoryFor('site-1', 'site-2', 'home', 'chrome') !== 1 || advisoryFor('site-1', 'site-2', 'home', 'main') !== 1) return 'fail' as const;
+        if (advisoryFor('site-1', 'site-2', 'article', 'main') !== 1) return 'fail' as const;
+        const diffExact = exactFor('site-3', 'site-4');
+        if (diffExact === undefined || diffExact === 1) return 'fail' as const;
+        const diffChrome = advisoryFor('site-3', 'site-4', 'home', 'chrome');
+        const diffMain = advisoryFor('site-3', 'site-4', 'home', 'main');
+        if (diffChrome === undefined || diffChrome === 1 || diffMain === undefined || diffMain === 1) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'legacy 2.0.0 and downgraded 3.0.0 payloads compare with no advisory rows',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('legacy-2026-q2');
+      try {
+        const sites = [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ];
+        await writeReviewNetwork(networkId, controlRoot, sites, { ledgerVersion: '0.3.0' });
+        const payloadPaths: string[] = [];
+        for (const site of sites) {
+          const siteRoot = join(networkRoot, site.siteId);
+          const payload = await buildPayload(siteRoot, site.siteId, sha256('legacy|' + site.siteId), 'legacy-anonymizer');
+          writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+          payloadPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
+        }
+        const comparison = await runNetworkComparison({
+          $schema: 'handoff-v1',
+          inputs: {
+            mode: 'network-comparison',
+            network_id: networkId,
+            network_root: networkRoot,
+            network_config_path: join(controlRoot, 'satellite-network-config.json'),
+            ledger_path: join(controlRoot, 'ledger.json'),
+            payload_paths: payloadPaths
+          },
+          outputs: {
+            network_dir: join(networkRoot, '09-network'),
+            log_path: join(networkRoot, '09-network', 'network-audit.log.json')
+          }
+        }) as { overall_status: string; advisory_near_similarity: unknown[] };
+        if (comparison.overall_status !== 'pass' || comparison.advisory_near_similarity.length !== 0) return 'fail' as const;
+
+        // A 3.0.0 payload (tag_shingles stripped) reads identically: accepted,
+        // no advisory rows.
+        const { networkId: secondId, networkRoot: secondRoot, controlRoot: secondControl } = reviewNet('downgrade-2026-q2');
+        try {
+          await writeReviewNetwork(secondId, secondControl, sites);
+          const secondPaths: string[] = [];
+          for (const site of sites) {
+            const siteRoot = join(secondRoot, site.siteId);
+            const payload = await buildPayload(siteRoot, site.siteId, sha256('downgrade|' + site.siteId), 'renderer') as Record<string, unknown>;
+            delete payload.tag_shingles;
+            payload._schema_version = '3.0.0';
+            writeJson(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'), payload);
+            secondPaths.push(join(siteRoot, '08-audit', 'per-site-comparison-payload.json'));
+          }
+          const second = await runNetworkComparison({
+            $schema: 'handoff-v1',
+            inputs: {
+              mode: 'network-comparison',
+              network_id: secondId,
+              network_root: secondRoot,
+              network_config_path: join(secondControl, 'satellite-network-config.json'),
+              ledger_path: join(secondControl, 'ledger.json'),
+              payload_paths: secondPaths
+            },
+            outputs: {
+              network_dir: join(secondRoot, '09-network'),
+              log_path: join(secondRoot, '09-network', 'network-audit.log.json')
+            }
+          }) as { overall_status: string; advisory_near_similarity: unknown[] };
+          return second.overall_status === 'pass' && second.advisory_near_similarity.length === 0 ? 'pass' as const : 'fail' as const;
+        } finally {
+          // site-2 net cleaned by the outer finally via reviewNets
+        }
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push({
+    name: 'calibration reports per-candidate false rates on a labelled set',
+    status: (() => {
+      // P4 flags every containment cut (all left shingles inside right) but no
+      // jaccard cut; P5 is identical-1-token: only size-1 cuts flag it.
+      const pairs = [
+        { left: ['html', 'body', 'header', 'nav'], right: ['html', 'body', 'header', 'nav'], label: 'similar' as const },
+        { left: ['main', 'article', 'p'], right: ['main', 'article', 'p'], label: 'similar' as const },
+        { left: ['x', 'y'], right: ['p', 'q'], label: 'different' as const },
+        { left: ['a', 'b', 'c', 'd'], right: ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'], label: 'different' as const },
+        { left: ['div'], right: ['div'], label: 'different' as const }
+      ];
+      const report = calibrateCandidates(pairs);
+      if (report.length !== 6) return 'fail' as const;
+      const find = (method: string, size: number) => report.find((candidate) => candidate.method === method && candidate.shingle_size === size);
+      const j1 = find('jaccard', 1);
+      const j2 = find('jaccard', 2);
+      const j3 = find('jaccard', 3);
+      const c1 = find('containment', 1);
+      const c2 = find('containment', 2);
+      const c3 = find('containment', 3);
+      if ([j1, j2, j3, c1, c2, c3].some((candidate) => candidate === undefined)) return 'fail' as const;
+      // Both similar pairs score 1 everywhere: no false negatives.
+      if (report.some((candidate) => candidate.false_negative_rate !== 0)) return 'fail' as const;
+      const near = (value: number, target: number): boolean => Math.abs(value - target) < 0.001;
+      // j1: 4/8=0.5 not >0.5, P5 flags -> 1/3. j2: 3/7=0.43, P5 empty -> 0.
+      // j3: 2/6=0.33, P5 empty -> 0. c1: 1 + P5 -> 2/3. c2/c3: P4 only -> 1/3.
+      if (!near(j1!.false_positive_rate, 1 / 3) || j2!.false_positive_rate !== 0 || j3!.false_positive_rate !== 0) return 'fail' as const;
+      if (!near(c1!.false_positive_rate, 2 / 3) || !near(c2!.false_positive_rate, 1 / 3) || !near(c3!.false_positive_rate, 1 / 3)) return 'fail' as const;
+      return 'pass' as const;
+    })()
+  });
+
+  // ---------- cycle scoping (brief-3, recovered) ----------
+
+  results.push({
+    name: 'open cycle scopes prep to the affected site and covers every pair',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('cycle-2026-q2');
+      try {
+        const sites = [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ];
+        const cycle = {
+          cycle_id: 'cycle-1',
+          opened_at: '2026-05-10T00:00:00.000Z',
+          sites: [{
+            site_id: 'site-1',
+            suggestions_sha256: sha256('suggestions'),
+            baseline_revision: sha256('revision'),
+            baseline_dist_tree_hash: sha256('dist'),
+            ideas: [],
+            state: 'open'
+          }],
+          gate_intent: null
+        };
+        await stageReviewNetwork(networkId, controlRoot, sites, {}, { updateCycles: [cycle] });
+        const peerRoots = ['site-2', 'site-3'].map((siteId) => join(networkRoot, siteId));
+        const peerBefore = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
+        const peerManifestBytes = peerRoots.map((root) => readFileSync(join(root, '08-review', 'capture', 'manifest.json')));
+
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        const manifest = reviewManifest(networkRoot);
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1') return 'fail' as const;
+        if (reviewHandoffs(networkRoot).length !== 1) return 'fail' as const;
+        // Peers untouched: capture tree hashes and manifest bytes identical.
+        const peerAfter = await Promise.all(peerRoots.map((root) => treeHash(root, [])));
+        if (JSON.stringify(peerBefore) !== JSON.stringify(peerAfter)) return 'fail' as const;
+        for (const [index, root] of peerRoots.entries()) {
+          if (!readFileSync(join(root, '08-review', 'capture', 'manifest.json')).equals(peerManifestBytes[index])) return 'fail' as const;
+        }
+
+        const envelope = await verifyRenderedReview(networkId, reviewGateHandoff(networkId, controlRoot));
+        if (envelope.repairs.length !== 0) return 'fail' as const;
+        if (envelope.p2_coverage.length !== 6) return 'fail' as const; // 3 pairs x chrome/main
+        const coverageKeys = envelope.p2_coverage.map((row) => row.sites.join('+') + ':' + row.region).sort();
+        if (JSON.stringify(coverageKeys) !== JSON.stringify(['site-1+site-2:chrome', 'site-1+site-2:main', 'site-1+site-3:chrome', 'site-1+site-3:main', 'site-2+site-3:chrome', 'site-2+site-3:main'])) return 'fail' as const;
+        const site1Review = readJsonFile<SiteReview>(join(networkRoot, 'site-1', '08-review', 'site-review.json'));
+        const named = new Set(site1Review.p2.flatMap((row) => row.compared_with.map((peer) => peer.site_id)));
+        if (!named.has('site-2') || !named.has('site-3')) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
+  });
+
+  results.push(await expectVerifyHalt('peer capture drift under an open cycle halts PEER_REVIEW_STALE', 'cycle-stale-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {}, ['PEER_REVIEW_STALE', 'site-3'],
+    {
+    updateCycles: [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-05-10T00:00:00.000Z',
+      sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
+      gate_intent: null
+    }] },
+    (root) => appendFileSync(join(root, 'site-3', '08-review', 'capture', 'manifest.json'), ' ')));
+
+  results.push(await expectVerifyHalt('compared_with omitting a peer halts P2_COVERAGE_MISSING under a cycle', 'cycle-coverage-2026-q2',
+    [{ siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] }, { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }],
+    {
+      'site-1': { result: 'pass', findings: [], comparePeers: ['site-2'] },
+      'site-3': { result: 'pass', findings: [], comparePeers: ['site-2'] }
+    },
+    ['P2_COVERAGE_MISSING', 'site-1', 'site-3', 'home'],
+    { updateCycles: [{
+      cycle_id: 'cycle-1',
+      opened_at: '2026-05-10T00:00:00.000Z',
+      sites: [{ site_id: 'site-1', suggestions_sha256: sha256('s'), baseline_revision: sha256('r'), baseline_dist_tree_hash: sha256('d'), ideas: [], state: 'open' }],
+      gate_intent: null
+    }] }));
+
+  results.push({
+    name: 'no-cycle network prep reviews every site',
+    status: await (async () => {
+      const { networkId, networkRoot, controlRoot } = reviewNet('nocycle-2026-q2');
+      try {
+        // Prep-only: staging reviews first would mark every unit review_only.
+        await writeReviewNetwork(networkId, controlRoot, [
+          { siteId: 'site-1', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-2', pages: [{ url_path: '/', page_kind: 'home' }] },
+          { siteId: 'site-3', pages: [{ url_path: '/', page_kind: 'home' }] }
+        ]);
+        await withCaptureStub(() => prepareRenderedReview(networkId));
+        const manifest = reviewManifest(networkRoot);
+        if (manifest.units.length !== 3) { return 'fail' as const; }
+        if (manifest.units.map((unit) => unit.unit_id).join(',') !== 'site-1,site-2,site-3') return 'fail' as const;
+        if (manifest.units.some((unit) => 'review_only' in unit)) return 'fail' as const;
+        return 'pass' as const;
+      } finally {
+        cleanupReviewNets();
+      }
+    })().then((result) => result, () => { cleanupReviewNets(); return 'fail' as const; })
   });
 
   return results;

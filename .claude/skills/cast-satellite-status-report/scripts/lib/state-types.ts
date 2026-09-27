@@ -22,8 +22,6 @@ export interface StatusHandoff {
     network_root: string;
     network_config_path?: string;
     ledger_path?: string;
-    operator_ds_root?: string;
-    ds_root_override?: string;
     frozen_time_iso?: string;
     simulate_locked_write?: boolean;
   };
@@ -38,9 +36,6 @@ export interface ResolvedPaths {
   ledgerPath: string;
   outputPath: string;
   logPath?: string;
-  dsRoot: string;
-  tokensPath: string;
-  designSystemPath: string;
 }
 
 export interface PartialRenderSite {
@@ -67,6 +62,15 @@ export interface SiteState {
   next_recommended_action: string;
   halt_reason: string | null;
   warnings: string[];
+  review: SiteReviewBlock | null;
+}
+
+export interface SiteReviewBlock {
+  result: 'pass' | 'fail';
+  evidence_path: string;
+  freshness: 'fresh' | 'missing' | 'stale' | 'failed';
+  domain_name: string | null;
+  failures: string[];
 }
 
 export interface RiskEvidenceLink {
@@ -127,23 +131,16 @@ export function readHandoff(pathArg: string): StatusHandoff {
 }
 
 export function resolvePaths(handoff: StatusHandoff): ResolvedPaths {
-  if (handoff.inputs.ds_root_override !== undefined && process.env.NODE_ENV !== 'test') {
-    throw new StatusHalt(haltCodes.dsRootOverrideOutsideTestMode, handoff.inputs.ds_root_override);
-  }
   if (handoff.inputs.simulate_locked_write === true && process.env.NODE_ENV !== 'test') {
     throw new StatusHalt(haltCodes.simulateLockedWriteOutsideTestMode, handoff.inputs.network_id);
   }
   const networkId = handoff.inputs.network_id;
   const networkRoot = resolveRepoPathField(handoff.inputs.network_root);
-  const dsRoot = resolveRepoPathField(handoff.inputs.ds_root_override || handoff.inputs.operator_ds_root || join('.claude', 'shared', 'design-systems', '_operator'));
   return {
     networkConfigPath: handoff.inputs.network_config_path === undefined ? join(networkRoot, 'network-config.json') : resolveRepoPathField(handoff.inputs.network_config_path),
     ledgerPath: handoff.inputs.ledger_path === undefined ? join(networkRoot, 'ledger.json') : resolveRepoPathField(handoff.inputs.ledger_path),
     outputPath: handoff.outputs.output_path === undefined ? resolveRepoPathField(join('seo', 'satellite-network', networkId, 'STATUS.html')) : resolveRepoPathField(handoff.outputs.output_path),
-    ...(handoff.outputs.log_path === undefined ? {} : { logPath: resolveRepoPathField(handoff.outputs.log_path) }),
-    dsRoot,
-    tokensPath: join(dsRoot, 'tokens.yaml'),
-    designSystemPath: join(dsRoot, 'design-system.md')
+    ...(handoff.outputs.log_path === undefined ? {} : { logPath: resolveRepoPathField(handoff.outputs.log_path) })
   };
 }
 

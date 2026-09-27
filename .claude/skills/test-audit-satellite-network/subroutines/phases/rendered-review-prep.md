@@ -1,0 +1,53 @@
+---
+name: phases/rendered-review-prep
+parent_skill: test-audit-satellite-network
+version: "1.0.0"
+description: |
+  Rendered-review preparation route. Captures every affected site's built dist
+  through the null-transform static server, writes per-site capture manifests,
+  the review manifest and batch assignments, and opens the review batches via
+  batch-lane.ts create.
+inputs:
+  required:
+    - key: network_id
+      type: string
+      description: "Satellite network id; resolves the ledger, config, and <repo>/seo/satellite-network/<network_id> artifact root."
+outputs:
+  - key: capture_manifests
+    type: path
+    description: "<site_root>/08-review/capture/manifest.json plus <slug>-<width>.png/.json per site."
+  - key: review_manifest
+    type: path
+    description: "<network_root>/08-review/review-manifest.yaml and _batch-assignments.yaml."
+  - key: handoffs
+    type: path
+    description: "<network_root>/08-review/handoffs/rendered-review-r1-b*.json"
+---
+
+# Subroutine: phases/rendered-review-prep
+
+## Purpose
+
+Produce rendered evidence and open the review batches for the sites affected this cycle. Deterministic work only; judgment belongs to the `test-rendered-satellite-batch` worker.
+
+## Inputs
+
+- `network_id` from the handoff inputs or the handoff objective.
+
+## Process
+
+1. Run from the repository root:
+
+```bash
+bun .claude/skills/test-audit-satellite-network/scripts/prepare-rendered-review.ts <network_id>
+```
+
+2. The script reads the ledger and config, resolves `affectedSites` (every site when no update cycle is open), and for each affected site reads `03-ia/sitemap.json` and serves `07-build/dist` through `serveStatic` with a null transform. It captures home plus one page per emitted page kind (the first depth-2 page and `/404` when emitted) at 360px and 1440px through the shared `page-measure.mjs` library, one headless browser launch per run. Each site gets `08-review/capture/manifest.json` plus `<slug>-<width>.png` and `<slug>-<width>.json` per page.
+3. It writes `08-review/review-manifest.yaml` (blueprint `satellite-network-v2`, `units_per_batch: 10`, one `site` unit per affected site in config order, `review_only: true` when the site review already exists) and `_batch-assignments.yaml` beside it, then `08-review/review-objective.md`, then runs `batch-lane.ts create` with handoff dir `08-review/handoffs`, id-prefix `rendered-review`, round 1, phase `network-rendered-review`, skill `test-rendered-satellite-batch`. Worker logs land under `.spec/testing/logs/test-rendered-satellite-batch/` per the batch-lane log rule.
+
+## Halts
+
+- `BROWSER_UNAVAILABLE` (exit 3): no usable headless browser; nothing is captured and no review counts as passing.
+- `HALT: SITEMAP_MISSING: site=<id> path=<p>` or `HALT: SITEMAP_INVALID`: sitemap unreadable or malformed.
+- `HALT: SITEMAP_PAGE_MISSING: site=<id> url_path=<p>`: a sitemap page has no dist file.
+- `HALT: SATELLITE_CONFIG_SCHEMA_MISMATCH` / ledger read errors propagate unchanged.

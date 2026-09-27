@@ -8,8 +8,8 @@ import { readFile } from "fs/promises";
 import path from "path";
 import type { LedgerSchemaVersion } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { writeJsonAtomic } from "./atomic-write";
+import buildRecordSchema from "./build-record.schema.json";
 import { treeHash } from "./tree-hash";
-import buildRecordSchema from "./build-record.schema.json" with { type: "json" };
 
 export const BUILD_RECORD_SCHEMA_VERSION = "1.0.0";
 export const RENDERER_BUILD_PHASE = "network-build";

@@ -1,0 +1,358 @@
+// Shared headless-browser page measurement (satellite-review design.md, D3).
+// Callers: launchIsolatedBrowser() once per run, then capturePage() or
+// measurePage() per served URL per width, then closeBrowser(). The probe
+// contract: callers serving HTML must pass probeTransform to serveStatic;
+// callers serving final bytes pass null and probe fields come back empty.
+// Binary resolution: CDP_BROWSER_BINARY, then CHROME_PATH, then PATH probe.
+// No usable browser -> "BROWSER_UNAVAILABLE" on stderr, exit code 3.
+import { spawn, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+const REPO_ROOT = resolve(SCRIPT_DIR, '..', '..', '..', '..');
+const BROWSER_CORE = join(REPO_ROOT, '.claude', 'browser-core', 'scripts', 'browser-core.mjs');
+const OP_TIMEOUT_MS = 30000;
+const LAUNCH_TIMEOUT_MS = 15000;
+
+export const VIEWPORTS = [360, 1440];
+
+export const PROBE_SNIPPET = '<script>(function(){var P={errors:[],failed:[]};window.__rv=P;'
+  + 'var ce=console.error.bind(console);console.error=function(){P.errors.push([].map.call(arguments,String).join(\' \').slice(0,300));return ce.apply(null,arguments);};'
+  + 'window.addEventListener(\'error\',function(e){if(e&&e.target&&e.target!==window&&(e.target.src||e.target.href)){P.failed.push(String(e.target.src||e.target.href));}else if(e&&e.message){P.errors.push(String(e.message).slice(0,300));}},true);'
+  + 'window.addEventListener(\'unhandledrejection\',function(e){P.errors.push(\'unhandledrejection: \'+String(e.reason).slice(0,300));});})();</script>';
+
+// ---------------------------------------------------------------------------
+// In-page eval expressions (each returns a JSON string)
+// ---------------------------------------------------------------------------
+
+const EXPR_OVERFLOW = 'JSON.stringify(document.documentElement.scrollWidth - document.documentElement.clientWidth)';
+
+const EXPR_PAGE_DATA = `JSON.stringify((() => {
+  const hosts = new Set([location.host]);
+  const failed = [];
+  for (const e of performance.getEntriesByType('resource')) {
+    try { hosts.add(new URL(e.name).host); } catch {}
+    if (typeof e.responseStatus === 'number' && e.responseStatus >= 400 && !e.name.endsWith('/favicon.ico')) failed.push(e.name);
+  }
+  const probe = window.__rv || {};
+  return { hosts: [...hosts], failed, probe_failed: probe.failed || [], console_errors: probe.errors || [] };
+})())`;
+
+const EXPR_FONTS = `document.fonts.ready.then(() => JSON.stringify({
+  status: document.fonts.status,
+  fonts: [...document.fonts].map(f => ({ family: f.family, status: f.status, weight: f.weight, style: f.style })),
+}))`;
+
+const EXPR_FOCUS_DESC = `JSON.stringify((() => {
+  const e = document.activeElement;
+  if (!e || e === document.documentElement) return null;
+  return { tag: e.tagName.toLowerCase(), id: e.id || null,
+    text: (e.innerText || e.value || e.getAttribute('href') || '').trim().slice(0, 60) };
+})())`;
+
+const EXPR_CONTRAST = `JSON.stringify((() => {
+  const parse = (c) => { const m = /rgba?\\(([^)]+)\\)/.exec(c); if (!m) return null;
+    const p = m[1].split(',').map((x) => parseFloat(x));
+    return { r: p[0], g: p[1], b: p[2], a: p[3] === undefined ? 1 : p[3] }; };
+  const lum = ({ r, g, b }) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+  const bgOf = (el) => { let n = el;
+    while (n && n !== document.documentElement) { const c = parse(getComputedStyle(n).backgroundColor); if (c && c.a > 0) return c; n = n.parentElement; }
+    return { r: 255, g: 255, b: 255, a: 1 }; };
+  const css = (c) => 'rgba(' + c.r + ',' + c.g + ',' + c.b + ',' + c.a + ')';
+  const els = [...document.querySelectorAll('body *')].filter((e) => {
+    if (e.childElementCount !== 0) return false;
+    if (!(e.textContent || '').trim()) return false;
+    const cs = getComputedStyle(e);
+    const r = e.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+  }).slice(0, 60);
+  return els.map((e) => {
+    const cs = getComputedStyle(e);
+    const fg = parse(cs.color); const bg = bgOf(e);
+    const ratio = fg && bg
+      ? Math.round(((Math.max(lum(fg), lum(bg)) + 0.05) / (Math.min(lum(fg), lum(bg)) + 0.05)) * 100) / 100
+      : null;
+    return { text: (e.textContent || '').trim().slice(0, 40), fg: fg ? css(fg) : cs.color, bg: css(bg), ratio };
+  });
+})())`;
+
+const EXPR_HIDDEN = `JSON.stringify([...document.querySelectorAll('body *')].filter((e) => {
+  const cs = getComputedStyle(e);
+  return cs.display === 'none' || cs.visibility === 'hidden';
+}).map((e) => e.tagName.toLowerCase()
+  + (e.id ? '#' + e.id : '')
+  + (typeof e.className === 'string' && e.className.trim() ? '.' + e.className.trim().split(/\\s+/).join('.') : '')).slice(0, 100))`;
+
+const EXPR_TEXT_CHARS = `JSON.stringify(document.body ? document.body.innerText.replace(/\\s+/g, ' ').trim().length : 0)`;
+
+const EXPR_MOTION = `JSON.stringify((() => {
+  const names = new Set();
+  for (const a of document.getAnimations()) {
+    if (a.animationName) names.add('animation:' + a.animationName);
+    else if (a.transitionProperty) names.add('transition:' + a.transitionProperty);
+  }
+  for (const el of document.querySelectorAll('*')) {
+    const cs = getComputedStyle(el);
+    if (cs.animationName && cs.animationName !== 'none') {
+      for (const n of cs.animationName.split(',')) names.add('animation:' + n.trim());
+    }
+    if (cs.transitionDuration && cs.transitionDuration !== '0s' && cs.transitionProperty && cs.transitionProperty !== 'none') {
+      for (const p of cs.transitionProperty.split(',')) names.add('transition:' + p.trim());
+    }
+  }
+  return [...names];
+})())`;
+
+const EXPR_ROOT_ABS = `JSON.stringify((() => {
+  const out = [];
+  for (const el of document.querySelectorAll('[href],[src],[poster],[action]')) {
+    for (const attr of ['href', 'src', 'poster', 'action']) {
+      const v = el.getAttribute(attr);
+      if (v && v.startsWith('/')) out.push({ tag: el.tagName.toLowerCase(), attr, value: v.slice(0, 200) });
+    }
+  }
+  for (const el of document.querySelectorAll('[srcset]')) {
+    for (const part of el.getAttribute('srcset').split(',')) {
+      const u = part.trim().split(/\\s+/)[0];
+      if (u && u.startsWith('/')) out.push({ tag: el.tagName.toLowerCase(), attr: 'srcset', value: u.slice(0, 200) });
+    }
+  }
+  return out;
+})())`;
+
+const EXPR_STRUCTURE = `JSON.stringify((() => {
+  const secs = [...document.querySelectorAll('[data-section]')];
+  const shape = (el) => { const cs = getComputedStyle(el);
+    if (cs.display === 'grid') {
+      const n = cs.gridTemplateColumns === 'none' ? 1 : cs.gridTemplateColumns.split(' ').filter(Boolean).length;
+      return 'grid-' + n;
+    }
+    if (cs.display.startsWith('flex')) return cs.flexDirection.startsWith('row') ? 'flex-row' : 'flex-col';
+    return 'block'; };
+  return {
+    section_order: secs.map((s) => s.getAttribute('data-section')),
+    sections: secs.map((s) => ({ section: s.getAttribute('data-section'), layout_shape: shape(s) })),
+  };
+})())`;
+
+// ---------------------------------------------------------------------------
+// Browser lifecycle
+// ---------------------------------------------------------------------------
+
+function probePath(name) {
+  const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [name], { encoding: 'utf8' });
+  if (r.status !== 0) return undefined;
+  return r.stdout.split(/\r?\n/).map((l) => l.trim()).find(Boolean);
+}
+
+function resolveBrowserBinary(env) {
+  const override = env.CDP_BROWSER_BINARY?.trim() || env.CHROME_PATH?.trim();
+  if (override) return existsSync(override) ? override : null;
+  for (const name of ['google-chrome-stable', 'google-chrome', 'chromium', 'chromium-browser', 'brave-browser', 'microsoft-edge']) {
+    const found = probePath(name);
+    if (found) return found;
+  }
+  return null;
+}
+
+// Async spawn: the in-process HTTP server must stay responsive while
+// browser-core ops (navigate waits for load) run as subprocesses.
+function bc(runtimeDir, args) {
+  return new Promise((resolvePromise) => {
+    const child = spawn(process.execPath, [BROWSER_CORE, ...args], {
+      env: { ...process.env, BROWSER_CORE_RUNTIME_DIR: runtimeDir, BROWSER_CORE_QUIET: '1' },
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (d) => { stdout += d; });
+    child.stderr.on('data', (d) => { stderr += d; });
+    const timer = setTimeout(() => { try { child.kill('SIGKILL'); } catch {} }, OP_TIMEOUT_MS);
+    child.on('error', (e) => { clearTimeout(timer); resolvePromise({ status: 1, stdout, stderr: stderr + String(e) }); });
+    child.on('close', (code) => { clearTimeout(timer); resolvePromise({ status: code ?? 1, stdout, stderr }); });
+  });
+}
+
+async function bcOk(runtimeDir, args) {
+  const r = await bc(runtimeDir, args);
+  if (r.status !== 0) {
+    throw new Error('browser-core ' + args[0] + ' failed: ' + (r.stderr || r.stdout || 'exit ' + r.status).trim());
+  }
+  return r.stdout.trim();
+}
+
+/** Spawn headless Chromium, wait for its DevToolsActivePort, pin via --port. */
+async function launchBrowser(binary, runtimeDir) {
+  const profileDir = join(runtimeDir, 'browser-profile');
+  mkdirSync(profileDir, { recursive: true });
+  const child = spawn(binary, [
+    '--headless=new', '--remote-debugging-port=0', '--remote-debugging-address=127.0.0.1',
+    '--user-data-dir=' + profileDir, '--no-first-run', '--no-default-browser-check', '--disable-gpu',
+    'about:blank',
+  ], { stdio: 'ignore' });
+  const portFile = join(profileDir, 'DevToolsActivePort');
+  const deadline = Date.now() + LAUNCH_TIMEOUT_MS;
+  let exited = false;
+  child.on('exit', () => { exited = true; });
+  while (Date.now() < deadline) {
+    if (exited) break;
+    if (existsSync(portFile)) {
+      const lines = readFileSync(portFile, 'utf8').trim().split(/\r?\n/);
+      if (lines[0] && lines[1]) {
+        const port = Number(lines[0]);
+        const pin = await bc(runtimeDir, ['--port', String(port), 'list_tabs']);
+        if (pin.status === 0) return { child, port };
+        break;
+      }
+    }
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  try { child.kill('SIGKILL'); } catch {}
+  return null;
+}
+
+/**
+ * One headless Chrome launch per run with an isolated BROWSER_CORE_RUNTIME_DIR.
+ * On no usable browser this writes "BROWSER_UNAVAILABLE" to stderr and exits
+ * with code 3, never returning; callers write nothing before this call.
+ */
+export async function launchIsolatedBrowser() {
+  const runtimeDir = mkdtempSync(join(tmpdir(), 'page-measure-'));
+  const binary = resolveBrowserBinary(process.env);
+  const launched = binary ? await launchBrowser(binary, runtimeDir) : null;
+  if (!launched) {
+    rmSync(runtimeDir, { recursive: true, force: true });
+    process.stderr.write('BROWSER_UNAVAILABLE\n');
+    process.exit(3);
+  }
+  return { runtimeDir, binaryPath: binary, port: launched.port, child: launched.child };
+}
+
+export async function closeBrowser(browser) {
+  await bc(browser.runtimeDir, ['stop']);
+  try { browser.child.kill('SIGKILL'); } catch {}
+  rmSync(browser.runtimeDir, { recursive: true, force: true });
+}
+
+// ---------------------------------------------------------------------------
+// Page ops
+// ---------------------------------------------------------------------------
+
+/** Bring a backgrounded tab to the front so Page.captureScreenshot produces frames. */
+async function activateTab(port, targetPrefix) {
+  try {
+    const res = await fetch('http://127.0.0.1:' + port + '/json/list');
+    const pages = await res.json();
+    const page = pages.find((p) => p.type === 'page' && p.id.toUpperCase().startsWith(targetPrefix.toUpperCase()));
+    if (!page) return;
+    let r = await fetch('http://127.0.0.1:' + port + '/json/activate/' + page.id, { method: 'PUT' });
+    if (!r.ok) r = await fetch('http://127.0.0.1:' + port + '/json/activate/' + page.id);
+  } catch {}
+}
+
+/** Open a tab on url and bring it to the front. Returns the target id. */
+export async function openPage(browser, url) {
+  const opened = await bcOk(browser.runtimeDir, ['open_tab', 'about:blank']);
+  const target = opened.match(/Opened new tab: (\S+)/)[1];
+  await activateTab(browser.port, target);
+  await bcOk(browser.runtimeDir, ['navigate', target, url]);
+  return target;
+}
+
+export async function closePage(browser, target) {
+  await bc(browser.runtimeDir, ['stop', target]);
+}
+
+export async function setViewport(browser, target, width, height = 800) {
+  await bcOk(browser.runtimeDir, ['set_viewport', target, String(width), String(height)]);
+}
+
+export async function evalOnPage(browser, target, expr) {
+  const out = await bcOk(browser.runtimeDir, ['eval', target, expr]);
+  return JSON.parse(out);
+}
+
+async function measureFocusOrder(browser, target) {
+  const order = [];
+  const seen = new Set();
+  for (let i = 0; i < 20; i += 1) {
+    await bcOk(browser.runtimeDir, ['press_key', target, 'Tab']);
+    const desc = await evalOnPage(browser, target, EXPR_FOCUS_DESC);
+    const key = desc ? desc.tag + '|' + desc.id + '|' + desc.text : 'null';
+    if (desc === null || seen.has(key)) break;
+    seen.add(key);
+    order.push(desc);
+  }
+  return order;
+}
+
+/**
+ * One navigation at one viewport width: the same probe/eval sequence
+ * review-variants ran once per variant. failed_requests is the page-observed
+ * union (perf entries >=400 plus probe-captured failed subresources); callers
+ * merge server-side request logs for the reported set.
+ */
+async function measureOnce(browser, url, width, pngPath) {
+  const target = await openPage(browser, url);
+  try {
+    await setViewport(browser, target, width);
+    if (pngPath) await bcOk(browser.runtimeDir, ['screenshot', target, pngPath]);
+    const overflowX = await evalOnPage(browser, target, EXPR_OVERFLOW);
+    const pageData = await evalOnPage(browser, target, EXPR_PAGE_DATA);
+    const fonts = await evalOnPage(browser, target, EXPR_FONTS);
+    const focusOrder = await measureFocusOrder(browser, target);
+    const contrastPairs = await evalOnPage(browser, target, EXPR_CONTRAST);
+    const motionObserved = await evalOnPage(browser, target, EXPR_MOTION);
+    const rootAbsRefs = await evalOnPage(browser, target, EXPR_ROOT_ABS);
+    const structure = await evalOnPage(browser, target, EXPR_STRUCTURE);
+    const charsBefore = await evalOnPage(browser, target, EXPR_TEXT_CHARS);
+    const hiddenBefore = await evalOnPage(browser, target, EXPR_HIDDEN);
+
+    await bcOk(browser.runtimeDir, ['emulate_media', target, 'reduced-motion']);
+    const hiddenReduced = await evalOnPage(browser, target, EXPR_HIDDEN);
+    await bcOk(browser.runtimeDir, ['emulate_media', target, 'none']);
+    const newlyHidden = hiddenReduced.filter((d) => !hiddenBefore.includes(d));
+
+    await bcOk(browser.runtimeDir, ['set_script_enabled', target, 'false']);
+    await bcOk(browser.runtimeDir, ['reload', target]);
+    const charsJsOff = await evalOnPage(browser, target, EXPR_TEXT_CHARS);
+    await bcOk(browser.runtimeDir, ['set_script_enabled', target, 'true']);
+
+    return {
+      overflow_x_px: overflowX,
+      console_errors: pageData.console_errors,
+      request_hosts: pageData.hosts.sort(),
+      failed_requests: [...new Set([...pageData.failed, ...pageData.probe_failed])],
+      fonts_rendered: fonts,
+      focus_order: focusOrder,
+      contrast_pairs: contrastPairs,
+      reduced_motion_visibility: { hidden_count: hiddenReduced.length, newly_hidden: newlyHidden },
+      js_off_visibility: { text_chars: charsJsOff, text_chars_delta: charsBefore - charsJsOff },
+      motion_observed: motionObserved,
+      root_absolute_refs: rootAbsRefs,
+      structure_signature: structure,
+    };
+  } finally {
+    await closePage(browser, target);
+  }
+}
+
+/** Measure a served page at width; returns the measured fields only. */
+export function measurePage(browser, url, width) {
+  return measureOnce(browser, url, width, null);
+}
+
+/** Measure a served page at width and write its PNG to pngPath. */
+export function capturePage(browser, url, width, pngPath) {
+  return measureOnce(browser, url, width, pngPath);
+}
+
+/** Inject the console/error probe into served HTML. */
+export function probeTransform(html) {
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + PROBE_SNIPPET);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + PROBE_SNIPPET);
+  return PROBE_SNIPPET + html;
+}

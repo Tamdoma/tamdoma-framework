@@ -17,7 +17,7 @@
     "design_system_slug"
   ],
   "properties": {
-    "_schema_version": { "enum": ["2.0.0", "3.0.0"] },
+    "_schema_version": { "enum": ["2.0.0", "3.0.0", "3.1.0"] },
     "site_id": { "type": "string", "minLength": 1 },
     "audit_run_id": { "type": "string", "minLength": 64, "maxLength": 64 },
     "source_artifact_hashes": {
@@ -41,6 +41,20 @@
         "required": ["page_slug", "shingle_hashes"],
         "properties": {
           "page_slug": { "type": "string" },
+          "shingle_hashes": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" }, "uniqueItems": true }
+        }
+      }
+    },
+    "tag_shingles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["page_slug", "page_kind", "region", "shingle_hashes"],
+        "properties": {
+          "page_slug": { "type": "string" },
+          "page_kind": { "type": "string" },
+          "region": { "type": "string", "enum": ["chrome", "main"] },
           "shingle_hashes": { "type": "array", "items": { "type": "string", "pattern": "^[0-9a-f]{16}$" }, "uniqueItems": true }
         }
       }
@@ -83,6 +97,21 @@
             "not": { "required": ["anonymizer_summary_hash"] }
           }
         }
+      }
+    },
+    {
+      "if": { "properties": { "_schema_version": { "const": "3.1.0" } }, "required": ["_schema_version"] },
+      "then": {
+        "required": ["tag_shingles"],
+        "properties": {
+          "source_artifact_hashes": {
+            "required": ["build_record_hash"],
+            "not": { "required": ["anonymizer_summary_hash"] }
+          }
+        }
+      },
+      "else": {
+        "not": { "required": ["tag_shingles"] }
       }
     }
   ]

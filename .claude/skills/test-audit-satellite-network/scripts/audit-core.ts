@@ -10,7 +10,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import { load as loadYaml } from 'js-yaml';
 import { parse } from 'node-html-parser';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
-import { distRoute, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
+import { distRoute, type PageKind, pageRoute } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 import type { LedgerSchemaVersion } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
@@ -30,6 +30,7 @@ import {
   type Scheme,
   type TextStyleEvidence
 } from './contrast-core';
+import { advisoryPairs, type TagShinglePage, tagShinglesFromHtml } from './network-near-similarity';
 import { treeHash } from '../../_shared/libraries/tree-hash';
 import {
   buildRecordPath,
@@ -210,7 +211,7 @@ interface Readiness {
 }
 
 export interface Payload {
-  _schema_version: '2.0.0' | '3.0.0';
+  _schema_version: '2.0.0' | '3.0.0' | '3.1.0';
   site_id: string;
   audit_run_id: string;
   source_artifact_hashes: {
@@ -223,6 +224,9 @@ export interface Payload {
   };
   content_shingles: Array<{ page_slug: string; shingle_hashes: string[] }>;
   structural_digests: Array<{ page_slug: string; hash: string }>;
+  // Renderer 3.1.0 writes normalized tag shingles for the advisory metric;
+  // 2.0.0 and 3.0.0 payloads omit the field.
+  tag_shingles?: TagShinglePage[];
   url_slugs: string[];
   archetype: string;
   voice_seed: string;
@@ -281,7 +285,7 @@ export class CheckResultHalt extends AuditHalt {
 }
 
 const skillVersion = '1.0.0';
-const payloadSchemaVersions = new Set(['2.0.0', '3.0.0']);
+const payloadSchemaVersions = new Set(['2.0.0', '3.0.0', '3.1.0']);
 const requiredThresholdFields = [
   'cross_site_content_overlap_threshold',
   'url_slug_jaccard_threshold',
@@ -531,9 +535,10 @@ function weaveManifestSlugs(siteRoot: string): Set<string> {
   }
 }
 
-// D10: the renderer contract emits schema 3.0.0 with build_record_hash; the legacy
-// contract keeps 2.0.0 with anonymizer_summary_hash. Consumers accept both.
-async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
+// D10: the renderer contract emits schema 3.1.0 with build_record_hash plus
+// advisory tag shingles (D17); the legacy contract keeps 2.0.0 with
+// anonymizer_summary_hash. Consumers accept 2.0.0, 3.0.0 and 3.1.0.
+export async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
   const dist = siteDist(siteRoot);
   const manifestSlugs = weaveManifestSlugs(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
@@ -566,8 +571,9 @@ async function buildPayload(siteRoot: string, siteId: string, auditRunId: string
       throw error;
     }
     return {
-      _schema_version: '3.0.0',
+      _schema_version: '3.1.0',
       ...shared,
+      tag_shingles: tagShinglesForPages(siteRoot),
       source_artifact_hashes: { ...baseHashes, build_record_hash: hashFile(buildRecordPath(siteRoot)) },
       design_system_slug: 'tokens-' + record.input_hashes.tokens.slice(0, 12)
     };
@@ -580,13 +586,27 @@ async function buildPayload(siteRoot: string, siteId: string, auditRunId: string
   };
 }
 
+// D17: normalized tag shingles per page kind and region for the advisory
+// metric. Kinds come from the sitemap binding so chrome and main compare like
+// page kinds across sites.
+function tagShinglesForPages(siteRoot: string): TagShinglePage[] {
+  return pageKindEntries(siteRoot).flatMap((entry) =>
+    (['chrome', 'main'] as const).map((region) => ({
+      page_slug: entry.slug,
+      page_kind: entry.page_kind as PageKind,
+      region,
+      shingle_hashes: tagShinglesFromHtml(readFileSync(entry.file_path, 'utf8'), region)
+    }))
+  );
+}
+
 export async function runNetworkComparison(handoff: AuditHandoff): Promise<object> {
   preflight(handoff);
   const config = readConfig(handoff);
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
   const payloads = payloadPaths.map((payloadPath) => {
     const payload = readJson<Payload>(payloadPath);
-    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 2.0.0 or 3.0.0, received ' + payload._schema_version);
+    if (!payloadSchemaVersions.has(payload._schema_version)) throw new AuditHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', payloadPath + ': expected 2.0.0, 3.0.0 or 3.1.0, received ' + payload._schema_version);
     return payload;
   });
   await verifyPayloadFreshness(payloadPaths, payloads, auditContract(handoff));
@@ -603,6 +623,7 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
     audit_run_id: auditRunId,
     network_id: config.network_id || 'network',
     pairwise,
+    advisory_near_similarity: advisoryPairs(payloads),
     overall_status: overallStatus,
     failed_pairs: failedPairs,
     halt_code: payloads.length < minSites ? 'INSUFFICIENT_SITES' : failedPairs.length > 0 ? 'NETWORK_COMPARISON_FAILED' : undefined

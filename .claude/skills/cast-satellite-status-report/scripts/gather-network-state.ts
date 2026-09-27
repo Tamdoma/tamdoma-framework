@@ -5,8 +5,9 @@ import { join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import { haltCodes, ArtifactJsonParseError, ArtifactValidationError, MissingRequiredFieldError, StatusHalt } from './lib/halt-codes';
 import { skillDataPath } from './lib/paths';
-import { siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
-import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteState, type StatusHandoff } from './lib/state-types';
+import { networkArtifactRoot, siteArtifactRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { parseReviewEnvelopeValue, parseSiteReviewValue, reviewFreshnessSync, siteReviewPath, ReviewRecordHalt, type RenderedReviewEnvelope } from '../../_shared/libraries/satellite-review-records';
+import { readHandoff, readJson, resolvePaths, stateModelVersion, type NetworkLifecycleState, type NetworkState, type PartialRenderSite, type RiskEntry, type SiteLifecycleState, type SiteReviewBlock, type SiteState, type StatusHandoff } from './lib/state-types';
 
 interface NetworkConfig {
   client: { industry: string };
@@ -111,12 +112,13 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   const paths = resolvePaths(handoff);
   const config = readJson<NetworkConfig>(paths.networkConfigPath);
   const ledger = readJson<Ledger>(paths.ledgerPath);
+  const envelope = readReviewEnvelope(networkArtifactRoot(ledger.network_id));
   const partials: PartialRenderSite[] = [];
   const generatedAt = handoff.inputs.frozen_time_iso || new Date().toISOString();
   const sites = ledger.sites.map((site): SiteState => {
     const siteRoot = siteArtifactRoot(ledger.network_id, site.site_id);
     try {
-      return gatherSite(site, ledger, siteRoot, partials);
+      return gatherSite(site, ledger, siteRoot, envelope, partials);
     } catch (error) {
       if (error instanceof ArtifactJsonParseError || error instanceof ArtifactValidationError || error instanceof MissingRequiredFieldError) {
         partials.push({
@@ -152,7 +154,48 @@ export function gatherNetworkState(handoff: StatusHandoff): NetworkState {
   return state;
 }
 
-function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, partials: PartialRenderSite[]): SiteState {
+// The review envelope lives at <network_root>/08-review/repairs.json; the
+// report reads it read-only through the domain-owned parser. Absent envelope
+// means a legacy-contract network: every site's review block renders null.
+function readReviewEnvelope(networkRoot: string): RenderedReviewEnvelope | null {
+  const envelopePath = join(networkRoot, '08-review', 'repairs.json');
+  if (!existsSync(envelopePath)) return null;
+  return parseReviewEnvelopeValue(JSON.parse(readFileSync(envelopePath, 'utf8')));
+}
+
+function gatherSiteReview(site: Ledger['sites'][number], siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[]): SiteReviewBlock | null {
+  const result = envelope?.review_results.find((entry) => entry.site_id === site.site_id) ?? null;
+  if (result === null) return null;
+  const failures: string[] = [];
+  if (existsSync(siteReviewPath(siteRoot))) {
+    try {
+      const review = parseSiteReviewValue(JSON.parse(readFileSync(siteReviewPath(siteRoot), 'utf8')));
+      failures.push(...review.p1.filter((entry) => entry.result === 'fail').map((entry) => `p1 ${entry.url_path} @${entry.width}: ${entry.evidence.map((evidence) => evidence.note).join('; ') || 'no evidence'}`));
+      failures.push(...review.p2.filter((entry) => entry.result === 'fail').map((entry) => `p2 ${entry.page_kind} ${entry.region}: ${entry.evidence.map((evidence) => evidence.note).join('; ') || 'no evidence'}`));
+    } catch (error) {
+      if (error instanceof ReviewRecordHalt || error instanceof SyntaxError) {
+        partials.push({
+          site_id: site.site_id,
+          error_class: 'SITE_REVIEW_INVALID',
+          error_message: error instanceof Error ? error.message : String(error),
+          source_artifact: siteReviewPath(siteRoot),
+          layer: 'gather'
+        });
+      } else {
+        throw error;
+      }
+    }
+  }
+  return {
+    result: result.result,
+    evidence_path: result.evidence_path,
+    freshness: reviewFreshnessSync(siteRoot, result),
+    domain_name: site.domain?.name || null,
+    failures
+  };
+}
+
+function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: string, envelope: RenderedReviewEnvelope | null, partials: PartialRenderSite[]): SiteState {
   const personaPath = join(siteRoot, '01-persona', 'persona.json');
   const persona = readArtifact<PersonaArtifact>(personaPath, personaSchema);
   const deploy = readOptionalArtifact<DeployArtifact>(join(siteRoot, '09-deploy', 'deploy_log.json'), deploySchema, site, partials);
@@ -174,7 +217,8 @@ function gatherSite(site: Ledger['sites'][number], ledger: Ledger, siteRoot: str
     drip_summary: dripSummary(drip),
     next_recommended_action: nextAction(site.current_state, halt, audit?.overall_status || null),
     halt_reason: halt,
-    warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message)
+    warnings: partials.filter((entry) => entry.site_id === site.site_id).map((entry) => entry.error_message),
+    review: gatherSiteReview(site, siteRoot, envelope, partials)
   };
 }
 
@@ -194,7 +238,8 @@ function fallbackSite(site: Ledger['sites'][number], siteRoot: string, message: 
     drip_summary: 'partial render',
     next_recommended_action: 'Inspect malformed source artifact',
     halt_reason: message,
-    warnings: [message]
+    warnings: [message],
+    review: null
   };
 }
 

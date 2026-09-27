@@ -83,11 +83,12 @@ const ENV_KEYS = [
   'AUDIT_SATELLITE_EXIFTOOL_VERSION'
 ] as const;
 
-export const runSteps = async (
+// Run ctx-scoped work under the run root env, cwd and network trap. Phases
+// that drive audit or capture code outside the step table use this directly.
+export const insideRun = async <T>(
   ctx: Ctx,
-  steps: FixtureStep[],
-  afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void
-): Promise<Ctx> => {
+  fn: () => Promise<T>
+): Promise<T> => {
   const restore = trap();
   const previousCwd = process.cwd();
   const savedEnv = new Map<string, string | undefined>(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -97,7 +98,7 @@ export const runSteps = async (
   process.env.AUDIT_SATELLITE_EXIFTOOL_VERSION = '13.10';
   try {
     process.chdir(ctx.runRoot);
-    await executeSteps(steps, ctx, afterStep);
+    return await fn();
   } finally {
     process.chdir(previousCwd);
     for (const key of ENV_KEYS) {
@@ -107,6 +108,14 @@ export const runSteps = async (
     }
     restore();
   }
+};
+
+export const runSteps = async (
+  ctx: Ctx,
+  steps: FixtureStep[],
+  afterStep?: (step: FixtureStep, ctx: Ctx) => Promise<void> | void
+): Promise<Ctx> => {
+  await insideRun(ctx, () => executeSteps(steps, ctx, afterStep));
   return ctx;
 };
 

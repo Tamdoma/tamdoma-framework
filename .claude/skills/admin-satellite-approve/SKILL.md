@@ -39,6 +39,8 @@ The command receives `network_id` as `$ARGUMENTS`.
 5. The script calls `resolveCheckpointGate({ action: "approve" })`.
 6. The script records `current_state: approved`.
 
+Under the renderer ledger contract, approval is review-bound: the script also verifies audited, recorded and current dist tree hashes are equal for every site, each site has a fresh passing `review_results` entry, `repairs` is empty, and `p2_coverage` covers every pair sharing a sitemap page kind per region.
+
 ## Must Not
 
 - Call `setCheckpointGate`

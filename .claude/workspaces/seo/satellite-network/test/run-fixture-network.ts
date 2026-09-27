@@ -365,6 +365,108 @@ export const execNetworkComparison = async (ctx: RunCtx): Promise<string> => {
   return 'network comparison ' + result.overall_status;
 };
 
+// The 0.4.0 ledger puts the human gate on the renderer contract: approval
+// requires fresh captured reviews plus the envelope, so this step runs the
+// review phase for real — stub captures, schema-valid site reviews bound to
+// current hashes, the repairs envelope, and the site-render receipt approval
+// compares against the live dist.
+export const execRenderedReview = async (ctx: RunCtx): Promise<string> => {
+  const capture = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-site-capture.ts'));
+  const records = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'satellite-review-records.ts'));
+  const treeMod = await import(join(REPO, '.claude', 'skills', '_shared', 'libraries', 'tree-hash.ts'));
+  const ledgerMod = await import(join(REPO, '.claude', 'workspaces', 'seo', 'satellite-network', 'scripts', 'satellite-ledger.ts'));
+  const REGIONS = ['chrome', 'main'];
+  const roots = SITES.map((s) => siteRoot(ctx, s));
+  const manifests: Record<string, string> = {};
+  for (const [index, s] of SITES.entries()) {
+    manifests[s.site_id] = await capture.captureSite(roots[index], null);
+  }
+  const manifestHash = (siteId: string) => sha256(readFileSync(manifests[siteId]));
+  const sitemapKinds: Record<string, string[]> = {};
+  for (const [index, s] of SITES.entries()) {
+    const pages = await capture.readSitemap(roots[index], s.site_id);
+    sitemapKinds[s.site_id] = [...new Set(pages.map((page) => page.page_kind))];
+  }
+  for (const s of SITES) {
+    await ledgerMod.appendPhaseLog(NETWORK_ID, {
+      phase: 'site-render',
+      site_id: s.site_id,
+      started_at: FROZEN,
+      completed_at: FROZEN,
+      status: 'completed',
+      input_hash: 'fixture',
+      output_hash: await treeMod.treeHash(join(siteRoot(ctx, s), '07-build', 'dist'), []),
+      deliverables: [],
+      error: null
+    });
+  }
+  for (const s of SITES) {
+    const root = siteRoot(ctx, s);
+    const peers = SITES.filter((peer) => peer.site_id !== s.site_id);
+    const manifest = readJson<any>(manifests[s.site_id]);
+    const p1 = manifest.pages.flatMap((page: any) => page.captures.map((entry: any) => ({
+      url_path: page.url_path,
+      width: entry.width,
+      result: 'pass',
+      evidence: [{ capture_path: '08-review/capture/' + entry.png, selector: null, note: 'fixture capture' }]
+    })));
+    const p2 = peers.flatMap((peer) => sitemapKinds[s.site_id]
+      .filter((kind) => sitemapKinds[peer.site_id].includes(kind))
+      .flatMap((kind) => REGIONS.map((region) => ({
+        page_kind: kind,
+        region,
+        result: 'pass',
+        compared_with: [{ site_id: peer.site_id, capture_manifest_hash: manifestHash(peer.site_id) }],
+        evidence: [{
+          capture_path: '08-review/capture/' + manifest.pages[0].captures[0].png,
+          selector: null,
+          note: 'shared kind ' + kind
+        }]
+      }))));
+    await records.writeSiteReview(root, {
+      _schema_version: '1.0.0',
+      site_id: s.site_id,
+      build_record_hash: sha256(readFileSync(join(root, '07-build', 'build-record.json'))),
+      dist_tree_hash: await treeMod.treeHash(join(root, '07-build', 'dist'), []),
+      capture_manifest_hash: manifestHash(s.site_id),
+      review_session_id: 'fixture-' + s.site_id,
+      p1,
+      p2,
+      result: 'pass',
+      findings: []
+    });
+  }
+  const p2Coverage = SITES.flatMap((a, i) => SITES.slice(i + 1).flatMap((b) =>
+    sitemapKinds[a.site_id]
+      .filter((kind) => sitemapKinds[b.site_id].includes(kind))
+      .flatMap((kind) => REGIONS.map((region) => ({
+        sites: [a.site_id, b.site_id],
+        page_kind: kind,
+        region,
+        covered_by: a.site_id
+      })))));
+  writeJson(join(ctx.artifactRoot, '08-review', 'repairs.json'), {
+    blueprint: 'satellite-network-v2',
+    output_dir: '/seo/satellite-network/' + NETWORK_ID,
+    units_per_batch: 10,
+    gate_handoff_id: 'network-human-gate',
+    repairs: [],
+    review_results: SITES.map((s) => {
+      const root = siteRoot(ctx, s);
+      return {
+        site_id: s.site_id,
+        result: 'pass',
+        evidence_path: s.site_id + '/08-review/site-review.json',
+        build_record_hash: sha256(readFileSync(join(root, '07-build', 'build-record.json'))),
+        dist_tree_hash: readJson<any>(join(root, '08-review', 'site-review.json')).dist_tree_hash,
+        capture_manifest_hash: manifestHash(s.site_id)
+      };
+    }),
+    p2_coverage: p2Coverage
+  });
+  return 'rendered review x' + SITES.length;
+};
+
 const execStatusReport = (outputName: string) => async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'cast-satellite-status-report', 'scripts', 'run-per-network.ts'));
   const result = mod.runPerNetwork({
@@ -372,7 +474,6 @@ const execStatusReport = (outputName: string) => async (ctx: RunCtx): Promise<st
     inputs: {
       network_id: NETWORK_ID,
       network_root: ctx.artifactRoot,
-      operator_ds_root: join(FIXTURE_ROOT, 'operator-ds'),
       network_config_path: join(ctx.controlRoot, 'satellite-network-config.json'),
       ledger_path: join(ctx.controlRoot, 'ledger.json'),
       frozen_time_iso: FROZEN
@@ -566,8 +667,13 @@ const steps: StepSpec[] = [
     writes: [NET + '/09-network/']
   },
   {
+    name: 'network-rendered-review', kind: 'script', run: { mode: 'real' }, exec: execRenderedReview,
+    reads: [...siteDirs(''), CTL + '/ledger.json'],
+    writes: [...siteDirs('08-review/'), NET + '/08-review/', CTL + '/ledger.json']
+  },
+  {
     name: 'network-preapproval-status', kind: 'script', run: { mode: 'real' }, exec: execPreapprovalStatus,
-    reads: [FIXTURE + '/operator-ds/', CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
+    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
     writes: [NET + '/STATUS-preapproval.html', NET + '/09-network/STATUS-preapproval.html.log.json']
   },
   {
@@ -587,7 +693,7 @@ const steps: StepSpec[] = [
   },
   {
     name: 'network-status-and-drip', kind: 'script', run: { mode: 'real' }, exec: execStatusAndDrip,
-    reads: [FIXTURE + '/operator-ds/', CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
+    reads: [CTL + '/satellite-network-config.json', CTL + '/ledger.json', NET + '/09-network/'],
     writes: [NET + '/STATUS.html', NET + '/09-network/STATUS.html.log.json']
   }
 ];

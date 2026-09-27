@@ -1,0 +1,278 @@
+import { afterAll, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { buildRecordPath } from "./build-record";
+import {
+  parseReviewEnvelope,
+  parseSiteReview,
+  type ReviewRecordHalt,
+  type ReviewResult,
+  reviewFreshness,
+  type SiteReview,
+  siteReviewPath,
+  writeSiteReview,
+} from "./satellite-review-records";
+import { treeHash } from "./tree-hash";
+
+const roots: string[] = [];
+
+const makeSite = (): string => {
+  const root = mkdtempSync(join(tmpdir(), "satellite-review-test-"));
+  roots.push(root);
+  mkdirSync(join(root, "07-build", "dist"), { recursive: true });
+  mkdirSync(join(root, "08-review", "capture"), { recursive: true });
+  writeFileSync(
+    join(root, "07-build", "build-record.json"),
+    JSON.stringify({ site_id: "site-1" }) + "\n",
+  );
+  writeFileSync(
+    join(root, "07-build", "dist", "index.html"),
+    "<html>dist</html>\n",
+  );
+  writeFileSync(
+    join(root, "08-review", "capture", "manifest.json"),
+    JSON.stringify({ site_id: "site-1" }) + "\n",
+  );
+  return root;
+};
+
+const sha256File = (path: string): string =>
+  createHash("sha256").update(readFileSync(path)).digest("hex");
+
+const review: SiteReview = {
+  _schema_version: "1.0.0",
+  site_id: "site-1",
+  build_record_hash: "a".repeat(64),
+  dist_tree_hash: "b".repeat(64),
+  capture_manifest_hash: "c".repeat(64),
+  review_session_id: "session-1",
+  p1: [{ url_path: "/", width: 360, result: "pass", evidence: [] }],
+  p2: [
+    {
+      page_kind: "home",
+      region: "chrome",
+      result: "pass",
+      compared_with: [
+        { site_id: "site-2", capture_manifest_hash: "d".repeat(64) },
+      ],
+      evidence: [],
+    },
+  ],
+  result: "pass",
+  findings: [],
+};
+
+const currentResult = async (
+  siteRoot: string,
+  result: "pass" | "fail" = "pass",
+): Promise<ReviewResult> => ({
+  site_id: "site-1",
+  result,
+  evidence_path: "08-review/site-review.json",
+  build_record_hash: sha256File(buildRecordPath(siteRoot)),
+  dist_tree_hash: await treeHash(join(siteRoot, "07-build", "dist"), []),
+  capture_manifest_hash: sha256File(
+    join(siteRoot, "08-review", "capture", "manifest.json"),
+  ),
+});
+
+const writeJson = (filePath: string, value: unknown): void => {
+  mkdirSync(dirname(filePath), { recursive: true });
+  writeFileSync(filePath, JSON.stringify(value));
+};
+
+const halt = async (
+  promise: Promise<unknown>,
+): Promise<ReviewRecordHalt | null> =>
+  promise.then(
+    () => null,
+    (error: unknown) => error as ReviewRecordHalt,
+  );
+
+afterAll(() => {
+  roots.forEach((root) => {
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+test("siteReviewPath returns 08-review/site-review.json under the site root", () => {
+  expect(siteReviewPath("/sites/site-1")).toBe(
+    "/sites/site-1/08-review/site-review.json",
+  );
+});
+
+test("writeSiteReview and parseSiteReview roundtrip", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, review);
+  expect(await parseSiteReview(siteRoot)).toEqual(review);
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a missing field", async () => {
+  const siteRoot = makeSite();
+  const broken = { ...review } as Record<string, unknown>;
+  delete broken.capture_manifest_hash;
+  writeJson(siteReviewPath(siteRoot), broken);
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("capture_manifest_hash");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown finding kind", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    findings: [{ kind: "bogus", failure: "x" }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("findings[0].kind");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on an unknown page_kind", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    p2: [{ ...review.p2[0], page_kind: "not_a_kind" }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("p2[0].page_kind");
+});
+
+test("parseSiteReview rejects a fail with no evidence", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    result: "fail",
+    p1: [{ url_path: "/", width: 360, result: "fail", evidence: [] }],
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("p1[0].evidence");
+});
+
+test("parseSiteReview halts SITE_REVIEW_INVALID on a bad hash", async () => {
+  const siteRoot = makeSite();
+  writeJson(siteReviewPath(siteRoot), {
+    ...review,
+    build_record_hash: "not-a-hash",
+  });
+  const failure = await halt(parseSiteReview(siteRoot));
+  expect(failure?.code).toBe("SITE_REVIEW_INVALID");
+  expect(failure?.field).toBe("build_record_hash");
+});
+
+test("reviewFreshness is missing on a null result or absent review file", async () => {
+  const siteRoot = makeSite();
+  expect(await reviewFreshness(siteRoot, null)).toBe("missing");
+  expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe(
+    "missing",
+  );
+});
+
+test("reviewFreshness is failed on a fail result", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, {
+    ...review,
+    result: "fail",
+    p1: [
+      {
+        url_path: "/",
+        width: 360,
+        result: "fail",
+        evidence: [
+          { capture_path: "home-360.png", selector: null, note: "overflow" },
+        ],
+      },
+    ],
+  });
+  expect(
+    await reviewFreshness(siteRoot, await currentResult(siteRoot, "fail")),
+  ).toBe("failed");
+});
+
+test("reviewFreshness is fresh when record, dist and capture hashes match", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, review);
+  expect(await reviewFreshness(siteRoot, await currentResult(siteRoot))).toBe(
+    "fresh",
+  );
+});
+
+test("reviewFreshness is stale when the dist bytes change", async () => {
+  const siteRoot = makeSite();
+  await writeSiteReview(siteRoot, review);
+  const result = await currentResult(siteRoot);
+  appendFileSync(
+    join(siteRoot, "07-build", "dist", "index.html"),
+    "<!-- changed -->",
+  );
+  expect(await reviewFreshness(siteRoot, result)).toBe("stale");
+});
+
+const envelope = {
+  review_results: [
+    {
+      site_id: "site-1",
+      result: "pass",
+      evidence_path: "08-review/site-review.json",
+      build_record_hash: "a".repeat(64),
+      dist_tree_hash: "b".repeat(64),
+      capture_manifest_hash: "c".repeat(64),
+    },
+  ],
+  p2_coverage: [
+    {
+      sites: ["site-1", "site-2"],
+      page_kind: "home",
+      region: "chrome",
+      covered_by: "site-1",
+    },
+  ],
+};
+
+const writeEnvelope = (networkRoot: string, value: unknown): void => {
+  writeJson(join(networkRoot, "08-review", "repairs.json"), value);
+};
+
+test("parseReviewEnvelope validates only review_results and p2_coverage", async () => {
+  const networkRoot = mkdtempSync(join(tmpdir(), "review-envelope-test-"));
+  roots.push(networkRoot);
+  writeEnvelope(networkRoot, envelope);
+  const parsed = await parseReviewEnvelope(networkRoot);
+  expect(parsed.review_results[0].site_id).toBe("site-1");
+  expect(parsed.p2_coverage[0].sites).toEqual(["site-1", "site-2"]);
+});
+
+test("parseReviewEnvelope halts REVIEW_ENVELOPE_INVALID on a bad review_results hash", async () => {
+  const networkRoot = mkdtempSync(join(tmpdir(), "review-envelope-test-"));
+  roots.push(networkRoot);
+  writeEnvelope(networkRoot, {
+    review_results: [{ ...envelope.review_results[0], dist_tree_hash: "zz" }],
+    p2_coverage: [],
+  });
+  const failure = await halt(parseReviewEnvelope(networkRoot));
+  expect(failure?.code).toBe("REVIEW_ENVELOPE_INVALID");
+  expect(failure?.field).toBe("review_results[0].dist_tree_hash");
+});
+
+test("parseReviewEnvelope halts REVIEW_ENVELOPE_INVALID on a malformed p2_coverage entry", async () => {
+  const networkRoot = mkdtempSync(join(tmpdir(), "review-envelope-test-"));
+  roots.push(networkRoot);
+  writeEnvelope(networkRoot, {
+    review_results: envelope.review_results,
+    p2_coverage: [{ ...envelope.p2_coverage[0], region: "sidebar" }],
+  });
+  const failure = await halt(parseReviewEnvelope(networkRoot));
+  expect(failure?.code).toBe("REVIEW_ENVELOPE_INVALID");
+  expect(failure?.field).toBe("p2_coverage[0].region");
+});
