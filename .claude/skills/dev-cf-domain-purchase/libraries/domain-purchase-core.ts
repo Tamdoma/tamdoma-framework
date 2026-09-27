@@ -1,9 +1,9 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { resolveNs as dnsResolveNs } from 'node:dns/promises';
+import { cloudflareTransport } from '../../_shared/libraries/cf-transport';
 import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import type { AvailabilityResult, DomainCandidate, PurchaseSelection, Result } from '../src/generated/domain-purchase-types';
-import type { SatelliteNetworkConfig, SiteDomainConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import type { SatelliteNetworkConfig, SiteDomainConfig, SiteLedgerDomain } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 export type CfApiError =
   | { kind: '429-retry'; account_id: string; endpoint: string; purpose: string; status: 429; response_body: string }
@@ -197,7 +197,13 @@ export const HALT_CODES = [
   'CF_ZONE_NOT_FOUND_IN_ASSIGNED_ACCOUNT',
   'CF_ZONE_NOT_ACTIVE',
   'CF_ZONE_DELEGATION_MISMATCH',
-  'SATELLITE_SITE_NOT_FOUND'
+  'SATELLITE_SITE_NOT_FOUND',
+  'PLANNED_DOMAIN_UNAVAILABLE',
+  'PURCHASE_APPROVAL_MISSING',
+  'PURCHASE_APPROVAL_STALE',
+  'PURCHASE_CAPS_MISSING',
+  'PURCHASE_ACCOUNT_UNASSIGNED',
+  'NETWORK_INCOMPLETE'
 ] as const;
 
 export type HaltCode = typeof HALT_CODES[number];
@@ -228,7 +234,7 @@ export interface PropagationRecord {
 
 export type ResolveNs = (domain: string) => Promise<string[]>;
 
-export const resolveNsDefault: ResolveNs = (domain) => dnsResolveNs(domain);
+export const resolveNsDefault: ResolveNs = (domain) => cloudflareTransport().resolveNs(domain);
 
 export interface TerminalPurchaseLog {
   _schema_version: '1.0.0';
@@ -589,6 +595,38 @@ export function prefilterAvailability(results: AvailabilityResult[], allowPremiu
     if (result.premium && !allowPremium) return { ...acc, filtered: [...acc.filtered, { candidate: result.name, reason: 'premium_manual_only' }] };
     return { ...acc, approved: [...acc.approved, result] };
   }, { approved: [] as AvailabilityResult[], filtered: [] as Array<{ candidate: string; reason: string }> });
+}
+
+// Renderer contract (Q33): a 'new' site has exactly one candidate, the planned
+// ledger name. generateSlugCandidates is not part of this branch.
+export function plannedDomainCandidate(domain: Pick<SiteLedgerDomain, 'name'>): DomainCandidate {
+  return { domain: domain.name, slugType: 'operator-supplied', source: 'operator-supplied' };
+}
+
+// Renderer-contract pre-POST gate. The planned name must still be registrable
+// and non-premium, carry a price, and fit the recorded network/per-account
+// caps together with every site already priced in this run. Any failure halts
+// the site PLANNED_DOMAIN_UNAVAILABLE; no other name is tried and no second
+// approval is asked.
+export function assertPlannedDomainPurchasable(siteId: string, domain: string, accountId: string, results: AvailabilityResult[], pricedSelections: PurchaseSelection[], caps: { max_network_spend: number; max_account_spend: number }): Result<PurchaseSelection, DomainPurchaseHalt> {
+  const registrable = assertAvailabilityStillRegistrable(domain, results);
+  if (!registrable.ok) {
+    return { ok: false, error: new DomainPurchaseHalt('PLANNED_DOMAIN_UNAVAILABLE', 'Planned domain is no longer registrable immediately before purchase.', { site_id: siteId, domain, reason: 'unavailable' }) };
+  }
+  const match = registrable.value;
+  if (match.premium) {
+    return { ok: false, error: new DomainPurchaseHalt('PLANNED_DOMAIN_UNAVAILABLE', 'Planned domain is premium and manual-only.', { site_id: siteId, domain, reason: 'premium' }) };
+  }
+  const pricing = match.pricing;
+  if (!pricing) {
+    return { ok: false, error: new DomainPurchaseHalt('PLANNED_DOMAIN_UNAVAILABLE', 'Planned domain returned no registrar pricing.', { site_id: siteId, domain, reason: 'unpriced' }) };
+  }
+  const selection: PurchaseSelection = { site_id: siteId, account_id: accountId, domain, registration_cost: pricing.registration_cost, currency: pricing.currency };
+  const capped = enforceSpendCaps(buildApprovalMatrix([...pricedSelections, selection]), caps.max_network_spend, caps.max_account_spend);
+  if (!capped.ok) {
+    return { ok: false, error: new DomainPurchaseHalt('PLANNED_DOMAIN_UNAVAILABLE', 'Planned domain price exceeds the approved spend caps.', { site_id: siteId, domain, account_id: accountId, registration_cost: pricing.registration_cost, reason: 'over_cap' }) };
+  }
+  return { ok: true, value: selection };
 }
 
 export function assertAvailabilityStillRegistrable(domain: string, results: AvailabilityResult[]): Result<AvailabilityResult, DomainPurchaseHalt> {

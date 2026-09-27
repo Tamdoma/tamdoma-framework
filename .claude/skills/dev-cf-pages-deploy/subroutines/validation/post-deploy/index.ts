@@ -212,13 +212,18 @@ export const transitionToLive = async (run: DeploymentRun, log: DeployLog, deplo
   });
 };
 
+// A pending attempt owns recovery: once deploy_pending.json exists, a halt
+// leaves the site deploying and records DEPLOY_PENDING_RECONCILIATION so the
+// next network run reconciles instead of redeploying blind. Earlier halts
+// reset to the state the site held before this run's deploying transition.
 export const recordDeployFailure = async (run: DeploymentRun, error: DeployHalt): Promise<void> => {
   if (run.dryRun) return;
+  const pending = run.pending;
   const now = new Date().toISOString();
   await updateLedgerAtomic(run.handoff.inputs.ledger_path, (ledger) => {
     const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
-    const reset = error.code !== "LIVENESS_SKIPPED" && site.current_state === "deploying"
-      ? transitionSite(ledger, run.handoff.inputs.site_id, "domain_ready", now)
+    const reset = pending === null && error.code !== "LIVENESS_SKIPPED" && site.current_state === "deploying"
+      ? transitionSite(ledger, run.handoff.inputs.site_id, run.priorState ?? "domain_ready", now)
       : ledger;
     return appendPhaseLog(reset, {
       phase: "09-deploy",
@@ -227,7 +232,7 @@ export const recordDeployFailure = async (run: DeploymentRun, error: DeployHalt)
       completed_at: now,
       status: "failed",
       deliverables: [],
-      error: error.code,
+      error: pending === null ? error.code : "DEPLOY_PENDING_RECONCILIATION",
     }, now);
   });
 };

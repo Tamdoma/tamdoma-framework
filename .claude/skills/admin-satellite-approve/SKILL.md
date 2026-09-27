@@ -27,12 +27,13 @@ Approves the existing framework checkpoint for the satellite-network human gate.
 ## Input
 
 - `network_id`
+- `--max-network-spend <usd>` and `--max-account-spend <usd>`, required together only under the renderer ledger contract when an affected `new` site has no ready domain yet; approving them is approving the purchase caps.
 
 The command receives `network_id` as `$ARGUMENTS`.
 
 ## Process
 
-1. Run `scripts/resolve-gate.ts <network_id>`.
+1. Run `scripts/resolve-gate.ts <network_id> [--max-network-spend <usd> --max-account-spend <usd>]`.
 2. The script requires `overall_status: pass`.
 3. The script enforces `strategy.audit_evidence_ttl_days`.
 4. The script writes `gate_opened_at` if absent.
@@ -40,6 +41,8 @@ The command receives `network_id` as `$ARGUMENTS`.
 6. The script records `current_state: approved`.
 
 Under the renderer ledger contract, approval is review-bound: the script also verifies audited, recorded and current dist tree hashes are equal for every site, each site has a fresh passing `review_results` entry, `repairs` is empty, and `p2_coverage` covers every pair sharing a sitemap page kind per region.
+
+The renderer branch also owns the purchase approval (single producer). When any affected site with domain mode `new` lacks a ready domain, the caps flags are required and missing caps halt `PURCHASE_CAPS_MISSING` before the gate resolves; on approval the script prints each site's planned name, assigned account and the caps, then records `purchase_approval` (gate handoff id, planned names, assigned accounts, caps) on the ledger through `updateNetworkLedger`. When every affected domain is already ready, caps are not needed, the approval records none, and purchase completes with no POST.
 
 ## Must Not
 

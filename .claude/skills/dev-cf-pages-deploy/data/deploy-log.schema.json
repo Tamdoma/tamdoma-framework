@@ -50,6 +50,7 @@
     "domain": { "type": "string", "minLength": 1 },
     "live_url": { "type": "string", "format": "uri" },
     "_deployed_dist_tree_hash": { "type": "string", "minLength": 64, "maxLength": 64 },
+    "_deployed_build_record_hash": { "type": ["string", "null"], "minLength": 64, "maxLength": 64 },
     "deploy_at_planned": { "type": ["string", "null"], "format": "date-time" },
     "deploy_at_actual": { "type": "string", "format": "date-time" },
     "quota_check": {

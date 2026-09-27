@@ -54,6 +54,7 @@ describe('blueprint-output-declarations', () => {
     'seo/backlink-portfolio-audit',
     'seo/data-led-pr-campaign',
     'seo/satellite-network',
+    'seo/satellite-network-v2',
     'seo/technical-seo-audit',
     'strategy/journey-strategy-audit',
     'website/ecommerce-website',

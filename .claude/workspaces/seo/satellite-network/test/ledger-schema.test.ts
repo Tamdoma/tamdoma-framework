@@ -92,6 +92,36 @@ test('schema rejects a 0.4.0 ledger with a malformed update_cycles item', () => 
   expect(validate(ledger) === false, 'a cycle site with an unknown state must fail validation').toBe(true);
 });
 
+function purchaseApprovalFixture(): Record<string, unknown> {
+  return {
+    gate_handoff_id: 'network-human-gate',
+    approved_at: '2026-05-10T00:00:00.000Z',
+    currency: 'USD',
+    max_network_spend: 500,
+    max_account_spend: 200,
+    sites: [
+      { site_id: 'site-1', name: 'site-1.example', mode: 'new', account_id: 'acct-a' }
+    ]
+  };
+}
+
+test('schema accepts a 0.4.0 ledger carrying purchase_approval', () => {
+  const ledger = fixtureLedger('0.4.0', { purchase_approval: purchaseApprovalFixture() });
+  expect(validate(ledger), '0.4.0 purchase_approval must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema rejects purchase_approval on a 0.3.0 ledger', () => {
+  const ledger = fixtureLedger('0.3.0', { purchase_approval: purchaseApprovalFixture() });
+  expect(validate(ledger) === false, '0.3.0 must not carry purchase_approval').toBe(true);
+});
+
+test('schema rejects a purchase_approval missing caps', () => {
+  const approval = purchaseApprovalFixture();
+  delete approval.max_network_spend;
+  const ledger = fixtureLedger('0.4.0', { purchase_approval: approval });
+  expect(validate(ledger) === false, 'caps are required fields').toBe(true);
+});
+
 test('schema rejects a _schema_version outside the accepted set', () => {
   expect(validate(fixtureLedger('0.2.0')) === false, '0.2.0 must fail validation').toBe(true);
 });

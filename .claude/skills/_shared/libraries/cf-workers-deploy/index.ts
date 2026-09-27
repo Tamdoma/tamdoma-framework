@@ -1,4 +1,5 @@
 import { redact } from "../secret-env";
+import { cloudflareTransport } from "../cf-transport";
 export { quotaExhausted as workersQuotaExhausted } from "../cf-transport";
 
 export type WorkersStaticAssetsConfig = {
@@ -37,7 +38,7 @@ export const requestCloudflareWorkersApi = async <T>(
   let lastError: Error | null = null;
   for (let attempt = 0; attempt <= input.retries; attempt += 1) {
     try {
-      const response = await fetch(input.url, {
+      const response = await cloudflareTransport().fetch(input.url, {
         method: input.method,
         headers: {
           Authorization: `Bearer ${input.apiToken}`,

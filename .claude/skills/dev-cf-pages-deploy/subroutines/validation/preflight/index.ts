@@ -4,7 +4,9 @@ import { readJsonFile } from "../../../scripts/libraries/atomic-write";
 import { treeHash } from "../../../../_shared/libraries/tree-hash";
 import { halt } from "../../../scripts/libraries/halt-codes";
 import { findLedgerSite, readLedger, readRecordedOutputHash } from "../../../scripts/libraries/ledger";
-import { ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../../../_shared/libraries/build-record";
+import { buildRecordFileHash, ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../../../_shared/libraries/build-record";
+import { openCycleSite } from "../../../../../workspaces/seo/satellite-network/lib/update-cycle";
+import type { NetworkLedger } from "../../../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
 import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
 import { redact } from "../../../../_shared/libraries/secret-env";
@@ -122,10 +124,15 @@ export const assertProjectQuota = async (run: DeploymentRun): Promise<DeployLog[
   };
 };
 
-export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: string): Promise<{ distHash: string; quotaCheck: DeployLog["quota_check"] }> => {
+export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: string): Promise<{ distHash: string; buildRecordHash: string | null; quotaCheck: DeployLog["quota_check"] }> => {
   const ledger = await readLedger(run.handoff.inputs.ledger_path);
   const site = findLedgerSite(ledger, run.handoff.inputs.site_id);
-  if (site.current_state !== "domain_ready") halt("LEDGER_STATE_CONTRACT_VIOLATION", `expected domain_ready, got ${site.current_state}`, "validation/preflight", { expected_state: "domain_ready", actual_state: site.current_state });
+  const rendererContract = ledgerBuildContract(ledger) === "renderer";
+  // Renderer-contract redeploy: a live site may re-enter deploying when an
+  // update cycle entry is open for it (blueprint-route design.md, "Redeploy").
+  const acceptable = site.current_state === "domain_ready"
+    || (rendererContract && site.current_state === "live" && openCycleSite(ledger as unknown as NetworkLedger, site.site_id) !== null);
+  if (!acceptable) halt("LEDGER_STATE_CONTRACT_VIOLATION", `expected domain_ready, got ${site.current_state}`, "validation/preflight", { expected_state: "domain_ready", actual_state: site.current_state });
   let quotaCheck: DeployLog["quota_check"] = { project_count: null, hard_limit: null, warn_threshold_pct: null, warning: null };
   if (!run.dryRun) {
     await assertWranglerVersion(requiredWranglerVersion);
@@ -133,10 +140,11 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
     quotaCheck = await assertProjectQuota(run);
   }
   const recordedHash = readRecordedOutputHash(ledger, run.handoff.inputs.site_id);
-  const distHash = ledgerBuildContract(ledger) === "renderer"
+  const distHash = rendererContract
     ? await assertRendererBuildFresh(run.handoff.inputs.site_root, recordedHash, rendererSiteUrl(site, run.handoff.inputs.site_id))
     : await assertBuildFresh(run.handoff.inputs.site_root, recordedHash);
-  return { distHash, quotaCheck };
+  const buildRecordHash = rendererContract ? await buildRecordFileHash(run.handoff.inputs.site_root) : null;
+  return { distHash, buildRecordHash, quotaCheck };
 };
 
 export const existingSkippedDeployLog = async (run: DeploymentRun): Promise<DeployLog | null> => {

@@ -367,8 +367,91 @@ test('renderer approval binds to reviewed bytes and approves when fresh', async 
     phaseIndex: 15,
     skill: 'manual'
   });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  expect(getCheckpointGate() === null).toBe(true);
+});
+
+test('renderer approval records purchase_approval with planned names, accounts and caps', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as {
+    purchase_approval?: {
+      gate_handoff_id: string;
+      max_network_spend: number;
+      max_account_spend: number;
+      sites: { site_id: string; name: string; mode: string; account_id: string }[];
+    };
+    gate_opened_at?: string;
+  };
+  expect(ledger.gate_opened_at === '2026-05-11T00:00:00.000Z', 'gate_opened_at written in the same update').toBe(true);
+  const approval = ledger.purchase_approval;
+  expect(approval !== undefined, 'purchase_approval recorded').toBe(true);
+  expect(approval?.gate_handoff_id).toBe('gate');
+  expect(approval?.max_network_spend).toBe(500);
+  expect(approval?.max_account_spend).toBe(200);
+  expect(approval?.sites.map((site) => site.site_id)).toEqual(RENDERER_SITES);
+  expect(approval?.sites.map((site) => site.name)).toEqual(RENDERER_SITES.map((siteId) => siteId + '.renderer.example'));
+  expect(approval?.sites.every((site) => site.mode === 'new' && site.account_id !== '')).toBe(true);
+});
+
+test('renderer approval halts PURCHASE_CAPS_MISSING when a new affected site is unready and no caps are passed', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await expect(approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z')).rejects.toThrow('PURCHASE_CAPS_MISSING');
+  expect(getCheckpointGate() !== null, 'gate stays pending').toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
+  expect(ledger.purchase_approval === undefined, 'no approval written').toBe(true);
+  expect(ledger.current_state === 'awaiting_approval', 'network state untouched').toBe(true);
+});
+
+test('renderer approval with every affected domain ready approves without caps and writes no purchase_approval', async () => {
+  await writeRendererNetwork();
+  await writeRendererReviews();
+  const ledgerPath = networkLedgerPath(networkId);
+  const ledger = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { sites: { current_state: string; domain: { status: string } | null }[] };
+  for (const site of ledger.sites) {
+    site.current_state = 'domain_ready';
+    if (site.domain !== null) site.domain.status = 'purchased';
+  }
+  writeJson(ledgerPath, ledger);
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
   await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z');
   expect(getCheckpointGate() === null).toBe(true);
+  const after = JSON.parse(readFileSync(ledgerPath, 'utf8')) as { purchase_approval?: unknown; current_state: string };
+  expect(after.purchase_approval === undefined, 'no purchase_approval when nothing needs purchasing').toBe(true);
+  expect(after.current_state === 'approved').toBe(true);
+});
+
+test('legacy approval ignores caps and never writes purchase_approval', async () => {
+  setCheckpointGate({
+    blueprint: 'satellite-network',
+    phase: 'network-human-gate',
+    phaseIndex: 15,
+    skill: 'manual'
+  });
+  await approveSatelliteGate(networkId, '2026-05-11T00:00:00.000Z', { max_network_spend: 500, max_account_spend: 200 });
+  expect(getCheckpointGate() === null).toBe(true);
+  const ledger = JSON.parse(readFileSync(networkLedgerPath(networkId), 'utf8')) as { purchase_approval?: unknown; current_state: string };
+  expect(ledger.purchase_approval === undefined, 'legacy contract writes no purchase_approval').toBe(true);
+  expect(ledger.current_state === 'approved').toBe(true);
 });
 
 test('renderer approval refuses when a dist byte changed after the envelope', async () => {
