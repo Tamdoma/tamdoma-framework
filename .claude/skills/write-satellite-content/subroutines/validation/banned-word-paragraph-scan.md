@@ -2,16 +2,15 @@
 
 ## Purpose
 
-Scan generated paragraphs for banned tokens and drive deterministic rerolls.
+Catch banned tokens in the session-written body and fix them by rewriting. Detection is a script; the session is the rewriter. There is no reroll model call.
 
 ## Procedure
 
-1. Tokenize each paragraph using the Leaf 9-compatible tokenizer contract.
-2. If no banned token is present, keep the paragraph.
-3. On a banned token, reroll with seed `sha256(<page-seed>:paragraph-<N>:reroll-<M>)`.
-4. Halt with `BANNED_WORD_REROLL_EXHAUSTED` when the paragraph budget is exhausted.
-5. Halt with `WEAVER_REROLL_CEILING_EXCEEDED` when the run-level ceiling is exceeded.
+1. The token list is the brief's `banned_tokens`, the union of the site's banned tokens and the universal voice-ban phrases.
+2. Assembly scans every session-body paragraph case-insensitively; verify repeats the scan on the published page. Each hit is a `paragraphs` finding `banned_token: <token>` naming the paragraph.
+3. Rewrite the flagged paragraph so the token is gone — different wording, same facts, no banned phrase drifting back in — and rerun assembly until no token findings remain.
+4. A flagged paragraph that cannot be rewritten without inventing facts is a genuinely unfixable finding; record it per the repair subroutine's refusal rule and continue.
 
 ## Output
 
-Return clean paragraphs plus reroll counts for the manifest.
+Clean paragraphs; findings and rewrite attempts are visible in the assembly loop.

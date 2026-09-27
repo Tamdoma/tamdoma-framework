@@ -1,8 +1,18 @@
 # Write Satellite Content Quick Reference
 
-## Invocation
+## Modes
 
-Pass a `handoff-v1` JSON file as `$ARGUMENTS`. Use `mode: "per-site"` for full generation and `mode: "dry-run-feasibility"` for orchestrator preflight without prose generation.
+Pass a `handoff-v1` JSON file as `$ARGUMENTS` with a `mode` key:
+
+- `per-site`: the legacy one-site weave, now on the zero-API loop below.
+- `dry-run-feasibility`: orchestrator preflight without prose generation.
+- `prep`: write per-page briefs, the cumulative manifest and batch assignments for the network, then emit batch handoffs.
+- `finalize`: sync batch statuses and write per-site manifests and refusal files from page evidence.
+- `verify`: recheck finalized pages and write the gate-repairs envelope for the repair round.
+
+## Batch lane and zero-API loop
+
+No model calls run anywhere in the lane; the subscription session is the only writer. Prep emits handoffs for `write-satellite-batch` workers (batch cap 8, one site per batch). Each page unit: the worker writes the body to `bodies/<slug>.body.md` and an evidence draft with `meta_description`, anchor judgments and `anchor_judgments_body_sha256` to `evidence/<slug>.json`, then runs `assemble-page.ts <brief_path> <body_path>` until `ASSEMBLY_OK`. `dilutor_choice` units write a choice file and touch no page. Verify findings come back as `repair` units on the same loop.
 
 ## Refusal Policy
 
@@ -20,15 +30,9 @@ Worked examples:
 - `warn`: the same refusal is recorded and the site continues so audit can see the missing body placement.
 - `operator_override`: the site stops and the orchestrator must record an explicit operator acceptance before resuming.
 
-## Banned-Word Rerolls
+## Banned tokens and anchor judgments
 
-Use `banned_token_path` and `universal_voice_bans_path` from the handoff. The provider hint reduces risk, but the deterministic paragraph scan is the correctness gate. Per-paragraph exhaustion halts with `BANNED_WORD_REROLL_EXHAUSTED`; run-level exhaustion halts with `WEAVER_REROLL_CEILING_EXCEEDED`.
-
-Expected wall-clock guidance:
-
-- Dry run: seconds per site because no prose is generated.
-- Replay-backed test weave: seconds to low minutes for a 10-page fixture, depending on validation scope.
-- Live Anthropic weave: budget one provider call per page plus optional anchor probes and banned-word rerolls; large `article` pages dominate runtime.
+The brief's `banned_tokens` (the `banned_token_path` and `universal_voice_bans_path` union) is the correctness gate: the session avoids the tokens and the assembly scan flags each hit for an in-session rewrite. After the body is final, the session judges every anchor and writes `anchor_judgments` plus `anchor_judgments_body_sha256` to the evidence; assembly, finalize and verify all reject a stale judgment hash or a changed link target.
 
 ## Voice Seed
 

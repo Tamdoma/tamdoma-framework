@@ -720,3 +720,102 @@ export function assertMethodologyNote(content: string, criterion: string): void 
     throw new Error(`METHODOLOGY_NOTE_MISSING: ${criterion}`);
   }
 }
+
+export type AnchorJudgment = {
+  anchor_text: string;
+  target_url: string;
+  verdict: "YES" | "NO";
+  rationale: string;
+  session_id: string;
+  tool_use_id: string;
+};
+
+export type BodyLink = {
+  anchor_text: string;
+  target_url: string;
+};
+
+export function pageBodySha256(pagePath: string): string {
+  return sha256(parseMarkdownDocument(fs.readFileSync(pagePath, "utf8")).body);
+}
+
+function unescapeHtml(value: string): string {
+  return value
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&amp;/g, "&");
+}
+
+export function bodyLinks(body: string): BodyLink[] {
+  return [
+    ...[...body.matchAll(/<footer><a href="([^"]*)">([^<]*)<\/a><\/footer>/g)].map((match) => ({
+      index: match.index,
+      link: { anchor_text: unescapeHtml(match[2]), target_url: unescapeHtml(match[1]) }
+    })),
+    ...[...body.matchAll(/(?<!!)\[([^\]]*)\]\(([^)]*)\)/g)].map((match) => ({
+      index: match.index,
+      link: { anchor_text: match[1], target_url: match[2] }
+    }))
+  ]
+    .sort((left, right) => left.index - right.index)
+    .map((entry) => entry.link);
+}
+
+export function validateAnchorJudgments(body: string, judgedHash: string, judgments: AnchorJudgment[]): void {
+  const bodyHash = sha256(body);
+  if (judgedHash !== bodyHash) {
+    throw new Error(`ANCHOR_JUDGMENT_BODY_MISMATCH: judgments cover ${judgedHash}, body hashes to ${bodyHash}`);
+  }
+  const linkCounts = new Map<string, number>();
+  for (const link of bodyLinks(body)) {
+    const key = `${link.anchor_text} -> ${link.target_url}`;
+    linkCounts.set(key, (linkCounts.get(key) ?? 0) + 1);
+  }
+  const unjudged: string[] = [];
+  const unmatched: string[] = [];
+  for (const judgment of judgments) {
+    const key = `${judgment.anchor_text} -> ${judgment.target_url}`;
+    const remaining = linkCounts.get(key) ?? 0;
+    if (remaining === 0) {
+      unmatched.push(key);
+    } else {
+      linkCounts.set(key, remaining - 1);
+    }
+  }
+  for (const [key, count] of linkCounts) {
+    for (let index = 0; index < count; index += 1) {
+      unjudged.push(key);
+    }
+  }
+  if (unjudged.length > 0 || unmatched.length > 0) {
+    throw new Error(`ANCHOR_JUDGMENT_LINK_MISMATCH: unjudged links: ${unjudged.join(", ") || "none"}; judgments without a body link: ${unmatched.join(", ") || "none"}`);
+  }
+}
+
+export type ReviewPageContext = { geography: DossierGeography; allowlist: string[] };
+
+export function runReviewPageChecks(page: LinkPlanPage, written: string, ctx: ReviewPageContext | null): Array<{ reason: RefusalReason; message: string }> {
+  if (ctx === null) {
+    return [];
+  }
+  const checks: Array<{ reason: RefusalReason; run: () => void }> = [
+    { reason: "unsourced_number", run: () => assertSourcedNumbers(written, ctx.geography) },
+    { reason: "unknown_proper_noun", run: () => assertKnownProperNouns(written, ctx.allowlist) },
+    ...(page.page_kind === "provider_review" ? [] : [{ reason: "methodology_note_missing" as RefusalReason, run: () => assertMethodologyNote(written, ctx.geography.ranking.criterion) }])
+  ];
+  const failures: Array<{ reason: RefusalReason; message: string }> = [];
+  for (const check of checks) {
+    try {
+      check.run();
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith(check.reason.toUpperCase())) {
+        failures.push({ reason: check.reason, message: error.message });
+      } else {
+        throw error;
+      }
+    }
+  }
+  return failures;
+}

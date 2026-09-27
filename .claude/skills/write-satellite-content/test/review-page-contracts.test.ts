@@ -1,16 +1,27 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { expect, test } from 'bun:test';
 import Ajv2020 from 'ajv/dist/2020';
-import { writeReplayResponse } from '../scripts/llm/replay';
-import { runPerSiteDispatch } from '../scripts/per-site-dispatch';
-import { loadProvidersDossier } from '../scripts/content-weaver-contract';
-import type { ProvidersDossier } from '../scripts/content-weaver-contract';
-import type { GenerationRequest } from '../scripts/llm/provider';
+import {
+  bodyLinks,
+  buildReviewProperNounAllowlist,
+  injectClientLink,
+  injectDilutors,
+  loadProvidersDossier,
+  parseMarkdownDocument,
+  selectGeography,
+  serializeMarkdownDocument,
+  sha256,
+  type AnchorJudgment,
+  type ProvidersDossier
+} from '../scripts/content-weaver-contract';
 
 const REPO_ROOT = process.cwd();
 const ARCH_SKILL_DIR = join(REPO_ROOT, '.claude', 'skills', 'arch-discover-page-schema');
+const SKILL_DIR = join(REPO_ROOT, '.claude', 'skills', 'write-satellite-content');
+const ASSEMBLE = join(SKILL_DIR, 'scripts', 'assemble-page.ts');
+const RECORDED_BODIES_DIR = join(SKILL_DIR, 'test', 'fixtures', 'bodies', 'review');
 // REVIEW_CONTRACTS_TEMPLATE_DIR lets the old-shape check run against staged
 // template copies in /tmp without touching the tree.
 const TEMPLATE_DIR = process.env.REVIEW_CONTRACTS_TEMPLATE_DIR ?? join(ARCH_SKILL_DIR, 'templates');
@@ -103,182 +114,201 @@ test('review_or_comparison example validates against schema.schema.json', () => 
   const validate = ajv.compile(schema);
   expect(validate(example), JSON.stringify(validate.errors)).toBe(true);
 });
+const dossier = loadProvidersDossier(join(REPO_ROOT, PROVIDERS_PATH));
 
-function stageDispatch(
-  dir: string,
-  pages: PageSpec[],
-  bodies: Record<string, string>,
-  targetCity: string
-): { handoffPath: string; outputDir: string; cachePath: string } {
-  const outputDir = join(dir, '04-content');
-  const cachePath = join(dir, 'replay-cache.json');
-  const generation_requests_by_slug: Record<string, GenerationRequest> = {};
-  for (const page of pages) {
-    const request: GenerationRequest = {
-      prompt: `dispatch:${page.slug}`,
-      system: 'system:review-page-contracts',
-      seed: `seed:${page.slug}`,
-      max_tokens: 512,
-      banned_tokens: []
-    };
-    generation_requests_by_slug[page.slug] = request;
-    writeReplayResponse(cachePath, request, {
-      text: bodies[page.slug],
-      model_id: 'replay',
-      model_version_snapshot: 'fixture',
-      wall_clock_seconds: 0,
-      evidence: { source: 'replay-fixture' }
-    });
-  }
-  const handoffPath = join(dir, 'handoff.json');
-  writeFileSync(handoffPath, `${JSON.stringify({
-    mode: 'per-site',
+function recordedBody(name: string): string {
+  return readFileSync(join(RECORDED_BODIES_DIR, name + '.body.md'), 'utf8');
+}
+
+function writeText(file: string, content: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+}
+
+function writeJson(file: string, value: unknown): void {
+  writeText(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function judgmentsFor(finalBody: string): AnchorJudgment[] {
+  return bodyLinks(finalBody).map((link, index) => ({
+    anchor_text: link.anchor_text,
+    target_url: link.target_url,
+    verdict: 'YES',
+    rationale: 'Anchor ' + index + ' fits the surrounding sentence.',
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1'
+  }));
+}
+
+interface StagedPage {
+  slug: string;
+  briefPath: string;
+  bodyPath: string;
+  pagePath: string;
+  evidencePath: string;
+}
+
+// Stage one page the way a batch worker leaves it: the recorded session body,
+// the prep-written brief, and the evidence draft judged against the
+// post-injection final body.
+function stageAssembly(dir: string, page: PageSpec, bodyName: string, targetCity: string): StagedPage {
+  const geography = selectGeography(dossier, targetCity);
+  const slug = page.slug;
+  const contentDir = join(dir, 'site-review-contracts', '04-content');
+  const sessionBody = recordedBody(bodyName);
+  const brief = {
+    _schema_version: '1.0.0',
     site_id: 'site-review-contracts',
-    output_dir: outputDir,
-    providers_path: PROVIDERS_PATH,
-    target_city: targetCity,
-    pages: pages.map((page) => ({
-      slug: page.slug,
-      page_kind: page.page_kind,
-      client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: 'Sunward Air', position: 'footer' },
-      cross_links: []
-    })),
-    generation_requests_by_slug,
-    dilutors_by_slug: Object.fromEntries(pages.map((page) => [page.slug, []])),
-    frontmatter_by_slug: Object.fromEntries(pages.map((page) => [page.slug, {
-      title: `${page.slug} title`,
-      meta_description: `${page.slug} description`,
-      schema_payload_path: `03-schema/${page.slug}.json`,
-      layout_plan_path: '07-design/layout-plan.json',
-      _weaver_seed: `seed:${page.slug}`,
-      _weaver_skill_version: '0.1.0',
-      _weave_run_id: 'run-review-contracts'
-    }]))
-  }, null, 2)}\n`);
-  return { handoffPath, outputDir, cachePath };
+    slug,
+    page_kind: page.page_kind,
+    url_path: '/' + slug + '/',
+    title: slug + ' title',
+    schema_payload_path: '03-schema/' + slug + '.json',
+    client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: 'Sunward Air', position: 'footer' as const },
+    dilutors: [],
+    proper_noun_allowlist: buildReviewProperNounAllowlist(geography, undefined),
+    banned_tokens: [],
+    provider_context: geography
+  };
+  const linked = injectClientLink(sessionBody, {
+    slug,
+    page_kind: page.page_kind,
+    client_link: brief.client_link,
+    cross_links: []
+  });
+  if (linked.refusal !== null) {
+    throw new Error('recorded body refused the client link: ' + linked.refusal.reason);
+  }
+  const injected = injectDilutors(linked.body, [], slug, 0, 10);
+  const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug }, injected)).body;
+  const staged: StagedPage = {
+    slug,
+    briefPath: join(contentDir, 'briefs', slug + '.json'),
+    bodyPath: join(contentDir, 'bodies', slug + '.body.md'),
+    pagePath: join(contentDir, 'pages', slug + '.md'),
+    evidencePath: join(contentDir, 'evidence', slug + '.json')
+  };
+  writeJson(staged.briefPath, brief);
+  writeText(staged.bodyPath, sessionBody);
+  writeJson(staged.evidencePath, {
+    _schema_version: '1.0.0',
+    slug,
+    meta_description: slug + ' description',
+    anchor_judgments_body_sha256: sha256(finalBody),
+    anchor_judgments: judgmentsFor(finalBody),
+    applied_ideas: [],
+    session_id: 'session-1',
+    tool_use_id: 'toolu-1'
+  });
+  return staged;
 }
 
-async function runDispatch(
+interface AssemblyResult extends StagedPage {
+  exit: number;
+  stdout: string;
+  stderr: string;
+}
+
+function runAssembly(
   pages: PageSpec[],
-  bodies: Record<string, string>,
+  bodyNames: Record<string, string>,
   targetCity = 'Phoenix'
-): Promise<{ outputDir: string; error: Error | null }> {
+): { dir: string; results: AssemblyResult[] } {
   const dir = mkdtempSync(join(tmpdir(), 'review-page-contracts-'));
-  const { handoffPath, outputDir, cachePath } = stageDispatch(dir, pages, bodies, targetCity);
-  const previous = process.env.LLM_REPLAY_CACHE_PATH;
-  process.env.LLM_REPLAY_CACHE_PATH = cachePath;
-  let error: Error | null = null;
-  try {
-    await runPerSiteDispatch(handoffPath);
-  } catch (caught) {
-    error = caught instanceof Error ? caught : new Error(String(caught));
-  } finally {
-    if (previous === undefined) {
-      delete process.env.LLM_REPLAY_CACHE_PATH;
-    } else {
-      process.env.LLM_REPLAY_CACHE_PATH = previous;
-    }
+  const results = pages.map((page) => {
+    const staged = stageAssembly(dir, page, bodyNames[page.slug], targetCity);
+    const proc = Bun.spawnSync({
+      cmd: [process.execPath, ASSEMBLE, staged.briefPath, staged.bodyPath],
+      stdout: 'pipe',
+      stderr: 'pipe'
+    });
+    return { ...staged, exit: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+  });
+  return { dir, results };
+}
+
+// A dispatch refusal is now an assembly finding that names the page and blocks
+// the write. Manifest and refusals.json aggregation moved to finalize-network
+// and is covered by finalize-network.test.ts.
+function expectAssemblyFinding(page: PageSpec, bodyName: string, token: string): void {
+  const { results } = runAssembly([page], { [page.slug]: bodyName });
+  const result = results[0];
+  if (result.exit !== 1) {
+    throw new Error('expected assembly to fail with ' + token + '; got exit ' + result.exit + ': ' + result.stdout + result.stderr);
   }
-  return { outputDir, error };
+  expect(result.stdout).toContain('ASSEMBLY_FINDING');
+  expect(result.stdout).toContain(page.slug);
+  expect(result.stdout).toContain(token);
+  console.log(token + ' -> ' + result.stdout.trim());
+  expect(existsSync(result.pagePath)).toBe(false);
 }
 
-function readRefusals(outputDir: string): Array<{ page_slug: string; reason: string }> {
-  return (JSON.parse(readFileSync(join(outputDir, 'refusals.json'), 'utf8')) as {
-    refusals: Array<{ page_slug: string; reason: string }>;
-  }).refusals;
-}
-
-async function expectPostWeaveRefusal(page: PageSpec, body: string, code: string, reason: string): Promise<void> {
-  const { outputDir, error } = await runDispatch([page], { [page.slug]: body });
-  if (error === null) {
-    throw new Error(`expected dispatch to fail with ${code}`);
-  }
-  expect(error.message).toContain(code);
-  console.log(`${code} -> ${error.message}`);
-  expect(existsSync(join(outputDir, 'weave-manifest.json'))).toBe(true);
-  expect(readRefusals(outputDir).some((refusal) => refusal.page_slug === page.slug && refusal.reason === reason)).toBe(true);
-}
-
-test('dispatch throws UNSOURCED_NUMBER and records a refusal for an unsourced number', async () => {
-  await expectPostWeaveRefusal(
+test('assembly flags UNSOURCED_NUMBER for an unsourced number and writes no page', () => {
+  expectAssemblyFinding(
     { slug: 'sunward-air-review', page_kind: 'provider_review' },
-    'Sunward Air answered calls in 9 minutes across Phoenix.',
-    'UNSOURCED_NUMBER',
-    'unsourced_number'
+    'unsourced-number',
+    'UNSOURCED_NUMBER'
   );
 });
 
-test('dispatch throws UNKNOWN_PROPER_NOUN and records a refusal for an unlisted capital run', async () => {
-  await expectPostWeaveRefusal(
+test('assembly flags unknown_proper_noun for an unlisted capital run and writes no page', () => {
+  expectAssemblyFinding(
     { slug: 'sunward-air-review', page_kind: 'provider_review' },
-    'Sunward Air serves Phoenix alongside Mesa Verde homeowners.',
-    'UNKNOWN_PROPER_NOUN',
-    'unknown_proper_noun'
+    'unknown-proper-noun',
+    'unknown_proper_noun: Mesa Verde'
   );
 });
 
-test('dispatch throws METHODOLOGY_NOTE_MISSING for topn_list without the criterion note', async () => {
-  await expectPostWeaveRefusal(
+test('assembly flags METHODOLOGY_NOTE_MISSING for topn_list without the criterion note', () => {
+  expectAssemblyFinding(
     { slug: 'best-phoenix-hvac', page_kind: 'topn_list' },
-    'Sunward Air leads Phoenix providers with a 4.9 rating.\nSource: https://phoenix-reviews.example/sunward-air, 2026-09-01',
-    'METHODOLOGY_NOTE_MISSING',
-    'methodology_note_missing'
+    'topn-missing-methodology',
+    'METHODOLOGY_NOTE_MISSING'
   );
 });
 
-test('dispatch throws METHODOLOGY_NOTE_MISSING for comparison without the criterion note', async () => {
-  await expectPostWeaveRefusal(
+test('assembly flags METHODOLOGY_NOTE_MISSING for comparison without the criterion note', () => {
+  expectAssemblyFinding(
     { slug: 'sunward-vs-valley-comfort', page_kind: 'comparison' },
-    'Sunward Air and Valley Comfort both serve Phoenix.',
-    'METHODOLOGY_NOTE_MISSING',
-    'methodology_note_missing'
+    'comparison-missing-methodology',
+    'METHODOLOGY_NOTE_MISSING'
   );
 });
 
-test('dispatch accepts a review body with a single-token sourced credential', async () => {
+test('assembly accepts a review body with a single-token sourced credential', () => {
   const slug = 'sunward-air-review';
-  const { outputDir, error } = await runDispatch(
-    [{ slug, page_kind: 'provider_review' }],
-    { [slug]: 'Sunward Air fields an EPA-certified crew and holds a 4.9 rating in Phoenix.\nSource: https://phoenix-reviews.example/sunward-air, 2026-09-01' }
-  );
-  expect(error).toBeNull();
-  expect(existsSync(join(outputDir, 'pages', `${slug}.md`))).toBe(true);
-  expect(readRefusals(outputDir)).toEqual([]);
+  const { results } = runAssembly([{ slug, page_kind: 'provider_review' }], { [slug]: 'sourced-credential' });
+  const result = results[0];
+  expect(result.stderr).toBe('');
+  expect(result.exit).toBe(0);
+  expect(existsSync(result.pagePath)).toBe(true);
+  const evidence = JSON.parse(readFileSync(result.evidencePath, 'utf8')) as { refusals?: unknown[] };
+  expect(evidence.refusals ?? []).toEqual([]);
 });
 
-test('two-geography weave emits only target-city provider names and numbers', async () => {
+test('two-geography assembly emits only target-city provider names and numbers', () => {
   const pages: PageSpec[] = [
     { slug: 'sunward-air-review', page_kind: 'provider_review' },
     { slug: 'best-phoenix-hvac', page_kind: 'topn_list' },
     { slug: 'sunward-vs-valley-comfort', page_kind: 'comparison' }
   ];
-  const bodies: Record<string, string> = {
-    'sunward-air-review': [
-      'Sunward Air carries a 4.9 rating from 312 reviews in Phoenix and answers emergencies in 3 hours.',
-      'Source: https://phoenix-reviews.example/sunward-air, 2026-09-01',
-      'Source: https://phoenix-reviews.example/sunward-air/response, 2026-09-01'
-    ].join('\n'),
-    'best-phoenix-hvac': [
-      'Methodology: ranked by google_rating. Sunward Air leads at 4.9, Valley Comfort follows at 4.6, and Cactus Peak Mechanical sits at 4.2.',
-      'Source: https://phoenix-reviews.example/sunward-air, 2026-09-01',
-      'Source: https://phoenix-reviews.example/valley-comfort, 2026-09-01',
-      'Source: https://phoenix-reviews.example/cactus-peak-mechanical, 2026-09-01'
-    ].join('\n'),
-    'sunward-vs-valley-comfort': [
-      'Methodology note: compared on google_rating. Sunward Air posts 4.9 against Valley Comfort at 4.6 in Phoenix.',
-      'Source: https://phoenix-reviews.example/sunward-air, 2026-09-01',
-      'Source: https://phoenix-reviews.example/valley-comfort, 2026-09-01'
-    ].join('\n')
+  const bodyNames: Record<string, string> = {
+    'sunward-air-review': 'two-geo-review',
+    'best-phoenix-hvac': 'two-geo-topn',
+    'sunward-vs-valley-comfort': 'two-geo-comparison'
   };
-  const { outputDir, error } = await runDispatch(pages, bodies, 'Phoenix');
-  expect(error).toBeNull();
-  const outputs = readdirSync(join(outputDir, 'pages')).map((file) => readFileSync(join(outputDir, 'pages', file), 'utf8'));
-  expect(outputs.length).toBe(3);
-  outputs.push(readFileSync(join(outputDir, 'weave-manifest.json'), 'utf8'));
-  outputs.push(readFileSync(join(outputDir, 'refusals.json'), 'utf8'));
+  const { results } = runAssembly(pages, bodyNames, 'Phoenix');
+  const outputs: string[] = [];
+  for (const result of results) {
+    expect(result.stderr).toBe('');
+    expect(result.exit, result.slug + ': ' + result.stdout).toBe(0);
+    outputs.push(readFileSync(result.pagePath, 'utf8'));
+    outputs.push(readFileSync(result.evidencePath, 'utf8'));
+  }
+  expect(outputs.length).toBe(6);
   const combined = outputs.join('\n');
   for (const leaked of ['Tucson', 'Old Pueblo Cooling', 'Rincon Air Works', 'tucson-reviews.example', '486', '377', '264', '4.8', '4.5', '4.1']) {
-    expect(combined, `other-geography value leaked: ${leaked}`).not.toContain(leaked);
+    expect(combined, 'other-geography value leaked: ' + leaked).not.toContain(leaked);
   }
   for (const expected of ['Sunward Air', 'Valley Comfort', 'Cactus Peak Mechanical', 'Phoenix']) {
     expect(combined).toContain(expected);

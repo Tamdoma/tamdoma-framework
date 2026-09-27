@@ -15,17 +15,25 @@ const FIXTURE_DIR =
 // byte-identical to the removed input key.
 const RETIRED_KEY = ["layout", "plan", "path"].join("_");
 
+// Route-aware admission: the base manifest keeps only the network keys plus
+// mode; the per-site five live under the per-site/dry-run-feasibility variant.
 const REQUIRED_KEYS = [
-  "persona_path",
-  "sitemap_path",
-  "link_plan_path",
-  "dilutors_path",
-  "output_dir",
+  "mode",
   "network_config_path",
   "banned_token_path",
   "universal_voice_bans_path",
   "providers_path",
 ];
+
+const PER_SITE_VARIANT_KEYS = [
+  "persona_path",
+  "sitemap_path",
+  "link_plan_path",
+  "dilutors_path",
+  "output_dir",
+];
+
+const VERIFIED_KEYS = [...PER_SITE_VARIANT_KEYS, "network_config_path", "banned_token_path", "universal_voice_bans_path", "providers_path"];
 
 const handoff = {
   $schema: "handoff-v1",
@@ -34,17 +42,18 @@ const handoff = {
   skill: "write-satellite-content",
   objective: "Weave fixture site pages without a layout plan input.",
   inputs: {
+    mode: "per-site",
     persona_path: `${FIXTURE_DIR}/persona.json`,
     sitemap_path: `${FIXTURE_DIR}/sitemap.json`,
     link_plan_path: `${FIXTURE_DIR}/link-plan.json`,
     dilutors_path: `${FIXTURE_DIR}/dilutors.json`,
-    output_dir: "website/_test-writer-handoff/04-content",
+    output_dir: "seo/satellite-network/test-net/site-1/04-content",
     network_config_path: `${FIXTURE_DIR}/satellite-network-config.json`,
     banned_token_path: `${FIXTURE_DIR}/banned-tokens.json`,
     universal_voice_bans_path: `${FIXTURE_DIR}/universal-voice-bans.json`,
     providers_path: `${FIXTURE_DIR}/providers.json`,
   },
-  verified_inputs: [...REQUIRED_KEYS],
+  verified_inputs: [...VERIFIED_KEYS],
   outputs: {
     log_path: ".spec/_test-writer-handoff/logs/2026-09-22-preflight.md",
     deliverable_dir: ".spec/_test-writer-handoff/deliverable/",
@@ -64,7 +73,7 @@ test("direct handoff validates without the retired key and ignores it", () => {
   const stateDirExisted = fs.existsSync(stateDir);
   const specDirExisted = fs.existsSync(specDir);
   fs.mkdirSync(stateDir, { recursive: true });
-  fs.writeFileSync(statePath, "---\nworkspace: website\n---\n", "utf8");
+  fs.writeFileSync(statePath, "---\nworkspace: seo\n---\n", "utf8");
   resetWorkspaceCache();
   try {
     const result = validateHandoffSchema(handoff, "write-satellite-content");
@@ -101,10 +110,19 @@ test("direct handoff validates without the retired key and ignores it", () => {
   }
 });
 
-test("skill manifest required list is the 9 named keys", () => {
+test("skill manifest required list is the 5 network keys", () => {
   const manifest = resolveEffectiveInputManifest(
     { id: "manifest-probe", skill: "write-satellite-content", inputs: {} },
     []
   );
   expect(manifest?.required?.map((entry) => entry.key)).toEqual(REQUIRED_KEYS);
+  const variantKeys = (manifest?.variants ?? []).flatMap((variant) =>
+    (variant.required ?? []).map((entry) => entry.key)
+  );
+  expect(variantKeys).toEqual([
+    ...PER_SITE_VARIANT_KEYS,
+    "network_id",
+    "network_root",
+    "gate_handoff_path",
+  ]);
 });

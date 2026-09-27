@@ -189,6 +189,8 @@ const OWNER_TABLE: Record<string, Owner> = {
   [SKILL('write-satellite-content/data/page-frontmatter.schema.json') + '::/properties/kind']: pageKind,
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),
   [SKILL('write-satellite-content/data/refusals.schema.json') + '::/$defs/refusal/properties/reason']: P('no_natural_host', 'topic_mismatch', 'anchor_text_mismatch', 'planned_position_impossible', 'deterministic_probe_rejected'),
+  [SKILL('write-satellite-content/data/page-evidence.schema.json') + '::/$defs/refusal/properties/planned_position']: P('body', 'footer'),
+  [SKILL('write-satellite-content/data/page-evidence.schema.json') + '::/$defs/refusal/properties/reason']: P('no_natural_host', 'topic_mismatch', 'anchor_text_mismatch', 'planned_position_impossible', 'deterministic_probe_rejected'),
   [SKILL('write-satellite-content/data/weave-manifest.schema.json') + '::/$defs/drift_acceptance/properties/artifact']: P('persona', 'sitemap', 'link_plan', 'dilutors', 'model', 'voice_seed_schema'),
   [SKILL('write-satellite-content/data/weave-manifest.schema.json') + '::/$defs/page/properties/state']: P('completed', 'in_flight', 'not_started'),
   [SKILL('write-satellite-content/data/weave-manifest.schema.json') + '::/$defs/link/properties/kind']: P('client', 'dilutor'),

@@ -521,14 +521,25 @@ function readinessVersion(envValue: string | undefined, command: string[], halt:
   return commandOutput(command, haltCode);
 }
 
+function weaveManifestSlugs(siteRoot: string): Set<string> {
+  const manifestPath = join(siteRoot, '04-content', 'weave-manifest.json');
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as WeaveManifest;
+    return new Set((manifest.pages || []).map((page) => page.slug));
+  } catch {
+    throw new AuditHalt('WEAVE_MANIFEST_MISSING', manifestPath);
+  }
+}
+
 // D10: the renderer contract emits schema 3.0.0 with build_record_hash; the legacy
 // contract keeps 2.0.0 with anonymizer_summary_hash. Consumers accept both.
 async function buildPayload(siteRoot: string, siteId: string, auditRunId: string, contract: BuildContract): Promise<Payload> {
   const dist = siteDist(siteRoot);
+  const manifestSlugs = weaveManifestSlugs(siteRoot);
   const pageShingles = suppressInvariantShingles(htmlFiles(dist).map((filePath) => ({
     page_slug: slugForHtml(dist, filePath),
     shingle_hashes: contentShingles(stripHtml(readFileSync(filePath, 'utf8')))
-  })));
+  })).filter((page) => manifestSlugs.has(page.page_slug)));
   const persona = readJson<{ archetype?: string; voice_seed?: string | object }>(join(siteRoot, '01-persona', 'persona.json'));
   const shared = {
     site_id: siteId,

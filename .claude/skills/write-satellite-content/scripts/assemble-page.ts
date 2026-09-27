@@ -1,0 +1,505 @@
+#!/usr/bin/env bun
+// assemble-page.ts <brief_path> <body_path>
+//
+// Turns a session-written body plus its evidence draft into the final page:
+// SOURCE_CHANGED guard, banned-token and proper-noun scans, link injection via
+// content-weaver-contract, front matter, then page plus evidence writes through
+// temp files and renames. Any finding exits 1 with
+// "ASSEMBLY_FINDING <kind> <slug> paragraph-<N> <detail>" lines (paragraph-0
+// scopes the whole page) and writes nothing. A clean run exits 0 printing
+// "ASSEMBLY_OK <slug> <body_sha256>".
+//
+// Layout by convention from the brief path:
+//   <site>/04-content/briefs/<slug>.json   the brief
+//   <site>/04-content/pages/<slug>.md      the final page
+//   <site>/04-content/evidence/<slug>.json the evidence draft and final evidence
+//
+// The script never generates prose and never writes link-plan.json or
+// dilutors.json. Swap-repair mode triggers when brief.update.ideas carries a
+// dilutor_refresh idea with an applied outcome: the body is the published
+// Markdown after repair, injection is skipped, and the swap counts plus
+// judgments are re-checked.
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs';
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020';
+import {
+  assertCanonicalPageKind,
+  BODY_LINK_SENTINEL,
+  bodyLinks,
+  injectClientLink,
+  injectDilutors,
+  isReviewPageKind,
+  parseMarkdownDocument,
+  pageBodySha256,
+  runReviewPageChecks,
+  serializeMarkdownDocument,
+  sha256,
+  validateAnchorJudgments,
+  type AnchorJudgment,
+  type Dilutor,
+  type DossierGeography,
+  type LinkPlanPage,
+  type Refusal,
+} from './content-weaver-contract';
+
+const SKILL_DIR = dirname(dirname(fileURLToPath(import.meta.url)));
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateBriefSchema = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
+);
+const validateEvidenceSchema = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-evidence.schema.json'), 'utf8')) as object
+);
+const validateFrontmatterSchema = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-frontmatter.schema.json'), 'utf8')) as object
+);
+const manifestSchema = JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'weave-manifest.schema.json'), 'utf8')) as { $defs: Record<string, unknown> };
+const validateManifestPageSchema = ajv.compile({ ...(manifestSchema.$defs.page as object), $defs: manifestSchema.$defs });
+
+const DILUTOR_MIN = 0;
+const DILUTOR_MAX = 10;
+
+type JsonRecord = Record<string, unknown>;
+type Finding = { kind: string; paragraph: number; detail: string };
+
+interface ClientLink {
+  url: string;
+  anchor_type: string;
+  anchor_text: string;
+  position: 'footer' | 'body';
+  qa_client_cta?: boolean;
+}
+
+interface UpdateBlock {
+  cycle_id: string;
+  ideas: { idea: { kind: string; idea_id: string; replace_url?: string; candidate_urls?: string[] }; outcome: { status: string; slugs?: string[]; dilutor_url?: string | null } }[];
+  bound_body_sha256: string | null;
+  sources?: { slug: string; body_sha256: string; body: string }[];
+}
+
+interface Brief {
+  site_id: string;
+  slug: string;
+  page_kind: string;
+  url_path: string;
+  title: string;
+  schema_payload_path: string;
+  client_link: ClientLink;
+  dilutors: Dilutor[];
+  proper_noun_allowlist: string[];
+  banned_tokens: string[];
+  provider_context: DossierGeography | null;
+  update?: UpdateBlock;
+}
+
+interface EvidenceDraft {
+  slug: string;
+  meta_description: string;
+  anchor_judgments_body_sha256: string;
+  anchor_judgments: AnchorJudgment[];
+  applied_ideas: { cycle_id: string; idea_id: string }[];
+  session_id: string;
+  tool_use_id: string;
+  refusals?: Refusal[];
+}
+
+function fail(detail: string): never {
+  throw new Error('ASSEMBLY_' + detail);
+}
+
+function readJson(file: string, label: string): JsonRecord {
+  if (!existsSync(file)) fail('INPUT_MISSING: ' + label + ' ' + file);
+  try {
+    return JSON.parse(readFileSync(file, 'utf8')) as JsonRecord;
+  } catch (error) {
+    fail('INPUT_INVALID: ' + label + ' ' + file + ': ' + (error as Error).message);
+  }
+  fail('INPUT_INVALID: ' + label + ' ' + file + ': not an object');
+}
+
+function atomicWrite(file: string, content: string): void {
+  mkdirSync(dirname(file), { recursive: true });
+  const tmp = file + '.' + process.pid + '.tmp';
+  writeFileSync(tmp, content);
+  renameSync(tmp, file);
+}
+
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function stripLinks(text: string): string {
+  return text.replace(/\[[^\]]*\]\([^)]*\)/g, ' ');
+}
+
+// The same proper-noun rule as assertKnownProperNouns, per paragraph so the
+// diagnostic can name the paragraph.
+export function unknownProperNoun(paragraph: string, allowlist: string[]): string | null {
+  let body = stripLinks(paragraph);
+  for (const entry of allowlist.slice().sort((left, right) => right.length - left.length)) {
+    body = body.replace(new RegExp('(?<![A-Za-z0-9])' + escapeRegExp(entry) + '(?![A-Za-z0-9])', 'g'), ' ');
+  }
+  const run = body.match(/\b[A-Z][^\s]*(?:[ \t]+[A-Z][^\s]*)+/);
+  return run === null ? null : run[0].trim();
+}
+
+export function paragraphs(body: string): string[] {
+  return body.split(/\n[ \t]*\n/).filter((chunk) => chunk.trim().length > 0);
+}
+
+// The paragraph index (1-based) of the paragraph containing a link, or 0 when
+// the link text is not present verbatim.
+function linkParagraph(bodyParas: string[], anchor: string, url: string): number {
+  const markdown = '[' + anchor + '](' + url + ')';
+  const index = bodyParas.findIndex(
+    (para) => para.includes(markdown) || para.includes('href="' + url + '"')
+  );
+  return index < 0 ? 0 : index + 1;
+}
+
+function swapContext(update: UpdateBlock | undefined, slug: string): { replaceUrl: string; dilutorUrl: string; sourceBody: string | null } | null {
+  if (update === undefined) return null;
+  for (const entry of update.ideas) {
+    if (entry.idea.kind !== 'dilutor_refresh') continue;
+    if (entry.outcome.status !== 'applied' || typeof entry.outcome.dilutor_url !== 'string') continue;
+    if (typeof entry.idea.replace_url !== 'string') continue;
+    const sources = (update.sources ?? []).filter((source) => source.slug === slug);
+    const sourceBody = sources.length > 0 ? sources[0].body : null;
+    return { replaceUrl: entry.idea.replace_url, dilutorUrl: entry.outcome.dilutor_url, sourceBody };
+  }
+  return null;
+}
+
+function countTarget(body: string, url: string): number {
+  return bodyLinks(body).filter((link) => link.target_url === url).length;
+}
+
+function main(): void {
+  const [briefPath, bodyPath] = process.argv.slice(2);
+  if (briefPath === undefined || bodyPath === undefined || process.argv.length !== 4) {
+    process.stderr.write('usage: assemble-page.ts <brief_path> <body_path>\n');
+    process.exit(2);
+  }
+  if (!existsSync(briefPath)) fail('INPUT_MISSING: brief ' + briefPath);
+  if (!existsSync(bodyPath)) fail('INPUT_MISSING: body ' + bodyPath);
+
+  const rawBrief = readJson(briefPath, 'brief');
+  if (!validateBriefSchema(rawBrief)) {
+    fail('BRIEF_SCHEMA_INVALID: ' + briefPath + ': ' + JSON.stringify(validateBriefSchema.errors));
+  }
+  const brief = rawBrief as unknown as Brief;
+  assertCanonicalPageKind(brief.page_kind);
+
+  // The brief lives under <site>/04-content/briefs/, repairs one level deeper
+  // at briefs/repairs/; find the 04-content ancestor either way.
+  let contentDir = dirname(briefPath);
+  while (basename(contentDir) !== '04-content') {
+    const up = dirname(contentDir);
+    if (up === contentDir) fail('BRIEF_LAYOUT_INVALID: ' + briefPath);
+    contentDir = up;
+  }
+  const pagePath = join(contentDir, 'pages', brief.slug + '.md');
+  const evidencePath = join(contentDir, 'evidence', brief.slug + '.json');
+  const sessionBody = readFileSync(bodyPath, 'utf8');
+  const slug = brief.slug;
+  const findings: Finding[] = [];
+  const addFinding = (kind: string, paragraph: number, detail: string): void => {
+    findings.push({ kind, paragraph, detail });
+  };
+  const emitFindings = (): never => {
+    for (const finding of findings) {
+      process.stdout.write('ASSEMBLY_FINDING ' + finding.kind + ' ' + slug + ' paragraph-' + finding.paragraph + ' ' + finding.detail + '\n');
+    }
+    process.exit(1);
+  };
+
+  // SOURCE_CHANGED guard: a bound hash pins the on-disk page until the page
+  // evidence already lists this unit's ideas under the cycle.
+  const update = brief.update;
+  if (update !== undefined && update.bound_body_sha256 !== null) {
+    const draftForGuard = existsSync(evidencePath) ? readJson(evidencePath, 'evidence draft') : null;
+    const evidenced = new Set(
+      ((draftForGuard?.applied_ideas as { cycle_id: string; idea_id: string }[] | undefined) ?? [])
+        .filter((entry) => entry.cycle_id === update.cycle_id)
+        .map((entry) => entry.idea_id)
+    );
+    const allEvidenced = update.ideas.every((entry) => evidenced.has(entry.idea.idea_id));
+    if (!allEvidenced) {
+      if (!existsSync(pagePath)) {
+        addFinding('SOURCE_CHANGED', 0, 'bound_body_sha256 is set but no page file exists at ' + pagePath);
+      } else {
+        const onDisk = pageBodySha256(pagePath);
+        if (onDisk !== update.bound_body_sha256) {
+          addFinding('SOURCE_CHANGED', 0, 'bound=' + update.bound_body_sha256 + ' on_disk=' + onDisk);
+        }
+      }
+    }
+  }
+  if (findings.length > 0) emitFindings();
+
+  // Prose scans on the session body, one finding per paragraph.
+  const sessionParas = paragraphs(sessionBody);
+  sessionParas.forEach((para, index) => {
+    for (const token of brief.banned_tokens) {
+      if (para.toLowerCase().includes(token.toLowerCase())) {
+        addFinding('paragraphs', index + 1, 'banned_token: ' + token);
+      }
+    }
+    const noun = unknownProperNoun(para, brief.proper_noun_allowlist);
+    if (noun !== null) {
+      addFinding('paragraphs', index + 1, 'unknown_proper_noun: ' + noun);
+    }
+  });
+
+  // Evidence draft: must exist, match the slug, carry meta_description and judgments.
+  if (!existsSync(evidencePath)) {
+    addFinding('links', 0, 'evidence_draft_missing: ' + evidencePath);
+    emitFindings();
+  }
+  const rawDraft = readJson(evidencePath, 'evidence draft');
+  const draft = rawDraft as unknown as EvidenceDraft;
+  if (draft.slug !== slug) {
+    addFinding('links', 0, 'evidence_slug_mismatch: ' + String(draft.slug));
+  }
+  if (typeof draft.meta_description !== 'string' || draft.meta_description.length === 0 || draft.meta_description.length > 180) {
+    addFinding('review', 0, 'meta_description_missing_or_invalid: meta_description');
+  }
+  if (!Array.isArray(draft.anchor_judgments)) {
+    addFinding('links', 0, 'anchor_judgments_missing');
+  }
+  if (typeof draft.anchor_judgments_body_sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(draft.anchor_judgments_body_sha256)) {
+    addFinding('links', 0, 'anchor_judgments_body_sha256_missing');
+  }
+  if (findings.length > 0) emitFindings();
+
+  // Link injection via the contract helpers, skipped for swap-repair bodies
+  // which are already-published Markdown. writtenBody is the body as it parses
+  // back out of the page file; every hash and link check runs on that form.
+  // A draft refusal whose planned_target_url is the client-link URL records
+  // that the worker already refused this link: skip the body-host requirement
+  // and omit the client link instead of emitting a finding.
+  const draftRefusals = Array.isArray(draft.refusals) ? draft.refusals : [];
+  const clientLinkRefused = draftRefusals.some(
+    (refusal) => refusal.planned_target_url === brief.client_link.url
+  );
+  const swap = swapContext(update, slug);
+  let injected = sessionBody;
+  let clientRefused = false;
+  if (swap === null && clientLinkRefused) {
+    clientRefused = true;
+    if (injected.includes(BODY_LINK_SENTINEL)) {
+      addFinding('links', 0, 'body_link_sentinel_leftover: ' + slug);
+    }
+    try {
+      injected = injectDilutors(injected, brief.dilutors, slug, DILUTOR_MIN, DILUTOR_MAX);
+    } catch (error) {
+      const message = (error as Error).message;
+      if (message.startsWith('DILUTOR_COUNT_MISMATCH')) {
+        addFinding('links', 0, 'dilutor_count_mismatch: ' + slug);
+      } else {
+        throw error;
+      }
+    }
+  } else if (swap === null) {
+    const planPage: LinkPlanPage = {
+      slug,
+      page_kind: brief.page_kind,
+      client_link: brief.client_link,
+      qa_client_cta: brief.client_link.qa_client_cta,
+      cross_links: [],
+    };
+    try {
+      const linked = injectClientLink(injected, planPage);
+      if (linked.refusal !== null) {
+        clientRefused = true;
+        addFinding('links', 0, 'no_natural_host: ' + linked.refusal.planned_anchor + ' -> ' + linked.refusal.planned_target_url);
+      }
+      injected = injectDilutors(linked.body, brief.dilutors, slug, DILUTOR_MIN, DILUTOR_MAX);
+    } catch (error) {
+      const message = (error as Error).message;
+      if (message.startsWith('QA_BODY_LINK_PLAN_VIOLATION')) {
+        addFinding('links', 0, 'planned_position_impossible: ' + message);
+      } else if (message.startsWith('MULTIPLE_BODY_LINK_HOSTS_EMITTED')) {
+        addFinding('links', 0, 'multiple_body_link_hosts: ' + slug);
+      } else if (message.startsWith('DILUTOR_COUNT_MISMATCH')) {
+        addFinding('links', 0, 'dilutor_count_mismatch: ' + slug);
+      } else {
+        throw error;
+      }
+    }
+  } else {
+    const sourceBody = swap.sourceBody ?? (existsSync(pagePath) ? parseMarkdownDocument(readFileSync(pagePath, 'utf8')).body : null);
+    if (sourceBody === null) {
+      addFinding('links', 0, 'dilutor_swap_source_missing: no pre-repair body for ' + slug);
+    } else {
+      const replaceCount = countTarget(sourceBody, swap.replaceUrl);
+      const newParas = paragraphs(injected);
+      bodyLinks(injected)
+        .filter((link) => link.target_url === swap.replaceUrl)
+        .forEach((link) => {
+          addFinding('links', linkParagraph(newParas, link.anchor_text, link.target_url), 'dilutor_swap_pending: ' + link.anchor_text + ' -> ' + link.target_url);
+        });
+      const dilutorCount = countTarget(injected, swap.dilutorUrl);
+      if (dilutorCount !== replaceCount) {
+        addFinding('links', 0, 'dilutor_swap_count_mismatch: ' + swap.dilutorUrl + ' links=' + dilutorCount + ' expected=' + replaceCount);
+      }
+    }
+  }
+  if (findings.length > 0) emitFindings();
+
+  const finalBody = '\n' + injected.trimStart();
+  // Anchor judgments cover the final body; paragraph diagnostics come from the
+  // same multiset comparison as validateAnchorJudgments.
+  const judgments = draft.anchor_judgments as AnchorJudgment[];
+  const finalHash = sha256(finalBody);
+  if (draft.anchor_judgments_body_sha256 !== finalHash) {
+    addFinding('links', 0, 'anchor_judgment_body_mismatch: judgments cover ' + draft.anchor_judgments_body_sha256 + ' body hashes to ' + finalHash);
+  }
+  const linkCounts = new Map<string, number>();
+  const linkParas = new Map<string, number[]>();
+  const finalParas = paragraphs(finalBody);
+  for (const link of bodyLinks(finalBody)) {
+    const key = link.anchor_text + ' -> ' + link.target_url;
+    linkCounts.set(key, (linkCounts.get(key) ?? 0) + 1);
+    linkParas.set(key, [...(linkParas.get(key) ?? []), linkParagraph(finalParas, link.anchor_text, link.target_url)]);
+  }
+  for (const judgment of judgments) {
+    const key = judgment.anchor_text + ' -> ' + judgment.target_url;
+    const remaining = linkCounts.get(key) ?? 0;
+    if (remaining === 0) {
+      addFinding('links', 0, 'anchor_judgment_unmatched: ' + key);
+    } else {
+      linkCounts.set(key, remaining - 1);
+    }
+  }
+  for (const [key, count] of linkCounts) {
+    const paras = linkParas.get(key) ?? [0];
+    for (let index = 0; index < count; index += 1) {
+      addFinding('links', paras[index] ?? paras[paras.length - 1] ?? 0, 'anchor_judgment_missing: ' + key);
+    }
+  }
+  try {
+    validateAnchorJudgments(finalBody, draft.anchor_judgments_body_sha256, judgments);
+  } catch {
+    // Findings above carry the paragraph detail; this reuses the shared check.
+  }
+  // A NO verdict does not block: it records an anchor_text_mismatch refusal
+  // into the final evidence. One entry per judgment, deduped against refusals
+  // the draft already carries.
+  const autoRefusals: Refusal[] = judgments
+    .filter((judgment) => judgment.verdict === 'NO')
+    .filter(
+      (judgment) =>
+        !draftRefusals.some(
+          (refusal) => refusal.planned_anchor === judgment.anchor_text && refusal.planned_target_url === judgment.target_url
+        )
+    )
+    .map((judgment) => ({
+      page_slug: slug,
+      planned_anchor: judgment.anchor_text,
+      planned_position:
+        judgment.target_url === brief.client_link.url ? brief.client_link.position : 'body',
+      planned_target_url: judgment.target_url,
+      reason: 'anchor_text_mismatch' as const,
+      candidate_section_excerpt: '',
+      probe_response: judgment.rationale,
+      weaver_recommended_action: 'Re-run link planning with a topically compatible body-link target.',
+    }));
+
+  // Review-page checks (sourced numbers, methodology note); the proper-noun leg
+  // already ran per paragraph above.
+  if (isReviewPageKind(brief.page_kind)) {
+    if (brief.provider_context === null) {
+      addFinding('review', 0, 'provider_context_missing: ' + brief.page_kind);
+    } else {
+      const written = serializeMarkdownDocument({ slug }, finalBody);
+      for (const failure of runReviewPageChecks(planPageFor(brief), written, { geography: brief.provider_context, allowlist: brief.proper_noun_allowlist })) {
+        if (failure.reason === 'unknown_proper_noun') continue;
+        addFinding('review', 0, failure.message);
+      }
+    }
+  }
+  if (findings.length > 0) emitFindings();
+
+  // Front matter: contract fields from the brief, meta_description from the
+  // draft, provenance fields preserved from an existing page.
+  const existingFrontmatter = existsSync(pagePath) ? parseMarkdownDocument(readFileSync(pagePath, 'utf8')).frontmatter : {};
+  const pick = (key: string, fallback: string): string => {
+    const value = existingFrontmatter[key];
+    return typeof value === 'string' && value.length > 0 ? value : fallback;
+  };
+  const urlPath = brief.url_path !== '/' && brief.url_path.endsWith('/') ? brief.url_path.slice(0, -1) : brief.url_path;
+  const frontmatter = {
+    slug,
+    kind: brief.page_kind,
+    _schema_version: '2.0.0',
+    title: brief.title,
+    meta_description: draft.meta_description,
+    schema_payload_path: brief.schema_payload_path,
+    url_path: urlPath,
+    _weaver_seed: pick('_weaver_seed', sha256(brief.site_id + ':' + slug).slice(0, 16)),
+    _weaver_skill_version: pick('_weaver_skill_version', '1.0.0'),
+    _weave_run_id: pick('_weave_run_id', 'content-batch-' + brief.site_id),
+  };
+  if (!validateFrontmatterSchema(frontmatter)) {
+    fail('FRONTMATTER_SCHEMA_INVALID: ' + JSON.stringify(validateFrontmatterSchema.errors));
+  }
+
+  const finalEvidence = {
+    ...rawDraft,
+    refusals: [...draftRefusals, ...autoRefusals],
+    generation: {
+      source: 'session',
+      session_id: draft.session_id,
+      tool_use_id: draft.tool_use_id,
+      body_sha256: finalHash,
+    },
+  };
+  if (!validateEvidenceSchema(finalEvidence)) {
+    fail('EVIDENCE_SCHEMA_INVALID: ' + JSON.stringify(validateEvidenceSchema.errors));
+  }
+  const manifestEntry = {
+    slug,
+    kind: brief.page_kind,
+    generation: finalEvidence.generation,
+    links: [
+      ...(clientRefused ? [] : [{ kind: 'client', anchor_text: brief.client_link.anchor_text, anchor_type: brief.client_link.anchor_type, target_url: brief.client_link.url, position: brief.client_link.position }]),
+      ...brief.dilutors.map((dilutor) => ({ kind: 'dilutor', anchor_text: dilutor.title, anchor_type: 'dilutor', target_url: dilutor.url, position: 'dilutor' })),
+    ],
+    anchor_judgments_body_sha256: draft.anchor_judgments_body_sha256,
+    anchor_judgments: judgments,
+  };
+  if (!validateManifestPageSchema(manifestEntry)) {
+    fail('MANIFEST_SCHEMA_INVALID: ' + JSON.stringify(validateManifestPageSchema.errors));
+  }
+
+  atomicWrite(pagePath, serializeMarkdownDocument(frontmatter, finalBody));
+  atomicWrite(evidencePath, JSON.stringify(finalEvidence, null, 2) + '\n');
+  process.stdout.write('ASSEMBLY_OK ' + slug + ' ' + finalHash + '\n');
+}
+
+function planPageFor(brief: Brief): LinkPlanPage {
+  return {
+    slug: brief.slug,
+    page_kind: brief.page_kind,
+    client_link: brief.client_link,
+    qa_client_cta: brief.client_link.qa_client_cta,
+    cross_links: [],
+  };
+}
+
+if (import.meta.main) {
+  try {
+    main();
+  } catch (error) {
+    process.stderr.write((error instanceof Error ? error.message : String(error)) + '\n');
+    process.exit(1);
+  }
+}

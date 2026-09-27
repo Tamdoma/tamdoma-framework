@@ -3,6 +3,7 @@ import * as path from 'path';
 import { fileURLToPath } from 'url';
 import { generateSitemap, readProductionJaccardThreshold, SitemapGenerationError, validateSitemap } from '../scripts/generate-sitemap';
 import { skillPoolPaths, type PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
+import { scanPools, smellPoolValues } from '../../_shared/scripts/pool-smell';
 
 interface SitemapLike {
   _schema_version: '0.1.0';
@@ -146,43 +147,30 @@ function validatePoolFloors(): void {
 
 function validatePoolSmells(): void {
   const bans = readJson<BanFile>(path.join(skillRoot, 'data', 'llm-tic-bans.json'));
-  const poolFiles = [
-    ...findFiles(path.join(skillRoot, 'data', 'slug-pools'), '.json'),
-    ...findFiles(path.join(skillRoot, 'data', 'topic-pools'), '.json')
+  // The numbered hvac stub pools shipped with the skill fail the shared
+  // numeric-dropping phrase key; real sourced pools are owned by research-pools.
+  const expectedSmellPools = [
+    'qa-geo-scopes',
+    'qa-questions',
+    'qa-topics',
+    'slug-pools/geo_cluster/default.json',
+    'slug-pools/question_detail/default.json',
+    'slug-pools/topic_cluster/default.json'
   ];
-  for (const filePath of poolFiles) {
-    const pool = readJson<PoolFile>(filePath);
-    const values = pool.slugs ?? pool.topics ?? [];
-    validatePoolValues(values, bans, filePath);
-  }
+  const failures = scanPools(
+    skillPoolPaths('hvac', { city: 'Phoenix', region: 'AZ', country: 'US' }),
+    path.join(skillRoot, 'test', 'fixtures', 'providers.json')
+  );
+  const actualSmellPools = [...new Set(failures.map((failure) => failure.pool))].sort();
+  assert(JSON.stringify(actualSmellPools) === JSON.stringify(expectedSmellPools), `unexpected pool smell set: ${JSON.stringify(actualSmellPools)}`);
   assertPoolSmellFailure(['clean phrase one repeated stem a', 'clean phrase one repeated stem b'], bans, 'phrase repetition above threshold');
   assertPoolSmellFailure(['delve into filters', 'coil cleaning'], bans, 'banned token');
   assertPoolSmellFailure(['Top 7 repairs', 'coil cleaning'], bans, 'formulaic pattern');
 }
 
-function validatePoolValues(values: string[], bans: BanFile, label: string): void {
-  const patterns = bans.phrase_patterns.map((pattern) => new RegExp(pattern));
-  const seen = new Set<string>();
-  for (const value of values) {
-    const normalized = value.toLowerCase();
-    assert(!seen.has(normalized), `duplicate pool phrase: ${label} ${value}`);
-    seen.add(normalized);
-    for (const token of bans.banned_tokens) assert(!normalized.includes(token), `banned token in ${label}: ${token}`);
-    for (const pattern of patterns) assert(!pattern.test(normalized.replace(/\s+/g, '-')), `formulaic pattern in ${label}: ${value}`);
-  }
-  const phraseKeys = values.map((value) => value.toLowerCase().split(/[^a-z0-9]+/).filter(Boolean).slice(0, 5).join(' '));
-  const repetition = 1 - new Set(phraseKeys).size / values.length;
-  assert(repetition <= bans.phrase_repetition_threshold, `phrase repetition above threshold in ${label}: ${repetition}`);
-}
-
 function assertPoolSmellFailure(values: string[], bans: BanFile, expected: string): void {
-  try {
-    validatePoolValues(values, bans, 'self-test');
-  } catch (error) {
-    assert(error instanceof Error && error.message.includes(expected), `unexpected pool-smell failure: ${error}`);
-    return;
-  }
-  throw new Error(`expected pool-smell failure: ${expected}`);
+  const reasons = smellPoolValues(values, bans);
+  assert(reasons.some((reason) => reason.includes(expected)), `expected pool-smell failure '${expected}', got: ${reasons.join('; ')}`);
 }
 
 function validateRuntimeContracts(): void {

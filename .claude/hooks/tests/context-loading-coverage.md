@@ -88,5 +88,6 @@
 | write-draft-landing-copy | conditional | 1 | 12 | always: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md<br>full: []<br>extraction/voc-phrases: []<br>framework/rule-of-one: []<br>prep/awareness-stage-classifier: []<br>prep/section-sequence-planner: []<br>prep/trust-signal-planner: []<br>prep/voc-research-synthesis: []<br>sections/benefits: []<br>sections/hero: []<br>targeted/apply-change: []<br>validation/rule-of-one: []<br>validation/seven-sweeps: [] |
 | write-draft-pitch-copy | conditional | 1 | 1 | always: ../_shared/libraries/copywriting/joanna-wiebe-methodology.md<br>full: [] |
 | write-network-link-plan | no_libraries | 0 | 0 | - |
+| write-satellite-batch | no_libraries | 0 | 0 | - |
 | write-satellite-content | no_libraries | 0 | 0 | - |
 | write-satellite-publish-cadence | no_libraries | 0 | 0 | - |

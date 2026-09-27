@@ -41,33 +41,41 @@ inputs:
   - key: drift_acceptances
     type: array
     description: Structured per-axis drift acceptance records.
-  - key: llm_provider
-    type: enum
-    values:
-    - anthropic
-    - replay
-    description: Defaults to anthropic for production and replay for tests.
 ---
 
 # Per-Site Phase
 
 ## Purpose
 
-Run the full weave for one active site.
+Run the legacy weave for one site through the zero-API loop: scripts do the deterministic work and this session writes bodies and judges anchors. No model calls.
 
 ## Procedure
 
 1. Execute `validation/preflight`.
-2. Build persona and banned-word prompt fragments. Derive a `proper_noun_allowlist[]` from `persona_path` for approved provider names, aliases, credentials, and affiliations; keep it with each page generation context. For review kinds (`provider_review`, `topn_list`, `comparison`), select the dossier geography matching the site's `target_city` and extend `proper_noun_allowlist[]` with the geography provider names, persona credentials and affiliations, dossier city names, and `Google`.
-3. Iterate sitemap pages in source order. Derive per-page provider context from the site's geography: the sitemap `provider_name` record for `provider_review`; `ranking.order`, read from the sitemap `providers` field when present else from the dossier, for `topn_list` and `comparison`.
-4. Generate the page body through the matching canonical page_kind target. In-scope page kinds must use only names, credentials, and affiliations present in `proper_noun_allowlist[]`.
-5. Run banned-word paragraph scanning and deterministic rerolls.
-6. Inject the client link, then inject dilutor links.
-7. Wrap body Markdown with deterministic YAML front matter.
-8. Write `pages/<slug>.md`, update manifest state, and continue.
-9. Write `weave-manifest.json`, `refusals.json`, and `refusals-explained.md`.
-10. Execute `validation/post-weave`.
+2. Prep once per network, not per site. Read `network_id` from the config at `network_config_path` and run:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/prepare-briefs.ts <network_id>
+```
+
+   The script runs the pool smell gate, writes a brief per page under `<site>/04-content/briefs/<slug>.json`, writes the cumulative manifest and batch assignments, and emits the batch handoffs. Prep is deterministic and safe when a sibling site weaves concurrently; a prep halt stops the phase. The batch handoffs it emits can also dispatch `write-satellite-batch` workers — when this session weaves the site itself it performs the units directly.
+3. For each sitemap page in source order, read its brief and write the body per its canonical page_kind subroutine — `[[BODY_LINK_HOST]]` when the client link is body-positioned, `[[DILUTOR_PLACEHOLDER_<N>]]` per dilutor, only `proper_noun_allowlist` names, no `banned_tokens` wording. Write the body to `<site>/04-content/bodies/<slug>.body.md` and the evidence draft to `<site>/04-content/evidence/<slug>.json`: `meta_description`, `applied_ideas`, `session_id`, `tool_use_id`, one anchor judgment per link of the assembled body (per `validation/anchor-text-probe`), and the final body's `anchor_judgments_body_sha256`.
+4. Assemble each page:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/assemble-page.ts <brief_path> <body_path>
+```
+
+   Assembly injects links, writes front matter and final evidence, and reports findings as `ASSEMBLY_FINDING <kind> <slug> paragraph-<N> <detail>`. Rewrite flagged paragraphs or the evidence draft in-session (the banned-token scan's rewrite step) and rerun until `ASSEMBLY_OK`. A genuinely unfixable link placement becomes a refusal entry in the evidence draft per the repair subroutine's refusal rule; assembly then omits the link.
+5. Finalize once per network after the site's pages assemble clean:
+
+```bash
+bun .claude/skills/write-satellite-content/scripts/finalize-network.ts <network_id>
+```
+
+   Finalize syncs batch statuses and writes `weave-manifest.json`, `refusals.json` and `refusals-explained.md` for every site with page evidence — the same files this route used to write — through temp files and renames.
+6. Execute `validation/post-weave`.
 
 ## Halt
 
-On any halt code, finalize manifest, refusals, and halt log before invoking the narrow halt handler for the active site's `04-content/`.
+On any halt code, record the halt line, then invoke the narrow halt handler for the active site's `04-content/`.

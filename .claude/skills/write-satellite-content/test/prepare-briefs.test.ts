@@ -1,0 +1,852 @@
+import { afterEach, describe, expect, test } from 'bun:test';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import * as yaml from 'js-yaml';
+import {
+  pageBodySha256,
+  serializeMarkdownDocument,
+} from '../scripts/content-weaver-contract';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const PREP = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts/prepare-briefs.ts');
+const BATCH_LANE = path.join(WORKTREE, '.claude/skills/_shared/scripts/batch-lane.ts');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+const NETWORK_ID = 'prep-test-2026-01';
+
+const tmpRoots: string[] = [];
+
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+function hash(seed: string): string {
+  return seed.replace(/[^0-9a-f]/g, 'a').padEnd(64, '0').slice(0, 64);
+}
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+function writeFile(file: string, content: string): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, content);
+}
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+}
+
+// A tmp repo: git init gives spawned batch-lane its REPO root; CLAUDE_PROJECT_DIR
+// plus TAMDOMA_TEST_SPEC_ROOT point the in-process path helpers at the same root.
+function makeRepo(): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'prep-briefs-')));
+  tmpRoots.push(root);
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+  return { root, control, artifact };
+}
+
+function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  writeJson(path.join(repo.control, 'satellite-network-config.json'), {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      region: 'AZ',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+}
+
+interface CycleSeedSite {
+  site_id: string;
+  state: 'open' | 'deployed' | 'discarded';
+  suggestions_sha256: string;
+  baseline_revision: string;
+  baseline_dist_tree_hash: string;
+  ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown>; planned_slug: string | null }[];
+}
+
+function cycleSite(siteId: string, ideas: CycleSeedSite['ideas'], state = 'open'): CycleSeedSite {
+  return {
+    site_id: siteId,
+    state,
+    suggestions_sha256: hash('suggestions-' + siteId),
+    baseline_revision: hash('rev-' + siteId),
+    baseline_dist_tree_hash: hash('dist-' + siteId),
+    ideas: ideas
+  };
+}
+
+function pendingIdea(idea: Record<string, unknown>): CycleSeedSite['ideas'][number] {
+  return { idea, outcome: { status: 'pending' }, planned_slug: null };
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[], cycles: unknown[] | null): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'live',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      current_state: 'live',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-09-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: cycles
+  });
+}
+
+interface PageSpec {
+  slug: string;
+  page_kind: string;
+  display_title: string;
+  url_path?: string;
+}
+
+function pages(count: number): PageSpec[] {
+  return Array.from({ length: count }, (_, i) => ({
+    slug: 'page-' + String(i + 1).padStart(2, '0'),
+    page_kind: i % 3 === 0 ? 'article' : i % 3 === 1 ? 'blog_post' : 'service',
+    display_title: 'Page ' + (i + 1)
+  }));
+}
+
+// One affected site's plan inputs plus the pools its geography resolves to.
+function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
+  const root = path.join(repo.artifact, siteId);
+  writeJson(path.join(root, '01-persona/persona.json'), {
+    credentials: ['Licensed Plumber'],
+    affiliations: []
+  });
+  writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
+  writeJson(path.join(root, '03-ia/sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed',
+    pages: sitePages.map((p) => ({
+      url_path: p.url_path ?? '/' + p.slug,
+      slug: p.slug,
+      page_kind: p.page_kind,
+      parent_url_path: null,
+      display_title: p.display_title,
+      depth: 1
+    }))
+  });
+  writeJson(path.join(root, '04-content/link-plan.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    client_url: 'https://client.example/',
+    total_pages: sitePages.length,
+    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    pages: sitePages.map((p) => ({
+      slug: p.slug,
+      page_kind: p.page_kind,
+      client_link: {
+        url: 'https://client.example/',
+        anchor_type: 'branded',
+        anchor_text: 'Client Home',
+        position: 'footer'
+      },
+      cross_links: []
+    }))
+  });
+  writeJson(path.join(root, '04-content/dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    dilutor_count_range: { min: 0, max: 0 },
+    pages: sitePages.map((p) => ({ slug: p.slug, dilutors: [] }))
+  });
+}
+
+// Pools under 00-network/pools for the Tucson geography plus the providers file.
+// pass=false seeds a duplicated neighborhood value so the smell gate trips.
+function writePools(repo: RepoFixture, pass = true): void {
+  const pools = path.join(repo.artifact, '00-network/pools');
+  fs.mkdirSync(path.join(pools, 'slug-pools'), { recursive: true });
+  writeJson(path.join(pools, 'name-topics.json'), { topics: ['Drain Notes', 'Pipe Guides'] });
+  writeJson(path.join(pools, 'qa-questions.json'), {
+    questions: [
+      { question: 'Why does water hammer happen?', slug: 'why-does-water-hammer-happen', group: 'Pipes' }
+    ]
+  });
+  writeJson(path.join(pools, 'qa-topics.json'), { topics: ['Pipe Repair'] });
+  writeJson(path.join(pools, 'neighborhoods/tucson-az.json'), {
+    neighborhoods: pass ? ['Downtown', 'Midtown', 'Northside', 'Oldtown'] : ['Dup Name', 'Dup Name']
+  });
+  writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: false,
+    client: { name: 'Client Co', website: 'https://client.example/' },
+    geographies: []
+  });
+}
+
+function writePage(repo: RepoFixture, siteId: string, slug: string, kind: string, body: string): void {
+  writeFile(
+    path.join(repo.artifact, siteId, '04-content/pages', slug + '.md'),
+    serializeMarkdownDocument({
+      slug,
+      kind,
+      _schema_version: '2.0.0',
+      title: slug,
+      meta_description: 'Description for ' + slug,
+      schema_payload_path: '02-schema/schema.json',
+      url_path: '/' + slug,
+      _weaver_seed: 'seed',
+      _weaver_skill_version: '0.1.0',
+      _weave_run_id: 'run-1'
+    }, body)
+  );
+}
+
+function writeWeaveManifest(repo: RepoFixture, siteId: string, slugs: string[]): void {
+  writeJson(path.join(repo.artifact, siteId, '04-content/weave-manifest.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    placed_dilutor_urls: [],
+    pages: slugs.map((slug) => ({ slug }))
+  });
+}
+
+function writeEvidence(
+  repo: RepoFixture,
+  siteId: string,
+  slug: string,
+  cycleId: string,
+  ideaIds: string[],
+  bodyHash: string
+): void {
+  writeJson(path.join(repo.artifact, siteId, '04-content/evidence', slug + '.json'), {
+    _schema_version: '1.0.0',
+    slug,
+    meta_description: 'Description for ' + slug,
+    anchor_judgments_body_sha256: bodyHash,
+    anchor_judgments: [],
+    applied_ideas: ideaIds.map((idea_id) => ({ cycle_id: cycleId, idea_id })),
+    session_id: 'session-1',
+    tool_use_id: 'toolu_1',
+    generation: { source: 'session', session_id: 'session-1', tool_use_id: 'toolu_1', body_sha256: bodyHash }
+  });
+}
+
+interface RunResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function runSync(repo: RepoFixture): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, BATCH_LANE, 'sync', path.join(repo.artifact, '_content-manifest.yaml')],
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function runPrep(repo: RepoFixture): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, PREP, NETWORK_ID],
+    cwd: repo.root,
+    env: {
+      ...process.env,
+      CLAUDE_PROJECT_DIR: repo.root,
+      TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+    },
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function expectOk(r: RunResult): void {
+  expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+}
+
+function readManifest(repo: RepoFixture): { units: Record<string, unknown>[] } {
+  const file = path.join(repo.artifact, '_content-manifest.yaml');
+  return yaml.load(fs.readFileSync(file, 'utf8')) as { units: Record<string, unknown>[] };
+}
+
+function readAssignments(repo: RepoFixture): { batches: { batch_id: number; unit_ids: string[] }[] } {
+  const file = path.join(repo.artifact, '_batch-assignments.yaml');
+  return yaml.load(fs.readFileSync(file, 'utf8')) as { batches: { batch_id: number; unit_ids: string[] }[] };
+}
+
+function handoffDir(repo: RepoFixture, round: number): string {
+  return path.join(repo.control, 'content-handoffs', 'round-' + round);
+}
+
+function emittedHandoffs(repo: RepoFixture, round: number): { file: string; data: Record<string, never> }[] {
+  const dir = handoffDir(repo, round);
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((f) => f.endsWith('.json') && f !== 'objective.md')
+    .sort()
+    .map((f) => ({ file: f, data: JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')) as Record<string, never> }));
+}
+
+function allItems(repo: RepoFixture, round: number): Record<string, unknown>[] {
+  return emittedHandoffs(repo, round).flatMap(
+    (h) => (h.data as { work: { items: Record<string, unknown>[] } }).work.items
+  );
+}
+
+function readLedgerIdeas(repo: RepoFixture): { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] {
+  const ledger = JSON.parse(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')) as {
+    update_cycles: { sites: { ideas: { idea: Record<string, unknown>; outcome: Record<string, unknown> }[] }[] }[];
+  };
+  const cycles = ledger.update_cycles ?? [];
+  return cycles[cycles.length - 1].sites[0].ideas;
+}
+
+const PAGE_BODY = 'Intro paragraph one.\n\nMiddle paragraph two.\n\nClosing paragraph three.\n';
+
+function baseRepo(siteIds: string[], pagesPerSite: number): RepoFixture {
+  const repo = makeRepo();
+  writeConfig(repo, siteIds);
+  writeLedger(repo, siteIds, null);
+  for (const id of siteIds) writeSite(repo, id, pages(pagesPerSite));
+  writePools(repo);
+  return repo;
+}
+
+describe('prepare-briefs', () => {
+  test('AC4.1 pool smell failure halts before any write', () => {
+    const repo = baseRepo(['site-1'], 3);
+    writePools(repo, false);
+    const ledgerBefore = fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8');
+    const r = runPrep(repo);
+    expect(r.code).toBe(1);
+    expect(r.stdout + r.stderr).toContain('POOL_SMELL_FAILED');
+    expect(r.stdout + r.stderr).toContain('neighborhoods');
+    expect(fs.existsSync(path.join(repo.artifact, '_content-manifest.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, '_batch-assignments.yaml'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.artifact, 'site-1/04-content/briefs'))).toBe(false);
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+    expect(fs.readFileSync(path.join(repo.control, 'ledger.json'), 'utf8')).toBe(ledgerBefore);
+  });
+
+  test('AC4.2 ten sites by twelve pages yields twenty single-site batches capped at eight', () => {
+    const siteIds = Array.from({ length: 10 }, (_, i) => 'site-' + (i + 1));
+    const repo = baseRepo(siteIds, 12);
+    const r = runPrep(repo);
+    expectOk(r);
+    expect(r.stderr).toBe('');
+
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(120);
+    const unitIds = manifest.units.map((u) => u.unit_id as string);
+    expect(new Set(unitIds).size).toBe(120);
+    expect(manifest.units.every((u) => u.status === 'pending')).toBe(true);
+    expect(manifest.units.every((u) => u.group === (u.unit_id as string).split('/')[0])).toBe(true);
+
+    const assignments = readAssignments(repo);
+    expect(assignments.batches.length).toBe(20);
+    for (const batch of assignments.batches) {
+      expect(batch.unit_ids.length).toBeLessThanOrEqual(8);
+      const sites = new Set(batch.unit_ids.map((id) => id.split('/')[0]));
+      expect(sites.size).toBe(1);
+    }
+
+    const handoffs = emittedHandoffs(repo, 1);
+    expect(handoffs.length).toBe(20);
+    const items = allItems(repo, 1);
+    expect(items.length).toBe(120);
+    for (const item of items) {
+      const itemPath = item.path as string;
+      expect(itemPath.startsWith('/seo/satellite-network/' + NETWORK_ID + '/')).toBe(true);
+      expect(itemPath.split('seo/satellite-network').length).toBe(2);
+      const resolved = path.join(repo.root, itemPath.slice(1));
+      const unitId = item.unit_id as string;
+      const [siteId, slug] = unitId.split('/');
+      expect(resolved).toBe(path.join(repo.artifact, siteId, '04-content/pages', slug + '.md'));
+      const spec = item.spec_path as string;
+      expect(fs.existsSync(path.join(repo.root, spec))).toBe(true);
+      const brief = JSON.parse(fs.readFileSync(path.join(repo.root, spec), 'utf8')) as Record<string, unknown>;
+      expect(brief.slug).toBe(slug);
+      expect(brief.site_id).toBe(siteId);
+      const evidence = item.evidence_path as string;
+      expect(evidence).toBe(
+        'seo/satellite-network/' + NETWORK_ID + '/' + siteId + '/04-content/evidence/' + slug + '.json'
+      );
+    }
+  });
+
+  test('AC4.3 rerun adds no duplicate units and rewrites byte-identical assignments', () => {
+    const repo = baseRepo(['site-1', 'site-2'], 10);
+    expectOk(runPrep(repo));
+    const manifestFirst = fs.readFileSync(path.join(repo.artifact, '_content-manifest.yaml'), 'utf8');
+    const assignmentsFirst = fs.readFileSync(path.join(repo.artifact, '_batch-assignments.yaml'), 'utf8');
+    expectOk(runPrep(repo));
+    expect(fs.readFileSync(path.join(repo.artifact, '_content-manifest.yaml'), 'utf8')).toBe(manifestFirst);
+    expect(fs.readFileSync(path.join(repo.artifact, '_batch-assignments.yaml'), 'utf8')).toBe(assignmentsFirst);
+    const manifest = readManifest(repo);
+    expect(new Set(manifest.units.map((u) => u.unit_id)).size).toBe(manifest.units.length);
+  });
+
+  test('F1.1 canonical manifest style feeds real batch-lane sync end to end', () => {
+    const repo = baseRepo(['site-1'], 3);
+    expectOk(runPrep(repo));
+    const manifestPath = path.join(repo.artifact, '_content-manifest.yaml');
+    const raw = fs.readFileSync(manifestPath, 'utf8');
+    // The style sync parses: column-0 items, two-space keys, plain scalars.
+    expect(raw).toContain('\n- unit_id: site-1/page-01\n');
+    expect(raw).not.toMatch(/^ {2}- /m);
+    expect(raw).toMatch(/^  status: pending$/m);
+    expect(raw).toMatch(/^updated: '/m);
+
+    const first = runSync(repo);
+    expect(first.code, first.stderr).toBe(0);
+    expect(first.stdout).toContain('3 pending');
+    for (const p of pages(3)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
+    const second = runSync(repo);
+    expect(second.code, second.stderr).toBe(0);
+    expect(second.stdout).toContain('3 complete');
+    expect(second.stdout).not.toContain('pending');
+    expect(fs.readFileSync(manifestPath, 'utf8')).toMatch(/^  status: complete$/m);
+  });
+
+  test('F1.2 rerun with unchanged input rewrites byte-identical assignments and updates only statuses', () => {
+    const repo = baseRepo(['site-1'], 3);
+    expectOk(runPrep(repo));
+    const manifestPath = path.join(repo.artifact, '_content-manifest.yaml');
+    const assignmentsPath = path.join(repo.artifact, '_batch-assignments.yaml');
+    const firstManifest = fs.readFileSync(manifestPath, 'utf8');
+    const firstAssignments = fs.readFileSync(assignmentsPath, 'utf8');
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    expectOk(runPrep(repo));
+    const secondManifest = fs.readFileSync(manifestPath, 'utf8');
+    expect(fs.readFileSync(assignmentsPath, 'utf8')).toBe(firstAssignments);
+    const strip = (s: string) => s.split('\n').filter((l) => !/^updated:|^  status:/.test(l)).join('\n');
+    expect(strip(secondManifest)).toBe(strip(firstManifest));
+    expect(secondManifest.match(/^  status: complete$/gm)?.length).toBe(1);
+    expect(secondManifest.match(/^  status: pending$/gm)?.length).toBe(2);
+  });
+
+  test('AC4.4 empty pending set prints NO_UNITS and skips create', () => {
+    const repo = baseRepo(['site-1'], 4);
+    for (const p of pages(4)) writePage(repo, 'site-1', p.slug, p.page_kind, PAGE_BODY);
+    const r = runPrep(repo);
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('NO_UNITS');
+    expect(fs.existsSync(path.join(repo.control, 'content-handoffs'))).toBe(false);
+  });
+
+  test('AC4.5 refresh idea yields one review_only unit, peer site untouched', () => {
+    const sitePages = pages(3);
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1', 'site-2']);
+    const body = 'Body that needs a refresh pass.\n';
+    writeSite(repo, 'site-1', sitePages);
+    writeSite(repo, 'site-2', sitePages);
+    writePools(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', body);
+    writeWeaveManifest(repo, 'site-1', sitePages.map((p) => p.slug));
+    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
+    writeLedger(repo, ['site-1', 'site-2'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'seasonal',
+              rationale: 'stale'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    expect(manifest.units[0].unit_id).toBe('site-1/page-01');
+    expect(manifest.units[0].review_only).toBe(true);
+    const items = allItems(repo, 1);
+    expect(items.length).toBe(1);
+    expect(items[0].unit_id).toBe('site-1/page-01');
+    expect(items[0].review_only).toBe(true);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
+    ) as { update: { cycle_id: string; bound_body_sha256: string; ideas: { idea: { idea_id: string } }[] } };
+    expect(brief.update.cycle_id).toBe('cycle-1');
+    expect(brief.update.bound_body_sha256).toBe(bound);
+    expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1']);
+    expect(fs.existsSync(path.join(repo.artifact, 'site-2/04-content/briefs'))).toBe(false);
+    expect(manifest.units.every((u) => (u.unit_id as string).startsWith('site-1/'))).toBe(true);
+  });
+
+  test('AC4.5 two ideas on one page yield one unit', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'seasonal',
+              rationale: 'stale'
+            }),
+            pendingIdea({
+              kind: 'internal_link',
+              idea_id: 'idea-2',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              target_slug: 'page-02',
+              anchor_text_options: ['the sibling page']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
+    ) as { update: { ideas: { idea: { idea_id: string } }[] } };
+    expect(brief.update.ideas.map((entry) => entry.idea.idea_id)).toEqual(['idea-1', 'idea-2']);
+  });
+
+  test('AC4.5 rerun after worker finished emits no new unit', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    const pagePath = path.join(repo.artifact, 'site-1/04-content/pages/page-01.md');
+    const bound = pageBodySha256(pagePath);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'seasonal',
+              rationale: 'stale'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    expectOk(runPrep(repo));
+    writeEvidence(repo, 'site-1', 'page-01', 'cycle-1', ['idea-1'], bound);
+    const r = runPrep(repo);
+    expectOk(r);
+    expect(r.stdout).toContain('NO_UNITS');
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(0);
+  });
+
+  test('AC4.5 same positional idea_id applies in each cycle', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    const pagePath = path.join(repo.artifact, 'site-1/04-content/pages/page-01.md');
+    const bound = pageBodySha256(pagePath);
+    writeEvidence(repo, 'site-1', 'page-01', 'cycle-1', ['idea-1'], bound);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-08-01T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            {
+              idea: {
+                kind: 'refresh',
+                idea_id: 'idea-1',
+                slug: 'page-01',
+                source_body_sha256: bound,
+                angle: 'seasonal',
+                rationale: 'stale'
+              },
+              outcome: { status: 'applied', slugs: ['page-01'], dilutor_url: null },
+              planned_slug: null
+            }
+          ], 'deployed')
+        ],
+        gate_intent: null
+      },
+      {
+        cycle_id: 'cycle-2',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-1',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'another pass',
+              rationale: 'second cycle'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs/page-01.json'), 'utf8')
+    ) as { update: { cycle_id: string } };
+    expect(brief.update.cycle_id).toBe('cycle-2');
+  });
+
+  test('AC4.5 SOURCE_MISSING and SOURCE_CHANGED rejections do not halt', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    writePage(repo, 'site-1', 'page-01', 'article', PAGE_BODY);
+    writePage(repo, 'site-1', 'page-02', 'blog_post', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02']);
+    const bound = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'));
+    const bound2 = pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-02.md'));
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-ok',
+              slug: 'page-01',
+              source_body_sha256: bound,
+              angle: 'seasonal',
+              rationale: 'stale'
+            }),
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-missing',
+              slug: 'ghost-page',
+              source_body_sha256: bound,
+              angle: 'gone',
+              rationale: 'missing source'
+            }),
+            pendingIdea({
+              kind: 'refresh',
+              idea_id: 'idea-changed',
+              slug: 'page-02',
+              source_body_sha256: hash('zzzz'),
+              angle: 'drifted',
+              rationale: 'changed source'
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const ideas = readLedgerIdeas(repo);
+    const byId = new Map(ideas.map((entry) => [entry.idea.idea_id as string, entry.outcome]));
+    expect(byId.get('idea-missing')).toMatchObject({ status: 'rejected', reason: 'SOURCE_MISSING' });
+    expect(byId.get('idea-changed')).toMatchObject({ status: 'rejected', reason: 'SOURCE_CHANGED' });
+    expect(byId.get('idea-ok')).toMatchObject({ status: 'pending' });
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    expect(manifest.units[0].unit_id).toBe('site-1/page-01');
+  });
+
+  test('AC4.5 dilutor idea yields one dilutor_choice unit carrying source bodies', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const bodyWithOld = 'Intro.\n\nSee [Old Resource](https://old.example/resource) for details.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writePage(repo, 'site-1', 'page-02', 'blog_post', PAGE_BODY);
+    writeWeaveManifest(repo, 'site-1', ['page-01', 'page-02', 'page-03']);
+    writeLedger(repo, ['site-1'], [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-d1',
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a', 'https://new.example/b']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ]);
+    const r = runPrep(repo);
+    expectOk(r);
+    const manifest = readManifest(repo);
+    expect(manifest.units.length).toBe(1);
+    const unit = manifest.units[0];
+    expect(unit.unit_type).toBe('dilutor_choice');
+    expect(unit.path).toBe('site-1/04-content/update-choices/cycle-1/idea-d1.json');
+    const briefs = fs.readdirSync(path.join(repo.artifact, 'site-1/04-content/briefs'));
+    expect(briefs.length).toBe(1);
+    const brief = JSON.parse(
+      fs.readFileSync(path.join(repo.artifact, 'site-1/04-content/briefs', briefs[0]), 'utf8')
+    ) as {
+      update: {
+        cycle_id: string;
+        ideas: { idea: { idea_id: string } }[];
+        sources: { slug: string; body_sha256: string; body: string }[];
+      };
+    };
+    expect(brief.update.cycle_id).toBe('cycle-1');
+    expect(brief.update.ideas[0].idea.idea_id).toBe('idea-d1');
+    expect(brief.update.sources.length).toBe(1);
+    expect(brief.update.sources[0].slug).toBe('page-01');
+    expect(brief.update.sources[0].body_sha256).toBe(
+      pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'))
+    );
+    expect(brief.update.sources[0].body).toContain('https://old.example/resource');
+  });
+
+  test('AC4.5 stale choice file is deleted so the unit re-emits; valid choice suppresses', () => {
+    const repo = makeRepo();
+    writeConfig(repo, ['site-1']);
+    writeSite(repo, 'site-1', pages(3));
+    writePools(repo);
+    const bodyWithOld = 'Intro.\n\nSee [Old](https://old.example/resource) here.\n';
+    writePage(repo, 'site-1', 'page-01', 'article', bodyWithOld);
+    writeWeaveManifest(repo, 'site-1', ['page-01']);
+    const ledgerCycles = [
+      {
+        cycle_id: 'cycle-1',
+        opened_at: '2026-09-02T00:00:00Z',
+        sites: [
+          cycleSite('site-1', [
+            pendingIdea({
+              kind: 'dilutor_refresh',
+              idea_id: 'idea-d1',
+              replace_url: 'https://old.example/resource',
+              candidate_urls: ['https://new.example/a', 'https://new.example/b']
+            })
+          ])
+        ],
+        gate_intent: null
+      }
+    ];
+    writeLedger(repo, ['site-1'], ledgerCycles);
+    const choicePath = path.join(
+      repo.artifact,
+      'site-1/04-content/update-choices/cycle-1/idea-d1.json'
+    );
+    writeJson(choicePath, {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d1',
+      candidate_urls: ['https://new.example/b', 'https://new.example/a'],
+      judged_sources: [
+        {
+          slug: 'page-01',
+          body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'))
+        }
+      ],
+      dilutor_url: 'https://new.example/a',
+      session_id: 'session-1',
+      tool_use_id: 'toolu_1'
+    });
+    const stale = runPrep(repo);
+    expectOk(stale);
+    expect(fs.existsSync(choicePath)).toBe(false);
+    const items = allItems(repo, 1);
+    expect(items.some((i) => i.unit_type === 'dilutor_choice')).toBe(true);
+
+    writeJson(choicePath, {
+      cycle_id: 'cycle-1',
+      idea_id: 'idea-d1',
+      candidate_urls: ['https://new.example/a', 'https://new.example/b'],
+      judged_sources: [
+        {
+          slug: 'page-01',
+          body_sha256: pageBodySha256(path.join(repo.artifact, 'site-1/04-content/pages/page-01.md'))
+        }
+      ],
+      dilutor_url: 'https://new.example/a',
+      session_id: 'session-1',
+      tool_use_id: 'toolu_1'
+    });
+    const rerun = runPrep(repo);
+    expectOk(rerun);
+    expect(rerun.stdout).toContain('NO_UNITS');
+    expect(fs.existsSync(choicePath)).toBe(true);
+  });
+});

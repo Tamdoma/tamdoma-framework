@@ -41,12 +41,6 @@ inputs:
   - key: drift_acceptances
     type: array
     description: Structured per-axis drift acceptance records.
-  - key: llm_provider
-    type: enum
-    values:
-    - anthropic
-    - replay
-    description: Defaults to anthropic for production and replay for tests.
 ---
 
 # Dry-Run Feasibility Phase

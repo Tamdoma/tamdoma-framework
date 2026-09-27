@@ -1,0 +1,394 @@
+import { afterEach, expect, test } from 'bun:test';
+import { createHash } from 'node:crypto';
+import * as fs from 'node:fs';
+import * as os from 'node:os';
+import * as path from 'node:path';
+import {
+  injectClientLink,
+  parseMarkdownDocument,
+  serializeMarkdownDocument,
+  sha256,
+} from '../scripts/content-weaver-contract';
+
+const WORKTREE = path.resolve(import.meta.dir, '..', '..', '..', '..');
+const SKILL_SCRIPTS = path.join(WORKTREE, '.claude/skills/write-satellite-content/scripts');
+const PREP = path.join(SKILL_SCRIPTS, 'prepare-briefs.ts');
+const ASSEMBLE = path.join(SKILL_SCRIPTS, 'assemble-page.ts');
+const FINALIZE = path.join(SKILL_SCRIPTS, 'finalize-network.ts');
+const VERIFY = path.join(SKILL_SCRIPTS, 'verify-network.ts');
+const FIXTURE_CONFIG = path.join(
+  WORKTREE,
+  '.claude/workspaces/seo/satellite-network/test/fixture-network/control/satellite-network-config.json'
+);
+const NETWORK_ID = 'negative-test-2026-01';
+const CLIENT_URL = 'https://client.example/';
+const CLIENT_ANCHOR = 'Client Home';
+
+const tmpRoots: string[] = [];
+
+afterEach(() => {
+  while (tmpRoots.length > 0) fs.rmSync(tmpRoots.pop()!, { recursive: true, force: true });
+});
+
+function writeJson(file: string, value: unknown): void {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, JSON.stringify(value, null, 2) + '\n');
+}
+
+interface RepoFixture {
+  root: string;
+  control: string;
+  artifact: string;
+}
+
+function makeRepo(): RepoFixture {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'content-batch-negative-')));
+  tmpRoots.push(root);
+  Bun.spawnSync({ cmd: ['git', 'init', '-q'], cwd: root });
+  const control = path.join(root, '.spec/workspaces/seo/satellite-network', NETWORK_ID);
+  const artifact = path.join(root, 'seo/satellite-network', NETWORK_ID);
+  fs.mkdirSync(control, { recursive: true });
+  fs.mkdirSync(artifact, { recursive: true });
+  writeJson(path.join(root, '.claude/skills/_shared/constants/batch-slot-pool.json'), { size: 5 });
+  return { root, control, artifact };
+}
+
+function writeConfig(repo: RepoFixture, siteIds: string[]): void {
+  const template = JSON.parse(fs.readFileSync(FIXTURE_CONFIG, 'utf8')) as Record<string, unknown>;
+  const siteTemplate = (template.sites as Record<string, unknown>[])[0];
+  writeJson(path.join(repo.control, 'satellite-network-config.json'), {
+    ...template,
+    network_id: NETWORK_ID,
+    sites: siteIds.map((id) => ({
+      ...siteTemplate,
+      site_id: id,
+      target_city: 'Tucson',
+      region: 'AZ',
+      domain: { mode: 'new', preferred_name: id.replace('-', '') + '.example' }
+    })),
+    per_site_overrides: []
+  });
+}
+
+function writeLedger(repo: RepoFixture, siteIds: string[]): void {
+  writeJson(path.join(repo.control, 'ledger.json'), {
+    _schema_version: '0.4.0',
+    network_id: NETWORK_ID,
+    config_hash: 'confighash',
+    current_state: 'live',
+    created_at: '2026-09-01T00:00:00Z',
+    updated_at: '2026-09-01T00:00:00Z',
+    sites: siteIds.map((id) => ({
+      site_id: id,
+      site_type: 'info_or_blog',
+      current_state: 'live',
+      artifact_root: 'seo/satellite-network/' + NETWORK_ID + '/' + id,
+      domain: { mode: 'new', name: id.replace('-', '') + '.example', status: 'purchased' },
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-09-01T00:00:00Z'
+    })),
+    phase_log: [],
+    drip_history: null,
+    teardown: null,
+    indexing: null,
+    operator_intents: null,
+    update_cycles: []
+  });
+}
+
+interface PageSpec {
+  slug: string;
+  page_kind: string;
+  display_title: string;
+}
+
+function writeSite(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
+  const root = path.join(repo.artifact, siteId);
+  writeJson(path.join(root, '01-persona/persona.json'), {
+    credentials: ['Licensed Plumber'],
+    affiliations: []
+  });
+  writeJson(path.join(root, '02-schema/schema.json'), { pages: {} });
+  writeJson(path.join(root, '03-ia/sitemap.json'), {
+    _schema_version: '0.1.0',
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    niche: 'plumbing',
+    geography: { city: 'Tucson', region: 'AZ', country: 'US' },
+    seed: 'seed',
+    pages: sitePages.map((p) => ({
+      url_path: '/' + p.slug,
+      slug: p.slug,
+      page_kind: p.page_kind,
+      parent_url_path: null,
+      display_title: p.display_title,
+      depth: 1
+    }))
+  });
+  writeJson(path.join(root, '04-content/link-plan.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    client_url: CLIENT_URL,
+    total_pages: sitePages.length,
+    anchor_summary: { branded: 0, partial_match: 0, naked: 0, exact_match: 0 },
+    pages: sitePages.map((p) => ({
+      slug: p.slug,
+      page_kind: p.page_kind,
+      client_link: {
+        url: CLIENT_URL,
+        anchor_type: 'branded',
+        anchor_text: CLIENT_ANCHOR,
+        position: 'footer'
+      },
+      cross_links: []
+    }))
+  });
+  writeJson(path.join(root, '04-content/dilutors.json'), {
+    schema_version: '0.1.0',
+    site_id: siteId,
+    mode: 'production',
+    generated_at: '2026-09-01T00:00:00Z',
+    dilutor_count_range: { min: 0, max: 0 },
+    pages: sitePages.map((p) => ({ slug: p.slug, dilutors: [] }))
+  });
+}
+
+function writePools(repo: RepoFixture): void {
+  const pools = path.join(repo.artifact, '00-network/pools');
+  fs.mkdirSync(path.join(pools, 'slug-pools'), { recursive: true });
+  writeJson(path.join(pools, 'name-topics.json'), { topics: ['Drain Notes', 'Pipe Guides'] });
+  writeJson(path.join(pools, 'qa-questions.json'), {
+    questions: [
+      { question: 'Why does water hammer happen?', slug: 'why-does-water-hammer-happen', group: 'Pipes' }
+    ]
+  });
+  writeJson(path.join(pools, 'qa-topics.json'), { topics: ['Pipe Repair'] });
+  writeJson(path.join(pools, 'neighborhoods/tucson-az.json'), {
+    neighborhoods: ['Downtown', 'Midtown', 'Northside', 'Oldtown']
+  });
+  writeJson(path.join(pools, 'qa-geo-scopes/tucson-az.json'), { scopes: ['Citywide', 'Central'] });
+  writeJson(path.join(repo.artifact, '00-network/providers.json'), {
+    _schema_version: '1.0.0',
+    network_id: NETWORK_ID,
+    active: false,
+    client: { name: 'Client Co', website: CLIENT_URL },
+    geographies: []
+  });
+}
+
+interface RunResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function scrubbedEnv(repo: RepoFixture): Record<string, string | undefined> {
+  const env: Record<string, string | undefined> = {
+    ...process.env,
+    CLAUDE_PROJECT_DIR: repo.root,
+    TAMDOMA_TEST_SPEC_ROOT: path.join(repo.root, '.spec')
+  };
+  delete env.ANTHROPIC_API_KEY;
+  return env;
+}
+
+function runScript(repo: RepoFixture, script: string, args: string[]): RunResult {
+  const proc = Bun.spawnSync({
+    cmd: [process.execPath, script, ...args],
+    cwd: repo.root,
+    env: scrubbedEnv(repo) as Record<string, string>,
+    stdout: 'pipe',
+    stderr: 'pipe'
+  });
+  return { code: proc.exitCode, stdout: proc.stdout.toString(), stderr: proc.stderr.toString() };
+}
+
+function expectOk(r: RunResult): void {
+  expect(r.code, 'exit ' + r.code + ': ' + r.stderr + r.stdout).toBe(0);
+}
+
+// Clean recorded-style prose: no banned token, no multi-word capital run.
+function bodyFor(slug: string): string {
+  return [
+    'This page explains how a homeowner in town keeps drains clear through each season.',
+    'Grease belongs in the trash, never in the sink, since it hardens as water cools.',
+    'A mesh strainer in the shower catches hair before it mats deep in the pipe.',
+    'When flow slows, a plunger often clears the clog within a few firm strokes.',
+    'Page marker ' + slug + ' closes this short guide to steady drains.'
+  ].join('\n\n') + '\n';
+}
+
+function sha256hex(value: string): string {
+  return createHash('sha256').update(value).digest('hex');
+}
+
+// Worker role: bodies plus evidence drafts with anchor judgments for the footer link.
+function actAsWorker(repo: RepoFixture, siteId: string, sitePages: PageSpec[]): void {
+  const content = path.join(repo.artifact, siteId, '04-content');
+  for (const p of sitePages) {
+    const body = bodyFor(p.slug);
+    fs.mkdirSync(path.join(content, 'bodies'), { recursive: true });
+    fs.writeFileSync(path.join(content, 'bodies', p.slug + '.body.md'), body);
+    const injected = injectClientLink(body, {
+      slug: p.slug,
+      page_kind: p.page_kind,
+      client_link: { url: CLIENT_URL, anchor_type: 'branded', anchor_text: CLIENT_ANCHOR, position: 'footer' },
+      cross_links: []
+    }).body;
+    // Same final-body convention the batch SKILL instructs: serialize/parse round-trip.
+    const finalBody = parseMarkdownDocument(serializeMarkdownDocument({ slug: p.slug }, injected)).body;
+    const judgedHash = sha256(finalBody);
+    writeJson(path.join(content, 'evidence', p.slug + '.json'), {
+      _schema_version: '1.0.0',
+      slug: p.slug,
+      meta_description: 'A short guide to steady drains for ' + p.slug + '.',
+      anchor_judgments_body_sha256: judgedHash,
+      anchor_judgments: [
+        {
+          anchor_text: CLIENT_ANCHOR,
+          target_url: CLIENT_URL,
+          verdict: 'YES',
+          rationale: 'Footer brand link fits the page topic.',
+          session_id: 'session-test',
+          tool_use_id: 'toolu_test'
+        }
+      ],
+      applied_ideas: [],
+      session_id: 'session-test',
+      tool_use_id: 'toolu_test'
+    });
+  }
+}
+
+function writeGateHandoff(repo: RepoFixture): string {
+  const runDir = path.join(repo.root, 'verify-run-1');
+  fs.mkdirSync(runDir, { recursive: true });
+  const handoffPath = path.join(repo.root, 'gate-handoff.json');
+  writeJson(handoffPath, { id: 'gate-1', outputs: { run_dir: 'verify-run-1' } });
+  return handoffPath;
+}
+
+test('full lane passes with no API key and a throwing fetch trap recording zero calls', () => {
+  const repo = makeRepo();
+  const sitePages: PageSpec[] = [
+    { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' },
+    { slug: 'clog-diary', page_kind: 'blog_post', display_title: 'Clog Diary' }
+  ];
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1']);
+  writeSite(repo, 'site-1', sitePages);
+  writePools(repo);
+
+  const realFetch = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = ((..._args: unknown[]) => {
+    calls += 1;
+    throw new Error('FETCH_TRAP');
+  }) as typeof fetch;
+  try {
+    expectOk(runScript(repo, PREP, [NETWORK_ID]));
+    actAsWorker(repo, 'site-1', sitePages);
+    for (const p of sitePages) {
+      const content = path.join(repo.artifact, 'site-1', '04-content');
+      expectOk(runScript(repo, ASSEMBLE, [
+        path.join(content, 'briefs', p.slug + '.json'),
+        path.join(content, 'bodies', p.slug + '.body.md')
+      ]));
+    }
+    expectOk(runScript(repo, FINALIZE, [NETWORK_ID]));
+    const gateHandoff = writeGateHandoff(repo);
+    expectOk(runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]));
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  expect(calls).toBe(0);
+
+  const manifest = JSON.parse(fs.readFileSync(
+    path.join(repo.artifact, 'site-1', '04-content/weave-manifest.json'), 'utf8'
+  )) as { pages: unknown[] };
+  expect(manifest.pages.length).toBe(2);
+  const repairs = JSON.parse(fs.readFileSync(
+    path.join(repo.root, 'verify-run-1/repairs.json'), 'utf8'
+  )) as { repairs: unknown[] };
+  expect(repairs.repairs).toEqual([]);
+});
+
+test('lane scripts contain no network or API-key references', () => {
+  const files = [
+    'prepare-briefs.ts',
+    'assemble-page.ts',
+    'finalize-network.ts',
+    'verify-network.ts',
+    'content-weaver-contract.ts',
+    'update-units.ts',
+    'banned-word-fragment.ts'
+  ];
+  for (const file of files) {
+    const source = fs.readFileSync(path.join(SKILL_SCRIPTS, file), 'utf8');
+    expect(source, file).not.toMatch(/fetch\s*\(|ANTHROPIC_API_KEY|LLM_PROVIDER|LLM_CAPTURE/);
+  }
+});
+
+test('missing recorded body fails with a named code and generates nothing', () => {
+  const repo = makeRepo();
+  const sitePages: PageSpec[] = [
+    { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
+  ];
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1']);
+  writeSite(repo, 'site-1', sitePages);
+  writePools(repo);
+  expectOk(runScript(repo, PREP, [NETWORK_ID]));
+
+  const content = path.join(repo.artifact, 'site-1', '04-content');
+  const r = runScript(repo, ASSEMBLE, [
+    path.join(content, 'briefs/drains-101.json'),
+    path.join(content, 'bodies/drains-101.body.md')
+  ]);
+  expect(r.code).not.toBe(0);
+  expect(r.stderr + r.stdout).toContain('INPUT_MISSING');
+  expect(fs.existsSync(path.join(content, 'pages/drains-101.md'))).toBe(false);
+  expect(fs.existsSync(path.join(content, 'evidence/drains-101.json'))).toBe(false);
+});
+
+test('unmapped finding leaves no repairs envelope for the run', () => {
+  const repo = makeRepo();
+  const sitePages: PageSpec[] = [
+    { slug: 'drains-101', page_kind: 'article', display_title: 'Drains 101' }
+  ];
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1']);
+  writeSite(repo, 'site-1', sitePages);
+  writePools(repo);
+  expectOk(runScript(repo, PREP, [NETWORK_ID]));
+  actAsWorker(repo, 'site-1', sitePages);
+  const content = path.join(repo.artifact, 'site-1', '04-content');
+  expectOk(runScript(repo, ASSEMBLE, [
+    path.join(content, 'briefs/drains-101.json'),
+    path.join(content, 'bodies/drains-101.body.md')
+  ]));
+  expectOk(runScript(repo, FINALIZE, [NETWORK_ID]));
+
+  // Manifest lists the page but the file is gone: page_unreadable is unmapped.
+  fs.rmSync(path.join(content, 'pages/drains-101.md'));
+  const gateHandoff = writeGateHandoff(repo);
+  const r = runScript(repo, VERIFY, [NETWORK_ID, gateHandoff]);
+  expect(r.code).not.toBe(0);
+  expect(r.stderr + r.stdout).toContain('UNMAPPABLE_FINDING');
+  expect(r.stderr + r.stdout).toContain('page_unreadable');
+  expect(fs.existsSync(path.join(repo.root, 'verify-run-1/repairs.json'))).toBe(false);
+});
+
+test('HALT leaves neither findings nor repairs for the run', () => {
+  const repo = makeRepo();
+  writeConfig(repo, ['site-1']);
+  writeLedger(repo, ['site-1']);
+  const gateHandoff = writeGateHandoff(repo);
+  const r = runScript(repo, VERIFY, ['nonexistent-network', gateHandoff]);
+  expect(r.code).not.toBe(0);
+  expect(fs.existsSync(path.join(repo.root, 'verify-run-1/repairs.json'))).toBe(false);
+  expect(fs.existsSync(path.join(repo.root, 'verify-run-1/findings.json'))).toBe(false);
+});

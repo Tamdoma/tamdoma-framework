@@ -18,6 +18,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const ROUTE_KINDS: Record<string, readonly string[]> = {
   'content-writing-verify': ['missing_sections', 'violations'],
   'content-quality-check': ['violations'],
+  'content-verify': ['paragraphs', 'review', 'links'],
   'development-foundation-verify': ['missing_fields'],
   'development-render-verify': ['failing_checks'],
   'mockups-impeccable-audit': ['functional', 'distinctness'],
