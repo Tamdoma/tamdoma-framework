@@ -36,12 +36,12 @@ outputs_written:
 
 ## Purpose
 
-Regenerate only the SVG reference assets when design tokens changed and the anatomy slot topology remains valid.
+Regenerate only the SVG reference assets when design tokens changed and the slot plan (`06-images/slot-plan.json`) remains valid.
 
 ## Procedure
 
 1. Load and validate the handoff.
-2. Load persona, page schema, satellite design tokens, geography, shared library versions, background weights, and axis vocabulary.
+2. Load persona, page schema, `06-images/slot-plan.json`, satellite design tokens, geography, shared library versions, background weights, and axis vocabulary.
 3. HALT with `SATELLITE_TOKEN_SCHEMA_DRIFT` if the design tokens do not satisfy the shared satellite token contract.
 4. Run `scripts/generate-logo.mjs`, `scripts/generate-background.mjs`, and `scripts/generate-og-card-template.mjs`.
 5. Verify SVG portability and byte determinism.

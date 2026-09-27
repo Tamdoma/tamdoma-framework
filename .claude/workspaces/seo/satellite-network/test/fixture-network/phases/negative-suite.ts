@@ -40,7 +40,7 @@ const negatives: NegativeSpec[] = [
   {
     name: 'schema-violation-in-real-step-output',
     lastStep: 'per-site-ia',
-    expectStep: 'per-site-ia',
+    expectStep: 'network-plan',
     expectReason: /PROVIDERS_SCHEMA_INVALID/,
     afterStep: 'network-provider-discovery',
     inject: (ctx) => {
@@ -57,7 +57,11 @@ const negatives: NegativeSpec[] = [
     expectReason: /CLIENT_LINK_PAYLOAD_MISSING/,
     afterStep: 'per-site-dom-anonymize',
     inject: (ctx) => {
-      const target = join(siteRoot(ctx, 'site-4'), '07-build', 'dist', 'emergency-situations', 'types-of-plumbing-pipes', 'index.html');
+      // remove a depth-2 question page the real sitemap drew for site-4
+      const sitemap = readJson<{ pages: Array<{ url_path: string; slug: string }> }>(join(siteRoot(ctx, 'site-4'), '03-ia', 'sitemap.json'));
+      const leaf = sitemap.pages.find((page) => page.url_path.split('/').length - 1 === 2);
+      if (leaf === undefined) fail('NEGATIVE_SETUP', 'site-4 sitemap has no depth-2 page');
+      const target = join(siteRoot(ctx, 'site-4'), '07-build', 'dist', leaf.url_path.slice(1), 'index.html');
       if (!existsSync(target)) fail('NEGATIVE_SETUP', 'expected dist page missing before injection: ' + target);
       rmSync(target);
     }
@@ -77,7 +81,7 @@ const negatives: NegativeSpec[] = [
   {
     name: 'nonexistent-pool-path-in-handoff',
     lastStep: 'per-site-persona',
-    expectStep: 'per-site-persona',
+    expectStep: 'network-plan',
     expectReason: /POOL_PATH_MISSING[\s\S]*name-topics/,
     afterStep: 'network-pool-build',
     inject: (ctx) => {

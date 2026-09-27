@@ -18,6 +18,7 @@ import {
   cfApiRequestWithRetry,
   fetchPublicHomepageWithCertRetry,
   deriveIdempotencyKey,
+  effectiveSiteDomain,
   enforceSpendCaps,
   extractHomepageLinks,
   filterNoiseDomains,
@@ -39,6 +40,7 @@ import {
 } from '../libraries/domain-purchase-core';
 import type { AvailabilityResult, PurchaseSelection } from '../src/generated/domain-purchase-types';
 import type { FetchLike, FetchLikeResponse, ResolveNs } from '../libraries/domain-purchase-core';
+import type { SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 
 interface CaseResult {
   name: string;
@@ -554,6 +556,35 @@ async function run(): Promise<CaseResult[]> {
     const fetcher: FetchLike = async () => response(200, zonesPayload);
     const result = await adoptExistingZone(fetcher, 'token', 'acct-1', 'example-fixture.com', async () => { throw new Error('ENOTFOUND'); });
     assert(!result.ok && result.error.code === 'CF_ZONE_DELEGATION_MISMATCH', 'unresolvable NS should halt as mismatch');
+  }));
+
+  const satelliteConfig = (overrides: SatelliteNetworkConfig['per_site_overrides']): SatelliteNetworkConfig => ({
+    _schema_version: '0.5.0',
+    network_id: 'net-fixture',
+    client: { industry: 'roofing' },
+    geography: { region: 'AZ', country: 'US' },
+    strategy: { audit_evidence_ttl_days: 30 },
+    sites: [
+      { site_id: 'site-1', site_type: 'partner_business', target_city: 'Phoenix', domain: { mode: 'new', preferred_name: 'site-one.example' } },
+      { site_id: 'site-2', site_type: 'local_qa', target_city: 'Tucson', domain: { mode: 'new', preferred_name: 'site-two.example' } }
+    ],
+    per_site_overrides: overrides
+  });
+
+  results.push(await pass('effectiveSiteDomain returns the site domain when no override exists', () => {
+    const domain = effectiveSiteDomain(satelliteConfig([]), 'site-1');
+    assert(domain.mode === 'new' && domain.preferred_name === 'site-one.example', 'site domain should pass through');
+  }));
+
+  results.push(await pass('effectiveSiteDomain applies the per-site domain override', () => {
+    const domain = effectiveSiteDomain(satelliteConfig([{ site_id: 'site-2', overrides: { domain: { mode: 'existing', preferred_name: 'adopted.example' } } }]), 'site-2');
+    assert(domain.mode === 'existing' && domain.preferred_name === 'adopted.example', 'override domain should replace the site domain');
+    const untouched = effectiveSiteDomain(satelliteConfig([{ site_id: 'site-2', overrides: { domain: { mode: 'existing', preferred_name: 'adopted.example' } } }]), 'site-1');
+    assert(untouched.mode === 'new' && untouched.preferred_name === 'site-one.example', 'other sites keep their own domain');
+  }));
+
+  results.push(expectHalt('effectiveSiteDomain halts typed on an unknown site', 'SATELLITE_SITE_NOT_FOUND', () => {
+    effectiveSiteDomain(satelliteConfig([]), 'site-9');
   }));
 
   results.push(await pass('stableJson preserves nested keys', () => {

@@ -3,4 +3,4 @@
 // Halt codes: STALE_PAYLOAD_DETECTED; failed DOM pairs are reported as NETWORK_COMPARISON_FAILED output.
 // Fixtures: run-fixtures network DOM similarity case.
 import { runCli } from './audit-core';
-runCli('network-dom-structural-pairwise');
+await runCli('network-dom-structural-pairwise');

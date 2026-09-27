@@ -9,7 +9,7 @@ import { forceResetSite } from '../../skills/admin-satellite-resume/scripts/forc
 import { afterAll, test, expect } from 'bun:test';
 
 const project = createTempProjectRoot('force-reset-');
-const networkId = 'satellite-resume-force-reset-fixture';
+const networkId = 'satellite-resume-2026-q2';
 const controlRoot = networkControlRoot(networkId);
 const artifactRoot = networkArtifactRoot(networkId);
 
@@ -31,26 +31,48 @@ function writeAudit(siteId: string): void {
   });
 }
 
+function fixtureSite(siteId: string, currentState: string, handedOff = false) {
+  return {
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    current_state: currentState,
+    artifact_root: 'seo/satellite-network/' + networkId + '/' + siteId,
+    domain: null,
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: '2026-05-10T00:00:00.000Z',
+    ...(handedOff ? { handed_off: true } : {})
+  };
+}
+
 function writeFixture(): void {
   rmSync(controlRoot, { recursive: true, force: true });
   rmSync(artifactRoot, { recursive: true, force: true });
   writeJson(networkLedgerPath(networkId), {
+    _schema_version: '0.3.0',
     network_id: networkId,
+    config_hash: 'hash',
     current_state: 'building',
+    created_at: '2026-05-10T00:00:00.000Z',
+    updated_at: '2026-05-10T00:00:00.000Z',
     sites: [
-      { site_id: 'site-1', current_state: 'halted' },
-      { site_id: 'site-2', current_state: 'halted' },
-      { site_id: 'site-live', current_state: 'live' },
-      { site_id: 'site-handoff', current_state: 'handed_off', handed_off: true },
-      { site_id: 'site-archived', current_state: 'archived' }
+      fixtureSite('site-1', 'halted'),
+      fixtureSite('site-2', 'halted'),
+      fixtureSite('site-3', 'live'),
+      fixtureSite('site-4', 'handed_off', true),
+      fixtureSite('site-5', 'archived')
     ],
-    phase_log: []
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
   });
   writeAudit('site-1');
   writeAudit('site-2');
-  writeAudit('site-live');
-  writeAudit('site-handoff');
-  writeAudit('site-archived');
+  writeAudit('site-3');
+  writeAudit('site-4');
+  writeAudit('site-5');
 }
 
 function readLedger(): FixtureLedger {
@@ -131,9 +153,9 @@ test('separate CLI resets allocate distinct event indexes', async () => {
 
 test('live, handed-off, and unknown-phase resets are refused', async () => {
   writeFixture();
-  await expectReject('live-state refusal', () => forceResetSite(networkId, 'site-live', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
-  await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-handoff', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
-  await expectReject('archived refusal', () => forceResetSite(networkId, 'site-archived', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
+  await expectReject('live-state refusal', () => forceResetSite(networkId, 'site-3', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
+  await expectReject('handed-off refusal', () => forceResetSite(networkId, 'site-4', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
+  await expectReject('archived refusal', () => forceResetSite(networkId, 'site-5', 'per-site-audit').then(() => undefined), 'SATELLITE_FORCE_RESET_REFUSED');
   await expectReject('unknown phase refusal', () => forceResetSite(networkId, 'site-1', 'invented-phase').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
   await expectReject('per-site-deploy phase refusal', () => forceResetSite(networkId, 'site-1', 'per-site-deploy').then(() => undefined), 'SATELLITE_FORCE_RESET_PHASE_UNKNOWN');
 });

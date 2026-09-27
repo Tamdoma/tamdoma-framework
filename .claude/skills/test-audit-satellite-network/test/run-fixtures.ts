@@ -237,7 +237,29 @@ function reset(): void {
   rmSync(tempRoot, { recursive: true, force: true });
   mkdirSync(tempRoot, { recursive: true });
   writeBaseConfig({});
-  writeJson(ledgerPath, { phase_log: [] });
+  writeJson(ledgerPath, {
+    _schema_version: '0.4.0',
+    network_id: 'fixture-network-2026-q2',
+    config_hash: 'hash',
+    current_state: 'building',
+    created_at: '2026-05-09T00:00:00.000Z',
+    updated_at: '2026-05-09T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      site_type: 'partner_business',
+      current_state: 'built',
+      artifact_root: 'seo/satellite-network/fixture-network-2026-q2/site-1',
+      domain: null,
+      drip_state: 'pending',
+      drip_last_run_ts: null,
+      last_updated_at: '2026-05-09T00:00:00.000Z'
+    }],
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
+  });
 }
 
 function writeBaseConfig(overrides: object): void {
@@ -563,9 +585,9 @@ function makeClientLinkSite(scenario: ClientLinkScenario): string {
   return siteRoot;
 }
 
-function clientLinkPassCase(): CaseResult {
+async function clientLinkPassCase(): Promise<CaseResult> {
   reset();
-  const readiness = runPerSite(perSiteHandoff('site-1', makeClientLinkSite('all-present'))) as {
+  const readiness = await runPerSite(perSiteHandoff('site-1', makeClientLinkSite('all-present'))) as {
     checks: Array<{ id: string; status: string; details: string }>;
     overall_status: string;
   };
@@ -584,11 +606,11 @@ function clientLinkPassCase(): CaseResult {
   };
 }
 
-function clientLinkFailureCase(scenario: ClientLinkFailureScenario): CaseResult {
+async function clientLinkFailureCase(scenario: ClientLinkFailureScenario): Promise<CaseResult> {
   reset();
   const siteRoot = makeClientLinkSite(scenario);
   try {
-    runPerSite(perSiteHandoff('site-1', siteRoot));
+    await runPerSite(perSiteHandoff('site-1', siteRoot));
     return { name: `client-link ${scenario}`, status: 'fail' };
   } catch (error) {
     if (!(error instanceof AuditHalt) || error.code !== 'CLIENT_LINK_PAYLOAD_MISSING') throw error;
@@ -721,9 +743,9 @@ function canonicalNetworkHandoff(payloads: string[], suffix: string): AuditHando
   };
 }
 
-function expectHalt(name: string, expectedCode: string, action: () => void): CaseResult {
+async function expectHalt(name: string, expectedCode: string, action: () => unknown | Promise<unknown>): Promise<CaseResult> {
   try {
-    action();
+    await action();
     return { name, status: 'fail' };
   } catch (error) {
     if (error instanceof AuditHalt && error.code === expectedCode) return { name, status: 'pass' };
@@ -731,7 +753,7 @@ function expectHalt(name: string, expectedCode: string, action: () => void): Cas
   }
 }
 
-function withEnv(values: Record<string, string>, action: () => CaseResult): CaseResult {
+async function withEnv(values: Record<string, string>, action: () => CaseResult | Promise<CaseResult>): Promise<CaseResult> {
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   for (const [key, value] of Object.entries(values)) process.env[key] = value;
   try {
@@ -753,19 +775,19 @@ function commandAvailable(command: string): boolean {
   }
 }
 
-function runPassingNetwork(): { site1: string; site2: string; payload1: string; payload2: string } {
+async function runPassingNetwork(): Promise<{ site1: string; site2: string; payload1: string; payload2: string }> {
   reset();
   const site1 = makeSite('site-1', { bodyText: 'Alpha service text with local examples.' });
   const site2 = makeSite('site-2', { bodyText: 'Beta directory copy with separate phrasing.', pages: 2 });
-  runPerSite(perSiteHandoff('site-1', site1));
-  runPerSite(perSiteHandoff('site-2', site2));
+  await runPerSite(perSiteHandoff('site-1', site1));
+  await runPerSite(perSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
   const payload2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
-  runNetworkComparison(networkHandoff([payload1, payload2], 'pass'));
+  await runNetworkComparison(networkHandoff([payload1, payload2], 'pass'));
   return { site1, site2, payload1, payload2 };
 }
 
-function runLocalQaNetwork(options: LocalQaSiteOptions = {}): void {
+async function runLocalQaNetwork(options: LocalQaSiteOptions = {}): Promise<void> {
   reset();
   writeBaseConfig({
     client: {
@@ -780,16 +802,16 @@ function runLocalQaNetwork(options: LocalQaSiteOptions = {}): void {
   });
   const site1 = makeLocalQaSite('site-1', options);
   const site2 = makeSite('site-2', { bodyText: 'Separate comparison fixture text.' });
-  runPerSite(perSiteHandoff('site-1', site1));
-  runPerSite(perSiteHandoff('site-2', site2));
-  runNetworkComparison(networkHandoff([
+  await runPerSite(perSiteHandoff('site-1', site1));
+  await runPerSite(perSiteHandoff('site-2', site2));
+  await runNetworkComparison(networkHandoff([
     join(site1, '08-audit', 'per-site-comparison-payload.json'),
     join(site2, '08-audit', 'per-site-comparison-payload.json')
   ], 'local-qa'));
 }
 
-function deterministicCase(): CaseResult {
-  const first = runPassingNetwork();
+async function deterministicCase(): Promise<CaseResult> {
+  const first = await runPassingNetwork();
   const snapshotPaths = [
     join(tempRoot, 'snapshot', 'deploy-readiness.json'),
     join(tempRoot, 'snapshot', 'per-site-comparison-payload.json'),
@@ -802,8 +824,8 @@ function deterministicCase(): CaseResult {
     join(tempRoot, 'network-pass', 'network-deploy-readiness.json'),
     join(tempRoot, 'network-pass', 'network-comparison.json')
   ].forEach((path, index) => { writeText(snapshotPaths[index], readFileSync(path, 'utf8')); });
-  runPerSite(perSiteHandoff('site-1', first.site1));
-  runNetworkComparison(networkHandoff([first.payload1, first.payload2], 'pass'));
+  await runPerSite(perSiteHandoff('site-1', first.site1));
+  await runNetworkComparison(networkHandoff([first.payload1, first.payload2], 'pass'));
   assertByteIdentical(snapshotPaths, [
     join(first.site1, '08-audit', 'deploy-readiness.json'),
     first.payload1,
@@ -813,15 +835,15 @@ function deterministicCase(): CaseResult {
   return { name: 'byte-identical', status: 'pass' };
 }
 
-function canonicalPathFieldCase(): CaseResult {
+async function canonicalPathFieldCase(): Promise<CaseResult> {
   reset();
   const site1 = makeSite('site-1', { bodyText: 'Canonical alpha service text.' });
   const site2 = makeSite('site-2', { bodyText: 'Canonical beta service text.', pages: 2 });
-  runPerSite(canonicalPerSiteHandoff('site-1', site1));
-  runPerSite(canonicalPerSiteHandoff('site-2', site2));
+  await runPerSite(canonicalPerSiteHandoff('site-1', site1));
+  await runPerSite(canonicalPerSiteHandoff('site-2', site2));
   const payload1 = join(site1, '08-audit', 'per-site-comparison-payload.json');
   const payload2 = join(site2, '08-audit', 'per-site-comparison-payload.json');
-  const result = runNetworkComparison(canonicalNetworkHandoff([payload1, payload2], 'canonical')) as { overall_status: string };
+  const result = await runNetworkComparison(canonicalNetworkHandoff([payload1, payload2], 'canonical')) as { overall_status: string };
   const perSiteLog = readJsonFile<{ status: string }>(join(site1, '08-audit.log.json'));
   const networkLog = readJsonFile<{ status: string }>(join(tempRoot, 'network-canonical.log.json'));
   return {
@@ -988,14 +1010,14 @@ function evaluatorCases(): CaseResult {
   };
 }
 
-function contentOverlapSensitivityCase(): CaseResult {
+async function contentOverlapSensitivityCase(): Promise<CaseResult> {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Careful local roofing teams inspect every flashing joint before winter storms arrive across the valley.' });
   const site2 = makeSite('site-2', { bodyText: 'Careful local roofing teams inspect every flashing joint while summer crews document gutters and repair worn tiles.' });
-  runPerSite(perSiteHandoff('site-1', site1));
-  runPerSite(perSiteHandoff('site-2', site2));
-  const near = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  await runPerSite(perSiteHandoff('site-1', site1));
+  await runPerSite(perSiteHandoff('site-2', site2));
+  const near = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-near')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
   const nearMetric = near.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
   const structuralMetrics = ['dom_structural_similarity', 'url_slug_jaccard', 'design_system_uniqueness'] as const;
   const structuralMetricsPass = structuralMetrics.every((metric) => near.pairwise.find((pair) => pair.metric === metric)?.status === 'pass');
@@ -1004,9 +1026,9 @@ function contentOverlapSensitivityCase(): CaseResult {
   writeBaseConfig({ cross_site_content_overlap_threshold: 0.3, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site3 = makeSite('site-1', { bodyText: 'Roof specialists assess slate condition, chimney seals, drainage routes, and attic ventilation during a complete property survey.' });
   const site4 = makeSite('site-2', { bodyText: 'Homeowners receive practical guidance about weatherproof materials, maintenance schedules, qualified contractors, warranties, and seasonal leak prevention.' });
-  runPerSite(perSiteHandoff('site-1', site3));
-  runPerSite(perSiteHandoff('site-2', site4));
-  const distinct = runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
+  await runPerSite(perSiteHandoff('site-1', site3));
+  await runPerSite(perSiteHandoff('site-2', site4));
+  const distinct = await runNetworkComparison(networkHandoff([join(site3, '08-audit', 'per-site-comparison-payload.json'), join(site4, '08-audit', 'per-site-comparison-payload.json')], 'content-distinct')) as { overall_status: string; pairwise: Array<{ metric: string; value: number }> };
   const distinctMetric = distinct.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
   return {
     name: 'content overlap is text-sensitive and retains blocking authority',
@@ -1023,7 +1045,7 @@ function contentOverlapSensitivityCase(): CaseResult {
   };
 }
 
-function contentShingleSuppressionCase(): CaseResult {
+async function contentShingleSuppressionCase(): Promise<CaseResult> {
   reset();
   writeBaseConfig({ sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const shared = 'Trusted roof advice contact our team today';
@@ -1035,11 +1057,11 @@ function contentShingleSuppressionCase(): CaseResult {
     pages: 2,
     pageBodyTexts: [`${shared} concise tile maintenance notes`, `${shared} seasonal gutter planning supports rural properties`]
   });
-  runPerSite(perSiteHandoff('site-1', site));
-  runPerSite(perSiteHandoff('site-2', peer));
+  await runPerSite(perSiteHandoff('site-1', site));
+  await runPerSite(perSiteHandoff('site-2', peer));
   const payload = readJsonFile<{ content_shingles: Array<{ shingle_hashes: string[] }> }>(join(site, '08-audit', 'per-site-comparison-payload.json'));
   const hashes = payload.content_shingles.flatMap((page) => page.shingle_hashes);
-  const comparison = runNetworkComparison(networkHandoff([
+  const comparison = await runNetworkComparison(networkHandoff([
     join(site, '08-audit', 'per-site-comparison-payload.json'),
     join(peer, '08-audit', 'per-site-comparison-payload.json')
   ], 'shared-chrome')) as { overall_status: string };
@@ -1054,14 +1076,14 @@ function contentShingleSuppressionCase(): CaseResult {
   };
 }
 
-function emptyContentOverlapCase(): CaseResult {
+async function emptyContentOverlapCase(): Promise<CaseResult> {
   reset();
   writeBaseConfig({ cross_site_content_overlap_threshold: 0, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
   const site1 = makeSite('site-1', { bodyText: 'Tiny text.' });
   const site2 = makeSite('site-2', { bodyText: 'Brief copy.' });
-  runPerSite(perSiteHandoff('site-1', site1));
-  runPerSite(perSiteHandoff('site-2', site2));
-  const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
+  await runPerSite(perSiteHandoff('site-1', site1));
+  await runPerSite(perSiteHandoff('site-2', site2));
+  const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'content-empty')) as { overall_status: string; pairwise: Array<{ metric: string; value: number; status: string }> };
   const metric = result.pairwise.find((pair) => pair.metric === 'cross_site_content_overlap');
   return {
     name: 'empty content overlap is zero and threshold equality passes',
@@ -1069,8 +1091,8 @@ function emptyContentOverlapCase(): CaseResult {
   };
 }
 
-function run(): CaseResult[] {
-  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), deterministicCase(), canonicalPathFieldCase()];
+async function run(): Promise<CaseResult[]> {
+  const results: CaseResult[] = [validateCrossLeafEnumInventory(), validateSyntheticEnumDiscovery(), validateAuditRuleCoverage(), evaluatorCases(), await deterministicCase(), await canonicalPathFieldCase()];
 
   results.push({
     name: 'origin normalization helper strips path and preserves ports',
@@ -1081,79 +1103,79 @@ function run(): CaseResult[] {
       : 'fail'
   });
 
-  results.push(expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', () => {
-    const fixture = runPassingNetwork();
+  results.push(await expectHalt('STALE_PAYLOAD_DETECTED', 'STALE_PAYLOAD_DETECTED', async () => {
+    const fixture = await runPassingNetwork();
     writeText(join(fixture.site1, '07-build', 'dist', 'index.html'), '<html><body><main><p>Mutated paragraph after audit.</p><a href="https://client.example/">Client</a></main></body></html>');
-    runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
+    await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'stale'));
   }));
 
-  results.push(contentOverlapSensitivityCase(), contentShingleSuppressionCase(), emptyContentOverlapCase());
+  results.push(await contentOverlapSensitivityCase(), await contentShingleSuppressionCase(), await emptyContentOverlapCase());
 
-  results.push(expectHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', 'PAYLOAD_SCHEMA_VERSION_MISMATCH', () => {
-    const fixture = runPassingNetwork();
+  results.push(await expectHalt('PAYLOAD_SCHEMA_VERSION_MISMATCH', 'PAYLOAD_SCHEMA_VERSION_MISMATCH', async () => {
+    const fixture = await runPassingNetwork();
     const payload = readJsonFile<Record<string, object | string>>(fixture.payload1);
     writeJson(fixture.payload1, { ...payload, _schema_version: '1.0.0' });
-    runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'old-payload'));
+    await runNetworkComparison(networkHandoff([fixture.payload1, fixture.payload2], 'old-payload'));
   }));
 
   results.push({
     name: 'network DOM similarity fails',
-    status: (() => {
+    status: await (async () => {
       reset();
       writeBaseConfig({ dom_structural_similarity_threshold: 0 });
       const site1 = makeSite('site-1');
       const site2 = makeSite('site-2');
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'dom-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'dom-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'dom_structural_similarity') ? 'pass' : 'fail';
     })()
   });
 
   results.push({
     name: 'network URL slug Jaccard fails',
-    status: (() => {
+    status: await (async () => {
       reset();
       writeBaseConfig({ url_slug_jaccard_threshold: 0.1 });
       const site1 = makeSite('site-1');
       const site2 = makeSite('site-2');
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'slug-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'slug-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'url_slug_jaccard') ? 'pass' : 'fail';
     })()
   });
 
   results.push({
     name: 'network design-system uniqueness fails',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site1 = makeSite('site-1', { designSystemSlug: 'same-ds' });
       const site2 = makeSite('site-2', { designSystemSlug: 'same-ds', pages: 2 });
-      runPerSite(perSiteHandoff('site-1', site1));
-      runPerSite(perSiteHandoff('site-2', site2));
-      const result = runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'design-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const result = await runNetworkComparison(networkHandoff([join(site1, '08-audit', 'per-site-comparison-payload.json'), join(site2, '08-audit', 'per-site-comparison-payload.json')], 'design-fail')) as { overall_status: string; failed_pairs: Array<{ metric: string }> };
       return result.overall_status === 'blocked' && result.failed_pairs.some((pair) => pair.metric === 'design_system_uniqueness') ? 'pass' : 'fail';
     })()
   });
 
-  results.push(expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', () => {
+  results.push(await expectHalt('THRESHOLDS_NOT_CALIBRATED', 'THRESHOLDS_NOT_CALIBRATED', async () => {
     reset();
     writeBaseConfig({ cross_site_content_overlap_threshold: 'RECOMMENDED_DEFAULT_PENDING_CALIBRATION' });
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   }));
 
-  results.push(expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', () => {
+  results.push(await expectHalt('MISSING_INPUTS', 'MISSING_INPUTS', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { omitImageManifest: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { omitImageManifest: true })));
   }));
 
   results.push({
     name: 'readiness records resolved peer versions and fixture hash',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1');
-      runPerSite(perSiteHandoff('site-1', site));
+      await runPerSite(perSiteHandoff('site-1', site));
       const readiness = JSON.parse(readFileSync(join(site, '08-audit', 'deploy-readiness.json'), 'utf8')) as {
         _lighthouse_version: string;
         _exiftool_version: string;
@@ -1165,59 +1187,59 @@ function run(): CaseResult[] {
     })()
   });
 
-  results.push(expectHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', 'LIGHTHOUSE_SAMPLE_TOO_SMALL', () => {
+  results.push(await expectHalt('LIGHTHOUSE_SAMPLE_TOO_SMALL', 'LIGHTHOUSE_SAMPLE_TOO_SMALL', async () => {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 5 });
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { pages: 8 })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { pages: 8 })));
   }));
 
   results.push({
     name: 'Lighthouse sample covers page kinds',
-    status: (() => {
+    status: await (async () => {
       reset();
       writeBaseConfig({ lighthouse_sample_size_per_site: 3, sentence_length_variance_min: 0.2 });
       const site = makeSite('site-1', {
         pages: 8,
         pageKinds: ['home', 'service', 'service', 'service', 'service', 'article', 'article', 'article']
       });
-      runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index', 'page-2', 'page-6'])));
+      await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index', 'page-2', 'page-6'])));
       return 'pass' as const;
     })()
   });
 
-  results.push(expectHalt('LIGHTHOUSE_SAMPLE_DRIFT', 'LIGHTHOUSE_SAMPLE_DRIFT', () => {
+  results.push(await expectHalt('LIGHTHOUSE_SAMPLE_DRIFT', 'LIGHTHOUSE_SAMPLE_DRIFT', async () => {
     reset();
     const site = makeSite('site-1', { pages: 2 });
-    runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
+    await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
   }));
 
-  results.push(expectHalt('LIGHTHOUSE_FLOOR_FAILED', 'LIGHTHOUSE_FLOOR_FAILED', () => {
+  results.push(await expectHalt('LIGHTHOUSE_FLOOR_FAILED', 'LIGHTHOUSE_FLOOR_FAILED', async () => {
     reset();
     const site = makeSite('site-1');
-    runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
+    await runPerSite(perSiteHandoff('site-1', site, lighthouseRecorded({ performance: 70, seo: 100, accessibility: 100, best_practices: 100 }, ['index'])));
   }));
 
-  results.push(((): CaseResult => {
+  results.push(await (async (): Promise<CaseResult> => {
     const name = 'lighthouse chrome flags disable crash reporter';
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
     const env = installLighthouseStub(lighthouseStubReport, 0);
-    const status = withEnv(env, () => {
+    const status = (await withEnv(env, () => {
       try {
         runNamedCheck('check-lighthouse', handoff);
         return { name, status: 'pass' as const };
       } catch {
         return { name, status: 'fail' as const };
       }
-    }).status;
+    })).status;
     return { name, status: status === 'pass' && readFileSync(env.LIGHTHOUSE_STUB_ARGV, 'utf8').includes('--disable-crash-reporter') ? 'pass' : 'fail' };
   })());
 
-  results.push(((): CaseResult => {
+  results.push(await (async (): Promise<CaseResult> => {
     const name = 'lighthouse accepts report json on non-zero exit';
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return withEnv(installLighthouseStub(lighthouseStubReport, 1), () => {
+    return await withEnv(installLighthouseStub(lighthouseStubReport, 1), () => {
       try {
         runNamedCheck('check-lighthouse', handoff);
         return { name, status: 'pass' };
@@ -1227,11 +1249,11 @@ function run(): CaseResult[] {
     });
   })());
 
-  results.push(((): CaseResult => {
+  results.push(await (async (): Promise<CaseResult> => {
     const name = 'LIGHTHOUSE_RUN_FAILED';
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return withEnv(installLighthouseStub('not json', 1), () => {
+    return await withEnv(installLighthouseStub('not json', 1), () => {
       try {
         return expectHalt(name, 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff));
       } catch {
@@ -1240,7 +1262,7 @@ function run(): CaseResult[] {
     });
   })());
 
-  results.push(expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', () => {
+  results.push(await expectHalt('CONTRAST_BELOW_AA dark foreground/background desync', 'CONTRAST_BELOW_AA', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{
@@ -1251,10 +1273,10 @@ function run(): CaseResult[] {
         backgrounds: [{ selector: 'body', color: '#000000', image: 'none', opacity: 1 }]
       }]
     }] });
-    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
-  results.push(expectHalt('CONTRAST_BELOW_AA link on dark section', 'CONTRAST_BELOW_AA', () => {
+  results.push(await expectHalt('CONTRAST_BELOW_AA link on dark section', 'CONTRAST_BELOW_AA', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{
@@ -1265,10 +1287,10 @@ function run(): CaseResult[] {
         backgrounds: [{ selector: 'section', color: '#222222', image: 'none', opacity: 1 }]
       }]
     }] });
-    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
-  results.push(expectHalt('CONTRAST_BACKGROUND_UNRESOLVED unsupported compositing', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+  results.push(await expectHalt('CONTRAST_BACKGROUND_UNRESOLVED unsupported compositing', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{
@@ -1279,14 +1301,14 @@ function run(): CaseResult[] {
         unresolvedReason: 'unsupported compositing mix-blend-mode: multiply at p'
       }]
     }] });
-    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
-  results.push(expectHalt('CONTRAST_SAMPLE_DRIFT', 'CONTRAST_SAMPLE_DRIFT', () => {
+  results.push(await expectHalt('CONTRAST_SAMPLE_DRIFT', 'CONTRAST_SAMPLE_DRIFT', async () => {
     reset();
     const site = makeSite('site-1');
     const recorded = contrastRecorded({ pages: [{ path: 'wrong-route', scheme: 'light', records: passingEvidence() }] });
-    runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
+    await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
   results.push(expectCheckResultHalt('malformed contrast evidence retains a structured check row', 'CONTRAST_SAMPLE_DRIFT', () => {
@@ -1305,7 +1327,7 @@ function run(): CaseResult[] {
     runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 
-  results.push(expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+  results.push(await expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
     reset();
     writeBaseConfig({ lighthouse_sample_size_per_site: 1, sentence_length_variance_min: 0, sentence_length_variance_max: 100 });
     const site = makeSite('site-1', { pages: 2, pageKinds: ['home', 'home'] });
@@ -1314,15 +1336,15 @@ function run(): CaseResult[] {
     writeText(tokenPath, readFileSync(tokenPath, 'utf8').replace('muted: "#444444"', 'muted: "#ffffff"'));
     const lighthouse = lighthouseRecorded({ performance: 100, seo: 100, accessibility: 100, best_practices: 100 }, ['index']);
     const contrast = contrastRecorded({ pages: [{ path: 'index', scheme: 'light', records: passingEvidence() }] });
-    runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
+    await runPerSite(perSiteHandoff('site-1', site, lighthouse, contrast));
   }));
 
   results.push({
     name: 'contrast light-only performs one light pass',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light' });
-      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
       return details.pages === 1 ? 'pass' : 'fail';
     })()
@@ -1330,174 +1352,174 @@ function run(): CaseResult[] {
 
   results.push({
     name: 'contrast light-only ignores dark-media text outside CSS',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'light', bodyText: 'The phrase prefers-color-scheme: dark is prose, not CSS.' });
-      runPerSite(perSiteHandoff('site-1', site));
+      await runPerSite(perSiteHandoff('site-1', site));
       return 'pass' as const;
     })()
   });
 
   results.push({
     name: 'contrast dark-only performs one dark base pass',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'dark' });
-      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
       return details.pages === 1 ? 'pass' : 'fail';
     })()
   });
 
-  results.push(expectHalt('dark-only output rejects duplicate dark media pass', 'CONTRAST_DARK_SCHEME_INVALID', () => {
+  results.push(await expectHalt('dark-only output rejects duplicate dark media pass', 'CONTRAST_DARK_SCHEME_INVALID', async () => {
     reset();
     const site = makeSite('site-1', { themeMode: 'dark', forceDarkMedia: true });
-    runPerSite(perSiteHandoff('site-1', site));
+    await runPerSite(perSiteHandoff('site-1', site));
   }));
 
   results.push({
     name: 'contrast both performs light and forced-dark passes',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1', { themeMode: 'both' });
-      const readiness = runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
+      const readiness = await runPerSite(perSiteHandoff('site-1', site)) as { checks: Array<{ id: string; details: string }> };
       const details = JSON.parse(readiness.checks.find((check) => check.id === 'check-rendered-contrast')?.details || '{}') as { pages?: number };
       return details.pages === 2 ? 'pass' : 'fail';
     })()
   });
 
-  results.push(expectHalt('malformed dark token structure', 'CONTRAST_BACKGROUND_UNRESOLVED', () => {
+  results.push(await expectHalt('malformed dark token structure', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
     reset();
     const site = makeSite('site-1', { themeMode: 'both', malformedDarkTokens: true });
-    runPerSite(perSiteHandoff('site-1', site));
+    await runPerSite(perSiteHandoff('site-1', site));
   }));
 
-  results.push(withEnv({ AUDIT_SATELLITE_RECORDED_SKILL_VERSION: '0.9.0' }, () => expectHalt('AUDIT_SKILL_VERSION_DRIFT', 'AUDIT_SKILL_VERSION_DRIFT', () => {
+  results.push(await withEnv({ AUDIT_SATELLITE_RECORDED_SKILL_VERSION: '0.9.0' }, () => expectHalt('AUDIT_SKILL_VERSION_DRIFT', 'AUDIT_SKILL_VERSION_DRIFT', async () => {
     reset();
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(withEnv({ AUDIT_SATELLITE_LIGHTHOUSE_VERSION: '10.0.0' }, () => expectHalt('LIGHTHOUSE_VERSION_MISMATCH', 'LIGHTHOUSE_VERSION_MISMATCH', () => {
+  results.push(await withEnv({ AUDIT_SATELLITE_LIGHTHOUSE_VERSION: '10.0.0' }, () => expectHalt('LIGHTHOUSE_VERSION_MISMATCH', 'LIGHTHOUSE_VERSION_MISMATCH', async () => {
     reset();
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(withEnv({ AUDIT_SATELLITE_EXIFTOOL_VERSION: '11.0' }, () => expectHalt('EXIFTOOL_VERSION_MISMATCH', 'EXIFTOOL_VERSION_MISMATCH', () => {
+  results.push(await withEnv({ AUDIT_SATELLITE_EXIFTOOL_VERSION: '11.0' }, () => expectHalt('EXIFTOOL_VERSION_MISMATCH', 'EXIFTOOL_VERSION_MISMATCH', async () => {
     reset();
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(expectHalt('TOKENIZER_VERSION_MISMATCH', 'TOKENIZER_VERSION_MISMATCH', () => {
+  results.push(await expectHalt('TOKENIZER_VERSION_MISMATCH', 'TOKENIZER_VERSION_MISMATCH', async () => {
     assertRuntimePackageMajor('node-html-parser', '5', 'TOKENIZER_VERSION_MISMATCH');
   }));
 
-  results.push(withEnv({ AUDIT_SATELLITE_BROWSER_CORE_CONNECTION: 'lost' }, () => expectHalt('BROWSER_CORE_CONNECTION_LOST', 'BROWSER_CORE_CONNECTION_LOST', () => {
+  results.push(await withEnv({ AUDIT_SATELLITE_BROWSER_CORE_CONNECTION: 'lost' }, () => expectHalt('BROWSER_CORE_CONNECTION_LOST', 'BROWSER_CORE_CONNECTION_LOST', async () => {
     reset();
     preflight(perSiteHandoff('site-1', makeSite('site-1')));
   })));
 
-  results.push(clientLinkPassCase());
-  results.push(clientLinkFailureCase('one-missing'));
-  results.push(clientLinkFailureCase('all-missing'));
-  results.push(clientLinkFailureCase('missing-page'));
-  results.push(clientLinkFailureCase('wrong-page'));
-  results.push(clientLinkFailureCase('wrong-position'));
-  results.push(clientLinkFailureCase('raw-markdown'));
-  results.push(clientLinkFailureCase('url-mismatch'));
+  results.push(await clientLinkPassCase());
+  results.push(await clientLinkFailureCase('one-missing'));
+  results.push(await clientLinkFailureCase('all-missing'));
+  results.push(await clientLinkFailureCase('missing-page'));
+  results.push(await clientLinkFailureCase('wrong-page'));
+  results.push(await clientLinkFailureCase('wrong-position'));
+  results.push(await clientLinkFailureCase('raw-markdown'));
+  results.push(await clientLinkFailureCase('url-mismatch'));
 
-  results.push(expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', () => {
+  results.push(await expectHalt('DILUTOR_LIVENESS_FAILED', 'DILUTOR_LIVENESS_FAILED', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { deadDilutor: true })));
   }));
 
-  results.push(expectHalt('LLM_TIC_DETECTED', 'LLM_TIC_DETECTED', () => {
+  results.push(await expectHalt('LLM_TIC_DETECTED', 'LLM_TIC_DETECTED', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { llmTic: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { llmTic: true })));
   }));
 
-  results.push(expectHalt('SENTENCE_LENGTH_VARIANCE', 'LLM_TIC_DETECTED', () => {
+  results.push(await expectHalt('SENTENCE_LENGTH_VARIANCE', 'LLM_TIC_DETECTED', async () => {
     reset();
     writeBaseConfig({ sentence_length_variance_min: 0.9 });
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'One two three. Four five six.' })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { bodyText: 'One two three. Four five six.' })));
   }));
 
-  results.push(expectHalt('IMAGE_SLOT_MISSING', 'IMAGE_SLOT_MISSING', () => {
+  results.push(await expectHalt('IMAGE_SLOT_MISSING', 'IMAGE_SLOT_MISSING', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { missingImageSlot: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { missingImageSlot: true })));
   }));
 
-  results.push(expectHalt('IMAGE_EXIF_NOT_STRIPPED', 'IMAGE_EXIF_NOT_STRIPPED', () => {
+  results.push(await expectHalt('IMAGE_EXIF_NOT_STRIPPED', 'IMAGE_EXIF_NOT_STRIPPED', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { exifLeak: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { exifLeak: true })));
   }));
 
-  results.push(expectHalt('GENERATOR_METADATA_FOUND', 'GENERATOR_METADATA_FOUND', () => {
+  results.push(await expectHalt('GENERATOR_METADATA_FOUND', 'GENERATOR_METADATA_FOUND', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { generatorMetadata: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { generatorMetadata: true })));
   }));
 
-  results.push(expectHalt('JSON_LD_PARSE_FAILED', 'JSON_LD_PARSE_FAILED', () => {
+  results.push(await expectHalt('JSON_LD_PARSE_FAILED', 'JSON_LD_PARSE_FAILED', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSchema: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSchema: true })));
   }));
 
   results.push({
     name: 'local QA network checks pass',
-    status: (() => {
-      runLocalQaNetwork();
+    status: await (async () => {
+      await runLocalQaNetwork();
       return 'pass' as const;
     })()
   });
 
-  results.push(expectHalt('QA_CTA_DENSITY_OUT_OF_BAND', 'QA_CTA_DENSITY_OUT_OF_BAND', () => {
-    runLocalQaNetwork({ qaCtas: [true, true, false] });
+  results.push(await expectHalt('QA_CTA_DENSITY_OUT_OF_BAND', 'QA_CTA_DENSITY_OUT_OF_BAND', async () => {
+    await runLocalQaNetwork({ qaCtas: [true, true, false] });
   }));
 
-  results.push(expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', () => {
-    runLocalQaNetwork({ falseMarkedBody: true });
+  results.push(await expectHalt('QA_BODY_LINK_PLAN_VIOLATION', 'QA_BODY_LINK_PLAN_VIOLATION', async () => {
+    await runLocalQaNetwork({ falseMarkedBody: true });
   }));
 
-  results.push(expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', () => {
-    runLocalQaNetwork({ authorType: 'Organization' });
+  results.push(await expectHalt('ANSWER_AUTHOR_SHAPE_INCONSISTENT', 'ANSWER_AUTHOR_SHAPE_INCONSISTENT', async () => {
+    await runLocalQaNetwork({ authorType: 'Organization' });
   }));
 
-  results.push(expectHalt('local QA Question/Answer placement rule', 'ENTITY_PLACEMENT_VIOLATION', () => {
-    runLocalQaNetwork({ topicQuestion: true });
+  results.push(await expectHalt('local QA Question/Answer placement rule', 'ENTITY_PLACEMENT_VIOLATION', async () => {
+    await runLocalQaNetwork({ topicQuestion: true });
   }));
 
-  results.push(expectHalt('local QA missing Answer min field', 'MIN_FIELD_VIOLATION', () => {
-    runLocalQaNetwork({ missingAnswer: true });
+  results.push(await expectHalt('local QA missing Answer min field', 'MIN_FIELD_VIOLATION', async () => {
+    await runLocalQaNetwork({ missingAnswer: true });
   }));
 
-  results.push(expectHalt('CLIENT_ORIGIN_VIOLATION', 'CLIENT_ORIGIN_VIOLATION', () => {
-    runLocalQaNetwork({ authorUrl: 'https://blog.client.example/' });
+  results.push(await expectHalt('CLIENT_ORIGIN_VIOLATION', 'CLIENT_ORIGIN_VIOLATION', async () => {
+    await runLocalQaNetwork({ authorUrl: 'https://blog.client.example/' });
   }));
 
-  results.push(expectHalt('DILUTOR_LEDGER_MISSING', 'DILUTOR_LEDGER_MISSING', () => {
-    runLocalQaNetwork({ manifestDilutorUrl: 'https://other-dilutor.example/' });
+  results.push(await expectHalt('DILUTOR_LEDGER_MISSING', 'DILUTOR_LEDGER_MISSING', async () => {
+    await runLocalQaNetwork({ manifestDilutorUrl: 'https://other-dilutor.example/' });
   }));
 
-  results.push(expectHalt('SITEMAP_OR_ROBOTS_INVALID', 'SITEMAP_OR_ROBOTS_INVALID', () => {
+  results.push(await expectHalt('SITEMAP_OR_ROBOTS_INVALID', 'SITEMAP_OR_ROBOTS_INVALID', async () => {
     reset();
-    runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSitemap: true })));
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { invalidSitemap: true })));
   }));
 
   results.push({
     name: 'INSUFFICIENT_SITES',
-    status: (() => {
+    status: await (async () => {
       reset();
       const site = makeSite('site-1');
-      runPerSite(perSiteHandoff('site-1', site));
-      const result = runNetworkComparison(networkHandoff([join(site, '08-audit', 'per-site-comparison-payload.json')], 'one-site')) as { overall_status: string; halt_code: string };
+      await runPerSite(perSiteHandoff('site-1', site));
+      const result = await runNetworkComparison(networkHandoff([join(site, '08-audit', 'per-site-comparison-payload.json')], 'one-site')) as { overall_status: string; halt_code: string };
       return result.overall_status === 'skipped' && result.halt_code === 'INSUFFICIENT_SITES' ? 'pass' : 'fail';
     })()
   });
 
-  results.push(expectHalt('POST_AUDIT_VALIDATION_FAILED', 'POST_AUDIT_VALIDATION_FAILED', () => {
+  results.push(await expectHalt('POST_AUDIT_VALIDATION_FAILED', 'POST_AUDIT_VALIDATION_FAILED', async () => {
     reset();
     const site = makeSite('site-1');
     const handoff = perSiteHandoff('site-1', site);
-    runPerSite(handoff);
+    await runPerSite(handoff);
     writeJson(join(site, '08-audit', 'deploy-readiness.json'), {});
     postAudit(handoff);
   }));
@@ -1505,7 +1527,7 @@ function run(): CaseResult[] {
   return results;
 }
 
-const results = run();
+const results = await run();
 const failed = results.filter((result) => result.status === 'fail');
 for (const result of results) {
   console.log(`${result.status.toUpperCase()} ${result.name}`);

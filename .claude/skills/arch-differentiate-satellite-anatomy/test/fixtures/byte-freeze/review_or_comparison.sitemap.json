@@ -1,0 +1,135 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "hvac-phoenix-az-persona-01",
+  "site_type": "review_or_comparison",
+  "niche": "hvac",
+  "geography": {
+    "city": "Phoenix",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "0x01",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Home",
+      "depth": 0
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28",
+      "slug": "family-owned-topn-list-comfort-28",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Topn List Comfort 28",
+      "depth": 1,
+      "providers": [
+        "Copper State Air",
+        "O'Malley & Sons Cooling",
+        "Desert Breeze HVAC",
+        "Saguaro Heating Co",
+        "Valley Comfort Systems",
+        "Sunbelt Air Works",
+        "Camelback Climate Care",
+        "Palo Verde Mechanical"
+      ]
+    },
+    {
+      "url_path": "/family-owned-topn-list-inspection-23",
+      "slug": "family-owned-topn-list-inspection-23",
+      "page_kind": "topn_list",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Topn List Inspection 23",
+      "depth": 1,
+      "providers": [
+        "Copper State Air",
+        "O'Malley & Sons Cooling",
+        "Desert Breeze HVAC",
+        "Saguaro Heating Co",
+        "Valley Comfort Systems",
+        "Sunbelt Air Works",
+        "Camelback Climate Care",
+        "Palo Verde Mechanical"
+      ]
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28/copper-state-air",
+      "slug": "copper-state-air",
+      "page_kind": "provider_review",
+      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "display_title": "Copper State Air",
+      "depth": 2,
+      "provider_name": "Copper State Air"
+    },
+    {
+      "url_path": "/family-owned-topn-list-inspection-23/o-malley-sons-cooling",
+      "slug": "o-malley-sons-cooling",
+      "page_kind": "provider_review",
+      "parent_url_path": "/family-owned-topn-list-inspection-23",
+      "display_title": "O Malley Sons Cooling",
+      "depth": 2,
+      "provider_name": "O'Malley & Sons Cooling"
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28/desert-breeze-hvac",
+      "slug": "desert-breeze-hvac",
+      "page_kind": "provider_review",
+      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "display_title": "Desert Breeze Hvac",
+      "depth": 2,
+      "provider_name": "Desert Breeze HVAC"
+    },
+    {
+      "url_path": "/family-owned-topn-list-inspection-23/saguaro-heating-co",
+      "slug": "saguaro-heating-co",
+      "page_kind": "provider_review",
+      "parent_url_path": "/family-owned-topn-list-inspection-23",
+      "display_title": "Saguaro Heating Co",
+      "depth": 2,
+      "provider_name": "Saguaro Heating Co"
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28/valley-comfort-systems",
+      "slug": "valley-comfort-systems",
+      "page_kind": "provider_review",
+      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "display_title": "Valley Comfort Systems",
+      "depth": 2,
+      "provider_name": "Valley Comfort Systems"
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28/family-owned-comparison-northside-13",
+      "slug": "family-owned-comparison-northside-13",
+      "page_kind": "comparison",
+      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "display_title": "Family Owned Comparison Northside 13",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topn-list-inspection-23/family-owned-comparison-weekend-08",
+      "slug": "family-owned-comparison-weekend-08",
+      "page_kind": "comparison",
+      "parent_url_path": "/family-owned-topn-list-inspection-23",
+      "display_title": "Family Owned Comparison Weekend 08",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topn-list-comfort-28/family-owned-comparison-desert-01",
+      "slug": "family-owned-comparison-desert-01",
+      "page_kind": "comparison",
+      "parent_url_path": "/family-owned-topn-list-comfort-28",
+      "display_title": "Family Owned Comparison Desert 01",
+      "depth": 2
+    },
+    {
+      "url_path": "/service-values",
+      "slug": "service-values",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "Service Values",
+      "depth": 1
+    }
+  ]
+}

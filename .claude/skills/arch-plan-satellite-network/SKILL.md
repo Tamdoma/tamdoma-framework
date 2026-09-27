@@ -1,0 +1,93 @@
+---
+name: arch-plan-satellite-network
+version: "1.0.0"
+_schema_version: "3.0.1"
+description: |
+  Initializes and plans a satellite network end to end with deterministic Bun scripts. The init route validates the network config, creates the ledger through createNetworkLedger with newLedgerHeader, and writes 00-network/persona-seeds.json. The plan route loops every affected site through the persona, sitemap, schema, link, and image-slot producers, writes artifacts to temp files renamed into place, and appends one network-plan phase_log entry per run.
+model: claude-opus-5-5
+effort: medium
+tools: Read, Bash
+output-type: artifact
+workspace: architecture
+context: fork
+allowed-tools: [Read, Bash]
+argument-hint: "[handoff-json-path]"
+argument-kind: handoff
+inputs:
+  required:
+    - key: network_config_path
+      type: path
+      description: "Satellite-network config JSON validated against satellite-network-config.schema.json."
+    - key: control_root
+      type: path
+      description: "Network control root; the ledger lives at control_root/ledger.json."
+    - key: artifact_root
+      type: path
+      description: "Network artifact root holding 00-network pools, providers, citations, and per-site folders."
+  optional:
+    - key: now
+      type: string
+      description: "ISO timestamp stamped into the ledger and generated_at fields; defaults to the current time and is excluded from input_hash."
+routes:
+  init: []
+  plan: []
+---
+
+!`bun "$(git rev-parse --show-toplevel)/.claude/skills/_shared/scripts/inject-context.ts" arch-plan-satellite-network "$ARGUMENTS"`
+
+
+# Plan Satellite Network
+
+## Purpose
+
+Drive a satellite network from config to planned artifacts with no model judgment on the deterministic path. Both routes are thin wrappers: the skill validates the handoff, runs one script, and reports the script's typed halts.
+
+## Dispatch
+
+This skill has no subroutines; routes name scripts, not subroutine targets. Resolve the route name from `handoff.route`, else the blueprint phase `route:` key, else `default`. An empty resolved route, `default`, or a name outside `init`/`plan` halts with `NEEDS_CLARIFICATION`.
+
+### Step 0: Load Handoff
+
+1. Read the handoff JSON from `$ARGUMENTS`.
+2. Validate `$schema` is `handoff-v1`.
+3. Extract `handoff.inputs.network_config_path`, `handoff.inputs.control_root`, `handoff.inputs.artifact_root`, and optional `handoff.inputs.now`.
+4. Halt with `MISSING_INPUT` when a required input is absent.
+5. Only one plan run may be active per network; the scripts take no run-level lock, so a second concurrent plan can interleave artifact writes.
+
+## Route init
+
+`scripts/init.ts` validates the config (`SATELLITE_CONFIG_INVALID` names the failing `instancePath`), compares handoff binding when supplied (`NETWORK_BINDING_MISMATCH`), then: absent ledger creates it via `createNetworkLedger` + `newLedgerHeader()` with one `network-init` phase entry and writes `00-network/persona-seeds.json`; ledger with an equal `config_hash` exits with zero writes; a different hash halts `CONFIG_HASH_MISMATCH` naming both. On a fresh ledger, a site whose effective domain (`effectiveSiteDomain`) is `deferred` or empty halts `PLANNED_DOMAIN_UNBUILDABLE`; a fully live/handed-off network with no open cycle halts `NO_UPDATE_TARGET`.
+
+Run:
+
+```bash
+bun .claude/skills/arch-plan-satellite-network/scripts/init.ts --config <network_config_path> --control-root <control_root> --artifact-root <artifact_root> [--now <iso>] [--handoff-network-id <id>]
+```
+
+Pass `--handoff-network-id` when the dispatching blueprint carries a bound `network_id`. Exit 0 prints the ledger path; exit 1 prints the typed halt.
+
+## Route plan
+
+`scripts/network-plan.ts` requires the ledger from init (`PLAN_LEDGER_MISSING`) and the same config hash (`CONFIG_HASH_MISMATCH`). For each site in `affectedSites` order it runs persona, sitemap, schema (`renderSiteSchema`), link allocation (`allocateSiteLinks`), and slot planning (`planImageSlots`), writes `01-persona/persona.json`, `01-persona/persona-log.json`, `03-ia/sitemap.json`, `02-schema/schema.json`, `04-content/link-plan.json`, `04-content/dilutors.json`, and `06-images/slot-plan.json` through `.plan-tmp` files renamed into place, and appends one `network-plan` entry whose `input_hash` covers config, pool bytes, citations, providers, and effective ideas, and whose `output_hash` covers every written file. A site halt appends one `failed` entry naming the site and exits non-zero; resume is a rerun. Open-cycle ideas append after drawn pages; `applied` dilutor outcomes land via `applyDilutorSwaps`; snapshot-covered pages that differ beyond recorded swaps halt `PLAN_DRIFT`; handed-off targets halt `UPDATE_SITE_HANDED_OFF`; idea slug collisions reject `TITLE_COLLISION`. Two runs on the same inputs, including a fixed `--now`, produce byte-identical outputs and the same `output_hash`.
+
+Run:
+
+```bash
+bun .claude/skills/arch-plan-satellite-network/scripts/network-plan.ts --config <network_config_path> --control-root <control_root> --artifact-root <artifact_root> [--now <iso>]
+```
+
+## Output
+
+Both routes print the network ledger path on success. `init` writes the ledger and `00-network/persona-seeds.json`; `plan` writes the seven per-site artifacts above. Ledger mutations go through `updateNetworkLedger` in `.claude/workspaces/seo/satellite-network/scripts/satellite-ledger.ts`; instruction-level ledger writes use `satellite-ledger-cli.ts` beside it.
+
+## Validation Checklist
+
+- [ ] Handoff was read and `$schema: handoff-v1` validated before any script ran.
+- [ ] The resolved route was `init` or `plan`; anything else halted `NEEDS_CLARIFICATION`.
+- [ ] Exit 0 printed the ledger path; non-zero carried a typed `HALT:` code.
+- [ ] `plan` was run after `init` and only once at a time per network.
+- [ ] A rerun on the same inputs wrote nothing new or reproduced identical bytes.
+
+## Quality Criteria
+
+Good runs leave byte-deterministic artifacts, one phase_log entry per invocation, and no site state claimed after a halt. Bad runs write outside the temp-and-rename pattern, stamp wall-clock values not derived from `--now`, or treat a `failed` entry as completion.

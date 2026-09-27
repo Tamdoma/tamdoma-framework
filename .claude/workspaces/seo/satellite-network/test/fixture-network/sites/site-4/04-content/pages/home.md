@@ -1,7 +1,7 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: 34cc7c5633f93068
+_weaver_seed: 101ce09884cbc9d8
 _weaver_skill_version: 1.0.0
 kind: home
 meta_description: "Practical plumbing notes for Albuquerque homes: Home."
@@ -10,16 +10,20 @@ slug: home
 title: Home - Albuquerque Plumbing Answers
 url_path: /
 ---
+Most older homes here still carry mixed copper and polybutylene runs.
+
+Technicians photograph each shutoff valve before work begins on site.
 
 Irrigation backflow checks matter most during the first warm weeks.
 
-A slow drain under a bathroom sink usually traces to a simple trap clog.
+Gate valves stick after years of sitting open in hot garages.
 
-Crews label each branch line so future service calls go faster.
+See [Reference note 10 for Topn List Luxury Pick 02](https://www.fema.gov/plumbing-note-site-2-10) for guidance 1.
 
-Soil shifts under slab lines after long dry stretches break suddenly.
+See [Reference note 108 for Question Detail Default Pick 15](https://www.nibs.org/plumbing-note-site-4-108) for guidance 2.
 
-See [Reference note 1 for Home](https://www.epa.gov/plumbing-note-site-4-1) for guidance 1.
-See [Reference note 2 for Home](https://www.energy.gov/plumbing-note-site-4-2) for guidance 2.
+See [Reference note 104 for Question Detail Default Pick 39](https://www.nachi.org/plumbing-note-site-4-104) for guidance 3.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [Reference note 19 for Sonoran Flow Works](https://www.hud.gov/plumbing-note-site-2-19) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>

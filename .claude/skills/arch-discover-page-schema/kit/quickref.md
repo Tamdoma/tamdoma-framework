@@ -40,8 +40,8 @@
 - `LocalBusiness` is top-level only for `partner_business`.
 - Never invent street, phone, geo, hours, or price range.
 - Read `entity-intake.md` for intake validation and identity binding hash.
-- `_identity_binding_hash` is re-derived from operator intake, persona id, canonical geography, and seed.
+- `_identity_binding_hash` is `sha256(canonical_json(entity_intake) + "|" + persona_id + "|" + canonical geography + "|" + seed_hex)`; absent `entity_intake` binds as canonical JSON `null`. Re-derivation is required only on renderer-contract networks (ledger `_schema_version` `0.4.0`).
 
 ## Downstream
 
-`test-audit-satellite-network` consumes `schema.schema.json`, `mapping.json`, `slots.md`, and the rendered `02-schema/schema.json`. It rechecks JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, type-purity, slot membership, and `_identity_binding_hash` determinism from intake.
+`test-audit-satellite-network` consumes `schema.schema.json`, `mapping.json`, `slots.md`, and the rendered `02-schema/schema.json`. It rechecks JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, type-purity, and slot membership; on renderer-contract networks it also re-derives `_identity_binding_hash` via `identityBindingHash` in `arch-plan-satellite-network/scripts/schema-mapper.ts`.

@@ -1,0 +1,205 @@
+{
+  "_schema_version": "2.0.0",
+  "questions": [
+    {
+      "question": "Fixture question number 1?",
+      "slug": "fixture-question-01",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 2?",
+      "slug": "fixture-question-02",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 3?",
+      "slug": "fixture-question-03",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 4?",
+      "slug": "fixture-question-04",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 5?",
+      "slug": "fixture-question-05",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 6?",
+      "slug": "fixture-question-06",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 7?",
+      "slug": "fixture-question-07",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 8?",
+      "slug": "fixture-question-08",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 9?",
+      "slug": "fixture-question-09",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 10?",
+      "slug": "fixture-question-10",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 11?",
+      "slug": "fixture-question-11",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 12?",
+      "slug": "fixture-question-12",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 13?",
+      "slug": "fixture-question-13",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 14?",
+      "slug": "fixture-question-14",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 15?",
+      "slug": "fixture-question-15",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 16?",
+      "slug": "fixture-question-16",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 17?",
+      "slug": "fixture-question-17",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 18?",
+      "slug": "fixture-question-18",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 19?",
+      "slug": "fixture-question-19",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 20?",
+      "slug": "fixture-question-20",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 21?",
+      "slug": "fixture-question-21",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 22?",
+      "slug": "fixture-question-22",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 23?",
+      "slug": "fixture-question-23",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 24?",
+      "slug": "fixture-question-24",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 25?",
+      "slug": "fixture-question-25",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 26?",
+      "slug": "fixture-question-26",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 27?",
+      "slug": "fixture-question-27",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 28?",
+      "slug": "fixture-question-28",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 29?",
+      "slug": "fixture-question-29",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 30?",
+      "slug": "fixture-question-30",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 31?",
+      "slug": "fixture-question-31",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 32?",
+      "slug": "fixture-question-32",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 33?",
+      "slug": "fixture-question-33",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 34?",
+      "slug": "fixture-question-34",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 35?",
+      "slug": "fixture-question-35",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 36?",
+      "slug": "fixture-question-36",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 37?",
+      "slug": "fixture-question-37",
+      "group": "Roof Care"
+    },
+    {
+      "question": "Fixture question number 38?",
+      "slug": "fixture-question-38",
+      "group": "Gutter Care"
+    },
+    {
+      "question": "Fixture question number 39?",
+      "slug": "fixture-question-39",
+      "group": "Drain Care"
+    },
+    {
+      "question": "Fixture question number 40?",
+      "slug": "fixture-question-40",
+      "group": "Roof Care"
+    }
+  ]
+}

@@ -463,7 +463,7 @@ const run = async (): Promise<readonly CaseResult[]> => {
 
   results.push(await expectHalt("double tear-down archived refusal", "NETWORK_ALREADY_ARCHIVED", async () => {
     const paths = await resetCase("double-teardown");
-    await writeJson(path.join(paths.networkRoot, "ledger.json"), { network_id: "teardown-fixture", tear_down_state: "archived" });
+    await writeJson(path.join(paths.networkRoot, "ledger.json"), { network_id: "teardown-fixture-2026-q2", tear_down_state: "archived" });
     const filePath = await handoffPath(path.dirname(paths.logPath), { action: "stage_1", confirm: true, now: fixtureNow, network_root: paths.networkRoot, archive_root: paths.archiveRoot }, paths.logPath);
     await runTeardown(filePath);
   }));

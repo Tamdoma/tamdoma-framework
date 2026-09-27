@@ -564,19 +564,21 @@ test("stale build and baseline drift halt during preflight", async () => {
   await expect(runPerSiteDeploy(mismatchedBaseline.handoffPath)).rejects.toThrow("STALE_BUILD_DETECTED");
 });
 
-test("deploy write upgrades legacy ledger schema version", async () => {
-  const fixture = await createFixture("legacy-ledger-version");
-  const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string };
-  ledger._schema_version = "0.2.0";
-  await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
-  process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
+test("deploy write preserves the recorded ledger schema version", async () => {
+  for (const version of ["0.3.0", "0.4.0"] as const) {
+    const fixture = await createFixture(`ledger-version-${version}`);
+    const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string };
+    ledger._schema_version = version;
+    await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+    process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
 
-  await runPerSiteDeploy(fixture.handoffPath);
+    await runPerSiteDeploy(fixture.handoffPath);
 
-  const updated = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string; sites: Array<{ hosting_platform?: string; cf_worker_name?: string }> };
-  expect(updated._schema_version).toBe("0.3.0");
-  expect(updated.sites[0].hosting_platform).toBe("cloudflare_workers");
-  expect(updated.sites[0].cf_worker_name).toBe("test-network-2026-q2-site-1");
+    const updated = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string; sites: Array<{ hosting_platform?: string; cf_worker_name?: string }> };
+    expect(updated._schema_version).toBe(version);
+    expect(updated.sites[0].hosting_platform).toBe("cloudflare_workers");
+    expect(updated.sites[0].cf_worker_name).toBe("test-network-2026-q2-site-1");
+  }
 });
 
 test("invalid handoff missing site root preserves invalid handoff halt", async () => {

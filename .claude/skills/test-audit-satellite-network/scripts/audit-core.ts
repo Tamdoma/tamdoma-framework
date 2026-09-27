@@ -348,16 +348,16 @@ function genericCheckResult(checkId: string): CheckResult {
   };
 }
 
-export function runPerSite(handoff: AuditHandoff): Readiness {
+export async function runPerSite(handoff: AuditHandoff): Promise<Readiness> {
   try {
-    return runPerSiteStrict(handoff);
+    return await runPerSiteStrict(handoff);
   } catch (error) {
     if (error instanceof AuditHalt) return failPerSite(handoff, error);
     throw error;
   }
 }
 
-function runPerSiteStrict(handoff: AuditHandoff): Readiness {
+async function runPerSiteStrict(handoff: AuditHandoff): Promise<Readiness> {
   const preflightContext = resolvePreflight(handoff);
   const config = readConfig(handoff);
   const siteRoot = resolveRepoPathField(handoff.inputs.site_root as string);
@@ -390,7 +390,7 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   writeJson(payloadPath, payload);
   writeText(reportPath, renderReport(readiness));
   writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'completed', mode: 'per-site', audit_run_id: auditRunId });
-  appendPhaseLogEvent(handoff, {
+  await appendPhaseLogEvent(handoff, {
     phase: '08-audit',
     site_id: siteId,
     started_at: new Date().toISOString(),
@@ -405,7 +405,7 @@ function runPerSiteStrict(handoff: AuditHandoff): Readiness {
   return readiness;
 }
 
-function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
+async function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Promise<Readiness> {
   const config = failureConfig(handoff);
   const siteRoot = failureSiteRoot(handoff);
   const siteId = nonEmpty(handoff.inputs.site_id, basename(siteRoot));
@@ -432,7 +432,7 @@ function failPerSite(handoff: AuditHandoff, halt: AuditHalt): Readiness {
   writeJson(join(siteAuditDir, 'deploy-readiness.json'), readiness);
   writeText(join(siteAuditDir, 'audit-report.md'), renderReport(readiness));
   writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'per-site', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
-  const eventIndex = appendPhaseLogEvent(handoff, {
+  const eventIndex = await appendPhaseLogEvent(handoff, {
     phase: '08-audit',
     site_id: siteId,
     started_at: new Date().toISOString(),
@@ -509,7 +509,7 @@ function buildPayload(siteRoot: string, siteId: string, auditRunId: string): Pay
   };
 }
 
-export function runNetworkComparison(handoff: AuditHandoff): object {
+export async function runNetworkComparison(handoff: AuditHandoff): Promise<object> {
   preflight(handoff);
   const config = readConfig(handoff);
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
@@ -549,7 +549,7 @@ export function runNetworkComparison(handoff: AuditHandoff): object {
   writeJson(comparisonPath, comparison);
   writeJson(readinessPath, readiness);
   writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'completed', mode: 'network-comparison', audit_run_id: auditRunId });
-  appendPhaseLogEvent(handoff, {
+  await appendPhaseLogEvent(handoff, {
     phase: '09-network-audit',
     site_id: null,
     started_at: new Date().toISOString(),
@@ -1359,12 +1359,12 @@ function perSiteCheckIds(): string[] {
   ];
 }
 
-export function runCli(kind: 'per-site' | 'network-comparison' | 'preflight' | 'post-audit' | string): void {
+export async function runCli(kind: 'per-site' | 'network-comparison' | 'preflight' | 'post-audit' | string): Promise<void> {
   const handoffPath = Bun.argv[2];
   if (!handoffPath) throw new AuditHalt('MISSING_INPUTS', 'handoff_path');
   const handoff = readHandoff(handoffPath);
-  if (kind === 'per-site') runPerSite(handoff);
-  else if (kind === 'network-comparison') runNetworkComparison(handoff);
+  if (kind === 'per-site') await runPerSite(handoff);
+  else if (kind === 'network-comparison') await runNetworkComparison(handoff);
   else if (kind === 'preflight') preflight(handoff);
   else if (kind === 'post-audit') postAudit(handoff);
   else runNamedCheck(kind, handoff);

@@ -3,7 +3,7 @@ name: design-bootstrap-image-slots
 version: "1.0.0"
 _schema_version: "3.0.1"
 description: |
-  Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, page-schema, design-token, and geography inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
+  Creates deterministic SVG logo, background, and OG-card reference assets for satellite-network sites. Builds a 06-images folder, image-manifest JSON, helper prompt, and per-page image slot folders from persona, page-schema, slot-plan, design-token, and geography inputs without raster generation, image APIs, external fonts, or model-emitted SVG.
 model: claude-opus-5-5
 effort: medium
 tools: Read, Write, Glob, Bash
@@ -56,7 +56,7 @@ routes:
 | id | purpose | use when | multi-fit | key inputs | key outputs |
 |---|---|---|---|---|---|
 | `targeted/regenerate-manifest-only` | Regenerate the image manifest, helper prompt, and page folder markers. | Page schema changed but design tokens and SVG references remain valid. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | image-manifest.json, helper-prompt.md, page .gitkeep files |
-| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and manifest slot topology stays unchanged. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | logo.svg, background.svg, og-card-template.svg |
+| `targeted/regenerate-svg-only` | Regenerate logo, background, and OG-card template SVG files. | Design tokens changed and the slot plan stays unchanged. | no | persona_path, page_schema_path, design_tokens_path, geography, output_path | logo.svg, background.svg, og-card-template.svg |
 
 When the resolved route carries no entries, use `handoff.objective` and resolved `handoff.inputs.*` to choose the whole-skill path or one advertised subroutine, or HALT with `NEEDS_CLARIFICATION`. See: `/.claude/skills/_shared/common-boilerplate.md#dispatch-contract`
 
@@ -99,22 +99,25 @@ Verify the four required input paths exist and geography is non-empty before any
 - [ ] `design_tokens_path`
 - [ ] `geography`
 - [ ] `output_path`
+- [ ] `output_path/06-images/slot-plan.json` (written by `arch-plan-satellite-network` route `plan`; this skill reads it, it never derives it)
 
 If any required path is missing, HALT with `HALT: MISSING_INPUT`.
 
 ### Step 2: Check Coordination Versions
 
-Validate the persona and page-schema JSON documents, parse and validate the satellite token YAML, then read `data/page-kind-slot-rules.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
+Validate the persona and page-schema JSON documents, parse and validate the satellite token YAML, then read `06-images/slot-plan.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
 
 HALT conditions:
 - `PERSONA_SCHEMA_DRIFT` when persona JSON does not match its producer schema.
 - `PAGE_SCHEMA_DRIFT` when page-schema JSON does not match its producer schema.
 - `LIBRARY_VERSION_MISMATCH` when a previous manifest records a different shared library version.
 - `SATELLITE_TOKEN_SCHEMA_DRIFT` when satellite design tokens do not match the shared token projection contract.
+- `SLOT_PLAN_SCHEMA_DRIFT` when `06-images/slot-plan.json` does not match `schemas/slot-plan.schema.json`.
+- `SLOT_PLAN_DRIFT` when the slot plan's `site_id` or `persona_id` does not match the loaded inputs.
 
 ### Step 3: Build Image Model
 
-Build one in-memory model from persona, keyed page schema, slot rules, satellite design tokens, geography, background weights, prompt components, and axis vocabulary. The manifest and helper prompt must consume this same model.
+Build one in-memory model from persona, keyed page schema, the slot plan, satellite design tokens, geography, background weights, prompt components, and axis vocabulary. The manifest and helper prompt must consume this same model.
 
 ### Step 4: Emit SVG References
 

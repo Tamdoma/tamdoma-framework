@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, statSync,
 import { basename, dirname, join } from 'node:path';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
-import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import {
   assignPersonaCell,
   BRAND_ARCHETYPES,
@@ -199,15 +199,21 @@ interface SitePlan {
   needs: ReturnType<typeof requiredPoolCounts>;
 }
 
+// Pool needs are drawn by the plan consumer (arch-plan-satellite-network
+// network-plan.ts): each site's seed is siteSeed(configHash, site_id) and the
+// persona geography string is 'city, region'. Reproduce both here so the
+// provisioned counts match what the plan draws, not a parallel seeding scheme.
 function planSites(config: NetworkConfig): SitePlan[] {
+  const configHash = sha256(stableJsonForHash(config as never));
   const blacklist: BlacklistCell[] = [];
   return config.sites.map((site) => {
     const geography = siteGeography(config, site);
+    const seed = `${configHash}|${site.site_id}`;
     const inputs: HandoffInputs = {
       niche: config.client.industry,
-      geography: `${site.target_city} ${siteRegion(site, config.geography.region)}`,
+      geography: `${site.target_city}, ${siteRegion(site, config.geography.region)}`,
       site_type: site.site_type as SiteType,
-      seed: `${config.network_id}:${site.site_id}`,
+      seed,
       archetype_blacklist: blacklist,
       pool_paths: bogusPoolPaths
     };
@@ -217,7 +223,7 @@ function planSites(config: NetworkConfig): SitePlan[] {
       site_type: site.site_type as SiteType,
       niche: config.client.industry,
       geography,
-      seed: `${config.network_id}:${site.site_id}`,
+      seed,
       persona_path: '/nonexistent/persona.json',
       providers_path: '/nonexistent/providers.json',
       pool_paths: bogusPoolPaths

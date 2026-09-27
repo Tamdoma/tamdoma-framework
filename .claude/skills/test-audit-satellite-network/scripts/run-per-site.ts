@@ -6,4 +6,4 @@
 
 import { runCli } from './audit-core';
 
-runCli('per-site');
+await runCli('per-site');

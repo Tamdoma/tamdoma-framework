@@ -6,4 +6,4 @@
 
 import { runCli } from './audit-core';
 
-runCli('preflight');
+await runCli('preflight');

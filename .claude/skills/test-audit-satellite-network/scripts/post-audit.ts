@@ -6,4 +6,4 @@
 
 import { runCli } from './audit-core';
 
-runCli('post-audit');
+await runCli('post-audit');

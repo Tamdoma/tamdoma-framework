@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
-import { AuditHalt, type AuditConfig, type AuditHandoff, type LedgerDocument, type PhaseLogItem } from './audit-core';
+import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { AuditHalt, type AuditConfig, type AuditHandoff, type PhaseLogItem } from './audit-core';
 
 declare const Bun: {
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe'; env?: Record<string, string | undefined> }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
@@ -40,13 +41,15 @@ export function writeText(filePath: string, value: string): void {
   writeFileSync(filePath, value);
 }
 
-export function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): number | null {
+export async function appendPhaseLogEvent(handoff: AuditHandoff, event: PhaseLogItem): Promise<number | null> {
   if (handoff.inputs.ledger_path === undefined) return null;
   const ledgerPath = resolveRepoPathField(handoff.inputs.ledger_path);
   if (!existsSync(ledgerPath)) throw new AuditHalt('MISSING_INPUTS', ledgerPath);
-  const ledger = readJson<LedgerDocument>(ledgerPath);
-  const index = ledger.phase_log.length;
-  writeJson(ledgerPath, { ...ledger, phase_log: [...ledger.phase_log, event] });
+  let index = -1;
+  await updateNetworkLedger(ledgerPath, (ledger) => {
+    index = ledger.phase_log.length;
+    return { ...ledger, phase_log: [...ledger.phase_log, event] };
+  });
   return index;
 }
 

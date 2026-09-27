@@ -3,4 +3,4 @@
 // Halt codes: DILUTOR_LIVENESS_FAILED.
 // Fixtures: run-fixtures deadDilutor case.
 import { runCli } from './audit-core';
-runCli('check-dilutor-liveness');
+await runCli('check-dilutor-liveness');

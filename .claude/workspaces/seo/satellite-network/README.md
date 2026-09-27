@@ -43,7 +43,7 @@ Invalid examples:
 Foundation schema versions are migration boundaries. Current versions:
 
 - `schemas/satellite-network-config.schema.json`: `_schema_version: "0.5.0"`
-- `schemas/ledger.schema.json`: `_schema_version: "0.3.0"`
+- `schemas/ledger.schema.json`: `_schema_version: "0.3.0"` / `"0.4.0"` (`0.4.0` adds `update_cycles`; `newLedgerHeader()` writes `0.4.0`, legacy manual init keeps writing `0.3.0`)
 - `schemas/page-inventory.schema.json`: `_schema_version: "1.0.0"`
 - `schemas/site-domains.schema.json`: `_schema_version: "1.0.0"`
 

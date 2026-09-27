@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { link, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
@@ -51,6 +52,11 @@ export interface DeployReadiness {
   [key: string]: string | number | boolean | null | object | undefined;
 }
 
+export interface SiteDomainConfig {
+  mode: 'new' | 'existing' | 'deferred';
+  preferred_name: string;
+}
+
 export interface SatelliteNetworkConfig {
   _schema_version: string;
   network_id: string;
@@ -70,17 +76,121 @@ export interface SatelliteNetworkConfig {
     site_id: string;
     site_type: string;
     target_city: string;
+    region?: string;
+    domain: SiteDomainConfig;
+  }>;
+  per_site_overrides: Array<{
+    site_id: string;
+    overrides: {
+      site_type?: string;
+      target_city?: string;
+      target_keywords?: string[];
+      domain?: SiteDomainConfig;
+      cf_hosting_label?: string;
+    };
   }>;
   network_concurrency_cap?: number;
   [key: string]: string | number | boolean | null | object | undefined;
+}
+
+export type LedgerSchemaVersion = '0.3.0' | '0.4.0';
+
+export function newLedgerHeader(): { _schema_version: '0.4.0' } {
+  return { _schema_version: '0.4.0' };
 }
 
 async function readJson<T>(path: string): Promise<T> {
   return JSON.parse(await readFile(path, 'utf8')) as T;
 }
 
-async function writeJson(path: string, value: object): Promise<void> {
-  await writeFile(path, stableJsonForHash(value as never), 'utf8');
+async function writeJsonAtomic(path: string, value: object): Promise<void> {
+  const tempPath = `${path}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile(tempPath, stableJsonForHash(value as never), 'utf8');
+  const waits = [100, 500, 2000];
+  for (let attempt = 0; attempt <= waits.length; attempt += 1) {
+    try {
+      await rename(tempPath, path);
+      return;
+    } catch (error) {
+      if (attempt === waits.length) throw error;
+      await Bun.sleep(waits[attempt]);
+    }
+  }
+}
+
+async function withLedgerLock<T>(ledgerPath: string, work: () => Promise<T>): Promise<T> {
+  const lockPath = `${ledgerPath}.lock`;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    try {
+      await mkdir(lockPath, { recursive: false });
+      try {
+        return await work();
+      } finally {
+        await rm(lockPath, { recursive: true, force: true });
+      }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+      await Bun.sleep(50 * (attempt + 1));
+    }
+  }
+  throw new Error(`HALT: LEDGER_LOCK_TIMEOUT: ${ledgerPath}: lock acquisition timed out`);
+}
+
+type LedgerValidator = ((data: unknown) => boolean) & { errors?: { instancePath: string; message?: string }[] | null };
+
+let ledgerValidate: LedgerValidator | null = null;
+
+function ledgerValidator(): LedgerValidator {
+  if (!ledgerValidate) {
+    const schemaPath = fileURLToPath(new URL('../schemas/ledger.schema.json', import.meta.url));
+    const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
+    const ajv = new Ajv2020({ strict: false, allErrors: true });
+    addFormats(ajv);
+    ledgerValidate = ajv.compile(schema) as LedgerValidator;
+  }
+  return ledgerValidate;
+}
+
+function assertLedgerSchemaValid(ledger: unknown, ledgerPath: string): void {
+  const validate = ledgerValidator();
+  if (!validate(ledger)) {
+    const firstError = validate.errors?.[0];
+    const failingPath = firstError?.instancePath || '(root)';
+    const message = firstError?.message ?? 'unknown schema violation';
+    throw new Error(`HALT: LEDGER_SCHEMA_INVALID: ${ledgerPath}: ${failingPath}: ${message}`);
+  }
+}
+
+export async function createNetworkLedger(networkId: string, ledger: NetworkLedger): Promise<void> {
+  const ledgerPath = networkLedgerPath(networkId);
+  assertLedgerSchemaValid(ledger, ledgerPath);
+  await mkdir(dirname(ledgerPath), { recursive: true });
+  const tempPath = `${ledgerPath}.${process.pid}.${Date.now()}.${Math.random().toString(36).slice(2)}.tmp`;
+  await writeFile(tempPath, stableJsonForHash(ledger as never), 'utf8');
+  try {
+    await link(tempPath, ledgerPath);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error;
+    throw new Error(`HALT: LEDGER_ALREADY_EXISTS: ${ledgerPath}`);
+  } finally {
+    await rm(tempPath, { force: true });
+  }
+}
+
+export async function updateNetworkLedger(
+  ledgerPath: string,
+  mutate: (ledger: NetworkLedger) => NetworkLedger
+): Promise<NetworkLedger> {
+  return withLedgerLock(ledgerPath, async () => {
+    const current = await readJson<NetworkLedger>(ledgerPath);
+    const next = mutate(current);
+    if (next._schema_version !== current._schema_version) {
+      throw new Error(`HALT: LEDGER_VERSION_CHANGED: ${ledgerPath}: ${String(current._schema_version)} -> ${String(next._schema_version)}`);
+    }
+    assertLedgerSchemaValid(next, ledgerPath);
+    await writeJsonAtomic(ledgerPath, next);
+    return next;
+  });
 }
 
 export async function readNetworkLedger(networkId: string): Promise<NetworkLedger> {
@@ -106,6 +216,18 @@ function satelliteConfigValidator(): SatelliteConfigValidator {
   return satelliteConfigValidate;
 }
 
+export type PlanConfig = SatelliteNetworkConfig;
+
+export function assertValidSatelliteConfig(config: unknown, configPath: string): asserts config is PlanConfig {
+  const validate = satelliteConfigValidator();
+  if (!validate(config)) {
+    const firstError = validate.errors?.[0];
+    const failingPath = firstError?.instancePath || '(root)';
+    const message = firstError?.message ?? 'unknown schema violation';
+    throw new Error('HALT: SATELLITE_CONFIG_INVALID: ' + configPath + ': ' + failingPath + ': ' + message);
+  }
+}
+
 export async function readSatelliteConfig(networkId: string): Promise<SatelliteNetworkConfig> {
   const configPath = networkConfigPath(networkId);
   const parsed = await readJson<SatelliteNetworkConfig>(configPath);
@@ -123,15 +245,17 @@ export async function readSatelliteConfig(networkId: string): Promise<SatelliteN
 }
 
 export async function writeGateOpenedAt(networkId: string, ts: string): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  if (!ledger.gate_opened_at) ledger.gate_opened_at = ts;
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    if (!ledger.gate_opened_at) ledger.gate_opened_at = ts;
+    return ledger;
+  });
 }
 
 export async function writeNetworkState(networkId: string, state: string): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  ledger.current_state = state;
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    ledger.current_state = state;
+    return ledger;
+  });
 }
 
 export async function writeHaltReason(networkId: string, siteId: string, reason: string): Promise<void> {
@@ -139,17 +263,18 @@ export async function writeHaltReason(networkId: string, siteId: string, reason:
 }
 
 export async function writeSiteState(networkId: string, siteId: string, state: SiteState, nowIso = new Date().toISOString()): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  const site = ledger.sites.find((entry) => entry.site_id === siteId);
-  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
-  if (site.current_state === state) return;
-  if (!canTransitionSiteState(site.current_state, state)) {
-    throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> ${state}] network_id=${networkId} site_id=${siteId}`);
-  }
-  site.current_state = state;
-  site.last_updated_at = nowIso;
-  ledger.updated_at = nowIso;
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    const site = ledger.sites.find((entry) => entry.site_id === siteId);
+    if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+    if (site.current_state === state) return ledger;
+    if (!canTransitionSiteState(site.current_state, state)) {
+      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> ${state}] network_id=${networkId} site_id=${siteId}`);
+    }
+    site.current_state = state;
+    site.last_updated_at = nowIso;
+    ledger.updated_at = nowIso;
+    return ledger;
+  });
 }
 
 export interface SiteDomainRecord {
@@ -159,48 +284,52 @@ export interface SiteDomainRecord {
 }
 
 export async function writeSiteDomain(networkId: string, siteId: string, domain: SiteDomainRecord, nowIso = new Date().toISOString()): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  const site = ledger.sites.find((entry) => entry.site_id === siteId);
-  if (!site) throw new Error('HALT: SATELLITE_SITE_NOT_FOUND: [' + siteId + ']');
-  site.domain = domain;
-  site.last_updated_at = nowIso;
-  ledger.updated_at = nowIso;
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    const site = ledger.sites.find((entry) => entry.site_id === siteId);
+    if (!site) throw new Error('HALT: SATELLITE_SITE_NOT_FOUND: [' + siteId + ']');
+    site.domain = domain;
+    site.last_updated_at = nowIso;
+    ledger.updated_at = nowIso;
+    return ledger;
+  });
 }
 
 export async function writeHaltReasons(networkId: string, siteIds: string[], reason: string): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  const halted = new Set(siteIds);
-  for (const siteId of siteIds) {
-    const site = ledger.sites.find((entry) => entry.site_id === siteId);
-    if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
-    if (site.current_state !== 'halted' && !canTransitionSiteState(site.current_state, 'halted')) {
-      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> halted] network_id=${networkId} site_id=${siteId}`);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    const halted = new Set(siteIds);
+    for (const siteId of siteIds) {
+      const site = ledger.sites.find((entry) => entry.site_id === siteId);
+      if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+      if (site.current_state !== 'halted' && !canTransitionSiteState(site.current_state, 'halted')) {
+        throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> halted] network_id=${networkId} site_id=${siteId}`);
+      }
     }
-  }
-  ledger.sites = ledger.sites.map((site) => halted.has(site.site_id)
-    ? { ...site, current_state: 'halted', halt_reason: reason }
-    : site);
-  await writeJson(networkLedgerPath(networkId), ledger);
+    ledger.sites = ledger.sites.map((site) => halted.has(site.site_id)
+      ? { ...site, current_state: 'halted', halt_reason: reason }
+      : site);
+    return ledger;
+  });
 }
 
 export async function writeHandoffState(networkId: string, siteId: string): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  const site = ledger.sites.find((entry) => entry.site_id === siteId);
-  if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
-  if (!canTransitionSiteState(site.current_state, 'handed_off')) {
-    throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> handed_off] network_id=${networkId} site_id=${siteId}`);
-  }
-  ledger.sites = ledger.sites.map((entry) => entry.site_id === siteId
-    ? { ...entry, current_state: 'handed_off', handed_off: true }
-    : entry);
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    const site = ledger.sites.find((entry) => entry.site_id === siteId);
+    if (!site) throw new Error(`HALT: SATELLITE_SITE_NOT_FOUND: [${siteId}]`);
+    if (!canTransitionSiteState(site.current_state, 'handed_off')) {
+      throw new Error(`HALT: SATELLITE_ILLEGAL_SITE_TRANSITION: [${site.current_state} -> handed_off] network_id=${networkId} site_id=${siteId}`);
+    }
+    ledger.sites = ledger.sites.map((entry) => entry.site_id === siteId
+      ? { ...entry, current_state: 'handed_off', handed_off: true }
+      : entry);
+    return ledger;
+  });
 }
 
 export async function appendPhaseLog(networkId: string, entry: PhaseLogEntry): Promise<void> {
-  const ledger = await readNetworkLedger(networkId);
-  ledger.phase_log = [...ledger.phase_log, entry];
-  await writeJson(networkLedgerPath(networkId), ledger);
+  await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => {
+    ledger.phase_log = [...ledger.phase_log, entry];
+    return ledger;
+  });
 }
 
 export async function readLatestLedgerPhaseHash(networkId: string, siteId: string, phase: string): Promise<string | null> {

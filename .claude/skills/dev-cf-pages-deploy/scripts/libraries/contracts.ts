@@ -75,7 +75,7 @@ export type PhaseLogEntry = {
 };
 
 export type Ledger = {
-  _schema_version: "0.2.0" | "0.3.0";
+  _schema_version: "0.3.0" | "0.4.0";
   current_state: string;
   updated_at: string;
   sites: SiteLedger[];

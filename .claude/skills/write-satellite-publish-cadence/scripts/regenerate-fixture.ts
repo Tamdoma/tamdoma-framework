@@ -65,7 +65,9 @@ writeJson(`${networkRoot}/network-config.json`, {
 writeJson(`${networkRoot}/ledger.json`, {
   _schema_version: "0.3.0",
   network_id: "fixture-drip-2026-q2",
+  config_hash: "fixture",
   current_state: "live",
+  created_at: "2026-05-01T00:00:00Z",
   updated_at: now,
   sites: siteRows.map((site, index) => ({
     site_id: site.site_id,
@@ -82,7 +84,11 @@ writeJson(`${networkRoot}/ledger.json`, {
       cf_worker_name: site.cf_worker_name
     })
   })),
-  phase_log: []
+  phase_log: [],
+  drip_history: null,
+  teardown: null,
+  indexing: null,
+  operator_intents: null
 });
 
 writeJson(`${networkRoot}/approved-authority-pool.json`, {

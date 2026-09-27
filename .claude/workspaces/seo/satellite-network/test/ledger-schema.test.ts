@@ -1,0 +1,97 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { test, expect } from 'bun:test';
+import Ajv2020 from 'ajv/dist/2020';
+import addFormats from 'ajv-formats';
+
+const schemaPath = join(import.meta.dir, '..', 'schemas', 'ledger.schema.json');
+const schema = JSON.parse(readFileSync(schemaPath, 'utf8')) as object;
+const ajv = new Ajv2020({ strict: false, allErrors: true });
+addFormats(ajv);
+const validate = ajv.compile(schema);
+
+interface FixtureSite {
+  site_id: string;
+  [key: string]: unknown;
+}
+
+function fixtureSite(siteId: string, networkId: string): FixtureSite {
+  return {
+    site_id: siteId,
+    site_type: 'info_or_blog',
+    current_state: 'building',
+    artifact_root: 'seo/satellite-network/' + networkId + '/' + siteId,
+    domain: null,
+    drip_state: 'pending',
+    drip_last_run_ts: null,
+    last_updated_at: '2026-05-09T00:00:00.000Z'
+  };
+}
+
+function fixtureLedger(version: string, extra: Record<string, unknown> = {}): Record<string, unknown> {
+  const networkId = 'ledger-schema-2026-q2';
+  return {
+    _schema_version: version,
+    network_id: networkId,
+    config_hash: 'hash',
+    current_state: 'building',
+    created_at: '2026-05-09T00:00:00.000Z',
+    updated_at: '2026-05-09T00:00:00.000Z',
+    sites: [fixtureSite('site-1', networkId)],
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: [],
+    ...extra
+  };
+}
+
+function updateCycleFixture(): Record<string, unknown> {
+  return {
+    cycle_id: 'cycle-2026-05-10',
+    opened_at: '2026-05-10T00:00:00.000Z',
+    sites: [{
+      site_id: 'site-1',
+      suggestions_sha256: 'a'.repeat(64),
+      baseline_revision: 'b'.repeat(64),
+      baseline_dist_tree_hash: 'c'.repeat(64),
+      ideas: [{
+        idea: { kind: 'new_article', idea_id: 'site-1-new-1', title: 'Fixture Title', page_kind: 'blog_post', rationale: 'r' },
+        outcome: { status: 'pending' },
+        planned_slug: null
+      }],
+      state: 'open'
+    }],
+    gate_intent: null
+  };
+}
+
+test('schema accepts _schema_version 0.3.0 without update_cycles', () => {
+  expect(validate(fixtureLedger('0.3.0')), '0.3.0 ledger must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema accepts _schema_version 0.4.0 without update_cycles', () => {
+  expect(validate(fixtureLedger('0.4.0')), '0.4.0 ledger must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema accepts _schema_version 0.4.0 with a valid update_cycles array', () => {
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [updateCycleFixture()] });
+  expect(validate(ledger), '0.4.0 ledger with update_cycles must validate: ' + JSON.stringify(validate.errors)).toBe(true);
+});
+
+test('schema rejects _schema_version 0.3.0 carrying update_cycles', () => {
+  const ledger = fixtureLedger('0.3.0', { update_cycles: [updateCycleFixture()] });
+  expect(validate(ledger) === false, '0.3.0 ledger with update_cycles must fail validation').toBe(true);
+});
+
+test('schema rejects a 0.4.0 ledger with a malformed update_cycles item', () => {
+  const broken = updateCycleFixture();
+  (broken.sites as Array<Record<string, unknown>>)[0].state = 'invented';
+  const ledger = fixtureLedger('0.4.0', { update_cycles: [broken] });
+  expect(validate(ledger) === false, 'a cycle site with an unknown state must fail validation').toBe(true);
+});
+
+test('schema rejects a _schema_version outside the accepted set', () => {
+  expect(validate(fixtureLedger('0.2.0')) === false, '0.2.0 must fail validation').toBe(true);
+});

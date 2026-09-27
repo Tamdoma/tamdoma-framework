@@ -41,8 +41,8 @@ Regenerate only the manifest, helper prompt, and per-page folder markers when th
 ## Procedure
 
 1. Load and validate the handoff.
-2. Load and validate persona, page schema, satellite design tokens, geography, slot rules, prompt components, shared library versions, and any existing SVG reference paths.
-3. HALT with `PERSONA_SCHEMA_DRIFT`, `PAGE_SCHEMA_DRIFT`, `SATELLITE_TOKEN_SCHEMA_DRIFT`, or `IMAGE_BOOTSTRAP_TAXONOMY_DRIFT` before writing outputs.
+2. Load and validate persona, page schema, satellite design tokens, geography, `06-images/slot-plan.json`, prompt components, shared library versions, and any existing SVG reference paths.
+3. HALT with `PERSONA_SCHEMA_DRIFT`, `PAGE_SCHEMA_DRIFT`, `SATELLITE_TOKEN_SCHEMA_DRIFT`, `SLOT_PLAN_SCHEMA_DRIFT`, `SLOT_PLAN_DRIFT`, or `IMAGE_BOOTSTRAP_TAXONOMY_DRIFT` before writing outputs.
 4. Run `scripts/emit-image-manifest.mjs`, `scripts/emit-helper-prompt.mjs`, and `scripts/seed-page-folders.mjs`.
 5. Verify manifest schema, manifest/helper-prompt parity, and page folder coverage.
 

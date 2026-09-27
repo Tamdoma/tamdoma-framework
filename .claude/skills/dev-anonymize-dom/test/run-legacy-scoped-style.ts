@@ -25,8 +25,8 @@ const REPO = repoRoot();
 const FIXTURE_DIR = path.join(REPO, ".claude/skills/dev-anonymize-dom/test/_fixtures/scoped-style");
 const BROWSER_CORE = path.join(REPO, ".claude/browser-core/scripts/browser-core.mjs");
 const TEMP_ROOT = path.join(REPO, ".temp/dev-anonymize-dom-tests/legacy-scoped-style");
-const SITE_ID = "legacy-scoped-style";
-const NETWORK_ID = "legacy-scoped-style-network";
+const SITE_ID = "site-1";
+const NETWORK_ID = "legacy-scoped-style-2026-q2";
 const OP_TIMEOUT_MS = 30000;
 const LAUNCH_TIMEOUT_MS = 15000;
 
@@ -298,7 +298,29 @@ const writeAuditInputs = async (): Promise<void> => {
     dilutor_liveness_concurrency: 4,
     network_comparison_min_sites: 2,
   });
-  await writeJson(auditLedgerPath(), { phase_log: [] });
+  await writeJson(auditLedgerPath(), {
+    _schema_version: "0.4.0",
+    network_id: NETWORK_ID,
+    config_hash: "fixture",
+    current_state: "building",
+    created_at: "2026-05-09T00:00:00.000Z",
+    updated_at: "2026-05-09T00:00:00.000Z",
+    sites: [{
+      site_id: SITE_ID,
+      site_type: "partner_business",
+      current_state: "built",
+      artifact_root: `seo/satellite-network/${NETWORK_ID}/${SITE_ID}`,
+      domain: null,
+      drip_state: "pending",
+      drip_last_run_ts: null,
+      last_updated_at: "2026-05-09T00:00:00.000Z"
+    }],
+    phase_log: [],
+    drip_history: [],
+    teardown: null,
+    indexing: [],
+    operator_intents: []
+  });
 };
 
 const perSiteHandoff = (siteRoot: string): AuditHandoff => ({
@@ -532,7 +554,7 @@ const main = async (): Promise<void> => {
   // Case 7: audit site root + real runPerSite returns pass (generator marker included)
   try {
     await writeAuditSite(siteRoot);
-    const readiness = runPerSite(perSiteHandoff(siteRoot));
+    const readiness = await runPerSite(perSiteHandoff(siteRoot));
     assertCase("per-site-audit", readiness.overall_status === "pass", `overall_status=${readiness.overall_status}`);
     pass("per-site-audit");
   } catch (error) {

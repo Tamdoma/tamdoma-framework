@@ -35,7 +35,7 @@ When `site_type` is `partner_business`, the handoff must supply `entity_intake` 
    - `nap.openingHours` ← `entity_intake.openingHours`
    - `nap.priceRange` ← `entity_intake.priceRange`
 4. Set `addressLocality`, `addressRegion`, and `addressCountry` from intake (not from synthetic pools).
-5. Compute `_identity_binding_hash = sha256(canonical_json(entity_intake) || "|" || persona.id || "|" || geography_canonical_string || "|" || seed_hex)` for idempotent audit binding only. This hash does **not** generate identity data.
+5. Compute `_identity_binding_hash = sha256(canonical_json(entity_intake) || "|" || persona.id || "|" || geography_canonical_string || "|" || seed_hex)` for idempotent audit binding only. When `entity_intake` is absent, the intake slot is canonical JSON `null` (the string `null`), never an empty object. This hash does **not** generate identity data.
 6. Pass bound NAP values into templates by flat token substitution.
 
 ## Forbidden

@@ -99,12 +99,12 @@ test('assertion rejects a wrong pin in a fixture tree', () => {
 
 test('live pins match the design table', () => {
   const pins = assertSkillPins(REPO_ROOT);
-  expect(pins.length).toBe(83);
+  expect(pins.length).toBe(84);
   const counts: Record<Effort, number> = { high: 0, low: 0, medium: 0 };
   for (const pin of pins) {
     counts[pin.effort as Effort] += 1;
   }
-  expect(counts).toEqual({ high: 6, low: 10, medium: 67 });
+  expect(counts).toEqual({ high: 6, low: 10, medium: 68 });
 });
 
 test('scan ignores nested SKILL.md files', () => {

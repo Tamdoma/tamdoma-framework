@@ -1,7 +1,7 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-2
-_weaver_seed: 16ce4435192ebc81
+_weaver_seed: 0c04b7a801f8c82a
 _weaver_skill_version: 1.0.0
 kind: home
 meta_description: "Practical plumbing notes for Tucson homes: Home."
@@ -10,16 +10,16 @@ slug: home
 title: Home - Tucson Plumbing Scout
 url_path: /
 ---
+Technicians check the anode rod during every standard heater visit.
 
-Crews replace supply lines in short runs so water is back on before dinner.
+A slow drain under a bathroom sink usually traces to a simple trap clog.
 
-Soil shifts under slab lines after long dry stretches break suddenly.
+Hard desert water leaves mineral scale inside heater tanks over time.
 
-Irrigation backflow checks matter most during the first warm weeks.
+A pressure test at the hose bib tells a homeowner plenty about the main.
 
-Crews label each branch line so future service calls go faster.
+See [Reference note 5 for Topn List Luxury Pick 14](https://www.ashrae.org/plumbing-note-site-2-5) for guidance 1.
 
-See [Reference note 1 for Home](https://www.epa.gov/plumbing-note-site-2-1) for guidance 1.
-See [Reference note 2 for Home](https://www.energy.gov/plumbing-note-site-2-2) for guidance 2.
+See [Reference note 35 for Blog Post Disruptor Pick 02](https://www.ashrae.org/plumbing-note-site-1-35) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>

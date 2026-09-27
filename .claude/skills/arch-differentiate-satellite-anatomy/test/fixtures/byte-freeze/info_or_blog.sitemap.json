@@ -1,0 +1,110 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "hvac-phoenix-az-persona-01",
+  "site_type": "info_or_blog",
+  "niche": "hvac",
+  "geography": {
+    "city": "Phoenix",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "0x01",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Home",
+      "depth": 0
+    },
+    {
+      "url_path": "/family-owned-topic-hub-summer-16",
+      "slug": "family-owned-topic-hub-summer-16",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Topic Hub Summer 16",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-topic-hub-efficiency-29",
+      "slug": "family-owned-topic-hub-efficiency-29",
+      "page_kind": "topic_hub",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Topic Hub Efficiency 29",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-topic-hub-summer-16/family-owned-article-schedule-49",
+      "slug": "family-owned-article-schedule-49",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-summer-16",
+      "display_title": "Family Owned Article Schedule 49",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-efficiency-29/family-owned-article-thermostat-34",
+      "slug": "family-owned-article-thermostat-34",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-efficiency-29",
+      "display_title": "Family Owned Article Thermostat 34",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-summer-16/family-owned-article-careful-12",
+      "slug": "family-owned-article-careful-12",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-summer-16",
+      "display_title": "Family Owned Article Careful 12",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-efficiency-29/family-owned-article-summer-16",
+      "slug": "family-owned-article-summer-16",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-efficiency-29",
+      "display_title": "Family Owned Article Summer 16",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-summer-16/family-owned-article-winter-17",
+      "slug": "family-owned-article-winter-17",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-summer-16",
+      "display_title": "Family Owned Article Winter 17",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-efficiency-29/family-owned-article-blower-38",
+      "slug": "family-owned-article-blower-38",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-efficiency-29",
+      "display_title": "Family Owned Article Blower 38",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-summer-16/family-owned-article-northside-13",
+      "slug": "family-owned-article-northside-13",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-summer-16",
+      "display_title": "Family Owned Article Northside 13",
+      "depth": 2
+    },
+    {
+      "url_path": "/family-owned-topic-hub-efficiency-29/family-owned-article-evening-07",
+      "slug": "family-owned-article-evening-07",
+      "page_kind": "article",
+      "parent_url_path": "/family-owned-topic-hub-efficiency-29",
+      "display_title": "Family Owned Article Evening 07",
+      "depth": 2
+    },
+    {
+      "url_path": "/company-values",
+      "slug": "company-values",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "Company Values",
+      "depth": 1
+    }
+  ]
+}

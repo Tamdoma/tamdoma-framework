@@ -5,247 +5,295 @@
     {
       "site_id": "site-2",
       "page_slug": "home",
-      "url": "https://www.epa.gov/plumbing-note-site-2-1",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "home",
-      "url": "https://www.energy.gov/plumbing-note-site-2-2",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-plumbing-blogs",
-      "url": "https://www.cpsc.gov/plumbing-note-site-2-3",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-plumbing-blogs",
-      "url": "https://www.nachi.org/plumbing-note-site-2-4",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-plumbing-blogs",
       "url": "https://www.ashrae.org/plumbing-note-site-2-5",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "best-water-heater-brands",
-      "url": "https://www.phccweb.org/plumbing-note-site-2-6",
+      "page_slug": "home",
+      "url": "https://www.ashrae.org/plumbing-note-site-1-35",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "best-water-heater-brands",
-      "url": "https://www.iapmo.org/plumbing-note-site-2-7",
+      "page_slug": "topn-list-eco-pick-05",
+      "url": "https://www.nachi.org/plumbing-note-site-1-4",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "best-water-heater-brands",
-      "url": "https://www.nibs.org/plumbing-note-site-2-8",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-water-heater-brands",
-      "url": "https://www.hud.gov/plumbing-note-site-2-9",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-tank-water-heater-brands",
-      "url": "https://www.fema.gov/plumbing-note-site-2-10",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "best-tank-water-heater-brands",
-      "url": "https://www.epa.gov/plumbing-note-site-2-11",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "cottonwood-plumbing-drain",
-      "url": "https://www.energy.gov/plumbing-note-site-2-12",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "cottonwood-plumbing-drain",
-      "url": "https://www.cpsc.gov/plumbing-note-site-2-13",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "cottonwood-plumbing-drain",
-      "url": "https://www.nachi.org/plumbing-note-site-2-14",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "copper-state-rooter",
-      "url": "https://www.ashrae.org/plumbing-note-site-2-15",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "copper-state-rooter",
-      "url": "https://www.phccweb.org/plumbing-note-site-2-16",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "copper-state-rooter",
-      "url": "https://www.iapmo.org/plumbing-note-site-2-17",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "copper-state-rooter",
-      "url": "https://www.nibs.org/plumbing-note-site-2-18",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "sonoran-flow-works",
-      "url": "https://www.hud.gov/plumbing-note-site-2-19",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "sonoran-flow-works",
-      "url": "https://www.fema.gov/plumbing-note-site-2-20",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "desert-line-plumbing",
-      "url": "https://www.epa.gov/plumbing-note-site-2-21",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "desert-line-plumbing",
-      "url": "https://www.energy.gov/plumbing-note-site-2-22",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "desert-line-plumbing",
-      "url": "https://www.cpsc.gov/plumbing-note-site-2-23",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "catalina-pipe-services",
-      "url": "https://www.nachi.org/plumbing-note-site-2-24",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "catalina-pipe-services",
-      "url": "https://www.ashrae.org/plumbing-note-site-2-25",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "catalina-pipe-services",
-      "url": "https://www.phccweb.org/plumbing-note-site-2-26",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "catalina-pipe-services",
-      "url": "https://www.iapmo.org/plumbing-note-site-2-27",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "pvc-vs-copper",
-      "url": "https://www.nibs.org/plumbing-note-site-2-28",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "pvc-vs-copper",
-      "url": "https://www.hud.gov/plumbing-note-site-2-29",
-      "iso_timestamp": "2026-05-10T12:00:00.000Z"
-    },
-    {
-      "site_id": "site-2",
-      "page_slug": "tankless-vs-traditional-water-heaters",
+      "page_slug": "topn-list-eco-pick-05",
       "url": "https://www.fema.gov/plumbing-note-site-2-30",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-vs-traditional-water-heaters",
-      "url": "https://www.epa.gov/plumbing-note-site-2-31",
+      "page_slug": "topn-list-eco-pick-05",
+      "url": "https://www.nibs.org/plumbing-note-site-1-38",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-vs-traditional-water-heaters",
-      "url": "https://www.energy.gov/plumbing-note-site-2-32",
+      "page_slug": "topn-list-eco-pick-09",
+      "url": "https://www.ashrae.org/plumbing-note-site-2-25",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-water-heater-pex-or-copper",
-      "url": "https://www.cpsc.gov/plumbing-note-site-2-33",
+      "page_slug": "topn-list-eco-pick-09",
+      "url": "https://www.energy.gov/plumbing-note-site-4-22",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-water-heater-pex-or-copper",
-      "url": "https://www.nachi.org/plumbing-note-site-2-34",
+      "page_slug": "topn-list-eco-pick-09",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-17",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-water-heater-pex-or-copper",
-      "url": "https://www.ashrae.org/plumbing-note-site-2-35",
+      "page_slug": "topn-list-eco-pick-06",
+      "url": "https://www.fema.gov/plumbing-note-site-4-120",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "tankless-water-heater-pex-or-copper",
+      "page_slug": "topn-list-eco-pick-06",
+      "url": "https://www.epa.gov/plumbing-note-site-3-41",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "topn-list-eco-pick-06",
+      "url": "https://www.epa.gov/plumbing-note-site-4-31",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "topn-list-eco-pick-06",
+      "url": "https://www.fema.gov/plumbing-note-site-3-30",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "topn-list-eco-pick-01",
+      "url": "https://www.nachi.org/plumbing-note-site-4-74",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "topn-list-eco-pick-01",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-107",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "topn-list-eco-pick-01",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-87",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "cottonwood-plumbing-drain",
+      "url": "https://www.iapmo.org/plumbing-note-site-4-27",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "cottonwood-plumbing-drain",
       "url": "https://www.phccweb.org/plumbing-note-site-2-36",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "dura-pex-vs-copper",
-      "url": "https://www.iapmo.org/plumbing-note-site-2-37",
+      "page_slug": "copper-state-rooter",
+      "url": "https://www.cpsc.gov/plumbing-note-site-3-3",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "dura-pex-vs-copper",
-      "url": "https://www.nibs.org/plumbing-note-site-2-38",
+      "page_slug": "copper-state-rooter",
+      "url": "https://www.energy.gov/plumbing-note-site-4-82",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "professional-affiliations",
+      "page_slug": "sonoran-flow-works",
+      "url": "https://www.epa.gov/plumbing-note-site-2-31",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "sonoran-flow-works",
+      "url": "https://www.energy.gov/plumbing-note-site-2-32",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "sonoran-flow-works",
+      "url": "https://www.epa.gov/plumbing-note-site-2-1",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "desert-line-plumbing",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-16",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "desert-line-plumbing",
+      "url": "https://www.nibs.org/plumbing-note-site-2-8",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://www.energy.gov/plumbing-note-site-2-12",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://www.nachi.org/plumbing-note-site-4-64",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "catalina-pipe-services",
+      "url": "https://www.nachi.org/plumbing-note-site-1-34",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://www.ashrae.org/plumbing-note-site-4-75",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://www.fema.gov/plumbing-note-site-4-70",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://www.nachi.org/plumbing-note-site-2-24",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "old-pueblo-drain-co",
+      "url": "https://www.epa.gov/plumbing-note-site-1-1",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://www.nachi.org/plumbing-note-site-2-14",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://www.fema.gov/plumbing-note-site-4-60",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://www.hud.gov/plumbing-note-site-1-19",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "saguaro-mechanical",
+      "url": "https://www.epa.gov/plumbing-note-site-3-1",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://www.nibs.org/plumbing-note-site-1-28",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://www.phccweb.org/plumbing-note-site-4-36",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://www.nibs.org/plumbing-note-site-4-68",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "mission-district-plumbing",
+      "url": "https://www.nibs.org/plumbing-note-site-4-28",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "comparison-eco-pick-09",
+      "url": "https://www.ashrae.org/plumbing-note-site-3-45",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "comparison-eco-pick-09",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "comparison-eco-pick-03",
+      "url": "https://www.cpsc.gov/plumbing-note-site-1-23",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "comparison-eco-pick-03",
       "url": "https://www.hud.gov/plumbing-note-site-2-39",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "professional-affiliations",
-      "url": "https://www.fema.gov/plumbing-note-site-2-40",
+      "page_slug": "comparison-eco-pick-03",
+      "url": "https://www.cpsc.gov/plumbing-note-site-4-13",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     },
     {
       "site_id": "site-2",
-      "page_slug": "professional-affiliations",
+      "page_slug": "about-default-pick-06",
       "url": "https://www.epa.gov/plumbing-note-site-2-41",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "about-default-pick-06",
+      "url": "https://www.phccweb.org/plumbing-note-site-1-26",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "about-default-pick-06",
+      "url": "https://www.nachi.org/plumbing-note-site-1-14",
+      "iso_timestamp": "2026-05-10T12:00:00.000Z"
+    },
+    {
+      "site_id": "site-2",
+      "page_slug": "about-default-pick-06",
+      "url": "https://www.hud.gov/plumbing-note-site-4-19",
       "iso_timestamp": "2026-05-10T12:00:00.000Z"
     }
   ],
@@ -257,123 +305,40 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-home",
-        "body_sha256": "2bef0d7c1756050a4dc0624153dc561b8f0a82c5581c04f64e6d72f50130e10d"
+        "body_sha256": "82225bd42a1b6265068838583df2657bf2f587bef5dc1eaeb35df9f73f7a0790"
       },
       "links": [
         {
           "kind": "client",
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "anchor_type": "branded",
+          "anchor_text": "cottonwood-plumbing.example",
+          "anchor_type": "naked",
           "target_url": "https://cottonwood-plumbing.example/",
           "position": "footer"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 1 for Home",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-1",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 2 for Home",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-2",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "2bef0d7c1756050a4dc0624153dc561b8f0a82c5581c04f64e6d72f50130e10d",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-home"
-        },
-        {
-          "anchor_text": "Reference note 1 for Home",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-1",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-home"
-        },
-        {
-          "anchor_text": "Reference note 2 for Home",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-2",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-home"
-        }
-      ]
-    },
-    {
-      "slug": "best-plumbing-blogs",
-      "kind": "topn_list",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-best-plumbing-blogs",
-        "body_sha256": "938fee436aca6d34e7b54f541d278bf64c5be4f7017e367d3412cfca464924e7"
-      },
-      "links": [
-        {
-          "kind": "client",
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "anchor_type": "branded",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "position": "body"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 3 for Topn List Luxury Pick 14",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-3",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 4 for Topn List Luxury Pick 14",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-4",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
           "anchor_text": "Reference note 5 for Topn List Luxury Pick 14",
           "anchor_type": "dilutor",
           "target_url": "https://www.ashrae.org/plumbing-note-site-2-5",
           "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 35 for Blog Post Disruptor Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-1-35",
+          "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "938fee436aca6d34e7b54f541d278bf64c5be4f7017e367d3412cfca464924e7",
+      "anchor_judgments_body_sha256": "82225bd42a1b6265068838583df2657bf2f587bef5dc1eaeb35df9f73f7a0790",
       "anchor_judgments": [
         {
-          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_text": "cottonwood-plumbing.example",
           "target_url": "https://cottonwood-plumbing.example/",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-plumbing-blogs"
-        },
-        {
-          "anchor_text": "Reference note 3 for Topn List Luxury Pick 14",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-3",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-plumbing-blogs"
-        },
-        {
-          "anchor_text": "Reference note 4 for Topn List Luxury Pick 14",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-4",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-plumbing-blogs"
+          "tool_use_id": "toolu-fixture-site-2-home"
         },
         {
           "anchor_text": "Reference note 5 for Topn List Luxury Pick 14",
@@ -381,18 +346,26 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-plumbing-blogs"
+          "tool_use_id": "toolu-fixture-site-2-home"
+        },
+        {
+          "anchor_text": "Reference note 35 for Blog Post Disruptor Pick 02",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-1-35",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-home"
         }
       ]
     },
     {
-      "slug": "best-water-heater-brands",
+      "slug": "topn-list-eco-pick-05",
       "kind": "topn_list",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands",
-        "body_sha256": "f2d4271c89be0e307a7525da71d9a255912290fcb89758e17e925e7c21fc3f93"
+        "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-05",
+        "body_sha256": "f5ea26d0288dd034214d583e2eba0ba99101e4c0c66ba1d9133fd8012dd7bbad"
       },
       "links": [
         {
@@ -404,34 +377,27 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 6 for Topn List Luxury Pick 01",
+          "anchor_text": "Reference note 4 for Service Disruptor Pick 12",
           "anchor_type": "dilutor",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-6",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-4",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 7 for Topn List Luxury Pick 01",
+          "anchor_text": "Reference note 30 for Comparison Luxury Pick 06",
           "anchor_type": "dilutor",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-7",
+          "target_url": "https://www.fema.gov/plumbing-note-site-2-30",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 8 for Topn List Luxury Pick 01",
+          "anchor_text": "Reference note 38 for Blog Post Disruptor Pick 07",
           "anchor_type": "dilutor",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-8",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 9 for Topn List Luxury Pick 01",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-9",
+          "target_url": "https://www.nibs.org/plumbing-note-site-1-38",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "f2d4271c89be0e307a7525da71d9a255912290fcb89758e17e925e7c21fc3f93",
+      "anchor_judgments_body_sha256": "f5ea26d0288dd034214d583e2eba0ba99101e4c0c66ba1d9133fd8012dd7bbad",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -439,50 +405,207 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-05"
         },
         {
-          "anchor_text": "Reference note 6 for Topn List Luxury Pick 01",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-6",
+          "anchor_text": "Reference note 4 for Service Disruptor Pick 12",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-4",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-05"
         },
         {
-          "anchor_text": "Reference note 7 for Topn List Luxury Pick 01",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-7",
+          "anchor_text": "Reference note 30 for Comparison Luxury Pick 06",
+          "target_url": "https://www.fema.gov/plumbing-note-site-2-30",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-05"
         },
         {
-          "anchor_text": "Reference note 8 for Topn List Luxury Pick 01",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-8",
+          "anchor_text": "Reference note 38 for Blog Post Disruptor Pick 07",
+          "target_url": "https://www.nibs.org/plumbing-note-site-1-38",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands"
-        },
-        {
-          "anchor_text": "Reference note 9 for Topn List Luxury Pick 01",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-9",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-05"
         }
       ]
     },
     {
-      "slug": "best-tank-water-heater-brands",
+      "slug": "topn-list-eco-pick-09",
       "kind": "topn_list",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-best-tank-water-heater-brands",
-        "body_sha256": "7b59ad1ac2b1142471d7218c5e05acdafb11de6010f964281eceeceb168a3d91"
+        "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-09",
+        "body_sha256": "0cb777b9f20f2361d9ebe62002dac97885063d91b7e7fbba66ffa8d7d31147c7"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Topn List Eco Pick 09",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 25 for Catalina Pipe Services",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-2-25",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 22 for Question Detail Default Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-22",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 17 for Foothills Edge",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-17",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0cb777b9f20f2361d9ebe62002dac97885063d91b7e7fbba66ffa8d7d31147c7",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Topn List Eco Pick 09",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 25 for Catalina Pipe Services",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-2-25",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 22 for Question Detail Default Pick 05",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-22",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 17 for Foothills Edge",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-17",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-09"
+        }
+      ]
+    },
+    {
+      "slug": "topn-list-eco-pick-06",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06",
+        "body_sha256": "0d068f086450d150aea04478e8158c72e1def3478c319c106cd060197760ec35"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Topn List Eco Pick 06",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 120 for Question Detail Default Pick 16",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-120",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 41 for Article Local Expert Pick 15",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-3-41",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 31 for Question Detail Default Pick 44",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-31",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 30 for Article Local Expert Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-3-30",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "0d068f086450d150aea04478e8158c72e1def3478c319c106cd060197760ec35",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Topn List Eco Pick 06",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 120 for Question Detail Default Pick 16",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-120",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 41 for Article Local Expert Pick 15",
+          "target_url": "https://www.epa.gov/plumbing-note-site-3-41",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 31 for Question Detail Default Pick 44",
+          "target_url": "https://www.epa.gov/plumbing-note-site-4-31",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 30 for Article Local Expert Pick 11",
+          "target_url": "https://www.fema.gov/plumbing-note-site-3-30",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-06"
+        }
+      ]
+    },
+    {
+      "slug": "topn-list-eco-pick-01",
+      "kind": "topn_list",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-01",
+        "body_sha256": "314034e3c00c3f9095fc3e23be9a3a39b7b6428d347f50f734eb38262e9140aa"
       },
       "links": [
         {
@@ -494,20 +617,27 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 10 for Topn List Luxury Pick 02",
+          "anchor_text": "Reference note 74 for Question Detail Default Pick 49",
           "anchor_type": "dilutor",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-10",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-74",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 11 for Topn List Luxury Pick 02",
+          "anchor_text": "Reference note 107 for Question Detail Default Pick 15",
           "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-11",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-107",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 87 for Question Detail Default Pick 04",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-87",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "7b59ad1ac2b1142471d7218c5e05acdafb11de6010f964281eceeceb168a3d91",
+      "anchor_judgments_body_sha256": "314034e3c00c3f9095fc3e23be9a3a39b7b6428d347f50f734eb38262e9140aa",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -515,23 +645,31 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-tank-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-01"
         },
         {
-          "anchor_text": "Reference note 10 for Topn List Luxury Pick 02",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-10",
+          "anchor_text": "Reference note 74 for Question Detail Default Pick 49",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-74",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-tank-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-01"
         },
         {
-          "anchor_text": "Reference note 11 for Topn List Luxury Pick 02",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-11",
+          "anchor_text": "Reference note 107 for Question Detail Default Pick 15",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-107",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-best-tank-water-heater-brands"
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-01"
+        },
+        {
+          "anchor_text": "Reference note 87 for Question Detail Default Pick 04",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-87",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-topn-list-eco-pick-01"
         }
       ]
     },
@@ -542,7 +680,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-cottonwood-plumbing-drain",
-        "body_sha256": "c0f5e28c97aa67d709d952436ef278c74008edf9e06cd665ba2e9f28562d33c2"
+        "body_sha256": "e598f0b78630c9dd0a555923f04c5af71e7799425377dc29d5e4303f9ae4fad5"
       },
       "links": [
         {
@@ -554,27 +692,20 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 12 for Cottonwood Plumbing Drain",
+          "anchor_text": "Reference note 27 for Question Detail Default Pick 07",
           "anchor_type": "dilutor",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-12",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-27",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 13 for Cottonwood Plumbing Drain",
+          "anchor_text": "Reference note 36 for Comparison Luxury Pick 09",
           "anchor_type": "dilutor",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-13",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 14 for Cottonwood Plumbing Drain",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-14",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-2-36",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "c0f5e28c97aa67d709d952436ef278c74008edf9e06cd665ba2e9f28562d33c2",
+      "anchor_judgments_body_sha256": "e598f0b78630c9dd0a555923f04c5af71e7799425377dc29d5e4303f9ae4fad5",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -585,24 +716,16 @@
           "tool_use_id": "toolu-fixture-site-2-cottonwood-plumbing-drain"
         },
         {
-          "anchor_text": "Reference note 12 for Cottonwood Plumbing Drain",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-12",
+          "anchor_text": "Reference note 27 for Question Detail Default Pick 07",
+          "target_url": "https://www.iapmo.org/plumbing-note-site-4-27",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
           "tool_use_id": "toolu-fixture-site-2-cottonwood-plumbing-drain"
         },
         {
-          "anchor_text": "Reference note 13 for Cottonwood Plumbing Drain",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-13",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-cottonwood-plumbing-drain"
-        },
-        {
-          "anchor_text": "Reference note 14 for Cottonwood Plumbing Drain",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-14",
+          "anchor_text": "Reference note 36 for Comparison Luxury Pick 09",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-2-36",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
@@ -617,7 +740,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-copper-state-rooter",
-        "body_sha256": "a1f89aad57e316f2724bfea27c9970375c18dc66163ea35c05d6a9578347a96d"
+        "body_sha256": "7353a8280599759d586d4c317b261994b816068e2ffdff15d2967258e4957cc0"
       },
       "links": [
         {
@@ -629,34 +752,20 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 15 for Copper State Rooter",
+          "anchor_text": "Reference note 3 for Topic Hub Local Expert Pick 05",
           "anchor_type": "dilutor",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-15",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-3-3",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 16 for Copper State Rooter",
+          "anchor_text": "Reference note 82 for Question Detail Default Pick 14",
           "anchor_type": "dilutor",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-16",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 17 for Copper State Rooter",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-17",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 18 for Copper State Rooter",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-18",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-82",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "a1f89aad57e316f2724bfea27c9970375c18dc66163ea35c05d6a9578347a96d",
+      "anchor_judgments_body_sha256": "7353a8280599759d586d4c317b261994b816068e2ffdff15d2967258e4957cc0",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -667,32 +776,16 @@
           "tool_use_id": "toolu-fixture-site-2-copper-state-rooter"
         },
         {
-          "anchor_text": "Reference note 15 for Copper State Rooter",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-15",
+          "anchor_text": "Reference note 3 for Topic Hub Local Expert Pick 05",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-3-3",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
           "tool_use_id": "toolu-fixture-site-2-copper-state-rooter"
         },
         {
-          "anchor_text": "Reference note 16 for Copper State Rooter",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-16",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-copper-state-rooter"
-        },
-        {
-          "anchor_text": "Reference note 17 for Copper State Rooter",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-17",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-copper-state-rooter"
-        },
-        {
-          "anchor_text": "Reference note 18 for Copper State Rooter",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-18",
+          "anchor_text": "Reference note 82 for Question Detail Default Pick 14",
+          "target_url": "https://www.energy.gov/plumbing-note-site-4-82",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
@@ -707,7 +800,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-sonoran-flow-works",
-        "body_sha256": "78b074ffb03cece786c9802a241d2613ebd262452368fa0401dd419aa6cf100e"
+        "body_sha256": "6fdbbd5d4b753814a96dfe9e8aae4a32e0ceaee004183da18c70ed70eb8e279e"
       },
       "links": [
         {
@@ -715,24 +808,31 @@
           "anchor_text": "Cottonwood Plumbing & Drain",
           "anchor_type": "branded",
           "target_url": "https://cottonwood-plumbing.example/",
-          "position": "body"
+          "position": "footer"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 19 for Sonoran Flow Works",
+          "anchor_text": "Reference note 31 for Comparison Luxury Pick 06",
           "anchor_type": "dilutor",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-19",
+          "target_url": "https://www.epa.gov/plumbing-note-site-2-31",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 20 for Sonoran Flow Works",
+          "anchor_text": "Reference note 32 for Comparison Luxury Pick 06",
           "anchor_type": "dilutor",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-20",
+          "target_url": "https://www.energy.gov/plumbing-note-site-2-32",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 1 for Home",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-2-1",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "78b074ffb03cece786c9802a241d2613ebd262452368fa0401dd419aa6cf100e",
+      "anchor_judgments_body_sha256": "6fdbbd5d4b753814a96dfe9e8aae4a32e0ceaee004183da18c70ed70eb8e279e",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -743,16 +843,24 @@
           "tool_use_id": "toolu-fixture-site-2-sonoran-flow-works"
         },
         {
-          "anchor_text": "Reference note 19 for Sonoran Flow Works",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-19",
+          "anchor_text": "Reference note 31 for Comparison Luxury Pick 06",
+          "target_url": "https://www.epa.gov/plumbing-note-site-2-31",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
           "tool_use_id": "toolu-fixture-site-2-sonoran-flow-works"
         },
         {
-          "anchor_text": "Reference note 20 for Sonoran Flow Works",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-20",
+          "anchor_text": "Reference note 32 for Comparison Luxury Pick 06",
+          "target_url": "https://www.energy.gov/plumbing-note-site-2-32",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-sonoran-flow-works"
+        },
+        {
+          "anchor_text": "Reference note 1 for Home",
+          "target_url": "https://www.epa.gov/plumbing-note-site-2-1",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
@@ -767,7 +875,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-desert-line-plumbing",
-        "body_sha256": "604becb24b866ba4851353e50f519fa977ff33befc31b9fdcabd63b42769b464"
+        "body_sha256": "64af4d506333756a80c9d539a7ac95c994273e0bea39da93fca082eb9cc59965"
       },
       "links": [
         {
@@ -775,31 +883,24 @@
           "anchor_text": "Cottonwood Plumbing & Drain",
           "anchor_type": "branded",
           "target_url": "https://cottonwood-plumbing.example/",
-          "position": "footer"
+          "position": "body"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 21 for Desert Line Plumbing",
+          "anchor_text": "Reference note 16 for Foothills Edge",
           "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-21",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-16",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 22 for Desert Line Plumbing",
+          "anchor_text": "Reference note 8 for Topn List Luxury Pick 01",
           "anchor_type": "dilutor",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-22",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 23 for Desert Line Plumbing",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-23",
+          "target_url": "https://www.nibs.org/plumbing-note-site-2-8",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "604becb24b866ba4851353e50f519fa977ff33befc31b9fdcabd63b42769b464",
+      "anchor_judgments_body_sha256": "64af4d506333756a80c9d539a7ac95c994273e0bea39da93fca082eb9cc59965",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -810,24 +911,16 @@
           "tool_use_id": "toolu-fixture-site-2-desert-line-plumbing"
         },
         {
-          "anchor_text": "Reference note 21 for Desert Line Plumbing",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-21",
+          "anchor_text": "Reference note 16 for Foothills Edge",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-16",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
           "tool_use_id": "toolu-fixture-site-2-desert-line-plumbing"
         },
         {
-          "anchor_text": "Reference note 22 for Desert Line Plumbing",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-22",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-desert-line-plumbing"
-        },
-        {
-          "anchor_text": "Reference note 23 for Desert Line Plumbing",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-23",
+          "anchor_text": "Reference note 8 for Topn List Luxury Pick 01",
+          "target_url": "https://www.nibs.org/plumbing-note-site-2-8",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
@@ -842,7 +935,7 @@
         "source": "session",
         "session_id": "fixture-session-site-2",
         "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services",
-        "body_sha256": "b589227cbc1e1e9428fd7b2685ce0aa7e49719ca6567956c4ae57b2ad53ac216"
+        "body_sha256": "a4919ac4f10d546bb4c09d7df830621d48ad8891231612bb0626ce9b1a4cceb6"
       },
       "links": [
         {
@@ -851,6 +944,110 @@
           "anchor_type": "branded",
           "target_url": "https://cottonwood-plumbing.example/",
           "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 12 for Cottonwood Plumbing Drain",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.energy.gov/plumbing-note-site-2-12",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 64 for Question Detail Default Pick 03",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-64",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 113 for Question Detail Default Pick 08",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 34 for Blog Post Disruptor Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-34",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "a4919ac4f10d546bb4c09d7df830621d48ad8891231612bb0626ce9b1a4cceb6",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+        },
+        {
+          "anchor_text": "Reference note 12 for Cottonwood Plumbing Drain",
+          "target_url": "https://www.energy.gov/plumbing-note-site-2-12",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+        },
+        {
+          "anchor_text": "Reference note 64 for Question Detail Default Pick 03",
+          "target_url": "https://www.nachi.org/plumbing-note-site-4-64",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+        },
+        {
+          "anchor_text": "Reference note 113 for Question Detail Default Pick 08",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-113",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+        },
+        {
+          "anchor_text": "Reference note 34 for Blog Post Disruptor Pick 02",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-34",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+        }
+      ]
+    },
+    {
+      "slug": "old-pueblo-drain-co",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co",
+        "body_sha256": "2968bc86f2de1df6e75191eed63d139167aaf3771bb04dcb527cf9f00ac7a83c"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Old Pueblo Drain Co",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 75 for Question Detail Default Pick 32",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-75",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 70 for Question Detail Default Pick 27",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-70",
+          "position": "dilutor"
         },
         {
           "kind": "dilutor",
@@ -861,35 +1058,37 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 25 for Catalina Pipe Services",
+          "anchor_text": "Reference note 1 for Home",
           "anchor_type": "dilutor",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-25",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 26 for Catalina Pipe Services",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-26",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 27 for Catalina Pipe Services",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-27",
+          "target_url": "https://www.epa.gov/plumbing-note-site-1-1",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "b589227cbc1e1e9428fd7b2685ce0aa7e49719ca6567956c4ae57b2ad53ac216",
+      "anchor_judgments_body_sha256": "2968bc86f2de1df6e75191eed63d139167aaf3771bb04dcb527cf9f00ac7a83c",
       "anchor_judgments": [
         {
-          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_text": "Old Pueblo Drain Co",
           "target_url": "https://cottonwood-plumbing.example/",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+          "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co"
+        },
+        {
+          "anchor_text": "Reference note 75 for Question Detail Default Pick 32",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-4-75",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co"
+        },
+        {
+          "anchor_text": "Reference note 70 for Question Detail Default Pick 27",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-70",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co"
         },
         {
           "anchor_text": "Reference note 24 for Catalina Pipe Services",
@@ -897,42 +1096,266 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+          "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co"
         },
         {
-          "anchor_text": "Reference note 25 for Catalina Pipe Services",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-25",
+          "anchor_text": "Reference note 1 for Home",
+          "target_url": "https://www.epa.gov/plumbing-note-site-1-1",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
-        },
-        {
-          "anchor_text": "Reference note 26 for Catalina Pipe Services",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-26",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
-        },
-        {
-          "anchor_text": "Reference note 27 for Catalina Pipe Services",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-27",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-catalina-pipe-services"
+          "tool_use_id": "toolu-fixture-site-2-old-pueblo-drain-co"
         }
       ]
     },
     {
-      "slug": "pvc-vs-copper",
+      "slug": "saguaro-mechanical",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical",
+        "body_sha256": "3bd02b93534be41916907e155243d9c58fd7354184ad2043383edc403e6f6bdb"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "cottonwood-plumbing.example",
+          "anchor_type": "naked",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 14 for Cottonwood Plumbing Drain",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-2-14",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 60 for Question Detail Default Pick 41",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-60",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 19 for Dunbar Spring",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-1-19",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 1 for Home",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.epa.gov/plumbing-note-site-3-1",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "3bd02b93534be41916907e155243d9c58fd7354184ad2043383edc403e6f6bdb",
+      "anchor_judgments": [
+        {
+          "anchor_text": "cottonwood-plumbing.example",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical"
+        },
+        {
+          "anchor_text": "Reference note 14 for Cottonwood Plumbing Drain",
+          "target_url": "https://www.nachi.org/plumbing-note-site-2-14",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical"
+        },
+        {
+          "anchor_text": "Reference note 60 for Question Detail Default Pick 41",
+          "target_url": "https://www.fema.gov/plumbing-note-site-4-60",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical"
+        },
+        {
+          "anchor_text": "Reference note 19 for Dunbar Spring",
+          "target_url": "https://www.hud.gov/plumbing-note-site-1-19",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical"
+        },
+        {
+          "anchor_text": "Reference note 1 for Home",
+          "target_url": "https://www.epa.gov/plumbing-note-site-3-1",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-saguaro-mechanical"
+        }
+      ]
+    },
+    {
+      "slug": "mission-district-plumbing",
+      "kind": "provider_review",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing",
+        "body_sha256": "23ab22cba83484f0ae161014bde3d6b8489862c49dc8b9969202e8b918d33152"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "anchor_type": "branded",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "body"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 28 for About Default Pick 06",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-1-28",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 36 for Question Detail Default Pick 11",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-36",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 68 for Question Detail Default Pick 47",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-68",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 28 for Question Detail Default Pick 40",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-28",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "23ab22cba83484f0ae161014bde3d6b8489862c49dc8b9969202e8b918d33152",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Cottonwood Plumbing & Drain",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing"
+        },
+        {
+          "anchor_text": "Reference note 28 for About Default Pick 06",
+          "target_url": "https://www.nibs.org/plumbing-note-site-1-28",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing"
+        },
+        {
+          "anchor_text": "Reference note 36 for Question Detail Default Pick 11",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-4-36",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing"
+        },
+        {
+          "anchor_text": "Reference note 68 for Question Detail Default Pick 47",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-68",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing"
+        },
+        {
+          "anchor_text": "Reference note 28 for Question Detail Default Pick 40",
+          "target_url": "https://www.nibs.org/plumbing-note-site-4-28",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-mission-district-plumbing"
+        }
+      ]
+    },
+    {
+      "slug": "comparison-eco-pick-09",
       "kind": "comparison",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-pvc-vs-copper",
-        "body_sha256": "33305ad6e019be4d8c2f726e33e006e64186476e537ac02684a7708202d2c7ff"
+        "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-09",
+        "body_sha256": "e6f5dcb656a75554c74f55da8091111f1fa72783c3dd3f69cc4249a7b65021c9"
+      },
+      "links": [
+        {
+          "kind": "client",
+          "anchor_text": "Comparison Eco Pick 09",
+          "anchor_type": "partial_match",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "position": "footer"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 45 for Article Local Expert Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-3-45",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 23 for Question Detail Default Pick 05",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+          "position": "dilutor"
+        }
+      ],
+      "anchor_judgments_body_sha256": "e6f5dcb656a75554c74f55da8091111f1fa72783c3dd3f69cc4249a7b65021c9",
+      "anchor_judgments": [
+        {
+          "anchor_text": "Comparison Eco Pick 09",
+          "target_url": "https://cottonwood-plumbing.example/",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 45 for Article Local Expert Pick 05",
+          "target_url": "https://www.ashrae.org/plumbing-note-site-3-45",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-09"
+        },
+        {
+          "anchor_text": "Reference note 23 for Question Detail Default Pick 05",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-23",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-09"
+        }
+      ]
+    },
+    {
+      "slug": "comparison-eco-pick-03",
+      "kind": "comparison",
+      "generation": {
+        "source": "session",
+        "session_id": "fixture-session-site-2",
+        "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-03",
+        "body_sha256": "1ae63d29d1bc738574b93fde05d56c657e9d074931da238bcbf7588ccae8660f"
       },
       "links": [
         {
@@ -944,20 +1367,27 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 28 for Comparison Luxury Pick 13",
+          "anchor_text": "Reference note 23 for Rita Ranch",
           "anchor_type": "dilutor",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-28",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-1-23",
           "position": "dilutor"
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 29 for Comparison Luxury Pick 13",
+          "anchor_text": "Reference note 39 for About Default Pick 08",
           "anchor_type": "dilutor",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-29",
+          "target_url": "https://www.hud.gov/plumbing-note-site-2-39",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 13 for Seasonal Preparation",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-13",
           "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "33305ad6e019be4d8c2f726e33e006e64186476e537ac02684a7708202d2c7ff",
+      "anchor_judgments_body_sha256": "1ae63d29d1bc738574b93fde05d56c657e9d074931da238bcbf7588ccae8660f",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -965,259 +1395,42 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-pvc-vs-copper"
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-03"
         },
         {
-          "anchor_text": "Reference note 28 for Comparison Luxury Pick 13",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-28",
+          "anchor_text": "Reference note 23 for Rita Ranch",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-1-23",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-pvc-vs-copper"
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-03"
         },
         {
-          "anchor_text": "Reference note 29 for Comparison Luxury Pick 13",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-29",
+          "anchor_text": "Reference note 39 for About Default Pick 08",
+          "target_url": "https://www.hud.gov/plumbing-note-site-2-39",
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-pvc-vs-copper"
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-03"
+        },
+        {
+          "anchor_text": "Reference note 13 for Seasonal Preparation",
+          "target_url": "https://www.cpsc.gov/plumbing-note-site-4-13",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-comparison-eco-pick-03"
         }
       ]
     },
     {
-      "slug": "tankless-vs-traditional-water-heaters",
-      "kind": "comparison",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-tankless-vs-traditional-water-heaters",
-        "body_sha256": "32a472cc7c9657f9dd89a735f2ccc5aa8cb43bd6997f9f5d4fd1f1e107d53554"
-      },
-      "links": [
-        {
-          "kind": "client",
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "anchor_type": "branded",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "position": "footer"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 30 for Comparison Luxury Pick 06",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-30",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 31 for Comparison Luxury Pick 06",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-31",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 32 for Comparison Luxury Pick 06",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-32",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "32a472cc7c9657f9dd89a735f2ccc5aa8cb43bd6997f9f5d4fd1f1e107d53554",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-vs-traditional-water-heaters"
-        },
-        {
-          "anchor_text": "Reference note 30 for Comparison Luxury Pick 06",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-30",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-vs-traditional-water-heaters"
-        },
-        {
-          "anchor_text": "Reference note 31 for Comparison Luxury Pick 06",
-          "target_url": "https://www.epa.gov/plumbing-note-site-2-31",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-vs-traditional-water-heaters"
-        },
-        {
-          "anchor_text": "Reference note 32 for Comparison Luxury Pick 06",
-          "target_url": "https://www.energy.gov/plumbing-note-site-2-32",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-vs-traditional-water-heaters"
-        }
-      ]
-    },
-    {
-      "slug": "tankless-water-heater-pex-or-copper",
-      "kind": "comparison",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper",
-        "body_sha256": "21e1d35426a6e5590e4e5fb79313e50b00dc4098d05be8c2e232ba49bc1d9f3d"
-      },
-      "links": [
-        {
-          "kind": "client",
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "anchor_type": "branded",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "position": "footer"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 33 for Comparison Luxury Pick 09",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-33",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 34 for Comparison Luxury Pick 09",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-34",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 35 for Comparison Luxury Pick 09",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-35",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 36 for Comparison Luxury Pick 09",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-36",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "21e1d35426a6e5590e4e5fb79313e50b00dc4098d05be8c2e232ba49bc1d9f3d",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper"
-        },
-        {
-          "anchor_text": "Reference note 33 for Comparison Luxury Pick 09",
-          "target_url": "https://www.cpsc.gov/plumbing-note-site-2-33",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper"
-        },
-        {
-          "anchor_text": "Reference note 34 for Comparison Luxury Pick 09",
-          "target_url": "https://www.nachi.org/plumbing-note-site-2-34",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper"
-        },
-        {
-          "anchor_text": "Reference note 35 for Comparison Luxury Pick 09",
-          "target_url": "https://www.ashrae.org/plumbing-note-site-2-35",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper"
-        },
-        {
-          "anchor_text": "Reference note 36 for Comparison Luxury Pick 09",
-          "target_url": "https://www.phccweb.org/plumbing-note-site-2-36",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-tankless-water-heater-pex-or-copper"
-        }
-      ]
-    },
-    {
-      "slug": "dura-pex-vs-copper",
-      "kind": "comparison",
-      "generation": {
-        "source": "session",
-        "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-dura-pex-vs-copper",
-        "body_sha256": "c1906424b4cde7324e07df0b8604b3f8ee87cf94c58563b24fe4f173b46871d3"
-      },
-      "links": [
-        {
-          "kind": "client",
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "anchor_type": "branded",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "position": "footer"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 37 for Comparison Luxury Pick 07",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-37",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 38 for Comparison Luxury Pick 07",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-38",
-          "position": "dilutor"
-        }
-      ],
-      "anchor_judgments_body_sha256": "c1906424b4cde7324e07df0b8604b3f8ee87cf94c58563b24fe4f173b46871d3",
-      "anchor_judgments": [
-        {
-          "anchor_text": "Cottonwood Plumbing & Drain",
-          "target_url": "https://cottonwood-plumbing.example/",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-dura-pex-vs-copper"
-        },
-        {
-          "anchor_text": "Reference note 37 for Comparison Luxury Pick 07",
-          "target_url": "https://www.iapmo.org/plumbing-note-site-2-37",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-dura-pex-vs-copper"
-        },
-        {
-          "anchor_text": "Reference note 38 for Comparison Luxury Pick 07",
-          "target_url": "https://www.nibs.org/plumbing-note-site-2-38",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-dura-pex-vs-copper"
-        }
-      ]
-    },
-    {
-      "slug": "professional-affiliations",
+      "slug": "about-default-pick-06",
       "kind": "about",
       "generation": {
         "source": "session",
         "session_id": "fixture-session-site-2",
-        "tool_use_id": "toolu-fixture-site-2-professional-affiliations",
-        "body_sha256": "f574732d1d1b7f211e58383dfbf60c13cb8e186c3bc5fb0dbb42ea91cbb081c5"
+        "tool_use_id": "toolu-fixture-site-2-about-default-pick-06",
+        "body_sha256": "b81c0ec6c96a24c2afdf16b0c7a09eda92a14e4a01c0b045ae250b7d80fe2fbd"
       },
       "links": [
         {
@@ -1229,27 +1442,34 @@
         },
         {
           "kind": "dilutor",
-          "anchor_text": "Reference note 39 for About Default Pick 08",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-39",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
-          "anchor_text": "Reference note 40 for About Default Pick 08",
-          "anchor_type": "dilutor",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-40",
-          "position": "dilutor"
-        },
-        {
-          "kind": "dilutor",
           "anchor_text": "Reference note 41 for About Default Pick 08",
           "anchor_type": "dilutor",
           "target_url": "https://www.epa.gov/plumbing-note-site-2-41",
           "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 26 for Barrio Viejo",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-1-26",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 14 for Service Disruptor Pick 14",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-14",
+          "position": "dilutor"
+        },
+        {
+          "kind": "dilutor",
+          "anchor_text": "Reference note 19 for About Default Pick 02",
+          "anchor_type": "dilutor",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-19",
+          "position": "dilutor"
         }
       ],
-      "anchor_judgments_body_sha256": "f574732d1d1b7f211e58383dfbf60c13cb8e186c3bc5fb0dbb42ea91cbb081c5",
+      "anchor_judgments_body_sha256": "b81c0ec6c96a24c2afdf16b0c7a09eda92a14e4a01c0b045ae250b7d80fe2fbd",
       "anchor_judgments": [
         {
           "anchor_text": "Cottonwood Plumbing & Drain",
@@ -1257,23 +1477,7 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-professional-affiliations"
-        },
-        {
-          "anchor_text": "Reference note 39 for About Default Pick 08",
-          "target_url": "https://www.hud.gov/plumbing-note-site-2-39",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-professional-affiliations"
-        },
-        {
-          "anchor_text": "Reference note 40 for About Default Pick 08",
-          "target_url": "https://www.fema.gov/plumbing-note-site-2-40",
-          "verdict": "YES",
-          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
-          "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-professional-affiliations"
+          "tool_use_id": "toolu-fixture-site-2-about-default-pick-06"
         },
         {
           "anchor_text": "Reference note 41 for About Default Pick 08",
@@ -1281,7 +1485,31 @@
           "verdict": "YES",
           "rationale": "Recorded judgment: planned anchor and target match the final page body.",
           "session_id": "fixture-session-site-2",
-          "tool_use_id": "toolu-fixture-site-2-professional-affiliations"
+          "tool_use_id": "toolu-fixture-site-2-about-default-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 26 for Barrio Viejo",
+          "target_url": "https://www.phccweb.org/plumbing-note-site-1-26",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-about-default-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 14 for Service Disruptor Pick 14",
+          "target_url": "https://www.nachi.org/plumbing-note-site-1-14",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-about-default-pick-06"
+        },
+        {
+          "anchor_text": "Reference note 19 for About Default Pick 02",
+          "target_url": "https://www.hud.gov/plumbing-note-site-4-19",
+          "verdict": "YES",
+          "rationale": "Recorded judgment: planned anchor and target match the final page body.",
+          "session_id": "fixture-session-site-2",
+          "tool_use_id": "toolu-fixture-site-2-about-default-pick-06"
         }
       ]
     }

@@ -1,0 +1,112 @@
+{
+  "_schema_version": "0.1.0",
+  "site_id": "hvac-phoenix-az-persona-01",
+  "site_type": "partner_business",
+  "niche": "hvac",
+  "geography": {
+    "city": "Phoenix",
+    "region": "AZ",
+    "country": "US"
+  },
+  "seed": "0x01",
+  "pages": [
+    {
+      "url_path": "/",
+      "slug": "home",
+      "page_kind": "home",
+      "parent_url_path": null,
+      "display_title": "Home",
+      "depth": 0
+    },
+    {
+      "url_path": "/family-owned-service-tuneup-24",
+      "slug": "family-owned-service-tuneup-24",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Service Tuneup 24",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-service-central-14",
+      "slug": "family-owned-service-central-14",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Service Central 14",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-service-schedule-49",
+      "slug": "family-owned-service-schedule-49",
+      "page_kind": "service",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Service Schedule 49",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-service-tuneup-24/downtown-phoenix",
+      "slug": "downtown-phoenix",
+      "page_kind": "service_city",
+      "parent_url_path": "/family-owned-service-tuneup-24",
+      "display_title": "Downtown Phoenix",
+      "depth": 2,
+      "city": "Downtown Phoenix"
+    },
+    {
+      "url_path": "/family-owned-service-central-14/camelback-east",
+      "slug": "camelback-east",
+      "page_kind": "service_city",
+      "parent_url_path": "/family-owned-service-central-14",
+      "display_title": "Camelback East",
+      "depth": 2,
+      "city": "Camelback East"
+    },
+    {
+      "url_path": "/about-story",
+      "slug": "about-story",
+      "page_kind": "about",
+      "parent_url_path": "/",
+      "display_title": "About Story",
+      "depth": 1
+    },
+    {
+      "url_path": "/estimate-air",
+      "slug": "estimate-air",
+      "page_kind": "contact",
+      "parent_url_path": "/",
+      "display_title": "Estimate Air",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-blog-post-winter-17",
+      "slug": "family-owned-blog-post-winter-17",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Blog Post Winter 17",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-blog-post-ranch-20",
+      "slug": "family-owned-blog-post-ranch-20",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Blog Post Ranch 20",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-blog-post-rooftop-06",
+      "slug": "family-owned-blog-post-rooftop-06",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Blog Post Rooftop 06",
+      "depth": 1
+    },
+    {
+      "url_path": "/family-owned-blog-post-quiet-10",
+      "slug": "family-owned-blog-post-quiet-10",
+      "page_kind": "blog_post",
+      "parent_url_path": "/",
+      "display_title": "Family Owned Blog Post Quiet 10",
+      "depth": 1
+    }
+  ]
+}
