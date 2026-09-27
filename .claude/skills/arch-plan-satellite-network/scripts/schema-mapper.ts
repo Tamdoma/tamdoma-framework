@@ -95,6 +95,9 @@ export interface ForbiddenException {
 
 export interface ForbiddenRule {
   type: string;
+  // enforcePurity only narrows 'top_level': 'outside_qapage' and
+  // 'outside_question' are enforced as any-depth (fail-closed), so the
+  // exceptions list is the only relief from a match.
   scope: 'top_level' | 'any_depth' | 'outside_qapage' | 'outside_question';
   exceptions: ForbiddenException[];
 }

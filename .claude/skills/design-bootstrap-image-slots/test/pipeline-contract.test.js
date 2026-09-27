@@ -249,13 +249,29 @@ test('unknown page kind halts before output writes', async () => {
   );
 });
 
-test('missing slot-plan input halts with a named error', async () => {
+test('absent slot-plan input derives the plan in memory without writing it', async () => {
   await withFixtureInputs(async ({ outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
-    await rm(path.join(outputPath, '06-images', 'slot-plan.json'));
-    await assert.rejects(
-      () => runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath })),
-      /HALT: MISSING_INPUT: \[slot_plan\]/
-    );
+    const slotPlanPath = path.join(outputPath, '06-images', 'slot-plan.json');
+    await rm(slotPlanPath);
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await assert.rejects(() => stat(slotPlanPath), { code: 'ENOENT' });
+    assert.ok((await listFiles(outputPath)).includes('06-images/image-manifest.json'));
+  });
+});
+
+test('legacy bootstrap without slot-plan.json is byte-identical to the slot-plan-fed path', async () => {
+  await withFixtureInputs(async ({ root, outputPath, personaPath, pageSchemaPath, designTokensPath, geography }) => {
+    const legacyOutput = path.join(root, 'legacy');
+    await mkdir(legacyOutput);
+
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath }));
+    await runBootstrap(imageInputs({ personaPath, pageSchemaPath, designTokensPath, geography, outputPath: legacyOutput }));
+
+    const fedSnapshot = await snapshotFiles(outputPath);
+    const legacySnapshot = await snapshotFiles(legacyOutput);
+    delete fedSnapshot['06-images/slot-plan.json'];
+    assert.ok(!Object.hasOwn(legacySnapshot, '06-images/slot-plan.json'));
+    assert.deepEqual(legacySnapshot, fedSnapshot);
   });
 });
 

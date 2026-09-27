@@ -1,15 +1,17 @@
 #!/usr/bin/env bun
 // init.ts: satellite network init (plan D2). Validates the config, then on a
-// fresh network creates the ledger via createNetworkLedger + newLedgerHeader
-// and writes 00-network/persona-seeds.json under the artifact root. A rerun
-// with a matching config_hash exits with zero writes; a different config halts
-// naming both hashes.
+// fresh network writes 00-network/persona-seeds.json under the artifact root
+// and creates the ledger via createNetworkLedger + newLedgerHeader. Seeds land
+// first so a crash between the two self-heals on rerun: with no ledger the
+// rerun stays in the create branch, rewrites the same seed bytes, and creates
+// the ledger. A rerun with a matching config_hash exits with zero writes; a
+// different config halts naming both hashes.
 //
 // Usage: bun init.ts --config <path> --control-root <dir> --artifact-root <dir> [--now <iso>] [--handoff-network-id <id>]
 
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { sha256, stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
 import {
   assertValidSatelliteConfig,
@@ -20,6 +22,7 @@ import {
   type PlanConfig,
   type SiteLedger
 } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
+import { networkControlRoot } from '../../../workspaces/seo/satellite-network/lib/network-paths';
 import { effectiveSiteDomain } from '../../dev-cf-domain-purchase/libraries/domain-purchase-core';
 
 export interface InitCli {
@@ -32,6 +35,16 @@ export interface InitCli {
 
 export function siteSeed(networkSeed: string, siteId: string): string {
   return networkSeed + '|' + siteId;
+}
+
+// Reads go to <control-root>/ledger.json but createNetworkLedger writes under
+// the resolved network control root; a divergent --control-root would
+// split-brain the two. network-plan applies the same guard.
+export function assertControlRoot(controlRoot: string, networkId: string): void {
+  const expected = networkControlRoot(networkId);
+  if (resolve(controlRoot) !== resolve(expected)) {
+    throw new Error('HALT: INIT_CONTROL_ROOT_MISMATCH: --control-root ' + controlRoot + ' != resolved ' + expected);
+  }
 }
 
 // Local read of the ledger's update_cycles shape. update-cycle.ts lands in
@@ -84,6 +97,8 @@ export async function runInit(cli: InitCli): Promise<string> {
     throw new Error('HALT: NETWORK_BINDING_MISMATCH: handoff network_id ' + cli.handoffNetworkId + ' != config network_id ' + networkId);
   }
 
+  assertControlRoot(cli.controlRoot, networkId);
+
   const ledgerPath = join(cli.controlRoot, 'ledger.json');
   if (existsSync(ledgerPath)) {
     const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
@@ -97,7 +112,7 @@ export async function runInit(cli: InitCli): Promise<string> {
       && tracked.every((site) => site.current_state === 'live' || site.current_state === 'handed_off');
     const cycles = (ledger.update_cycles as InitUpdateCycle[] | null | undefined) ?? [];
     const openCycle = cycles.length > 0 && cycles[cycles.length - 1].sites.some((site) => site.state === 'open');
-    if (allTerminal && !openCycle) {
+    if (ledger._schema_version === '0.4.0' && allTerminal && !openCycle) {
       throw new Error('HALT: NO_UPDATE_TARGET: ' + networkId + ': every config site is live or handed_off and no update cycle is open');
     }
     return ledgerPath;
@@ -147,12 +162,16 @@ export async function runInit(cli: InitCli): Promise<string> {
     operator_intents: []
   };
 
-  await createNetworkLedger(networkId, ledger);
-
+  // Seeds land before the ledger: a crash between the two leaves seeds
+  // present with no ledger, and the rerun's create branch rewrites the same
+  // bytes (identical config) before creating the ledger. No reader consumes
+  // seeds without a ledger.
   await writeJsonAtomic(join(cli.artifactRoot, '00-network', 'persona-seeds.json'), {
     seed: configHash,
     sites: config.sites.map((site) => site.site_id)
   });
+
+  await createNetworkLedger(networkId, ledger);
 
   return ledgerPath;
 }

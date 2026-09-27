@@ -116,9 +116,9 @@ function ledgerSite(siteId: string, state: string): FixtureLedgerSite {
   };
 }
 
-function existingLedger(sites: FixtureLedgerSite[], updateCycles?: FixtureLedger['update_cycles']): FixtureLedger {
+function existingLedger(sites: FixtureLedgerSite[], updateCycles?: FixtureLedger['update_cycles'], version = '0.4.0'): FixtureLedger {
   const ledger: FixtureLedger = {
-    _schema_version: '0.4.0',
+    _schema_version: version,
     network_id: networkId,
     config_hash: defaultConfigHash,
     current_state: 'building',
@@ -135,8 +135,8 @@ function existingLedger(sites: FixtureLedgerSite[], updateCycles?: FixtureLedger
   return ledger;
 }
 
-function writeExistingLedger(sites: FixtureLedgerSite[], updateCycles?: FixtureLedger['update_cycles']): void {
-  writeJson(ledgerPath, existingLedger(sites, updateCycles));
+function writeExistingLedger(sites: FixtureLedgerSite[], updateCycles?: FixtureLedger['update_cycles'], version = '0.4.0'): void {
+  writeJson(ledgerPath, existingLedger(sites, updateCycles, version));
 }
 
 function openCycle(siteIds: string[]): NonNullable<FixtureLedger['update_cycles']>[number] {
@@ -298,6 +298,45 @@ test('a partly unfinished ledger with no cycle is a matching-hash no-op', async 
   const ledgerBytes = readFileSync(ledgerPath);
   await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN });
   expect(readFileSync(ledgerPath).equals(ledgerBytes), 'an unfinished first build stays a no-op').toBe(true);
+});
+
+test('a matching-hash rerun on a finished 0.3.0 ledger is a silent no-op', async () => {
+  resetRoots();
+  writeExistingLedger([ledgerSite('site-1', 'live'), ledgerSite('site-2', 'handed_off')], undefined, '0.3.0');
+  const ledgerBytes = readFileSync(ledgerPath);
+  const result = await runInit({ config: writeConfig(defaultConfig), controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(result === ledgerPath, 'a matching-hash 0.3.0 rerun should return the ledger path, got: ' + result).toBe(true);
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'a 0.3.0 rerun must not rewrite the ledger').toBe(true);
+  expect(existsSync(seedsPath), 'a 0.3.0 rerun must not write persona-seeds.json').toBe(false);
+});
+
+test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
+  resetRoots();
+  const wrongRoot = join(project.root, 'other-control-root');
+  let message = '';
+  try {
+    await runInit({ config: writeConfig(defaultConfig), controlRoot: wrongRoot, artifactRoot, now: NOW });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('INIT_CONTROL_ROOT_MISMATCH'), 'a divergent control root should halt, got: ' + message).toBe(true);
+  expect(message.includes(wrongRoot) && message.includes(controlRoot), 'the halt should name both roots, got: ' + message).toBe(true);
+  expect(existsSync(ledgerPath), 'a root mismatch must not create the ledger').toBe(false);
+});
+
+test('seeds without a ledger self-heal: rerun creates the ledger and the next run writes nothing', async () => {
+  resetRoots();
+  const configPath = writeConfig(defaultConfig);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  rmSync(ledgerPath); // the crash window: seeds written, ledger never created
+  expect(existsSync(seedsPath) && !existsSync(ledgerPath), 'the crash state is seeds without a ledger').toBe(true);
+  const seedsBytes = readFileSync(seedsPath);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(existsSync(ledgerPath), 'the rerun should create the missing ledger').toBe(true);
+  const ledgerBytes = readFileSync(ledgerPath);
+  await runInit({ config: configPath, controlRoot, artifactRoot, now: NOW_RERUN });
+  expect(readFileSync(ledgerPath).equals(ledgerBytes), 'the third run must not rewrite the ledger').toBe(true);
+  expect(readFileSync(seedsPath).equals(seedsBytes), 'the third run must not rewrite persona-seeds.json').toBe(true);
 });
 
 test('a handoff network id that differs from the config halts NETWORK_BINDING_MISMATCH', async () => {

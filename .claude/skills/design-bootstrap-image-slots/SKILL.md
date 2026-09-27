@@ -99,21 +99,21 @@ Verify the four required input paths exist and geography is non-empty before any
 - [ ] `design_tokens_path`
 - [ ] `geography`
 - [ ] `output_path`
-- [ ] `output_path/06-images/slot-plan.json` (written by `arch-plan-satellite-network` route `plan`; this skill reads it, it never derives it)
+- [ ] `output_path/06-images/slot-plan.json` when present (optional file input, written by `arch-plan-satellite-network` route `plan`)
 
-If any required path is missing, HALT with `HALT: MISSING_INPUT`.
+If any required path is missing, HALT with `HALT: MISSING_INPUT`. When `slot-plan.json` is absent, this skill derives the slot plan in memory via `planImageSlots` from `arch-plan-satellite-network/scripts/slot-planner.ts` and never writes the file.
 
 ### Step 2: Check Coordination Versions
 
-Validate the persona and page-schema JSON documents, parse and validate the satellite token YAML, then read `06-images/slot-plan.json`, `.claude/shared/logo-templates/version.json`, and `.claude/shared/background-patterns/version.json`.
+Validate the persona and page-schema JSON documents, parse and validate the satellite token YAML, then resolve the slot plan (`06-images/slot-plan.json` when present, otherwise derived in memory via `planImageSlots`), and read `.claude/shared/logo-templates/version.json` and `.claude/shared/background-patterns/version.json`.
 
 HALT conditions:
 - `PERSONA_SCHEMA_DRIFT` when persona JSON does not match its producer schema.
 - `PAGE_SCHEMA_DRIFT` when page-schema JSON does not match its producer schema.
 - `LIBRARY_VERSION_MISMATCH` when a previous manifest records a different shared library version.
 - `SATELLITE_TOKEN_SCHEMA_DRIFT` when satellite design tokens do not match the shared token projection contract.
-- `SLOT_PLAN_SCHEMA_DRIFT` when `06-images/slot-plan.json` does not match `schemas/slot-plan.schema.json`.
-- `SLOT_PLAN_DRIFT` when the slot plan's `site_id` or `persona_id` does not match the loaded inputs.
+- `SLOT_PLAN_SCHEMA_DRIFT` when `06-images/slot-plan.json` does not match `schemas/slot-plan.schema.json` (file present only).
+- `SLOT_PLAN_DRIFT` when the file slot plan's `site_id` or `persona_id` does not match the loaded inputs (file present only).
 
 ### Step 3: Build Image Model
 

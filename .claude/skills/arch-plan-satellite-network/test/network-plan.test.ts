@@ -341,12 +341,19 @@ test('two-city network: every affected site gets all seven files and the ledger 
   expect(entry.phase === 'network-plan' && entry.status === 'completed' && entry.site_id === null, 'the run appends one completed network-plan entry').toBe(true);
   expect(entry.input_hash.length === 64 && entry.output_hash.length === 64, 'the entry should carry input and output hashes').toBe(true);
   expect(entry.deliverables.length === 14, 'deliverables should list every written file, got ' + String(entry.deliverables.length)).toBe(true);
-  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ url_path: string }> };
+  const sitemap1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '03-ia/sitemap.json'), 'utf8')) as { site_id: string; pages: Array<{ url_path: string }> };
   const sitemap2 = JSON.parse(readFileSync(join(artifactRoot, 'site-2', '03-ia/sitemap.json'), 'utf8')) as { pages: Array<{ url_path: string }> };
   expect(sitemap1.pages.length >= 10, 'site-1 sitemap should respect the page mix minimum').toBe(true);
   expect(sitemap2.pages.length >= 10, 'site-2 sitemap should respect the page mix minimum').toBe(true);
   const different = sitemap1.pages.map((page) => page.url_path).join(',') !== sitemap2.pages.map((page) => page.url_path).join(',');
   expect(different, 'different site types should draw different routes').toBe(true);
+  // B-F1: link-plan.json and dilutors.json carry the config site_id, not the
+  // derived sitemap id the schema and sitemap keep.
+  const linkPlan1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/link-plan.json'), 'utf8')) as { site_id: string };
+  const dilutors1 = JSON.parse(readFileSync(join(artifactRoot, 'site-1', '04-content/dilutors.json'), 'utf8')) as { site_id: string };
+  expect(sitemap1.site_id !== 'site-1', 'the sitemap should keep its derived id').toBe(true);
+  expect(linkPlan1.site_id === 'site-1', 'link-plan.json should carry the config site_id').toBe(true);
+  expect(dilutors1.site_id === 'site-1', 'dilutors.json should carry the config site_id').toBe(true);
 });
 
 test('a rerun with the same --now produces byte-identical artifacts', async () => {
@@ -464,6 +471,55 @@ test('changed pools after a published snapshot halt PLAN_DRIFT before renames', 
   expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
   expect(readFileSync(join(artifactRoot, 'site-1', '03-ia', 'sitemap.json')).equals(sitemapBefore), 'a drift halt must not rename into place').toBe(true);
   expect(lastPlanEntry().status === 'failed' && lastPlanEntry().site_id === 'site-1', 'the failed entry should name site-1').toBe(true);
+});
+
+test('a PLAN_DRIFT on the second affected site leaves every final path untouched (bytes + mtimes)', async () => {
+  const configPath = await setupNetwork(twoCityConfig);
+  await runPlan({ config: configPath, controlRoot, artifactRoot, now: NOW });
+  await publishAll(twoCityConfig, 'rev-1');
+  await pushCycle('cycle-1', [
+    { site_id: 'site-1', state: 'open', ideas: [] },
+    { site_id: 'site-2', state: 'open', ideas: [] }
+  ]);
+  const finalPaths = [...artifactBytes().keys()].filter(
+    (rel) => (rel.startsWith('site-1/') || rel.startsWith('site-2/')) && !rel.endsWith('.plan-tmp')
+  );
+  const before = new Map(finalPaths.map((rel) => {
+    const full = join(artifactRoot, rel);
+    return [rel, { bytes: readFileSync(full), mtime: statSync(full).mtimeMs }] as const;
+  }));
+  // Mutate a pool only site-2 draws: info_or_blog never reads service slugs.
+  const serviceDir = join(poolsDir, 'slug-pools', 'service');
+  for (const file of readdirSync(serviceDir)) {
+    const path = join(serviceDir, file);
+    const pool = JSON.parse(readFileSync(path, 'utf8')) as { slugs: string[] };
+    writeJson(path, { slugs: pool.slugs.map((slug) => slug + '-moved') });
+  }
+  const error = await planError(configPath);
+  expect(error.message.includes('PLAN_DRIFT'), 'drifted inputs should halt PLAN_DRIFT, got: ' + error.message).toBe(true);
+  expect((error as { planSiteId?: string }).planSiteId === 'site-2', 'the halt should be attributed to site-2, got: ' + String((error as { planSiteId?: string }).planSiteId)).toBe(true);
+  for (const [rel, prior] of before) {
+    const full = join(artifactRoot, rel);
+    const stat = statSync(full);
+    expect(readFileSync(full).equals(prior.bytes) && stat.mtimeMs === prior.mtime, 'no final-path file should change after the halt: ' + rel).toBe(true);
+  }
+  const entry = lastPlanEntry();
+  expect(entry.status === 'failed' && entry.site_id === 'site-2', 'the failed entry should name site-2').toBe(true);
+});
+
+test('a divergent --control-root halts INIT_CONTROL_ROOT_MISMATCH', async () => {
+  resetRoots();
+  const configPath = join(project.root, 'config.json');
+  writeJson(configPath, twoCityConfig);
+  const wrongRoot = join(project.root, 'other-control-root');
+  let message = '';
+  try {
+    await runPlan({ config: configPath, controlRoot: wrongRoot, artifactRoot, now: NOW });
+  } catch (error) {
+    message = (error as Error).message;
+  }
+  expect(message.includes('INIT_CONTROL_ROOT_MISMATCH'), 'a divergent control root should halt, got: ' + message).toBe(true);
+  expect(message.includes(wrongRoot) && message.includes(controlRoot), 'the halt should name both roots, got: ' + message).toBe(true);
 });
 
 test('a deployed cycle re-emits a recorded planned_slug at its position without drift', async () => {

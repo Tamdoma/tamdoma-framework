@@ -133,6 +133,7 @@ function citations(count: number): FrozenCitation[] {
 function argsFor(siteType: SiteType, overrides: Partial<AllocateSiteLinksArgs> = {}): AllocateSiteLinksArgs {
   return {
     sitemap: sitemaps[siteType],
+    siteId: sitemaps[siteType].site_id,
     citations: citations(200),
     clientUrl: CLIENT_URL,
     clientName: CLIENT_NAME,
@@ -381,6 +382,15 @@ describe('schema validation and client referral (criteria 1-2)', () => {
       }
     });
   }
+
+  test('siteId arg is the file identity even when it differs from sitemap.site_id', () => {
+    // B-F1: link-plan.json and dilutors.json carry the config site_id; link ids
+    // and allocation math still key on the derived sitemap.site_id.
+    const { linkPlan, dilutors } = allocateSiteLinks(argsFor('info_or_blog', { siteId: 'site-1' }));
+    expect(sitemaps.info_or_blog.site_id).toBe('site-3');
+    expect(linkPlan.site_id).toBe('site-1');
+    expect(dilutors.site_id).toBe('site-1');
+  });
 
   test('same inputs give identical outputs (determinism)', () => {
     const first = allocateSiteLinks(argsFor('partner_business'));

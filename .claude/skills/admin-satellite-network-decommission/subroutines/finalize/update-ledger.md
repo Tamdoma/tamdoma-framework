@@ -11,7 +11,7 @@ Update only documented tear-down ledger fields after a validated phase transitio
 | `ledger_path` | path | Network ledger. |
 | `state_patch` | object | Allowed tear-down field updates. |
 
-All ledger mutation goes through `satellite-ledger-cli.ts write-teardown`, which applies a `Partial<NetworkLedger>` patch inside `updateNetworkLedger` (locked, schema-validated, atomic). Never Write or Edit `ledger.json` directly.
+All ledger mutation goes through `satellite-ledger-cli.ts write-teardown`, which applies a `Partial<NetworkLedger>` patch inside `updateNetworkLedger` (locked, schema-validated, atomic). The CLI is the sole mutation path for `ledger.json`.
 
 ```bash
 bun .claude/workspaces/seo/satellite-network/scripts/satellite-ledger-cli.ts write-teardown --network <network_id> --fields '<json>'

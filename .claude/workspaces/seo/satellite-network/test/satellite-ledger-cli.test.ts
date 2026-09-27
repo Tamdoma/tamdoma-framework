@@ -136,6 +136,18 @@ test('an unknown site exits 1 with the typed error', async () => {
   expect(result.code === 1 && result.stderr.includes('SATELLITE_SITE_NOT_FOUND'), 'unknown site should exit 1 with SATELLITE_SITE_NOT_FOUND, got: ' + result.stderr).toBe(true);
 }, { timeout: 30000 });
 
+test('--entry and --fields with malformed JSON exit 1 with LEDGER_CLI_INVALID_JSON naming the flag', async () => {
+  writeFixture('0.4.0', [fixtureSite('site-1', 'building')]);
+  const entry = await runCli(['append-phase-log', '--network', networkId, '--entry', '{not json']);
+  expect(entry.code === 1, 'malformed --entry should exit 1, got: ' + entry.code).toBe(true);
+  expect(entry.stderr.includes('LEDGER_CLI_INVALID_JSON'), 'stderr should carry the typed error, got: ' + entry.stderr).toBe(true);
+  expect(entry.stderr.includes('--entry'), 'stderr should name the flag, got: ' + entry.stderr).toBe(true);
+  const fields = await runCli(['write-teardown', '--network', networkId, '--fields', '[1,']);
+  expect(fields.code === 1, 'malformed --fields should exit 1, got: ' + fields.code).toBe(true);
+  expect(fields.stderr.includes('LEDGER_CLI_INVALID_JSON'), 'stderr should carry the typed error, got: ' + fields.stderr).toBe(true);
+  expect(fields.stderr.includes('--fields'), 'stderr should name the flag, got: ' + fields.stderr).toBe(true);
+}, { timeout: 30000 });
+
 test('CLI commands preserve the recorded ledger version', async () => {
   for (const version of ['0.3.0', '0.4.0'] as const) {
     writeFixture(version, [fixtureSite('site-1', 'building')]);

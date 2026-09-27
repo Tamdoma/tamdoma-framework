@@ -58,7 +58,7 @@ import {
   type LinkPlanFile
 } from './link-allocator';
 import { planImageSlots } from './slot-planner';
-import { siteSeed } from './init';
+import { assertControlRoot, siteSeed } from './init';
 import type { PageKind, SiteType } from '../../../workspaces/seo/satellite-network/lib/satellite-vocabulary';
 
 export interface PlanCli {
@@ -435,6 +435,7 @@ export async function runPlan(cli: PlanCli): Promise<string> {
   const config = configRaw as PlanConfigFull;
   const configHash = sha256(stableJsonForHash(configRaw as never));
   const networkId = config.network_id;
+  assertControlRoot(cli.controlRoot, networkId);
   const ledgerPath = join(cli.controlRoot, 'ledger.json');
   if (!existsSync(ledgerPath)) halt('PLAN_LEDGER_MISSING', ledgerPath + ': run init first');
   const ledger = JSON.parse(await readFile(ledgerPath, 'utf8')) as NetworkLedger;
@@ -659,9 +660,12 @@ async function planSites(
   for (const siteId of affected) plannedTotal += perSite.get(siteId)!.drawnSitemap.pages.length;
   for (const peer of peers.values()) plannedTotal += peer.drawnPageCount;
 
-  // Pass 2: schema, links, slots; stage temps; drift-check; rename into place.
+  // Pass 2, phase A: schema, links, slots; stage temps; drift-check. Phase B
+  // renames only after every affected site is staged and clean, so a drift
+  // halt on a later site leaves earlier sites' final files untouched.
   const deliverables: string[] = [];
   const outputBySite: Record<string, Record<string, string>> = {};
+  const stagedBySite: Array<{ siteId: string; staged: StagedFile[] }> = [];
   let used: AnchorSummary = { branded: 0, partial_match: 0, naked: 0, exact_match: 0 };
   for (const configSite of config.sites) {
     const siteId = configSite.site_id;
@@ -687,6 +691,7 @@ async function planSites(
 
       const drawnLinks = allocateSiteLinks({
         sitemap: state.drawnSitemap,
+        siteId: site.site_id,
         citations,
         clientUrl,
         clientName,
@@ -707,6 +712,7 @@ async function planSites(
         const remainingCitations = citations.filter((citation) => !usedUrls.has(citation.url));
         const appendedLinks = allocateSiteLinks({
           sitemap: { ...state.sitemap, pages: emittedPages },
+          siteId: site.site_id,
           citations: remainingCitations,
           clientUrl,
           clientName,
@@ -761,6 +767,17 @@ async function planSites(
         checkDrift(siteId, state.snapshot.tree_root, staged, drawnPageCount, state.emittedSlugs, state.swaps);
       }
 
+      stagedBySite.push({ siteId, staged });
+      used = addSummary(used, drawnLinks.linkPlan.anchor_summary);
+    } catch (error) {
+      (error as { planSiteId?: string }).planSiteId = siteId;
+      throw error;
+    }
+  }
+
+  // Pass 2, phase B: rename every staged file into place and record hashes.
+  for (const { siteId, staged } of stagedBySite) {
+    try {
       for (const file of staged) {
         const tmpPath = file.absPath + TMP_SUFFIX;
         await mkdir(dirname(file.absPath), { recursive: true });
@@ -769,9 +786,8 @@ async function planSites(
       }
       deliverables.push(...staged.map((file) => file.absPath));
       const hashes: Record<string, string> = {};
-      for (const file of staged) hashes[file.relPath] = sha256(readFileSync(file.absPath));
+      for (const file of staged) hashes[file.relPath] = sha256(file.bytes);
       outputBySite[siteId] = hashes;
-      used = addSummary(used, drawnLinks.linkPlan.anchor_summary);
     } catch (error) {
       (error as { planSiteId?: string }).planSiteId = siteId;
       throw error;

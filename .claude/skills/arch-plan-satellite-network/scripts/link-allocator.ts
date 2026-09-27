@@ -29,6 +29,9 @@ export interface LinkPayloadConfig {
 
 export interface AllocateSiteLinksArgs {
   sitemap: Sitemap;
+  // The config site_id is the file identity (design exclusion); link ids
+  // keep deriving from sitemap.site_id.
+  siteId: string;
   citations: FrozenCitation[];
   clientUrl: string;
   seed: string;
@@ -313,7 +316,7 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
 
   const linkPlan: LinkPlanFile = {
     schema_version: '0.1.0',
-    site_id: sitemap.site_id,
+    site_id: args.siteId,
     mode: 'production',
     generated_at: now,
     client_url: args.clientUrl,
@@ -323,7 +326,7 @@ export function allocateSiteLinks(args: AllocateSiteLinksArgs): { linkPlan: Link
   };
   const dilutors: DilutorsFile = {
     schema_version: '0.1.0',
-    site_id: sitemap.site_id,
+    site_id: args.siteId,
     mode: 'production',
     generated_at: now,
     dilutor_count_range: { min: args.dilutorRange.min, max: args.dilutorRange.max },

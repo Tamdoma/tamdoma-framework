@@ -6,6 +6,7 @@ import Ajv2020 from 'ajv/dist/2020';
 import addFormats from 'ajv-formats';
 
 import { loadSatelliteTokens } from '../../../workspaces/seo/satellite-network/lib/satellite-tokens.mjs';
+import { planImageSlots } from '../../arch-plan-satellite-network/scripts/slot-planner.ts';
 import { buildImageModel, readJson } from '../libraries/build-image-model.mjs';
 
 const ajv = new Ajv2020({ allErrors: true, strict: false });
@@ -23,15 +24,7 @@ export async function loadModel(inputs) {
   assertSchema(validatePageSchema, pageSchema, 'PAGE_SCHEMA_DRIFT');
   const designTokens = loadSatelliteTokens(await readFile(inputs.design_tokens_path, 'utf8'), inputs.design_tokens_path);
 
-  const slotPlan = await readJson(slotPlanPath(inputs));
-  assertSchema(validateSlotPlan, slotPlan, 'SLOT_PLAN_SCHEMA_DRIFT');
-  const drifted = [
-    slotPlan.site_id === pageSchema.site_id ? null : 'site_id',
-    slotPlan.persona_id === persona.persona_id ? null : 'persona_id'
-  ].filter((key) => key !== null);
-  if (drifted.length > 0) {
-    throw new Error(`HALT: SLOT_PLAN_DRIFT: [${drifted.join(', ')}]`);
-  }
+  const slotPlan = await loadSlotPlan(inputs, persona, pageSchema);
 
   const promptComponents = await readJson('.claude/skills/design-bootstrap-image-slots/data/prompt-components.json');
   const logoVersion = await readJson('.claude/shared/logo-templates/version.json');
@@ -99,6 +92,23 @@ async function readHandoffJson(handoffPath) {
   }
 }
 
+async function loadSlotPlan(inputs, persona, pageSchema) {
+  const planPath = slotPlanPath(inputs);
+  if (!existsSync(planPath)) {
+    return planImageSlots({ persona, pageSchema, geography: inputs.geography });
+  }
+  const slotPlan = await readJson(planPath);
+  assertSchema(validateSlotPlan, slotPlan, 'SLOT_PLAN_SCHEMA_DRIFT');
+  const drifted = [
+    slotPlan.site_id === pageSchema.site_id ? null : 'site_id',
+    slotPlan.persona_id === persona.persona_id ? null : 'persona_id'
+  ].filter((key) => key !== null);
+  if (drifted.length > 0) {
+    throw new Error(`HALT: SLOT_PLAN_DRIFT: [${drifted.join(', ')}]`);
+  }
+  return slotPlan;
+}
+
 function slotPlanPath(inputs) {
   return path.join(inputs.output_path, '06-images', 'slot-plan.json');
 }
@@ -107,7 +117,6 @@ async function assertInputContract(inputs) {
   const pathInputs = ['persona_path', 'page_schema_path', 'design_tokens_path', 'output_path'];
   const missing = pathInputs.filter((key) => typeof inputs[key] !== 'string' || inputs[key].length === 0 || !existsSync(inputs[key]));
   if (typeof inputs.geography !== 'string' || inputs.geography.trim().length === 0) missing.push('geography');
-  if (typeof inputs.output_path === 'string' && inputs.output_path.length > 0 && !existsSync(slotPlanPath(inputs))) missing.push('slot_plan');
   if (missing.length > 0) {
     throw new Error(`HALT: MISSING_INPUT: [${missing.join(', ')}]`);
   }

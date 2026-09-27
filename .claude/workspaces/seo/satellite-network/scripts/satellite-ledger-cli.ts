@@ -45,6 +45,15 @@ function required(flags: Record<string, string>, name: string): string {
   return value;
 }
 
+function parseJsonFlag(flags: Record<string, string>, name: string): unknown {
+  const raw = required(flags, name);
+  try {
+    return JSON.parse(raw);
+  } catch (error) {
+    throw new Error('HALT: LEDGER_CLI_INVALID_JSON: --' + name + ': ' + (error as Error).message);
+  }
+}
+
 // The decommission field update moved here from finalize/update-ledger.md: a patch merge over the ledger.
 async function writeTeardownFields(networkId: string, fields: Partial<NetworkLedger>): Promise<void> {
   await updateNetworkLedger(networkLedgerPath(networkId), (ledger) => ({ ...ledger, ...fields }));
@@ -70,10 +79,10 @@ async function run(command: string, flags: Record<string, string>): Promise<stri
       await writeNetworkState(networkId, required(flags, 'state'));
       break;
     case 'append-phase-log':
-      await appendPhaseLog(networkId, JSON.parse(required(flags, 'entry')) as PhaseLogEntry);
+      await appendPhaseLog(networkId, parseJsonFlag(flags, 'entry') as PhaseLogEntry);
       break;
     case 'write-teardown':
-      await writeTeardownFields(networkId, JSON.parse(required(flags, 'fields')) as Partial<NetworkLedger>);
+      await writeTeardownFields(networkId, parseJsonFlag(flags, 'fields') as Partial<NetworkLedger>);
       break;
     default:
       throw new Error('HALT: LEDGER_CLI_USAGE: ' + USAGE);
