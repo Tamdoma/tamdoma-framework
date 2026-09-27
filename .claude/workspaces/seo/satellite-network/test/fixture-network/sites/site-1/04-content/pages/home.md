@@ -18,8 +18,12 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Reference note 1 for Home](https://www.epa.gov/plumbing-note-site-3-1) for guidance 1.
+See [Industry Brief 12](https://www.phccweb.org/resources/industry-brief-11) for guidance 1.
 
-See [Reference note 4 for Service Disruptor Pick 12](https://www.nachi.org/plumbing-note-site-1-4) for guidance 2.
+See [Plumbing Safety Note 123](https://www.cdc.gov/healthywater/plumbing-safety-note-122) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
+See [Plumbing How-To 24](https://www.familyhandyman.com/project/plumbing-how-to-23) for guidance 3.
+
+See [Technical Article 21](https://www.aspe.org/pipeline/technical-article-20) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>

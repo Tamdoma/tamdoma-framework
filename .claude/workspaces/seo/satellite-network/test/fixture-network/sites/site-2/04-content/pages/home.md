@@ -18,8 +18,12 @@ Hard desert water leaves mineral scale inside heater tanks over time.
 
 A pressure test at the hose bib tells a homeowner plenty about the main.
 
-See [Reference note 5 for Topn List Luxury Pick 14](https://www.ashrae.org/plumbing-note-site-2-5) for guidance 1.
+See [Plumbing Safety Note 107](https://www.cdc.gov/healthywater/plumbing-safety-note-106) for guidance 1.
 
-See [Reference note 35 for Blog Post Disruptor Pick 02](https://www.ashrae.org/plumbing-note-site-1-35) for guidance 2.
+See [Plumbing Safety Note 35](https://www.cdc.gov/healthywater/plumbing-safety-note-34) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">cottonwood-plumbing.example</a></footer>
+See [Plumbing Topic Review 183](https://www.thisoldhouse.com/plumbing/reviews/topic-182) for guidance 3.
+
+See [Plumbing Topic Review 71](https://www.thisoldhouse.com/plumbing/reviews/topic-70) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

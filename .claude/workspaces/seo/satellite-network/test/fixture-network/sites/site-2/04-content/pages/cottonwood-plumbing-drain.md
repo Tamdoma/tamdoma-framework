@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Cottonwood Plumbin
 schema_payload_path: 02-schema/schema.json
 slug: cottonwood-plumbing-drain
 title: Cottonwood Plumbing Drain - Tucson Plumbing Scout
-url_path: /topn-list-eco-pick-05/cottonwood-plumbing-drain
+url_path: /top-3-water-filtration-options/cottonwood-plumbing-drain
 ---
 Hard desert water leaves mineral scale inside heater tanks over time.
 
@@ -18,8 +18,12 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Reference note 27 for Question Detail Default Pick 07](https://www.iapmo.org/plumbing-note-site-4-27) for guidance 1.
+See [Water Heating Guide 130](https://www.energy.gov/energysaver/water-heating-guide-129) for guidance 1.
 
-See [Reference note 36 for Comparison Luxury Pick 09](https://www.phccweb.org/plumbing-note-site-2-36) for guidance 2.
+See [Plumbing Topic Review 159](https://www.thisoldhouse.com/plumbing/reviews/topic-158) for guidance 2.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+See [Hard-water trend raises hard choices for Tucson](https://tucson.com/news/science/environment/hard-water-trend-raises-hard-choices-for-tucson/article_7d8f9e64-f66d-5b31-97f7-7bad129a90e4.html) for guidance 3.
+
+See [Water Heating Guide 178](https://www.energy.gov/energysaver/water-heating-guide-177) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

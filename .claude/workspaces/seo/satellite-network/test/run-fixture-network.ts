@@ -117,6 +117,56 @@ export interface FixtureStep {
 
 const siteRoot = (ctx: RunCtx, s: SiteSpec) => join(ctx.artifactRoot, s.site_id);
 const siteFixture = (s: SiteSpec) => join(FIXTURE_ROOT, 'sites', s.site_id);
+const copyRecorded = (ctx: RunCtx, s: SiteSpec, subdir: string) => {
+  copyTree(join(siteFixture(s), subdir), join(siteRoot(ctx, s), subdir));
+  return subdir + ' copied for ' + s.site_id;
+};
+
+// ---------- recorded tool outputs (audit inputs; generated per run like run-fixtures) ----------
+
+const slugForFile = (dist: string, filePath: string): string => {
+  const rel = filePath.slice(dist.length + 1).replace(/\\/g, '/').replace(/\/index\.html$/, '').replace(/\.html$/, '');
+  return rel === 'index' || rel.length === 0 ? 'index' : rel;
+};
+
+const writeToolEvidence = async (ctx: RunCtx, s: SiteSpec, config: Record<string, unknown>) => {
+  const auditCore = await import(join(REPO, '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'));
+  const sampled = auditCore.sampledPageFiles(siteRoot(ctx, s), config);
+  const dist = join(siteRoot(ctx, s), '07-build', 'dist');
+  const evidenceDir = join(ctx.runRoot, '.fixture-evidence', s.site_id);
+  mkdirSync(evidenceDir, { recursive: true });
+  // design-tokens (theme_mode) decides the contrast scheme set: 'both' expects
+  // light and dark passes per sampled page, anything else light only.
+  const tokens = readFileSync(join(siteRoot(ctx, s), '05-design-system', 'tokens.yaml'), 'utf8');
+  const themeMode = (tokens.match(/^\s*theme_mode:\s*(\w+)/m)?.[1] ?? 'light');
+  const schemes = themeMode === 'both' ? ['light', 'dark'] : ['light'];
+  const lighthouse = {
+    pages: sampled.map((f: string) => ({
+      path: slugForFile(dist, f),
+      scores: { performance: 96, seo: 98, accessibility: 97, best_practices: 96 }
+    }))
+  };
+  const contrast = {
+    pages: sampled.flatMap((f: string) => schemes.map((scheme) => ({
+      path: slugForFile(dist, f),
+      scheme,
+      records: [{
+        selector: '.text-role-body',
+        excerpt: 'sample text',
+        foreground: '#1F2937',
+        fontSizePx: 16,
+        fontWeight: 400,
+        opacity: 1,
+        backgrounds: [{ selector: 'body', color: '#FAF6EF', image: 'none', opacity: 1 }]
+      }]
+    })))
+  };
+  writeJson(join(evidenceDir, 'lighthouse.json'), lighthouse);
+  writeJson(join(evidenceDir, 'contrast.json'), contrast);
+  writeJson(join(evidenceDir, 'exiftool.json'), { images: [] });
+  return evidenceDir;
+};
+
 export const execProviderBuild = async (ctx: RunCtx): Promise<string> => {
   const mod = await import(join(REPO, '.claude', 'skills', 'arch-discover-providers', 'scripts', 'build-providers.ts'));
   const hashMod = await import(join(REPO, '.claude', 'hooks', 'infrastructure', 'hash-canonical.ts'));

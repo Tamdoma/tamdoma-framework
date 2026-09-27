@@ -18,12 +18,8 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [Reference note 10 for Topn List Luxury Pick 02](https://www.fema.gov/plumbing-note-site-2-10) for guidance 1.
+See [Plumbing How-To 184](https://www.familyhandyman.com/project/plumbing-how-to-183) for guidance 1.
 
-See [Reference note 108 for Question Detail Default Pick 15](https://www.nibs.org/plumbing-note-site-4-108) for guidance 2.
-
-See [Reference note 104 for Question Detail Default Pick 39](https://www.nachi.org/plumbing-note-site-4-104) for guidance 3.
-
-See [Reference note 19 for Sonoran Flow Works](https://www.hud.gov/plumbing-note-site-2-19) for guidance 4.
+See [Water Heating Guide 74](https://www.energy.gov/energysaver/water-heating-guide-73) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>

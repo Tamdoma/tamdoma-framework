@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Desert Line Plumbi
 schema_payload_path: 02-schema/schema.json
 slug: desert-line-plumbing
 title: Desert Line Plumbing - Tucson Plumbing Scout
-url_path: /topn-list-eco-pick-01/desert-line-plumbing
+url_path: /top-3-water-filtration-options/desert-line-plumbing
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
@@ -18,8 +18,8 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Reference note 16 for Foothills Edge](https://www.phccweb.org/plumbing-note-site-4-16) for guidance 1.
+See [Plumbing Safety Note 179](https://www.cdc.gov/healthywater/plumbing-safety-note-178) for guidance 1.
 
-See [Reference note 8 for Topn List Luxury Pick 01](https://www.nibs.org/plumbing-note-site-2-8) for guidance 2.
+See [Plumbing Safety Note 163](https://www.cdc.gov/healthywater/plumbing-safety-note-162) for guidance 2.
 
-Hire [Cottonwood Plumbing & Drain](https://cottonwood-plumbing.example/) for licensed work nearby.
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

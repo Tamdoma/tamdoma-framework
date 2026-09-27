@@ -18,8 +18,12 @@ Routine flushes keep sediment from hardening at the bottom of the tank.
 
 Repair crews stage parts in the truck so repeat trips stay rare.
 
-See [Reference note 11 for Service Disruptor Pick 07](https://www.epa.gov/plumbing-note-site-1-11) for guidance 1.
+See [Plumbing Safety Note 27](https://www.cdc.gov/healthywater/plumbing-safety-note-26) for guidance 1.
 
-See [Reference note 64 for Question Detail Default Pick 03](https://www.nachi.org/plumbing-note-site-4-64) for guidance 2.
+See [Plumbing Inspection Guide 94](https://www.nachi.org/plumbing-inspection-guide-93) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>
+See [Water Information](https://www.cabq.gov/water/) for guidance 3.
+
+See [Water Heating Guide 34](https://www.energy.gov/energysaver/water-heating-guide-33) for guidance 4.
+
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>

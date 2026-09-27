@@ -1,25 +1,25 @@
 ---
 _schema_version: 2.0.0
 _weave_run_id: fixture-weave-site-4
-_weaver_seed: b425cae62350292d
+_weaver_seed: 5be6c430f728a4a4
 _weaver_skill_version: 1.0.0
 kind: topic_cluster
-meta_description: "Practical plumbing notes for Albuquerque homes: Pipe Materials."
+meta_description: "Practical plumbing notes for Albuquerque homes: Emergency Situations."
 schema_payload_path: 02-schema/schema.json
 slug: emergency-situations
-title: Pipe Materials - Albuquerque Plumbing Answers
+title: Emergency Situations - Albuquerque Plumbing Answers
 url_path: /emergency-situations
 ---
-Crews label each branch line so future service calls go faster.
+Routine flushes keep sediment from hardening at the bottom of the tank.
 
-Technicians check the anode rod during every standard heater visit.
+Repair crews stage parts in the truck so repeat trips stay rare.
 
-A slow drain under a bathroom sink usually traces to a simple trap clog.
+Most older homes here still carry mixed copper and polybutylene runs.
 
-Hard desert water leaves mineral scale inside heater tanks over time.
+Technicians photograph each shutoff valve before work begins on site.
 
-See [Reference note 5 for Topn List Luxury Pick 14](https://www.ashrae.org/plumbing-note-site-2-5) for guidance 1.
+See [Technical Article 61](https://www.aspe.org/pipeline/technical-article-60) for guidance 1.
 
-See [Reference note 26 for Question Detail Default Pick 07](https://www.phccweb.org/plumbing-note-site-4-26) for guidance 2.
+See [Technical Article 5](https://www.aspe.org/pipeline/technical-article-4) for guidance 2.
 
-<footer><a href="https://cottonwood-plumbing.example/">Pipe Materials</a></footer>
+<footer><a href="https://cottonwood-plumbing.example/">Cottonwood Plumbing & Drain</a></footer>
