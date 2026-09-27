@@ -1,0 +1,417 @@
+/**
+ * End-to-end tests for dev-render-satellite. Each case spawns the child runner
+ * which builds a run root with real network producers, then executes the real
+ * renderer against the unmodified audit pipeline.
+ */
+
+import { describe, expect, test } from "bun:test";
+import { spawnSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const REPO = resolve(HERE, "..", "..", "..", "..");
+const RUNNER = join(HERE, "render-fixture-run.ts");
+const RUNS = join(REPO, ".temp", "render-sites-tests");
+const NETWORK_ID = "fixture-network-2026-q1";
+
+interface ChildResult {
+	first: {
+		ok: boolean;
+		code?: string;
+		message?: string;
+		siteId?: string | null;
+		sites?: Array<{
+			siteId: string;
+			rendererVersion: string;
+			distHash: string;
+			auditStatus: string;
+		}>;
+		comparison?: string;
+	};
+	firstHashes?: Record<string, string>;
+	second?: {
+		ok: boolean;
+		code?: string;
+		sites?: Array<{ siteId: string; distHash: string }>;
+	};
+	secondHashes?: Record<string, string>;
+	cycle?: {
+		ok: boolean;
+		code?: string;
+		message?: string;
+		renderedSites?: string[];
+		comparison?: string;
+		site2?: {
+			distBefore: string;
+			distAfter: string;
+			entriesBefore: unknown[];
+			entriesAfter: unknown[];
+		};
+		pairSites?: string[];
+		site1SiteRenderCompleted?: boolean;
+		site1Record?: boolean;
+	};
+	deploy?: { ok: boolean; distHash?: string; code?: string; message?: string };
+	deployMutations?: Record<
+		string,
+		{ ok: boolean; code?: string; message?: string }
+	>;
+}
+
+function runChild(
+	name: string,
+	extra: string[] = [],
+): { root: string; result: ChildResult; stderr: string } {
+	const root = join(RUNS, name);
+	rmSync(root, { recursive: true, force: true });
+	const proc = spawnSync("bun", [RUNNER, root, ...extra], {
+		encoding: "utf8",
+		timeout: 300_000,
+	});
+	const resultPath = join(root, "render-result.json");
+	const result = existsSync(resultPath)
+		? (JSON.parse(readFileSync(resultPath, "utf8")) as ChildResult)
+		: {
+				first: {
+					ok: false,
+					code: "RUNNER_CRASH",
+					message: proc.stderr.slice(-2000),
+				},
+			};
+	return { root, result, stderr: proc.stderr.slice(-4000) };
+}
+
+const ledgerOf = (root: string) =>
+	JSON.parse(
+		readFileSync(
+			join(
+				root,
+				".spec",
+				"workspaces",
+				"seo",
+				"satellite-network",
+				NETWORK_ID,
+				"ledger.json",
+			),
+			"utf8",
+		),
+	) as {
+		phase_log: Array<{
+			phase: string;
+			site_id: string | null;
+			status: string;
+			output_hash: string;
+			deliverables: string[];
+			error: string | null;
+		}>;
+		operator_intents?: Array<{ intent_id: string }>;
+	};
+
+const siteDir = (root: string, siteId: string) =>
+	join(root, "seo", "satellite-network", NETWORK_ID, siteId);
+
+describe("dev-render-satellite e2e", () => {
+	test("renders all sites, audits pass unmodified, ledger carries receipts", () => {
+		const { root, result, stderr } = runChild("full");
+		expect(stderr + JSON.stringify(result)).toContain("");
+		expect(result.first.ok).toBe(true);
+		expect(result.first.sites?.length).toBe(4);
+		for (const site of result.first.sites ?? []) {
+			expect(site.auditStatus).toBe("pass");
+			expect(site.distHash).toMatch(/^[a-f0-9]{64}$/);
+		}
+		expect(
+			result.first.comparison === "pass" ||
+				result.first.comparison === "skipped",
+		).toBe(true);
+		const ledger = ledgerOf(root);
+		const siteRenders = ledger.phase_log.filter(
+			(entry) => entry.phase === "site-render",
+		);
+		expect(
+			siteRenders.filter((entry) => entry.status === "completed").length,
+		).toBe(4);
+		const networkBuild = ledger.phase_log.filter(
+			(entry) => entry.phase === "network-build",
+		);
+		expect(networkBuild[networkBuild.length - 1]?.status).toBe("completed");
+		for (const siteId of ["site-1", "site-2", "site-3", "site-4"]) {
+			const dist = join(siteDir(root, siteId), "07-build", "dist");
+			expect(existsSync(join(dist, "index.html"))).toBe(true);
+			expect(existsSync(join(dist, "sitemap.xml"))).toBe(true);
+			expect(existsSync(join(dist, "robots.txt"))).toBe(true);
+			expect(existsSync(join(dist, "404.html"))).toBe(true);
+			expect(
+				existsSync(
+					join(siteDir(root, siteId), "07-build", "build-record.json"),
+				),
+			).toBe(true);
+			// Production never writes the summary; the fixture harness stages one for the audit-input view and deletes it before exit.
+			expect(
+				existsSync(
+					join(siteDir(root, siteId), "07-build", "anonymizer-summary.json"),
+				),
+			).toBe(false);
+			const html = readFileSync(join(dist, "index.html"), "utf8");
+			expect(html).toContain("bg-surface-");
+			expect(html).toContain("text-role-");
+			expect(html).not.toMatch(/<script(?![^>]*ld\+json)/i);
+			expect(html).not.toContain('name="generator"');
+		}
+		// network comparison wrote its readiness artifact (criterion 2)
+		expect(
+			existsSync(
+				join(
+					root,
+					"seo",
+					"satellite-network",
+					NETWORK_ID,
+					"09-network",
+					"network-deploy-readiness.json",
+				),
+			),
+		).toBe(true);
+		// 404s differ per persona
+		const nf1 = readFileSync(
+			join(siteDir(root, "site-1"), "07-build", "dist", "404.html"),
+			"utf8",
+		);
+		const nf4 = readFileSync(
+			join(siteDir(root, "site-4"), "07-build", "dist", "404.html"),
+			"utf8",
+		);
+		expect(nf1).not.toBe(nf4);
+		expect(nf1).toContain("Page not found");
+	}, 300_000);
+
+	test("rerender is deterministic (same dist tree hash)", () => {
+		const { result } = runChild("rerender", ["--rerender"]);
+		expect(result.first.ok).toBe(true);
+		expect(result.second?.ok).toBe(true);
+		expect(result.firstHashes).toEqual(result.secondHashes);
+	}, 300_000);
+
+	test("fixture variant assignment is honored verbatim", () => {
+		const { root, result } = runChild("variant-fixture", [
+			"--sites",
+			"site-2",
+			"--variant-fixture",
+			"site-2:hero=hero-plain,hierarchy=deep-nav,columns=two-col,footer=grid,header_nav=brand-center",
+		]);
+		expect(result.first.ok).toBe(true);
+		const file = JSON.parse(
+			readFileSync(
+				join(siteDir(root, "site-2"), "07-build", "variant-assignment.json"),
+				"utf8",
+			),
+		) as { source: string; assignment: Record<string, string> };
+		expect(file.source).toBe("fixture");
+		expect(file.assignment.hero).toBe("hero-plain");
+		const html = readFileSync(
+			join(siteDir(root, "site-2"), "07-build", "dist", "index.html"),
+			"utf8",
+		);
+		expect(html).toContain("site-header brand-center");
+		expect(html).toContain("layout-two-col");
+	}, 300_000);
+
+	test("injected audit failure keeps the site-render receipt and fails network-build", () => {
+		const { root, result } = runChild("bad-audit", [
+			"--bad-evidence",
+			"site-1",
+		]);
+		expect(result.first.ok).toBe(false);
+		expect(result.first.siteId).toBe("site-1");
+		const ledger = ledgerOf(root);
+		// the failed site's render receipt stands (completed); the audit failure
+		// records a second failed entry
+		expect(
+			ledger.phase_log.some(
+				(entry) =>
+					entry.phase === "site-render" &&
+					entry.site_id === "site-1" &&
+					entry.status === "completed",
+			),
+		).toBe(true);
+		expect(
+			ledger.phase_log.some(
+				(entry) =>
+					entry.phase === "site-render" &&
+					entry.site_id === "site-1" &&
+					entry.status === "failed",
+			),
+		).toBe(true);
+		const networkBuild = ledger.phase_log.filter(
+			(entry) => entry.phase === "network-build",
+		);
+		expect(networkBuild.some((entry) => entry.status === "completed")).toBe(
+			false,
+		);
+		const last = networkBuild[networkBuild.length - 1];
+		expect(last?.status).toBe("failed");
+		expect(last?.site_id === "site-1" || (last?.error ?? "").includes("site-1")).toBe(true);
+	}, 300_000);
+
+	test("renderer_upgrade intent is recorded and applied", () => {
+		const upgradePath = join(RUNS, "upgrade.json");
+		mkdirSync(RUNS, { recursive: true });
+		const { writeFileSync } = require("node:fs") as typeof import("node:fs");
+		writeFileSync(
+			upgradePath,
+			JSON.stringify({ to_version: "1.0.0", site_ids: ["site-3"] }),
+		);
+		const { root, result } = runChild("upgrade", ["--upgrade", upgradePath]);
+		expect(result.first.ok).toBe(true);
+		const ledger = ledgerOf(root);
+		const intent = (ledger.operator_intents ?? []).find(
+			(entry) => entry.intent_id === "renderer_upgrade",
+		) as { notes?: string } | undefined;
+		expect(intent).toBeDefined();
+		expect(intent?.notes ?? "").toContain("to_version=1.0.0");
+		expect(intent?.notes ?? "").toContain("site-3:");
+		const record = JSON.parse(
+			readFileSync(
+				join(siteDir(root, "site-3"), "07-build", "build-record.json"),
+				"utf8",
+			),
+		) as { renderer_version: string };
+		expect(record.renderer_version).toBe("1.0.0");
+	}, 300_000);
+
+	test("recorded renderer_version pins the site; missing frozen dir halts RENDERER_VERSION_UNAVAILABLE", () => {
+		const { result } = runChild("missing-version", [
+			"--sites",
+			"site-1",
+			"--pin-version",
+			"0.0.0:site-1",
+		]);
+		expect(result.first.ok).toBe(false);
+		expect(result.first.code).toBe("RENDERER_VERSION_UNAVAILABLE");
+		expect(result.first.message ?? "").toContain("site-1");
+		expect(result.first.message ?? "").toContain("0.0.0");
+	}, 300_000);
+
+	test("--dev-source renders dist without record, ledger or audit writes", () => {
+		const { root, result } = runChild("dev-source", [
+			"--sites",
+			"site-1",
+			"--dev-source",
+		]);
+		expect(result.first.ok).toBe(true);
+		const dist = join(siteDir(root, "site-1"), "07-build", "dist");
+		expect(existsSync(join(dist, "index.html"))).toBe(true);
+		expect(
+			existsSync(
+				join(siteDir(root, "site-1"), "07-build", "build-record.json"),
+			),
+		).toBe(false);
+		expect(existsSync(join(siteDir(root, "site-1"), "08-audit"))).toBe(false);
+		const ledger = ledgerOf(root);
+		expect(
+			ledger.phase_log.filter((entry) => entry.phase === "site-render").length,
+		).toBe(0);
+		expect(
+			ledger.phase_log.filter((entry) => entry.phase === "network-build")
+				.length,
+		).toBe(0);
+		expect(result.first.sites?.[0]?.auditStatus).toBe("dev-source");
+	}, 300_000);
+
+	test("open cycle re-renders only site-1; site-2 stays a read-only comparison peer", () => {
+		const { result, stderr } = runChild("cycle", ["--cycle"]);
+		expect(result.first.ok).toBe(true);
+		const cycle = result.cycle;
+		expect(stderr + JSON.stringify(cycle)).toBeTruthy();
+		expect(cycle?.ok).toBe(true);
+		expect(cycle?.renderedSites).toEqual(["site-1"]);
+		expect(cycle?.site1Record).toBe(true);
+		expect(cycle?.site1SiteRenderCompleted).toBe(true);
+		expect(cycle?.site2?.distBefore).toBe(cycle?.site2?.distAfter);
+		expect(JSON.stringify(cycle?.site2?.entriesBefore)).toBe(
+			JSON.stringify(cycle?.site2?.entriesAfter),
+		);
+		expect(cycle?.comparison === "pass" || cycle?.comparison === "skipped").toBe(
+			true,
+		);
+		expect(cycle?.pairSites ?? []).toContain("site-2");
+	}, 300_000);
+
+	test("renderer deploy preflight passes and refuses each mutated input e2e", () => {
+		const { root, result } = runChild("deploy-e2e", [
+			"--deploy",
+			"site-1",
+			"--deploy-mutate",
+		]);
+		expect(result.first.ok).toBe(true);
+		expect(result.deploy?.ok).toBe(true);
+		const record = JSON.parse(
+			readFileSync(
+				join(siteDir(root, "site-1"), "07-build", "build-record.json"),
+				"utf8",
+			),
+		) as { dist_tree_hash: string };
+		expect(result.deploy?.distHash).toBe(record.dist_tree_hash);
+		const mutations = result.deployMutations ?? {};
+		const expected: Record<string, { code: string; named: string }> = {
+			"dist-byte": { code: "STALE_BUILD_DETECTED", named: "" },
+			"record-hash": { code: "STALE_BUILD_DETECTED", named: "" },
+			"ledger-hash": { code: "STALE_BUILD_DETECTED", named: "" },
+			tokens: { code: "STALE_BUILD_DETECTED", named: "tokens" },
+			"variant-assignment": {
+				code: "STALE_BUILD_DETECTED",
+				named: "variant_assignment",
+			},
+			"page-schema": { code: "STALE_BUILD_DETECTED", named: "page_schema" },
+			content: { code: "STALE_BUILD_DETECTED", named: "content" },
+			image: { code: "STALE_BUILD_DETECTED", named: "images" },
+			domain: { code: "STALE_BUILD_DETECTED", named: "site_url" },
+			"record-missing": { code: "BUILD_RECORD_INVALID", named: "" },
+		};
+		for (const [kind, want] of Object.entries(expected)) {
+			const outcome = mutations[kind];
+			expect(kind + ": " + JSON.stringify(outcome)).toContain(want.code);
+			expect(outcome?.ok).toBe(false);
+			if (want.named.length > 0) {
+				expect(outcome?.message ?? "").toContain(want.named);
+			}
+		}
+	}, 300_000);
+});
+
+describe("renderer version gating", () => {
+	test("unlisted Bun halts RENDERER_RUNTIME_UNTESTED naming both", async () => {
+		const { mkdtempSync } = await import("node:fs");
+		const { tmpdir } = await import("node:os");
+		const { versionDirFor } = await import("../scripts/render-sites");
+		const dir = mkdtempSync(join(tmpdir(), "rv-"));
+		const versionDir = join(dir, "renderers", "9.9.9");
+		mkdirSync(versionDir, { recursive: true });
+		writeFileSync(join(versionDir, "render.js"), "// stub\n");
+		writeFileSync(
+			join(versionDir, "modules.json"),
+			JSON.stringify({ renderer_version: "9.9.9", variant_modules: {} }),
+		);
+		writeFileSync(
+			join(versionDir, "runtimes.json"),
+			JSON.stringify({ bun: ["0.0.0-test"] }),
+		);
+		try {
+			versionDirFor("9.9.9", "site-1", dir);
+			expect.unreachable();
+		} catch (error) {
+			const halt = error as { code: string; message: string };
+			expect(halt.code).toBe("RENDERER_RUNTIME_UNTESTED");
+			expect(halt.message).toContain("9.9.9");
+			expect(halt.message).toContain("0.0.0-test");
+			expect(halt.message).toContain(Bun.version);
+		}
+	});
+});

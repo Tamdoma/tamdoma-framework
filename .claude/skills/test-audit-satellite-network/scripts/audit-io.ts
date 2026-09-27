@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { resolveRepoPathField } from '../../../hooks/infrastructure/paths';
 import { updateNetworkLedger } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { AuditHalt, type AuditConfig, type AuditHandoff, type PhaseLogItem } from './audit-core';
 
 declare const Bun: {
   spawnSync: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe'; env?: Record<string, string | undefined> }) => { exitCode: number; stdout: Uint8Array; stderr: Uint8Array };
+  spawn: (options: { cmd: string[]; stdout?: 'pipe'; stderr?: 'pipe'; env?: Record<string, string | undefined> }) => { exited: Promise<number>; stdout: ReadableStream<Uint8Array>; stderr: ReadableStream<Uint8Array> };
 };
 
 export function sha256(input: string): string {
@@ -57,21 +58,6 @@ export function hashFile(filePath: string): string {
   return existsSync(filePath) ? sha256(readFileSync(filePath, 'utf8')) : sha256('');
 }
 
-export function hashTree(rootPath: string): string {
-  if (!existsSync(rootPath)) return sha256('');
-  const entries = walkFiles(rootPath).map((filePath) => `${filePath}:${hashFile(filePath)}`);
-  return sha256(entries.sort().join('\n'));
-}
-
-export function walkFiles(rootPath: string): string[] {
-  if (!existsSync(rootPath)) return [];
-  return readdirSync(rootPath, { withFileTypes: true }).flatMap((entry) => {
-    const fullPath = join(rootPath, entry.name);
-    if (entry.isDirectory()) return walkFiles(fullPath);
-    return statSync(fullPath).isFile() ? [fullPath] : [];
-  });
-}
-
 export function readHandoff(pathArg: string): AuditHandoff {
   const handoff = readJson<AuditHandoff>(pathArg);
   if (handoff.$schema !== 'handoff-v1') throw new AuditHalt('INVALID_HANDOFF', 'handoff schema must be handoff-v1');
@@ -100,6 +86,25 @@ export function commandOutput(cmd: string[], haltCode: string): string {
   const result = commandResult(cmd, haltCode);
   if (result.exitCode !== 0) throw new AuditHalt(haltCode, result.stderr);
   return result.stdout;
+}
+
+// Async sibling for children that fetch a live URL: spawnSync runs zero event-loop
+// ticks, so the dist server beside a blocking spawn could never answer (learnings
+// 2026-09-26). Server-owning checks must use this.
+export async function commandResultAsync(cmd: string[], haltCode: string): Promise<{ exitCode: number; stdout: string; stderr: string }> {
+  let proc: ReturnType<typeof Bun.spawn>;
+  try {
+    proc = Bun.spawn({ cmd, stdout: 'pipe', stderr: 'pipe', env: process.env });
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') throw new AuditHalt(haltCode, cmd[0]);
+    throw error;
+  }
+  const [stdout, stderr, exitCode] = await Promise.all([
+    new Response(proc.stdout).text(),
+    new Response(proc.stderr).text(),
+    proc.exited
+  ]);
+  return { exitCode, stdout: stdout.trim(), stderr: stderr.trim() };
 }
 
 export function runtimePackageVersion(packageName: string, haltCode: string): string {

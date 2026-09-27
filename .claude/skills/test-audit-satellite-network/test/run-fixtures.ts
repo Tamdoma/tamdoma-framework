@@ -2,6 +2,7 @@
 
 import { chmodSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { load as loadYaml } from 'js-yaml';
 import {
   AuditHalt,
   CheckResultHalt,
@@ -14,7 +15,8 @@ import {
   sha256,
   stableJson,
   type AuditHandoff,
-  type ContrastRecordedOutput
+  type ContrastRecordedOutput,
+  type Payload
 } from '../scripts/audit-core';
 import {
   compositeColor,
@@ -22,6 +24,9 @@ import {
   evaluateTextStyleEvidence,
   isLargeText,
   parseColor,
+  parseContrastTokens,
+  parseLegacyContrastTokens,
+  repairLegacyCarrierClasses,
   validateStaticSemanticCarrier,
   type Scheme,
   type TextStyleEvidence
@@ -29,6 +34,10 @@ import {
 import { AUDIT_RULES } from '../scripts/audit-rules';
 import { assertByteIdentical } from './asserters/byte-identical';
 import { normalizeOrigin } from '../../../workspaces/seo/satellite-network/lib/origin';
+import { stableJsonForHash } from '../../../hooks/infrastructure/hash-canonical';
+import { siteSeed } from '../../arch-plan-satellite-network/scripts/init';
+import { identityBindingHash, type EntityIntake } from '../../arch-plan-satellite-network/scripts/schema-mapper';
+import type { SiteGeography } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 declare const process: { env: Record<string, string | undefined>; exit: (code?: number) => never };
 declare const Bun: {
@@ -71,6 +80,13 @@ interface SiteOptions {
   themeMode?: 'light' | 'dark' | 'both';
   malformedDarkTokens?: boolean;
   forceDarkMedia?: boolean;
+  renderer?: boolean;
+  weakBorder?: boolean;
+  legacyTint?: boolean;
+  tamperBindingHash?: boolean;
+  city?: string;
+  region?: string;
+  entityIntake?: EntityIntake;
 }
 
 interface SiteFixturePage {
@@ -237,8 +253,12 @@ function reset(): void {
   rmSync(tempRoot, { recursive: true, force: true });
   mkdirSync(tempRoot, { recursive: true });
   writeBaseConfig({});
+  writeLedger('0.3.0');
+}
+
+function writeLedger(schemaVersion: '0.3.0' | '0.4.0'): void {
   writeJson(ledgerPath, {
-    _schema_version: '0.4.0',
+    _schema_version: schemaVersion,
     network_id: 'fixture-network-2026-q2',
     config_hash: 'hash',
     current_state: 'building',
@@ -356,21 +376,24 @@ function writeImageFixture(siteRoot: string, options: SiteOptions): void {
   }
 }
 
-const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string] }> = {
-  light: { surfaces: ['#ffffff', '#f5f5f5', '#eeeeee'], text: ['#111111', '#222222', '#444444'], brand: ['#005577', '#003344', '#ffffff'] },
-  dark: { surfaces: ['#111111', '#222222', '#333333'], text: ['#ffffff', '#eeeeee', '#dddddd'], brand: ['#99ddff', '#bbecff', '#111111'] }
+const schemePalettes: Record<Scheme, { surfaces: [string, string, string]; text: [string, string, string]; brand: [string, string, string]; border: string }> = {
+  light: { surfaces: ['#ffffff', '#f5f5f5', '#eeeeee'], text: ['#111111', '#222222', '#444444'], brand: ['#005577', '#003344', '#ffffff'], border: '#5f5f5f' },
+  dark: { surfaces: ['#111111', '#222222', '#333333'], text: ['#ffffff', '#eeeeee', '#dddddd'], brand: ['#99ddff', '#bbecff', '#111111'], border: '#9a9a9a' }
 };
 
-function schemeYaml(scheme: Scheme): string {
+function schemeYaml(scheme: Scheme, options: SiteOptions): string {
   const palette = schemePalettes[scheme];
-  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
+  const border = options.weakBorder ? (scheme === 'light' ? '#cccccc' : '#666666') : palette.border;
+  const tint = options.legacyTint ? '        tint: "#F8EEE1"\n' : '';
+  return `    ${scheme}:\n      surface:\n        base: "${palette.surfaces[0]}"\n        card: "${palette.surfaces[1]}"\n        elevated: "${palette.surfaces[2]}"\n${tint}      text:\n        primary: "${palette.text[0]}"\n        secondary: "${palette.text[1]}"\n        muted: "${palette.text[2]}"\n        inverse: "${palette.text[0]}"\n      border:\n        default: "${border}"\n      brand:\n        accent: "${palette.brand[0]}"\n        accentHover: "${palette.brand[1]}"\n        onAccent: "${palette.brand[2]}"\n      surface_foreground:\n        base: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        card: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n        elevated: { body: "text.primary", heading: "text.primary", muted: "text.muted", link: "brand.accent", inverse: "text.inverse" }\n`;
 }
 
-function writeContrastTokens(siteRoot: string, options: SiteOptions): void {
+// Tokens carry meta.site_id so renderer design_system_slug (tokens-<hash12>) differs per site.
+function writeContrastTokens(siteRoot: string, siteId: string, options: SiteOptions): void {
   const mode = options.themeMode ?? 'light';
   const schemes = mode === 'both' ? ['light', 'dark'] as const : [mode];
   const emitted = options.malformedDarkTokens && mode !== 'light' ? schemes.filter((scheme) => scheme !== 'dark') : schemes;
-  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\nsemantic:\n  colors:\n${emitted.map(schemeYaml).join('')}`);
+  writeText(join(siteRoot, '05-design-system', 'tokens.yaml'), `meta:\n  theme_mode: "${mode}"\n  site_id: "${siteId}"\nsemantic:\n  colors:\n${emitted.map((scheme) => schemeYaml(scheme, options)).join('')}`);
 }
 
 function passingEvidence(): TextStyleEvidence[] {
@@ -396,7 +419,7 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
   const pages = writeSiteDist(siteRoot, siteId, options);
   writeLighthouseFixture(siteRoot, pages);
   writeImageFixture(siteRoot, options);
-  writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
+  writeJson(join(siteRoot, '01-persona', 'persona.json'), { site_id: siteId, persona_id: `persona-${siteId}`, archetype: `archetype-${siteId}`, voice_seed: `voice-${siteId}` });
   writeJson(join(siteRoot, '03-ia', 'sitemap.json'), { pages: pages.map(({ slug, page_kind }) => ({ slug: slug === 'index' ? 'home' : slug, url_path: slug === 'index' ? '/' : `/${slug}`, page_kind })) });
   writeLinkPlan(siteRoot, siteId, pages.map((page) => ({
     slug: page.slug === 'index' ? 'home' : page.slug,
@@ -410,10 +433,56 @@ function makeSite(siteId: string, options: SiteOptions = {}): string {
     cross_links: []
   })));
   writeJson(join(siteRoot, '04-content', 'dilutors.json'), { urls: [{ url: 'https://dilutor.example/', status: options.deadDilutor ? 500 : 200, live: !options.deadDilutor }] });
-  writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
-  writeContrastTokens(siteRoot, options);
-  writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
+  if (!options.renderer) {
+    writeJson(join(siteRoot, '05-design-system', 'chosen-ds.json'), { design_system_slug: options.designSystemSlug ?? `ds-${siteId}` });
+  }
+  writeContrastTokens(siteRoot, siteId, options);
+  if (options.renderer) writeRendererArtifacts(siteRoot, siteId, options);
+  else writeJson(join(siteRoot, '07-build', 'anonymizer-summary.json'), { generator_metadata_found: false });
   return siteRoot;
+}
+
+// Renderer-contract inputs (ledger 0.4.0): schema.json carries the binding hash the
+// plan script wrote, and 07-build/build-record.json replaces anonymizer-summary.
+function writeRendererArtifacts(siteRoot: string, siteId: string, options: SiteOptions): void {
+  const config = readJsonFile<{ geography?: { region?: string; country?: string }; sites?: Array<{ site_id: string; region?: string; target_city?: string; entity_intake?: EntityIntake | null }> }>(configPath);
+  const site = (config.sites || []).find((entry) => entry.site_id === siteId);
+  const city = options.city ?? site?.target_city ?? 'Tucson';
+  const geography: SiteGeography = { city, region: options.region ?? site?.region ?? 'AZ', country: config.geography?.country ?? 'US' };
+  const intake = options.entityIntake ?? site?.entity_intake ?? null;
+  const seed = siteSeed(sha256(stableJsonForHash(config as never)), siteId);
+  const bindingHash = options.tamperBindingHash
+    ? sha256('tampered')
+    : identityBindingHash(intake, `persona-${siteId}`, geography, seed);
+  writeJson(join(siteRoot, '02-schema', 'schema.json'), {
+    _schema_version: '0.1.0',
+    _identity_binding_hash: bindingHash,
+    site_id: siteId,
+    site_type: 'partner_business',
+    pages: []
+  });
+  const distRoot = join(siteRoot, '07-build', 'dist');
+  const distHash = sha256(readdirSync(distRoot, { recursive: true }).map(String).filter((name) => statSync(join(distRoot, name)).isFile()).sort().map((name) => sha256(readFileSync(join(distRoot, name), 'utf8'))).join('|'));
+  writeJson(join(siteRoot, '07-build', 'build-record.json'), {
+    _schema_version: '1.0.0',
+    site_id: siteId,
+    renderer_version: '1.0.0',
+    site_url: `https://${siteId}.fixture.test`,
+    dist_tree_hash: distHash,
+    input_hashes: {
+      persona: sha256(readFileSync(join(siteRoot, '01-persona', 'persona.json'), 'utf8')),
+      sitemap: sha256(readFileSync(join(siteRoot, '03-ia', 'sitemap.json'), 'utf8')),
+      page_schema: sha256(readFileSync(join(siteRoot, '02-schema', 'schema.json'), 'utf8')),
+      link_plan: sha256(readFileSync(join(siteRoot, '04-content', 'link-plan.json'), 'utf8')),
+      dilutors: sha256(readFileSync(join(siteRoot, '04-content', 'dilutors.json'), 'utf8')),
+      content: sha256(`${siteId}|content`),
+      weave_manifest: sha256(`${siteId}|weave`),
+      tokens: sha256(readFileSync(join(siteRoot, '05-design-system', 'tokens.yaml'), 'utf8')),
+      images: sha256(readFileSync(join(siteRoot, '06-images', 'image-manifest.json'), 'utf8')),
+      variant_assignment: sha256(`${siteId}|variant`)
+    },
+    built_at: '2026-05-10T00:00:00.000Z'
+  });
 }
 
 function localQaFixturePages(options: Required<LocalQaSiteOptions>): LocalQaFixturePage[] {
@@ -757,7 +826,7 @@ async function withEnv(values: Record<string, string>, action: () => CaseResult 
   const previous = Object.fromEntries(Object.keys(values).map((key) => [key, process.env[key]]));
   for (const [key, value] of Object.entries(values)) process.env[key] = value;
   try {
-    return action();
+    return await action();
   } finally {
     for (const [key, value] of Object.entries(previous)) {
       if (value === undefined) delete process.env[key];
@@ -887,9 +956,9 @@ function liveLighthouseHandoff(siteRoot: string): AuditHandoff {
   return handoff;
 }
 
-function expectCheckResultHalt(name: string, expectedCode: string, action: () => void): CaseResult {
+async function expectCheckResultHalt(name: string, expectedCode: string, action: () => Promise<unknown>): Promise<CaseResult> {
   try {
-    action();
+    await action();
     return { name, status: 'fail' };
   } catch (error) {
     if (!(error instanceof CheckResultHalt) || error.code !== expectedCode) throw error;
@@ -911,10 +980,14 @@ function evaluatorMathPasses(): boolean {
   return [
     contrastRatio(white, black) === 21,
     Math.round(blended.red) === 128,
-    !isLargeText(17.99, 400),
-    isLargeText(18, 400),
-    !isLargeText(13.99, 700),
-    isLargeText(14, 700)
+    !isLargeText(23.99, 400),
+    isLargeText(24, 400),
+    !isLargeText(18.66, 700),
+    isLargeText(18.67, 700),
+    isLargeText(18.67, 900),
+    !isLargeText(18.67, 699),
+    !isLargeText(20, 699),
+    isLargeText(23.99, 700)
   ].every(Boolean);
 }
 
@@ -975,9 +1048,29 @@ function evaluatorBackgroundPasses(): boolean {
       { selector: '.hero', color: 'transparent', image: 'url(hero.jpg)', opacity: 1 }
     ]
   }]);
+  const normal18AtMidRatio = evaluateTextStyleEvidence([{
+    selector: '#normal18',
+    excerpt: 'Normal 18px text',
+    foreground: '#8a8a8a',
+    fontSizePx: 18,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [{ selector: 'body', color: '#ffffff', image: 'none', opacity: 1 }]
+  }]);
+  const large24AtMidRatio = evaluateTextStyleEvidence([{
+    selector: '#large24',
+    excerpt: 'Large 24px text',
+    foreground: '#8a8a8a',
+    fontSizePx: 24,
+    fontWeight: 400,
+    opacity: 1,
+    backgrounds: [{ selector: 'body', color: '#ffffff', image: 'none', opacity: 1 }]
+  }]);
   return [
     evaluateTextStyleEvidence([]).length === 0,
     alpha.length === 1,
+    normal18AtMidRatio.length === 1 && normal18AtMidRatio[0]?.requiredRatio === 4.5,
+    large24AtMidRatio.length === 0,
     opaqueScrim.length === 0,
     unbackedImage[0]?.unresolvedReason?.includes('hero.jpg') === true,
     unresolved[0]?.unresolvedReason?.includes('gradient') === true,
@@ -1224,9 +1317,9 @@ async function run(): Promise<CaseResult[]> {
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
     const env = installLighthouseStub(lighthouseStubReport, 0);
-    const status = (await withEnv(env, () => {
+    const status = (await withEnv(env, async () => {
       try {
-        runNamedCheck('check-lighthouse', handoff);
+        await runNamedCheck('check-lighthouse', handoff);
         return { name, status: 'pass' as const };
       } catch {
         return { name, status: 'fail' as const };
@@ -1239,9 +1332,9 @@ async function run(): Promise<CaseResult[]> {
     const name = 'lighthouse accepts report json on non-zero exit';
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return await withEnv(installLighthouseStub(lighthouseStubReport, 1), () => {
+    return await withEnv(installLighthouseStub(lighthouseStubReport, 1), async () => {
       try {
-        runNamedCheck('check-lighthouse', handoff);
+        await runNamedCheck('check-lighthouse', handoff);
         return { name, status: 'pass' };
       } catch {
         return { name, status: 'fail' };
@@ -1253,9 +1346,9 @@ async function run(): Promise<CaseResult[]> {
     const name = 'LIGHTHOUSE_RUN_FAILED';
     reset();
     const handoff = liveLighthouseHandoff(makeSite('site-1'));
-    return await withEnv(installLighthouseStub('not json', 1), () => {
+    return await withEnv(installLighthouseStub('not json', 1), async () => {
       try {
-        return expectHalt(name, 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff));
+        return await expectHalt(name, 'LIGHTHOUSE_RUN_FAILED', () => runNamedCheck('check-lighthouse', handoff));
       } catch {
         return { name, status: 'fail' as const };
       }
@@ -1311,20 +1404,20 @@ async function run(): Promise<CaseResult[]> {
     await runPerSite(perSiteHandoff('site-1', site, undefined, recorded));
   }));
 
-  results.push(expectCheckResultHalt('malformed contrast evidence retains a structured check row', 'CONTRAST_SAMPLE_DRIFT', () => {
+  results.push(await expectCheckResultHalt('malformed contrast evidence retains a structured check row', 'CONTRAST_SAMPLE_DRIFT', async () => {
     reset();
     const site = makeSite('site-1');
     const malformed = join(tempRoot, 'contrast-recorded-malformed.json');
     writeJson(malformed, { pages: 'invalid' });
-    runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
+    await runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 
-  results.push(expectCheckResultHalt('non-string contrast unresolved reason is rejected at the boundary', 'CONTRAST_SAMPLE_DRIFT', () => {
+  results.push(await expectCheckResultHalt('non-string contrast unresolved reason is rejected at the boundary', 'CONTRAST_SAMPLE_DRIFT', async () => {
     reset();
     const site = makeSite('site-1');
     const malformed = join(tempRoot, 'contrast-recorded-invalid-unresolved-reason.json');
     writeJson(malformed, { pages: [{ path: 'index', scheme: 'light', records: [{ ...passingEvidence()[0], unresolvedReason: 42 }] }] });
-    runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
+    await runNamedCheck('check-rendered-contrast', perSiteHandoff('site-1', site, undefined, malformed));
   }));
 
   results.push(await expectHalt('unsampled page role rejects a 1:1 token pair', 'CONTRAST_BACKGROUND_UNRESOLVED', async () => {
@@ -1523,6 +1616,142 @@ async function run(): Promise<CaseResult[]> {
     writeJson(join(site, '08-audit', 'deploy-readiness.json'), {});
     postAudit(handoff);
   }));
+
+  // C18/D10: renderer contract end to end: 0.4.0 ledger, build record required,
+  // payload 3.0.0 with build_record_hash, tokens-<hash> slug, identity binding pass.
+  results.push({
+    name: 'renderer contract payload and identity binding',
+    status: await (async () => {
+      reset();
+      writeLedger('0.4.0');
+      writeBaseConfig({
+        geography: { region: 'AZ', country: 'US' },
+        sites: [
+          { site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ', entity_intake: { streetAddress: '4411 E Speedway Blvd', addressLocality: 'Tucson', addressRegion: 'AZ', addressCountry: 'US', postalCode: '85712', telephone: '+15205550117', relationship_to_client: 'authorized_partner' } },
+          { site_id: 'site-2', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }
+        ]
+      });
+      const site1 = makeSite('site-1', { renderer: true });
+      const site2 = makeSite('site-2', { renderer: true, pages: 2 });
+      await runPerSite(perSiteHandoff('site-1', site1));
+      await runPerSite(perSiteHandoff('site-2', site2));
+      const payload = readJsonFile<Payload>(join(site1, '08-audit', 'per-site-comparison-payload.json'));
+      const record = readJsonFile<{ input_hashes: { tokens: string } }>(join(site1, '07-build', 'build-record.json'));
+      const recordHash = sha256(readFileSync(join(site1, '07-build', 'build-record.json'), 'utf8'));
+      const comparison = await runNetworkComparison(networkHandoff([
+        join(site1, '08-audit', 'per-site-comparison-payload.json'),
+        join(site2, '08-audit', 'per-site-comparison-payload.json')
+      ], 'renderer-pass')) as { overall_status: string };
+      return payload._schema_version === '3.0.0'
+        && payload.source_artifact_hashes.build_record_hash === recordHash
+        && payload.source_artifact_hashes.anonymizer_summary_hash === undefined
+        && payload.design_system_slug === 'tokens-' + record.input_hashes.tokens.slice(0, 12)
+        && comparison.overall_status === 'pass' ? 'pass' : 'fail';
+    })()
+  });
+
+  results.push(await expectHalt('IDENTITY_BINDING_MISMATCH', 'IDENTITY_BINDING_MISMATCH', async () => {
+    reset();
+    writeLedger('0.4.0');
+    writeBaseConfig({
+      geography: { region: 'AZ', country: 'US' },
+      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
+    });
+    await runPerSite(perSiteHandoff('site-1', makeSite('site-1', { renderer: true, tamperBindingHash: true })));
+  }));
+
+  results.push(await expectHalt('MISSING_INPUTS renderer build record', 'MISSING_INPUTS', async () => {
+    reset();
+    writeLedger('0.4.0');
+    writeBaseConfig({
+      geography: { region: 'AZ', country: 'US' },
+      sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
+    });
+    const site = makeSite('site-1', { renderer: true });
+    rmSync(join(site, '07-build', 'build-record.json'));
+    await runPerSite(perSiteHandoff('site-1', site));
+  }));
+
+  results.push(await expectHalt('MISSING_INPUTS legacy anonymizer summary', 'MISSING_INPUTS', async () => {
+    reset();
+    const site = makeSite('site-1');
+    rmSync(join(site, '07-build', 'anonymizer-summary.json'));
+    await runPerSite(perSiteHandoff('site-1', site));
+  }));
+
+  // checkSatellitePairs: a weak border.default passes surface contrast (>=4.5+0.5
+  // token gate) but fails the pair table (>=3+0.5); the renderer contract must
+  // surface the pair finding while the legacy contract does not check it.
+  results.push({
+    name: 'renderer border.default pair finding',
+    status: await (async () => {
+      reset();
+      writeLedger('0.4.0');
+      writeBaseConfig({
+        geography: { region: 'AZ', country: 'US' },
+        sites: [{ site_id: 'site-1', site_type: 'partner_business', target_city: 'Tucson', region: 'AZ' }]
+      });
+      const site = makeSite('site-1', { renderer: true, weakBorder: true });
+      try {
+        await runPerSite(perSiteHandoff('site-1', site));
+        return 'fail' as const;
+      } catch (error) {
+        if (!(error instanceof CheckResultHalt) || error.code !== 'CONTRAST_BELOW_AA') return 'fail' as const;
+        const findings = (JSON.parse(error.checkResult.details) as { findings: Array<{ excerpt: string }> }).findings;
+        return findings.some((finding) => finding.excerpt.includes('border.default')) ? 'pass' as const : 'fail' as const;
+      }
+    })()
+  });
+
+  // Legacy must ignore the satellite pair table entirely.
+  results.push({
+    name: 'legacy tokens skip the satellite pair table',
+    status: await (async () => {
+      reset();
+      const site = makeSite('site-1', { weakBorder: true });
+      await runPerSite(perSiteHandoff('site-1', site));
+      return 'pass' as const;
+    })().then(() => 'pass' as const, () => 'fail' as const)
+  });
+
+  // C21 / #59: legacy tokens ship surface.tint; the legacy parser tolerates the
+  // extra fill-only key while the strict parser halts; the legacy carrier repair
+  // rewrites bg-surface-tint to a legal role and the site passes end to end.
+  results.push({
+    name: '#59 legacy surface.tint end to end',
+    status: await (async () => {
+      reset();
+      const site = makeSite('site-1', { legacyTint: true });
+      const tokenPath = join(site, '05-design-system', 'tokens.yaml');
+      const parsed = loadYaml(readFileSync(tokenPath, 'utf8')) as Parameters<typeof parseContrastTokens>[0];
+      try {
+        parseContrastTokens(parsed);
+        return 'fail' as const;
+      } catch {
+        // strict parser must refuse the extra surface key
+      }
+      try {
+        parseLegacyContrastTokens(parsed);
+      } catch {
+        return 'fail' as const;
+      }
+      const repaired = repairLegacyCarrierClasses(['bg-surface-tint', 'bg-surface-base']);
+      if (JSON.stringify(repaired) !== JSON.stringify(['bg-surface-base'])) return 'fail' as const;
+      // legacy build path: repair rewrites a tint carrier to base before dist lands
+      const indexPath = join(site, '07-build', 'dist', 'index.html');
+      const html = readFileSync(indexPath, 'utf8');
+      writeText(indexPath, html.replace('<body class="bg-surface-base">', '<body class="bg-surface-base"><style>.hero--home { background: var(--surface-tint); }</style>').replace('<main>', '<main><section class="hero--home"><h2 class="text-role-heading">Hero</h2><p class="text-role-body">Hero copy</p></section>'));
+      const carrierClasses = repairLegacyCarrierClasses(['bg-surface-tint']);
+      writeText(indexPath, readFileSync(indexPath, 'utf8').replace('<section class="hero--home">', `<section class="hero--home ${carrierClasses[0]}">`));
+      await runPerSite(perSiteHandoff('site-1', site));
+      return 'pass' as const;
+    })().then((result) => result, () => 'fail' as const)
+  });
+
+  results.push({
+    name: 'audit source serves pages over http, no file urls',
+    status: readFileSync(join('.', '.claude', 'skills', 'test-audit-satellite-network', 'scripts', 'audit-core.ts'), 'utf8').includes('file://') ? 'fail' : 'pass'
+  });
 
   return results;
 }

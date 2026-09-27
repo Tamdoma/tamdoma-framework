@@ -1,9 +1,10 @@
 import path from "path";
-import { DeploymentRun, DeployLog, ResolvedCloudflareAccount } from "../../../scripts/libraries/contracts";
+import { DeploymentRun, DeployLog, ResolvedCloudflareAccount, SiteLedger } from "../../../scripts/libraries/contracts";
 import { readJsonFile } from "../../../scripts/libraries/atomic-write";
-import { treeHash } from "../../../../dev-anonymize-dom/libraries/tree-hash";
+import { treeHash } from "../../../../_shared/libraries/tree-hash";
 import { halt } from "../../../scripts/libraries/halt-codes";
 import { findLedgerSite, readLedger, readRecordedOutputHash } from "../../../scripts/libraries/ledger";
+import { ledgerBuildContract, parseBuildRecord, staleBuildInputs } from "../../../../_shared/libraries/build-record";
 import { BUILD_DIST_PATH, BUILD_REPORT_PATH, BUILD_SUMMARY_PATH, DEPLOY_LOG_PATH, DOMAIN_PURCHASE_LOG_PATH } from "../../../scripts/libraries/paths";
 import { assertWranglerVersion } from "../../../scripts/libraries/wrangler-runner";
 import { redact } from "../../../../_shared/libraries/secret-env";
@@ -52,6 +53,32 @@ export const assertBuildFresh = async (siteRoot: string, recordedHash: string | 
     halt("STALE_BUILD_DETECTED", "dist tree hash differs from recorded anonymize baseline", "validation/preflight", { recorded_hash: recordedHash, current_hash: distHash });
   }
   return distHash;
+};
+
+// D12 renderer contract: the build record replaces the anonymizer summary. Freshness
+// is the current dist hash against both the record and the latest completed
+// site-render output_hash, plus every recorded input hash (staleBuildInputs names
+// each changed key, including site_url when the ledger domain moved).
+export const assertRendererBuildFresh = async (siteRoot: string, recordedHash: string | null, siteUrl: string): Promise<string> => {
+  const record = await parseBuildRecord(siteRoot);
+  if (!recordedHash) {
+    halt("MISSING_RECORDED_HASH", "ledger phase_log has no completed site-render output_hash", "validation/preflight", { site_root: siteRoot });
+  }
+  const distHash = await treeHash(path.join(siteRoot, BUILD_DIST_PATH), []);
+  if (recordedHash !== distHash || record.dist_tree_hash !== distHash) {
+    halt("STALE_BUILD_DETECTED", "dist tree hash differs from recorded build baseline", "validation/preflight", { recorded_hash: recordedHash, record_hash: record.dist_tree_hash, current_hash: distHash });
+  }
+  const changed = await staleBuildInputs(siteRoot, record, siteUrl);
+  if (changed.length > 0) {
+    halt("STALE_BUILD_DETECTED", "build inputs changed since render: " + changed.join(", "), "validation/preflight", { changed_inputs: changed.join(","), site_root: siteRoot });
+  }
+  return distHash;
+};
+
+// site_url mirrors the render-sites writer: the ledger's planned/purchased domain name.
+const rendererSiteUrl = (site: SiteLedger, siteId: string): string => {
+  const name = site.domain?.name ?? halt("DOMAIN_NOT_READY", "no ledger domain name for " + siteId, "validation/preflight", { site_id: siteId });
+  return "https://" + name.replace(/^https?:\/\//, "").replace(/\/+$/, "");
 };
 
 export const assertWhoami = async (run: DeploymentRun, account: ResolvedCloudflareAccount): Promise<void> => {
@@ -106,7 +133,9 @@ export const runPreflight = async (run: DeploymentRun, requiredWranglerVersion: 
     quotaCheck = await assertProjectQuota(run);
   }
   const recordedHash = readRecordedOutputHash(ledger, run.handoff.inputs.site_id);
-  const distHash = await assertBuildFresh(run.handoff.inputs.site_root, recordedHash);
+  const distHash = ledgerBuildContract(ledger) === "renderer"
+    ? await assertRendererBuildFresh(run.handoff.inputs.site_root, recordedHash, rendererSiteUrl(site, run.handoff.inputs.site_id))
+    : await assertBuildFresh(run.handoff.inputs.site_root, recordedHash);
   return { distHash, quotaCheck };
 };
 

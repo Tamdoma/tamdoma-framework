@@ -1,0 +1,633 @@
+/**
+ * dev-render-satellite orchestrator.
+ *
+ * For each affected site: resolve the renderer version, run the frozen
+ * renderers/<version>/render.js bundle for dist output, record a site-render
+ * ledger entry, then hand off to the unmodified per-site auditor. After all
+ * sites pass, run the network comparison and append the network-build receipt.
+ * --dev-source runs the same steps from the source tree and writes no build
+ * record, ledger entry or audit.
+ */
+
+import { spawnSync } from "node:child_process";
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
+import {
+	networkArtifactRoot,
+	networkConfigPath,
+	networkLedgerPath,
+	siteArtifactRoot,
+} from "../../../workspaces/seo/satellite-network/lib/network-paths";
+import { affectedSites } from "../../../workspaces/seo/satellite-network/lib/update-cycle";
+import {
+	appendPhaseLog,
+	type NetworkLedger,
+	type PhaseLogEntry,
+	readNetworkLedger,
+	readSatelliteConfig,
+	type SatelliteNetworkConfig,
+	updateNetworkLedger,
+} from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import {
+	type BuildInputHashes,
+	type BuildRecord,
+	buildRecordPath,
+	currentBuildInputHashes,
+	parseBuildRecord,
+	SITE_RENDER_PHASE,
+	writeBuildRecord,
+} from "../../_shared/libraries/build-record";
+import { treeHash } from "../../_shared/libraries/tree-hash";
+import {
+	type AuditHandoff,
+	runNetworkComparison,
+	runPerSite,
+} from "../../test-audit-satellite-network/scripts/audit-core";
+import { renderSiteDist, SiteRenderHalt } from "./site-dist";
+
+export const RENDERER_VERSION = "1.0.0";
+
+const SKILL_DIR = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"..",
+);
+
+export class RenderNetworkHalt extends Error {
+	constructor(
+		public readonly code: string,
+		public readonly siteId: string | null,
+		message: string,
+	) {
+		super(message);
+		this.name = "RenderNetworkHalt";
+	}
+}
+
+export interface RenderSitesOptions {
+	renderer_upgrade?: { to_version: string; site_ids: string[] };
+	dev_source?: boolean; // run the source tree; no record/ledger/audit output
+	audit_evidence_dir?: string; // <dir>/<siteId>/{lighthouse,contrast,exiftool}.json recorded outputs
+	frozen_time_iso?: string;
+	network_dir?: string; // default <networkArtifactRoot>/09-network
+	report_path?: string; // default <networkArtifactRoot>/reports/<networkId>-render-sites.md
+}
+
+export interface SiteRenderReceipt {
+	siteId: string;
+	rendererVersion: string;
+	distHash: string;
+	auditStatus: string;
+}
+
+export interface RenderSitesSummary {
+	networkId: string;
+	sites: SiteRenderReceipt[];
+	comparisonStatus: string;
+	reportPath: string;
+}
+
+function configSite(
+	config: SatelliteNetworkConfig,
+	siteId: string,
+): SatelliteNetworkConfig["sites"][number] {
+	const site = config.sites.find((entry) => entry.site_id === siteId);
+	if (site === undefined)
+		throw new RenderNetworkHalt(
+			"CONFIG_SITE_MISSING",
+			siteId,
+			`site ${siteId} is not in the network config`,
+		);
+	return site;
+}
+
+/** site_url mirrors the legacy build handoff: planned/purchased domain from the ledger, else config. */
+function siteUrlFor(
+	ledger: NetworkLedger,
+	config: SatelliteNetworkConfig,
+	siteId: string,
+): string {
+	const ledgerSite = ledger.sites.find((entry) => entry.site_id === siteId);
+	const name =
+		ledgerSite?.domain?.name ??
+		configSite(config, siteId).domain.preferred_name;
+	if (typeof name !== "string" || name.length === 0) {
+		throw new RenderNetworkHalt(
+			"SITE_URL_MISSING",
+			siteId,
+			`no ledger or config domain for ${siteId}`,
+		);
+	}
+	return `https://${name.replace(/^https?:\/\//, "").replace(/\/+$/, "")}`;
+}
+
+/**
+ * Version resolution: an active renderer_upgrade intent pins listed sites to
+ * to_version; otherwise a prior build record keeps its renderer_version so a
+ * re-render is reproducible; fresh sites render with RENDERER_VERSION.
+ */
+export async function resolveRendererVersion(input: {
+	siteRoot: string;
+	siteId: string;
+	upgrade?: { to_version: string; site_ids: string[] };
+}): Promise<string> {
+	if (input.upgrade?.site_ids.includes(input.siteId) === true)
+		return input.upgrade.to_version;
+	const recordPath = path.join(input.siteRoot, "07-build", "build-record.json");
+	if (existsSync(recordPath)) {
+		const record = await parseBuildRecord(input.siteRoot);
+		return record.renderer_version;
+	}
+	return RENDERER_VERSION;
+}
+
+interface VersionDir {
+	dir: string;
+	bundlePath: string;
+	modulesPath: string;
+}
+
+/** Assert renderers/<version>/ exists with a runnable bundle and a tested Bun. Exported for tests. */
+export function versionDirFor(
+	version: string,
+	siteId: string,
+	skillDir = SKILL_DIR,
+): VersionDir {
+	const dir = path.join(skillDir, "renderers", version);
+	const bundlePath = path.join(dir, "render.js");
+	if (!existsSync(bundlePath)) {
+		throw new RenderNetworkHalt(
+			"RENDERER_VERSION_UNAVAILABLE",
+			siteId,
+			`site ${siteId} requires renderer ${version} but ${bundlePath} is missing`,
+		);
+	}
+	const modulesPath = path.join(dir, "modules.json");
+	if (!existsSync(modulesPath)) {
+		throw new RenderNetworkHalt(
+			"RENDERER_VERSION_UNAVAILABLE",
+			siteId,
+			`site ${siteId} requires renderer ${version} but ${modulesPath} is missing`,
+		);
+	}
+	const runtimesPath = path.join(dir, "runtimes.json");
+	let runtimes: { bun?: string[] } = {};
+	if (existsSync(runtimesPath)) {
+		runtimes = JSON.parse(readFileSync(runtimesPath, "utf8")) as {
+			bun?: string[];
+		};
+	}
+	const tested = Array.isArray(runtimes.bun) ? runtimes.bun : [];
+	if (!tested.includes(Bun.version)) {
+		throw new RenderNetworkHalt(
+			"RENDERER_RUNTIME_UNTESTED",
+			siteId,
+			`renderer ${version} has no expectations on Bun ${Bun.version} (tested: ${tested.join(", ")})`,
+		);
+	}
+	return { dir, bundlePath, modulesPath };
+}
+
+/** Read the site seed the way the render surface does: sitemap seed else site id. */
+export function readSiteSeed(siteRoot: string, siteId: string): string {
+	const sitemapPath = path.join(siteRoot, "03-ia", "sitemap.json");
+	const raw = JSON.parse(readFileSync(sitemapPath, "utf8")) as {
+		seed?: unknown;
+	};
+	return typeof raw.seed === "string" && raw.seed.length > 0
+		? raw.seed
+		: siteId;
+}
+
+interface RenderedSite {
+	rendererVersion: string;
+	distDir: string;
+	outputHash: string;
+}
+
+/** Run the frozen bundle for <version>; halts are surfaced as SiteRenderHalt. */
+async function runFrozenBundle(
+	versionName: string,
+	version: VersionDir,
+	siteId: string,
+	siteRoot: string,
+	siteUrl: string,
+	seed: string,
+): Promise<RenderedSite> {
+	const requestPath = path.join(siteRoot, "07-build", ".render-request.json");
+	mkdirSync(path.dirname(requestPath), { recursive: true });
+	writeFileSync(
+		requestPath,
+		JSON.stringify({
+			site_root: siteRoot,
+			site_id: siteId,
+			site_url: siteUrl,
+			seed,
+		}),
+	);
+	try {
+		const proc = spawnSync("bun", [version.bundlePath, requestPath], {
+			encoding: "utf8",
+		});
+		if (proc.status !== 0) {
+			let code = "RENDER_FAILED";
+			let message = proc.stderr.trim();
+			try {
+				const parsed = JSON.parse(
+					proc.stderr.trim().split("\n").pop() ?? "",
+				) as { code?: string; message?: string };
+				if (typeof parsed.code === "string") code = parsed.code;
+				if (typeof parsed.message === "string") message = parsed.message;
+			} catch {
+				// non-JSON stderr: surface raw text
+			}
+			throw new SiteRenderHalt(code, siteId, message);
+		}
+		const line = proc.stdout.trim().split("\n").pop() ?? "";
+		const out = JSON.parse(line) as { renderer_version?: string };
+		const distDir = path.join(siteRoot, "07-build", "dist");
+		const outputHash = await treeHash(distDir, []);
+		return {
+			rendererVersion:
+				typeof out.renderer_version === "string"
+					? out.renderer_version
+					: versionName,
+			distDir,
+			outputHash,
+		};
+	} finally {
+		rmSync(requestPath, { force: true });
+	}
+}
+
+/** Steps 5-6 around the dist write: frozen bundle (or dev source) then build record. */
+async function renderSiteRecorded(input: {
+	siteId: string;
+	siteRoot: string;
+	siteUrl: string;
+	rendererVersion: string;
+	devSource: boolean;
+	now?: string;
+}): Promise<RenderedSite & { inputHashes: BuildInputHashes | null }> {
+	const seed = readSiteSeed(input.siteRoot, input.siteId);
+	let rendered: RenderedSite;
+	if (input.devSource) {
+		const out = await renderSiteDist({
+			siteId: input.siteId,
+			siteRoot: input.siteRoot,
+			siteUrl: input.siteUrl,
+			seed,
+			modulesPath: path.join(SKILL_DIR, "modules.json"),
+		});
+		rendered = {
+			rendererVersion: out.rendererVersion,
+			distDir: out.distDir,
+			outputHash: await treeHash(out.distDir, []),
+		};
+		return { ...rendered, inputHashes: null };
+	}
+	const version = versionDirFor(input.rendererVersion, input.siteId);
+	rendered = await runFrozenBundle(
+		input.rendererVersion,
+		version,
+		input.siteId,
+		input.siteRoot,
+		input.siteUrl,
+		seed,
+	);
+	const inputHashes = await currentBuildInputHashes(input.siteRoot);
+	const record: BuildRecord = {
+		_schema_version: "1.0.0",
+		site_id: input.siteId,
+		renderer_version: rendered.rendererVersion,
+		site_url: input.siteUrl,
+		dist_tree_hash: rendered.outputHash,
+		input_hashes: inputHashes,
+		built_at: input.now ?? new Date().toISOString(),
+	};
+	await writeBuildRecord(input.siteRoot, record);
+	return { ...rendered, inputHashes };
+}
+
+function evidencePaths(
+	options: RenderSitesOptions,
+	siteId: string,
+): Partial<AuditHandoff["inputs"]> {
+	if (options.audit_evidence_dir === undefined) return {};
+	const dir = path.join(options.audit_evidence_dir, siteId);
+	return {
+		lighthouse_recorded_output: path.join(dir, "lighthouse.json"),
+		contrast_recorded_output: path.join(dir, "contrast.json"),
+		exiftool_recorded_output: path.join(dir, "exiftool.json"),
+	};
+}
+
+async function appendSiteRenderEntry(
+	networkId: string,
+	entry: Omit<PhaseLogEntry, "phase" | "site_id">,
+	siteId: string,
+): Promise<void> {
+	await appendPhaseLog(networkId, {
+		phase: SITE_RENDER_PHASE,
+		site_id: siteId,
+		...entry,
+	});
+}
+
+function renderReport(
+	summary: RenderSitesSummary,
+	ledger: NetworkLedger,
+): string {
+	const lines = [
+		`# Render sites: ${summary.networkId}`,
+		"",
+		"## Result",
+		"",
+		`- comparison_status: ${summary.comparisonStatus}`,
+		`- sites_rendered: ${summary.sites.length}`,
+		"",
+		"## Sites",
+		"",
+		"| site | renderer | dist_hash | audit |",
+		"| --- | --- | --- | --- |",
+	];
+	for (const site of summary.sites) {
+		lines.push(
+			`| ${site.siteId} | ${site.rendererVersion} | ${site.distHash.slice(0, 16)} | ${site.auditStatus} |`,
+		);
+	}
+	lines.push("", "## Ledger");
+	lines.push("");
+	lines.push(`- phase_log_entries: ${ledger.phase_log.length}`);
+	return `${lines.join("\n")}\n`;
+}
+
+export async function renderSites(
+	networkId: string,
+	siteIds: string[] | undefined,
+	options: RenderSitesOptions,
+): Promise<RenderSitesSummary> {
+	const devSource = options.dev_source === true;
+	const config = await readSatelliteConfig(networkId);
+	const ledger = await readNetworkLedger(networkId);
+	const targets = siteIds ?? affectedSites(ledger, config);
+	if (targets.length === 0) {
+		throw new RenderNetworkHalt(
+			"NO_SITES",
+			null,
+			`no affected sites for network ${networkId}`,
+		);
+	}
+	const upgrade = options.renderer_upgrade;
+	if (upgrade !== undefined && !devSource) {
+		const fromVersions: string[] = [];
+		for (const siteId of upgrade.site_ids) {
+			fromVersions.push(
+				`${siteId}:${await resolveRendererVersion({ siteRoot: siteArtifactRoot(networkId, siteId), siteId })}`,
+			);
+		}
+		await updateNetworkLedger(networkLedgerPath(networkId), (current) => {
+			const intents = Array.isArray(current.operator_intents)
+				? [...current.operator_intents]
+				: [];
+			intents.push({
+				intent_id: "renderer_upgrade",
+				requested_at: options.frozen_time_iso ?? new Date().toISOString(),
+				requested_by: "dev-render-satellite",
+				status: "requested",
+				notes: `to_version=${upgrade.to_version} ${fromVersions.join(",")}`,
+			});
+			current.operator_intents = intents;
+			return current;
+		});
+	}
+
+	const configPath = networkConfigPath(networkId);
+	const ledgerPath = networkLedgerPath(networkId);
+	const receipts: SiteRenderReceipt[] = [];
+	let networkBuildFailed: { siteId: string | null; message: string } | null =
+		null;
+	for (const siteId of targets) {
+		configSite(config, siteId);
+		const siteRoot = siteArtifactRoot(networkId, siteId);
+		const siteUrl = siteUrlFor(ledger, config, siteId);
+		const rendererVersion = devSource
+			? RENDERER_VERSION
+			: await resolveRendererVersion({ siteRoot, siteId, upgrade });
+		const started = options.frozen_time_iso ?? new Date().toISOString();
+		let rendered: RenderedSite & { inputHashes: BuildInputHashes | null };
+		try {
+			rendered = await renderSiteRecorded({
+				siteId,
+				siteRoot,
+				siteUrl,
+				rendererVersion,
+				devSource,
+				now: options.frozen_time_iso,
+			});
+		} catch (error) {
+			if (error instanceof RenderNetworkHalt) throw error;
+			if (!devSource) {
+				await appendSiteRenderEntry(
+					networkId,
+					{
+						started_at: started,
+						completed_at: options.frozen_time_iso ?? new Date().toISOString(),
+						status: "failed",
+						input_hash: "",
+						output_hash: "",
+						deliverables: [],
+						error:
+							error instanceof SiteRenderHalt ? error.code : "RENDER_FAILED",
+					},
+					siteId,
+				);
+			}
+			networkBuildFailed = {
+				siteId,
+				message: "site " + siteId + " render: " + (error as Error).message,
+			};
+			break;
+		}
+		if (!devSource) {
+			await appendSiteRenderEntry(
+				networkId,
+				{
+					started_at: started,
+					completed_at: options.frozen_time_iso ?? new Date().toISOString(),
+					status: "completed",
+					input_hash: sha256Hex(JSON.stringify(rendered.inputHashes)),
+					output_hash: rendered.outputHash,
+					deliverables: [buildRecordPath(siteRoot)],
+					error: null,
+				},
+				siteId,
+			);
+			const handoff: AuditHandoff = {
+				$schema: "handoff-v1",
+				inputs: {
+					mode: "per-site",
+					site_id: siteId,
+					network_id: networkId,
+					site_root: siteRoot,
+					network_config_path: configPath,
+					ledger_path: ledgerPath,
+					...evidencePaths(options, siteId),
+					frozen_time_iso: options.frozen_time_iso,
+				},
+				outputs: {
+					log_path: path.join(siteRoot, "08-audit", "audit.log.json"),
+					site_audit_dir: path.join(siteRoot, "08-audit"),
+				},
+			};
+			try {
+				const readiness = await runPerSite(handoff);
+				receipts.push({
+					siteId,
+					rendererVersion: rendered.rendererVersion,
+					distHash: rendered.outputHash,
+					auditStatus: readiness.overall_status,
+				});
+			} catch (error) {
+				await appendSiteRenderEntry(
+					networkId,
+					{
+						started_at: options.frozen_time_iso ?? new Date().toISOString(),
+						completed_at: options.frozen_time_iso ?? new Date().toISOString(),
+						status: "failed",
+						input_hash: "",
+						output_hash: rendered.outputHash,
+						deliverables: [buildRecordPath(siteRoot)],
+						error: "AUDIT_FAILED",
+					},
+					siteId,
+				);
+				networkBuildFailed = {
+					siteId,
+					message: "site " + siteId + " audit: " + (error as Error).message,
+				};
+				break;
+			}
+		} else {
+			receipts.push({
+				siteId,
+				rendererVersion: rendered.rendererVersion,
+				distHash: rendered.outputHash,
+				auditStatus: "dev-source",
+			});
+		}
+	}
+
+	let comparisonStatus = devSource ? "dev-source" : "not_run";
+	const networkDir =
+		options.network_dir ??
+		path.join(networkArtifactRoot(networkId), "09-network");
+	if (networkBuildFailed === null && !devSource) {
+		// Comparison runs over every site's dist, not only the rendered targets:
+		// unaffected peers are read-only comparison inputs (D17, update-loop Q40).
+		const payloadPaths = config.sites
+			.map((site) =>
+				path.join(
+					siteArtifactRoot(networkId, site.site_id),
+					"08-audit",
+					"per-site-comparison-payload.json",
+				),
+			)
+			.filter((payloadPath) => existsSync(payloadPath));
+		try {
+			const comparison = (await runNetworkComparison({
+				$schema: "handoff-v1",
+				inputs: {
+					mode: "network-comparison",
+					network_id: networkId,
+					network_root: networkArtifactRoot(networkId),
+					network_config_path: configPath,
+					ledger_path: ledgerPath,
+					payload_paths: payloadPaths,
+					frozen_time_iso: options.frozen_time_iso,
+				},
+				outputs: {
+					network_dir: networkDir,
+					log_path: path.join(networkDir, "network-audit.log.json"),
+				},
+			})) as {
+				overall_status: string;
+				halt_code?: string;
+				failed_pairs?: Array<{ metric?: string }>;
+			};
+			comparisonStatus = comparison.overall_status;
+			if (comparisonStatus === "blocked" || comparisonStatus === "fail") {
+				const metrics = (comparison.failed_pairs ?? [])
+					.map((pair) => pair.metric ?? "unknown")
+					.join(",");
+				networkBuildFailed = {
+					siteId: null,
+					message:
+						"check network-comparison " +
+						comparisonStatus +
+						": " +
+						String(comparison.halt_code ?? "") +
+						" metrics=" +
+						metrics,
+				};
+			}
+		} catch (error) {
+			networkBuildFailed = {
+				siteId: null,
+				message:
+					"check network-comparison failed: " + (error as Error).message,
+			};
+		}
+	}
+
+	const reportPath =
+		options.report_path ??
+		path.join(
+			networkArtifactRoot(networkId),
+			"reports",
+			`${networkId}-render-sites.md`,
+		);
+	const summary: RenderSitesSummary = {
+		networkId,
+		sites: receipts,
+		comparisonStatus,
+		reportPath,
+	};
+	mkdirSync(path.dirname(reportPath), { recursive: true });
+	const freshLedger = devSource ? ledger : await readNetworkLedger(networkId);
+	const report = renderReport(summary, freshLedger);
+	writeFileSync(reportPath, report);
+	if (!devSource) {
+		await appendPhaseLog(networkId, {
+			phase: "network-build",
+			site_id: networkBuildFailed?.siteId ?? null,
+			started_at: options.frozen_time_iso ?? new Date().toISOString(),
+			completed_at: options.frozen_time_iso ?? new Date().toISOString(),
+			status: networkBuildFailed === null ? "completed" : "failed",
+			input_hash: sha256Hex(
+				JSON.stringify({ sites: targets, version: RENDERER_VERSION }),
+			),
+			output_hash:
+				networkBuildFailed === null
+					? sha256Hex(receipts.map((r) => r.distHash).join("|"))
+					: "",
+			deliverables: networkBuildFailed === null ? [reportPath] : [],
+			error: networkBuildFailed === null ? null : networkBuildFailed.message,
+		});
+	}
+	if (networkBuildFailed !== null) {
+		throw new RenderNetworkHalt(
+			"NETWORK_BUILD_FAILED",
+			networkBuildFailed.siteId,
+			networkBuildFailed.message,
+		);
+	}
+	return summary;
+}

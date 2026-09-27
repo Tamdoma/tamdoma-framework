@@ -1,0 +1,148 @@
+// Single producer of the per-site build record (satellite-build design.md, "Build record").
+// Readers (audit, deploy preflight, satellite-review) pick this or the legacy anonymizer
+// summary by ledgerBuildContract; there is no fallback between contracts.
+
+import { createHash } from "crypto";
+import { existsSync } from "fs";
+import { readFile } from "fs/promises";
+import path from "path";
+import type { LedgerSchemaVersion } from "../../../workspaces/seo/satellite-network/scripts/satellite-ledger";
+import { writeJsonAtomic } from "./atomic-write";
+import { treeHash } from "./tree-hash";
+import buildRecordSchema from "./build-record.schema.json" with { type: "json" };
+
+export const BUILD_RECORD_SCHEMA_VERSION = "1.0.0";
+export const RENDERER_BUILD_PHASE = "network-build";
+export const SITE_RENDER_PHASE = "site-render";
+export const LEGACY_BUILD_PHASE = "per-site-dom-anonymize";
+
+export type BuildContract = "legacy-anonymizer" | "renderer";
+export type BuildRecordHaltCode = "BUILD_RECORD_INVALID" | "LEDGER_SCHEMA_VERSION_UNKNOWN";
+
+export class BuildRecordHalt extends Error {
+  readonly code: BuildRecordHaltCode;
+  readonly field: string;
+
+  constructor(code: BuildRecordHaltCode, field: string, detail: string) {
+    super(`${code}: ${field}: ${detail}`);
+    this.name = "BuildRecordHalt";
+    this.code = code;
+    this.field = field;
+  }
+}
+
+export function ledgerBuildContract(ledger: { _schema_version: LedgerSchemaVersion }): BuildContract {
+  if (ledger._schema_version === "0.3.0") return "legacy-anonymizer";
+  if (ledger._schema_version === "0.4.0") return "renderer";
+  throw new BuildRecordHalt("LEDGER_SCHEMA_VERSION_UNKNOWN", "_schema_version", String(ledger._schema_version));
+}
+
+export interface BuildInputHashes {
+  persona: string;
+  sitemap: string;
+  page_schema: string;
+  link_plan: string;
+  dilutors: string;
+  content: string;
+  weave_manifest: string;
+  tokens: string;
+  images: string;
+  variant_assignment: string;
+}
+
+export interface BuildRecord {
+  _schema_version: typeof BUILD_RECORD_SCHEMA_VERSION;
+  site_id: string;
+  renderer_version: string;
+  site_url: string;
+  dist_tree_hash: string;
+  input_hashes: BuildInputHashes;
+  built_at: string;
+}
+
+export function buildRecordPath(siteRoot: string): string {
+  return path.join(siteRoot, "07-build", "build-record.json");
+}
+
+const hashFileBytes = async (filePath: string): Promise<string> => {
+  const bytes = existsSync(filePath) ? await readFile(filePath) : Buffer.from("");
+  return createHash("sha256").update(bytes).digest("hex");
+};
+
+const treeHashOrEmpty = async (dirPath: string): Promise<string> =>
+  existsSync(dirPath) ? treeHash(dirPath, []) : createHash("sha256").update("").digest("hex");
+
+export async function currentBuildInputHashes(siteRoot: string): Promise<BuildInputHashes> {
+  return {
+    persona: await hashFileBytes(path.join(siteRoot, "01-persona", "persona.json")),
+    sitemap: await hashFileBytes(path.join(siteRoot, "03-ia", "sitemap.json")),
+    page_schema: await treeHashOrEmpty(path.join(siteRoot, "02-schema")),
+    link_plan: await hashFileBytes(path.join(siteRoot, "04-content", "link-plan.json")),
+    dilutors: await hashFileBytes(path.join(siteRoot, "04-content", "dilutors.json")),
+    content: await treeHashOrEmpty(path.join(siteRoot, "04-content", "pages")),
+    weave_manifest: await hashFileBytes(path.join(siteRoot, "04-content", "weave-manifest.json")),
+    tokens: await hashFileBytes(path.join(siteRoot, "05-design-system", "tokens.yaml")),
+    images: await treeHashOrEmpty(path.join(siteRoot, "06-images")),
+    variant_assignment: await hashFileBytes(path.join(siteRoot, "07-build", "variant-assignment.json")),
+  };
+}
+
+export async function writeBuildRecord(siteRoot: string, record: BuildRecord): Promise<string> {
+  const bytes = `${JSON.stringify(record, null, 2)}\n`;
+  await writeJsonAtomic(buildRecordPath(siteRoot), record, buildRecordSchema);
+  return createHash("sha256").update(bytes).digest("hex");
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  value !== null && typeof value === "object" && !Array.isArray(value);
+
+const INPUT_HASH_KEYS: readonly (keyof BuildInputHashes)[] = [
+  "persona", "sitemap", "page_schema", "link_plan", "dilutors",
+  "content", "weave_manifest", "tokens", "images", "variant_assignment",
+];
+
+const requireString = (value: Record<string, unknown>, field: string): string => {
+  const entry = value[field];
+  if (typeof entry !== "string") {
+    throw new BuildRecordHalt("BUILD_RECORD_INVALID", field, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
+  }
+  return entry;
+};
+
+export async function parseBuildRecord(siteRoot: string): Promise<BuildRecord> {
+  const filePath = buildRecordPath(siteRoot);
+  let value: unknown;
+  try {
+    value = JSON.parse(await readFile(filePath, "utf8"));
+  } catch (error) {
+    throw new BuildRecordHalt("BUILD_RECORD_INVALID", "file", `${filePath}: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  if (!isRecord(value)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "root", "expected object");
+  if (value._schema_version !== BUILD_RECORD_SCHEMA_VERSION) {
+    throw new BuildRecordHalt("BUILD_RECORD_INVALID", "_schema_version", `expected ${BUILD_RECORD_SCHEMA_VERSION}, got ${JSON.stringify(value._schema_version)}`);
+  }
+  const record: Record<string, unknown> = {
+    _schema_version: BUILD_RECORD_SCHEMA_VERSION,
+    site_id: requireString(value, "site_id"),
+    renderer_version: requireString(value, "renderer_version"),
+    site_url: requireString(value, "site_url"),
+    dist_tree_hash: requireString(value, "dist_tree_hash"),
+    built_at: requireString(value, "built_at"),
+  };
+  const inputHashes = value.input_hashes;
+  if (!isRecord(inputHashes)) throw new BuildRecordHalt("BUILD_RECORD_INVALID", "input_hashes", "missing");
+  record.input_hashes = Object.fromEntries(INPUT_HASH_KEYS.map((key) => {
+    const entry = inputHashes[key];
+    if (typeof entry !== "string") {
+      throw new BuildRecordHalt("BUILD_RECORD_INVALID", `input_hashes.${key}`, entry === undefined ? "missing" : `expected string, got ${typeof entry}`);
+    }
+    return [key, entry];
+  }));
+  return record as unknown as BuildRecord;
+}
+
+export async function staleBuildInputs(siteRoot: string, record: BuildRecord, siteUrl: string): Promise<string[]> {
+  const current = await currentBuildInputHashes(siteRoot);
+  const changed = INPUT_HASH_KEYS.filter((key) => record.input_hashes[key] !== current[key]);
+  return record.site_url === siteUrl ? changed : [...changed, "site_url"];
+}

@@ -1,0 +1,102 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import {
+  buildRecordPath,
+  currentBuildInputHashes,
+  ledgerBuildContract,
+  parseBuildRecord,
+  staleBuildInputs,
+  writeBuildRecord,
+  BuildRecordHalt,
+  type BuildInputHashes,
+  type BuildRecord,
+} from "./build-record";
+
+const roots: string[] = [];
+
+const makeSite = (): string => {
+  const root = mkdtempSync(join(tmpdir(), "build-record-test-"));
+  roots.push(root);
+  mkdirSync(join(root, "01-persona"), { recursive: true });
+  writeFileSync(join(root, "01-persona", "persona.json"), "{\"name\":\"p\"}\n");
+  return root;
+};
+
+const record: BuildRecord = {
+  _schema_version: "1.0.0",
+  site_id: "site-1",
+  renderer_version: "0.1.0",
+  site_url: "https://example.com",
+  dist_tree_hash: "a".repeat(64),
+  input_hashes: {
+    persona: "1", sitemap: "2", page_schema: "3", link_plan: "4", dilutors: "5",
+    content: "6", weave_manifest: "7", tokens: "8", images: "9", variant_assignment: "10",
+  },
+  built_at: "2026-09-27T00:00:00.000Z",
+};
+
+const writeRecord = (siteRoot: string, value: unknown): void => {
+  const target = buildRecordPath(siteRoot);
+  mkdirSync(dirname(target), { recursive: true });
+  writeFileSync(target, JSON.stringify(value));
+};
+
+afterAll(() => {
+  roots.forEach((root) => {
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+test("ledgerBuildContract maps ledger schema versions and halts otherwise", () => {
+  expect(ledgerBuildContract({ _schema_version: "0.3.0" })).toBe("legacy-anonymizer");
+  expect(ledgerBuildContract({ _schema_version: "0.4.0" })).toBe("renderer");
+  expect(() => ledgerBuildContract({ _schema_version: "9.9.9" as never })).toThrow(BuildRecordHalt);
+});
+
+test("writeBuildRecord writes atomically and returns the sha256 of the bytes", async () => {
+  const siteRoot = makeSite();
+  const digest = await writeBuildRecord(siteRoot, record);
+  expect(digest).toMatch(/^[0-9a-f]{64}$/);
+  const parsed = await parseBuildRecord(siteRoot);
+  expect(parsed).toEqual(record);
+});
+
+test("parseBuildRecord halts naming a missing field", async () => {
+  const siteRoot = makeSite();
+  const broken = { ...record } as Record<string, unknown>;
+  delete broken.dist_tree_hash;
+  writeRecord(siteRoot, broken);
+  const failure = await parseBuildRecord(siteRoot).then(() => null, (error: unknown) => error);
+  expect(failure).toBeInstanceOf(BuildRecordHalt);
+  expect((failure as BuildRecordHalt).code).toBe("BUILD_RECORD_INVALID");
+  expect((failure as BuildRecordHalt).field).toBe("dist_tree_hash");
+});
+
+test("parseBuildRecord halts on an unknown schema version", async () => {
+  const siteRoot = makeSite();
+  writeRecord(siteRoot, { ...record, _schema_version: "9.9.9" });
+  const failure = await parseBuildRecord(siteRoot).then(() => null, (error: unknown) => error);
+  expect(failure).toBeInstanceOf(BuildRecordHalt);
+  expect((failure as BuildRecordHalt).code).toBe("BUILD_RECORD_INVALID");
+  expect((failure as BuildRecordHalt).field).toBe("_schema_version");
+});
+
+test("currentBuildInputHashes returns all ten keys", async () => {
+  const siteRoot = makeSite();
+  const hashes: BuildInputHashes = await currentBuildInputHashes(siteRoot);
+  expect(Object.keys(hashes).sort()).toEqual([
+    "content", "dilutors", "images", "link_plan", "page_schema",
+    "persona", "sitemap", "tokens", "variant_assignment", "weave_manifest",
+  ]);
+});
+
+test("staleBuildInputs names changed keys plus site_url", async () => {
+  const siteRoot = makeSite();
+  const current = await currentBuildInputHashes(siteRoot);
+  const stale = await staleBuildInputs(siteRoot, { ...record, input_hashes: { ...current, tokens: "changed" } }, record.site_url);
+  expect(stale).toEqual(["tokens"]);
+  const withUrl = await staleBuildInputs(siteRoot, { ...record, input_hashes: current }, "https://other.com");
+  expect(withUrl).toContain("site_url");
+});

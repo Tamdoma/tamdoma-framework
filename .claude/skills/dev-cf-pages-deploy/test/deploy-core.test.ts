@@ -13,7 +13,7 @@ import { validateWithSchema } from "../scripts/libraries/json-schema";
 import { parseWranglerVersion } from "../scripts/libraries/wrangler-runner";
 import { runPerPitchDeploy, runPerSiteDeploy, updateDeployIndex } from "../scripts/deploy-core";
 import { requestCloudflareWorkersApi } from "../../_shared/libraries/cf-workers-deploy";
-import { createFixture } from "./_helpers/site-fixture";
+import { createFixture, createRendererFixture } from "./_helpers/site-fixture";
 
 let lookupImpl: (hostname: string, options?: unknown) => Promise<unknown[]> = async () => [{ address: "203.0.113.1", family: 4 }];
 mock.module("node:dns/promises", () => ({ lookup: (hostname: string, options?: unknown) => lookupImpl(hostname, options) }));
@@ -566,10 +566,10 @@ test("stale build and baseline drift halt during preflight", async () => {
 
 test("deploy write preserves the recorded ledger schema version", async () => {
   for (const version of ["0.3.0", "0.4.0"] as const) {
-    const fixture = await createFixture(`ledger-version-${version}`);
-    const ledger = JSON.parse(await readFile(fixture.ledgerPath, "utf8")) as { _schema_version: string };
-    ledger._schema_version = version;
-    await writeFile(fixture.ledgerPath, `${JSON.stringify(ledger, null, 2)}\n`);
+    // 0.4.0 selects the renderer contract, so the fixture needs the real build record.
+    const fixture = version === "0.4.0"
+      ? await createRendererFixture(`ledger-version-${version}`)
+      : await createFixture(`ledger-version-${version}`);
     process.env.PATH = `${fixture.binDir}${path.delimiter}${process.env.PATH}`;
 
     await runPerSiteDeploy(fixture.handoffPath);

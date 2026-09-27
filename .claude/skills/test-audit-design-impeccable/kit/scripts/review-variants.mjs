@@ -26,11 +26,11 @@ import { createHash } from 'node:crypto';
 import {
   existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
-import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { basename, dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { load as loadYaml } from 'js-yaml';
+import { serveStatic } from '../../../_shared/libraries/static-http.mjs';
 import { EXPR_CONVERSION_ACTIONS, EXPR_FIRST_SCREEN } from './lib/landing-measures.mjs';
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -48,15 +48,6 @@ const PROBE_SNIPPET = '<script>(function(){var P={errors:[],failed:[]};window.__
   + 'var ce=console.error.bind(console);console.error=function(){P.errors.push([].map.call(arguments,String).join(\' \').slice(0,300));return ce.apply(null,arguments);};'
   + 'window.addEventListener(\'error\',function(e){if(e&&e.target&&e.target!==window&&(e.target.src||e.target.href)){P.failed.push(String(e.target.src||e.target.href));}else if(e&&e.message){P.errors.push(String(e.message).slice(0,300));}},true);'
   + 'window.addEventListener(\'unhandledrejection\',function(e){P.errors.push(\'unhandledrejection: \'+String(e.reason).slice(0,300));});})();</script>';
-
-const MIME = {
-  '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8',
-  '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
-  '.webp': 'image/webp', '.gif': 'image/gif', '.ico': 'image/x-icon',
-  '.woff': 'font/woff', '.woff2': 'font/woff2', '.otf': 'font/otf', '.ttf': 'font/ttf',
-  '.json': 'application/json', '.mp4': 'video/mp4', '.webm': 'video/webm',
-};
 
 // ---------------------------------------------------------------------------
 // In-page eval expressions (each returns a JSON string)
@@ -295,39 +286,11 @@ async function activateTab(port, targetPrefix) {
   } catch {}
 }
 
-/** Serve variantsDir over loopback HTTP; injects the probe into HTML; logs non-2xx. */
-function startServer(variantsDir) {
-  const root = resolve(variantsDir);
-  const requests = [];
-  const server = createServer((req, res) => {
-    let pathname;
-    try { pathname = decodeURIComponent(new URL(req.url, 'http://x').pathname); }
-    catch { res.writeHead(400); res.end(); return; }
-    const filePath = resolve(root, '.' + pathname);
-    const inside = filePath === root || filePath.startsWith(root + sep);
-    const file = inside && existsSync(filePath) && statSync(filePath).isFile() ? filePath : null;
-    if (!file) {
-      // favicon is a browser-chrome request, not page-authored; keep it out of failed_requests
-      if (pathname !== '/favicon.ico') requests.push({ path: pathname, status: 404 });
-      res.writeHead(404); res.end('not found'); return;
-    }
-    const ext = extname(file).toLowerCase();
-    requests.push({ path: pathname, status: 200 });
-    res.writeHead(200, { 'content-type': MIME[ext] || 'application/octet-stream' });
-    if (ext === '.html') {
-      let html = readFileSync(file, 'utf8');
-      if (/<head[^>]*>/i.test(html)) html = html.replace(/<head[^>]*>/i, (m) => m + PROBE_SNIPPET);
-      else if (/<html[^>]*>/i.test(html)) html = html.replace(/<html[^>]*>/i, (m) => m + PROBE_SNIPPET);
-      else html = PROBE_SNIPPET + html;
-      res.end(html);
-    } else {
-      res.end(readFileSync(file));
-    }
-  });
-  return new Promise((resolvePromise, rejectPromise) => {
-    server.once('error', rejectPromise);
-    server.listen(0, '127.0.0.1', () => resolvePromise({ server, requests, port: server.address().port }));
-  });
+/** Inject the console/error probe into served HTML. */
+function probeTransform(html) {
+  if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, (m) => m + PROBE_SNIPPET);
+  if (/<html[^>]*>/i.test(html)) return html.replace(/<html[^>]*>/i, (m) => m + PROBE_SNIPPET);
+  return PROBE_SNIPPET + html;
 }
 
 /** Local referenced files (relative or root-absolute) that exist under variantsDir. */
@@ -490,8 +453,8 @@ async function run(variantsDir, planPath, outDir) {
     if (!browser) fail('BROWSER_UNAVAILABLE', 3);
 
     mkdirSync(outDir, { recursive: true });
-    const started = await startServer(variantsDir);
-    server = started.server;
+    const started = await serveStatic(variantsDir, probeTransform);
+    server = started;
 
     const files = readdirSync(variantsDir)
       .filter((f) => /^variant-\d+.*\.html$/i.test(f) && statSync(join(variantsDir, f)).isFile())
@@ -504,7 +467,7 @@ async function run(variantsDir, planPath, outDir) {
     }
     process.stdout.write('reviewed ' + files.length + ' variant(s) -> ' + outDir + '\n');
   } finally {
-    if (server) server.close();
+    if (server) await server.close();
     await bc(runtimeDir, ['stop']);
     if (browser) { try { browser.child.kill('SIGKILL'); } catch {} }
     rmSync(runtimeDir, { recursive: true, force: true });

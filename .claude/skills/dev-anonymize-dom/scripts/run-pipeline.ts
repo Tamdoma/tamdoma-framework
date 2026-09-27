@@ -8,7 +8,7 @@ import { parseHandoff } from "../libraries/parse-handoff";
 import { parseNetworkConfig } from "../libraries/parse-network-config";
 import { readAndAppendLedger } from "../libraries/atomic-ledger";
 import { sha256Hex } from "../libraries/site-prng";
-import { listFiles, treeHash } from "../libraries/tree-hash";
+import { listFiles, treeHash } from "../../_shared/libraries/tree-hash";
 import { ANONYMIZER_VERSION } from "../libraries/version";
 import reportSchema from "../schemas/anonymizer-report.schema.json";
 import exclusionsFile from "../data/idempotency-exclusions.json";

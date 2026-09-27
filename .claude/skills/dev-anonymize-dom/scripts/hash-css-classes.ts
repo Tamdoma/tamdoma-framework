@@ -9,7 +9,7 @@ import { getAttr, HtmlNode, parseHtml, parseHtmlFragment, serializeHtmlChecked, 
 import { haltAmbiguousJS } from "../libraries/halt";
 import { replaceClassLiterals, SourceReplacement } from "../libraries/js-source-replace";
 import { derivePRNG, sha8 } from "../libraries/site-prng";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 import { isSemanticCarrierToken } from "../../_shared/schemas/semantic-carrier-contract";
 
 type BabelNode = {

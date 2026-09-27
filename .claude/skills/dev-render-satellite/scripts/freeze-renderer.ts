@@ -1,0 +1,151 @@
+#!/usr/bin/env bun
+
+/**
+ * Freezes the current renderer source into renderers/<RENDERER_VERSION>/:
+ * bundles render-bundle-entry.ts into a self-contained render.js, copies
+ * modules.json plus the .claude/ files the bundle reads at runtime into
+ * assets/, then writes closure.json (sha256 per file) and runtimes.json
+ * (running Bun, outside the closure). Refuses to overwrite a complete freeze.
+ *
+ * After the bundle is written it re-records the fixture expectations by
+ * spawning test/record-expectations.ts --record (the one writer allowed to
+ * touch test/fixtures/renderer-expectations/<version>.json).
+ */
+
+import { spawnSync } from "node:child_process";
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	statSync,
+	writeFileSync,
+} from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { sha256 as sha256Hex } from "../../../hooks/infrastructure/hash-canonical";
+import { RENDERER_VERSION } from "./render-sites";
+
+const SKILL_DIR = path.resolve(
+	path.dirname(fileURLToPath(import.meta.url)),
+	"..",
+);
+const REPO_ROOT = path.resolve(SKILL_DIR, "..", "..", "..");
+
+// Files the bundled pipeline reads through cwd-relative .claude/ paths or
+// import.meta-relative paths. Assets ship under renderers/<v>/assets/.claude/.
+const ASSET_FILES = [
+	".claude/skills/arch-define-entity/data/persona.schema.json",
+	".claude/skills/arch-discover-page-schema/schema.schema.json",
+	".claude/skills/design-bootstrap-image-slots/schemas/slot-plan.schema.json",
+	".claude/skills/design-bootstrap-image-slots/data/prompt-components.json",
+	".claude/skills/design-bootstrap-image-slots/data/background-pattern-weights.json",
+	".claude/skills/design-bootstrap-image-slots/data/page-kind-slot-rules.json",
+	".claude/shared/logo-templates/version.json",
+	".claude/shared/background-patterns/version.json",
+	".claude/workspaces/seo/satellite-network/schemas/satellite-tokens.schema.json",
+] as const;
+
+function walkFiles(root: string, base = ""): string[] {
+	if (!existsSync(root)) return [];
+	return readdirSync(root, { withFileTypes: true }).flatMap((entry) => {
+		const p = path.join(root, entry.name);
+		return entry.isDirectory()
+			? walkFiles(p, path.join(base, entry.name))
+			: statSync(p).isFile()
+				? [path.join(base, entry.name)]
+				: [];
+	});
+}
+
+async function main(): Promise<number> {
+	const versionDir = path.join(SKILL_DIR, "renderers", RENDERER_VERSION);
+	const bundlePath = path.join(versionDir, "render.js");
+	const expectationsPath = path.join(
+		SKILL_DIR,
+		"test",
+		"fixtures",
+		"renderer-expectations",
+		`${RENDERER_VERSION}.json`,
+	);
+	if (existsSync(bundlePath)) {
+		console.error(
+			`HALT: RENDERER_VERSION_FROZEN: ${versionDir} already contains render.js; bump RENDERER_VERSION`,
+		);
+		return 1;
+	}
+	const build = await Bun.build({
+		entrypoints: [path.join(SKILL_DIR, "scripts", "render-bundle-entry.ts")],
+		outdir: versionDir,
+		naming: "render.js",
+		target: "bun",
+		minify: false,
+	});
+	if (!build.success || !existsSync(bundlePath)) {
+		for (const log of build.logs) console.error(String(log));
+		return 1;
+	}
+	copyFileSync(
+		path.join(SKILL_DIR, "modules.json"),
+		path.join(versionDir, "modules.json"),
+	);
+	const assetsRoot = path.join(versionDir, "assets");
+	for (const rel of ASSET_FILES) {
+		const src = path.join(REPO_ROOT, rel);
+		if (!existsSync(src)) {
+			rmSync(versionDir, { recursive: true, force: true });
+			console.error(`HALT: FREEZE_ASSET_MISSING: ${src}`);
+			return 1;
+		}
+		const dest = path.join(assetsRoot, rel);
+		mkdirSync(path.dirname(dest), { recursive: true });
+		copyFileSync(src, dest);
+	}
+	const closure: Record<string, string> = {};
+	for (const rel of walkFiles(versionDir)
+		.filter((name) => name !== "closure.json" && name !== "runtimes.json")
+		.sort()) {
+		closure[rel.split(path.sep).join("/")] = sha256Hex(
+			readFileSync(path.join(versionDir, rel)),
+		);
+	}
+	writeFileSync(
+		path.join(versionDir, "closure.json"),
+		`${JSON.stringify({ renderer_version: RENDERER_VERSION, files: closure }, null, 2)}\n`,
+	);
+	writeFileSync(
+		path.join(versionDir, "runtimes.json"),
+		`${JSON.stringify({ bun: [Bun.version] }, null, 2)}\n`,
+	);
+
+	if (!existsSync(expectationsPath)) {
+		const rec = spawnSync(
+			"bun",
+			[
+				path.join(SKILL_DIR, "test", "record-expectations.ts"),
+				"--record",
+				RENDERER_VERSION,
+			],
+			{
+				encoding: "utf8",
+				cwd: REPO_ROOT,
+			},
+		);
+		process.stdout.write(rec.stdout);
+		process.stderr.write(rec.stderr);
+		if (rec.status !== 0) {
+			console.error(
+				`HALT: FREEZE_EXPECTATIONS_FAILED: expectations recording failed for ${RENDERER_VERSION}`,
+			);
+			return 1;
+		}
+	}
+	console.log(
+		`froze renderer ${RENDERER_VERSION} -> ${versionDir} (${Object.keys(closure).length} closure files, bun ${Bun.version})`,
+	);
+	return 0;
+}
+
+process.exitCode = await main();

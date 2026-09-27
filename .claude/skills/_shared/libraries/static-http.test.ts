@@ -1,0 +1,67 @@
+import { afterAll, expect, test } from "bun:test";
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { serveStatic } from "./static-http.mjs";
+
+const roots: string[] = [];
+const servers: Array<{ close(): Promise<void> }> = [];
+
+const makeRoot = (): string => {
+  const root = mkdtempSync(join(tmpdir(), "static-http-test-"));
+  roots.push(root);
+  writeFileSync(join(root, "asset.txt"), "exact-bytes-\u0000-end");
+  mkdirSync(join(root, "a", "b"), { recursive: true });
+  writeFileSync(join(root, "a", "b", "index.html"), "<html>deep</html>");
+  writeFileSync(join(root, "404.html"), "<html>custom-missing</html>");
+  return root;
+};
+
+const serve = async (root: string) => {
+  const server = await serveStatic(root, null);
+  servers.push(server);
+  return server;
+};
+
+afterAll(async () => {
+  await Promise.all(servers.map((server) => server.close()));
+  roots.forEach((root) => {
+    rmSync(root, { recursive: true, force: true });
+  });
+});
+
+test("serves exact file bytes", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/asset.txt`);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe("exact-bytes-\u0000-end");
+});
+
+test("directory URL resolves to index.html at depth 2", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/a/b`);
+  expect(response.status).toBe(200);
+  expect(await response.text()).toBe("<html>deep</html>");
+});
+
+test("missing route serves 404.html with status 404", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/no-such-page`);
+  expect(response.status).toBe(404);
+  expect(await response.text()).toBe("<html>custom-missing</html>");
+});
+
+test("path traversal outside root is refused with 403", async () => {
+  const server = await serve(makeRoot());
+  const response = await fetch(`${server.origin}/%2e%2e%2f%2e%2e%2fetc/passwd`);
+  expect(response.status).toBe(403);
+});
+
+test("transform applies to served html only", async () => {
+  const server = await serveStatic(makeRoot(), (html) => html.replace("</html>", "<!--x--></html>"));
+  servers.push(server);
+  const html = await (await fetch(`${server.origin}/a/b`)).text();
+  expect(html).toBe("<html>deep<!--x--></html>");
+  const raw = await (await fetch(`${server.origin}/asset.txt`)).text();
+  expect(raw).toBe("exact-bytes-\u0000-end");
+});

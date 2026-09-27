@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamdoma.local/schemas/shared/build-record.schema.json",
+  "title": "Satellite Build Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "_schema_version",
+    "site_id",
+    "renderer_version",
+    "site_url",
+    "dist_tree_hash",
+    "input_hashes",
+    "built_at"
+  ],
+  "properties": {
+    "_schema_version": { "const": "1.0.0" },
+    "site_id": { "type": "string", "minLength": 1 },
+    "renderer_version": { "type": "string", "minLength": 1 },
+    "site_url": { "type": "string", "minLength": 1 },
+    "dist_tree_hash": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+    "input_hashes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "persona",
+        "sitemap",
+        "page_schema",
+        "link_plan",
+        "dilutors",
+        "content",
+        "weave_manifest",
+        "tokens",
+        "images",
+        "variant_assignment"
+      ],
+      "properties": {
+        "persona": { "type": "string" },
+        "sitemap": { "type": "string" },
+        "page_schema": { "type": "string" },
+        "link_plan": { "type": "string" },
+        "dilutors": { "type": "string" },
+        "content": { "type": "string" },
+        "weave_manifest": { "type": "string" },
+        "tokens": { "type": "string" },
+        "images": { "type": "string" },
+        "variant_assignment": { "type": "string" }
+      }
+    },
+    "built_at": { "type": "string", "format": "date-time" }
+  }
+}

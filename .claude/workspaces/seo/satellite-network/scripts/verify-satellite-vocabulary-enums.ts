@@ -137,7 +137,7 @@ const OWNER_TABLE: Record<string, Owner> = {
   [LEDGER + '/$defs/teardown_state/properties/status']: P('requested', 'in_progress', 'completed'),
   [LEDGER + '/$defs/indexing_item/properties/provider']: P('indexnow', 'google_search_console', 'manual'),
   [LEDGER + '/$defs/indexing_item/properties/status']: P('queued', 'submitted', 'failed'),
-  [LEDGER + '/$defs/operator_intent_record/properties/intent_id']: P('init', 'status', 'resume', 'approve', 'reject_or_halt', 'mark_handoff', 'drip', 'teardown', 'republish'),
+  [LEDGER + '/$defs/operator_intent_record/properties/intent_id']: P('init', 'status', 'resume', 'approve', 'reject_or_halt', 'mark_handoff', 'drip', 'teardown', 'republish', 'renderer_upgrade'),
   [LEDGER + '/$defs/operator_intent_record/properties/status']: P('requested', 'completed', 'failed'),
   [LEDGER + '/properties/_schema_version']: L(LEDGER_TS, 'LedgerSchemaVersion'),
   // tear_down_state owner is teardown-core's LedgerState union, but it is unexported and
@@ -198,6 +198,7 @@ const OWNER_TABLE: Record<string, Owner> = {
     // readiness overall_status is Exclude<AuditStatus, 'skipped'>; pinned to the schema contract
   [SKILL('test-audit-satellite-network/data/audit-report.schema.json') + '::/properties/overall_status']: P('pass', 'fail', 'blocked'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/metric']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.metric'),
+  [SKILL('test-audit-satellite-network/data/per-site-comparison-payload.schema.json') + '::/properties/_schema_version']: L(AUDIT_CORE_TS, 'Payload._schema_version'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/pairwise/items/properties/status']: L(AUDIT_CORE_TS, 'NetworkPairwiseResult.status'),
   [SKILL('test-audit-satellite-network/data/network-comparison.schema.json') + '::/properties/overall_status']: L(AUDIT_CORE_TS, 'AuditStatus')
 };

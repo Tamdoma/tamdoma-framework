@@ -3,7 +3,7 @@ import path from "path";
 import patterns from "../data/generator-fingerprint-patterns.json";
 import { HtmlNode, parseHtml, removeAttrsByName, removeChildren, serializeHtmlChecked, walkHtml } from "../libraries/dom-utils";
 import { PassResult } from "../libraries/contracts";
-import { listFiles } from "../libraries/tree-hash";
+import { listFiles } from "../../_shared/libraries/tree-hash";
 
 type FingerprintPatterns = {
   meta_names: string[];
