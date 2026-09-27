@@ -1,0 +1,34 @@
+slug: batch-lane-module
+phase: merged
+created: 2026-09-26
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  - "Tamdoma/tamdoma-framework#43"
+  - "Tamdoma/tamdoma-framework#55"
+  - "Tamdoma/tamdoma-framework#56"
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 2
+verdict: 
+  {}
+tab: wA:t5G
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/batch-lane-module
+pane: 
+  A: wA:pAK
+  B: wA:pAM
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}

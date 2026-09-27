@@ -1,0 +1,7 @@
+slug: live-replay
+phase: plan.synthesis
+created: '2026-09-26'
+repo: framework
+debate: 'no'
+blocked-by: [blueprint-route, batch-lane-trace, session-lease]
+sources: [Tamdoma/tamdoma-framework#39, Tamdoma/tamdoma-framework#40, Tamdoma/tamdoma-framework#41, Tamdoma/tamdoma-framework#42, Tamdoma/tamdoma-framework#44, Tamdoma/tamdoma-framework#46, Tamdoma/tamdoma-framework#47, Tamdoma/tamdoma-framework#49, Tamdoma/tamdoma-framework#50, Tamdoma/tamdoma-framework#52, Tamdoma/tamdoma-framework#53, Tamdoma/tamdoma-framework#59, Tamdoma/tamdoma-framework#60, Tamdoma/tamdoma-framework#61, Tamdoma/tamdoma-framework#62, Tamdoma/tamdoma-framework#63, Tamdoma/tamdoma-framework#64, Tamdoma/tamdoma-framework#65]

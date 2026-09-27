@@ -1,0 +1,32 @@
+slug: variant-code-carry
+phase: merged
+created: 2026-09-23
+repo: framework
+debate: "no"
+blocked-by: 
+  []
+sources: 
+  []
+busy_since: 
+  {}
+busy_notified: 
+  {}
+attempts: 
+  A: 0
+  B: 0
+done: 
+  []
+fix_rounds: 1
+verdict: 
+  {}
+tab: wA:t5A
+worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/variant-code-carry
+pane: 
+  A: wA:pA7
+  B: wA:pA8
+prompted: 
+  {}
+prompted_at: 
+  {}
+delivery_error: 
+  {}
