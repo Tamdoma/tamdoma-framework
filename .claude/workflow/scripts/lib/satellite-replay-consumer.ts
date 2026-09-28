@@ -6,9 +6,13 @@
  * injectors to the consumer path (same rewrite as run-batch-lane-trace),
  * copies the fetch-trap preload in, and runs 'bun install --frozen-lockfile'.
  * The returned env carries no ANTHROPIC_API_KEY and no launcher-affecting
- * vars; BUN_OPTIONS loads the trap preload inside every consumer bun process.
- * The run script applies consumer.env onto process.env before any
- * launchSkillSession call (session-trace spawns inherit process.env).
+ * vars. BUN_OPTIONS is deliberately NOT part of env: the claude CLI is a
+ * bun-compiled binary, so inheriting the trap preload would trap the CLI's
+ * own subscription API calls and every session would fail. The flag travels
+ * on trap_preload_flag instead, and scriptEnv() applies it only to
+ * driver-spawned bun script subprocesses. The run script applies
+ * consumer.env onto process.env before any launchSkillSession call
+ * (session-trace spawns inherit process.env).
  * Trust for the fresh consumer dir is pre-accepted in the claude trust store
  * (default ~/.claude.json), the resolution the claude trust error prescribes.
  */
@@ -25,7 +29,14 @@ export interface ReplayConsumer {
   revision: string;
   env: Record<string, string>;
   trap_log_path: string;
+  trap_preload_flag: string;               // '--preload=<consumer trap>'; script spawns only, never session env
   tracked_bytes: { path: 'package.json' | 'bun.lock'; sha256: string }[];
+}
+
+// Env for driver-spawned bun script subprocesses: consumer env plus the trap
+// preload. Never applied to session (claude CLI) spawns; see above.
+export function scriptEnv(consumer: ReplayConsumer): Record<string, string> {
+  return { ...consumer.env, BUN_OPTIONS: consumer.trap_preload_flag };
 }
 
 export interface ReplayConsumerOptions {
@@ -148,7 +159,7 @@ export async function createReplayConsumer(
     if (value !== undefined) env[key] = value;
   }
   for (const key of STRIPPED_ENV_VARS) delete env[key];
-  env.BUN_OPTIONS = '--preload=' + trapDest;
+  const trapPreloadFlag = '--preload=' + trapDest;
   env.SATELLITE_REPLAY_TRAP_LOG = trapLogPath;
 
   const install = Bun.spawnSync(['bun', 'install', '--frozen-lockfile'], {
@@ -167,6 +178,7 @@ export async function createReplayConsumer(
     revision,
     env,
     trap_log_path: trapLogPath,
+    trap_preload_flag: trapPreloadFlag,
     tracked_bytes: TRACKED_FILES.map((rel) => ({
       path: rel,
       sha256: sha256File(path.join(consumerRoot, rel)),

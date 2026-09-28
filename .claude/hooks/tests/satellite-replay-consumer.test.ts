@@ -22,6 +22,7 @@ import { execFileSync } from 'child_process';
 import {
   acceptConsumerTrust,
   createReplayConsumer,
+  scriptEnv,
   seedFixtureNetwork,
   readTrapHits,
   type ReplayConsumer,
@@ -141,25 +142,26 @@ test('clean tree materializes HEAD bytes; install ran frozen via PATH shim', asy
   expect(git(['rev-parse', '--is-inside-work-tree'], consumer.root)).toBe('true');
 });
 
-test('consumer env drops API key and launcher vars; BUN_OPTIONS loads the trap', async () => {
+test('consumer env drops API key and launcher vars; trap flag travels separately', async () => {
   const { consumer } = await makeCleanConsumer();
   expect(consumer.env.ANTHROPIC_API_KEY).toBeUndefined();
   expect(consumer.env.CLAUDE_PROJECT_DIR).toBeUndefined();
   expect(consumer.env.TAMDOMA_TEST_SPEC_ROOT).toBeUndefined();
   expect(consumer.env.CLAUDE_CODE_EFFORT_LEVEL).toBeUndefined();
+  expect(consumer.env.BUN_OPTIONS).toBeUndefined();
   expect(consumer.env.SATELLITE_REPLAY_TRAP_LOG).toBe(consumer.trap_log_path);
   const preloadFlag = '--preload=';
-  const idx = consumer.env.BUN_OPTIONS.indexOf(preloadFlag);
-  expect(idx).toBeGreaterThanOrEqual(0);
-  const trapPath = consumer.env.BUN_OPTIONS.slice(idx + preloadFlag.length).split(' ')[0];
+  expect(consumer.trap_preload_flag.startsWith(preloadFlag)).toBe(true);
+  const trapPath = consumer.trap_preload_flag.slice(preloadFlag.length);
   expect(path.isAbsolute(trapPath)).toBe(true);
   expect(fs.existsSync(trapPath)).toBe(true);
   expect(trapPath.startsWith(consumer.root + path.sep)).toBe(true);
+  expect(scriptEnv(consumer).BUN_OPTIONS).toBe(consumer.trap_preload_flag);
 });
 
 test('trap blocks api.anthropic.com with a log line; refused localhost is untrapped', async () => {
   const { consumer } = await makeCleanConsumer();
-  const env = { ...consumer.env, PATH: process.env.PATH };
+  const env = { ...scriptEnv(consumer), PATH: process.env.PATH };
   const code = [
     'try { await fetch("https://api.anthropic.com/v1/x"); } catch (e) { console.log("threw"); }',
     'try { await fetch("http://127.0.0.1:9/"); } catch (e) { console.log("refused"); }',

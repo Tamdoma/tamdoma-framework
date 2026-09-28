@@ -177,12 +177,17 @@ function repoRel(consumerRoot: string, absPath: string): string {
 
 interface SpawnResult { code: number; stdout: string; stderr: string }
 
+// The trap preload flag from the consumer lib. Applied ONLY to bun script
+// subprocess spawns below: the claude CLI is a bun-compiled binary, so a
+// session inheriting BUN_OPTIONS would trap its own subscription API calls.
+let bunPreloadFlag = '';
+
 function spawnBun(argv: string[], cwd: string): SpawnResult {
   const result = Bun.spawnSync([process.execPath, ...argv], {
     cwd,
     stdout: 'pipe',
     stderr: 'pipe',
-    env: process.env,
+    env: bunPreloadFlag === '' ? process.env : { ...process.env, BUN_OPTIONS: bunPreloadFlag },
   });
   return { code: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
@@ -207,14 +212,17 @@ function runNpm(argv: string[], cwd: string, extraEnv: Record<string, string>): 
 
 // The consumer env replaces process.env before any launchSkillSession call:
 // the stripped names are deleted outright, the rest assigned (brief-1 handoff
-// note). All further subprocesses inherit it.
+// note). BUN_OPTIONS is deleted defensively and the trap flag is kept in
+// bunPreloadFlag for spawnBun only (sessions must never inherit it).
 function applyConsumerEnv(consumer: ReplayConsumer): void {
-  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL']) {
+  for (const key of ['ANTHROPIC_API_KEY', 'CLAUDE_PROJECT_DIR', 'TAMDOMA_TEST_SPEC_ROOT', 'CLAUDE_CODE_EFFORT_LEVEL', 'BUN_OPTIONS']) {
     delete process.env[key];
   }
   for (const [key, value] of Object.entries(consumer.env)) {
     process.env[key] = value;
   }
+  delete process.env.BUN_OPTIONS;
+  bunPreloadFlag = consumer.trap_preload_flag;
 }
 
 // ---------------------------------------------------------------------------
@@ -445,6 +453,17 @@ function skillPrompt(skill: string, args: string): string {
   return 'Invoke the Skill tool with skill "' + skill + '" and args "' + args + '". Then stop.';
 }
 
+// session-trace reports a blocked dispatch only as a missing posttool
+// capture; the hook's reason sits in the session transcript. Append the
+// pointer so a schema-invalid handoff does not masquerade as infra failure.
+async function launchChecked(launch: { consumer: string; prompt: string; model: string; effort: string }): Promise<SessionRecord> {
+  try {
+    return await launchSkillSession(launch);
+  } catch (error) {
+    throw new Error((error as Error).message + ' (if a PreToolUse hook blocked the dispatch, its reason is in the session transcript under ~/.claude/projects/)');
+  }
+}
+
 // Slot sessions: meta-batch-slot-N renders the worker named in the batch
 // handoff; claude -p serializes in-session Skill calls, so genuine overlap
 // needs one launcher process per slot (batch-lane-trace precedent).
@@ -469,7 +488,7 @@ async function runBatchPhase(
   const launches = handoffFiles.slice(0, launched).map((file, i) => {
     const slot = 'meta-batch-slot-' + (i + 1);
     const pin = readPinnedTier(consumer.root, slot);
-    return launchSkillSession({
+    return launchChecked({
       consumer: consumer.root,
       prompt: skillPrompt(slot, repoRel(consumer.root, path.join(handoffDirAbs, file))),
       model: pin.model,
@@ -512,7 +531,7 @@ async function runRepairSession(
 ): Promise<void> {
   const slot = 'meta-batch-slot-1';
   const pin = readPinnedTier(consumer.root, slot);
-  const record = await launchSkillSession({
+  const record = await launchChecked({
     consumer: consumer.root,
     prompt: skillPrompt(slot, repoRel(consumer.root, handoffAbs)),
     model: pin.model,
@@ -783,6 +802,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
     mode: 'blueprint',
     blueprint: BLUEPRINT,
     phase: 'network-research',
+    objective: 'Discover and freeze the v2 provider dossier for network ' + networkId + ' (providers.json plus provider-observations.json).',
     session_run: { model: researchPin.model, effort: researchPin.effort },
     inputs: {
       network_config_path: repoRel(consumer.root, paths.configPath),
@@ -796,7 +816,7 @@ async function runReplay(evidenceDir: string): Promise<void> {
     },
   });
   try {
-    const record = await launchSkillSession({
+    const record = await launchChecked({
       consumer: consumer.root,
       prompt: skillPrompt(RESEARCH_SKILL, repoRel(consumer.root, researchHandoffAbs)),
       model: researchPin.model,
