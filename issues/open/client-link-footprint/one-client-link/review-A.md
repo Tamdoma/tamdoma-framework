@@ -74,3 +74,28 @@ in the diff. `debate: no`, so no positions/rebuttals to read.
 - N3: `test:satellite-fixture-network` stays red as an accepted, reported
   limitation (recorded model fixtures cover a superseded page set; needs a
   re-record leaf). Not a configured check.
+
+---
+
+## Re-check r1 (head `3367e855c`, repair diff `dd1eca170..3367e855c`)
+
+Verdict stays **ready**.
+
+- `assignSiteAnchors`: leftover-home fallback now cycles placeable types
+  (`branded`/`partial_match`/`naked`) so `exact_match` can never be emitted;
+  comment updated. New regression test locks the peer-skew case (8 sites,
+  used 4 branded, 4 affected homes all on the fallback cycle). Verified:
+  `bun test network-plan.test.ts -t 'anchor'` → 3 pass 0 fail.
+- `link-resolution.ts`: footer-planned pages without `client_link` (appended
+  pages) resolve with the site's footer link borrowed from a linked page;
+  a footer plan with no linked page still rejects as off-shape; home/rank
+  unchanged. Fixture gains a footer `new-article` appended page; proof
+  expected slugs updated. Verified: `link-resolution.test.ts` 10 pass 0 fail.
+- `finalize-network.ts`: dropped the shadow `LinkPlanDoc` and the cast now
+  that `LinkPlanFile` already types the 0.2.0 shape (my N1 resolved).
+- e2e test: removed a dead `afterAll` stub.
+- Blocking checks at repair head: `hooks:parity` 17/0, `contracts:verify` ok.
+- Nit (new, non-blocking): `rmSync` import now unused in
+  `one-client-link-e2e.test.ts`.
+
+No blocking finding introduced by the repair.

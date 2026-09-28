@@ -317,3 +317,12 @@ fixtures.
   emit consistent inputs in the run root only, and re-records the 1.0.0
   expectations golden with the frozen 1.0.0 bytes on current inputs
   (`renderers/1.0.0/` itself untouched).
+- 2026-09-28 (check.fix round 1, recorded for review): review-B F1 — the
+  `assignSiteAnchors` leftover fallback cycled full `ANCHOR_ORDER` including
+  `exact_match`, which has no placement; repair restricts the fallback to
+  the three placeable types (branded, partial_match, naked), keeping the
+  old allocator's canonical-order fill for deficit-exceeding peers. F2 — the
+  0.2.0 shutdown reader shape-rejected footer plans with appended (link-less)
+  pages; repair resolves them with the site's footer link since they render
+  it, rejecting only when no linked page exists. Both refine D4/D12 without
+  changing locked decisions.

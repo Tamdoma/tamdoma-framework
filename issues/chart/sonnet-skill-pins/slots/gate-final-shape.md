@@ -1,0 +1,11 @@
+# Proposed Taken: destination-and-gate
+
+Operator 2026-09-28, verbatim: "1a | 2a - there should be NO Sonnet low. Only medium and high are an option | 3a - Opus 5.5 high should be the judge | 4a | 5a |"
+
+- D1 (1a): each skill carries `{ model, effort, basis }` in `EFFORT_ORACLE` (`contracts-verify.ts:342`). A skill not listed runs Opus 5.5 at the default effort. Tests, the slot generator and the scratch checker read the same list. Foreclosed: global Sonnet flip (1b).
+- D2 (2a plus correction): a skill moves to Sonnet 5.5 only after its own paired check passes on every route it runs. Sonnet pins are `medium` or `high` only. No Sonnet `low`, and no `xhigh` or `max`. The oracle type makes a Sonnet `low` entry unrepresentable. Opus `low` pins are unaffected. A skill that would need Sonnet low stays on Opus at its current effort. Script-backed skills get a replay check comparing artifact content, including failure and missing-input cases. Foreclosed: one check per class (2b), ship-now script wrappers (2c), Sonnet low.
+- D3 (3a plus correction): mechanical gates decide wherever they exist. For everything else, the judge is Opus 5.5 at `high` effort, blind to which model produced which output, with outputs in random order. The operator reads only cases the judge marks undecided. Foreclosed: operator reads every copy and design pair (3b), sampled operator spot-check (3c), a Sonnet judge.
+- D4 (4a): trials run inside implementation leaves. A leaf writes the paired record and changes the pin only when the record passes. A failed skill stays on its Opus pin. contracts-verify reads the record's verdict, not only its existence (`contracts-verify.ts:462`). The runtime probe (forks/runtime-proof.md) still runs before handoff. Foreclosed: all trials in the chart before handoff (4b).
+- D5 (5a): a pin moves only when quality holds and the measured cost or time per accepted result is lower than the current Opus pin. Tokens and wall time are recorded for both. Foreclosed: move on quality alone (5b).
+
+Consequence for skill-table: every Sonnet `low` candidate row becomes a Sonnet `medium` candidate or stays on Opus. The 10 skills pinned Opus `low` today are compared as Sonnet `medium` against Opus `low` under D5.

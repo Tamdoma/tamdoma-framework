@@ -136,3 +136,15 @@ Worker changed-test commands (each wave pick): `hooks:parity` 17/0 +
 - Owned surfaces extended by one file outside the plan: `generate-sitemap.ts`
   invariant repair (brief-9), required by the seed re-roll; no-churn proof in
   u9 report.
+
+## Repair round 1 (check.fix)
+
+Before: `dd1eca170`. After: `3367e855c` (worker commit `ed96f0464`, brief-r1).
+F1 fixed (fallback cycles placeable types only; lane repro now assigns
+branded/partial/naked/branded, no exact) with peer-skew regression test.
+F2 fixed (footer link-less pages resolve via the site footer link; zero-linked
+plan still shape-rejects) with unit tests + extended 0.2.0 proof fixture
+(re-baked dist hash, full proof green on lane). N1 (LinkPlanDoc deleted,
+LinkPlanFile typed, cast dropped) and N2 (dead e2e sweep lines deleted) done.
+Lane evidence: planner 23/0, link-resolution 10/0, finalize 11/0, e2e 1/0,
+SHUTDOWN_PROOF PASS, hooks:parity 17/0, contracts:verify ok.

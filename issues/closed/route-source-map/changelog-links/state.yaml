@@ -1,5 +1,5 @@
 slug: changelog-links
-phase: implement
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -9,7 +9,7 @@ sources:
   - "Tamdoma/tamdoma-framework#98"
   - "Tamdoma/tamdoma-framework#101"
 busy_since: 
-  B: 2026-09-28T21:17:18.344Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -26,8 +26,8 @@ pane:
   A: wA:pDZ
   B: wA:pD0
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-changelog-links--/2026-09-28T21-07-07-204Z_01a0e9d7-c544-7090-9b19-006a79bf0e2f.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T21:17:18.344Z
+  {}
 delivery_error: 
   {}
