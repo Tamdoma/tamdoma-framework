@@ -106,7 +106,7 @@ CSV-mode pull order:
 - Runs `test-audit-backlink-portfolio` with `scope: analysis`.
 - Dispatches `phases/whole-skill-analysis`.
 - Produces detector outputs, disavow files at the raw run path, `findings.json`, two reports, and validator-cleared promotion readiness.
-- Segmented competitive runs produce per-`cluster_id` competitor benchmarks while preserving the legacy blended benchmark shape for runs without segmentation inputs.
+- Segmented competitive runs produce per-`cluster_id` competitor benchmarks while preserving the blended benchmark shape for runs without segmentation inputs.
 
 Canonical analysis order:
 
@@ -256,4 +256,4 @@ Every named subroutine in the phase order resolves through `.claude/skills/test-
 
 ### Gap Analysis Details
 
-The blueprint is procedure-complete for backlink audit integration and now explicitly carries the segmented competitor-benchmark contract: optional discovery segmentation inputs flow through pull as `manifest.discovery.cohorts`, analysis emits either legacy `CompetitorBenchmark` or `SegmentedCompetitorBenchmark`, reports render per-line competitive evidence, and promotion still carries exactly the same nine artifact names. Remaining verification is execution-time: run the promotion smoke harness, verify every registered subroutine id resolves, and complete the smoke passes before moving implementation to review.
+The blueprint is procedure-complete for backlink audit integration and now explicitly carries the segmented competitor-benchmark contract: optional discovery segmentation inputs flow through pull as `manifest.discovery.cohorts`, analysis emits either `CompetitorBenchmark` or `SegmentedCompetitorBenchmark`, reports render per-line competitive evidence, and promotion still carries exactly the same nine artifact names. Remaining verification is execution-time: run the promotion smoke harness, verify every registered subroutine id resolves, and complete the smoke passes before moving implementation to review.

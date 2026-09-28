@@ -107,7 +107,7 @@ The operator runbook lives at `.claude/workspaces/seo/satellite-network/runbook.
 
 ## Verification
 
-The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates both this manifest and the legacy `satellite-network.md` manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills.
+The fixture runner at `.claude/workflow/scripts/test-satellite-network-blueprint.ts` validates this manifest: phase lists, bindings, absence of retired phases and skills, and unchanged model/effort pins on named skills.
 
 ## Phase Contracts
 

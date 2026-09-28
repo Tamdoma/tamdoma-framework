@@ -53,10 +53,9 @@ Error codes are `MAPPING_MISS`, `MISSING_TOKEN`, `MISSING_ENTITY_INTAKE`, `INVAL
 ## Downstream Contracts
 
 1. `write-satellite-content` resolves every `content-weaver:<slot>` `$ref` marker listed in `slots.md`.
-2. `dev-anonymize-dom` reads the same-page `@id` convention.
-3. `test-audit-satellite-network` validates JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, positive top-entity match, negative forbidden-entity invariants, and slot membership. `_identity_binding_hash` re-derivation applies only to renderer-contract networks (ledger `_schema_version` `0.4.0`), where the audit imports `identityBindingHash` from `arch-plan-satellite-network/scripts/schema-mapper.ts` and recomputes it from operator intake, persona id, canonical geography, and seed; legacy anonymizer-contract ledgers (`0.3.0`) carry no re-derivation obligation.
-4. `arch-define-entity` inherits the same digest convention for non-identity variance seeds.
-5. Orchestrator registration happens in the orchestrator leaf, not in this skill.
+2. `test-audit-satellite-network` validates JSON parse cleanliness, curated `@type` membership, same-page `@id` resolution, positive top-entity match, negative forbidden-entity invariants, and slot membership. `_identity_binding_hash` re-derivation applies only to renderer-contract networks (ledger `_schema_version` `0.4.0`), where the audit imports `identityBindingHash` from `arch-plan-satellite-network/scripts/schema-mapper.ts` and recomputes it from operator intake, persona id, canonical geography, and seed.
+3. `arch-define-entity` inherits the same digest convention for non-identity variance seeds.
+4. Orchestrator registration happens in the orchestrator leaf, not in this skill.
 
 ## Producer-Bound Token Sources
 
