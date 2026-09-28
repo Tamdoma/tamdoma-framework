@@ -1168,7 +1168,7 @@ test('effort-d: missing fork transcript records unverified and defers progressio
   const record = expectSingleEvidence(run);
   expect(record.status).toBe('unverified');
   expect(record.reason).toBe('missing-transcript');
-  expect(getEffortFailures()[run.dispatchId]?.status, 'unverified writes effort failure').toBe('unverified');
+  expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified defers progression').toBe(run.log);
   expectSlotReleased(run);
   expect(gitQueueLength(), 'unverified does not progress').toBe(queueBefore);
@@ -1195,6 +1195,7 @@ test('effort-e: lagging fork transcript records unverified after the wait', () =
   const record = expectSingleEvidence(run);
   expect(record.status).toBe('unverified');
   expect(record.reason).toBe('incomplete-transcript');
+  expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'lagging transcript defers progression').toBe(run.log);
   expectSlotReleased(run);
   expect(gitQueueLength(), 'lagging transcript does not progress').toBe(queueBefore);
@@ -1353,9 +1354,36 @@ test('effort-j: TaskStop without a derived transcript records unverified and def
   expect(record.status).toBe('unverified');
   expect(record.reason).toBe('missing-transcript');
   expect(record.source).toBe('taskstop');
+  expect(getEffortFailures()[run.dispatchId], 'unverified writes no effort failure').toBe(undefined);
   expect(getDeferredProgressions()[run.dispatchId]?.logPath, 'unverified TaskStop defers progression').toBe(run.log);
   expectSlotReleased(run);
   expect(gitQueueLength(), 'unverified TaskStop does not progress').toBe(queueBefore);
+}, { timeout: 120000 });
+
+test('effort-o: killed unverified fork with no log leaves only the evidence record', () => {
+  clearStateArtifacts();
+  ensureEffortSkill(EFFORT_SLOT);
+  ensureEffortSkill(EFFORT_WORKER);
+  const run = runEffortDispatch('killedunv');
+  // No transcript on disk and no log: killed run with unobservable evidence.
+  const queueBefore = gitQueueLength();
+
+  const stop = runSubagentStop({
+    session_id: run.sessionId,
+    agent_id: run.agentId,
+    last_assistant_message: 'worker killed',
+    agent_transcript_path: run.forkTranscript,
+    effort: { level: 'medium' }
+  });
+  expect(stop.status, 'stop exit: ' + stop.stderr).toBe(0);
+
+  const record = expectSingleEvidence(run);
+  expect(record.status).toBe('unverified');
+  expect(record.reason).toBe('missing-transcript');
+  expect(getEffortFailures(), 'killed unverified writes no effort failure').toEqual({});
+  expect(getDeferredProgressions(), 'killed run defers nothing').toEqual({});
+  expectSlotReleased(run);
+  expect(gitQueueLength(), 'killed run does not progress').toBe(queueBefore);
 }, { timeout: 120000 });
 
 test('effort-k: forked positional dispatch records guarded verified evidence', () => {

@@ -40,7 +40,8 @@ import {
   setPendingHalt,
   setPendingLogReadUnlessAcknowledged,
   setPendingVerificationGate,
-  shouldEmitNotice
+  shouldEmitNotice,
+  takeDeferredProgressionsForRerun
 } from '../infrastructure/hook-state';
 import type { EffortFailure, SkillDispatch } from '../infrastructure/hook-state';
 import {
@@ -250,7 +251,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
   appendEvidence(record);
 
   const guarded = expected !== null;
-  if (guarded && (record.status === 'mismatch' || record.status === 'unverified')) {
+  if (guarded && record.status === 'mismatch') {
     setEffortFailure(dispatchId, {
       skill: dispatch.skill || skillName,
       phase,
@@ -260,6 +261,7 @@ function recordEffortEvidence(dispatch: SkillDispatch, ctx: CompleteDispatchCont
     });
   } else if (guarded && record.status === 'verified') {
     clearMatchingEffortFailures(dispatchId, dispatch.skill || skillName, phase, handoffPath);
+    takeDeferredProgressionsForRerun(skillName, phase, handoffPath, dispatchId);
   }
   return { status: record.status, dispatchId, handoffPath, guarded };
 }

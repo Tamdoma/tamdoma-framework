@@ -46,8 +46,10 @@ const rule: Rule = {
       }
     }
 
+    // Only mismatch blocks later spawns; unverified holds only its own
+    // dispatch. Legacy unverified entries are ignored in place.
     const failures = listEffortFailures();
-    const entries = Object.entries(failures);
+    const entries = Object.entries(failures).filter(([, failure]) => failure.status === 'mismatch');
     if (entries.length === 0) {
       return result;
     }

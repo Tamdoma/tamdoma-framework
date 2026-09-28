@@ -5,7 +5,7 @@
  * - verification-gate-failure rule: concurrent failures listed, re-run of the
  *   same skill/phase/handoff allowed, unrelated spawns blocked
  * - completeDispatch: evidence persisted after claim (including the
- *   killed-worker branch), mismatch/unverified write effort_failures,
+ *   killed-worker branch), only mismatch writes effort_failures,
  *   unverified defers progression, verified/no-model-request progress,
  *   verified re-run clears only the matching failure, ordinary gate
  *   resolution cannot clear an effort failure, slot released on every branch
@@ -204,7 +204,7 @@ const PRE_CTX = { phase: 'pre' as const, sessionId: SESSION };
 describe('verification-gate-failure effort failures', () => {
   test('two concurrent failures block an unrelated spawn and list both', () => {
     setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'build', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
-    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
+    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r2' });
 
     const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
     expect(result.blocks.length).toBe(1);
@@ -214,8 +214,14 @@ describe('verification-gate-failure effort failures', () => {
     expect(message).toContain('dev-a');
     expect(message).toContain('dev-b');
     expect(message).toContain('mismatch');
-    expect(message).toContain('unverified');
     expect(message).toContain('Re-run skill "dev-a" phase "build" to clear.');
+  });
+
+  test('legacy unverified entries allow an unrelated dispatch', () => {
+    setEffortFailure('sess-1:t2', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r2' });
+
+    const result = rule.run(skillInvocation('dev-c'), PRE_CTX);
+    expect(result.blocks.length).toBe(0);
   });
 
   test('re-run of the same skill, phase and handoff path is allowed', () => {
@@ -261,7 +267,7 @@ describe('verification-gate-failure effort failures', () => {
   });
 
   test('direct-mode re-run matches a failure stored without a phase', () => {
-    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'unverified', record_id: 'r1' });
+    setEffortFailure('sess-1:t1', { skill: 'dev-a', phase: 'direct-mode', handoff_path: '.spec/h/a.md', status: 'mismatch', record_id: 'r1' });
 
     const result = rule.run(skillInvocation('dev-a', { handoffPath: '.spec/h/a.md' }), PRE_CTX);
     expect(result.blocks.length).toBe(0);
@@ -278,7 +284,7 @@ describe('verification-gate-failure effort failures', () => {
 
   test('ordinary gate re-run is still blocked by an outstanding effort failure', () => {
     setPendingVerificationGate({ skill: 'dev-a', gateId: 'g1', script: 's.sh', phase: 'build', output: 'failed' });
-    setEffortFailure('sess-1:t9', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'unverified', record_id: 'r9' });
+    setEffortFailure('sess-1:t9', { skill: 'dev-b', phase: 'test', handoff_path: null, status: 'mismatch', record_id: 'r9' });
 
     const result = rule.run(skillInvocation('dev-a', { phase: 'build' }), PRE_CTX);
     expect(result.blocks.length).toBe(1);
@@ -332,7 +338,7 @@ describe('completeDispatch effort evidence', () => {
     expect(gitQueueLength()).toBe(0);
   });
 
-  test('unverified defers progression and writes an effort failure', () => {
+  test('unverified defers progression and writes no effort failure', () => {
     const dispatch = seedDispatch('unverified');
     writeLog(dispatch.log_path);
 
@@ -343,9 +349,7 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].status).toBe('unverified');
     expect(records[0].reason).toBe('missing-transcript');
     const dispatchId = SESSION + ':tu-unverified';
-    const failures = listEffortFailures();
-    expect(Object.keys(failures)).toEqual([dispatchId]);
-    expect(failures[dispatchId].status).toBe('unverified');
+    expect(listEffortFailures()).toEqual({});
     const deferred = readHookState(true).deferred_progressions ?? {};
     expect(deferred[dispatchId]).toEqual({
       skillName: SKILL,
@@ -356,7 +360,7 @@ describe('completeDispatch effort evidence', () => {
     expect(gitQueueLength()).toBe(0);
   });
 
-  test('killed worker still persists the evidence record and failure', () => {
+  test('killed worker leaves only the evidence record', () => {
     const dispatch = seedDispatch('killed', { tool_use_id: undefined });
     delete dispatch.tool_use_id;
     // No log on disk: the killed-worker branch returns before progression.
@@ -367,8 +371,8 @@ describe('completeDispatch effort evidence', () => {
     expect(records.length).toBe(1);
     expect(records[0].status).toBe('unverified');
     expect(records[0].dispatch_id).toBe(SESSION + ':' + dispatch.window_key);
-    const failures = listEffortFailures();
-    expect(Object.keys(failures)).toEqual([SESSION + ':' + dispatch.window_key]);
+    expect(listEffortFailures()).toEqual({});
+    expect(readHookState(true).deferred_progressions).toBeUndefined();
     const stored = readHookState(true).skill_dispatches?.[dispatch.window_key];
     expect(stored?.completed_at).not.toBeUndefined();
     expect(gitQueueLength()).toBe(0);
@@ -459,6 +463,32 @@ describe('completeDispatch effort evidence', () => {
     expect(records[0].reason).toBe('missing-evidence-input');
     expect(listEffortFailures()).toEqual({});
     expect(gitQueueLength()).toBeGreaterThan(0);
+  });
+
+  test('sync-finished fork with an incomplete child transcript allows an unrelated dispatch', () => {
+    const dispatch = seedDispatch('syncfork', { agent_id: AGENT });
+    writeLog(dispatch.log_path);
+    const transcriptPath = writeTranscript([assistantEntry({ stopReason: 'tool_use' })]);
+    const dispatchId = SESSION + ':tu-syncfork';
+
+    completeDispatch(dispatch, {
+      skillName: dispatch.skill,
+      argsPath: dispatch.handoff_path,
+      handoff: handoffFor(dispatch.log_path),
+      toolOutput: 'DONE\nLog: ' + dispatch.log_path,
+      effortEvidence: forkEvidence(transcriptPath),
+    });
+
+    const records = evidenceRecords();
+    expect(records.length).toBe(1);
+    expect(records[0].status).toBe('unverified');
+    expect(records[0].reason).toBe('incomplete-transcript');
+    expect(listEffortFailures(), 'unverified writes no failure').toEqual({});
+    const deferred = readHookState(true).deferred_progressions ?? {};
+    expect(deferred[dispatchId]?.logPath, 'unverified defers progression').toBe(dispatch.log_path);
+
+    const result = rule.run(skillInvocation('unrelated-worker'), PRE_CTX);
+    expect(result.blocks.length, 'unrelated dispatch allowed').toBe(0);
   });
 
   test('slot dispatch releases the slot on a mismatch branch', () => {
