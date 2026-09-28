@@ -1,5 +1,5 @@
 // Brief 3: the reject resolve-gate dispatch (D5/N1/D7). A 0.3.0 ledger and a
-// 0.4.0 ledger with no cycle keep the legacy lines and DONE; a 0.4.0 ledger
+// 0.4.0 ledger with no cycle keep the 0.3.0 lines and DONE; a 0.4.0 ledger
 // with a cycle records the intent first, discards still-open named sites,
 // halts the rest, resolves stop only, and prints the JSON receipt.
 // Runs the real reject script as a subprocess (D9).
@@ -16,12 +16,12 @@ const receiptOf = (stdout: string): Receipt => JSON.parse(stdout.trim()) as Rece
 const intentOf = (fix: DiscardFixture): { discard_sites: string[]; halt_sites: string[]; reason: string; sites: { site_id: string; build_record_hash: string; dist_tree_hash: string }[] } | null =>
   (fix.readLedger().update_cycles as { gate_intent: unknown }[]).at(-1)?.gate_intent as never;
 
-describe('reject legacy paths (criteria 1-2)', () => {
+describe('reject 0.3.0 paths (criteria 1-2)', () => {
   test('a 0.3.0 ledger with named sites halts them, resolves approve, prints DONE, returns void', async () => {
-    const fix = await createFixture({ legacyLedger: true });
+    const fix = await createFixture({ frozenLedger: true });
     try {
       fix.writeGate();
-      const result = fix.runReject(['site-1'], 'legacy reason');
+      const result = fix.runReject(['site-1'], 'frozen reason');
       expect(result.code).toBe(0);
       expect(result.stdout).toBe('DONE\n');
       const ledger = fix.readLedger();
@@ -29,7 +29,7 @@ describe('reject legacy paths (criteria 1-2)', () => {
       const site1 = ledger.sites.find((site) => site.site_id === 'site-1');
       const site2 = ledger.sites.find((site) => site.site_id === 'site-2');
       expect(site1?.current_state).toBe('halted');
-      expect(site1?.halt_reason).toBe('legacy reason');
+      expect(site1?.halt_reason).toBe('frozen reason');
       expect(site2?.current_state).toBe('live');
       expect(fix.readGate()).toBeNull();
 
@@ -47,7 +47,7 @@ describe('reject legacy paths (criteria 1-2)', () => {
   });
 
   test('a 0.3.0 ledger with no named sites stops the gate', async () => {
-    const fix = await createFixture({ legacyLedger: true });
+    const fix = await createFixture({ frozenLedger: true });
     try {
       fix.writeGate();
       const result = fix.runReject([], 'freeze it');
@@ -62,7 +62,7 @@ describe('reject legacy paths (criteria 1-2)', () => {
     }
   });
 
-  test('a 0.4.0 ledger with no cycle uses legacy semantics: named sites halt and the gate approves', async () => {
+  test('a 0.4.0 ledger with no cycle uses 0.3.0 semantics: named sites halt and the gate approves', async () => {
     const fix = await createFixture({ noCycle: true });
     try {
       fix.writeGate();

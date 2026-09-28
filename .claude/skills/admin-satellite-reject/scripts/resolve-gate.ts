@@ -30,7 +30,7 @@ export async function rejectSatelliteGate(networkId: string, siteIds: string[], 
   const cycles = cyclesOf(ledger);
   const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
 
-  // D5/N1: the legacy contract, and a renderer ledger holding no update cycle,
+  // D5/N1: the 0.3.0 contract, and a renderer ledger holding no update cycle,
   // keep the exact pre-contract lines: halt the named rows, approve when sites
   // were named else stop, DONE on stdout, void return.
   if (contract !== 'renderer' || last === null) {
