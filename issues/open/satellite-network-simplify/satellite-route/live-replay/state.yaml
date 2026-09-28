@@ -53,5 +53,5 @@ failure:
   cause: blocked
   phase: implement
   slot: B
-  reason: live run blocked at content-prep by pre-existing pool-smell-vs-recorded-pools defect; owning leaf (content-batch or research-pools) must reopen first; see implementation/report.md
+  reason: "live run blocked at content-writing by pre-existing dilutor-provenance-vs-brief-schema defect; content-batch must strip provenance to {url,title} in prepare-briefs; see implementation/report.md blocker #2"
   delivery: shown
