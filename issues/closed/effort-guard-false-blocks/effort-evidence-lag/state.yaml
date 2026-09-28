@@ -1,5 +1,5 @@
 slug: effort-evidence-lag
-phase: implement
+phase: merged
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -10,7 +10,7 @@ sources:
   - "Tamdoma/tamdoma-framework#71"
   - "Tamdoma/tamdoma-framework#86"
 busy_since: 
-  B: 2026-09-28T07:37:24.185Z
+  {}
 busy_notified: 
   {}
 attempts: 
@@ -27,8 +27,8 @@ pane:
   A: wA:pC2
   B: wA:pC3
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-effort-evidence-lag--/2026-09-28T07-37-21-070Z_01a0e6f2-67ae-7745-bbb8-8b82ca226d23.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-28T07:37:24.185Z
+  {}
 delivery_error: 
   {}
