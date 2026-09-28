@@ -1,12 +1,13 @@
 # Intake: effort-guard-false-blocks
 
 ## Scope
-The effort dispatch guard stops blocking valid framework Skill dispatches. Covers #67 and #71 (host-version-unknown on every dispatch) and the three hook items in #85 (sync-fork `incomplete-transcript` flag, reconcile re-flagging a finished dispatch, `logs/dev/` log_path rejection). The #85 anonymizer items 1-5 are off route here and belong to a separate chart.
+The effort dispatch guard stops blocking valid framework Skill dispatches. Covers #67 and #71 (host-version-unknown on every dispatch) and #86 (effort flags from sync-fork completion and reconcile re-flag), split from #85 on 2026-09-28. #85 is not owned here: it stays whole for a future anonymizer chart, and is kept below as reference only. Its `logs/dev/` item is off route (operator-owned consumer fix).
 
 ## Provenance
 - GitHub: Tamdoma/tamdoma-framework#67
 - GitHub: Tamdoma/tamdoma-framework#71
-- GitHub: Tamdoma/tamdoma-framework#85
+- GitHub: Tamdoma/tamdoma-framework#86
+- Operator: 2026-09-28, report-scope 1a: #86 split from #85
 - Operator: 2026-09-27, "Let's go" on chart F2 (#67/#71/#85 effort guard)
 
 ## Source: Tamdoma/tamdoma-framework#67
@@ -79,7 +80,7 @@ A dispatch from a host at or above `HOST_VERSION_FLOOR` passes the guard. Altern
 ## Urgency
 This blocks all framework skill dispatches after the update, so blueprint work halts. The only workaround is editing the local hook, which adds local drift from the release.
 
-## Source: Tamdoma/tamdoma-framework#85
+## Reference (not owned here): Tamdoma/tamdoma-framework#85
 # dev-anonymize-dom fails or silently breaks layout on all 10 dev-build-astro satellite builds; effort guard blocks dispatch after synchronous fork completion
 
 Source: Tamdoma/tamdoma-framework#85
@@ -123,6 +124,34 @@ Frequency: all 10 sites were affected by at least one item. For the guard, dispa
 
 ## Urgency
 This blocks the `per-site-dom-anonymize` phase for every satellite network built with `dev-build-astro`. Worse, a run can report `ok` while shipping visibly broken pages. Workaround: the operator's local patch to the anonymizer, plus manually clearing the stale `effort_failures` entries.
+
+## Source: Tamdoma/tamdoma-framework#86
+# Effort evidence flags block unrelated Skill dispatches after synchronous fork completion and after reconcile of a finished dispatch
+
+Source: Tamdoma/tamdoma-framework#86
+URL: https://github.com/Tamdoma/tamdoma-framework/issues/86
+
+Unverified intake.
+
+Split from Tamdoma/tamdoma-framework#85, which keeps its anonymizer items 1-5.
+
+## Observation
+From #85, verbatim:
+
+- The effort guard records `unverified` / `incomplete-transcript` (source `early-stop`) for forked skills that complete synchronously. The resulting `effort_failures` entry blocks every later Skill dispatch.
+- `effort-evidence-reconcile.ts` re-flagged an older, finished dispatch (`design-create-compositions`, site-7 compositions prep) whose transcript was truncated. That new failure blocked all dispatch until it was cleared manually.
+
+## Location
+`.claude/hooks/infrastructure/effort-guard.ts` and `effort-evidence.ts`, and `.claude/hooks/scripts/effort-evidence-reconcile.ts`. Framework release 44612466e.
+
+## Reproduction
+Dispatch several forked skills in one message; any fork that completes synchronously produced the blocking flag. This happened 3 times in one session.
+
+## Expected behavior
+Finished skill runs do not leave effort flags that block unrelated dispatches.
+
+## Urgency
+Blocks all Skill dispatch until the stale `effort_failures` entries are cleared manually.
 
 ## Agent findings
 - Framework checkout is 41 commits behind origin/main with uncommitted operator changes. Code citations use origin/main d0e9191a4.

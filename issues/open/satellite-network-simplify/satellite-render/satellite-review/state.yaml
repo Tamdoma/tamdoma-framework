@@ -1,5 +1,5 @@
 slug: satellite-review
-phase: implement
+phase: merged
 created: 2026-09-26
 repo: framework
 debate: "no"
@@ -27,15 +27,15 @@ sources:
   - "Tamdoma/tamdoma-framework#64"
   - "Tamdoma/tamdoma-framework#65"
 busy_since: 
-  B: 2026-09-27T08:39:56.853Z
+  {}
 busy_notified: 
-  B: 2026-09-27T11:31:24.047Z
+  {}
 attempts: 
   A: 0
   B: 0
 done: 
   []
-fix_rounds: 0
+fix_rounds: 1
 verdict: 
   {}
 tab: wA:t62
@@ -44,8 +44,8 @@ pane:
   A: wA:pBP
   B: wA:pBQ
 prompted: 
-  B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-satellite-review--/2026-09-27T08-34-26-306Z_01a0e200-4f82-75a4-8712-ad752478f71d.jsonl
+  {}
 prompted_at: 
-  B: 2026-09-27T08:39:56.853Z
+  {}
 delivery_error: 
   {}

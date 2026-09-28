@@ -166,3 +166,4 @@ Missing implementation-only constraints found before coding. Each refines the na
 - Browser-core entry is `.claude/browser-core/scripts/browser-core.mjs` with `--port`, one launch per prep run, runtime dir from `mkdtemp` set as `BROWSER_CORE_RUNTIME_DIR` (refines D3).
 - Renderer payload version bumps from `3.0.0` to `3.1.0` for the advisory shingle fields; consumers accept `2.0.0`, `3.0.0`, and `3.1.0`, and legacy `2.0.0` payloads still validate (refines D17).
 - New tests are `satellite-review-records.test.ts` beside the records module plus additions to the two existing `run-fixtures.ts` runners; no new `package.json` test script except wiring already covered by `test:audit-satellite-network` and `test:cast-satellite-status-report` (refines D20).
+- 2026-09-27 correction: worker log-dir is `.spec/testing/logs/test-rendered-satellite-batch/` per the batch-lane `.spec/` log-dir rule, not `<network_root>/08-review/logs` as the D5 note states.

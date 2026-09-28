@@ -1,0 +1,12 @@
+blueprint: test-blueprint
+output_dir: out
+units:
+- unit_id: a
+  unit_type: service-page
+  path: a.md
+  status: pending
+- {unit_id: b, unit_type: service-page, path: b.md, status: pending}
+- unit_id: c
+  unit_type: service-page
+  path: c.md
+  status: complete
