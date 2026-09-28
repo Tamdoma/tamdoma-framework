@@ -593,6 +593,15 @@ function tagShinglesForPages(siteRoot: string): TagShinglePage[] {
 }
 
 export async function runNetworkComparison(handoff: AuditHandoff): Promise<object> {
+  try {
+    return await runNetworkComparisonStrict(handoff);
+  } catch (error) {
+    if (error instanceof AuditHalt) return failNetworkComparison(handoff, error);
+    throw error;
+  }
+}
+
+async function runNetworkComparisonStrict(handoff: AuditHandoff): Promise<object> {
   preflight(handoff);
   const config = readConfig(handoff);
   const payloadPaths = (handoff.inputs.payload_paths as string[]).map((payloadPath) => resolveRepoPathField(payloadPath));
@@ -646,6 +655,15 @@ export async function runNetworkComparison(handoff: AuditHandoff): Promise<objec
   });
   validatePostAudit(handoff);
   return comparison;
+}
+
+async function failNetworkComparison(handoff: AuditHandoff, halt: AuditHalt): Promise<object> {
+  const config = failureConfig(handoff);
+  const networkId = handoff.inputs.network_id ?? config.network_id ?? 'network';
+  const auditInputHash = sha256(stableJson({ inputs: handoff.inputs, config }));
+  const auditRunId = sha256('network-comparison|' + networkId + '|' + auditInputHash + '|failed');
+  writeJson(resolveRepoPathField(handoff.outputs.log_path), { status: 'failed', mode: 'network-comparison', audit_run_id: auditRunId, halt_code: halt.code, error: halt.message });
+  throw halt;
 }
 
 function siteDist(siteRoot: string): string {
