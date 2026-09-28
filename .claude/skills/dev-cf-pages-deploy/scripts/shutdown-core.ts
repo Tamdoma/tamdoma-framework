@@ -41,7 +41,7 @@ const assertRoute = (route: unknown): ShutdownRoute => {
     !isNonEmptyString(value?.live_url) ||
     !Array.isArray(value?.client_links) ||
     value.client_links.length === 0 ||
-    value.client_links.some((link) => !isNonEmptyString(link?.url))
+    value.client_links.some((link) => !isNonEmptyString(link?.url) || !isNonEmptyString(link?.anchor_text) || (link?.position !== "footer" && link?.position !== "body"))
   ) {
     halt("INVALID_HANDOFF", "malformed shutdown route", "phases/shutdown", { slug: isNonEmptyString(value?.slug) ? value.slug : null });
   }

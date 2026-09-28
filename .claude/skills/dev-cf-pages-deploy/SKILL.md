@@ -127,7 +127,7 @@ Deploy either one satellite-network site or one assembled pitch presentation to 
 |---|---|---|---|---|---|
 | `phases/per-site` | Run the full per-site deploy pipeline. | A `domain_ready` site is ready to publish. | ordered-only | handoff path | deploy_log, ledger live state |
 | `phases/per-pitch` | Run the full pitch deploy pipeline. | An assembled pitch page is ready to publish. | ordered-only | handoff path | pitch deploy evidence |
-| `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Do not invoke for Workers deploys. | no | n/a | n/a |
+| `phases/shutdown` | Script-entry shutdown operation through `scripts/run-per-site.ts` with a shutdown `mode` handoff. Not a routed phase. | Never dispatched as an agent route. | no | n/a | n/a |
 | `prep/pick-hosting-account` | Select or validate sticky Cloudflare hosting assignment. | Account selection needs isolated review. | yes | config, ledger site | account label/account id |
 | `prep/pick-pitch-hosting-account` | Select the Cloudflare hosting account for a pitch artifact. | Pitch mode needs account resolution before deploy. | yes | pitch handoff | account label/account id |
 | `validation/preflight` | Validate env, Wrangler account, build freshness, domain, quota, and ledger state. | Before any external mutation. | yes | site_root, config, ledger | preflight evidence or typed halt |

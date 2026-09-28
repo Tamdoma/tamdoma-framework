@@ -39,7 +39,7 @@ pending + no deploy log -> cancel-pending -> archived
 - `MISSING_FIXTURE_ENV`: fixture clock was supplied outside fixture mode.
 - `LINK_PLAN_SCHEMA_UNSUPPORTED`: a per-site link plan uses an unrecognized schema version.
 - `LINK_TARGET_UNRESOLVED`: a link plan slug has no sitemap entry or its resolved dist file is missing.
-- `LIVE_VERIFY_FAILED`: browser-core verification still sees the client payload.
+- `LIVE_VERIFY_FAILED`: browser-core verification still finds a client link anchor.
 - `NETWORK_ALREADY_ARCHIVED`: stage 1 was requested after archive completion.
 - `INVALID_STATE`: the requested action does not match the ledger state.
 - `COOLDOWN_NOT_ELAPSED`: stage 2 was requested before the cooldown ready time.
