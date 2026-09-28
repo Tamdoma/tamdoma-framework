@@ -69,6 +69,7 @@ function derivePoolFiles(poolPaths: PoolPaths, providersPath: string): PoolFileE
     { pool: 'qa-topics', filePath: poolPaths.qa_topics_path },
     { pool: 'neighborhoods', filePath: poolPaths.neighborhoods_path },
     { pool: 'qa-geo-scopes', filePath: poolPaths.qa_geo_scopes_path },
+    { pool: 'page-records', filePath: poolPaths.page_records_path },
     { pool: 'providers', filePath: providersPath }
   );
   return files;
@@ -88,6 +89,11 @@ export function poolCopyGroupsFromData(data: unknown): Array<{ field: string; va
   for (const field of copyFields) {
     const fieldValue = record[field];
     if (Array.isArray(fieldValue)) groups.push({ field, values: fieldValue.filter((entry): entry is string => typeof entry === 'string') });
+  }
+  if (Array.isArray(record.records)) {
+    const records = record.records.filter(isRecord);
+    groups.push({ field: 'title', values: records.flatMap((entry) => typeof entry.title === 'string' ? [entry.title] : []) });
+    groups.push({ field: 'slug', values: records.flatMap((entry) => typeof entry.slug === 'string' ? [entry.slug] : []) });
   }
   if (Array.isArray(record.questions)) {
     const records = record.questions.filter(isRecord);

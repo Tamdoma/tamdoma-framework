@@ -20,7 +20,8 @@ function localQaPoolPaths(): PoolPaths {
     qa_questions_path: path.join(qaDir, 'qa-questions.json'),
     qa_topics_path: path.join(qaDir, 'qa-topics.json'),
     neighborhoods_path: path.join(qaDir, 'neighborhoods.json'),
-    qa_geo_scopes_path: path.join(qaDir, 'qa-geo-scopes.json')
+    qa_geo_scopes_path: path.join(qaDir, 'qa-geo-scopes.json'),
+    page_records_path: path.join(qaDir, 'page-records.json')
   };
 }
 

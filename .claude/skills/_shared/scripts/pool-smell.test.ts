@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { scanPools } from './pool-smell';
+import { poolCopyGroupsFromData, scanPools } from './pool-smell';
 import type { PoolPaths } from '../../../workspaces/seo/satellite-network/lib/pool-paths';
 
 const tmpRoots: string[] = [];
@@ -45,7 +45,8 @@ function cleanPools(root: string): PoolPaths {
     }),
     qa_topics_path: writeJson(path.join(root, 'qa-topics.json'), { topics: ['Drain Maintenance', 'Bathroom Fixtures', 'Water Heaters'] }),
     neighborhoods_path: writeJson(path.join(root, 'neighborhoods.json'), { neighborhoods: ['Starr Pass', 'Dunbar Spring', 'Sam Hughes'] }),
-    qa_geo_scopes_path: writeJson(path.join(root, 'qa-geo-scopes.json'), { scopes: ['Flowing Wells', 'Midtown', 'Foothills'] })
+    qa_geo_scopes_path: writeJson(path.join(root, 'qa-geo-scopes.json'), { scopes: ['Flowing Wells', 'Midtown', 'Foothills'] }),
+    page_records_path: writeJson(path.join(root, 'page-records.json'), { _schema_version: '1.0.0', records: [], sources: ['https://example.com/seed'] })
   };
 }
 
@@ -124,6 +125,32 @@ describe('scanPools', () => {
     const reasons = failures.filter((failure) => failure.pool === 'qa-topics').map((failure) => failure.reason);
     expect(reasons.some((reason) => reason.includes('banned token'))).toBe(true);
     expect(reasons.some((reason) => reason.includes('formulaic pattern'))).toBe(true);
+  });
+
+  test('page-records titles and slugs are scanned under the same bans', () => {
+    const root = tmpRoot();
+    const pools = cleanPools(root);
+    writeJson(pools.page_records_path, {
+      _schema_version: '1.0.0',
+      records: [
+        { record_id: 'amber-service-notes', subject: 'amber service notes', title: 'Amber Service Notes', slug: 'amber-service-notes', group: 'Service', page_kind: 'article', route_key: 'default' },
+        { record_id: 'delve-repair-notes', subject: 'delve repair notes', title: 'Delve Repair Notes', slug: 'delve-repair-notes', group: 'Service', page_kind: 'article', route_key: 'default' }
+      ],
+      sources: ['https://example.com/seed']
+    });
+    const failures = scanPools(pools, cleanProviders(root));
+    expect(failures.some((failure) => failure.pool === 'page-records' && failure.reason.includes('title'))).toBe(true);
+    expect(failures.some((failure) => failure.pool === 'page-records' && failure.reason.includes('slug'))).toBe(true);
+  });
+
+  test('poolCopyGroupsFromData emits title and slug groups from records', () => {
+    const groups = poolCopyGroupsFromData({
+      records: [{ title: 'Amber Service Notes', slug: 'amber-service-notes' }, { title: 'Copper Drain Guide', slug: 'copper-drain-guide' }]
+    });
+    expect(groups).toEqual([
+      { field: 'title', values: ['Amber Service Notes', 'Copper Drain Guide'] },
+      { field: 'slug', values: ['amber-service-notes', 'copper-drain-guide'] }
+    ]);
   });
 
   test('missing pool file is reported', () => {

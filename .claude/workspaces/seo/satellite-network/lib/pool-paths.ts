@@ -20,6 +20,7 @@ export interface PoolPaths {
   qa_topics_path: string;
   neighborhoods_path: string;
   qa_geo_scopes_path: string;
+  page_records_path: string;
 }
 
 export interface NameTopics {
@@ -44,7 +45,8 @@ export type PoolKind =
   | 'qa_questions'
   | 'qa_topics'
   | 'neighborhoods'
-  | 'qa_geo_scopes';
+  | 'qa_geo_scopes'
+  | 'page_records';
 
 export interface PoolNeed {
   pool: PoolKind;
@@ -102,7 +104,8 @@ export function skillPoolPaths(niche: string, geography: SiteGeography): PoolPat
     qa_questions_path: path.join(sitemapSkillData, 'qa-questions', niche, 'default.json'),
     qa_topics_path: path.join(sitemapSkillData, 'qa-topics', niche, 'default.json'),
     neighborhoods_path: path.join(sitemapSkillData, 'neighborhoods', `${key}.json`),
-    qa_geo_scopes_path: path.join(sitemapSkillData, 'qa-geo-scopes', `${key}.json`)
+    qa_geo_scopes_path: path.join(sitemapSkillData, 'qa-geo-scopes', `${key}.json`),
+    page_records_path: path.join(sitemapSkillData, 'page-records', `${niche}.json`)
   };
 }
 
@@ -116,6 +119,7 @@ export function networkPoolPaths(networkRoot: string, geography: SiteGeography):
     qa_questions_path: path.join(poolsDir, 'qa-questions.json'),
     qa_topics_path: path.join(poolsDir, 'qa-topics.json'),
     neighborhoods_path: path.join(poolsDir, 'neighborhoods', `${key}.json`),
-    qa_geo_scopes_path: path.join(poolsDir, 'qa-geo-scopes', `${key}.json`)
+    qa_geo_scopes_path: path.join(poolsDir, 'qa-geo-scopes', `${key}.json`),
+    page_records_path: path.join(poolsDir, 'page-records.json')
   };
 }
