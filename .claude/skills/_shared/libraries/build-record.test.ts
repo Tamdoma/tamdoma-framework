@@ -1,4 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -33,6 +34,7 @@ const record: BuildRecord = {
   input_hashes: {
     persona: "1", sitemap: "2", page_schema: "3", link_plan: "4", dilutors: "5",
     content: "6", weave_manifest: "7", tokens: "8", images: "9", variant_assignment: "10",
+    chrome: "11",
   },
   built_at: "2026-09-27T00:00:00.000Z",
 };
@@ -83,13 +85,31 @@ test("parseBuildRecord halts on an unknown schema version", async () => {
   expect((failure as BuildRecordHalt).field).toBe("_schema_version");
 });
 
-test("currentBuildInputHashes returns all ten keys", async () => {
+test("currentBuildInputHashes returns all eleven keys", async () => {
   const siteRoot = makeSite();
   const hashes: BuildInputHashes = await currentBuildInputHashes(siteRoot);
   expect(Object.keys(hashes).sort()).toEqual([
-    "content", "dilutors", "images", "link_plan", "page_schema",
+    "chrome", "content", "dilutors", "images", "link_plan", "page_schema",
     "persona", "sitemap", "tokens", "variant_assignment", "weave_manifest",
   ]);
+});
+
+test("parseBuildRecord defaults chrome to the empty sha256 for records written before the key existed", async () => {
+  const siteRoot = makeSite();
+  const oldRecord = JSON.parse(JSON.stringify(record)) as Record<string, unknown>;
+  delete (oldRecord.input_hashes as Record<string, unknown>).chrome;
+  writeRecord(siteRoot, oldRecord);
+  const parsed = await parseBuildRecord(siteRoot);
+  expect(parsed.input_hashes.chrome).toBe(createHash("sha256").update("").digest("hex"));
+});
+
+test("staleBuildInputs reports chrome after a chrome.json-only change", async () => {
+  const siteRoot = makeSite();
+  const current = await currentBuildInputHashes(siteRoot);
+  mkdirSync(join(siteRoot, "04-content"), { recursive: true });
+  writeFileSync(join(siteRoot, "04-content", "chrome.json"), '{"nav":[]}' + "\n");
+  const stale = await staleBuildInputs(siteRoot, { ...record, input_hashes: current }, record.site_url);
+  expect(stale).toEqual(["chrome"]);
 });
 
 test("staleBuildInputs names changed keys plus site_url", async () => {
