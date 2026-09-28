@@ -53,7 +53,7 @@ Re-check verdict: ready.
 
 ## Merge (slot A)
 
-Rebase target: `origin/main` = `ead88a177`. Prior reviewed head: `40ab0405b` (repair head `93510db81`). Resolved head: `ea121f0df`. New `AKROGON_BASE`: `ead88a1771f93144035299920451266ebdd3d63d`.
+Rebase target: `origin/main` = `ead88a177`. Prior reviewed head: `40ab0405b` (repair head `93510db81`). Resolved head: `7d10b8c74` (`489bc3b72` conflict-resolution amend + `7d10b8c74` merge-fixture commit). New `AKROGON_BASE`: `ead88a1771f93144035299920451266ebdd3d63d`.
 
 `git range-diff dfaefb46b..40ab0405b ead88a177..ea121f0df`: all 11 commits re-applied (10 same-patch, the rest differing only where conflicts were resolved); no dropped or duplicated patches.
 
@@ -69,4 +69,14 @@ Conflicts resolved keeping both true sides:
 - `review-page-contracts.test.ts`: upstream removed `stageAssembly`; our only changes were inside it, so upstream's version stands whole.
 - `dev-render-satellite` 5 files: upstream froze `1.0.1`; our `1.1.0` kept as current — `renderers/1.1.0/render.js` is byte-identical to `1.0.1` and only the bundled persona schema const differs (1.0.1 validates 1.0.0 personas, 1.1.0 validates 1.1.0); upstream's `renderers/1.0.1/` freeze kept alongside.
 
-Checks run on `ea121f0df` with `AKROGON_BASE=ead88a177`:
+Post-rebase repairs (both in `7d10b8c74`):
+- `editorial-identity-e2e.fixtures.ts`: upstream's D10 page-record exclusion made the e2e's byte-identity check unreachable — record-backed peers (4/5) were cloned `info_or_blog` sites whose frozen record ids are now excluded from every affected redraw, so site-3's redraw legitimately differed. Peers switched to `local_qa` (record-free); the shared `pool-observations.json` ships only 25 page-records against a 48-record need, so each group is cloned 3x with a unique alpha lead word (record_id is the slug; the smell gate keys titles on the first 5 non-numeric tokens, so numeric suffixes collide).
+- `readable-outbound-links` briefs: upstream's fixture briefs lacked `editorial_identity`, now required by `page-brief.schema.json`; `ed-01`/`ed-02` blocks added.
+- `network-plan.test.ts` `writeProviders`: upstream `providers.schema.json` now requires `google_business_profile`; `null` added (folded into `489bc3b72`).
+
+Checks run on `7d10b8c74` with `AKROGON_BASE=ead88a177`:
+- `hooks:parity` 17 pass; `contracts:verify` ok (pre-existing warns only); `hooks:selftest` 1880 pass; `skills:typecheck` clean.
+- `arch-plan-satellite-network` tests 91/0; `arch-define-entity` 27/0 incl. e2e 2 pass / 477 expects; `write-satellite-content` all AC5/e2e pass — only 3 `phase-close` fails remain, identical on `ead88a177` (pretool `effort-pin-missing` env noise, unrelated to this merge).
+- `arch-differentiate-satellite-anatomy` 8 fails identical on `ead88a177` (upstream fixture debt: `citations` missing `probe`), not merge-introduced.
+
+Merge verdict: ready for fast-forward push to `origin/main`.

@@ -36,3 +36,11 @@ None found; pure mechanical deletion.
 - Resolved head: `8312a9baf` (commits `2b5612963`, `d77dd4205`, `8312a9baf`)
 - One conflict: `.claude/hooks/checksums.json` (competing regenerations). Resolved by regenerating with `bun .claude/hooks/scripts/generate-checksums.ts` over the rebased tree; all other u3 edits applied cleanly.
 - `git range-diff ead88a177..083714ef4 bc79ad759..8312a9baf`: commits 1-2 identical (`=`); commit 3 differs only in checksums.json content — regenerated output now covering files merged from other leaves (posttool-git-executor, pretool-grep/read hashes, hook-state.ts, manual-gate-entry.test.ts entry), which is the correct resolution for generated output.
+
+## Merge evidence (slot A)
+
+- Push history: two non-fast-forward rejections while merging (main is actively landing leaves). Final push `0d7e05477..3a947aa30` confirmed via `git merge-base --is-ancestor 3a947aa30 origin/main`.
+- Second rebase (onto `b94965df4`): clean, but upstream `validate-handoff-schema.test.ts` edit made the committed checksums entry stale; regenerated checksums and amended u3 to `983abe230`. Range-diff-equivalence: u3 = runbook + handoff rows + pin counts + coverage + regenerated checksums, nothing else.
+- Third rebase (onto `0d7e05477`, `add issues` only, no `.claude/` changes): clean, head `3a947aa30`. Name grep re-verified empty on this head.
+- Checks on `3a947aa30` over `0d7e05477` (final AKROGON_BASE): `hooks:parity` 17/0, `contracts:verify` ok (same pre-existing warnings), `test_changed` parity+contracts green with AKROGON_BASE set, `hooks:selftest` 1885 pass / 0 fail / 123 files, `test:satellite-network-blueprint` 16 PASS.
+- Advisory: none configured.

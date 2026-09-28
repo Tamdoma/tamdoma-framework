@@ -1,5 +1,5 @@
 slug: one-client-link
-phase: implement
+phase: check.review
 created: 2026-09-28
 repo: framework
 debate: "no"
@@ -12,25 +12,27 @@ sources:
   - "Tamdoma/tamdoma-framework#80"
   - "Tamdoma/tamdoma-framework#81"
 busy_since: 
-  B: 2026-09-28T16:19:31.780Z
+  B: 2026-09-28T21:09:10.040Z
 busy_notified: 
-  B: 2026-09-28T19:38:34.391Z
+  {}
 attempts: 
   A: 0
   B: 0
 done: 
-  []
+  - A
 fix_rounds: 0
 verdict: 
-  {}
+  A: ready
 tab: wA:t6H
 worktree: /home/ivan/Work/infra/tamdoma/framework/issues/worktrees/one-client-link
 pane: 
   A: wA:pCR
   B: wA:pCS
 prompted: 
+  A: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-one-client-link--/2026-09-28T21-09-06-161Z_01a0e9d9-95f0-721f-a4d1-bbdc32d17b38.jsonl
   B: /home/ivan/.pi/agent/sessions/--home-ivan-Work-infra-tamdoma-framework-issues-worktrees-one-client-link--/2026-09-28T16-12-58-987Z_01a0e8ca-7aea-778c-a221-b1b8a0305a17.jsonl
 prompted_at: 
-  B: 2026-09-28T16:19:31.780Z
+  A: 2026-09-28T21:09:09.432Z
+  B: 2026-09-28T21:09:10.040Z
 delivery_error: 
   {}
