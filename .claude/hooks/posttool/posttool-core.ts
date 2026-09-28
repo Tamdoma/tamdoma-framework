@@ -1,6 +1,7 @@
 import { emit } from '../infrastructure/hook-logger';
 import {
   advanceFromChecked,
+  armManualCheckpointGate,
   missingEntryTimeStop,
   applyPendingCheckpointToStateContent,
   deleteBlueprintPhaseRecords,
@@ -460,9 +461,17 @@ function checkedProgression(
   for (const departed of slot.phases) {
     deleteBlueprintPhaseRecords(state, progression.blueprintName, departed.name);
   }
+  const enteredIndex = progression.phases.findIndex((phase) => phase.name === advancement.to);
+  const armed = enteredIndex < 0
+    ? null
+    : armManualCheckpointGate(state, progression.blueprintName, progression.phases, enteredIndex);
   return {
     result: { status: 'advanced', from: advancement.from, to: advancement.to },
-    write: advancement.write
+    write: (c: string) => {
+      const next = advancement.write!(c);
+      if (next === null) return null;
+      return armed ? applyPendingCheckpointToStateContent(next, armed) : next;
+    }
   };
 }
 
