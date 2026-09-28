@@ -10,8 +10,9 @@ function normalizeRoute(route) {
   let normalized = route.trim().toLowerCase();
   if (!normalized.startsWith('/')) normalized = `/${normalized}`;
   if (normalized.endsWith('.html')) normalized = normalized.slice(0, -'.html'.length);
+  normalized = normalized.replace(/(^|\/)index$/, '');
   if (normalized.length > 1 && normalized.endsWith('/')) normalized = normalized.slice(0, -1);
-  return normalized;
+  return normalized === '' ? '/' : normalized;
 }
 
 function walkHtmlFiles(inputPath) {
