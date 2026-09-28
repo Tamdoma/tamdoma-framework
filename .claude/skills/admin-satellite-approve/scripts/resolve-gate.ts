@@ -1,10 +1,16 @@
+import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getCheckpointGate, resolveCheckpointGate } from '../../../hooks/infrastructure/hook-state';
+import { getStateMdPath } from '../../../hooks/infrastructure/hook-state-core';
+import type { CheckpointGateState } from '../../../hooks/infrastructure/hook-state-core';
+import { specPath } from '../../../hooks/infrastructure/paths';
+import { parseEffectivePhases, parseWorkspaceStateSnapshot } from '../../../hooks/infrastructure/phase-actor';
 import { networkArtifactRoot, networkLedgerPath } from '../../../workspaces/seo/satellite-network/lib/network-paths';
+import { setGateIntent, type UpdateCycle } from '../../../workspaces/seo/satellite-network/lib/update-cycle';
 import { readDeployReadiness, readNetworkLedger, readSatelliteConfig, updateNetworkLedger, writeNetworkState, type LedgerSchemaVersion, type NetworkLedger, type SatelliteNetworkConfig } from '../../../workspaces/seo/satellite-network/scripts/satellite-ledger';
 import { purchaseApprovalFor, siteDomainReady, sitesNeedingPurchase, type SpendCaps } from '../../dev-cf-domain-purchase/libraries/purchase-approval';
-import { BuildRecordHalt, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
+import { BuildRecordHalt, buildRecordFileHash, ledgerBuildContract, parseBuildRecord, SITE_RENDER_PHASE, staleBuildInputs } from '../../_shared/libraries/build-record';
 import { parseReviewEnvelope, reviewFreshness, ReviewRecordHalt, type PairCoverage, type RenderedReviewEnvelope, type ReviewResult } from '../../_shared/libraries/satellite-review-records';
 import { readSitemap } from '../../_shared/libraries/satellite-site-capture';
 import { treeHash } from '../../_shared/libraries/tree-hash';
@@ -68,7 +74,10 @@ const envelopeForApproval = async (networkId: string): Promise<RenderedReviewEnv
 // stale inputs, a fresh passing review_results entry, an empty repairs list,
 // and a p2_coverage entry for every pair sharing a sitemap page kind per
 // region with the covering site's entry fresh.
-const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, config: SatelliteNetworkConfig): Promise<RenderedReviewEnvelope> => {
+// D6: reject --from-recorded-intent and the 0.4.0 reject rerun reuse this
+// same check; onlySiteIds restricts the per-site loop and the P2 pair lattice
+// to sites inside the filter (default: every config site, unchanged).
+export const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, config: SatelliteNetworkConfig, onlySiteIds?: readonly string[]): Promise<RenderedReviewEnvelope> => {
   const networkRoot = networkArtifactRoot(networkId);
   const envelope = await envelopeForApproval(networkId);
   if (envelope.repairs.length > 0) {
@@ -77,7 +86,9 @@ const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, co
   const resultsBySite = new Map<string, ReviewResult>(envelope.review_results.map((result) => [result.site_id, result]));
   const freshnessBySite = new Map<string, string>();
   const sharedKinds = new Map<string, Set<string>>();
-  for (const site of config.sites) {
+  const filter = onlySiteIds === undefined ? null : new Set<string>(onlySiteIds);
+  const checkedSites = filter === null ? config.sites : config.sites.filter((site) => filter.has(site.site_id));
+  for (const site of checkedSites) {
     const siteId = site.site_id;
     const siteRoot = path.join(networkRoot, siteId);
     let record: Awaited<ReturnType<typeof parseBuildRecord>>;
@@ -116,7 +127,7 @@ const assertReviewedBuilds = async (networkId: string, ledger: NetworkLedger, co
     const pages = await readSitemap(siteRoot, siteId);
     sharedKinds.set(siteId, new Set(pages.map((page) => page.page_kind)));
   }
-  const siteIds = config.sites.map((site) => site.site_id);
+  const siteIds = checkedSites.map((site) => site.site_id);
   const coversPair = (a: string, b: string, pageKind: string, region: string): PairCoverage | undefined =>
     envelope.p2_coverage.find((entry) => entry.page_kind === pageKind && entry.region === region && entry.sites.includes(a) && entry.sites.includes(b));
   for (let left = 0; left < siteIds.length; left += 1) {
@@ -203,29 +214,126 @@ export async function approveSatelliteGate(networkId: string, nowIso = new Date(
   await writeNetworkState(networkId, 'approved');
 }
 
+// D6: a pending gate is present and not stopped (stopped keeps the file so
+// the operator sees it; approve deletes it).
+export function isCheckpointPending(gate: CheckpointGateState | null): boolean {
+  return gate !== null && gate.status !== 'stopped';
+}
+
+function haltIntent(code: string, networkId: string, decidingPath: string, detail: string): never {
+  throw new Error('HALT: ' + code + ': network_id=' + networkId + ' path=' + decidingPath + ' ' + detail);
+}
+
+const hookStatePath = (): string => specPath('orchestrator', '.hook-state.json');
+
+// D7/N6 intent approval. Step 1 (prechecks plus the real approve) runs only
+// while a gate is pending; step 2 (consume) runs only while the last cycle
+// still carries gate_intent. Each step is a no-op once done, so crash reruns
+// are safe in either order of prior completion.
+export async function approveSatelliteGateFromIntent(networkId: string, nowIso: string = new Date().toISOString()): Promise<void> {
+  const ledgerPath = networkLedgerPath(networkId);
+  const gate = getCheckpointGate();
+  if (isCheckpointPending(gate)) {
+    const ledger = await readNetworkLedger(networkId);
+    const cycles = (ledger.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+    const last = cycles.length === 0 ? null : cycles[cycles.length - 1];
+    const intent = last === null ? null : last.gate_intent;
+    if (intent === null) haltIntent('GATE_INTENT_MISSING', networkId, ledgerPath, 'a pending network-human-gate holds no recorded gate_intent on the last update cycle');
+    const openIds = last!.sites.filter((site) => site.state === 'open').map((site) => site.site_id).sort();
+    const intentIds = intent.sites.map((site) => site.site_id).sort();
+    if (!(openIds.length === intentIds.length && openIds.every((id, at) => id === intentIds[at]))) {
+      haltIntent('GATE_INTENT_MISMATCH', networkId, ledgerPath, 'open sites [' + openIds.join(',') + '] differ from intent sites [' + intentIds.join(',') + ']');
+    }
+    for (const recorded of intent.sites) {
+      const siteRoot = path.join(networkArtifactRoot(networkId), recorded.site_id);
+      const [recordHash, distHash] = await Promise.all([
+        buildRecordFileHash(siteRoot),
+        treeHash(path.join(siteRoot, '07-build', 'dist'), [])
+      ]);
+      if (recordHash !== recorded.build_record_hash || distHash !== recorded.dist_tree_hash) {
+        haltIntent('GATE_INTENT_MISMATCH', networkId, path.join(siteRoot, '07-build'),
+          'site_id=' + recorded.site_id + ' build_record_hash ' + recordHash + ' vs intent ' + recorded.build_record_hash + ' dist_tree_hash ' + distHash + ' vs intent ' + recorded.dist_tree_hash);
+      }
+    }
+    await approveSatelliteGate(networkId, nowIso);
+  }
+
+  // Step 2: consume the intent only once the gate is gone and the run moved
+  // past network-human-gate; anything else refuses with the step named.
+  const ledgerAfter = await readNetworkLedger(networkId);
+  const cyclesAfter = (ledgerAfter.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+  const lastAfter = cyclesAfter.length === 0 ? null : cyclesAfter[cyclesAfter.length - 1];
+  const intentAfter = lastAfter === null ? null : lastAfter.gate_intent;
+  if (intentAfter === null) return;
+  const gateAfter = getCheckpointGate();
+  if (gateAfter !== null) {
+    const code = gateAfter.status === 'stopped' ? 'INTENT_GATE_STOPPED' : 'INTENT_CONSUME_BLOCKED';
+    haltIntent(code, networkId, hookStatePath(), 'checkpoint gate ' + gateAfter.phase + ' status=' + gateAfter.status + ' still present; the intent is consumed only after the gate clears');
+  }
+  const statePath = getStateMdPath();
+  const snapshot = existsSync(statePath) ? parseWorkspaceStateSnapshot(readFileSync(statePath, 'utf8'), statePath) : null;
+  const resolved = snapshot === null ? null : parseEffectivePhases(snapshot);
+  const gateIndex = resolved !== null && resolved.status === 'resolved'
+    ? resolved.phases.findIndex((phase) => phase.name === 'network-human-gate')
+    : -1;
+  const pastGate = snapshot !== null
+    && snapshot.mode === 'blueprint'
+    && snapshot.blueprint === 'satellite-network-v2'
+    && snapshot.blueprintBindings.network_id === networkId
+    && snapshot.currentPhaseIndex !== null
+    && gateIndex >= 0
+    && snapshot.currentPhaseIndex > gateIndex
+    && snapshot.phaseEnteredAt !== null
+    && snapshot.phaseEnteredAt > Date.parse(intentAfter.recorded_at);
+  if (!pastGate) {
+    haltIntent('INTENT_CONSUME_BLOCKED', networkId, statePath,
+      'state.md must show satellite-network-v2 bound to this network past network-human-gate with phase_entered_at after recorded_at=' + intentAfter.recorded_at);
+  }
+  await updateNetworkLedger(ledgerPath, (current) => {
+    const list = (current.update_cycles as UpdateCycle[] | null | undefined) ?? [];
+    const currentLast = list.length === 0 ? null : list[list.length - 1];
+    if (currentLast === null || currentLast.gate_intent === null) return current;
+    return setGateIntent(current, currentLast.cycle_id, null);
+  });
+}
+
 if (require.main === module) {
   const args = process.argv.slice(2);
-  const networkId = args[0];
-  if (!networkId) throw new Error('MISSING_INPUT: network_id');
   const flagValue = (name: string): string | undefined => {
     const index = args.indexOf(name);
     return index === -1 ? undefined : args[index + 1];
   };
-  const maxNetworkSpend = flagValue('--max-network-spend');
-  const maxAccountSpend = flagValue('--max-account-spend');
-  // Both flags must arrive together with finite positive values; anything else
-  // (a lone flag, a trailing flag, a non-number, a non-positive number) halts
-  // here instead of recording NaN/null into the ledger (B-F1).
-  const caps = maxNetworkSpend === undefined && maxAccountSpend === undefined
-    ? undefined
-    : (() => {
-        const parsed = { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
-        if (!capsValid(parsed)) {
-          throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} --max-network-spend and --max-account-spend must be given together as finite positive numbers`);
-        }
-        return parsed;
-      })();
-  approveSatelliteGate(networkId, new Date().toISOString(), caps).then(() => {
-    process.stdout.write('DONE\n');
-  });
+  const intentAt = args.indexOf('--from-recorded-intent');
+  if (intentAt !== -1) {
+    // N6: the intent path re-approves recorded evidence only; caps belong to
+    // the normal gate call, so any caps flag halts before a write.
+    const networkId = args[intentAt + 1];
+    if (flagValue('--max-network-spend') !== undefined || flagValue('--max-account-spend') !== undefined) {
+      throw new Error('HALT: FROM_RECORDED_INTENT_TAKES_NO_CAPS: network_id=' + String(networkId) + ' --from-recorded-intent takes no spend caps');
+    }
+    if (!networkId || networkId.startsWith('--')) throw new Error('MISSING_INPUT: network_id');
+    approveSatelliteGateFromIntent(networkId, new Date().toISOString()).then(() => {
+      process.stdout.write('DONE\n');
+    });
+  } else {
+    const networkId = args[0];
+    if (!networkId) throw new Error('MISSING_INPUT: network_id');
+    const maxNetworkSpend = flagValue('--max-network-spend');
+    const maxAccountSpend = flagValue('--max-account-spend');
+    // Both flags must arrive together with finite positive values; anything else
+    // (a lone flag, a trailing flag, a non-number, a non-positive number) halts
+    // here instead of recording NaN/null into the ledger (B-F1).
+    const caps = maxNetworkSpend === undefined && maxAccountSpend === undefined
+      ? undefined
+      : (() => {
+          const parsed = { max_network_spend: Number(maxNetworkSpend), max_account_spend: Number(maxAccountSpend) };
+          if (!capsValid(parsed)) {
+            throw new Error(`PURCHASE_CAPS_MISSING: network_id=${networkId} --max-network-spend and --max-account-spend must be given together as finite positive numbers`);
+          }
+          return parsed;
+        })();
+    approveSatelliteGate(networkId, new Date().toISOString(), caps).then(() => {
+      process.stdout.write('DONE\n');
+    });
+  }
 }

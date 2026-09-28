@@ -146,7 +146,8 @@ const satelliteSkillNames = [
   'admin-satellite-decommission-stage2',
   'admin-satellite-decommission-abort',
   'admin-satellite-mark-handoff',
-  'admin-satellite-help'
+  'admin-satellite-help',
+  'admin-satellite-discard'
 ];
 
 const satelliteAliases = [
@@ -159,7 +160,8 @@ const satelliteAliases = [
   'satellite-decommission-stage2',
   'satellite-decommission-abort',
   'satellite-mark-handoff',
-  'satellite-help'
+  'satellite-help',
+  'satellite-discard'
 ];
 
 function assertResult(name: string, pass: boolean, detail: string): Result {
