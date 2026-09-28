@@ -129,15 +129,15 @@ describe("valid build", () => {
         "pools/qa-questions.json",
         "pools/qa-topics.json",
         "pools/slug-pools/about/default.json",
-        "pools/slug-pools/article/clinical.json",
-        "pools/slug-pools/blog_post/local_expert.json",
+        "pools/slug-pools/article/editorial.json",
+        "pools/slug-pools/blog_post/family_owned.json",
         "pools/slug-pools/contact/default.json",
         "pools/slug-pools/geo_cluster/default.json",
         "pools/slug-pools/question_detail/default.json",
-        "pools/slug-pools/service/local_expert.json",
-        "pools/slug-pools/service_city/local_expert.json",
+        "pools/slug-pools/service/family_owned.json",
+        "pools/slug-pools/service_city/family_owned.json",
         "pools/slug-pools/topic_cluster/default.json",
-        "pools/slug-pools/topic_hub/clinical.json"
+        "pools/slug-pools/topic_hub/editorial.json"
       ].sort());
       expect(rel.every((path) => statSync(join(outputDir(dir), path)).isFile())).toBe(true);
     } finally {
@@ -155,15 +155,15 @@ describe("negative cases (plan C7)", () => {
 
   test("slug pool below need names kind plus have plus need", () => {
     expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "article" && entry.route_key === "clinical"));
+      doc.slug_pools = doc.slug_pools.filter((entry) => !(entry.page_kind === "article" && entry.route_key === "editorial"));
       doc.slug_pools.push(...[0, 1, 2].map((index) => ({
-        value: `article-clinical-0${index + 1}`,
+        value: `article-editorial-0${index + 1}`,
         page_kind: "article",
-        route_key: "clinical",
+        route_key: "editorial",
         source_url: "https://pools.example.com/obs",
         observed_at: "2026-09-26"
       })));
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool article\/clinical/, /have 3/, /need 10/] });
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool article\/editorial/, /have 3/, /need 11/] });
   });
 
   test("fresh network with no persona plus nonexistent pool paths computes needs and halts", () => {
@@ -183,9 +183,9 @@ describe("negative cases (plan C7)", () => {
       const result = runBuild(obs, config, dir);
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: POOL_COUNT_INSUFFICIENT:");
-      expect(result.stderr).toMatch(/slug pool service\/clinical/);
+      expect(result.stderr).toMatch(/slug pool service\/luxury/);
       expect(result.stderr).toMatch(/have 0/);
-      expect(result.stderr).toMatch(/need 3/);
+      expect(result.stderr).toMatch(/need 4/);
       expect(walkFiles(outputDir(dir))).toEqual([]);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -234,8 +234,31 @@ describe("negative cases (plan C7)", () => {
 
   test("split route keys with one route pool missing names kind plus route", () => {
     expectHalt((doc) => {
-      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "clinical");
-    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool topic_hub\/clinical/, /have 0/, /need 4/] });
+      doc.slug_pools = doc.slug_pools.filter((entry) => entry.route_key !== "editorial");
+    }, { code: "POOL_COUNT_INSUFFICIENT", matches: [/slug pool topic_hub\/editorial/, /have 0/, /need 3/] });
+  });
+});
+
+describe("pool smell gate (plan D)", () => {
+  test("top-N slug halts POOL_SMELL_FAILED with zero writes", () => {
+    expectHalt((doc) => {
+      doc.slug_pools[0].value = "top-5-leak-detection-tools";
+    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/service\/family_owned\.json/, /slugs/, /formulaic pattern|banned token/] });
+  });
+
+  test("banned-token slug halts POOL_SMELL_FAILED", () => {
+    expectHalt((doc) => {
+      doc.slug_pools[9].value = "delve-pipe-repair";
+    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/slug-pools\/blog_post\/family_owned\.json/, /slugs/, /banned token: delve/] });
+  });
+
+  test("repeated five-word question prefix halts POOL_SMELL_FAILED", () => {
+    expectHalt((doc) => {
+      const prefix = "Which plumber handles emergency leak";
+      for (const [index, tail] of ["repairs today", "this week", "near me", "in phoenix"].entries()) {
+        doc.qa_questions[index].question = `${prefix} ${tail}?`;
+      }
+    }, { code: "POOL_SMELL_FAILED", matches: [/pools\/qa-questions\.json/, /question/, /phrase repetition above threshold/] });
   });
 });
 
@@ -296,6 +319,26 @@ describe("--check preflight (plan C9)", () => {
       expect(result.code).toBe(1);
       expect(result.stderr).toContain("HALT: FROZEN_POOLS_INVALID:");
       expect(result.stderr).toMatch(/name-topics\.json: size 0 below need 1/);
+      expect(treeHash(outputDir(dir))).toBe(before);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("frozen banned-token value halts POOL_SMELL_FAILED with zero writes", () => {
+    const dir = tempDir();
+    try {
+      buildOnce(dir);
+      const topicsPath = join(outputDir(dir), "pools", "name-topics.json");
+      const doc = readJson<Record<string, unknown>>(topicsPath);
+      doc.topics = ["Delve Repairs", ...(doc.topics as string[]).slice(1)];
+      writeFileSync(topicsPath, JSON.stringify(doc, null, 2) + "\n");
+      const before = treeHash(outputDir(dir));
+      const result = check(dir);
+      expect(result.code).toBe(1);
+      expect(result.stderr).toContain("HALT: POOL_SMELL_FAILED:");
+      expect(result.stderr).toMatch(/pools\/name-topics\.json/);
+      expect(result.stderr).toMatch(/banned token: delve/);
       expect(treeHash(outputDir(dir))).toBe(before);
     } finally {
       rmSync(dir, { recursive: true, force: true });

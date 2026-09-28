@@ -18,8 +18,8 @@ Irrigation backflow checks matter most during the first warm weeks.
 
 Gate valves stick after years of sitting open in hot garages.
 
-See [Plumbing How-To 184](https://www.familyhandyman.com/project/plumbing-how-to-183) for guidance 1.
+See [Residential Permits City of Tucson](https://www.tucsonaz.gov/Departments/Planning-Development-Services/Permits/Residential-Permits) for guidance 1.
 
-See [Water Heating Guide 74](https://www.energy.gov/energysaver/water-heating-guide-73) for guidance 2.
+See [Which type of water heater is right for you? - Consumer Reports](https://www.consumerreports.org/youtest/what-type-of-water-heater-is-right-for-you) for guidance 2.
 
 <footer><a href="https://cottonwood-plumbing.example/">Home</a></footer>

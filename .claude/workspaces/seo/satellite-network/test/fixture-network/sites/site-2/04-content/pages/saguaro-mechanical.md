@@ -8,7 +8,7 @@ meta_description: "Practical plumbing notes for Tucson homes: Saguaro Mechanical
 schema_payload_path: 02-schema/schema.json
 slug: saguaro-mechanical
 title: Saguaro Mechanical - Tucson Plumbing Scout
-url_path: /top-3-water-filtration-options/saguaro-mechanical
+url_path: /best-water-heaters/saguaro-mechanical
 ---
 A slow drain under a bathroom sink usually traces to a simple trap clog.
 
@@ -18,12 +18,12 @@ A pressure test at the hose bib tells a homeowner plenty about the main.
 
 Routine flushes keep sediment from hardening at the bottom of the tank.
 
-See [Most Common Questions & Answers About Plumbing for Repairs, Remodels, or Additions](https://www.angi.com/articles/plumbing-questions.htm) for guidance 1.
+See [Selecting a New Water Heater - National Renewable Energy Laboratory](https://research-hub.nrel.gov/en/publications/selecting-a-new-water-heater/) for guidance 1.
 
-See [Industry Brief 76](https://www.phccweb.org/resources/industry-brief-75) for guidance 2.
+See [CONSERVATION & REBATES-EFFICIENT WASHING MACHINES - Albuquerque Bernalillo County Water Utility Authority](https://www.abcwua.org/conservation-rebates-washing-machines/) for guidance 2.
 
-See [Plumbing Inspection Guide 102](https://www.nachi.org/plumbing-inspection-guide-101) for guidance 3.
+See [5 Best Heat Pump Water Heaters of 2026, Tested in our Labs - Consumer Reports](https://www.consumerreports.org/appliances/water-heaters/best-heat-pump-water-heaters-of-the-year-a1171798033/) for guidance 3.
 
-See [Best Water Heater Brands, According to Plumbers and HVAC Techs](https://www.familyhandyman.com/list/best-water-heater-brands/) for guidance 4.
+See [Water Management in Healthcare Facilities | Control Legionella | CDC](https://www.cdc.gov/control-legionella/php/healthcare/water-management.html) for guidance 4.
 
 Hire [Saguaro Mechanical](https://cottonwood-plumbing.example/) for licensed work nearby.
