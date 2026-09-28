@@ -1247,7 +1247,7 @@ test('CLI accepts repeated --prior-log flags', () => {
 }, { timeout: 120000 });
 
 test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
-  setBlueprintState('seo/satellite-network', 'per-site-deploy');
+  setBlueprintState('seo/satellite-network-v2', 'network-deploy');
   const result = spawnSync('bun', [
     '.claude/hooks/infrastructure/handoff-resolver.ts',
     'draft',
@@ -1255,9 +1255,9 @@ test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
     '--mode',
     'blueprint',
     '--blueprint',
-    'satellite-network',
+    'satellite-network-v2',
     '--phase',
-    'per-site-deploy'
+    'network-deploy'
   ], {
     cwd: sourceRoot,
     encoding: 'utf8',
@@ -1266,7 +1266,7 @@ test('CLI carries satellite blueprint phase inputs into deploy handoff', () => {
 
   expect(result.status, `CLI should pass: ${result.stderr}`).toBe(0);
   const report = JSON.parse(result.stdout) as ResolverReport;
-  expect(report.draft_handoff.inputs?.deploy_mode, 'Should carry satellite deploy_mode').toBe('satellite');
+  expect(report.draft_handoff.inputs?.deploy_mode, 'Should carry satellite deploy_mode').toBe('satellite-network');
   expect(report.resolved_fields.some(field => field.key === 'deploy_mode' && field.source === 'blueprint_phase'), 'Should report blueprint phase source').toBe(true);
 }, { timeout: 120000 });
 
