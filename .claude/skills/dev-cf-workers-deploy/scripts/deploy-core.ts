@@ -511,7 +511,7 @@ export const detectAllNoindexDist = async (distDir: string, phase: string): Prom
       halt("INVALID_CONFIG", `failed to read built page: ${error instanceof Error ? error.message : String(error)}`, phase, { path: page });
     });
     const isNoindex = parse(html).querySelectorAll("meta").some(
-      (meta) => meta.getAttribute("name") === "robots"
+      (meta) => (meta.getAttribute("name") ?? "").toLowerCase() === "robots"
         && (meta.getAttribute("content") ?? "").split(/[,\s]+/).some((token) => token.toLowerCase() === "noindex"),
     );
     if (!isNoindex) return { allNoindex: false, pageCount: pages.length };

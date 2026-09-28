@@ -2257,7 +2257,7 @@ test("detectAllNoindexDist reports all-noindex only when every built page opts o
   await writeDistPages(fixture.projectRoot, {
     "index.html": '<html><head><meta name="robots" content="noindex, nofollow"></head></html>',
     "nested/POST.HTML": '<html><head><meta name="robots" content="NOINDEX"><meta name="robots" content="max-snippet:-1"></head></html>',
-    "about.html": '<html><head><title>no robots meta</title><meta name="viewport" content="width=device-width"><meta name="robots" content="NoIndex"></head></html>',
+    "about.html": '<html><head><title>no robots meta</title><meta name="viewport" content="width=device-width"><meta name="ROBOTS" content="NoIndex"></head></html>',
   });
   await expect(detectAllNoindexDist(fixture.projectRoot, "test/noindex")).resolves.toEqual({ allNoindex: true, pageCount: 3 });
 });
