@@ -20,6 +20,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as yaml from 'js-yaml';
+import Ajv2020 from 'ajv/dist/2020';
 import { repoRoot, rootSpecDir } from '../../../hooks/infrastructure/paths';
 import {
   networkArtifactRoot,
@@ -68,6 +69,10 @@ const BANNED_TOKEN_PATH = join(
 );
 const UNIVERSAL_BANS_PATH = join(
   SKILL_DIR, '..', 'arch-define-entity', 'data', 'voice-pools', 'universal-bans.json'
+);
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validateBriefSchema = ajv.compile(
+  JSON.parse(readFileSync(join(SKILL_DIR, 'data', 'page-brief.schema.json'), 'utf8')) as object
 );
 
 function halt(code: string, detail: string): never {
@@ -120,7 +125,10 @@ interface LinkPlanDoc {
 }
 
 interface DilutorsDoc {
-  pages: { slug: string; dilutors: { url: string; title: string }[] }[];
+  pages: {
+    slug: string;
+    dilutors: { url: string; title: string; source?: string; verified_at?: string }[];
+  }[];
 }
 
 interface PersonaDoc {
@@ -179,7 +187,12 @@ function siteInputs(
   return {
     sitemap,
     linkPlanBySlug: new Map(linkPlan.pages.map((p) => [p.slug, p])),
-    dilutorsBySlug: new Map(dilutors.pages.map((p) => [p.slug, p.dilutors])),
+    dilutorsBySlug: new Map(
+      dilutors.pages.map((p) => [
+        p.slug,
+        p.dilutors.map((d) => ({ url: d.url, title: d.title })),
+      ])
+    ),
     persona,
     geography,
     allowlist,
@@ -649,6 +662,14 @@ function briefJson(
     provider_context: inputs.geography,
     ...(update === null ? {} : { update }),
   };
+  if (!validateBriefSchema(brief)) {
+    const err = validateBriefSchema.errors?.[0];
+    halt(
+      'BRIEF_SCHEMA_INVALID',
+      siteId + '/' + fields.slug + ': ' + (err?.instancePath ?? '') + ' ' + (err?.message ?? '') +
+        ' (schema: ' + (err?.schemaPath ?? '') + ')'
+    );
+  }
   return JSON.stringify(brief, null, 2) + '\n';
 }
 
